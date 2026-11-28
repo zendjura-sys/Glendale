@@ -57,6 +57,8 @@ return [
         'games' => ['label' => 'Ігри', 'module' => 'games', 'subs' => [
             'playing' => 'Друзі в грі', 'same' => 'Грають у те саме', 'giveaways' => 'Роздачі й знижки', 'backlog' => 'Мій список', 'cards' => 'Колекційні картки',
             'guides' => ['label' => 'Корисні гіди', 'added' => '2026-11-21'],
+            'matches' => ['label' => 'Матчі CS2 і Dota 2', 'added' => '2026-11-28'],
+            'inventory' => ['label' => 'Інвентар CS2', 'added' => '2026-11-28'],
         ]],
         'party' => ['label' => 'Пошук паті', 'module' => 'party', 'subs' => [
             'ready' => 'Готові грати', 'board' => 'Дошка паті', 'teammates' => 'Підбір тиммейтів',

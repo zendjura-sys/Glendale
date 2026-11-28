@@ -166,6 +166,9 @@ return [
         'key' => env('STEAM_API_KEY'),
         'url' => env('STEAM_API_URL', 'https://api.steampowered.com'),
     ],
+    'faceit' => [
+        'key' => env('FACEIT_API_KEY'),
+    ],
 
     'igdb' => [
         'client_id' => env('IGDB_CLIENT_ID'),

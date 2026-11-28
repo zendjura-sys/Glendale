@@ -21,6 +21,7 @@ use App\Services\Cinema\WatchStats;
 use App\Services\FriendshipService;
 use App\Services\GameCard;
 use App\Services\Games\Backlog;
+use App\Services\Games\Cs2Inventory;
 use App\Services\Games\GamerCompatibility;
 use App\Services\ImageStorage;
 use App\Services\Messenger;
@@ -182,6 +183,9 @@ class ProfileController extends Controller
                 fn () => app(StreamSchedule::class)->of($user),
             ),
             'steamAchievements' => app(Plugins::class)->on('steam_achievements') && $user->steam_id !== null && ! $user->is_private,
+            'matchStats' => app(Plugins::class)->on('match_stats') && $user->steam_id !== null && ! $user->is_private,
+            'cs2Inventory' => app(Plugins::class)->on('cs2_inventory') && $user->steam_id !== null && ! $user->is_private
+                && (! Cs2Inventory::hidden($user) || $request->user()?->is($user) === true),
             'profile' => [
                 ...$user->toCard(),
                 'last_name' => $user->last_name,

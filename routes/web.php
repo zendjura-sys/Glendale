@@ -66,6 +66,7 @@ use App\Http\Controllers\GamePlayController;
 use App\Http\Controllers\GameQaController;
 use App\Http\Controllers\GameRatingController;
 use App\Http\Controllers\GameSoundtrackController;
+use App\Http\Controllers\GameStatsController;
 use App\Http\Controllers\GameWallpaperController;
 use App\Http\Controllers\GcGiftController;
 use App\Http\Controllers\GifController;
@@ -477,6 +478,14 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
     Route::get('memes/new', [SetupController::class, 'meme'])->name('memes.create');
     Route::get('games/{game}/achievements', [SetupController::class, 'game'])->middleware(['module:games', 'throttle:30,1'])->name('games.achievements');
     Route::get('u/{user:username}/achievements', [SetupController::class, 'achievements'])->middleware('throttle:30,1')->name('profile.achievements');
+    // Статистика матчів (Faceit/OpenDota) і вітрина інвентарю CS2.
+    Route::middleware('module:games')->controller(GameStatsController::class)->group(function () {
+        Route::get('u/{user:username}/matches', 'matches')->middleware('throttle:30,1')->name('profile.matches');
+        Route::get('u/{user:username}/matches/compare', 'compare')->middleware('throttle:20,1')->name('profile.matches.compare');
+        Route::post('matches/share', 'share')->middleware('throttle:10,1')->name('matches.share');
+        Route::get('u/{user:username}/inventory', 'inventory')->middleware('throttle:30,1')->name('profile.inventory');
+        Route::put('settings/inventory', 'inventoryVisibility')->middleware('throttle:20,1')->name('inventory.visibility');
+    });
     Route::get('posts/{post}', [PostController::class, 'show'])->name('posts.show');
     // Серії записів.
     Route::get('series/mine', [PostSeriesController::class, 'mine'])->name('series.mine');

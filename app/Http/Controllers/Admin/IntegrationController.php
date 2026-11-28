@@ -38,6 +38,7 @@ use App\Services\Developer\DeveloperPro;
 use App\Services\Edge\EdgeNode;
 use App\Services\Games\GameCatalog;
 use App\Services\Games\Igdb;
+use App\Services\Games\MatchStats;
 use App\Services\I18n\AzureTranslator;
 use App\Services\I18n\DeepL;
 use App\Services\I18n\LibreTranslate;
@@ -766,6 +767,23 @@ class IntegrationController extends Controller
                 'fields' => [
                     ['name' => 'key', 'setting' => 'steam_api_key', 'type' => 'secret', 'label' => 'Web API Key', 'env' => config('services.steam.key'),
                         'rules' => ['nullable', 'string', 'regex:/^[A-F0-9]{32}$/'], 'message' => 'Ключ Steam — 32 символи (цифри й літери A–F).'],
+                ],
+            ],
+            'faceit' => [
+                'label' => 'Faceit',
+                'group' => 'games',
+                'description' => 'Статистика матчів CS2 у профілі: рівень і ELO Faceit, K/D, відсоток перемог, останні матчі. Без ключа блок CS2 сховано (Dota 2 працює через OpenDota без ключа).',
+                'docs' => 'https://developers.faceit.com',
+                'steps' => [
+                    'Увійдіть на developers.faceit.com → App Studio → створіть застосунок GameCon.',
+                    'У застосунку → API Keys → «Create» → тип Server side. Скопіюйте ключ сюди й натисніть «Перевірити». Безкоштовно.',
+                    'Гравці прив’язують Steam у Налаштування → «Граю в…» — статистика підтягнеться сама.',
+                ],
+                'configured' => app(MatchStats::class)->faceitConfigured(),
+                'test' => fn () => app(MatchStats::class)->testFaceit(),
+                'fields' => [
+                    ['name' => 'key', 'setting' => 'faceit_api_key', 'type' => 'secret', 'label' => 'Server-side API key', 'env' => config('services.faceit.key'),
+                        'rules' => ['nullable', 'string', 'regex:/^[A-Za-z0-9-]{20,64}$/'], 'message' => 'Ключ Faceit — латинські літери, цифри й дефіси.'],
                 ],
             ],
             'acoustid' => [

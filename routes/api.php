@@ -70,6 +70,7 @@ use App\Http\Controllers\GamePlayController;
 use App\Http\Controllers\GameQaController;
 use App\Http\Controllers\GameRatingController;
 use App\Http\Controllers\GameSoundtrackController;
+use App\Http\Controllers\GameStatsController;
 use App\Http\Controllers\GcGiftController;
 use App\Http\Controllers\GifController;
 use App\Http\Controllers\GuestBanController;
@@ -767,6 +768,13 @@ Route::prefix('v1')->group(function () {
             });
             Route::get('games/{game}/achievements', [SetupController::class, 'game'])->middleware(['module:games', 'throttle:30,1']);
             Route::get('u/{user:username}/achievements', [SetupController::class, 'achievements'])->middleware('throttle:30,1');
+            Route::middleware('module:games')->controller(GameStatsController::class)->group(function () {
+                Route::get('u/{user:username}/matches', 'matches')->middleware('throttle:30,1');
+                Route::get('u/{user:username}/matches/compare', 'compare')->middleware('throttle:20,1');
+                Route::post('matches/share', 'share')->middleware('throttle:10,1');
+                Route::get('u/{user:username}/inventory', 'inventory')->middleware('throttle:30,1');
+                Route::put('settings/inventory', 'inventoryVisibility')->middleware('throttle:20,1');
+            });
             // «Телефон»: свій номер, набирач, дзвінки й повідомлення за номером, подарунки й передача.
             // Купити номер у застосунку можна лише через Google Play Billing (google-play/phone/*).
             Route::prefix('phone')->middleware('module:phone')->controller(PhoneController::class)->group(function () {
