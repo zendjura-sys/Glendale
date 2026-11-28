@@ -2,6 +2,8 @@ import { Discussions } from '@/components/discussions/discussions';
 import { LiveBracket } from '@/components/clans/live-bracket';
 import type { BracketData } from '@/components/clans/live-bracket';
 import { ShiftsTab } from '@/components/clans/shifts-tab';
+import { ClanLeaguePanel } from '@/components/clans/league';
+import type { ClanLeagueState } from '@/components/clans/league';
 import type { ClanShift } from '@/components/clans/shifts-tab';
 import { LiveBlock } from '@/components/lobby/bento-feed';
 import { Head, Link, router, useForm } from '@inertiajs/react';
@@ -21,6 +23,7 @@ import {
     LogOut,
     MessageCircle,
     Newspaper,
+    Medal,
     Pin,
     ScrollText,
     Settings,
@@ -79,6 +82,8 @@ type Mvp = {
 
 type Props = {
     mvp?: Mvp | null;
+    /** Ліга кланів (null — плагін вимкнено або сезону ще немає). */
+    league?: ClanLeagueState | null;
     clan: ClanCard & {
         description: string | null;
         rules: string | null;
@@ -384,6 +389,7 @@ export default function ClanShow(props: Props) {
         ['shifts', tr('Зміни'), CalendarClock, me && has('shifts')],
         ['treasury', tr('Внески'), Coins, me && has('treasury')],
         ['rating', tr('Рейтинг'), Trophy, me && has('rating')],
+        ['league', tr('Ліга'), Medal, !!props.league],
         ['rules', tr('Статут'), ScrollText, has('rules') && clan.rules],
         ['members', tr('Учасники'), Users, !!me],
         ['settings', tr('Налаштування'), Settings, can['settings.manage']],
@@ -577,6 +583,57 @@ export default function ClanShow(props: Props) {
                                     </p>
                                 </Card>
                             </LiveBlock>
+                            {props.league?.entry && (
+                                <LiveBlock
+                                    badge={
+                                        props.league.matches.some((m) =>
+                                            [
+                                                'challenged',
+                                                'reported',
+                                                'disputed',
+                                            ].includes(m.status),
+                                        )
+                                            ? tr('Матч ліги')
+                                            : tr('Ліга')
+                                    }
+                                    tone={
+                                        props.league.season.is_live
+                                            ? 'live'
+                                            : 'accent'
+                                    }
+                                >
+                                    <Card
+                                        title={props.league.season.title}
+                                        icon={Medal}
+                                    >
+                                        <button
+                                            type="button"
+                                            onClick={() => setTab('league')}
+                                            className="block w-full text-left"
+                                        >
+                                            <span className="font-display text-2xl font-semibold text-white tabular-nums">
+                                                #
+                                                {props.league.entry.place ??
+                                                    '—'}
+                                            </span>
+                                            <span className="ml-2 text-sm text-white/60">
+                                                {tr('рейтинг {rating}', {
+                                                    rating: props.league.entry
+                                                        .rating,
+                                                })}
+                                            </span>
+                                            <span className="mt-1 block text-xs text-white/45">
+                                                {tr('В {w} · Н {d} · П {l}', {
+                                                    w: props.league.entry.wins,
+                                                    d: props.league.entry.draws,
+                                                    l: props.league.entry
+                                                        .losses,
+                                                })}
+                                            </span>
+                                        </button>
+                                    </Card>
+                                </LiveBlock>
+                            )}
                             <LiveBlock badge={tr('Союзи')}>
                                 <Card title={tr('Союз і матчі')} icon={Swords}>
                                     {props.allies.length === 0 ? (
@@ -843,6 +900,10 @@ export default function ClanShow(props: Props) {
                             </div>
                         ))}
                     </Card>
+                )}
+
+                {tab === 'league' && props.league && (
+                    <ClanLeaguePanel clan={clan} league={props.league} />
                 )}
 
                 {tab === 'rules' && (
