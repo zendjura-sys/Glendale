@@ -79,6 +79,7 @@ return [
         ]],
         'live' => ['label' => 'Ефіри', 'subs' => [
             'streams' => 'Стріми друзів', 'livecast' => 'LiveCast', 'gamecast' => 'GameCast',
+            'recordings' => ['label' => 'Записи ефірів', 'added' => '2026-11-28'],
         ]],
         'alerts' => ['label' => 'Тривоги', 'subs' => [
             'air' => 'Повітряні тривоги',

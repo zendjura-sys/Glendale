@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\BroadcastRecording;
 use App\Models\Livecast;
 use App\Services\Broadcasts\LiveCastService;
+use App\Services\Broadcasts\Recordings;
 use App\Support\LiveCast\DonationPresets;
 use App\Support\Plugins\Plugins;
 use Illuminate\Http\JsonResponse;
@@ -52,6 +54,7 @@ class LiveCastController extends Controller
             'donations' => ['nullable', 'array', 'max:3'],
             'donations.*.provider' => ['required_with:donations', 'string', Rule::in(array_column(DonationPresets::all(), 'key'))],
             'donations.*.url' => ['required_with:donations', 'string', 'max:500'],
+            'record' => ['nullable', 'boolean'],
         ]);
         $stream = $this->streams->start(
             $request->user(),
@@ -59,6 +62,9 @@ class LiveCastController extends Controller
             $data['category'] ?? null,
             $data['donations'] ?? [],
         );
+        if ($request->boolean('record')) {
+            app(Recordings::class)->request($request->user(), BroadcastRecording::LIVECAST, $stream->id, $stream->title, false);
+        }
 
         return $request->expectsJson()
             ? response()->json(['broadcast' => $this->streams->card($stream)], 201)

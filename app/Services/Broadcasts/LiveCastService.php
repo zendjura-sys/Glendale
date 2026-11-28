@@ -2,6 +2,7 @@
 
 namespace App\Services\Broadcasts;
 
+use App\Models\BroadcastRecording;
 use App\Models\Livecast;
 use App\Models\LivecastIntegration;
 use App\Models\LivecastMessage;
@@ -66,6 +67,9 @@ class LiveCastService
         $identity = 'u'.$user->id;
         $this->touch($livecast, $user);
         $this->forgetCaches();
+        if ($publish) {
+            app(Recordings::class)->kick(BroadcastRecording::LIVECAST, $livecast->id);
+        }
 
         return [
             'url' => (string) $this->livekit->url(),
@@ -94,6 +98,7 @@ class LiveCastService
             return;
         }
         $livecast->update(['status' => Livecast::ENDED, 'ended_at' => now(), 'viewers' => 0]);
+        app(Recordings::class)->stop(BroadcastRecording::LIVECAST, $livecast->id);
         $this->livekit->deleteRoom($livecast->livekitName());
         $this->forgetCaches();
     }
@@ -176,6 +181,7 @@ class LiveCastService
             'peak_viewers' => $livecast->peak_viewers,
             'likes' => (int) $livecast->likes_count,
             'host' => $livecast->host?->toCard(),
+            'recording' => $livecast->isLive() && app(Recordings::class)->isRecording(BroadcastRecording::LIVECAST, $livecast->id),
         ];
     }
 

@@ -239,6 +239,68 @@ class LiveKit
         return in_array($response->status(), [401, 403], true) ? 'auth' : 'down';
     }
 
+    /**
+     * Запис кімнати (LiveKit Egress, RoomComposite) у S3-сумісне сховище.
+     * Повертає egressId або null, якщо сервер не прийняв запит.
+     *
+     * @param  array<string, mixed>  $s3  {access_key, secret, region, endpoint, bucket, force_path_style}
+     */
+    public function startRecording(string $room, string $filepath, array $s3, bool $audioOnly): ?string
+    {
+        $result = $this->egress('StartRoomCompositeEgress', $room, array_filter([
+            'roomName' => $room,
+            'layout' => $audioOnly ? null : 'speaker',
+            'audioOnly' => $audioOnly,
+            'fileOutputs' => [[
+                'fileType' => $audioOnly ? 'OGG' : 'MP4',
+                'filepath' => $filepath,
+                's3' => $s3,
+            ]],
+        ], fn ($v) => $v !== null));
+        $id = $result['egressId'] ?? $result['egress_id'] ?? null;
+
+        return is_string($id) && $id !== '' ? $id : null;
+    }
+
+    public function stopEgress(string $egressId): bool
+    {
+        return $this->egress('StopEgress', null, ['egressId' => $egressId]) !== null;
+    }
+
+    /**
+     * Twirp-виклик служби Egress (права roomRecord).
+     *
+     * @param  array<string, mixed>  $payload
+     * @return array<string, mixed>|null
+     */
+    private function egress(string $method, ?string $room, array $payload): ?array
+    {
+        $api = $this->apiUrl();
+        if ($api === null || ! $this->configured()) {
+            return null;
+        }
+        $admin = $this->sign([
+            'iss' => $this->key(),
+            'nbf' => time() - 10,
+            'exp' => time() + 60,
+            'video' => array_filter(['roomRecord' => true, 'room' => $room]),
+        ]);
+        try {
+            $response = Http::timeout(10)->withToken($admin)->asJson()
+                ->post($api.'/twirp/livekit.Egress/'.$method, (object) $payload);
+        } catch (ConnectionException) {
+            return null;
+        }
+        if (! $response->successful()) {
+            Log::warning('livekit: egress call failed', ['method' => $method, 'status' => $response->status()]);
+
+            return null;
+        }
+        $data = $response->json();
+
+        return is_array($data) ? $data : [];
+    }
+
     /** Перевірка ключів з адмінки: список кімнат має відповісти 200. */
     public function test(): bool
     {
