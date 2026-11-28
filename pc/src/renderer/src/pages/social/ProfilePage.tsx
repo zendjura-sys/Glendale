@@ -1,4 +1,4 @@
-import { MessageSquare, UserCheck, UserMinus, UserPlus } from 'lucide-react';
+import { LogIn, MessageSquare, UserCheck, UserMinus, UserPlus } from 'lucide-react';
 import { Button, Card, Loading, StatTile, useSite, useToast, when } from '@/components/kit';
 import { Composer, type Post, PostCard } from '@/components/Post';
 import { Avatar } from '@/components/ui';
@@ -8,13 +8,28 @@ import { useNav } from '@/lib/nav';
 import { ArrowLeft, X } from 'lucide-react';
 
 type Profile = {
-    profile: User & { cover_url?: string | null; status?: string | null; title?: string | null; playing?: { label?: string } | null; badges?: { name: string; tag?: string | null; logo?: string | null }[] };
+    profile: User & {
+        cover_url?: string | null;
+        status?: string | null;
+        title?: string | null;
+        playing?: { label?: string; join?: string | null } | null;
+        badges?: { name: string; tag?: string | null; logo?: string | null }[];
+    };
     relation: string;
     stats: { friends: number; posts: number; photos: number; mutual?: number; thanks?: number };
     friends: User[];
     photos: { id: number; url: string; thumb_url?: string }[];
     posts: { data: Post[] };
-    achievements: { level: number; title: string; xp: number; next_xp: number; level_xp: number; earned: number; total: number; badges: { key: string; title: string; icon: string; earned: boolean }[] } | null;
+    achievements: {
+        level: number;
+        title: string;
+        xp: number;
+        next_xp: number;
+        level_xp: number;
+        earned: number;
+        total: number;
+        badges: { key: string; title: string; icon: string; earned: boolean }[];
+    } | null;
     canMessage: boolean;
     canPost: boolean;
     canSeeContent: boolean;
@@ -53,11 +68,21 @@ export function ProfilePage({ username }: { username: string }) {
                 {u.cover_url && <img src={u.cover_url} alt="" className="h-full w-full object-cover" />}
                 <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#0c0f17] to-transparent" />
                 <div className="absolute top-4 left-5 flex gap-2">
-                    <button type="button" onClick={nav.back} aria-label="Назад" className="grid h-11 w-11 place-items-center rounded-xl bg-black/40 ring-1 ring-white/15 backdrop-blur hover:bg-black/60">
+                    <button
+                        type="button"
+                        onClick={nav.back}
+                        aria-label="Назад"
+                        className="grid h-11 w-11 place-items-center rounded-xl bg-black/40 ring-1 ring-white/15 backdrop-blur hover:bg-black/60"
+                    >
                         <ArrowLeft size={19} />
                     </button>
                 </div>
-                <button type="button" onClick={nav.close} aria-label="Закрити" className="absolute top-4 right-5 grid h-11 w-11 place-items-center rounded-xl bg-black/40 ring-1 ring-white/15 backdrop-blur hover:bg-black/60">
+                <button
+                    type="button"
+                    onClick={nav.close}
+                    aria-label="Закрити"
+                    className="absolute top-4 right-5 grid h-11 w-11 place-items-center rounded-xl bg-black/40 ring-1 ring-white/15 backdrop-blur hover:bg-black/60"
+                >
                     <X size={18} />
                 </button>
             </div>
@@ -76,6 +101,7 @@ export function ProfilePage({ username }: { username: string }) {
                     </div>
                     {!mine && (
                         <div className="flex gap-2 pb-2">
+                            {u.playing?.join && <JoinGame join={u.playing.join} />}
                             {d.canMessage && (
                                 <Button tone="primary" onClick={() => void message()}>
                                     <MessageSquare size={16} /> Написати
@@ -117,7 +143,13 @@ export function ProfilePage({ username }: { username: string }) {
                                 <Card title={`Друзі · ${d.stats.friends}`}>
                                     <div className="grid grid-cols-4 gap-2">
                                         {d.friends.slice(0, 12).map((f) => (
-                                            <button key={f.id} type="button" title={f.name} onClick={() => f.username && nav.go(`/u/${f.username}`)} className="flex flex-col items-center gap-1 rounded-xl p-1 hover:bg-white/5">
+                                            <button
+                                                key={f.id}
+                                                type="button"
+                                                title={f.name}
+                                                onClick={() => f.username && nav.go(`/u/${f.username}`)}
+                                                className="flex flex-col items-center gap-1 rounded-xl p-1 hover:bg-white/5"
+                                            >
                                                 <Avatar user={f} size={44} dot={f.is_online ? 'online' : null} />
                                                 <span className="w-full truncate text-center text-[11px] text-white/60">{f.first_name ?? f.name}</span>
                                             </button>
@@ -150,7 +182,9 @@ export function ProfilePage({ username }: { username: string }) {
                             )}
                         </aside>
                         <div className="space-y-4">
-                            {(mine || d.canPost) && <Composer wall={mine ? undefined : u.username} onPosted={() => void page.reload()} placeholder={mine ? 'Що нового?' : `Написати на стіні ${u.first_name ?? u.name}`} />}
+                            {(mine || d.canPost) && (
+                                <Composer wall={mine ? undefined : u.username} onPosted={() => void page.reload()} placeholder={mine ? 'Що нового?' : `Написати на стіні ${u.first_name ?? u.name}`} />
+                            )}
                             {d.posts.data.length === 0 && <p className="py-8 text-center text-sm text-white/45">Записів ще немає.</p>}
                             {d.posts.data.map((p) => (
                                 <PostCard key={p.id} post={p} onDeleted={() => void page.reload()} />
@@ -160,5 +194,26 @@ export function ProfilePage({ username }: { username: string }) {
                 )}
             </div>
         </div>
+    );
+}
+
+/**
+ * «Приєднатися до гри»: steam:// / fivem:// / altv:// / rage:// відкриває гру одразу на сервері чи в лобі
+ * друга (через систему — як Discord); звичайну адресу сервера копіюємо.
+ */
+function JoinGame({ join }: { join: string }) {
+    const toast = useToast();
+    const protocol = /^[a-z][a-z0-9+.-]*:\/\//i.test(join);
+    return (
+        <Button
+            onClick={() => {
+                if (protocol) {
+                    window.open(join);
+                    toast('Відкриваємо гру…');
+                } else void navigator.clipboard.writeText(join).then(() => toast('Адресу сервера скопійовано'));
+            }}
+        >
+            <LogIn size={16} /> Приєднатися
+        </Button>
     );
 }

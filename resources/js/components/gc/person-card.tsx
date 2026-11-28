@@ -1,22 +1,22 @@
-import { cn } from '@/lib/utils';
-import { contentPrefetch } from '@/lib/prefetch';
-import { Link, router, usePage } from '@inertiajs/react';
-import { MapPin } from 'lucide-react';
-import { useState } from 'react';
-import { plural } from '@/lib/format';
-import type { FriendList, PersonCard as Person } from '@/types';
-import { FriendButton } from './friend-button';
-import { PlayingBadge } from './playing';
-import { UserAvatar } from './user-avatar';
-import { VerifiedBadge } from './verified-badge';
-import { nameDisplayProps, PlusBadge } from './plus';
-import { tr } from '@/lib/i18n';
-import { friendListAllowed } from '@/lib/modes';
+import { cn } from "@/lib/utils";
+import { contentPrefetch } from "@/lib/prefetch";
+import { Link, router, usePage } from "@inertiajs/react";
+import { MapPin } from "lucide-react";
+import { useState } from "react";
+import { plural } from "@/lib/format";
+import type { FriendList, PersonCard as Person } from "@/types";
+import { FriendButton } from "./friend-button";
+import { JoinGameButton, PlayingBadge } from "./playing";
+import { UserAvatar } from "./user-avatar";
+import { VerifiedBadge } from "./verified-badge";
+import { nameDisplayProps, PlusBadge } from "./plus";
+import { tr } from "@/lib/i18n";
+import { friendListAllowed } from "@/lib/modes";
 
 const listLabel: Record<FriendList, string> = {
-    raid: tr('Рейд'),
-    cinema: tr('Кіно'),
-    work: tr('Робота'),
+    raid: tr("Рейд"),
+    cinema: tr("Кіно"),
+    work: tr("Робота"),
 };
 
 export function PersonCard({ person }: { person: Person }) {
@@ -41,7 +41,7 @@ export function PersonCard({ person }: { person: Person }) {
                 <span
                     {...nameDisplayProps(person.plus)}
                     className={cn(
-                        'break-words',
+                        "break-words",
                         nameDisplayProps(person.plus).className,
                     )}
                 >
@@ -68,19 +68,19 @@ export function PersonCard({ person }: { person: Person }) {
                 </p>
             )}
             {person.playing && (
-                <PlayingBadge
-                    playing={person.playing}
-                    className="relative mt-1.5"
-                />
+                <div className="relative mt-1.5 flex max-w-full flex-wrap items-center justify-center gap-1.5">
+                    <PlayingBadge playing={person.playing} />
+                    <JoinGameButton playing={person.playing} />
+                </div>
             )}
             <div className="relative mt-1 min-h-5 text-xs text-white/45">
                 {person.mutual ? (
                     <span>
-                        {person.mutual}{' '}
+                        {person.mutual}{" "}
                         {plural(person.mutual, [
-                            'спільний друг',
-                            'спільні друзі',
-                            'спільних друзів',
+                            "спільний друг",
+                            "спільні друзі",
+                            "спільних друзів",
                         ])}
                     </span>
                 ) : person.city ? (
@@ -109,9 +109,9 @@ export function PersonCard({ person }: { person: Person }) {
 function FriendMarkForm({ person }: { person: Person }) {
     const { modules } = usePage().props;
     const [open, setOpen] = useState(false);
-    const [nickname, setNickname] = useState(person.alias ?? '');
-    const [note, setNote] = useState(person.note ?? '');
-    const [list, setList] = useState<FriendList | ''>(person.list ?? '');
+    const [nickname, setNickname] = useState(person.alias ?? "");
+    const [note, setNote] = useState(person.note ?? "");
+    const [list, setList] = useState<FriendList | "">(person.list ?? "");
 
     if (!open) {
         return (
@@ -120,7 +120,7 @@ function FriendMarkForm({ person }: { person: Person }) {
                 onClick={() => setOpen(true)}
                 className="text-xs text-white/45 hover:text-white"
             >
-                {tr('Позначка')}
+                {tr("Позначка")}
             </button>
         );
     }
@@ -141,37 +141,37 @@ function FriendMarkForm({ person }: { person: Person }) {
                 value={nickname}
                 onChange={(event) => setNickname(event.target.value)}
                 maxLength={40}
-                placeholder={tr('Своє ім’я')}
+                placeholder={tr("Своє ім’я")}
                 className="input-glass h-8 w-full rounded-lg px-2 text-xs text-white placeholder:text-white/30 focus:outline-none"
             />
             <input
                 value={note}
                 onChange={(event) => setNote(event.target.value)}
                 maxLength={280}
-                placeholder={tr('Нотатка лише для вас')}
+                placeholder={tr("Нотатка лише для вас")}
                 className="input-glass h-8 w-full rounded-lg px-2 text-xs text-white placeholder:text-white/30 focus:outline-none"
             />
             <select
                 value={list}
                 onChange={(event) =>
-                    setList(event.target.value as FriendList | '')
+                    setList(event.target.value as FriendList | "")
                 }
                 className="input-glass h-8 w-full rounded-lg px-2 text-xs text-white focus:outline-none"
             >
-                <option value="">{tr('Без списку')}</option>
-                {friendListAllowed('raid', modules) && (
-                    <option value="raid">{tr('Рейд')}</option>
+                <option value="">{tr("Без списку")}</option>
+                {friendListAllowed("raid", modules) && (
+                    <option value="raid">{tr("Рейд")}</option>
                 )}
-                {friendListAllowed('cinema', modules) && (
-                    <option value="cinema">{tr('Кіно')}</option>
+                {friendListAllowed("cinema", modules) && (
+                    <option value="cinema">{tr("Кіно")}</option>
                 )}
-                <option value="work">{tr('Робота')}</option>
+                <option value="work">{tr("Робота")}</option>
             </select>
             <button
                 type="submit"
                 className="h-8 w-full rounded-lg bg-white text-xs font-medium text-black"
             >
-                {tr('Зберегти')}
+                {tr("Зберегти")}
             </button>
         </form>
     );
@@ -205,7 +205,7 @@ export function PersonRow({
                     <span
                         {...nameDisplayProps(person.plus)}
                         className={cn(
-                            'break-words',
+                            "break-words",
                             nameDisplayProps(person.plus).className,
                         )}
                     >
@@ -227,7 +227,7 @@ export function PersonRow({
                 ) : (
                     <div className="text-xs break-words text-white/45">
                         {person.mutual
-                            ? `${person.mutual} ${plural(person.mutual, ['спільний друг', 'спільні друзі', 'спільних друзів'])}`
+                            ? `${person.mutual} ${plural(person.mutual, ["спільний друг", "спільні друзі", "спільних друзів"])}`
                             : person.status ||
                               person.city ||
                               `@${person.username}`}

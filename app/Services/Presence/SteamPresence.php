@@ -104,7 +104,7 @@ class SteamPresence
                     $appId = is_array($p) && isset($p['gameid']) && is_scalar($p['gameid']) ? (string) $p['gameid'] : null;
                     $name = is_array($p) && is_string($p['gameextrainfo'] ?? null) ? $p['gameextrainfo'] : null;
                     if ($appId !== null && $name !== null) {
-                        $this->status->apply($user, $this->status->fromSteam($appId, $name), PlayingStatus::SOURCE_STEAM, self::MINUTES);
+                        $this->status->apply($user, [...$this->status->fromSteam($appId, $name), 'join' => PlayingStatus::steamJoin($appId, $p)], PlayingStatus::SOURCE_STEAM, self::MINUTES);
                         $playing++;
                     } else {
                         $this->status->apply($user, null, PlayingStatus::SOURCE_STEAM, self::MINUTES);

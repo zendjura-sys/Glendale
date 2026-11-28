@@ -90,6 +90,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property string|null $playing_label
  * @property string|null $playing_icon
  * @property string|null $playing_url
+ * @property string|null $playing_join
  * @property string|null $playing_note
  * @property Carbon|null $playing_until
  * @property string|null $playing_source manual | discord | steam
@@ -504,6 +505,8 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
             'label' => $this->playing_label,
             'icon' => $this->playing_icon,
             'url' => $this->playing_url,
+            // «Приєднатися»: steam://, fivem://… чи адреса сервера для копіювання.
+            'join' => $this->playing_join,
             'note' => $this->playing_note,
             'until' => $this->playing_until->toIso8601String(),
             'auto' => $this->playing_source !== null && $this->playing_source !== 'manual',

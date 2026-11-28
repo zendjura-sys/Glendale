@@ -763,7 +763,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           child: PhoneBadge(phone: mapOf(profile['phone']), size: 14),
                         ),
                       ),
-                    if (profile['playing'] is Map) Padding(padding: const EdgeInsets.only(top: 8), child: PlayingBadge(mapOf(profile['playing']))),
+                    if (profile['playing'] is Map)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: Wrap(spacing: 6, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                          PlayingBadge(mapOf(profile['playing'])),
+                          if (!self) JoinGameButton(mapOf(profile['playing'])),
+                        ]),
+                      ),
                     if (data['stream'] is Map) Padding(padding: const EdgeInsets.only(top: 8), child: StreamBadge(mapOf(data['stream']))),
                     const SizedBox(height: 8),
                     Wrap(

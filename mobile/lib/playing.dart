@@ -49,6 +49,42 @@ class PlayingBadge extends StatelessWidget {
   }
 }
 
+/// «Приєднатися до гри»: steam:// / fivem:// … відкриває гру на сервері чи в лобі друга;
+/// якщо програми гри тут немає (телефон) або це проста адреса — копіюємо її.
+class JoinGameButton extends StatelessWidget {
+  const JoinGameButton(this.playing, {super.key});
+  final Map<String, dynamic> playing;
+
+  @override
+  Widget build(BuildContext context) {
+    final join = text(playing['join']);
+    if (join == null) return const SizedBox.shrink();
+    return Semantics(
+      button: true,
+      label: tr('Приєднатися до гри'),
+      child: GestureDetector(
+        onTap: () async {
+          final uri = RegExp(r'^[a-z][a-z0-9+.-]*://', caseSensitive: false).hasMatch(join) ? Uri.tryParse(join) : null;
+          var opened = false;
+          if (uri != null) opened = await launchUrl(uri, mode: LaunchMode.externalApplication).catchError((_) => false);
+          if (opened) return;
+          await Clipboard.setData(ClipboardData(text: join));
+          if (context.mounted) toast(context, tr('Адресу скопійовано — підключіться з комп’ютера'));
+        },
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          decoration: BoxDecoration(color: green, borderRadius: BorderRadius.circular(20)),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            const Icon(LucideIcons.logIn, size: 14, color: Color(0xFF052E1B)),
+            const SizedBox(width: 5),
+            Text(tr('Приєднатися'), style: body(12.5, color: const Color(0xFF052E1B), weight: FontWeight.w700)),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
 /// Налаштування «Граю в…»: автоматично (Discord, Steam, телефон) або вручну.
 /// Картка в «Налаштування → Профіль»: поточний статус і вхід до налаштувань «Граю в…».
 /// У профілі статус видно лише поки людина грає, тож керування — тут.
