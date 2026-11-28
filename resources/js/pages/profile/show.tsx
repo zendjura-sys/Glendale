@@ -25,6 +25,10 @@ import { StreamSchedule } from '@/components/profile/stream-schedule';
 import { CinemaStats } from '@/components/profile/cinema-stats';
 import type { CinemaStatsData } from '@/components/profile/cinema-stats';
 import type { StreamSlot } from '@/components/profile/stream-schedule';
+import {
+    Cs2InventoryBlock,
+    MatchStatsBlock,
+} from '@/components/profile/match-stats';
 import { SteamAchievements } from '@/components/profile/steam-achievements';
 import {
     ProfileSectionBody,
@@ -123,6 +127,8 @@ const PROFILE_BLOCKS = [
     'platforms',
     'steam',
     'steam_achievements',
+    'matches',
+    'inventory',
     'setup',
     'stream_schedule',
     'cards',
@@ -198,6 +204,8 @@ type Props = {
     streamSchedule?: StreamSlot[] | null;
     account?: AccountCardData | null;
     steamAchievements?: boolean;
+    matchStats?: boolean;
+    cs2Inventory?: boolean;
     profile: Profile;
     relation: Relation;
     canSeeContent: boolean;
@@ -412,6 +420,8 @@ export default function ProfileShow({
     streamSchedule = null,
     account = null,
     steamAchievements = false,
+    matchStats = false,
+    cs2Inventory = false,
     profile,
     relation,
     canSeeContent,
@@ -1351,6 +1361,19 @@ export default function ProfileShow({
                                     steam_achievements: steamAchievements &&
                                         canSeeContent && (
                                             <SteamAchievements
+                                                username={profile.username}
+                                            />
+                                        ),
+                                    matches: matchStats && canSeeContent && (
+                                        <MatchStatsBlock
+                                            username={profile.username}
+                                            isSelf={isSelf}
+                                            canCompare={!guest}
+                                        />
+                                    ),
+                                    inventory: cs2Inventory &&
+                                        canSeeContent && (
+                                            <Cs2InventoryBlock
                                                 username={profile.username}
                                             />
                                         ),

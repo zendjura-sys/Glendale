@@ -729,20 +729,22 @@ export function PostCard({
                     className="mt-3.5 max-h-[420px] max-w-full rounded-2xl"
                 />
             )}
-            {post.card && post.card.kind !== 'gif' && (
-                <Link
-                    href={post.card.href}
+            {post.card?.kind === 'match' && (
+                <a
+                    href={post.card.href || undefined}
+                    target="_blank"
+                    rel="noreferrer"
                     className="gc-solid-2 mt-3.5 flex items-center gap-3 overflow-hidden rounded-2xl p-3"
                 >
-                    {post.card.image && (
-                        <img
-                            loading="lazy"
-                            decoding="async"
-                            src={post.card.image}
-                            alt=""
-                            className="size-14 rounded-xl object-cover"
-                        />
-                    )}
+                    <span
+                        className={
+                            post.card.match?.win
+                                ? 'flex size-12 shrink-0 items-center justify-center rounded-xl bg-emerald-500/20 text-sm font-bold text-emerald-300'
+                                : 'flex size-12 shrink-0 items-center justify-center rounded-xl bg-rose-500/20 text-sm font-bold text-rose-300'
+                        }
+                    >
+                        {post.card.game === 'dota' ? 'D2' : 'CS2'}
+                    </span>
                     <span className="min-w-0">
                         <span className="block text-xs text-white/40">
                             {tr(post.card.hint)}
@@ -750,9 +752,40 @@ export function PostCard({
                         <span className="block truncate text-sm font-medium text-white">
                             {post.card.title}
                         </span>
+                        {post.card.match && (
+                            <span className="block text-xs text-white/50 tabular-nums">
+                                K/D {post.card.match.kd}
+                            </span>
+                        )}
                     </span>
-                </Link>
+                </a>
             )}
+            {post.card &&
+                post.card.kind !== 'gif' &&
+                post.card.kind !== 'match' && (
+                    <Link
+                        href={post.card.href}
+                        className="gc-solid-2 mt-3.5 flex items-center gap-3 overflow-hidden rounded-2xl p-3"
+                    >
+                        {post.card.image && (
+                            <img
+                                loading="lazy"
+                                decoding="async"
+                                src={post.card.image}
+                                alt=""
+                                className="size-14 rounded-xl object-cover"
+                            />
+                        )}
+                        <span className="min-w-0">
+                            <span className="block text-xs text-white/40">
+                                {tr(post.card.hint)}
+                            </span>
+                            <span className="block truncate text-sm font-medium text-white">
+                                {post.card.title}
+                            </span>
+                        </span>
+                    </Link>
+                )}
 
             {poll && (
                 <div className="gc-solid-2 mt-3.5 space-y-2 rounded-2xl p-3">

@@ -77,6 +77,8 @@ const BLOCK_LABELS: Record<string, string> = {
     platforms: 'Платформи й ігрові ID',
     steam: 'Бібліотека Steam',
     steam_achievements: 'Досягнення Steam',
+    matches: 'Статистика матчів',
+    inventory: 'Інвентар CS2',
     setup: 'Мій сетап',
     stream_schedule: 'Розклад стрімів',
     cards: 'Колекційні картки',

@@ -59,7 +59,13 @@ import type { StreamInfo } from '@/components/streams/stream';
 import { WeeklyChallenges } from '@/components/quests/quest-list';
 import type { Quest } from '@/components/quests/quest-list';
 import { tr } from '@/lib/i18n';
-import { useFeature } from '@/lib/plugins';
+import { useFeature, usePlugin } from '@/lib/plugins';
+import {
+    LobbyInventory,
+    LobbyMatches,
+    useInventory,
+    useMatchStats,
+} from '@/components/profile/match-stats';
 
 type Props = {
     whileAway?: WhileAwayData | null;
@@ -105,6 +111,18 @@ export default function Feed({
     birthdays,
 }: Props) {
     const { modules } = usePage().props;
+    // Свої матчі й інвентар CS2 — лише коли Steam прив’язано й функції ввімкнено.
+    const me = usePage().props.auth.user as {
+        username: string;
+        steam_linked?: boolean;
+    } | null;
+    const steamUser = me?.steam_linked ? me.username : null;
+    const myMatches = useMatchStats(
+        usePlugin('match_stats') ? steamUser : null,
+    );
+    const [myInventory] = useInventory(
+        usePlugin('cs2_inventory') ? steamUser : null,
+    );
     // Режим соцмережі може ховати історії й трансляції друзів.
     const storiesOn = useFeature('stories');
     const engagement = usePage().props.engagement;
@@ -509,6 +527,26 @@ export default function Feed({
             sub: 'same',
             badge: tr('Ігри'),
             node: () => renderWidget('same_game'),
+        },
+        {
+            key: 'matches',
+            category: 'games',
+            sub: 'matches',
+            badge: tr('Матчі'),
+            node: () =>
+                myMatches && (myMatches.cs2 || myMatches.dota) ? (
+                    <LobbyMatches data={myMatches} />
+                ) : null,
+        },
+        {
+            key: 'inventory',
+            category: 'games',
+            sub: 'inventory',
+            badge: 'CS2',
+            node: () =>
+                myInventory?.inventory ? (
+                    <LobbyInventory inventory={myInventory.inventory} />
+                ) : null,
         },
         {
             key: 'giveaways',
