@@ -14,8 +14,13 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { ShowPerson } from '@/components/shows/show-person';
 import { EmptyState } from '@/components/gc/widget';
+import {
+    LiveTabs,
+    RecordingsList,
+} from '@/components/recordings/recordings-list';
 import { Input } from '@/components/ui/input';
 import { tr } from '@/lib/i18n';
+import { usePlugin } from '@/lib/plugins';
 import { cn } from '@/lib/utils';
 import type { UserCard } from '@/types';
 
@@ -72,6 +77,8 @@ export default function ShowsIndex({
 }) {
     const [creating, setCreating] = useState(false);
     const reduce = useReducedMotion();
+    const recordingsOn = usePlugin('broadcast_recordings');
+    const [tab, setTab] = useState<'live' | 'recordings'>('live');
 
     return (
         <>
@@ -103,99 +110,112 @@ export default function ShowsIndex({
                     </button>
                 </header>
 
-                <AnimatePresence initial={false}>
-                    {creating && (
-                        <motion.div
-                            initial={
-                                reduce
-                                    ? { opacity: 0 }
-                                    : { opacity: 0, height: 0 }
-                            }
-                            animate={
-                                reduce
-                                    ? { opacity: 1 }
-                                    : { opacity: 1, height: 'auto' }
-                            }
-                            exit={
-                                reduce
-                                    ? { opacity: 0 }
-                                    : { opacity: 0, height: 0 }
-                            }
-                            className="overflow-hidden"
-                        >
-                            <CreateShow maxTopics={maxTopics} />
-                        </motion.div>
-                    )}
-                </AnimatePresence>
-
-                {(trends.length > 0 || topic) && (
-                    <section aria-label={tr('Теми в тренді')}>
-                        <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold text-white/60">
-                            <TrendingUp className="size-4 text-primary" />
-                            {tr('У тренді')}
-                        </h2>
-                        <div className="flex flex-wrap gap-2">
-                            {topic && !trends.some((t) => t.tag === topic) && (
-                                <TrendChip tag={topic} on />
-                            )}
-                            {trends.map((t) => (
-                                <TrendChip
-                                    key={t.tag}
-                                    tag={t.tag}
-                                    on={t.tag === topic}
-                                    listeners={t.listeners}
-                                    live={t.live > 0}
-                                />
-                            ))}
-                        </div>
-                    </section>
-                )}
-
-                <section>
-                    <h2 className="mb-3 font-display text-lg font-bold text-white">
-                        {topic
-                            ? tr('Зараз в ефірі · #{topic}', { topic })
-                            : tr('Зараз в ефірі')}
-                    </h2>
-                    {live.length === 0 ? (
-                        <EmptyState
-                            icon={Radio}
-                            title={tr('Зараз ніхто не в ефірі')}
-                            text={tr(
-                                'Почніть перше шоу — воно з’явиться тут для всіх.',
-                            )}
-                        />
-                    ) : (
-                        <div className="grid gap-3 sm:grid-cols-2">
-                            {live.map((show, i) => (
+                {recordingsOn && <LiveTabs value={tab} onChange={setTab} />}
+                {tab === 'recordings' ? (
+                    <RecordingsList kind="show" />
+                ) : (
+                    <>
+                        <AnimatePresence initial={false}>
+                            {creating && (
                                 <motion.div
-                                    key={show.id}
                                     initial={
-                                        reduce ? false : { opacity: 0, y: 8 }
+                                        reduce
+                                            ? { opacity: 0 }
+                                            : { opacity: 0, height: 0 }
                                     }
-                                    animate={{ opacity: 1, y: 0 }}
-                                    transition={{ delay: i * 0.04 }}
+                                    animate={
+                                        reduce
+                                            ? { opacity: 1 }
+                                            : { opacity: 1, height: 'auto' }
+                                    }
+                                    exit={
+                                        reduce
+                                            ? { opacity: 0 }
+                                            : { opacity: 0, height: 0 }
+                                    }
+                                    className="overflow-hidden"
                                 >
-                                    <LiveCard show={show} />
+                                    <CreateShow
+                                        maxTopics={maxTopics}
+                                        canRecord={recordingsOn}
+                                    />
                                 </motion.div>
-                            ))}
-                        </div>
-                    )}
-                </section>
+                            )}
+                        </AnimatePresence>
 
-                {upcoming.length > 0 && (
-                    <section>
-                        <h2 className="mb-3 font-display text-lg font-bold text-white">
-                            {tr('Незабаром')}
-                        </h2>
-                        <ul className="gc-solid divide-y divide-white/[0.06] overflow-hidden rounded-2xl">
-                            {upcoming.map((show) => (
-                                <li key={show.id}>
-                                    <UpcomingRow show={show} />
-                                </li>
-                            ))}
-                        </ul>
-                    </section>
+                        {(trends.length > 0 || topic) && (
+                            <section aria-label={tr('Теми в тренді')}>
+                                <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold text-white/60">
+                                    <TrendingUp className="size-4 text-primary" />
+                                    {tr('У тренді')}
+                                </h2>
+                                <div className="flex flex-wrap gap-2">
+                                    {topic &&
+                                        !trends.some(
+                                            (t) => t.tag === topic,
+                                        ) && <TrendChip tag={topic} on />}
+                                    {trends.map((t) => (
+                                        <TrendChip
+                                            key={t.tag}
+                                            tag={t.tag}
+                                            on={t.tag === topic}
+                                            listeners={t.listeners}
+                                            live={t.live > 0}
+                                        />
+                                    ))}
+                                </div>
+                            </section>
+                        )}
+
+                        <section>
+                            <h2 className="mb-3 font-display text-lg font-bold text-white">
+                                {topic
+                                    ? tr('Зараз в ефірі · #{topic}', { topic })
+                                    : tr('Зараз в ефірі')}
+                            </h2>
+                            {live.length === 0 ? (
+                                <EmptyState
+                                    icon={Radio}
+                                    title={tr('Зараз ніхто не в ефірі')}
+                                    text={tr(
+                                        'Почніть перше шоу — воно з’явиться тут для всіх.',
+                                    )}
+                                />
+                            ) : (
+                                <div className="grid gap-3 sm:grid-cols-2">
+                                    {live.map((show, i) => (
+                                        <motion.div
+                                            key={show.id}
+                                            initial={
+                                                reduce
+                                                    ? false
+                                                    : { opacity: 0, y: 8 }
+                                            }
+                                            animate={{ opacity: 1, y: 0 }}
+                                            transition={{ delay: i * 0.04 }}
+                                        >
+                                            <LiveCard show={show} />
+                                        </motion.div>
+                                    ))}
+                                </div>
+                            )}
+                        </section>
+
+                        {upcoming.length > 0 && (
+                            <section>
+                                <h2 className="mb-3 font-display text-lg font-bold text-white">
+                                    {tr('Незабаром')}
+                                </h2>
+                                <ul className="gc-solid divide-y divide-white/[0.06] overflow-hidden rounded-2xl">
+                                    {upcoming.map((show) => (
+                                        <li key={show.id}>
+                                            <UpcomingRow show={show} />
+                                        </li>
+                                    ))}
+                                </ul>
+                            </section>
+                        )}
+                    </>
                 )}
             </div>
         </>
@@ -353,7 +373,13 @@ function UpcomingRow({ show }: { show: ShowCard }) {
     );
 }
 
-function CreateShow({ maxTopics }: { maxTopics: number }) {
+function CreateShow({
+    maxTopics,
+    canRecord,
+}: {
+    maxTopics: number;
+    canRecord: boolean;
+}) {
     const [later, setLater] = useState(false);
     const form = useForm({
         title: '',
@@ -363,6 +389,7 @@ function CreateShow({ maxTopics }: { maxTopics: number }) {
         guest_seats: 1,
         question_seconds: 60,
         scheduled_at: '',
+        record: false,
     });
     // «#ігри #патч» → ['ігри', 'патч']: пробіли й коми розділяють теми.
     const topics = [
@@ -543,6 +570,19 @@ function CreateShow({ maxTopics }: { maxTopics: number }) {
                         aria-label={tr('Дата й час')}
                         className="h-11 w-auto"
                     />
+                )}
+                {canRecord && (
+                    <label className="gc-solid-2 inline-flex h-11 cursor-pointer items-center gap-2 rounded-xl px-3 text-sm text-white/80">
+                        <input
+                            type="checkbox"
+                            checked={form.data.record}
+                            onChange={(e) =>
+                                form.setData('record', e.target.checked)
+                            }
+                            className="size-4 accent-[var(--color-primary)]"
+                        />
+                        {tr('Записувати ефір')}
+                    </label>
                 )}
                 <button
                     type="submit"

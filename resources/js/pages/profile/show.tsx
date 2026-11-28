@@ -31,6 +31,7 @@ import {
     ProfileSectionTabs,
 } from '@/components/profile/profile-sections';
 import type { ProfileSection } from '@/components/profile/profile-sections';
+import { RecordingsList } from '@/components/recordings/recordings-list';
 import { ProfileVisitorsCarousel } from '@/components/profile/profile-visitors';
 import { BadgeStrip } from '@/components/profile/tiered-badges';
 import type { TieredBadge } from '@/components/profile/tiered-badges';
@@ -507,6 +508,7 @@ export default function ProfileShow({
     }, [profile.background_video]);
     const charactersOn = usePlugin('rp_characters');
     const liveOn = useFeature('live');
+    const recordingsOn = usePlugin('broadcast_recordings');
     const playingOn = useFeature('playing');
     // Роль команди: назва з Адмінка → Команда → Ролі, інакше — загальна.
     const roleBadge =
@@ -1220,6 +1222,15 @@ export default function ProfileShow({
                                     visibility={wishlistVisibility}
                                 />
                             </ErrorBoundary>
+                        </div>
+                    )}
+                    {section === 'main' && liveOn && recordingsOn && (
+                        <div className="mt-4">
+                            <RecordingsList
+                                user={profile.id}
+                                hideEmpty
+                                title={tr('Записи ефірів')}
+                            />
                         </div>
                     )}
                     {section === 'main' &&
