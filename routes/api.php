@@ -30,6 +30,7 @@ use App\Http\Controllers\ChatExtrasController;
 use App\Http\Controllers\ChatToolsController;
 use App\Http\Controllers\CinemaController;
 use App\Http\Controllers\ClanController;
+use App\Http\Controllers\ClanLeagueController;
 use App\Http\Controllers\CommentController;
 use App\Http\Controllers\CommunityChannelController;
 use App\Http\Controllers\CommunityController;
@@ -1023,8 +1024,16 @@ Route::prefix('v1')->group(function () {
                 Route::get('/', [ClanController::class, 'index']);
                 Route::get('create', [ClanController::class, 'create']);
                 Route::post('/', [ClanController::class, 'store'])->middleware('throttle:10,1');
+                Route::get('league', [ClanLeagueController::class, 'index']);
+                Route::post('league/seasons', [ClanLeagueController::class, 'storeSeason'])->middleware('throttle:10,1');
+                Route::post('league/seasons/{season}/finish', [ClanLeagueController::class, 'finishSeason'])->whereNumber('season');
+                Route::post('league/matches/{match}/resolve', [ClanLeagueController::class, 'resolve'])->whereNumber('match');
                 Route::prefix('{clan}')->group(function () {
                     Route::get('/', [ClanController::class, 'show']);
+                    Route::post('league/join', [ClanLeagueController::class, 'join'])->middleware('throttle:10,1');
+                    Route::post('league/challenge', [ClanLeagueController::class, 'challenge'])->middleware('throttle:20,1');
+                    Route::post('league/matches/{match}/report', [ClanLeagueController::class, 'report'])->whereNumber('match')->middleware('throttle:30,1');
+                    Route::post('league/matches/{match}/{action}', [ClanLeagueController::class, 'act'])->whereNumber('match')->whereIn('action', ['accept', 'decline', 'cancel', 'confirm', 'dispute'])->middleware('throttle:30,1');
                     Route::post('join', [ClanController::class, 'join'])->middleware('throttle:20,1');
                     Route::post('leave', [ClanController::class, 'leave']);
                     Route::post('members/{member}', [ClanController::class, 'member'])->whereNumber('member');

@@ -9,6 +9,7 @@ use App\Models\FamilyShift;
 use App\Models\MessageAttachment;
 use App\Models\User;
 use App\Services\Achievements;
+use App\Services\Clans\ClanLeague;
 use App\Services\FriendshipService;
 use App\Services\Messenger;
 use App\Services\MessengerPresenter;
@@ -34,6 +35,8 @@ class LobbyNowController extends Controller
             'achievements' => $modules->enabled('friends') ? $achievements->friendsFeed($friends->friendIds($user)) : [],
             // Живі вікторини в моїх спільнотах (№225).
             'quizzes' => $modules->enabled('communities') && app(Plugins::class)->on('community_quiz') ? $this->quizzes($user) : [],
+            // Ліга кланів: незіграні матчі моїх кланів (виклик, звіт, спір).
+            'league' => $modules->enabled('clans') && app(Plugins::class)->on('clan_league') ? app(ClanLeague::class)->nowFor($user) : [],
         ]);
     }
 

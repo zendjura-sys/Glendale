@@ -1,0 +1,179 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Clan;
+use App\Models\ClanLeagueEntry;
+use App\Models\ClanLeagueMatch;
+use App\Models\ClanLeagueSeason;
+use App\Models\ClanNews;
+use App\Models\Game;
+use App\Models\User;
+use App\Services\Clans\ClanLeague;
+use App\Services\Games\GameCatalog;
+use App\Support\Plugins\Plugins;
+use App\Support\Settings\SiteSettings;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Log;
+use Inertia\Testing\AssertableInertia as Assert;
+use Tests\TestCase;
+
+class ClanLeagueTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private Game $game;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->withoutVite();
+        app(GameCatalog::class)->seed();
+        $this->game = Game::query()->where('slug', 'counter-strike-2')->sole();
+    }
+
+    public function test_elo_delta_uses_k32_and_expected_score(): void
+    {
+        $this->assertSame(16, ClanLeague::delta(1000, 1000, 1.0));
+        $this->assertSame(-16, ClanLeague::delta(1000, 1000, 0.0));
+        $this->assertSame(0, ClanLeague::delta(1000, 1000, 0.5));
+        // Перемога слабшого над сильнішим дає більше очок.
+        $this->assertSame(21, ClanLeague::delta(1000, 1120, 1.0));
+    }
+
+    public function test_full_season_challenge_report_confirm_dispute_resolve_and_finish(): void
+    {
+        $log = Log::spy();
+        $staff = User::factory()->create(['role' => User::ROLE_MODERATOR]);
+        $homeLeader = User::factory()->create();
+        $awayLeader = User::factory()->create();
+        $home = $this->clan('Natus Vincere', 'navi', $homeLeader);
+        $away = $this->clan('Virtus Pro', 'vp', $awayLeader);
+        $stranger = User::factory()->create();
+
+        // Сезон створює лише персонал — і це пишеться в журнал.
+        $this->actingAs($homeLeader)->post(route('clans.league.seasons.store'), $this->seasonData())->assertForbidden();
+        $this->actingAs($staff)->post(route('clans.league.seasons.store'), $this->seasonData())->assertRedirect();
+        $season = ClanLeagueSeason::query()->sole();
+        $log->shouldHaveReceived('info')->withArgs(fn (string $msg, array $ctx = []) => $msg === 'admin: clan_league.season.create' && $ctx['by'] === $staff->id)->once();
+
+        // Заявку подає лідер (офіцер); чужа людина — ні.
+        $this->actingAs($stranger)->post(route('clans.league.join', $home))->assertForbidden();
+        $this->actingAs($homeLeader)->post(route('clans.league.join', $home))->assertRedirect();
+        $this->actingAs($awayLeader)->post(route('clans.league.join', $away))->assertRedirect();
+        $this->actingAs($homeLeader)->post(route('clans.league.join', $home))->assertInvalid(['season']);
+        $this->assertSame(1000, ClanLeagueEntry::query()->where('clan_id', $home->id)->value('rating'));
+
+        // Матч 1: виклик → прийняття → результат 3:1 → підтвердження суперником.
+        $this->actingAs($homeLeader)->post(route('clans.league.challenge', $home), ['opponent_id' => $away->id, 'note' => 'bo3'])->assertRedirect();
+        $match = ClanLeagueMatch::query()->sole();
+        $this->assertDatabaseHas('notifications', ['notifiable_id' => $awayLeader->id]);
+        $this->actingAs($homeLeader)->post(route('clans.league.challenge', $home), ['opponent_id' => $away->id])->assertInvalid(['opponent_id']);
+        // «Зараз» у лобі: суперникові — виклик, який треба прийняти.
+        $this->actingAs($awayLeader)->getJson(route('lobby.now'))->assertOk()
+            ->assertJsonPath('league.0.id', $match->id)
+            ->assertJsonPath('league.0.my_clan_id', $away->id)
+            ->assertJsonPath('league.0.can_manage', true);
+        $this->actingAs($homeLeader)->post(route('clans.league.matches.act', [$home, $match->id, 'accept']))->assertInvalid(['match']);
+        $this->actingAs($awayLeader)->post(route('clans.league.matches.act', [$away, $match->id, 'accept']))->assertRedirect();
+        $this->actingAs($homeLeader)->post(route('clans.league.matches.report', [$home, $match->id]), ['home_score' => 3, 'away_score' => 1])->assertRedirect();
+        $this->actingAs($homeLeader)->post(route('clans.league.matches.act', [$home, $match->id, 'confirm']))->assertInvalid(['match']);
+        $this->actingAs($awayLeader)->post(route('clans.league.matches.act', [$away, $match->id, 'confirm']))->assertRedirect();
+        $this->assertSame(ClanLeagueMatch::CONFIRMED, $match->refresh()->status);
+        $this->assertSame(1016, ClanLeagueEntry::query()->where('clan_id', $home->id)->value('rating'));
+        $this->assertSame(984, ClanLeagueEntry::query()->where('clan_id', $away->id)->value('rating'));
+
+        // Матч 2: суперник оскаржує результат, модератор зараховує нічию.
+        $this->actingAs($awayLeader)->post(route('clans.league.challenge', $away), ['opponent_id' => $home->id])->assertRedirect();
+        $second = ClanLeagueMatch::query()->latest('id')->firstOrFail();
+        $this->actingAs($homeLeader)->post(route('clans.league.matches.act', [$home, $second->id, 'accept']))->assertRedirect();
+        $this->actingAs($awayLeader)->post(route('clans.league.matches.report', [$away, $second->id]), ['home_score' => 2, 'away_score' => 0])->assertRedirect();
+        $this->actingAs($homeLeader)->post(route('clans.league.matches.act', [$home, $second->id, 'dispute']))->assertRedirect();
+        $this->assertSame(ClanLeagueMatch::DISPUTED, $second->refresh()->status);
+        $this->actingAs($awayLeader)->post(route('clans.league.matches.resolve', $second->id), ['home_score' => 1, 'away_score' => 1])->assertForbidden();
+        $this->actingAs($staff)->post(route('clans.league.matches.resolve', $second->id), ['home_score' => 1, 'away_score' => 1])->assertRedirect();
+        $this->assertSame(ClanLeagueMatch::RESOLVED, $second->refresh()->status);
+        // Нічия: слабший (984) отримує 1 очко від сильнішого (1016).
+        $this->assertSame(985, ClanLeagueEntry::query()->where('clan_id', $away->id)->value('rating'));
+        $this->assertSame(1015, ClanLeagueEntry::query()->where('clan_id', $home->id)->value('rating'));
+        $log->shouldHaveReceived('info')->withArgs(fn (string $msg) => $msg === 'admin: clan_league.match.resolve')->once();
+
+        // Таблиця ліги й вкладка в клані.
+        $this->actingAs($stranger)->get(route('clans.league'))->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->component('clans/league')
+            ->where('season.id', $season->id)
+            ->where('table.0.clan.id', $home->id)
+            ->where('table.0.rating', 1015)
+            ->where('table.0.wins', 1)
+            ->where('table.1.draws', 1)
+            ->where('can_moderate', false)
+            ->has('matches', 2));
+        $this->actingAs($homeLeader)->get(route('clans.show', $home))->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->where('league.entry.place', 1)
+            ->where('league.can_manage', true)
+            ->where('league.opponents.0.id', $away->id));
+
+        // Підсумки: місця, новина в кожному клані, сповіщення учасникам, журнал.
+        $this->actingAs($staff)->post(route('clans.league.seasons.finish', $season->id))->assertRedirect();
+        $this->assertSame(ClanLeagueSeason::STATUS_FINISHED, $season->refresh()->status);
+        $this->assertSame(1, ClanLeagueEntry::query()->where('clan_id', $home->id)->value('place'));
+        $this->assertSame(2, ClanLeagueEntry::query()->where('clan_id', $away->id)->value('place'));
+        $this->assertTrue(ClanNews::query()->where('clan_id', $away->id)->where('title', 'like', 'Підсумки сезону%')->exists());
+        $this->assertDatabaseHas('notifications', ['notifiable_id' => $homeLeader->id, 'data->kind' => 'clan_league']);
+        $log->shouldHaveReceived('info')->withArgs(fn (string $msg) => $msg === 'admin: clan_league.season.finish')->once();
+        $this->actingAs($staff)->post(route('clans.league.seasons.finish', $season->id))->assertInvalid(['season']);
+        $this->actingAs($homeLeader)->post(route('clans.league.challenge', $home), ['opponent_id' => $away->id])->assertNotFound();
+    }
+
+    public function test_season_for_another_game_rejects_clan_and_matches_wait_for_season_dates(): void
+    {
+        $staff = User::factory()->create(['role' => User::ROLE_MODERATOR]);
+        $leader = User::factory()->create();
+        $home = $this->clan('Astralis', 'ast', $leader);
+        $away = $this->clan('Fnatic', 'fnc');
+        $other = Game::query()->where('id', '!=', $this->game->id)->firstOrFail();
+
+        $this->actingAs($staff)->post(route('clans.league.seasons.store'), [...$this->seasonData(), 'game_id' => $other->id])->assertRedirect();
+        $this->actingAs($leader)->post(route('clans.league.join', $home))->assertInvalid(['season']);
+
+        ClanLeagueSeason::query()->update(['game_id' => null, 'starts_at' => now()->addWeek(), 'ends_at' => now()->addWeeks(3)]);
+        $this->actingAs($leader)->post(route('clans.league.join', $home))->assertRedirect();
+        ClanLeagueEntry::query()->create(['season_id' => ClanLeagueSeason::query()->value('id'), 'clan_id' => $away->id]);
+        $this->actingAs($leader)->post(route('clans.league.challenge', $home), ['opponent_id' => $away->id])->assertInvalid(['season']);
+    }
+
+    public function test_league_is_hidden_when_plugin_is_off(): void
+    {
+        $leader = User::factory()->create();
+        $clan = $this->clan('Liquid', 'tl', $leader);
+        app(SiteSettings::class)->put(['plugins' => ['clan_league' => false]]);
+        $this->assertFalse(app(Plugins::class)->on('clan_league'));
+
+        $this->actingAs($leader)->get(route('clans.league'))->assertNotFound();
+        $this->actingAs($leader)->post(route('clans.league.join', $clan))->assertNotFound();
+        $this->actingAs($leader)->get(route('clans.show', $clan))->assertOk()->assertInertia(fn (Assert $page) => $page->where('league', null));
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function seasonData(): array
+    {
+        return ['title' => 'Осінній сезон', 'starts_at' => now()->subHour()->toDateTimeString(), 'ends_at' => now()->addMonth()->toDateTimeString()];
+    }
+
+    private function clan(string $name, string $tag, ?User $owner = null): Clan
+    {
+        $owner ??= User::factory()->create();
+        $this->actingAs($owner)->post(route('clans.store'), [
+            'type' => 'clan',
+            'name' => $name,
+            'tag' => $tag,
+            'game_id' => $this->game->id,
+            'features' => ['news', 'events'],
+            'join_mode' => 'request',
+        ])->assertRedirect();
+
+        return Clan::query()->where('tag', strtoupper($tag))->firstOrFail();
+    }
+}

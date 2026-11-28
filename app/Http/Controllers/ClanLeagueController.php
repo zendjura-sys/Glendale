@@ -1,0 +1,176 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Clan;
+use App\Models\ClanLeagueMatch;
+use App\Models\ClanLeagueSeason;
+use App\Models\ClanMember;
+use App\Models\User;
+use App\Services\Clans\ClanLeague;
+use App\Support\Plugins\Plugins;
+use Closure;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Support\Carbon;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/** Ліга кланів: таблиця сезону, заявки, виклики й результати матчів, сезони й спори (персонал). */
+class ClanLeagueController extends Controller implements HasMiddleware
+{
+    public function __construct(private readonly ClanLeague $league) {}
+
+    public static function middleware(): array
+    {
+        return [function (Request $request, Closure $next) {
+            app(Plugins::class)->ensure('clan_league');
+
+            return $next($request);
+        }];
+    }
+
+    public function index(Request $request): Response
+    {
+        $user = $this->user($request);
+        $seasonId = $request->integer('season');
+        $season = $seasonId > 0 ? ClanLeagueSeason::query()->with('game')->findOrFail($seasonId) : $this->league->current();
+
+        // Клани людини, від імені яких вона веде справи в лізі.
+        $mine = Clan::query()->whereIn('id', ClanMember::query()->where('user_id', $user->id)->where('status', ClanMember::STATUS_ACTIVE)->pluck('clan_id'))
+            ->with('game')->get()
+            ->filter(fn (Clan $clan) => $this->league->canManage($clan, $user))
+            ->map(fn (Clan $clan) => [...$clan->toCard(), 'league' => $this->league->forClan($clan, $user)])
+            ->values()->all();
+
+        return Inertia::render('clans/league', [
+            'season' => $season?->toCard(),
+            'seasons' => ClanLeagueSeason::query()->latest('starts_at')->limit(12)->get()->map(fn (ClanLeagueSeason $s) => $s->toCard())->all(),
+            'table' => $season ? $this->league->table($season) : [],
+            'matches' => $season ? $this->league->matches($season) : [],
+            'my_clans' => $mine,
+            'can_moderate' => $user->isStaff(),
+            'disputes' => $season && $user->isStaff()
+                ? ClanLeagueMatch::query()->with(['home', 'away'])->where('season_id', $season->id)->whereIn('status', [ClanLeagueMatch::DISPUTED, ClanLeagueMatch::REPORTED])->latest('updated_at')->limit(30)->get()->map(fn (ClanLeagueMatch $m) => $m->toCard())->all()
+                : [],
+        ]);
+    }
+
+    public function join(Request $request, Clan $clan): RedirectResponse
+    {
+        $season = $this->league->current();
+        abort_unless($season !== null && $season->isOpen(), 404, 'Зараз немає відкритого сезону ліги.');
+        $this->league->join($season, $clan, $this->user($request));
+
+        return $this->done('Клан у лізі! Стартовий рейтинг — 1000.');
+    }
+
+    public function challenge(Request $request, Clan $clan): RedirectResponse
+    {
+        $data = $request->validate([
+            'opponent_id' => ['required', 'integer', 'exists:clans,id'],
+            'scheduled_at' => ['nullable', 'date', 'after:now'],
+            'note' => ['nullable', 'string', 'max:200'],
+        ]);
+        $season = $this->league->current();
+        abort_unless($season !== null && $season->isOpen(), 404, 'Зараз немає відкритого сезону ліги.');
+        $this->league->challenge(
+            $season,
+            $clan,
+            Clan::query()->findOrFail((int) $data['opponent_id']),
+            $this->user($request),
+            isset($data['scheduled_at']) ? Carbon::parse($data['scheduled_at']) : null,
+            isset($data['note']) ? trim($data['note']) : null,
+        );
+
+        return $this->done('Виклик надіслано — чекаємо відповіді суперника.');
+    }
+
+    public function report(Request $request, Clan $clan, int $match): RedirectResponse
+    {
+        $data = $request->validate(['home_score' => ['required', 'integer', 'min:0', 'max:999'], 'away_score' => ['required', 'integer', 'min:0', 'max:999']]);
+        $this->league->report($this->match($match), $clan, $this->user($request), (int) $data['home_score'], (int) $data['away_score']);
+
+        return $this->done('Результат внесено — його має підтвердити суперник.');
+    }
+
+    public function act(Request $request, Clan $clan, int $match, string $action): RedirectResponse
+    {
+        abort_unless(in_array($action, ['accept', 'decline', 'cancel', 'confirm', 'dispute'], true), 404);
+        $this->league->act($this->match($match), $clan, $this->user($request), $action);
+
+        return $this->done(match ($action) {
+            'accept' => 'Виклик прийнято.',
+            'decline' => 'Виклик відхилено.',
+            'cancel' => 'Матч скасовано.',
+            'confirm' => 'Результат зараховано, рейтинг оновлено.',
+            default => 'Результат оскаржено — рішення ухвалить модератор.',
+        });
+    }
+
+    // ── Персонал (аудит пише сервіс) ─────────────────────────────────────────
+
+    public function storeSeason(Request $request): RedirectResponse
+    {
+        $user = $this->staff($request);
+        $data = $request->validate([
+            'title' => ['required', 'string', 'min:3', 'max:80'],
+            'game_id' => ['nullable', 'integer', 'exists:games,id'],
+            'starts_at' => ['required', 'date'],
+            'ends_at' => ['required', 'date', 'after:starts_at'],
+        ]);
+        $this->league->createSeason($user, [
+            'title' => trim($data['title']),
+            'game_id' => isset($data['game_id']) ? (int) $data['game_id'] : null,
+            'starts_at' => Carbon::parse($data['starts_at']),
+            'ends_at' => Carbon::parse($data['ends_at']),
+        ]);
+
+        return $this->done('Сезон створено — клани можуть подавати заявки.');
+    }
+
+    public function finishSeason(Request $request, int $season): RedirectResponse
+    {
+        $this->league->finishSeason($this->staff($request), ClanLeagueSeason::query()->findOrFail($season));
+
+        return $this->done('Сезон завершено, підсумки розіслано кланам.');
+    }
+
+    public function resolve(Request $request, int $match): RedirectResponse
+    {
+        $user = $this->staff($request);
+        $data = $request->validate(['home_score' => ['required', 'integer', 'min:0', 'max:999'], 'away_score' => ['required', 'integer', 'min:0', 'max:999']]);
+        $this->league->resolve($user, $this->match($match), (int) $data['home_score'], (int) $data['away_score']);
+
+        return $this->done('Результат зараховано.');
+    }
+
+    private function match(int $id): ClanLeagueMatch
+    {
+        return ClanLeagueMatch::query()->with(['home', 'away', 'season'])->findOrFail($id);
+    }
+
+    private function staff(Request $request): User
+    {
+        $user = $this->user($request);
+        abort_unless($user->isStaff(), 403);
+
+        return $user;
+    }
+
+    private function done(string $message): RedirectResponse
+    {
+        Inertia::flash('toast', ['type' => 'success', 'message' => $message]);
+
+        return back();
+    }
+
+    private function user(Request $request): User
+    {
+        $user = $request->user();
+        abort_unless($user instanceof User, 401);
+
+        return $user;
+    }
+}

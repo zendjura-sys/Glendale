@@ -1,0 +1,433 @@
+<?php
+
+namespace App\Services\Clans;
+
+use App\Models\Clan;
+use App\Models\ClanLeagueEntry;
+use App\Models\ClanLeagueMatch;
+use App\Models\ClanLeagueSeason;
+use App\Models\ClanMember;
+use App\Models\ClanNews;
+use App\Models\User;
+use App\Notifications\ClanLeagueNotice;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Сезонна ліга кланів: заявки, виклики на матчі, результат із підтвердженням обох сторін
+ * (або рішенням модератора), рейтинг ELO (старт 1000, K = 32), таблиця й підсумки сезону.
+ */
+class ClanLeague
+{
+    public const K = 32;
+
+    /** Ранг, з якого учасник веде справи клану в лізі (офіцер); засновник — завжди. */
+    public const MANAGER_RANK = 4;
+
+    public function __construct(private readonly ClanService $clans) {}
+
+    /** Сезон для показу: відкритий (найближчий), інакше останній завершений. */
+    public function current(): ?ClanLeagueSeason
+    {
+        return ClanLeagueSeason::query()->with('game')->where('status', ClanLeagueSeason::STATUS_OPEN)->orderBy('starts_at')->first()
+            ?? ClanLeagueSeason::query()->with('game')->latest('finished_at')->latest('id')->first();
+    }
+
+    /** Лідер чи офіцер клану — може подати заявку, викликати, приймати й звітувати. */
+    public function canManage(Clan $clan, ?User $user): bool
+    {
+        $member = $this->clans->member($clan, $user);
+
+        return $member !== null && ($member->user_id === $clan->owner_id || $member->rank >= self::MANAGER_RANK);
+    }
+
+    public function entry(ClanLeagueSeason $season, Clan $clan): ?ClanLeagueEntry
+    {
+        return ClanLeagueEntry::query()->where('season_id', $season->id)->where('clan_id', $clan->id)->first();
+    }
+
+    // ── Персонал ──────────────────────────────────────────────────────────────
+
+    /**
+     * @param  array{title: string, starts_at: Carbon, ends_at: Carbon, game_id?: int|null}  $data
+     */
+    public function createSeason(User $staff, array $data): ClanLeagueSeason
+    {
+        $season = ClanLeagueSeason::query()->create([
+            'title' => $data['title'],
+            'game_id' => $data['game_id'] ?? null,
+            'starts_at' => $data['starts_at'],
+            'ends_at' => $data['ends_at'],
+            'status' => ClanLeagueSeason::STATUS_OPEN,
+            'created_by' => $staff->id,
+        ]);
+        $this->audit($staff, 'clan_league.season.create', ['season' => $season->id, 'title' => $season->title]);
+
+        return $season;
+    }
+
+    /** Модератор зараховує результат спірного (чи незатвердженого) матчу. */
+    public function resolve(User $staff, ClanLeagueMatch $match, int $home, int $away): ClanLeagueMatch
+    {
+        $match = DB::transaction(function () use ($staff, $match, $home, $away) {
+            $locked = ClanLeagueMatch::query()->lockForUpdate()->findOrFail($match->id);
+            if (! in_array($locked->status, [ClanLeagueMatch::ACCEPTED, ClanLeagueMatch::REPORTED, ClanLeagueMatch::DISPUTED], true)) {
+                throw ValidationException::withMessages(['match' => 'Цей матч уже закрито.']);
+            }
+            $this->ensureSeasonOpen($locked->season);
+            $locked->fill(['home_score' => $home, 'away_score' => $away, 'resolved_by' => $staff->id]);
+            $this->apply($locked, ClanLeagueMatch::RESOLVED);
+
+            return $locked;
+        });
+        $this->audit($staff, 'clan_league.match.resolve', ['match' => $match->id, 'score' => "{$home}:{$away}"]);
+        foreach ([$match->home, $match->away] as $clan) {
+            $this->clans->log($clan, $staff, 'league', "Модератор зарахував матч ліги: {$match->home->display_name} {$home}:{$away} {$match->away->display_name}");
+        }
+        $this->notifyManagers([$match->home, $match->away], "Модератор зарахував результат матчу {$home}:{$away}.", $match, $staff->id);
+
+        return $match;
+    }
+
+    /** Завершує сезон: місця, новина в кожному клані-учаснику й сповіщення учасникам. */
+    public function finishSeason(User $staff, ClanLeagueSeason $season): ClanLeagueSeason
+    {
+        if (! $season->isOpen()) {
+            throw ValidationException::withMessages(['season' => 'Сезон уже завершено.']);
+        }
+        $rows = DB::transaction(function () use ($season) {
+            // Незіграні матчі сезону скасовуються: рейтинг уже не зміниться.
+            ClanLeagueMatch::query()->where('season_id', $season->id)->whereIn('status', ClanLeagueMatch::PENDING)->update(['status' => ClanLeagueMatch::CANCELLED]);
+            $rows = $this->ordered($season);
+            foreach ($rows->values() as $i => $entry) {
+                $entry->update(['place' => $i + 1]);
+            }
+            $season->update(['status' => ClanLeagueSeason::STATUS_FINISHED, 'finished_at' => now()]);
+
+            return $rows;
+        });
+        $this->audit($staff, 'clan_league.season.finish', ['season' => $season->id, 'clans' => $rows->count()]);
+
+        $top = $rows->take(3)->map(fn (ClanLeagueEntry $e) => "{$e->place}. {$e->clan->display_name} — {$e->rating}")->implode("\n");
+        foreach ($rows as $entry) {
+            $clan = $entry->clan;
+            $body = "Наш клан посів {$entry->place} місце з {$rows->count()} із рейтингом {$entry->rating} (перемог: {$entry->wins}, нічиїх: {$entry->draws}, поразок: {$entry->losses}).\n\nТоп сезону:\n{$top}";
+            ClanNews::query()->create(['clan_id' => $clan->id, 'user_id' => null, 'title' => "Підсумки сезону «{$season->title}»", 'body' => $body, 'is_pinned' => false]);
+            $this->clans->log($clan, $staff, 'league', "Сезон «{$season->title}» завершено: {$entry->place} місце, рейтинг {$entry->rating}");
+            $users = User::query()->whereIn('id', $clan->activeMembers()->pluck('user_id'))->get();
+            Notification::send($users, new ClanLeagueNotice("Сезон ліги завершено: {$clan->display_name} — {$entry->place} місце, рейтинг {$entry->rating}.", $season->title, $this->url($clan)));
+        }
+
+        return $season->refresh();
+    }
+
+    // ── Кланам ────────────────────────────────────────────────────────────────
+
+    public function join(ClanLeagueSeason $season, Clan $clan, User $user): ClanLeagueEntry
+    {
+        $this->ensureManager($clan, $user);
+        $this->ensureSeasonOpen($season);
+        if ($season->game_id !== null && $season->game_id !== $clan->game_id) {
+            throw ValidationException::withMessages(['season' => 'Цей сезон — для кланів іншої гри.']);
+        }
+        if ($this->entry($season, $clan) !== null) {
+            throw ValidationException::withMessages(['season' => 'Клан уже в лізі цього сезону.']);
+        }
+        $entry = ClanLeagueEntry::query()->create(['season_id' => $season->id, 'clan_id' => $clan->id, 'rating' => ClanLeagueEntry::START_RATING, 'joined_by' => $user->id]);
+        $this->clans->log($clan, $user, 'league', "Клан подав заявку в лігу «{$season->title}»");
+
+        return $entry;
+    }
+
+    public function challenge(ClanLeagueSeason $season, Clan $home, Clan $away, User $user, ?Carbon $at, ?string $note): ClanLeagueMatch
+    {
+        $this->ensureManager($home, $user);
+        $this->ensureLive($season);
+        if ($home->id === $away->id) {
+            throw ValidationException::withMessages(['opponent_id' => 'Не можна викликати власний клан.']);
+        }
+        if ($this->entry($season, $home) === null || $this->entry($season, $away) === null) {
+            throw ValidationException::withMessages(['opponent_id' => 'Обидва клани мають бути в лізі цього сезону.']);
+        }
+        $open = ClanLeagueMatch::query()->where('season_id', $season->id)->whereIn('status', ClanLeagueMatch::PENDING)
+            ->where(fn ($q) => $q->where(fn ($q) => $q->where('home_clan_id', $home->id)->where('away_clan_id', $away->id))
+                ->orWhere(fn ($q) => $q->where('home_clan_id', $away->id)->where('away_clan_id', $home->id)))
+            ->exists();
+        if ($open) {
+            throw ValidationException::withMessages(['opponent_id' => 'Між цими кланами вже є незіграний матч.']);
+        }
+        $match = ClanLeagueMatch::query()->create([
+            'season_id' => $season->id, 'home_clan_id' => $home->id, 'away_clan_id' => $away->id,
+            'status' => ClanLeagueMatch::CHALLENGED, 'scheduled_at' => $at, 'note' => $note, 'created_by' => $user->id,
+        ]);
+        $this->clans->log($home, $user, 'league', "Виклик на матч ліги: {$away->display_name}");
+        $this->notifyManagers([$away], "{$home->display_name} викликає ваш клан на матч ліги.", $match, $user->id);
+
+        return $match;
+    }
+
+    /**
+     * Дії сторони матчу: accept/decline (суперник), cancel (той, хто викликав), confirm/dispute (сторона, що не звітувала).
+     */
+    public function act(ClanLeagueMatch $match, Clan $clan, User $user, string $action): ClanLeagueMatch
+    {
+        $this->ensureManager($clan, $user);
+        abort_unless($match->involves($clan->id), 404);
+        $isHome = $match->home_clan_id === $clan->id;
+        $other = $isHome ? $match->away : $match->home;
+
+        return DB::transaction(function () use ($match, $clan, $user, $action, $isHome, $other) {
+            $match = ClanLeagueMatch::query()->lockForUpdate()->findOrFail($match->id);
+            $this->ensureSeasonOpen($match->season);
+            $status = $match->status;
+            $text = null;
+            switch ($action) {
+                case 'accept':
+                case 'decline':
+                    $this->expect(! $isHome && $status === ClanLeagueMatch::CHALLENGED, 'Прийняти чи відхилити виклик може лише клан-суперник.');
+                    $match->update(['status' => $action === 'accept' ? ClanLeagueMatch::ACCEPTED : ClanLeagueMatch::DECLINED]);
+                    $text = $action === 'accept' ? "{$clan->display_name} прийняв виклик на матч ліги." : "{$clan->display_name} відхилив виклик на матч ліги.";
+                    break;
+                case 'cancel':
+                    $this->expect($isHome && in_array($status, [ClanLeagueMatch::CHALLENGED, ClanLeagueMatch::ACCEPTED], true), 'Скасувати можна лише свій виклик до звіту про результат.');
+                    $match->update(['status' => ClanLeagueMatch::CANCELLED]);
+                    $text = "{$clan->display_name} скасував матч ліги.";
+                    break;
+                case 'confirm':
+                    $this->expect($status === ClanLeagueMatch::REPORTED && $match->reported_by_clan_id !== $clan->id, 'Підтвердити результат може лише інша сторона.');
+                    $this->apply($match, ClanLeagueMatch::CONFIRMED);
+                    $text = "{$clan->display_name} підтвердив результат матчу {$match->home_score}:{$match->away_score}.";
+                    break;
+                case 'dispute':
+                    $this->expect($status === ClanLeagueMatch::REPORTED && $match->reported_by_clan_id !== $clan->id, 'Оскаржити результат може лише інша сторона.');
+                    $match->update(['status' => ClanLeagueMatch::DISPUTED]);
+                    $text = "{$clan->display_name} оскаржив результат матчу — вирішить модератор.";
+                    break;
+                default:
+                    abort(404);
+            }
+            $this->clans->log($clan, $user, 'league', $text);
+            $this->notifyManagers([$other], $text, $match, $user->id);
+
+            return $match;
+        });
+    }
+
+    /** Сторона матчу повідомляє рахунок; він зараховується після підтвердження суперником. */
+    public function report(ClanLeagueMatch $match, Clan $clan, User $user, int $home, int $away): ClanLeagueMatch
+    {
+        $this->ensureManager($clan, $user);
+        abort_unless($match->involves($clan->id), 404);
+
+        return DB::transaction(function () use ($match, $clan, $user, $home, $away) {
+            $match = ClanLeagueMatch::query()->lockForUpdate()->findOrFail($match->id);
+            $this->ensureLive($match->season);
+            $this->expect($match->status === ClanLeagueMatch::ACCEPTED, 'Результат можна внести після прийняття виклику.');
+            $match->update(['status' => ClanLeagueMatch::REPORTED, 'home_score' => $home, 'away_score' => $away, 'reported_by_clan_id' => $clan->id, 'reported_by' => $user->id]);
+            $other = $match->home_clan_id === $clan->id ? $match->away : $match->home;
+            $this->clans->log($clan, $user, 'league', "Внесено результат матчу ліги {$home}:{$away}");
+            $this->notifyManagers([$other], "{$clan->display_name} вніс результат {$home}:{$away} — підтвердіть або оскаржте.", $match, $user->id);
+
+            return $match;
+        });
+    }
+
+    // ── Показ ─────────────────────────────────────────────────────────────────
+
+    /**
+     * Таблиця сезону.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function table(ClanLeagueSeason $season): array
+    {
+        return array_values($this->ordered($season)->values()->map(fn (ClanLeagueEntry $e, int $i) => $e->toRow($i + 1))->all());
+    }
+
+    /**
+     * Матчі сезону (за потреби — лише одного клану), спершу незіграні.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function matches(ClanLeagueSeason $season, ?Clan $clan = null, int $limit = 30): array
+    {
+        return array_values(ClanLeagueMatch::query()->with(['home.game', 'away.game'])->where('season_id', $season->id)
+            ->when($clan, fn ($q) => $q->where(fn ($q) => $q->where('home_clan_id', $clan?->id)->orWhere('away_clan_id', $clan?->id)))
+            ->orderByRaw("case when status in ('challenged','accepted','reported','disputed') then 0 else 1 end")
+            ->latest('updated_at')->latest('id')->limit($limit)->get()
+            ->map(fn (ClanLeagueMatch $m) => $m->toCard())->all());
+    }
+
+    /**
+     * Стан ліги для сторінки клану (вкладка «Ліга»).
+     *
+     * @return array<string, mixed>|null
+     */
+    public function forClan(Clan $clan, ?User $user): ?array
+    {
+        $season = $this->current();
+        if ($season === null) {
+            return null;
+        }
+        $entry = $this->entry($season, $clan);
+        $place = null;
+        if ($entry !== null) {
+            $place = $entry->place ?? $this->ordered($season)->search(fn (ClanLeagueEntry $e) => $e->id === $entry->id) + 1;
+        }
+        $manage = $this->canManage($clan, $user);
+
+        return [
+            'season' => $season->toCard(),
+            'entry' => $entry === null ? null : ['rating' => $entry->rating, 'played' => $entry->played, 'wins' => $entry->wins, 'draws' => $entry->draws, 'losses' => $entry->losses, 'place' => $place],
+            'can_manage' => $manage,
+            'can_join' => $manage && $entry === null && $season->isOpen() && ($season->game_id === null || $season->game_id === $clan->game_id),
+            'matches' => $entry === null ? [] : $this->matches($season, $clan, 20),
+            'opponents' => $manage && $entry !== null && $season->isLive() ? $this->opponents($season, $clan) : [],
+        ];
+    }
+
+    /**
+     * Клани сезону, яких можна викликати.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function opponents(ClanLeagueSeason $season, Clan $clan): array
+    {
+        return array_values(ClanLeagueEntry::query()->with('clan')->where('season_id', $season->id)->where('clan_id', '!=', $clan->id)->orderByDesc('rating')->get()
+            ->map(fn (ClanLeagueEntry $e) => ['id' => $e->clan->id, 'name' => $e->clan->display_name, 'tag' => $e->clan->tag, 'rating' => $e->rating])->all());
+    }
+
+    /**
+     * «Зараз» у лобі: незіграні матчі кланів людини в поточному сезоні.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function nowFor(User $user): array
+    {
+        $season = ClanLeagueSeason::query()->where('status', ClanLeagueSeason::STATUS_OPEN)->orderBy('starts_at')->first();
+        if ($season === null) {
+            return [];
+        }
+        $clanIds = ClanMember::query()->where('user_id', $user->id)->where('status', ClanMember::STATUS_ACTIVE)->pluck('clan_id')->all();
+        if ($clanIds === []) {
+            return [];
+        }
+
+        return array_values(ClanLeagueMatch::query()->with(['home', 'away'])->where('season_id', $season->id)
+            ->whereIn('status', ClanLeagueMatch::PENDING)
+            ->where(fn ($q) => $q->whereIn('home_clan_id', $clanIds)->orWhereIn('away_clan_id', $clanIds))
+            ->orderByRaw('scheduled_at is null')->orderBy('scheduled_at')->latest('id')->limit(3)->get()
+            ->map(function (ClanLeagueMatch $m) use ($clanIds, $user) {
+                $mine = in_array($m->home_clan_id, $clanIds, true) ? $m->home : $m->away;
+
+                return [
+                    ...$m->toCard(),
+                    'my_clan_id' => $mine->id,
+                    'can_manage' => $this->canManage($mine, $user),
+                    'href' => $this->url($mine),
+                ];
+            })->all());
+    }
+
+    /** Зміна рейтингу першої сторони за ELO: очікування 1/(1+10^((Rb−Ra)/400)), K = 32. */
+    public static function delta(int $ratingA, int $ratingB, float $scoreA): int
+    {
+        $expected = 1 / (1 + 10 ** (($ratingB - $ratingA) / 400));
+
+        return (int) round(self::K * ($scoreA - $expected));
+    }
+
+    public function url(Clan $clan): string
+    {
+        return '/clans/'.$clan->slug.'?tab=league';
+    }
+
+    // ── Внутрішнє ─────────────────────────────────────────────────────────────
+
+    /**
+     * @return Collection<int, ClanLeagueEntry>
+     */
+    private function ordered(ClanLeagueSeason $season): Collection
+    {
+        return ClanLeagueEntry::query()->with('clan.game')->where('season_id', $season->id)
+            ->orderByRaw('place is null')->orderBy('place')
+            ->orderByDesc('rating')->orderByDesc('wins')->orderBy('losses')->orderBy('id')->get();
+    }
+
+    /** Зараховує результат: ELO обом кланам і статистика матчів. Викликається в транзакції. */
+    private function apply(ClanLeagueMatch $match, string $status): void
+    {
+        $home = ClanLeagueEntry::query()->lockForUpdate()->where('season_id', $match->season_id)->where('clan_id', $match->home_clan_id)->firstOrFail();
+        $away = ClanLeagueEntry::query()->lockForUpdate()->where('season_id', $match->season_id)->where('clan_id', $match->away_clan_id)->firstOrFail();
+        $hs = (int) $match->home_score;
+        $as = (int) $match->away_score;
+        $score = $hs > $as ? 1.0 : ($hs < $as ? 0.0 : 0.5);
+        $delta = self::delta($home->rating, $away->rating, $score);
+        foreach ([[$home, $delta, $score], [$away, -$delta, 1 - $score]] as [$entry, $change, $result]) {
+            $entry->rating = max(0, $entry->rating + $change);
+            $entry->played++;
+            if ($result === 1.0) {
+                $entry->wins++;
+            } elseif ($result === 0.0) {
+                $entry->losses++;
+            } else {
+                $entry->draws++;
+            }
+            $entry->save();
+        }
+        $match->update(['status' => $status, 'home_delta' => $delta, 'away_delta' => -$delta, 'confirmed_at' => now()]);
+    }
+
+    /**
+     * @param  list<Clan>  $clans
+     */
+    private function notifyManagers(array $clans, string $text, ClanLeagueMatch $match, ?int $actorId): void
+    {
+        foreach ($clans as $clan) {
+            $ids = ClanMember::query()->where('clan_id', $clan->id)->where('status', ClanMember::STATUS_ACTIVE)
+                ->where(fn ($q) => $q->where('rank', '>=', self::MANAGER_RANK)->orWhere('user_id', $clan->owner_id))
+                ->where('user_id', '!=', $actorId ?? 0)->pluck('user_id');
+            $users = User::query()->whereIn('id', $ids)->get();
+            Notification::send($users, new ClanLeagueNotice($text, "{$match->home->display_name} — {$match->away->display_name}", $this->url($clan), $actorId));
+        }
+    }
+
+    private function ensureManager(Clan $clan, User $user): void
+    {
+        abort_unless($this->canManage($clan, $user), 403, 'Справи клану в лізі ведуть лідер і офіцери.');
+    }
+
+    private function ensureSeasonOpen(ClanLeagueSeason $season): void
+    {
+        if (! $season->isOpen()) {
+            throw ValidationException::withMessages(['season' => 'Сезон уже завершено.']);
+        }
+    }
+
+    private function ensureLive(ClanLeagueSeason $season): void
+    {
+        $this->ensureSeasonOpen($season);
+        if (! $season->isLive()) {
+            throw ValidationException::withMessages(['season' => 'Матчі грають лише в дати сезону.']);
+        }
+    }
+
+    private function expect(bool $ok, string $message): void
+    {
+        if (! $ok) {
+            throw ValidationException::withMessages(['match' => $message]);
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $context
+     */
+    private function audit(User $staff, string $action, array $context): void
+    {
+        Log::info('admin: '.$action, [...$context, 'by' => $staff->id]);
+    }
+}

@@ -24,6 +24,7 @@ use App\Http\Controllers\ChatExtrasController;
 use App\Http\Controllers\ChatToolsController;
 use App\Http\Controllers\CinemaController;
 use App\Http\Controllers\ClanController;
+use App\Http\Controllers\ClanLeagueController;
 use App\Http\Controllers\CommentController;
 use App\Http\Controllers\CommunityChannelController;
 use App\Http\Controllers\CommunityController;
@@ -965,7 +966,16 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
         Route::get('/', [ClanController::class, 'index'])->name('index');
         Route::get('create', [ClanController::class, 'create'])->name('create');
         Route::post('/', [ClanController::class, 'store'])->middleware('throttle:10,1')->name('store');
+        // Ліга кланів: таблиця сезону; сезони й спірні матчі веде персонал.
+        Route::get('league', [ClanLeagueController::class, 'index'])->name('league');
+        Route::post('league/seasons', [ClanLeagueController::class, 'storeSeason'])->middleware('throttle:10,1')->name('league.seasons.store');
+        Route::post('league/seasons/{season}/finish', [ClanLeagueController::class, 'finishSeason'])->whereNumber('season')->name('league.seasons.finish');
+        Route::post('league/matches/{match}/resolve', [ClanLeagueController::class, 'resolve'])->whereNumber('match')->name('league.matches.resolve');
         Route::prefix('{clan}')->group(function () {
+            Route::post('league/join', [ClanLeagueController::class, 'join'])->middleware('throttle:10,1')->name('league.join');
+            Route::post('league/challenge', [ClanLeagueController::class, 'challenge'])->middleware('throttle:20,1')->name('league.challenge');
+            Route::post('league/matches/{match}/report', [ClanLeagueController::class, 'report'])->whereNumber('match')->middleware('throttle:30,1')->name('league.matches.report');
+            Route::post('league/matches/{match}/{action}', [ClanLeagueController::class, 'act'])->whereNumber('match')->whereIn('action', ['accept', 'decline', 'cancel', 'confirm', 'dispute'])->middleware('throttle:30,1')->name('league.matches.act');
             Route::post('join', [ClanController::class, 'join'])->middleware('throttle:20,1')->name('join');
             Route::post('invite-link', [InviteLinkController::class, 'clan'])->middleware('throttle:20,1')->name('invite-link');
             Route::post('leave', [ClanController::class, 'leave'])->name('leave');

@@ -16,6 +16,7 @@ use App\Models\User;
 use App\Notifications\ComeBackNudge;
 use App\Services\Ai\AiClient;
 use App\Services\Ai\AiException;
+use App\Services\Clans\ClanLeague;
 use App\Services\Clans\ClanMvp;
 use App\Services\Clans\ClanService;
 use App\Services\Families\FamilyAi;
@@ -170,6 +171,8 @@ class ClanController extends Controller
             'me' => $me ? [...$me->toCard($clan), 'can' => $can] : null,
             // «Гравець місяця»: переможець минулого місяця й голосування за поточний.
             'mvp' => $member && $clan->setting('mvp') && app(Plugins::class)->on('clan_mvp') ? app(ClanMvp::class)->state($clan, $user) : null,
+            // Ліга кланів: сезон, місце й матчі клану; лідер і офіцери ведуть справи у вкладці «Ліга».
+            'league' => app(Plugins::class)->on('clan_league') ? app(ClanLeague::class)->forClan($clan, $user) : null,
             'application' => $application ? ['applied_at' => $application->created_at->toIso8601String()] : null,
             'features' => Clan::FEATURES,
             'join_modes' => Clan::JOIN_MODES,
