@@ -38,7 +38,7 @@ class HelpController extends Controller
         return $this->page('help/index', [
             'categories' => $categories,
             'popular' => $this->help->related(self::POPULAR),
-        ], 'Довідка', 'Відповіді на питання про GameCon: реєстрація, профіль, друзі й чати, спільноти, кіно, музика, GameCon+ і безпека.');
+        ], 'Довідка', 'Відповіді на питання про GameCon: реєстрація, профіль, друзі й чати, сім’ї, клани й спільноти, голосові кімнати, GameCon+ і безпека.');
     }
 
     public function category(string $category): Response|JsonResponse
@@ -52,7 +52,9 @@ class HelpController extends Controller
                 'articles' => array_map(fn (array $a) => ['slug' => $a['slug'], 'title' => $a['title'], 'summary' => $a['summary']], $found['articles']),
             ],
             'categories' => array_map(fn (array $c) => $this->brief($c), $this->help->categories()),
-        ], $found['title'], $found['summary']);
+        ], $found['title'], $found['summary'], [
+            'seoBreadcrumbs' => [['GameCon', url('/')], [$this->line('Довідка'), url('/help')], [$this->line($found['title']), url('/help/'.$found['slug'])]],
+        ]);
     }
 
     public function article(Request $request, string $category, string $article): Response|JsonResponse
@@ -82,7 +84,25 @@ class HelpController extends Controller
             'next' => $sibling($index + 1),
             'voted' => $voted[$this->key($section['slug'], $entry['slug'])] ?? null,
             'updated' => HelpCatalog::UPDATED,
-        ], $entry['title'], $entry['summary']);
+        ], $entry['title'], $entry['summary'], [
+            'seoType' => 'article',
+            'seoBreadcrumbs' => [
+                ['GameCon', url('/')],
+                [$this->line('Довідка'), url('/help')],
+                [$this->line($section['title']), url('/help/'.$section['slug'])],
+                [$this->line($entry['title']), url('/help/'.$section['slug'].'/'.$entry['slug'])],
+            ],
+            'seoEntity' => [
+                '@type' => 'TechArticle',
+                '@id' => url('/help/'.$section['slug'].'/'.$entry['slug']).'#article',
+                'headline' => $this->line($entry['title']),
+                'description' => $this->line($entry['summary']),
+                'url' => url('/help/'.$section['slug'].'/'.$entry['slug']),
+                'dateModified' => HelpCatalog::UPDATED,
+                'inLanguage' => app()->getLocale() === 'uk' ? 'uk-UA' : app()->getLocale(),
+                'publisher' => ['@id' => url('/').'#organization'],
+            ],
+        ]);
     }
 
     /** «Чи допомогла стаття?» — анонімно, одна відповідь на статтю за сесію. */
@@ -121,8 +141,9 @@ class HelpController extends Controller
      * Сторінка з назвою й описом для пошуковиків і прев’ю посилань (шаблон app.blade.php).
      *
      * @param  array<string, mixed>  $props
+     * @param  array<string, mixed>  $seo  додаткова розмітка: хлібні крихти, стаття
      */
-    private function page(string $component, array $props, string $title, string $description): Response|JsonResponse
+    private function page(string $component, array $props, string $title, string $description, array $seo = []): Response|JsonResponse
     {
         $t = app(Translations::class);
         // Застосунок читає ту саму довідку як JSON (переклад робить SetLocale).
@@ -131,8 +152,15 @@ class HelpController extends Controller
         }
 
         return Inertia::render($component, $props)->withViewData([
+            ...$seo,
             'seoTitle' => $t->line($title),
             'seoDescription' => $t->line($description),
         ]);
+    }
+
+    /** Рядок мовою відвідувача (для розмітки пошуковиків). */
+    private function line(string $text): string
+    {
+        return app(Translations::class)->line($text);
     }
 }

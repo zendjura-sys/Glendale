@@ -89,6 +89,8 @@ class SitemapController extends Controller
             ['loc' => url('/privacy'), 'changefreq' => 'yearly', 'priority' => '0.3'],
             ['loc' => url('/child-safety'), 'changefreq' => 'yearly', 'priority' => '0.3'],
             ['loc' => url('/refund-policy'), 'changefreq' => 'yearly', 'priority' => '0.3'],
+            ['loc' => url('/developers'), 'changefreq' => 'monthly', 'priority' => '0.5'],
+            ['loc' => url('/changelog'), 'changefreq' => 'weekly', 'priority' => '0.5'],
         ];
         // Довідка: головна, розділи й статті (лише розділи з увімкненими модулями).
         $urls[] = ['loc' => url('/help'), 'lastmod' => HelpCatalog::UPDATED, 'changefreq' => 'weekly', 'priority' => '0.7'];

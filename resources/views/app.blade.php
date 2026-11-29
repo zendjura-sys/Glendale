@@ -40,6 +40,15 @@
         @php
             $seo = app(\App\Support\Settings\SiteSettings::class);
             $seoName = $seo->get('site_name') ?: config('app.name', 'GameCon');
+            // Відкриті сторінки без власних даних (вхід, правові) — назва й опис за маршрутом.
+            $seoRoute = array_map(fn (string $line) => app(\App\Support\I18n\Translations::class)->line($line), \App\Support\PageSeo::route(request()->route()?->getName()));
+            if (empty($seoTitle) && isset($seoRoute['seoTitle'])) { $seoTitle = $seoRoute['seoTitle']; }
+            if (empty($seoDescription) && isset($seoRoute['seoDescription'])) { $seoDescription = $seoRoute['seoDescription']; }
+            // Не в пошук: сторінки помилок, службові (відновлення пароля, 2FA, вхід за кодом) і все за входом.
+            $seoNoindex = ! empty($seoNoindex)
+                || (isset($page['component']) && $page['component'] === 'error')
+                || request()->routeIs(...\App\Support\PageSeo::NOINDEX_ROUTES)
+                || in_array('auth', request()->route()?->gatherMiddleware() ?? [], true);
             // Сторінка може задати свою назву й опис (withViewData: seoTitle, seoDescription) — напр. довідка.
             $seoDescription = isset($seoDescription) && $seoDescription !== '' ? (string) $seoDescription : $seo->seoDescription();
             $seoPageTitle = isset($seoTitle) && $seoTitle !== '' ? $seoTitle.' · '.$seoName : $seoName;
@@ -50,6 +59,11 @@
         @endphp
 
         <meta name="description" content="{{ $seoDescription }}">
+        @if ($seoNoindex)
+            <meta name="robots" content="noindex, follow">
+        @else
+            <meta name="robots" content="index, follow, max-image-preview:large">
+        @endif
         <meta name="application-name" content="{{ $seoName }}">
         <link rel="canonical" href="{{ $seoUrl }}">
 
@@ -106,6 +120,10 @@
             // Розмітка самої сторінки (seoEntity): гра, профіль тощо.
             if (isset($seoEntity) && is_array($seoEntity) && $seoEntity !== []) {
                 $seoGraph[] = $seoEntity;
+            }
+            // Хлібні крихти (seoBreadcrumbs: [[назва, адреса], …]) — шлях сторінки в пошуковій видачі.
+            if (isset($seoBreadcrumbs) && is_array($seoBreadcrumbs) && count($seoBreadcrumbs) > 1) {
+                $seoGraph[] = \App\Support\PageSeo::breadcrumbs($seoBreadcrumbs);
             }
         @endphp
         <script type="application/ld+json">

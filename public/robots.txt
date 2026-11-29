@@ -16,6 +16,10 @@ Disallow: /broadcasting/
 Disallow: /mail/
 Disallow: /reset-password
 Disallow: /two-factor-challenge
+Disallow: /forgot-password
+Disallow: /email/verify
+Disallow: /login/app/
+Disallow: /user/
 Disallow: /*?*token=
 
 Sitemap: https://gamecon.online/sitemap.xml
