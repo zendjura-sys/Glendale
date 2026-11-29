@@ -31,10 +31,6 @@ import 'events.dart';
 import 'extras.dart';
 import 'site_parity.dart';
 import 'platform.dart';
-import 'desktop/desktop.dart';
-import 'desktop/native.dart';
-import 'desktop/fluent_shell.dart';
-import 'desktop/modules.dart';
 import 'community_quiz.dart';
 import 'family_widget.dart';
 import 'game_card.dart';
@@ -168,7 +164,7 @@ Future<void> main() async {
   router = GoRouter(
     refreshListenable: session,
     // Без інтернету, але з завантаженою музикою — одразу в розділ музики.
-    initialLocation: session.token == null ? '/login' : (!Api.online.value && !downloads.isEmpty ? '/music' : (isDesktop ? '/home' : '/feed')),
+    initialLocation: session.token == null ? '/login' : (!Api.online.value && !downloads.isEmpty ? '/music' : '/feed'),
     redirect: (context, state) {
       final logging = state.matchedLocation == '/login';
       if (session.token == null && !logging) return '/login';
@@ -186,9 +182,9 @@ Future<void> main() async {
       GoRoute(path: '/scan-login', builder: (_, _) => const AppLoginScanScreen()),
       ShellRoute(
         // ПК — власна оболонка в стилі Windows 11 (Fluent, Mica); телефон і планшет — як було.
-        builder: (_, _, child) => isDesktop ? DesktopShell(session: session, player: player, child: child) : AppShell(session: session, player: player, child: child),
+        builder: (_, _, child) => AppShell(session: session, player: player, child: child),
         routes: [
-          GoRoute(path: '/home', builder: (_, _) => isDesktop ? const DesktopHome() : const FeedScreen()),
+          GoRoute(path: '/home', builder: (_, _) => const FeedScreen()),
           GoRoute(path: '/feed', builder: (_, _) => const FeedScreen()),
           GoRoute(path: '/search', builder: (_, state) => SearchScreen(initial: state.uri.queryParameters['q'] ?? '')),
           GoRoute(path: '/posts/:id', builder: (_, state) => PostScreen(id: int.tryParse(state.pathParameters['id']!) ?? 0)),
@@ -476,11 +472,6 @@ Future<void> main() async {
     if (!clicked || context == null || player.current == null || fullPlayerOpen) return;
     unawaited(showFullPlayer(context, player, session: session));
   });
-  // ПК: вікно, трей і робота у фоні (lib/desktop/).
-  await DesktopShell.initEffects();
-  await Desktop.init(open: router.go);
-  // Нативне ядро (Rust): гра на весь екран → статус «Граю» для друзів.
-  NativeCore.load()?.watch(() => session.api, () => session.token != null);
   await GcSoundEngine.instance.init();
   await loadDockMenuStyle();
   // Зміна мови перебудовує весь застосунок.

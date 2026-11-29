@@ -21,7 +21,7 @@ Laravel + Inertia + React (сайт) і Flutter (`mobile/`, Android-застос
 
 ## Збірки Android: телефон і годинник
 
-`android/app/build.gradle.kts` має два flavor-и: `phone` і `wear` (на Android завжди вказуйте `--flavor`: `flutter run --flavor phone`; `default-flavor` у pubspec не ставимо — він ламає збірку Windows)
+`android/app/build.gradle.kts` має два flavor-и: `phone` і `wear` (завжди вказуйте `--flavor`: `flutter run --flavor phone`). Для ПК — окрема програма `pc/` (Electron); Flutter-збірок Windows/Linux немає.
 (Wear OS у Google Play — той самий applicationId, versionCode +100000, маніфест `android/app/src/wear`).
 
 ```bash

@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { writeFile } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
-import { app, BrowserWindow, desktopCapturer, globalShortcut, ipcMain, Menu, nativeImage, Notification, screen, session as session_, Tray } from 'electron';
+import { app, BrowserWindow, desktopCapturer, shell, globalShortcut, ipcMain, Menu, nativeImage, Notification, screen, session as session_, Tray } from 'electron';
 import { loadCore } from './native';
 import { deepLink, dotPixels, isApiPath, isAppPath, newer } from './pure';
 import { API_ROOT } from './session';
@@ -335,6 +335,39 @@ function quit(): void {
     else app.exit(0);
 }
 
+type AlertPrefs = { unit?: { name?: string } | null; status?: { name?: string; level?: string | null }[]; shelter?: boolean };
+
+/**
+ * Повітряна тривога в моєму місці (з налаштувань «Мапа тривог») — сповіщення Windows поверх гри:
+ * початок (зі звуком) і відбій. Раз на 30 с; немає розділу тривог (не Україна, вимкнено) — нічого.
+ * Клік відкриває мапу тривог на сайті.
+ */
+function watchAlerts(): void {
+    let active: string | null = null;
+    let first = true;
+    const tick = async (): Promise<void> => {
+        if (!session.signedIn) return;
+        const res = await session.request('GET', '/api/v1/site/alerts/state');
+        if (!res.ok) return;
+        const prefs = (res.data as { prefs?: AlertPrefs } | null)?.prefs;
+        const status = prefs?.status ?? [];
+        const now = status.length ? status.map((s) => s.name ?? '').join(', ') : null;
+        const place = prefs?.unit?.name ?? 'вашому місці';
+        if (!first && now !== active) {
+            const note = now
+                ? new Notification({ title: `🚨 ${now}`, body: `Тривога у ${place}. Пройдіть в укриття.`, urgency: 'critical' })
+                : new Notification({ title: 'Відбій тривоги', body: `У ${place} тривогу скасовано.`, silent: true });
+            // Мапа тривог — на сайті (у програмі окремої сторінки немає).
+            note.on('click', () => void shell.openExternal(`${API_ROOT}/alerts`));
+            note.show();
+        }
+        first = false;
+        active = now;
+    };
+    setInterval(() => void tick(), 30_000);
+    void tick();
+}
+
 function createTray(): void {
     const icon = nativeImage.createFromPath(join(__dirname, '../../resources/icon.png'));
     tray = new Tray(icon.isEmpty() ? nativeImage.createEmpty() : icon.resize({ width: 16, height: 16 }));
@@ -395,6 +428,7 @@ app.whenReady().then(() => {
     registerHotkeys();
     watchGames();
     watchUnread();
+    watchAlerts();
     watchUpdates();
     const hidden = process.argv.includes('--hidden');
     if (windows.mode === 'widgets') windows.setMode('widgets');
