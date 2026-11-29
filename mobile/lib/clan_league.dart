@@ -1,0 +1,418 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+
+import 'api.dart';
+import 'core/widgets/notched_card.dart';
+import 'i18n.dart';
+import 'skeletons.dart';
+import 'state.dart';
+import 'theme.dart';
+import 'widgets.dart';
+
+/// Ліга кланів: таблиця сезону за ELO (старт 1000, K = 32), матчі, заявка й виклики від імені свого клану.
+/// Ті самі маршрути, що й на сайті (`/clans/league`, `/clans/{slug}/league/...`) — через міст /api/v1/site.
+
+String leagueStatusLabel(String status) => switch (status) {
+      'challenged' => tr('Виклик'),
+      'accepted' => tr('Прийнято'),
+      'declined' => tr('Відхилено'),
+      'reported' => tr('Чекає підтвердження'),
+      'confirmed' => tr('Зіграно'),
+      'disputed' => tr('Спір'),
+      'resolved' => tr('Вирішено модератором'),
+      'cancelled' => tr('Скасовано'),
+      _ => status,
+    };
+
+Color _statusDot(String status) => switch (status) {
+      'challenged' => gold,
+      'accepted' => primary,
+      'reported' => const Color(0xFFA78BFA),
+      'disputed' => danger,
+      'confirmed' || 'resolved' => green,
+      _ => faint,
+    };
+
+String _dates(Map<String, dynamic> season) => '${shortStamp(season['starts_at'])} — ${shortStamp(season['ends_at'])}';
+
+String _phase(Map<String, dynamic> season) => season['status'] == 'finished'
+    ? tr('Завершено')
+    : season['is_live'] == true
+        ? tr('Триває')
+        : tr('Прийом заявок');
+
+Widget _title(IconData icon, String value) => NotchTitle(value, icon: icon);
+
+/// Екран «Ліга кланів».
+class ClanLeagueScreen extends StatefulWidget {
+  const ClanLeagueScreen({this.season, super.key});
+  final int? season;
+
+  @override
+  State<ClanLeagueScreen> createState() => _ClanLeagueScreenState();
+}
+
+class _ClanLeagueScreenState extends State<ClanLeagueScreen> {
+  Map<String, dynamic>? data;
+  late int? season = widget.season;
+  int? clanId;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _load());
+  }
+
+  Future<void> _load() async {
+    try {
+      final result = await AppScope.read(context).session.api.get(Api.site('/clans/league${season == null ? '' : '?season=$season'}'));
+      if (mounted) setState(() => data = result);
+    } catch (e) {
+      if (mounted) toast(context, e);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final d = data;
+    if (d == null) return const ScreenSkeleton();
+    final s = d['season'] is Map ? mapOf(d['season']) : null;
+    final mine = maps(d['my_clans']);
+    final active = mine.firstWhere((c) => intOf(c['id']) == clanId, orElse: () => mine.isEmpty ? <String, dynamic>{} : mine.first);
+    final seasons = maps(d['seasons']);
+    return ScreenScroll(
+      onRefresh: _load,
+      children: [
+        HeroCard(
+          badge: tr('ЛІГА КЛАНІВ'),
+          title: tr('Сезон'),
+          accent: s == null ? tr('скоро') : (text(s['title']) ?? ''),
+          text: s == null
+              ? tr('Щойно адміністрація відкриє сезон, лідери й офіцери зможуть подати заявку клану.')
+              : '${_dates(s)} · ${tr('Рейтинг ELO: старт 1000, K = 32. Результат зараховується, коли його підтвердить суперник.')}',
+          children: [
+            if (seasons.length > 1)
+              ChipRow(
+                options: [for (final x in seasons) ('${x['id']}', text(x['title']) ?? '')],
+                selected: '${s?['id'] ?? ''}',
+                onSelect: (v) {
+                  setState(() => season = int.tryParse(v));
+                  _load();
+                },
+              ),
+          ],
+        ),
+        if (s != null) ...[
+          const SizedBox(height: 12),
+          NotchedCard(
+            title: _title(LucideIcons.trophy, tr('Таблиця')),
+            badge: NotchBadge(_phase(s), dot: s['is_live'] == true ? green : null),
+            child: LeagueTable(rows: maps(d['table']), highlight: intOf(active['id'])),
+          ),
+          if (mine.length > 1) ...[
+            const SizedBox(height: 12),
+            ChipRow(
+              options: [for (final c in mine) ('${c['id']}', '[${c['tag']}]')],
+              selected: '${active['id']}',
+              onSelect: (v) => setState(() => clanId = int.tryParse(v)),
+            ),
+          ],
+          if (active['league'] is Map) ...[
+            const SizedBox(height: 12),
+            ClanLeaguePanel(clan: active, league: mapOf(active['league']), onChanged: _load, showTableLink: false),
+          ] else if (mine.isEmpty) ...[
+            const SizedBox(height: 12),
+            NotchedCard(
+              title: _title(LucideIcons.shield, tr('Ваш клан')),
+              child: Text(tr('Заявку в лігу подає лідер або офіцер клану. Створіть клан чи вступіть до наявного.'), style: body(13.5, color: soft)),
+            ),
+          ],
+          const SizedBox(height: 12),
+          SectionLabel(tr('Матчі сезону')),
+          if (maps(d['matches']).isEmpty) QuietEmpty(icon: LucideIcons.flag, text: tr('Матчів ще не було.')),
+          for (final m in maps(d['matches'])) Padding(padding: const EdgeInsets.only(bottom: 10), child: LeagueMatchCard(match: m)),
+        ],
+      ],
+    );
+  }
+}
+
+/// Таблиця сезону: місце, клан, рейтинг, В-Н-П. Без фіксованих висот — рядки за вмістом.
+class LeagueTable extends StatelessWidget {
+  const LeagueTable({required this.rows, this.highlight, super.key});
+  final List<Map<String, dynamic>> rows;
+  final int? highlight;
+
+  @override
+  Widget build(BuildContext context) {
+    if (rows.isEmpty) return Text(tr('У сезоні ще немає кланів — подайте заявку першими.'), style: body(13, color: muted));
+    const medals = [gold, Color(0xFFCBD5E1), Color(0xFFFB923C)];
+    return Column(children: [
+      for (final r in rows)
+        Builder(builder: (context) {
+          final clan = mapOf(r['clan']);
+          final place = intOf(r['place']);
+          final mine = intOf(clan['id']) == highlight;
+          return InkWell(
+            borderRadius: BorderRadius.circular(10),
+            onTap: () => context.push('/clans/${clan['slug']}'),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+              decoration: BoxDecoration(color: mine ? primary.withValues(alpha: 0.12) : null, borderRadius: BorderRadius.circular(10)),
+              child: Row(children: [
+                SizedBox(
+                  width: 28,
+                  child: place >= 1 && place <= 3 ? Icon(LucideIcons.medal, size: 17, color: medals[place - 1]) : Text('$place', textAlign: TextAlign.center, style: body(13, color: muted, weight: FontWeight.w700)),
+                ),
+                const SizedBox(width: 8),
+                Text('[${clan['tag']}]', style: body(12, color: primary, weight: FontWeight.w700)),
+                const SizedBox(width: 6),
+                Expanded(child: Text(text(clan['name']) ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: body(14, weight: FontWeight.w600))),
+                Text('${r['wins']}-${r['draws']}-${r['losses']}', style: body(12, color: muted)),
+                const SizedBox(width: 12),
+                Text('${r['rating']}', style: display(15)),
+              ]),
+            ),
+          );
+        }),
+    ]);
+  }
+}
+
+/// Картка матчу з міткою стану у вирізі. З [clanId] і [canManage] — дії сторони матчу.
+class LeagueMatchCard extends StatelessWidget {
+  const LeagueMatchCard({required this.match, this.clanSlug, this.clanId, this.canManage = false, this.onChanged, super.key});
+  final Map<String, dynamic> match;
+  final String? clanSlug;
+  final int? clanId;
+  final bool canManage;
+  final Future<void> Function()? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final home = mapOf(match['home']);
+    final away = mapOf(match['away']);
+    final status = '${match['status']}';
+    final played = match['home_score'] != null && match['away_score'] != null;
+    final isHome = clanId == intOf(home['id']);
+    final mine = canManage && clanId != null && clanSlug != null;
+    final base = '/clans/$clanSlug/league/matches/${match['id']}';
+    final reportedByMe = intOf(match['reported_by_clan_id'], -1) == clanId;
+
+    Future<void> act(String path, [Map<String, dynamic>? payload]) async {
+      final api = AppScope.read(context).session.api;
+      if (await attempt(context, () => api.post(Api.site('$base$path'), payload))) await onChanged?.call();
+    }
+
+    Widget side(Map<String, dynamic> c, dynamic delta, {bool right = false}) {
+      final d = match[delta] == null ? null : intOf(match[delta]);
+      return Expanded(
+        child: GestureDetector(
+          onTap: () => context.push('/clans/${c['slug']}'),
+          child: Column(crossAxisAlignment: right ? CrossAxisAlignment.end : CrossAxisAlignment.start, children: [
+            Text(text(c['display_name']) ?? '', maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: right ? TextAlign.right : TextAlign.left, style: body(14, weight: FontWeight.w600)),
+            if (d != null) Text(d > 0 ? '+$d' : '$d', style: body(11.5, weight: FontWeight.w700, color: d > 0 ? green : (d < 0 ? danger : muted))),
+          ]),
+        ),
+      );
+    }
+
+    final actions = <Widget>[
+      if (mine && !isHome && status == 'challenged') ...[
+        PrimaryButton(label: tr('Прийняти'), icon: LucideIcons.check, expand: false, compact: true, onPressed: () => act('/accept')),
+        GhostButton(label: tr('Відхилити'), icon: LucideIcons.x, expand: false, compact: true, onPressed: () => act('/decline')),
+      ],
+      if (mine && isHome && (status == 'challenged' || status == 'accepted'))
+        GhostButton(
+          label: tr('Скасувати'),
+          icon: LucideIcons.x,
+          expand: false,
+          compact: true,
+          onPressed: () async {
+            if (await confirm(context, tr('Скасувати матч?'), danger: true, action: tr('Скасувати'))) act('/cancel');
+          },
+        ),
+      if (mine && status == 'accepted')
+        PrimaryButton(
+          label: tr('Внести рахунок'),
+          icon: LucideIcons.flag,
+          expand: false,
+          compact: true,
+          onPressed: () async {
+            final score = await askScore(context, text(home['display_name']) ?? '', text(away['display_name']) ?? '');
+            if (score != null) act('/report', {'home_score': score.$1, 'away_score': score.$2});
+          },
+        ),
+      if (mine && status == 'reported' && !reportedByMe) ...[
+        PrimaryButton(label: tr('Підтвердити'), icon: LucideIcons.check, expand: false, compact: true, onPressed: () => act('/confirm')),
+        GhostButton(label: tr('Оскаржити'), expand: false, compact: true, onPressed: () => act('/dispute')),
+      ],
+    ];
+    final hint = mine && status == 'reported' && reportedByMe
+        ? tr('Чекаємо підтвердження суперника')
+        : mine && status == 'disputed'
+            ? tr('Результат оскаржено — вирішить модератор')
+            : null;
+
+    final meta = [if (match['scheduled_at'] != null) shortStamp(match['scheduled_at']), ?text(match['note'])].join(' · ');
+
+    return NotchedCard(
+      title: Text(
+        meta.isEmpty ? tr('Матч ліги') : meta,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: body(12.5, color: muted, weight: FontWeight.w600),
+      ),
+      badge: NotchBadge(leagueStatusLabel(status), dot: _statusDot(status)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+          side(home, 'home_delta'),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            child: Text(played ? '${match['home_score']} : ${match['away_score']}' : 'vs', style: display(18)),
+          ),
+          side(away, 'away_delta', right: true),
+        ]),
+        if (actions.isNotEmpty) ...[const SizedBox(height: 10), Wrap(spacing: 8, runSpacing: 8, children: actions)],
+        if (hint != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(hint, style: body(12, color: muted))),
+      ]),
+    );
+  }
+}
+
+/// Діалог рахунку: два числа (свій клан і суперник).
+Future<(int, int)?> askScore(BuildContext context, String home, String away) async {
+  final h = TextEditingController();
+  final a = TextEditingController();
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text(tr('Рахунок матчу')),
+      content: Column(mainAxisSize: MainAxisSize.min, children: [
+        for (final (label, c) in [(home, h), (away, a)])
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: TextField(
+              controller: c,
+              keyboardType: TextInputType.number,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(3)],
+              decoration: InputDecoration(labelText: label),
+            ),
+          ),
+      ]),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr('Скасувати'))),
+        FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(tr('Зберегти'))),
+      ],
+    ),
+  );
+  final hs = int.tryParse(h.text);
+  final as = int.tryParse(a.text);
+  h.dispose();
+  a.dispose();
+  return ok == true && hs != null && as != null ? (hs, as) : null;
+}
+
+/// Ліга в клані: місце й рейтинг, заявка, виклик суперника, матчі клану.
+class ClanLeaguePanel extends StatelessWidget {
+  const ClanLeaguePanel({required this.clan, required this.league, required this.onChanged, this.showTableLink = true, super.key});
+  final Map<String, dynamic> clan;
+  final Map<String, dynamic> league;
+  final Future<void> Function() onChanged;
+  final bool showTableLink;
+
+  @override
+  Widget build(BuildContext context) {
+    final season = mapOf(league['season']);
+    final entry = league['entry'] is Map ? mapOf(league['entry']) : null;
+    final manage = league['can_manage'] == true;
+    final slug = '${clan['slug']}';
+    final opponents = maps(league['opponents']);
+    final matches = maps(league['matches']);
+
+    Future<void> post(String path, [Map<String, dynamic>? payload]) async {
+      final api = AppScope.read(context).session.api;
+      if (await attempt(context, () => api.post(Api.site('/clans/$slug/league$path'), payload))) await onChanged();
+    }
+
+    Future<void> challenge() async {
+      final picked = await showModalBottomSheet<int>(
+        context: context,
+        showDragHandle: true,
+        builder: (context) => SafeArea(
+          child: ListView(shrinkWrap: true, children: [
+            Padding(padding: const EdgeInsets.fromLTRB(20, 0, 20, 8), child: Text(tr('Оберіть суперника'), style: display(16))),
+            for (final o in opponents)
+              ListTile(
+                leading: Text('[${o['tag']}]', style: body(12.5, color: primary, weight: FontWeight.w700)),
+                title: Text(text(o['name']) ?? '', style: body(14)),
+                trailing: Text('${o['rating']}', style: display(14)),
+                onTap: () => Navigator.pop(context, intOf(o['id'])),
+              ),
+          ]),
+        ),
+      );
+      if (picked == null || !context.mounted) return;
+      final note = await askText(context, tr('Примітка до виклику'), hint: tr('Примітка: формат, карта…'), action: tr('Викликати'));
+      if (note != null) await post('/challenge', {'opponent_id': picked, if (note.trim().isNotEmpty) 'note': note.trim()});
+    }
+
+    final stats = entry == null
+        ? null
+        : Wrap(spacing: 8, runSpacing: 8, children: [
+            for (final (label, value) in [
+              (tr('Місце'), entry['place'] ?? '—'),
+              (tr('Рейтинг'), entry['rating']),
+              (tr('Перемоги'), entry['wins']),
+              (tr('Нічиї'), entry['draws']),
+              (tr('Поразки'), entry['losses']),
+            ])
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                decoration: BoxDecoration(color: Theme.of(context).colorScheme.surfaceContainerHigh, borderRadius: BorderRadius.circular(12)),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                  Text(label, style: body(11, color: muted)),
+                  Text('$value', style: display(17)),
+                ]),
+              ),
+          ]);
+
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      NotchedCard(
+        title: _title(LucideIcons.trophy, text(season['title']) ?? tr('Ліга кланів')),
+        badge: NotchBadge(_phase(season), dot: season['is_live'] == true ? green : null),
+        actions: [if (showTableLink) NotchAction(tr('Таблиця'), onTap: () => context.push('/clans/league'))],
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(_dates(season), style: body(12.5, color: muted)),
+          const SizedBox(height: 10),
+          if (stats != null)
+            stats
+          else if (league['can_join'] == true) ...[
+            Text(tr('Подайте заявку — клан стартує з рейтингом 1000 і зможе викликати суперників.'), style: body(13.5, color: soft)),
+            const SizedBox(height: 10),
+            PrimaryButton(label: tr('Подати заявку в лігу'), icon: LucideIcons.trophy, onPressed: () => post('/join')),
+          ] else
+            Text(season['status'] == 'finished' ? tr('Клан не брав участі в цьому сезоні.') : tr('Клан ще не в лізі. Заявку подає лідер або офіцер.'), style: body(13.5, color: soft)),
+          if (entry != null && manage && season['is_live'] == true) ...[
+            const SizedBox(height: 12),
+            opponents.isEmpty
+                ? Text(tr('Поки що нема кого викликати — інші клани ще не в лізі.'), style: body(12.5, color: muted))
+                : PrimaryButton(label: tr('Викликати на матч'), icon: LucideIcons.swords, onPressed: challenge),
+          ],
+        ]),
+      ),
+      if (entry != null) ...[
+        const SizedBox(height: 12),
+        SectionLabel(tr('Матчі клану')),
+        if (matches.isEmpty) QuietEmpty(icon: LucideIcons.flag, text: tr('Матчів ще не було.')),
+        for (final m in matches)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: LeagueMatchCard(match: m, clanSlug: slug, clanId: intOf(clan['id']), canManage: manage, onChanged: onChanged),
+          ),
+      ],
+    ]);
+  }
+}

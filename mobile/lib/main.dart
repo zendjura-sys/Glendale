@@ -17,6 +17,7 @@ import 'auth_screen.dart';
 import 'chat.dart';
 import 'cinema.dart';
 import 'movie_screen.dart';
+import 'clan_league.dart';
 import 'clans.dart';
 import 'communities.dart';
 import 'creator.dart';
@@ -455,7 +456,8 @@ Future<void> main() async {
             builder: (_, state) => ClansScreen(game: state.uri.queryParameters['game']),
             routes: [
               GoRoute(path: 'create', builder: (_, state) => ClanCreateScreen(game: state.uri.queryParameters['game'])),
-              GoRoute(path: ':slug', builder: (_, state) => ClanScreen(key: ValueKey(state.pathParameters['slug']), slug: state.pathParameters['slug']!)),
+              GoRoute(path: 'league', builder: (_, state) => ClanLeagueScreen(season: int.tryParse(state.uri.queryParameters['season'] ?? ''))),
+              GoRoute(path: ':slug', builder: (_, state) => ClanScreen(key: ValueKey(state.pathParameters['slug']), slug: state.pathParameters['slug']!, tab: state.uri.queryParameters['tab'])),
             ],
           ),
           GoRoute(path: '/notifications', builder: (_, _) => const NotificationsScreen()),
