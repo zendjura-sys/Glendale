@@ -74,7 +74,8 @@
             "iconUrl": "https://gamecon.online/favicon.ico",
             "loadingGif": "build/installer-splash.gif",
             "useAppIdAsId": false,
-            "name": "GameCon"
+            "name": "GameCon",
+            "artifactName": "GameCon-Setup-${version}.${ext}"
         }
     }
 }
