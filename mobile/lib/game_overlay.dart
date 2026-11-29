@@ -220,39 +220,35 @@ class _OverlayRootState extends State<_OverlayRoot> with WidgetsBindingObserver 
   /// Де стояла крапля до відкриття панелі — туди ж повертаємо, коли згортаємо.
   OverlayPosition? bubbleAt;
 
-  /// Розмір панелі під екран (dp): не ширша за 340 і не вища за 540, але завжди з відступом від країв —
-  /// і в портреті, і в ландшафті, тож хрестик «Згорнути» завжди видно.
-  Size get _panelSize {
+  /// Розмір екрана в dp (фізичний розмір дисплея — змінюється лише при повороті, а не коли ми
+  /// самі міняємо розмір вікна оверлею).
+  Size get _screen {
     final display = ui.PlatformDispatcher.instance.displays.first;
-    final screen = display.size / display.devicePixelRatio;
-    return Size((screen.width - 16).clamp(240, 340).toDouble(), (screen.height - 40).clamp(220, 540).toDouble());
+    return display.size / display.devicePixelRatio;
   }
 
-  /// Відкрита панель — праворуч по центру (gravity overlay: centerRight), розмір за екраном.
+  /// Відкрита панель — на весь екран поверх гри чи застосунку (ширина match_parent, висота — екрана).
   Future<void> _fitPanel() async {
-    final size = _panelSize;
-    fitted = Size(size.width.floorToDouble(), size.height.floorToDouble());
+    final screen = _screen;
+    fittedFor = screen;
     await FlutterOverlayWindow.moveOverlay(const OverlayPosition(0, 0));
-    await FlutterOverlayWindow.resizeOverlay(size.width.floor(), size.height.floor(), false);
+    await FlutterOverlayWindow.resizeOverlay(-1, screen.height.ceil(), false);
   }
 
-  /// Розмір, під який панель уже підігнано, і відкладене перемірювання після повороту.
-  Size? fitted;
+  /// Екран, під який уже підігнано вікно, і відкладене перемірювання після повороту.
+  Size? fittedFor;
   Timer? refit;
 
   @override
   void didChangeMetrics() {
-    // Поворот екрана: панель перемірюється, щоб не вилізти за край. Метрики змінюються й тоді, коли
-    // ми самі міняємо розмір вікна оверлею, — тож чекаємо, поки поворот завершиться (300 мс тиші), і
-    // перемірюємо лише якщо розмір під екран справді інший: без цього вікно «смикалось» по колу.
+    // Поворот: чекаємо, поки він завершиться (250 мс тиші), і перемірюємо один раз — лише якщо змінився
+    // сам екран. Зміна розміру вікна оверлею теж кличе didChangeMetrics, але екран при цьому той самий,
+    // тож кола «перемірив → метрики змінились → перемірив» більше немає.
     if (!open) return;
     refit?.cancel();
-    refit = Timer(const Duration(milliseconds: 300), () {
-      if (!mounted || !open) return;
-      final size = _panelSize;
-      final next = Size(size.width.floorToDouble(), size.height.floorToDouble());
-      if (next == fitted) return;
-      unawaited(_fitPanel().then((_) => mounted ? setState(() {}) : null));
+    refit = Timer(const Duration(milliseconds: 250), () {
+      if (!mounted || !open || _screen == fittedFor) return;
+      unawaited(_fitPanel());
     });
   }
 
@@ -402,6 +398,8 @@ class _OverlayRootState extends State<_OverlayRoot> with WidgetsBindingObserver 
     } else {
       FocusManager.instance.primaryFocus?.unfocus();
       await FlutterOverlayWindow.updateFlag(OverlayFlag.defaultFlag);
+      refit?.cancel();
+      fittedFor = null;
       await FlutterOverlayWindow.resizeOverlay(bubbleSize, bubbleSize, true);
       final at = bubbleAt;
       if (at != null) await FlutterOverlayWindow.moveOverlay(at);
@@ -437,7 +435,7 @@ class _OverlayRootState extends State<_OverlayRoot> with WidgetsBindingObserver 
   @override
   Widget build(BuildContext context) {
     final unread = _int('messages') + _int('notifications');
-    return Align(alignment: Alignment.topRight, child: open ? _panel() : _bubble(unread));
+    return open ? _panel() : Align(alignment: Alignment.topRight, child: _bubble(unread));
   }
 
   Widget _bubble(int unread) => GestureDetector(
@@ -489,14 +487,14 @@ class _OverlayRootState extends State<_OverlayRoot> with WidgetsBindingObserver 
 
   Widget _panel() {
     final labels = {...GameOverlay.labels(), 'home': tr('Огляд')};
-    return Padding(
-      padding: const EdgeInsets.all(8),
-      child: _glass(
-        radius: 22,
-        child: SizedBox(
-          // Розмір — той, під який підігнано вікно (а не «живий» під час повороту), щоб вміст не стрибав.
-          width: (fitted ?? _panelSize).width - 16,
-          height: (fitted ?? _panelSize).height - 16,
+    // На весь екран: скло по всій площі, вміст — у безпечній зоні (виріз камери, панелі системи) і
+    // не ширший за 720 dp, щоб у горизонтальному положенні рядки не розтягувались.
+    return _glass(
+      radius: 0,
+      child: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 720),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 4, 0),
@@ -526,6 +524,7 @@ class _OverlayRootState extends State<_OverlayRoot> with WidgetsBindingObserver 
                   : _body(),
             ),
           ]),
+        ),
         ),
       ),
     );
