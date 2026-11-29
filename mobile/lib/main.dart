@@ -42,6 +42,7 @@ import 'fun.dart';
 import 'awards.dart';
 import 'gamecast.dart';
 import 'livecast.dart';
+import 'recordings.dart';
 import 'movie_extras.dart';
 import 'game_extras.dart' show MyGameNewsScreen;
 import 'game_guides.dart';
@@ -326,6 +327,7 @@ Future<void> main() async {
           GoRoute(path: '/podcasts', builder: (_, _) => const PodcastsScreen()),
           GoRoute(path: '/shows', builder: (_, state) => GameCastScreen(key: ValueKey(state.uri.queryParameters['topic']), topic: state.uri.queryParameters['topic'])),
           GoRoute(path: '/shows/:id', builder: (_, state) => GameCastShowScreen(key: ValueKey(state.pathParameters['id']), id: int.tryParse(state.pathParameters['id']!) ?? 0)),
+          GoRoute(path: '/recordings/:id', builder: (_, state) => RecordingScreen(key: ValueKey(state.pathParameters['id']), id: int.tryParse(state.pathParameters['id']!) ?? 0, at: int.tryParse(state.uri.queryParameters['t'] ?? ''))),
           GoRoute(path: '/livecast', builder: (_, _) => const LiveCastScreen()),
           GoRoute(path: '/livecast/:id', builder: (_, state) => LiveCastShowScreen(key: ValueKey(state.pathParameters['id']), id: int.tryParse(state.pathParameters['id']!) ?? 0)),
           GoRoute(path: '/ideas', builder: (_, _) => const IdeasScreen()),

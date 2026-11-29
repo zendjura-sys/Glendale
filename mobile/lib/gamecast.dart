@@ -12,6 +12,7 @@ import 'theme.dart';
 import 'voice_room.dart';
 import 'widgets.dart';
 import 'skeletons.dart';
+import 'recordings.dart';
 
 /// GameCast — подкасти наживо (міст `/site/shows`).
 class GameCastScreen extends StatefulWidget {
@@ -24,6 +25,7 @@ class GameCastScreen extends StatefulWidget {
 
 class _GameCastScreenState extends State<GameCastScreen> {
   Map<String, dynamic>? page;
+  String tab = 'live';
 
   Api get api => AppScope.read(context).session.api;
 
@@ -46,6 +48,8 @@ class _GameCastScreenState extends State<GameCastScreen> {
   Future<void> _create() async {
     final title = TextEditingController();
     final format = ValueNotifier('duo');
+    final record = ValueNotifier(false);
+    final canRecord = recordingsOn(context);
     final id = await showGcSheet<int>(
       context,
       title: tr('Створити кімнату'),
@@ -68,6 +72,17 @@ class _GameCastScreenState extends State<GameCastScreen> {
               ],
             ),
           ),
+          if (canRecord)
+            ValueListenableBuilder(
+              valueListenable: record,
+              builder: (_, value, _) => SwitchListTile.adaptive(
+                contentPadding: EdgeInsets.zero,
+                value: value,
+                onChanged: (v) => record.value = v,
+                title: Text(tr('Записувати ефір'), style: body(14, weight: FontWeight.w600)),
+                subtitle: Text(tr('Запис з’явиться у вкладці «Записи» після завершення.'), style: body(12, color: muted)),
+              ),
+            ),
           const SizedBox(height: 14),
           PrimaryButton(
             label: tr('Створити'),
@@ -79,7 +94,7 @@ class _GameCastScreenState extends State<GameCastScreen> {
                 return;
               }
               try {
-                final created = await api.post(Api.site('/shows'), {'title': name, 'format': format.value});
+                final created = await api.post(Api.site('/shows'), {'title': name, 'format': format.value, if (record.value) 'record': true});
                 if (sheet.mounted) Navigator.pop(sheet, intOf(mapOf(created['show'])['id']));
               } catch (e) {
                 if (sheet.mounted) toast(sheet, e);
@@ -91,6 +106,7 @@ class _GameCastScreenState extends State<GameCastScreen> {
     );
     title.dispose();
     format.dispose();
+    record.dispose();
     await _load();
     if (id != null && mounted) context.push('/shows/$id');
   }
@@ -112,7 +128,9 @@ class _GameCastScreenState extends State<GameCastScreen> {
           subtitle: tr('Розмови наживо: ведучі на сцені, слухачі піднімають руку — і отримують хвилину на питання.'),
           trailing: RoundIcon(icon: LucideIcons.plus, onTap: _create),
         ),
-        if (trends.isNotEmpty || topic != null) ...[
+        if (recordingsOn(context)) LiveRecordingsTabs(value: tab, onChange: (v) => setState(() => tab = v)),
+        if (tab == 'recordings') const RecordingsList(kind: 'show'),
+        if (tab == 'live' && (trends.isNotEmpty || topic != null)) ...[
           SectionLabel(tr('У тренді')),
           Wrap(
             spacing: 8,
@@ -134,6 +152,7 @@ class _GameCastScreenState extends State<GameCastScreen> {
           ),
           const SizedBox(height: 12),
         ],
+        if (tab == 'live') ...[
         SectionLabel(tr('Зараз в ефірі')),
         if (live.isEmpty)
           Glass(child: Text(tr('Ніхто зараз не в ефірі — створіть кімнату.'), style: body(13, color: muted)))
@@ -153,6 +172,7 @@ class _GameCastScreenState extends State<GameCastScreen> {
         ],
         const SizedBox(height: 8),
         PrimaryButton(label: tr('Створити кімнату'), icon: LucideIcons.radio, onPressed: _create),
+        ],
       ],
     );
   }

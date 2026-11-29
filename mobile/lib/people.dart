@@ -31,6 +31,7 @@ import 'widgets.dart';
 import 'i18n.dart';
 import 'extras.dart';
 import 'skeletons.dart';
+import 'recordings.dart';
 
 // ───────────────────────── Дружба ─────────────────────────
 
@@ -817,6 +818,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
         ),
         if (open) StreamSchedulePanel(username: name, isSelf: self),
+        if (open && recordingsOn(context) && intOf(profile['id']) > 0) ...[
+          const SizedBox(height: 12),
+          RecordingsList(key: ValueKey('rec-${intOf(profile['id'])}'), user: intOf(profile['id']), hideEmpty: true),
+        ],
         if (!open) ...[
           const SizedBox(height: 12),
           EmptyState(icon: LucideIcons.lock, title: tr('Закритий профіль'), text: tr('Додайте гравця в друзі, щоб бачити його записи, фото й музику.')),
