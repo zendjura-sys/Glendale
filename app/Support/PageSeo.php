@@ -52,6 +52,7 @@ class PageSeo
 
         return [
             'seoTitle' => $game->name,
+            'seoBreadcrumbs' => [['GameCon', url('/')], ['Ігри', url('/games')], [$game->name, route('games.show', $game)]],
             'seoDescription' => $description,
             'seoImage' => $game->cover ?: null,
             'seoEntity' => $entity,
@@ -102,9 +103,63 @@ class PageSeo
 
         return [
             'seoTitle' => $community->name,
+            'seoBreadcrumbs' => [['GameCon', url('/')], ['Спільноти', url('/communities')], [$community->name, url('/c/'.$community->slug.'/guest')]],
             'seoDescription' => $about !== '' ? Str::limit(preg_replace('/\s+/u', ' ', $about) ?? $about, 200) : $community->name.' — спільнота в GameCon.',
             'seoImage' => $cards ? app(OgCards::class)->communityUrl($community) : $community->avatar_url,
             'seoImageSize' => $cards,
+        ];
+    }
+
+    /**
+     * Службові сторінки, які не варто показувати в пошуку (вхід за кодом, відновлення пароля, 2FA тощо).
+     * Головна сторінка входу й реєстрації — індексуються: їх шукають за назвою сайту.
+     */
+    public const NOINDEX_ROUTES = [
+        'password.*', 'two-factor.*', 'verification.*', 'login.app.*', 'oauth.*', 'passkey.*',
+        'communities.guest.store', 'share.intent',
+    ];
+
+    /**
+     * Назва й опис для відкритих сторінок без власних даних (головна, вхід, правові сторінки).
+     * Сторінка з withViewData має перевагу.
+     *
+     * @return array{seoTitle?: string, seoDescription?: string}
+     */
+    public static function route(?string $name): array
+    {
+        return match ($name) {
+            'home' => ['seoTitle' => 'Соцмережа, де свої поруч'],
+            'login' => ['seoTitle' => 'Вхід', 'seoDescription' => 'Увійдіть у GameCon: друзі, чати, голосові кімнати, сім’ї та спільноти чекають на вас.'],
+            'register' => ['seoTitle' => 'Реєстрація', 'seoDescription' => 'Створіть акаунт GameCon за хвилину: знаходьте друзів, вступайте в сім’ї та спільноти, спілкуйтеся голосом і в чатах.'],
+            'communities.index' => ['seoTitle' => 'Спільноти', 'seoDescription' => 'Спільноти GameCon за інтересами: новини, обговорення, голосові канали й події.'],
+            'legal.pricing' => ['seoTitle' => 'GameCon+ і ціни', 'seoDescription' => 'Що дає GameCon+ і скільки коштує. Основні можливості GameCon безкоштовні.'],
+            'legal.contacts' => ['seoTitle' => 'Контакти', 'seoDescription' => 'Як зв’язатися з командою GameCon: підтримка, співпраця й скарги.'],
+            'legal.terms' => ['seoTitle' => 'Умови використання', 'seoDescription' => 'Умови використання GameCon: правила спільноти, права й обов’язки користувачів.'],
+            'legal.privacy' => ['seoTitle' => 'Політика конфіденційності', 'seoDescription' => 'Які дані збирає GameCon, навіщо і як ними керувати.'],
+            'legal.child-safety' => ['seoTitle' => 'Безпека дітей', 'seoDescription' => 'Як GameCon захищає дітей і підлітків: правила, батьківський контроль і скарги.'],
+            'legal.refund' => ['seoTitle' => 'Повернення коштів', 'seoDescription' => 'Як повернути кошти за GameCon+ та інші покупки.'],
+            'developers.index' => ['seoTitle' => 'Розробникам', 'seoDescription' => 'API GameCon, OAuth, віджети для сайтів і Overlay SDK для ігор: підключіть свою гру чи сервіс.'],
+            'changelog' => ['seoTitle' => 'Що нового', 'seoDescription' => 'Оновлення GameCon: нові функції сайту, застосунку й ПК-програми.'],
+            default => [],
+        };
+    }
+
+    /**
+     * Хлібні крихти для пошуковиків (BreadcrumbList).
+     *
+     * @param  list<array{0: string, 1: string}>  $items  [назва, адреса] від головної вглиб
+     * @return array<string, mixed>
+     */
+    public static function breadcrumbs(array $items): array
+    {
+        return [
+            '@type' => 'BreadcrumbList',
+            'itemListElement' => array_map(fn (array $item, int $i) => [
+                '@type' => 'ListItem',
+                'position' => $i + 1,
+                'name' => $item[0],
+                'item' => $item[1],
+            ], $items, array_keys($items)),
         ];
     }
 
@@ -162,6 +217,7 @@ class PageSeo
 
         return [
             'seoTitle' => $server->name,
+            'seoBreadcrumbs' => [['GameCon', url('/')], [$server->name, $url]],
             'seoDescription' => $description,
             'seoImage' => $server->icon ?: null,
             'seoEntity' => array_filter([
@@ -191,6 +247,7 @@ class PageSeo
 
         return [
             'seoTitle' => $clan->name.($clan->tag ? ' ['.$clan->tag.']' : ''),
+            'seoBreadcrumbs' => [['GameCon', url('/')], [$clan->name, $url]],
             'seoDescription' => $description,
             'seoImage' => $clan->logo_url,
             'seoEntity' => array_filter([

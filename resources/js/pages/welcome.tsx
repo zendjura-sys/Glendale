@@ -274,9 +274,10 @@ export default function Welcome({
                         }}
                     />
                     <div className="relative mx-auto grid max-w-[1240px] grid-cols-1 items-center gap-14 lg:grid-cols-[1.05fr_1fr]">
+                        {/* Заголовок видно з першого кадру (лише легкий зсув): прозорий старт відкладає LCP. */}
                         <m.div
-                            initial={reduce ? false : { opacity: 0, y: 18 }}
-                            animate={{ opacity: 1, y: 0 }}
+                            initial={reduce ? false : { y: 18 }}
+                            animate={{ y: 0 }}
                             transition={motionOr(reduce, RISE)}
                         >
                             <p className="font-display text-sm font-semibold tracking-[0.22em] text-[#a7a7a7] uppercase">
