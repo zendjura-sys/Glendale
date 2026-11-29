@@ -1,5 +1,6 @@
 import { MessageSquare, UserCheck, UserMinus, UserPlus } from 'lucide-react';
 import { Button, Card, Loading, StatTile, useSite, useToast, when } from '@/components/kit';
+import { Cs2InventoryCard, MatchStatsCard } from '@/components/GameStats';
 import { Composer, type Post, PostCard } from '@/components/Post';
 import { Avatar } from '@/components/ui';
 import { api, type User } from '@/lib/api';
@@ -18,6 +19,8 @@ type Profile = {
     canMessage: boolean;
     canPost: boolean;
     canSeeContent: boolean;
+    matchStats?: boolean;
+    cs2Inventory?: boolean;
     friendsSince: string | null;
     account?: { about?: string | null; city?: string | null; website?: string | null } | null;
 };
@@ -134,6 +137,8 @@ export function ProfilePage({ username }: { username: string }) {
                                     </div>
                                 </Card>
                             )}
+                            {d.matchStats && <MatchStatsCard username={u.username ?? username} mine={mine} />}
+                            {d.cs2Inventory && <Cs2InventoryCard username={u.username ?? username} />}
                             {lvl && lvl.badges.some((b) => b.earned) && (
                                 <Card title="Досягнення">
                                     <div className="flex flex-wrap gap-1.5">
