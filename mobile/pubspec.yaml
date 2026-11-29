@@ -102,8 +102,6 @@ dev_dependencies:
 
 # The following section is specific to Flutter packages.
 flutter:
-  # Android має дві збірки (android/app/build.gradle.kts): phone — за замовчуванням, wear — для годинників.
-  default-flavor: phone
   assets:
     - assets/brand/logo-mark.png
     - assets/seasons/
