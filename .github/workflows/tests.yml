@@ -44,3 +44,68 @@ jobs:
 
       - name: Run CI Checks
         run: composer ci:check
+
+  # Димові e2e-тести сайту (Playwright): вхід, лобі, профіль, повідомлення, кіно — на SQLite
+  # з database/seeders/E2eSeeder.php, без мережевих демо-даних. Окремо від ci, щоб іти паралельно.
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DB_CONNECTION: sqlite
+      DB_DATABASE: ${{ github.workspace }}/database/e2e.sqlite
+      SESSION_DRIVER: file
+      CACHE_STORE: file
+      QUEUE_CONNECTION: sync
+      BROADCAST_CONNECTION: log
+      APP_URL: http://127.0.0.1:8134
+      E2E_BASE: http://127.0.0.1:8134
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # v2
+        with:
+          php-version: '8.3'
+          tools: composer:v2
+          coverage: none
+
+      - name: Setup Node
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '22'
+
+      - name: Сайт і тестова база
+        run: |
+          touch database/e2e.sqlite
+          composer setup
+          php artisan db:seed --class=E2eSeeder --force
+
+      - name: Playwright
+        working-directory: tests/e2e
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Сервер
+        run: |
+          PHP_CLI_SERVER_WORKERS=4 php artisan serve --host=127.0.0.1 --port=8134 > storage/logs/serve.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf -o /dev/null http://127.0.0.1:8134/login && exit 0; sleep 1; done
+          cat storage/logs/serve.log; exit 1
+
+      - name: Димові тести
+        working-directory: tests/e2e
+        run: npx playwright test --trace off --project=desktop --project=phone
+
+      - name: Знімки й журнал при падінні
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-failures
+          path: |
+            tests/e2e/test-results
+            storage/logs
+          retention-days: 7
