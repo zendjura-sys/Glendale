@@ -168,6 +168,15 @@ export type PostItem = {
         hint: string;
         href: string;
         image: string | null;
+        /** Картка матчу («Поділитися матчем»): гра й підсумок. */
+        game?: 'cs2' | 'dota';
+        match?: {
+            win: boolean;
+            kills: number;
+            deaths: number;
+            assists: number;
+            kd: number;
+        };
     } | null;
     saved?: boolean;
     subscribers_only?: boolean;

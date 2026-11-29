@@ -26,6 +26,7 @@ import 'feed.dart';
 import 'posts.dart';
 import 'state.dart';
 import 'theme.dart';
+import 'game_stats.dart';
 import 'site_parity.dart';
 import 'widgets.dart';
 import 'i18n.dart';
@@ -873,6 +874,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
           CinemaStatsCard(stats: mapOf(data['cinemaStats'])),
         ],
         if (open && data['steamAchievements'] == true) SteamShowcaseCard(username: name),
+        if (open && data['matchStats'] == true) MatchStatsCard(username: name, isSelf: data['relation'] == 'self'),
+        if (open && data['cs2Inventory'] == true) Cs2InventoryCard(username: name),
         if (open && profile['platforms'] is Map) ...[
           const SizedBox(height: 12),
           GamerIdsPanel(platforms: mapOf(profile['platforms']), isSelf: data['relation'] == 'self' && AppScope.of(context).session.pluginOn('gamer_ids'), onSaved: _load),

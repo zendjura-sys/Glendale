@@ -1290,6 +1290,25 @@ class AppSiteParityTest extends TestCase
             ->assertOk()->assertJsonStructure(['achievements', 'tieredBadges', 'together', 'steamLibrary', 'characters']);
     }
 
+    public function test_app_reaches_match_stats_and_cs2_inventory_through_bridge(): void
+    {
+        Http::fake([
+            'api.opendota.com/api/players/*/wl' => Http::response(['win' => 1, 'lose' => 1]),
+            'api.opendota.com/api/players/*/recentMatches' => Http::response([['match_id' => 5, 'player_slot' => 1, 'radiant_win' => true, 'hero_id' => 1, 'kills' => 1, 'deaths' => 1, 'assists' => 1]]),
+            'api.opendota.com/api/players/*' => Http::response(['profile' => ['personaname' => 'Neo'], 'rank_tier' => 31]),
+            'api.opendota.com/api/heroes' => Http::response([]),
+            'steamcommunity.com/*' => Http::response(['assets' => [], 'descriptions' => []]),
+        ]);
+        $owner = User::factory()->create(['steam_id' => '76561198000000001']);
+        $friend = User::factory()->create(['steam_id' => '76561198000000002']);
+        $token = $this->app_token($friend);
+        $this->withToken($token)->getJson("/api/v1/site/u/{$owner->username}/matches")->assertOk()->assertJsonStructure(['cs2', 'dota', 'faceit']);
+        $this->withToken($token)->getJson("/api/v1/site/u/{$owner->username}/matches/compare")->assertOk()->assertJsonStructure(['me', 'them']);
+        $this->withToken($this->app_token($owner))->postJson('/api/v1/site/matches/share', ['game' => 'dota', 'match_id' => '5'])->assertCreated();
+        $this->withToken($token)->getJson("/api/v1/site/u/{$owner->username}/inventory")->assertOk()->assertJsonStructure(['inventory', 'hidden', 'own']);
+        $this->withToken($token)->putJson('/api/v1/site/settings/inventory', ['hidden' => true])->assertOk()->assertJsonPath('hidden', true);
+    }
+
     public function test_app_reaches_today_brief_help_assistant_and_ai_teammates_through_bridge(): void
     {
         $user = User::factory()->create();

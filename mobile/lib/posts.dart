@@ -2360,7 +2360,12 @@ class _PostCardLink extends StatelessWidget {
     return Glass(
       padding: const EdgeInsets.all(10),
       radius: 16,
-      onTap: text(card['href']) == null ? null : () => context.push(appPathFor(text(card['href']))),
+      // Картка матчу веде на Faceit/OpenDota — відкриваємо в браузері.
+      onTap: text(card['href']) == null
+          ? null
+          : card['kind'] == 'match'
+              ? () => launchUrl(Uri.parse(text(card['href'])!), mode: LaunchMode.externalApplication)
+              : () => context.push(appPathFor(text(card['href']))),
       child: Row(
         children: [
           SizedBox(
