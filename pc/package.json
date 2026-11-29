@@ -12,6 +12,7 @@
         "dev": "npm run native:debug && electron-vite dev",
         "build": "npm run native:build && electron-vite build",
         "start": "electron-vite preview",
+        "test": "vitest run",
         "test:native": "node native/test.mjs",
         "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
         "dist:win": "npm run build && electron-builder --win squirrel",
@@ -39,7 +40,8 @@
         "electron-vite": "^6.0.0",
         "tailwindcss": "^4.3.5",
         "typescript": "~5.9.3",
-        "vite": "^8.4.0"
+        "vite": "^8.4.0",
+        "vitest": "^3.2.7"
     },
     "build": {
         "appId": "online.gamecon.pc",
