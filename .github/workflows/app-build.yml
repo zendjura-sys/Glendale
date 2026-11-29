@@ -113,7 +113,7 @@ jobs:
         run: |
           for i in 1 2 3; do
             set +e
-            flutter build apk --release --build-name=${{ steps.version.outputs.gv }} 2>&1 | tee "$RUNNER_TEMP/apk.log"
+            flutter build apk --release --flavor phone --build-name=${{ steps.version.outputs.gv }} 2>&1 | tee "$RUNNER_TEMP/apk.log"
             code=${PIPESTATUS[0]}
             set -e
             [ "$code" -eq 0 ] && exit 0
@@ -127,14 +127,27 @@ jobs:
           GAMECON_STORE_PASSWORD: ${{ secrets.GAMECON_STORE_PASSWORD }}
           GAMECON_KEY_ALIAS: ${{ secrets.GAMECON_KEY_ALIAS }}
           GAMECON_KEY_PASSWORD: ${{ secrets.GAMECON_KEY_PASSWORD }}
-        run: flutter build appbundle --release --build-name=${{ steps.version.outputs.gv }}
+        run: flutter build appbundle --release --flavor phone --build-name=${{ steps.version.outputs.gv }}
+
+      # Wear OS: окрема збірка для годинників (той самий застосунок у Play, свій versionCode +100000).
+      - name: Build Wear OS (AAB + APK)
+        env:
+          GAMECON_STORE_PASSWORD: ${{ secrets.GAMECON_STORE_PASSWORD }}
+          GAMECON_KEY_ALIAS: ${{ secrets.GAMECON_KEY_ALIAS }}
+          GAMECON_KEY_PASSWORD: ${{ secrets.GAMECON_KEY_PASSWORD }}
+        run: |
+          flutter build appbundle --release --flavor wear --dart-define=GC_WEAR=true --build-name=${{ steps.version.outputs.gv }}
+          flutter build apk --release --flavor wear --dart-define=GC_WEAR=true --build-name=${{ steps.version.outputs.gv }}
 
       - name: Collect
         run: |
           mkdir -p "$RUNNER_TEMP/out"
           n=gamecon_${{ steps.version.outputs.name }}
-          cp build/app/outputs/flutter-apk/app-release.apk "$RUNNER_TEMP/out/$n.apk"
-          cp build/app/outputs/bundle/release/app-release.aab "$RUNNER_TEMP/out/$n.aab"
+          cp build/app/outputs/flutter-apk/app-phone-release.apk "$RUNNER_TEMP/out/$n.apk"
+          cp build/app/outputs/bundle/phoneRelease/app-phone-release.aab "$RUNNER_TEMP/out/$n.aab"
+          # Годинники: окремий AAB для доріжки Wear OS у Play і APK для встановлення вручну.
+          cp build/app/outputs/bundle/wearRelease/app-wear-release.aab "$RUNNER_TEMP/out/${n}_wear.aab"
+          cp build/app/outputs/flutter-apk/app-wear-release.apk "$RUNNER_TEMP/out/${n}_wear.apk"
           # keytool -printcert мовчить для підпису v2/v3, тож читаємо сертифікат через apksigner.
           # Має збігатися з 24:E9:3E:4D:A8:AE:34:57:3E:7F:C0:2B:F0:E4:84:B6:FE:41:35:82
           "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs "$RUNNER_TEMP/out/$n.apk" | grep -E 'SHA-1|SHA-256' | tee "$RUNNER_TEMP/out/signature.txt"
