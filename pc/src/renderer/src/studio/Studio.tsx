@@ -463,6 +463,7 @@ function Channel({ label, icon, level, channel, onChange }: { label: string; ico
 function Outputs({ engine, onChange, run }: { engine: StudioEngine; onChange: () => void; run: (task: () => Promise<unknown>) => Promise<void> }) {
     const [title, setTitle] = useState('');
     const [category, setCategory] = useState('');
+    const [recordVod, setRecordVod] = useState(false);
     const [saved, setSaved] = useState<string | null>(null);
     const [viewers, setViewers] = useState<number | null>(null);
     const out = engine.config.output;
@@ -491,7 +492,11 @@ function Outputs({ engine, onChange, run }: { engine: StudioEngine; onChange: ()
                     <>
                         <input className={input} placeholder="Назва ефіру" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={80} />
                         <input className={input} placeholder="Гра чи тема (необовʼязково)" value={category} onChange={(e) => setCategory(e.target.value)} maxLength={60} />
-                        <button type="button" disabled={title.trim().length < 3} onClick={() => void run(() => engine.goLive(title.trim(), category.trim() || null))} className="rounded-lg bg-gradient-to-r from-neon-cyan to-neon-violet py-1.5 text-sm font-semibold text-obsidian-solid disabled:opacity-40">
+                        <label className="flex items-center gap-2 text-xs text-white/70" title="Ефір збережеться на сервері — у вкладці «Записи» LiveCast">
+                            <input type="checkbox" checked={recordVod} onChange={(e) => setRecordVod(e.target.checked)} />
+                            Записувати
+                        </label>
+                        <button type="button" disabled={title.trim().length < 3} onClick={() => void run(() => engine.goLive(title.trim(), category.trim() || null, recordVod))} className="rounded-lg bg-gradient-to-r from-neon-cyan to-neon-violet py-1.5 text-sm font-semibold text-obsidian-solid disabled:opacity-40">
                             Вийти в ефір
                         </button>
                     </>

@@ -5,6 +5,7 @@ import { Button, Card, Loading, PageHeader, StatTile, useSite, useToast, when } 
 import { Avatar } from '@/components/ui';
 import { api, type User } from '@/lib/api';
 import { useNav } from '@/lib/nav';
+import { LiveTabs, RecordingsGrid } from './Recordings';
 
 type Broadcast = {
     id: number;
@@ -17,6 +18,7 @@ type Broadcast = {
     likes: number;
     host: User | null;
     donations: { provider: string; url: string }[];
+    recording?: boolean;
 };
 type Gift = { key: string; emoji: string; label: string };
 type Msg = { id: number; kind: string; gift_key: string | null; gift: Gift | null; body: string | null; created_at: string; user: User | null };
@@ -26,6 +28,7 @@ type State = { broadcast: Broadcast; messages: Msg[]; gifts: Gift[]; me: { is_ho
 export function LiveCastList() {
     const page = useSite<{ live: Broadcast[]; pulse: { live: number; viewers: number }; gifts: Gift[] }>('/livecast');
     const nav = useNav();
+    const [tab, setTab] = useState<'live' | 'recordings'>('live');
     const d = page.data;
     return (
         <div className="flex h-full flex-col">
@@ -38,10 +41,12 @@ export function LiveCastList() {
                     </Button>
                 }
             />
+            <LiveTabs value={tab} onChange={setTab} />
             <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_300px] gap-5 overflow-y-auto p-5 max-[1100px]:grid-cols-1">
                 <div className="min-w-0">
-                    {!d && <Loading error={page.error} />}
-                    {d && d.live.length === 0 && (
+                    {tab === 'recordings' && <RecordingsGrid kind="livecast" />}
+                    {tab === 'live' && !d && <Loading error={page.error} />}
+                    {tab === 'live' && d && d.live.length === 0 && (
                         <div className="grid place-items-center rounded-2xl border border-dashed border-white/10 py-16 text-center">
                             <Radio size={36} className="mb-3 text-white/25" />
                             <p className="font-semibold">Зараз ніхто не в ефірі</p>
@@ -54,7 +59,7 @@ export function LiveCastList() {
                         </div>
                     )}
                     <div className="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-4">
-                        {d?.live.map((b) => (
+                        {tab === 'live' && d?.live.map((b) => (
                             <button
                                 key={b.id}
                                 type="button"
@@ -69,6 +74,7 @@ export function LiveCastList() {
                                     <span className="absolute top-2 right-2 flex items-center gap-1 rounded-md bg-black/60 px-1.5 py-0.5 text-[11px] backdrop-blur">
                                         <Eye size={11} /> {b.viewers}
                                     </span>
+                                    {b.recording && <span className="absolute bottom-2 left-2 rounded-md bg-black/60 px-1.5 py-0.5 text-[10px] font-bold text-rose-300">REC</span>}
                                 </div>
                                 <div className="p-3">
                                     <p className="truncate font-semibold">{b.title}</p>

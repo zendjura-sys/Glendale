@@ -15,6 +15,7 @@ import { PhonePage } from './phone/Phone';
 import { PeoplePage } from './people/People';
 import { LiveCastList, LiveCastView } from './live/LiveCast';
 import { GameCastList, GameCastView } from './live/GameCast';
+import { RecordingView } from './live/Recordings';
 import { ServerPage, ServersList } from './servers/Servers';
 import { MusicCollection, MusicPage } from './music/Music';
 import { ClanPage, ClansList } from './groups/Clans';
@@ -42,6 +43,7 @@ export function resolvePage(path: string): ReactNode | null {
     if (p === '/shows') return <GameCastList />;
     if ((m = p.match(/^\/shows\/(\d+)$/))) return <GameCastView key={m[1]} id={Number(m[1])} />;
     if (p === '/livecast') return <LiveCastList />;
+    if ((m = p.match(/^\/recordings\/(\d+)$/))) return <RecordingView key={path} id={Number(m[1])} at={Number(new URLSearchParams(query).get('t')) || undefined} />;
     if ((m = p.match(/^\/livecast\/(\d+)$/))) return <LiveCastView key={m[1]} id={Number(m[1])} />;
     if (p === '/people') return <PeoplePage />;
     if (p === '/phone') return <PhonePage />;

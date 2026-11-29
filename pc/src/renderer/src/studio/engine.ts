@@ -304,8 +304,9 @@ export class StudioEngine {
     }
 
     /** Ефір у LiveCast: створити трансляцію, отримати токен LiveKit і опублікувати полотно й мікс. */
-    async goLive(title: string, category: string | null): Promise<void> {
-        const created = await api<{ broadcast: { id: number } }>('POST', '/api/v1/site/livecast', { title, category });
+    /** record — «Записувати»: сервер пише ефір у сховище (LiveKit Egress), запис з’явиться у вкладці «Записи». */
+    async goLive(title: string, category: string | null, record = false): Promise<void> {
+        const created = await api<{ broadcast: { id: number } }>('POST', '/api/v1/site/livecast', { title, category, record });
         const id = created.broadcast.id;
         const join = await api<{ url: string; token: string }>('POST', `/api/v1/site/livecast/${id}/join`);
         const room = new Room({ adaptiveStream: false, dynacast: false });
