@@ -20,6 +20,7 @@ import { tr } from '@/lib/i18n';
 import { playQueue, usePlayer } from '@/lib/player';
 import { cn } from '@/lib/utils';
 import type { UserCard } from '@/types';
+import type { RecordingCard } from '@/components/recordings/recordings-list';
 import type { MovieCard } from '@/types/cinema';
 import type { TrackCard } from '@/types/music';
 
@@ -72,6 +73,8 @@ export type SideWidgetsData = {
         viewers: number;
         streams: LiveCastStream[];
     } | null;
+    /** Свіжі записи ефірів (VOD) — для живого блоку лобі. */
+    recordings?: RecordingCard[] | null;
 };
 
 let cache: SideWidgetsData | null = null;

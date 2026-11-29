@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\BroadcastRecording;
 use App\Models\LiveShow;
 use App\Models\User;
+use App\Services\Broadcasts\Recordings;
 use App\Services\Feed\Topics;
 use App\Services\Shows\LiveShows;
 use App\Support\Plugins\Plugins;
@@ -62,12 +64,16 @@ class LiveShowController extends Controller
             'guest_seats' => ['nullable', 'integer', 'min:0', 'max:4'],
             'question_seconds' => ['nullable', 'integer', 'min:30', 'max:300'],
             'scheduled_at' => ['nullable', 'date', 'before:+30 days'],
+            'record' => ['nullable', 'boolean'],
         ], ['topics.max' => 'Можна додати щонайбільше '.LiveShow::MAX_TOPICS.' тем.']);
         $user = $request->user();
         $active = LiveShow::query()->where('host_id', $user->id)->where('status', LiveShow::LIVE)->exists();
         abort_if($active && empty($data['scheduled_at']), 422, 'У вас уже є шоу в ефірі — завершіть його спершу.');
 
         $show = $this->shows->create($user, $data);
+        if ($request->boolean('record')) {
+            app(Recordings::class)->request($user, BroadcastRecording::SHOW, $show->id, $show->title, true);
+        }
 
         return $request->expectsJson()
             ? response()->json(['show' => $this->shows->card($show)], 201)

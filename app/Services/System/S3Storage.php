@@ -82,6 +82,53 @@ class S3Storage
         }
     }
 
+    /**
+     * Тимчасове посилання на об’єкт (SigV4 у рядку запиту) — для плеєра записів ефірів.
+     */
+    public function presignGet(string $key, int $ttl = 3600): string
+    {
+        $endpoint = (string) $this->endpoint();
+        $host = (string) parse_url($endpoint, PHP_URL_HOST);
+        $port = parse_url($endpoint, PHP_URL_PORT);
+        $hostHeader = $port ? "{$host}:{$port}" : $host;
+        $path = '/'.rawurlencode((string) $this->bucket()).'/'.implode('/', array_map('rawurlencode', explode('/', $key)));
+        $now = gmdate('Ymd\THis\Z');
+        $date = substr($now, 0, 8);
+        $region = $this->setting('backup_s3_region') ?? 'auto';
+        $scope = "{$date}/{$region}/s3/aws4_request";
+        $query = [
+            'X-Amz-Algorithm' => 'AWS4-HMAC-SHA256',
+            'X-Amz-Credential' => $this->setting('backup_s3_key').'/'.$scope,
+            'X-Amz-Date' => $now,
+            'X-Amz-Expires' => (string) max(60, min(604800, $ttl)),
+            'X-Amz-SignedHeaders' => 'host',
+        ];
+        ksort($query);
+        $canonicalQuery = implode('&', array_map(fn ($k, $v) => rawurlencode($k).'='.rawurlencode($v), array_keys($query), $query));
+        $canonical = implode("\n", ['GET', $path, $canonicalQuery, "host:{$hostHeader}\n", 'host', 'UNSIGNED-PAYLOAD']);
+        $toSign = implode("\n", ['AWS4-HMAC-SHA256', $now, $scope, hash('sha256', $canonical)]);
+        $signingKey = hash_hmac('sha256', 'aws4_request', hash_hmac('sha256', 's3', hash_hmac('sha256', $region, hash_hmac('sha256', $date, 'AWS4'.$this->settings->secret('backup_s3_secret'), true), true), true), true);
+
+        return rtrim($endpoint, '/').$path.'?'.$canonicalQuery.'&X-Amz-Signature='.hash_hmac('sha256', $toSign, $signingKey);
+    }
+
+    /**
+     * Налаштування сховища для LiveKit Egress (S3Upload): той самий кошик, що й для копій бази.
+     *
+     * @return array<string, mixed>
+     */
+    public function egressConfig(): array
+    {
+        return [
+            'accessKey' => (string) $this->setting('backup_s3_key'),
+            'secret' => (string) $this->settings->secret('backup_s3_secret'),
+            'region' => $this->setting('backup_s3_region') ?? 'auto',
+            'endpoint' => (string) $this->endpoint(),
+            'bucket' => (string) $this->bucket(),
+            'forcePathStyle' => true,
+        ];
+    }
+
     /** Тека копій у сховищі («gamecon/»). */
     public function prefix(): string
     {

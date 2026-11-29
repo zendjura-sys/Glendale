@@ -1,7 +1,13 @@
 import { Head, Link } from '@inertiajs/react';
 import { Smartphone, Users, Video } from 'lucide-react';
+import { useState } from 'react';
 import { UserAvatar } from '@/components/gc/user-avatar';
+import {
+    LiveTabs,
+    RecordingsList,
+} from '@/components/recordings/recordings-list';
 import { tr } from '@/lib/i18n';
+import { usePlugin } from '@/lib/plugins';
 import type { UserCard } from '@/types';
 
 export type LiveCastDonation = {
@@ -22,6 +28,8 @@ export type LiveCastCard = {
     /** Лайки стріму. */
     likes?: number;
     host: UserCard | null;
+    /** Ведучий увімкнув «Записувати ефір». */
+    recording?: boolean;
 };
 
 type Props = {
@@ -32,6 +40,9 @@ type Props = {
 
 /** LiveCast на сайті — каталог для перегляду. Вихід в ефір лише в застосунку. */
 export default function LiveCastIndex({ live, pulse }: Props) {
+    const recordingsOn = usePlugin('broadcast_recordings');
+    const [tab, setTab] = useState<'live' | 'recordings'>('live');
+
     return (
         <>
             <Head title="LiveCast" />
@@ -47,70 +58,89 @@ export default function LiveCastIndex({ live, pulse }: Props) {
                             v: pulse.viewers,
                         })}
                     </span>
-                </header>
-
-                <div className="gc-solid flex gap-3 rounded-2xl p-4 text-sm text-white/70">
-                    <Smartphone className="mt-0.5 size-5 shrink-0 text-rose-300" />
-                    <div className="min-w-0 space-y-1">
-                        <p className="font-semibold text-white">
-                            {tr('Дивіться тут · стрімте в застосунку')}
-                        </p>
-                        <p>
-                            {tr(
-                                'На сайті — перегляд, чат, подарунки й донат-лінки. Вихід в ефір (камера чи екран) — у застосунку GameCon.',
-                            )}
-                        </p>
-                    </div>
-                </div>
-
-                <section className="space-y-2">
-                    <h2 className="text-sm font-semibold text-white/70">
-                        {tr('Зараз в ефірі')}
-                    </h2>
-                    {live.length === 0 ? (
-                        <div className="gc-solid rounded-2xl p-8 text-center text-white/60">
-                            {tr(
-                                'Ніхто ще не стрімить у LiveCast. Відкрийте застосунок GameCon, щоб почати ефір.',
-                            )}
-                        </div>
-                    ) : (
-                        <div className="grid gap-3 sm:grid-cols-2">
-                            {live.map((b) => (
-                                <Link
-                                    key={b.id}
-                                    href={`/livecast/${b.id}`}
-                                    className="gc-solid flex gap-3 rounded-2xl p-3 transition hover:bg-white/[0.04]"
-                                >
-                                    {b.host ? (
-                                        <UserAvatar user={b.host} size="md" />
-                                    ) : (
-                                        <div className="size-11 shrink-0 rounded-full bg-white/10" />
-                                    )}
-                                    <div className="min-w-0 flex-1">
-                                        <div className="flex items-center gap-2">
-                                            <span className="rounded-md bg-rose-500 px-1.5 py-0.5 text-[10px] font-bold text-white">
-                                                LIVE
-                                            </span>
-                                            <span className="inline-flex items-center gap-1 text-xs text-white/50">
-                                                <Users className="size-3.5" />
-                                                {b.viewers}
-                                            </span>
-                                        </div>
-                                        <p className="mt-1 truncate font-semibold text-white">
-                                            {b.title}
-                                        </p>
-                                        <p className="truncate text-xs text-white/45">
-                                            {b.host?.name}
-                                            {b.category
-                                                ? ` · ${b.category}`
-                                                : ''}
-                                        </p>
-                                    </div>
-                                </Link>
-                            ))}
+                    {recordingsOn && (
+                        <div className="ml-auto">
+                            <LiveTabs value={tab} onChange={setTab} />
                         </div>
                     )}
-                </section>
+                </header>
+
+                {tab === 'recordings' ? (
+                    <RecordingsList kind="livecast" />
+                ) : (
+                    <>
+                        <div className="gc-solid flex gap-3 rounded-2xl p-4 text-sm text-white/70">
+                            <Smartphone className="mt-0.5 size-5 shrink-0 text-rose-300" />
+                            <div className="min-w-0 space-y-1">
+                                <p className="font-semibold text-white">
+                                    {tr('Дивіться тут · стрімте в застосунку')}
+                                </p>
+                                <p>
+                                    {tr(
+                                        'На сайті — перегляд, чат, подарунки й донат-лінки. Вихід в ефір (камера чи екран) — у застосунку GameCon.',
+                                    )}
+                                </p>
+                            </div>
+                        </div>
+
+                        <section className="space-y-2">
+                            <h2 className="text-sm font-semibold text-white/70">
+                                {tr('Зараз в ефірі')}
+                            </h2>
+                            {live.length === 0 ? (
+                                <div className="gc-solid rounded-2xl p-8 text-center text-white/60">
+                                    {tr(
+                                        'Ніхто ще не стрімить у LiveCast. Відкрийте застосунок GameCon, щоб почати ефір.',
+                                    )}
+                                </div>
+                            ) : (
+                                <div className="grid gap-3 sm:grid-cols-2">
+                                    {live.map((b) => (
+                                        <Link
+                                            key={b.id}
+                                            href={`/livecast/${b.id}`}
+                                            className="gc-solid flex gap-3 rounded-2xl p-3 transition hover:bg-white/[0.04]"
+                                        >
+                                            {b.host ? (
+                                                <UserAvatar
+                                                    user={b.host}
+                                                    size="md"
+                                                />
+                                            ) : (
+                                                <div className="size-11 shrink-0 rounded-full bg-white/10" />
+                                            )}
+                                            <div className="min-w-0 flex-1">
+                                                <div className="flex items-center gap-2">
+                                                    <span className="rounded-md bg-rose-500 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                                                        LIVE
+                                                    </span>
+                                                    {b.recording && (
+                                                        <span className="rounded-md bg-white/10 px-1.5 py-0.5 text-[10px] font-bold text-rose-300">
+                                                            REC
+                                                        </span>
+                                                    )}
+                                                    <span className="inline-flex items-center gap-1 text-xs text-white/50">
+                                                        <Users className="size-3.5" />
+                                                        {b.viewers}
+                                                    </span>
+                                                </div>
+                                                <p className="mt-1 truncate font-semibold text-white">
+                                                    {b.title}
+                                                </p>
+                                                <p className="truncate text-xs text-white/45">
+                                                    {b.host?.name}
+                                                    {b.category
+                                                        ? ` · ${b.category}`
+                                                        : ''}
+                                                </p>
+                                            </div>
+                                        </Link>
+                                    ))}
+                                </div>
+                            )}
+                        </section>
+                    </>
+                )}
             </div>
         </>
     );

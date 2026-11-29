@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Jobs\BuildDataExport;
+use App\Models\BroadcastRecording;
 use App\Models\Community;
 use App\Models\DeveloperApp;
 use App\Models\FamilyMember;
@@ -1344,5 +1345,31 @@ class AppSiteParityTest extends TestCase
         $video->update(['is_active' => false]);
         Backgrounds::forgetVideos();
         $this->withToken($plusToken)->getJson('/api/v1/me')->assertJsonPath('user.background.video', null);
+    }
+
+    public function test_app_reads_broadcast_recordings_like_site(): void
+    {
+        Http::preventStrayRequests();
+        Http::fake(['voice.gamecon.test/*' => Http::response(['egressId' => 'EG_app'], 200), 's3.gamecon.test/*' => Http::response('', 204)]);
+        $settings = app(SiteSettings::class);
+        $settings->put(['livekit_url' => 'wss://voice.gamecon.test', 'livekit_api_key' => 'APIgamecon',
+            'backup_s3_endpoint' => 'https://s3.gamecon.test', 'backup_s3_bucket' => 'vod', 'backup_s3_key' => 'AKIATEST']);
+        $settings->putSecret('livekit_api_secret', 'test-livekit-secret-0123456789');
+        $settings->putSecret('backup_s3_secret', 's3-test-secret');
+        $host = User::factory()->create();
+        $token = $this->app_token($host);
+        $recording = BroadcastRecording::query()->create(['user_id' => $host->id, 'kind' => 'livecast', 'source_id' => 1, 'title' => 'Рейд',
+            'status' => BroadcastRecording::READY, 'file_key' => 'recordings/a.mp4', 'duration' => 300]);
+
+        $this->withToken($token)->getJson('/api/v1/site/recordings?kind=livecast')->assertOk()->assertJsonPath('recordings.0.id', $recording->id)->assertJsonPath('available', true);
+        $this->withToken($token)->getJson("/api/v1/site/recordings?user={$host->id}")->assertOk()->assertJsonCount(1, 'recordings');
+        $this->withToken($token)->getJson("/api/v1/site/recordings/{$recording->id}")->assertOk()->assertJsonPath('recording.mine', true);
+        $this->withToken($token)->getJson("/api/v1/site/recordings/{$recording->id}/media")->assertOk()->assertJsonStructure(['url']);
+        $this->withToken($token)->postJson("/api/v1/site/recordings/{$recording->id}/marks", ['at' => 30, 'label' => 'Старт'])->assertCreated();
+        $mark = $recording->marks()->sole();
+        $this->withToken($token)->deleteJson("/api/v1/site/recordings/{$recording->id}/marks/{$mark->id}")->assertOk()->assertJsonCount(0, 'marks');
+        Queue::fake();
+        $this->withToken($token)->postJson("/api/v1/site/recordings/{$recording->id}/cut", ['start' => 10, 'end' => 40, 'title' => 'Момент'])->assertCreated();
+        $this->withToken($token)->deleteJson("/api/v1/site/recordings/{$recording->id}")->assertOk();
     }
 }

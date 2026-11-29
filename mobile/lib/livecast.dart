@@ -10,6 +10,7 @@ import 'core/widgets/arctic_glass/arctic_glass.dart';
 import 'i18n.dart';
 import 'state.dart';
 import 'theme.dart';
+import 'recordings.dart';
 import 'voice_room.dart';
 import 'widgets.dart';
 import 'skeletons.dart';
@@ -25,6 +26,7 @@ class LiveCastScreen extends StatefulWidget {
 
 class _LiveCastScreenState extends State<LiveCastScreen> {
   Map<String, dynamic>? page;
+  String tab = 'live';
 
   Api get api => AppScope.read(context).session.api;
 
@@ -49,6 +51,8 @@ class _LiveCastScreenState extends State<LiveCastScreen> {
     final donatik = TextEditingController();
     final donatello = TextEditingController();
     final presets = maps(page?['donation_presets']);
+    final record = ValueNotifier(false);
+    final canRecord = recordingsOn(context);
     final id = await showGcSheet<int>(
       context,
       title: 'LiveCast',
@@ -81,6 +85,17 @@ class _LiveCastScreenState extends State<LiveCastScreen> {
               labelText: 'Donatello',
             ),
           ),
+          if (canRecord)
+            ValueListenableBuilder(
+              valueListenable: record,
+              builder: (_, value, _) => SwitchListTile.adaptive(
+                contentPadding: EdgeInsets.zero,
+                value: value,
+                onChanged: (v) => record.value = v,
+                title: Text(tr('Записувати ефір'), style: body(14, weight: FontWeight.w600)),
+                subtitle: Text(tr('Запис з’явиться у вкладці «Записи» після завершення.'), style: body(12, color: muted)),
+              ),
+            ),
           const SizedBox(height: 14),
           PrimaryButton(
             label: tr('Почати стрім'),
@@ -103,6 +118,7 @@ class _LiveCastScreenState extends State<LiveCastScreen> {
                   'title': name,
                   if (category.text.trim().isNotEmpty) 'category': category.text.trim(),
                   if (donations.isNotEmpty) 'donations': donations,
+                  if (record.value) 'record': true,
                 });
                 if (sheet.mounted) Navigator.pop(sheet, intOf(mapOf(created['broadcast'])['id']));
               } catch (e) {
@@ -117,6 +133,7 @@ class _LiveCastScreenState extends State<LiveCastScreen> {
     category.dispose();
     donatik.dispose();
     donatello.dispose();
+    record.dispose();
     await _load();
     if (id != null && mounted) context.push('/livecast/$id');
   }
@@ -136,7 +153,10 @@ class _LiveCastScreenState extends State<LiveCastScreen> {
           subtitle: tr('{n} в ефірі · {v} дивляться', {'n': '${intOf(pulse['live'])}', 'v': '${intOf(pulse['viewers'])}'}),
           trailing: RoundIcon(icon: LucideIcons.plus, onTap: _start),
         ),
-        if (live.isEmpty)
+        if (recordingsOn(context)) LiveRecordingsTabs(value: tab, onChange: (v) => setState(() => tab = v)),
+        if (tab == 'recordings')
+          const RecordingsList(kind: 'livecast')
+        else if (live.isEmpty)
           EmptyState(icon: LucideIcons.video, title: tr('Поки ніхто не стрімить'), text: tr('Почніть свій ефір — камера або екран.'))
         else
           for (final b in live)
@@ -164,6 +184,10 @@ class _LiveCastScreenState extends State<LiveCastScreen> {
                             Icon(LucideIcons.users, size: 14, color: muted),
                             const SizedBox(width: 4),
                             Text('${intOf(b['viewers'])}', style: body(12, color: muted)),
+                            if (b['recording'] == true) ...[
+                              const SizedBox(width: 8),
+                              Text('REC', style: body(10, weight: FontWeight.w800, color: danger)),
+                            ],
                           ]),
                           const SizedBox(height: 4),
                           Text(text(b['title']) ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: body(15, weight: FontWeight.w700)),

@@ -2,6 +2,7 @@
 
 namespace App\Services\Feed;
 
+use App\Models\BroadcastRecording;
 use App\Models\GameBacklog;
 use App\Models\GameGiveaway;
 use App\Models\Livecast;
@@ -11,6 +12,7 @@ use App\Models\Post;
 use App\Models\Track;
 use App\Models\User;
 use App\Services\Broadcasts\LiveCastService;
+use App\Services\Broadcasts\Recordings;
 use App\Services\Cinema\AiPicks;
 use App\Services\Games\Giveaways;
 use App\Services\Music\MusicCatalog;
@@ -43,6 +45,8 @@ class SideWidgets
                 ->map(fn (GameGiveaway $g) => $g->toCard())->values()->all()) : null,
             'gamecast' => $plugins->on('live_shows') ? $this->gamecast() : null,
             'livecast' => $plugins->on('livecast') ? $this->livecast() : null,
+            'recordings' => $plugins->on('broadcast_recordings') && ($plugins->on('livecast') || $plugins->on('live_shows'))
+                ? $this->recordings($plugins) : null,
         ];
     }
 
@@ -120,6 +124,25 @@ class SideWidgets
             'shows' => array_values((array) Cache::remember('widgets:gamecast', 30, fn () => LiveShow::query()->where('status', LiveShow::LIVE)
                 ->latest('id')->limit(3)->get()->map(fn (LiveShow $s) => $shows->card($s))->values()->all())),
         ];
+    }
+
+    /**
+     * Свіжі записи ефірів за тиждень (лише розділів, які людина бачить).
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function recordings(Plugins $plugins): array
+    {
+        $kinds = array_keys(array_filter([
+            BroadcastRecording::LIVECAST => $plugins->on('livecast'),
+            BroadcastRecording::SHOW => $plugins->on('live_shows'),
+        ]));
+        $ids = (array) Cache::remember('widgets:recordings', 120, fn () => BroadcastRecording::query()
+            ->where('status', BroadcastRecording::READY)->where('created_at', '>=', now()->subDays(7))
+            ->latest('id')->limit(10)->pluck('id')->all());
+        $items = BroadcastRecording::query()->with('user')->whereIn('id', $ids)->whereIn('kind', $kinds)->latest('id')->limit(3)->get();
+
+        return array_values($items->map(fn (BroadcastRecording $r) => app(Recordings::class)->card($r))->all());
     }
 
     /**

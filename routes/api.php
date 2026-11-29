@@ -118,6 +118,7 @@ use App\Http\Controllers\QuestController;
 use App\Http\Controllers\RailController;
 use App\Http\Controllers\ReadingController;
 use App\Http\Controllers\ReadyToPlayController;
+use App\Http\Controllers\RecordingController;
 use App\Http\Controllers\ReferralController;
 use App\Http\Controllers\SavedController;
 use App\Http\Controllers\ScreenshotController;
@@ -894,6 +895,16 @@ Route::prefix('v1')->group(function () {
                     Route::post('{livecast}/ai/watch', [StreamAiController::class, 'watchLiveCast'])->middleware('throttle:20,1');
                     Route::post('{livecast}/ai/promo', [StreamAiController::class, 'promoLiveCast'])->middleware('throttle:20,1');
                 });
+            });
+            // Записи ефірів (VOD) LiveCast і GameCast.
+            Route::prefix('recordings')->whereNumber(['recording', 'mark'])->controller(RecordingController::class)->group(function () {
+                Route::get('/', 'index')->middleware('throttle:60,1');
+                Route::get('{recording}', 'show');
+                Route::get('{recording}/media', 'media')->middleware('throttle:60,1');
+                Route::post('{recording}/marks', 'mark')->middleware('throttle:30,1');
+                Route::delete('{recording}/marks/{mark}', 'unmark');
+                Route::post('{recording}/cut', 'cut')->middleware('throttle:10,1');
+                Route::delete('{recording}', 'destroy');
             });
             // Шоу наживо: сцена, гості з питанням на таймері, слухачі.
             Route::prefix('shows')->whereNumber(['show', 'user'])->group(function () {

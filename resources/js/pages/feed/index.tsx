@@ -39,6 +39,7 @@ import {
 } from '@/components/lobby/lobby';
 import type { LiveBlockData } from '@/components/lobby/lobby';
 import { BentoCell, LiveBlock } from '@/components/lobby/bento-feed';
+import { LobbyRecordings } from '@/components/recordings/recordings-list';
 import { LiveChips } from '@/components/gc/live-dock';
 import { isMediaPost, MediaPostBlock } from '@/components/lobby/media-blocks';
 import { useState } from 'react';
@@ -403,6 +404,16 @@ export default function Feed({
             badge: 'LiveCast',
             tone: 'live',
             node: () => media(['livecast']),
+        },
+        {
+            key: 'recordings',
+            category: 'live',
+            sub: 'recordings',
+            badge: tr('Запис'),
+            node: () =>
+                widgets?.recordings && widgets.recordings.length > 0 ? (
+                    <LobbyRecordings items={widgets.recordings} />
+                ) : null,
         },
         {
             key: 'voice-card',

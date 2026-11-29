@@ -3,10 +3,12 @@
 namespace App\Services\Shows;
 
 use App\Jobs\EndShowQuestion;
+use App\Models\BroadcastRecording;
 use App\Models\LiveShow;
 use App\Models\LiveShowMember;
 use App\Models\User;
 use App\Services\Ai\StreamCopilot;
+use App\Services\Broadcasts\Recordings;
 use App\Services\Feed\Topics;
 use App\Services\Moderation\ContentFilter;
 use App\Services\Voice\LiveKit;
@@ -94,6 +96,7 @@ class LiveShows
         }
         $show->update(['status' => LiveShow::ENDED, 'ended_at' => now()]);
         LiveShowMember::query()->where('live_show_id', $show->id)->update(['hand_at' => null, 'mic_until' => null]);
+        app(Recordings::class)->stop(BroadcastRecording::SHOW, $show->id);
         $this->livekit->deleteRoom($show->livekitName());
     }
 
@@ -129,6 +132,9 @@ class LiveShows
         $member->update(['seen_at' => now()]);
         $this->countListeners($show);
         $identity = 'u'.$user->id;
+        if ($show->host_id === $user->id) {
+            app(Recordings::class)->kick(BroadcastRecording::SHOW, $show->id);
+        }
 
         return [
             'url' => (string) $this->livekit->url(),
@@ -324,6 +330,7 @@ class LiveShows
             'listeners' => $show->status === LiveShow::LIVE ? $this->present($show)->count() : 0,
             'host' => $show->host?->toCard(),
             'stage' => $stage->map(fn (LiveShowMember $m) => $m->user?->toCard())->filter()->values(),
+            'recording' => $show->status !== LiveShow::ENDED && app(Recordings::class)->isRecording(BroadcastRecording::SHOW, $show->id),
         ];
     }
 

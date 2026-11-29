@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Call;
 use App\Models\User;
 use App\Models\VoiceRoom;
+use App\Services\Broadcasts\Recordings;
 use App\Services\Voice\Calls;
 use App\Services\Voice\LiveKit;
 use App\Services\Voice\VoiceRooms;
@@ -113,6 +114,13 @@ class VoiceController extends Controller
     {
         $event = $this->livekit->webhook($request->getContent(), $request->header('Authorization'));
         abort_if($event === null, 401);
+
+        // Записи ефірів (LiveKit Egress): egress_started / egress_updated / egress_ended.
+        if (str_starts_with((string) ($event['event'] ?? ''), 'egress_')) {
+            app(Recordings::class)->webhook($event);
+
+            return response()->json(['ok' => true]);
+        }
 
         // Кімнати дзвінків (call-{id}) і голосові кімнати сімей та спільнот (gc-{id}) — один вебхук LiveKit.
         $callId = Call::idFromLivekit((string) ($event['room']['name'] ?? ''));

@@ -5,6 +5,7 @@ import { Button, Card, Field, Input, Loading, Modal, PageHeader, Select, StatTil
 import { Avatar } from '@/components/ui';
 import { api, type User } from '@/lib/api';
 import { useNav } from '@/lib/nav';
+import { LiveTabs, RecordingsGrid, useRecordingsOn } from './Recordings';
 
 type ShowCard = {
     id: number;
@@ -92,6 +93,7 @@ export function GameCastList() {
     const page = useSite<Index>('/shows');
     const nav = useNav();
     const [create, setCreate] = useState(false);
+    const [tab, setTab] = useState<'live' | 'recordings'>('live');
     const d = page.data;
     const section = (title: string, list: ShowCard[]) =>
         list.length > 0 && (
@@ -115,10 +117,12 @@ export function GameCastList() {
                     </Button>
                 }
             />
+            <LiveTabs value={tab} onChange={setTab} />
             <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_300px] gap-5 overflow-y-auto p-5 max-[1100px]:grid-cols-1">
                 <div className="min-w-0">
-                    {!d && <Loading error={page.error} />}
-                    {d && d.live.length + d.upcoming.length === 0 && (
+                    {tab === 'recordings' && <RecordingsGrid kind="show" />}
+                    {tab === 'live' && !d && <Loading error={page.error} />}
+                    {tab === 'live' && d && d.live.length + d.upcoming.length === 0 && (
                         <div className="grid place-items-center rounded-2xl border border-dashed border-white/10 py-16 text-center">
                             <Radio size={36} className="mb-3 text-white/25" />
                             <p className="font-semibold">Ефірів поки немає</p>
@@ -130,8 +134,8 @@ export function GameCastList() {
                             </div>
                         </div>
                     )}
-                    {d && section('Зараз в ефірі', d.live)}
-                    {d && section('Заплановані', d.upcoming)}
+                    {tab === 'live' && d && section('Зараз в ефірі', d.live)}
+                    {tab === 'live' && d && section('Заплановані', d.upcoming)}
                 </div>
                 <aside className="space-y-4">
                     <div className="grid grid-cols-2 gap-2">
@@ -169,7 +173,8 @@ export function GameCastList() {
 function CreateShow({ formats, maxTopics, onClose }: { formats: Index['formats']; maxTopics: number; onClose: () => void }) {
     const nav = useNav();
     const toast = useToast();
-    const [f, setF] = useState({ title: '', topic: '', topics: '', format: 'duo', scheduled_at: '' });
+    const [f, setF] = useState({ title: '', topic: '', topics: '', format: 'duo', scheduled_at: '', record: false });
+    const canRecord = useRecordingsOn();
     const [busy, setBusy] = useState(false);
     const submit = async (): Promise<void> => {
         setBusy(true);
@@ -184,6 +189,7 @@ function CreateShow({ formats, maxTopics, onClose }: { formats: Index['formats']
                     .slice(0, maxTopics),
                 format: f.format,
                 scheduled_at: f.scheduled_at ? new Date(f.scheduled_at).toISOString() : null,
+                record: f.record,
             });
             toast('Ефір створено.');
             onClose();
@@ -221,7 +227,13 @@ function CreateShow({ formats, maxTopics, onClose }: { formats: Index['formats']
                         <Input type="datetime-local" value={f.scheduled_at} onChange={(e) => setF({ ...f, scheduled_at: e.target.value })} />
                     </Field>
                 </div>
-                <div className="flex justify-end">
+                <div className="flex items-center justify-end gap-3">
+                    {canRecord && (
+                        <label className="mr-auto flex items-center gap-2 text-sm text-white/75">
+                            <input type="checkbox" checked={f.record} onChange={(e) => setF({ ...f, record: e.target.checked })} />
+                            Записувати ефір
+                        </label>
+                    )}
                     <Button tone="primary" disabled={busy || f.title.trim().length < 3} onClick={() => void submit()}>
                         Створити
                     </Button>
