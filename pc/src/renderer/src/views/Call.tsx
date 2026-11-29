@@ -1,5 +1,5 @@
-import { Hand, Headphones, HeadphoneOff, Mic, MicOff, Minus, PhoneOff, Settings2 } from 'lucide-react';
-import { type Participant, type RemoteTrack, Room, RoomEvent, Track } from 'livekit-client';
+import { Hand, Headphones, HeadphoneOff, Maximize2, Mic, MicOff, Minus, MonitorUp, PhoneOff, Settings2, Video, VideoOff } from 'lucide-react';
+import { type LocalTrackPublication, type Participant, type RemoteTrack, Room, RoomEvent, Track } from 'livekit-client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CallRoom } from '../../../preload';
 import { Avatar, Empty, IconButton } from '@/components/ui';
@@ -7,6 +7,9 @@ import { api, type User } from '@/lib/api';
 import { useMe } from '@/lib/me';
 
 type Person = User & { muted?: boolean; hand?: boolean; speaker?: boolean; manager?: boolean };
+/** Відео в кімнаті: демонстрація екрана чи камера когось із учасників (або своя). */
+type Tile = { key: string; user: number; screen: boolean; track: Track };
+
 type RoomState = { id: number; name: string; stage: boolean; participants: Person[] };
 
 const userId = (p: Participant): number => Number(p.identity.replace(/^u/, '')) || 0;
@@ -27,6 +30,10 @@ export function CallView() {
     const [state, setState] = useState<RoomState | null>(null);
     const [mics, setMics] = useState<MediaDeviceInfo[]>([]);
     const [showMics, setShowMics] = useState(false);
+    const [tiles, setTiles] = useState<Tile[]>([]);
+    const [focus, setFocus] = useState<string | null>(null);
+    const [sharing, setSharing] = useState(false);
+    const [camera, setCamera] = useState(false);
     const room = useRef<Room | null>(null);
     const audio = useRef<HTMLDivElement>(null);
     const deafRef = useRef(false);
@@ -66,13 +73,29 @@ export function CallView() {
             try {
                 const join = await api<{ url: string; token: string }>('POST', `/api/v1/voice/rooms/${target.id}/join`);
                 const lk = new Room({ adaptiveStream: true, dynacast: true, audioCaptureDefaults: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
-                lk.on(RoomEvent.TrackSubscribed, (track: RemoteTrack) => {
+                const addTile = (track: Track, who: Participant): void => {
+                    const tile = { key: track.sid ?? `${who.identity}-${track.source}`, user: userId(who), screen: track.source === Track.Source.ScreenShare, track };
+                    setTiles((list) => [...list.filter((t) => t.key !== tile.key), tile]);
+                };
+                const dropTile = (track: Track): void => setTiles((list) => list.filter((t) => t.track !== track));
+                lk.on(RoomEvent.TrackSubscribed, (track: RemoteTrack, _pub, who: Participant) => {
+                    if (track.kind === Track.Kind.Video) return addTile(track, who);
                     if (track.kind !== Track.Kind.Audio) return;
                     const el = track.attach();
                     el.muted = deafRef.current;
                     audio.current?.appendChild(el);
                 });
-                lk.on(RoomEvent.TrackUnsubscribed, (track: RemoteTrack) => track.detach().forEach((el) => el.remove()));
+                lk.on(RoomEvent.TrackUnsubscribed, (track: RemoteTrack) => {
+                    dropTile(track);
+                    track.detach().forEach((el) => el.remove());
+                });
+                // Свій екран і камера — теж плиткою (як у Discord: бачиш, що показуєш).
+                lk.on(RoomEvent.LocalTrackPublished, (pub: LocalTrackPublication) => pub.track && pub.kind === Track.Kind.Video && addTile(pub.track, lk.localParticipant));
+                lk.on(RoomEvent.LocalTrackUnpublished, (pub: LocalTrackPublication) => {
+                    if (pub.track) dropTile(pub.track);
+                    if (pub.source === Track.Source.ScreenShare) setSharing(false);
+                    if (pub.source === Track.Source.Camera) setCamera(false);
+                });
                 lk.on(RoomEvent.ActiveSpeakersChanged, (who: Participant[]) => setSpeaking(who.map(userId)));
                 lk.on(RoomEvent.ParticipantConnected, () => void loadState(target));
                 lk.on(RoomEvent.ParticipantDisconnected, () => void loadState(target));
@@ -119,6 +142,24 @@ export function CallView() {
         }
     }, [muted]);
 
+    /** «Демонстрація екрана» (весь екран зі звуком системи — обробник у Main) і камера. */
+    const toggleShare = async (): Promise<void> => {
+        try {
+            await room.current?.localParticipant.setScreenShareEnabled(!sharing, { audio: true, resolution: { width: 1920, height: 1080, frameRate: 30 } });
+            setSharing(!sharing);
+        } catch (e) {
+            setError((e as Error).message || 'Не вдалося показати екран.');
+        }
+    };
+    const toggleCamera = async (): Promise<void> => {
+        try {
+            await room.current?.localParticipant.setCameraEnabled(!camera);
+            setCamera(!camera);
+        } catch (e) {
+            setError((e as Error).message || 'Камера недоступна.');
+        }
+    };
+
     const toggleDeafen = (): void => {
         const next = !deafened;
         deafRef.current = next;
@@ -161,6 +202,22 @@ export function CallView() {
             </header>
 
             <div className="min-h-0 flex-1 overflow-y-auto px-3">
+                {tiles.length > 0 && (
+                    <div className={`grid gap-2 pt-1 ${focus || tiles.length === 1 ? 'grid-cols-1' : 'grid-cols-2'}`}>
+                        {(focus ? tiles.filter((t) => t.key === focus) : tiles).map((t) => {
+                            const who = people.find((p) => p.id === t.user);
+                            return (
+                                <VideoTile
+                                    key={t.key}
+                                    tile={t}
+                                    name={t.user === me?.id ? 'Ви' : (who?.first_name ?? who?.name ?? '')}
+                                    focused={focus === t.key}
+                                    onFocus={() => setFocus(focus === t.key ? null : t.key)}
+                                />
+                            );
+                        })}
+                    </div>
+                )}
                 {status === 'connecting' && <Empty>Підключаємося…</Empty>}
                 {status === 'error' && <Empty>{error}</Empty>}
                 {status === 'live' && people.length === 0 && <Empty>У кімнаті поки тільки ви.</Empty>}
@@ -209,6 +266,16 @@ export function CallView() {
                 <CallButton label={deafened ? 'Увімкнути звук' : 'Вимкнути звук'} danger={deafened} onClick={toggleDeafen}>
                     {deafened ? <HeadphoneOff size={18} /> : <Headphones size={18} />}
                 </CallButton>
+                {!state?.stage && (
+                    <>
+                        <CallButton label={camera ? 'Вимкнути камеру' : 'Увімкнути камеру'} active={camera} onClick={() => void toggleCamera()}>
+                            {camera ? <Video size={18} /> : <VideoOff size={18} />}
+                        </CallButton>
+                        <CallButton label={sharing ? 'Зупинити демонстрацію' : 'Показати екран'} active={sharing} onClick={() => void toggleShare()}>
+                            <MonitorUp size={18} />
+                        </CallButton>
+                    </>
+                )}
                 {state?.stage && (
                     <CallButton label={mine?.hand ? 'Опустити руку' : 'Підняти руку'} active={!!mine?.hand} onClick={() => void hand()}>
                         <Hand size={18} />
@@ -236,6 +303,33 @@ function CallButton({ label, onClick, children, danger, active }: { label: strin
             className={`grid h-11 w-11 place-items-center rounded-full ring-1 transition ${danger ? 'bg-rose-500/20 text-rose-200 ring-rose-400/50' : active ? 'bg-amber-400/20 text-amber-200 ring-amber-300/50' : 'bg-white/[0.06] text-white/80 ring-white/10 hover:bg-white/10'}`}
         >
             {children}
+        </button>
+    );
+}
+
+/** Плитка відео: екран — без обрізання (contain), камера — заповнює; клік — на весь розмір вікна. */
+function VideoTile({ tile, name, focused, onFocus }: { tile: Tile; name: string; focused: boolean; onFocus: () => void }) {
+    const ref = useRef<HTMLVideoElement>(null);
+    useEffect(() => {
+        const el = ref.current;
+        if (!el) return;
+        tile.track.attach(el);
+        return () => void tile.track.detach(el);
+    }, [tile.track]);
+    return (
+        <button
+            type="button"
+            onClick={onFocus}
+            aria-label={focused ? 'Показати всіх' : `Розгорнути: ${name}`}
+            className="group relative aspect-video overflow-hidden rounded-xl bg-black ring-1 ring-white/10"
+        >
+            <video ref={ref} autoPlay playsInline muted className={`h-full w-full ${tile.screen ? 'object-contain' : 'object-cover'}`} />
+            <span className="absolute bottom-1.5 left-1.5 flex items-center gap-1 rounded-md bg-black/60 px-1.5 py-0.5 text-[11px] text-white/90">
+                {tile.screen && <MonitorUp size={11} />}
+                {name}
+                {tile.screen && <span className="ml-1 rounded bg-rose-500 px-1 text-[9px] font-bold">LIVE</span>}
+            </span>
+            <Maximize2 size={14} className="absolute top-1.5 right-1.5 text-white/70 opacity-0 transition group-hover:opacity-100" />
         </button>
     );
 }
