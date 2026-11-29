@@ -115,6 +115,12 @@ class GameOverlay {
     });
   }
 
+  /// Прибрати оверлей. [forever] — ще й вимкнути в налаштуваннях (увімкнути знову — в GameCon).
+  static Future<void> close({bool forever = false}) async {
+    if (forever) await (await SharedPreferences.getInstance()).setBool(enabledKey, false);
+    await FlutterOverlayWindow.closeOverlay();
+  }
+
   /// Розмір екрана (dp, коротка й довга сторони) — для повноекранної панелі оверлею. Рушій оверлею
   /// розміру дисплея не отримує, тож його запам’ятовує головний застосунок.
   static Future<void> rememberScreen() async {
@@ -290,6 +296,12 @@ class _OverlayRootState extends State<_OverlayRoot> with WidgetsBindingObserver 
       if (!mounted || !open || _screenHeight == fittedHeight) return;
       unawaited(_fitPanel());
     });
+  }
+
+  /// Закрити оверлей повністю (розмова, якщо йде, завершується).
+  Future<void> _shutdown({bool forever = false}) async {
+    if (call.active) await call.leave();
+    await GameOverlay.close(forever: forever);
   }
 
   Timer? ringTimer;
@@ -482,6 +494,8 @@ class _OverlayRootState extends State<_OverlayRoot> with WidgetsBindingObserver 
 
   Widget _bubble(int unread) => GestureDetector(
         onTap: _toggle,
+        // Довге натискання — закрити краплю (з’явиться знову, коли наступного разу вийдете з GameCon).
+        onLongPress: () => _shutdown(),
         child: Padding(
           padding: const EdgeInsets.all(14),
           child: Stack(clipBehavior: Clip.none, children: [
@@ -544,7 +558,18 @@ class _OverlayRootState extends State<_OverlayRoot> with WidgetsBindingObserver 
                 const Text('GameCon', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w800)),
                 const Spacer(),
                 IconButton(onPressed: () => _openInApp(tab == 'chats' && chat != null ? '/messages/${chat!['id']}' : _paths[tab] ?? '/feed'), icon: const Icon(Icons.open_in_new_rounded, color: Colors.white70, size: 19), tooltip: tr('Відкрити в GameCon')),
-                IconButton(onPressed: _toggle, icon: const Icon(Icons.close_rounded, color: Colors.white70, size: 20), tooltip: tr('Згорнути')),
+                IconButton(onPressed: _toggle, icon: const Icon(Icons.close_fullscreen_rounded, color: Colors.white70, size: 20), tooltip: tr('Згорнути')),
+                // Закрити оверлей зовсім: до наступного виходу з GameCon або вимкнути в налаштуваннях.
+                PopupMenuButton<String>(
+                  tooltip: tr('Закрити оверлей'),
+                  color: const Color(0xFF22252C),
+                  icon: const Icon(Icons.power_settings_new_rounded, color: Colors.white70, size: 20),
+                  onSelected: (v) => _shutdown(forever: v == 'off'),
+                  itemBuilder: (_) => [
+                    PopupMenuItem(value: 'now', child: Text(tr('Закрити до наступного разу'), style: _text)),
+                    PopupMenuItem(value: 'off', child: Text(tr('Вимкнути оверлей зовсім'), style: _text)),
+                  ],
+                ),
               ]),
             ),
             for (final c in incoming) _incomingCall(c),
