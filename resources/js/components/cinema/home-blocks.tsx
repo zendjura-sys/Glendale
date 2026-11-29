@@ -152,7 +152,7 @@ export function ViewToggle({
                     className={cn(
                         'flex size-8 items-center justify-center rounded-lg transition',
                         view === key
-                            ? 'bg-white/12 text-primary'
+                            ? 'bg-white/12 text-white'
                             : 'text-white/45 hover:text-white',
                     )}
                 >
@@ -194,7 +194,7 @@ export function SortSegments<T extends string>({
                     className={cn(
                         'shrink-0 rounded-xl px-4 py-2 text-sm font-semibold transition',
                         active === item.key
-                            ? 'bg-white/10 text-primary'
+                            ? 'bg-white/10 text-white'
                             : 'text-white/60 hover:text-white',
                     )}
                 >

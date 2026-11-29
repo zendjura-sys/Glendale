@@ -238,7 +238,7 @@ export function StreamSettings({ stream }: { stream: StreamInfo | null }) {
                         onClick={() =>
                             router.delete('/settings/stream', options)
                         }
-                        className="h-9 rounded-xl px-3 text-sm font-medium text-red-400 hover:bg-red-400/10"
+                        className="h-9 rounded-xl px-3 text-sm font-medium text-red-300 hover:bg-red-400/10"
                     >
                         {tr('Прибрати')}
                     </button>

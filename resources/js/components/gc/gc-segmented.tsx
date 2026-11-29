@@ -74,7 +74,7 @@ export function GcSegmented({
                                     'relative shrink-0 rounded-full px-1.5 text-[10px] leading-4 tabular-nums',
                                     opt.badge
                                         ? 'bg-sky-500 text-white'
-                                        : 'bg-white/[0.07] text-white/55',
+                                        : 'bg-white/[0.07] text-white/80',
                                 )}
                             >
                                 {opt.count}

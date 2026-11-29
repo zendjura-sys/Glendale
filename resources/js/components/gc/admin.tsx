@@ -166,6 +166,14 @@ export function Pagination({ data }: { data: Paginated<unknown> }) {
                             key={i}
                             href={link.url}
                             preserveScroll
+                            aria-label={
+                                i === 0
+                                    ? tr('Попередня сторінка')
+                                    : i === data.links.length - 1
+                                      ? tr('Наступна сторінка')
+                                      : undefined
+                            }
+                            aria-current={link.active ? 'page' : undefined}
                             className={cn(
                                 'flex h-9 min-w-9 items-center justify-center rounded-xl px-2 transition',
                                 link.active

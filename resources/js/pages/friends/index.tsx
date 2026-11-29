@@ -238,6 +238,18 @@ export default function Friends({
                                 icon={tab === 'requests' ? Inbox : UsersRound}
                                 title={empty[tab].title}
                                 text={empty[tab].text}
+                                action={
+                                    // Одна наступна дія для новачка: знайти людей.
+                                    tab === 'all' &&
+                                    modules.includes('people') ? (
+                                        <Link
+                                            href="/people"
+                                            className="gc-primary-btn h-10 px-4"
+                                        >
+                                            {tr('Знайти людей')}
+                                        </Link>
+                                    ) : undefined
+                                }
                             />
                         ) : (
                             <InfiniteScroll
