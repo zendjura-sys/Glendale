@@ -794,10 +794,10 @@ export default function ProfileShow({
                             cosmetics={profile.cosmetics}
                             className="!h-7 !w-7"
                         />
-                        <span className="contents [&_a]:h-7 [&_a]:rounded-lg [&_a]:px-2.5 [&_a]:text-[11px] [&_span]:h-7 [&_span]:rounded-lg [&_span]:px-2.5 [&_span]:text-[11px]">
+                        <span className="inline-flex h-7 shrink-0 items-center">
                             <AffiliationBadges
                                 badges={profile.badges}
-                                size={18}
+                                size={24}
                             />
                         </span>
                         {!roleBadge && profile.title && (

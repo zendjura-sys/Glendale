@@ -109,7 +109,7 @@ export default function AuthLayout({
                     <AuthArt />
                 </section>
 
-                <section className="auth-form auth-card relative mx-auto w-full max-w-[440px] rounded-[28px] bg-[#121212]/90 p-7 shadow-[0_20px_50px_rgb(0_0_0_/_0.55)] ring-1 ring-white/10 sm:p-9">
+                <section className="auth-form auth-card relative mx-auto w-full max-w-[440px] rounded-[28px] p-7 shadow-[0_20px_50px_rgb(0_0_0_/_0.55)] ring-1 ring-white/10 sm:p-9">
                     <span
                         aria-hidden
                         className="pointer-events-none absolute inset-x-10 top-0 h-px bg-[linear-gradient(90deg,transparent,rgb(61_139_255/0.7),transparent)]"
