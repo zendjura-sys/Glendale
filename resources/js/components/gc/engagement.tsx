@@ -53,7 +53,7 @@ export function EngagementCard() {
             {memories > 0 && (
                 <Link
                     href="/memories"
-                    className="mt-auto flex items-center gap-2 text-xs font-medium text-sky-500 hover:underline"
+                    className="mt-auto flex items-center gap-2 text-xs font-medium text-sky-400 hover:underline"
                 >
                     <History className="size-4 shrink-0" />
                     {tr('Цього дня: {count} {word} з минулих років', {

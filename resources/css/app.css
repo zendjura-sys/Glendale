@@ -2992,7 +2992,7 @@ html[data-text='xl'] {
     /* Пастельні відтінки тексту (text-rose-300 тощо) задумані для темного тла — тут густіші. */
     --color-rose-100: #9f1239;
     --color-rose-200: #be123c;
-    --color-rose-300: #e11d48;
+    --color-rose-300: #be123c;
     --color-emerald-100: #065f46;
     --color-emerald-200: #047857;
     --color-emerald-300: #059669;
@@ -3009,7 +3009,7 @@ html[data-text='xl'] {
     --color-cyan-200: #0e7490;
     --color-cyan-300: #0e7490;
     --color-slate-200: #334155;
-    --color-red-300: #dc2626;
+    --color-red-300: #b91c1c;
     color-scheme: light;
 }
 :root[data-skin='gamecon'][data-theme='light'][data-palette='aurora'] {
@@ -4546,7 +4546,8 @@ html:has(.am:not(.am-in-site)) body {
 
 /* Акцент основної палітри: неоновий синій + арктичний ціан (палітри учасника не чіпаємо). */
 :root[data-skin='gamecon'][data-palette='aurora'][data-theme='dark'] {
-    --primary: #0f75ff;
+    /* Світліший за #0f75ff: акцентний текст на темних картках читається (≥ 4.5:1). */
+    --primary: #3d8bff;
     --primary-foreground: #ffffff;
     --ring: #00d2ff;
     --sidebar-primary: #0f75ff;
@@ -7714,8 +7715,16 @@ html:root.gc-vk[data-theme='light'] .gc-dock-chip {
     background: var(--gc-l2);
 }
 .gc-primary-btn {
-    background: var(--gc-accent-strong);
+    /* Затемнена заливка, як у .btn-glow: білий текст читається (WCAG AA). */
+    background: color-mix(in oklab, var(--gc-accent-strong) 74%, black);
     color: #fff;
+}
+/* Кнопка «Видалити» (bg-destructive + білий текст): затемнена заливка, контраст ≥ 4.5:1 в обох темах. */
+.bg-destructive.text-white {
+    background-color: color-mix(in oklab, var(--destructive) 78%, black);
+}
+.gc-primary-btn:hover {
+    background: color-mix(in oklab, var(--gc-accent-strong) 82%, black);
 }
 .gc-primary-btn:disabled {
     opacity: 0.6;
@@ -8215,8 +8224,9 @@ html[data-theme='light'] #gc-boot-root {
 :root[data-skin='gamecon'] {
     --color-sky-300: #b3c2ff;
     --color-sky-400: #8fa5ff;
-    --color-sky-500: #6b8afd;
-    --color-sky-600: #5b78ea;
+    /* sky-500 — заливка під білий текст (активні вкладки, бейджі): трохи темніша за акцент, контраст ≥ 4.5:1. */
+    --color-sky-500: #4c66e6;
+    --color-sky-600: #4259d4;
     --color-blue-300: #b3c2ff;
     --color-blue-400: #8fa5ff;
     --color-blue-500: #6b8afd;
@@ -8230,8 +8240,8 @@ html[data-theme='light'] #gc-boot-root {
 :root[data-skin='gamecon'][data-theme='light'] {
     --color-sky-300: #b9baf6;
     --color-sky-400: #8f90f1;
-    --color-sky-500: #7678ed;
-    --color-sky-600: #6264e0;
+    --color-sky-500: #6264e0;
+    --color-sky-600: #5557d6;
     --color-blue-300: #b9baf6;
     --color-blue-400: #8f90f1;
     --color-blue-500: #7678ed;
@@ -8239,7 +8249,11 @@ html[data-theme='light'] #gc-boot-root {
     --color-gc-blue: #7678ed;
 }
 :root[data-skin] .gc-bubble-out {
-    background: var(--gc-accent-strong) !important;
+    background: color-mix(
+        in oklab,
+        var(--gc-accent-strong) 78%,
+        black
+    ) !important;
     color: #fff !important;
 }
 :root[data-skin] .gc-bubble-in {

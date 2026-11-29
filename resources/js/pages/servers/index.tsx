@@ -308,6 +308,7 @@ export default function Servers({
                             value={filters.sort}
                             onChange={(e) => visit({ sort: e.target.value })}
                             className={cn(selectClass, 'h-11')}
+                            aria-label={tr('Сортування')}
                         >
                             {SORTS(votes !== null).map(([value, label]) => (
                                 <option key={value} value={value}>
