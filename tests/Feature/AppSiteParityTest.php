@@ -4,6 +4,9 @@ namespace Tests\Feature;
 
 use App\Jobs\BuildDataExport;
 use App\Models\BroadcastRecording;
+use App\Models\Clan;
+use App\Models\ClanLeagueMatch;
+use App\Models\ClanLeagueSeason;
 use App\Models\Community;
 use App\Models\DeveloperApp;
 use App\Models\FamilyMember;
@@ -1390,5 +1393,39 @@ class AppSiteParityTest extends TestCase
         Queue::fake();
         $this->withToken($token)->postJson("/api/v1/site/recordings/{$recording->id}/cut", ['start' => 10, 'end' => 40, 'title' => 'Момент'])->assertCreated();
         $this->withToken($token)->deleteJson("/api/v1/site/recordings/{$recording->id}")->assertOk();
+    }
+
+    public function test_app_reaches_clan_league(): void
+    {
+        $game = Game::query()->create(['slug' => 'cs2', 'name' => 'CS2', 'letter' => 'C', 'category' => 'pc', 'is_published' => true]);
+        $staff = User::factory()->create(['role' => User::ROLE_MODERATOR]);
+        $homeLeader = User::factory()->create();
+        $awayLeader = User::factory()->create();
+        $staffToken = $this->app_token($staff);
+        $homeToken = $this->app_token($homeLeader);
+        $awayToken = $this->app_token($awayLeader);
+        foreach ([[$homeToken, 'Natus', 'navi'], [$awayToken, 'Virtus', 'vp']] as [$token, $name, $tag]) {
+            $this->withToken($token)->postJson('/api/v1/site/clans', ['type' => 'clan', 'name' => $name, 'tag' => $tag, 'game_id' => $game->id, 'features' => ['news'], 'join_mode' => 'request'])->assertOk();
+        }
+        $home = Clan::query()->where('tag', 'NAVI')->sole();
+        $away = Clan::query()->where('tag', 'VP')->sole();
+
+        $this->withToken($staffToken)->postJson('/api/v1/site/clans/league/seasons', ['title' => 'Зимовий сезон', 'starts_at' => now()->subHour()->toDateTimeString(), 'ends_at' => now()->addMonth()->toDateTimeString()])
+            ->assertOk()->assertJsonPath('ok', true);
+        $this->withToken($homeToken)->postJson("/api/v1/site/clans/{$home->slug}/league/join")->assertOk();
+        $this->withToken($awayToken)->postJson("/api/v1/site/clans/{$away->slug}/league/join")->assertOk();
+        $this->withToken($homeToken)->postJson("/api/v1/site/clans/{$home->slug}/league/challenge", ['opponent_id' => $away->id])->assertOk();
+        $match = ClanLeagueMatch::query()->sole();
+        $this->withToken($awayToken)->postJson("/api/v1/site/clans/{$away->slug}/league/matches/{$match->id}/accept")->assertOk();
+        $this->withToken($awayToken)->postJson("/api/v1/site/clans/{$away->slug}/league/matches/{$match->id}/report", ['home_score' => 0, 'away_score' => 2])->assertOk();
+        $this->withToken($homeToken)->postJson("/api/v1/site/clans/{$home->slug}/league/matches/{$match->id}/dispute")->assertOk();
+        $this->withToken($staffToken)->postJson("/api/v1/site/clans/league/matches/{$match->id}/resolve", ['home_score' => 1, 'away_score' => 2])->assertOk();
+
+        $this->withToken($homeToken)->getJson('/api/v1/site/clans/league')->assertOk()
+            ->assertJsonPath('table.0.clan.id', $away->id)
+            ->assertJsonPath('table.0.rating', 1016)
+            ->assertJsonPath('my_clans.0.league.entry.rating', 984);
+        $this->withToken($homeToken)->getJson("/api/v1/site/clans/{$home->slug}")->assertOk()->assertJsonPath('league.matches.0.status', 'resolved');
+        $this->withToken($staffToken)->postJson('/api/v1/site/clans/league/seasons/'.ClanLeagueSeason::query()->value('id').'/finish')->assertOk();
     }
 }

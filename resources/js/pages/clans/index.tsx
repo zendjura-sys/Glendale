@@ -1,11 +1,12 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { Plus, Swords, Users, X } from 'lucide-react';
+import { Plus, Swords, Trophy, Users, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Pagination } from '@/components/gc/admin';
 import { EmptyState } from '@/components/gc/widget';
 import { cn } from '@/lib/utils';
 import type { ClanCard, GameCard, Paginated } from '@/types';
 import { tr } from '@/lib/i18n';
+import { usePlugin } from '@/lib/plugins';
 
 type Props = {
     mine: ClanCard[];
@@ -91,6 +92,7 @@ export function ClanRow({ clan }: { clan: ClanCard }) {
 /** Клани й гільдії: мої, пошук за назвою, типом і грою. */
 export default function ClansIndex({ mine, clans, filters, types }: Props) {
     const [q, setQ] = useState(filters.q);
+    const league = usePlugin('clan_league');
 
     const visit = (patch: Record<string, string | null>) =>
         router.get(
@@ -122,6 +124,15 @@ export default function ClansIndex({ mine, clans, filters, types }: Props) {
                     <Swords className="size-6 text-sky-400" />{' '}
                     {tr('Клани й гільдії')}
                 </h1>
+                {league && (
+                    <Link
+                        href="/clans/league"
+                        className="gc-solid inline-flex h-10 items-center gap-2 rounded-xl px-3.5 text-sm text-white/75 hover:text-white"
+                    >
+                        <Trophy className="size-4 text-amber-300" />{' '}
+                        {tr('Ліга кланів')}
+                    </Link>
+                )}
                 <Link
                     href="/clans/create"
                     className="btn-glow inline-flex h-10 items-center gap-2 rounded-xl px-4 text-sm font-semibold"

@@ -44,6 +44,7 @@ return [
         ]],
         'clans' => ['label' => 'Клани й гільдії', 'module' => 'clans', 'subs' => [
             'events' => 'Події', 'shifts' => 'Зміни', 'matches' => 'Матчі', 'news' => 'Новини клану', 'members' => 'Учасники',
+            'league' => ['label' => 'Ліга кланів', 'added' => '2026-11-28'],
         ]],
         'servers' => ['label' => 'Сервери', 'module' => 'servers', 'subs' => [
             'top' => 'Топ за онлайном', 'vote' => 'Голосування дня', 'characters' => 'Мої персонажі', 'mine' => 'Мої сервери',

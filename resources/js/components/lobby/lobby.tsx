@@ -19,6 +19,7 @@ import {
     Square,
     Award,
     Sparkles,
+    Swords,
 } from 'lucide-react';
 import { LayoutGroup, m, useReducedMotion } from 'motion/react';
 import { useEffect, useState } from 'react';
@@ -255,6 +256,18 @@ type NowData = {
         community: string;
         index: number;
         total: number;
+        href: string;
+    }[];
+    /** Ліга кланів: незіграні матчі моїх кланів. */
+    league?: {
+        id: number;
+        status: 'challenged' | 'accepted' | 'reported' | 'disputed';
+        home: { id: number; display_name: string; tag: string };
+        away: { id: number; display_name: string; tag: string };
+        scheduled_at: string | null;
+        my_clan_id: number;
+        can_manage: boolean;
+        reported_by_clan_id: number | null;
         href: string;
     }[];
     /** Свіжі досягнення друзів (тиждень). */
@@ -650,6 +663,55 @@ export function useNowBlocks({
                     <span className="gc-now-tile__cta mt-auto">
                         <Sparkles className="size-4" />
                         {tr('Грати')}
+                    </span>
+                </Link>
+            ),
+        });
+    }
+    for (const match of now?.league ?? []) {
+        const isAway = match.away.id === match.my_clan_id;
+        // Чия черга діяти: суперник приймає виклик, інша сторона підтверджує результат.
+        const myTurn =
+            match.can_manage &&
+            ((match.status === 'challenged' && isAway) ||
+                (match.status === 'reported' &&
+                    match.reported_by_clan_id !== match.my_clan_id));
+        tiles.push({
+            key: `league-${match.id}`,
+            category: 'clans',
+            sub: 'league',
+            badge:
+                match.status === 'challenged'
+                    ? tr('Виклик')
+                    : match.status === 'reported'
+                      ? tr('Результат')
+                      : match.status === 'disputed'
+                        ? tr('Спір')
+                        : tr('Матч ліги'),
+            tone: myTurn || match.status === 'disputed' ? 'alert' : 'accent',
+            node: (
+                <Link
+                    key={`league-${match.id}`}
+                    href={match.href}
+                    className="gc-now-tile"
+                >
+                    <span className="gc-now-tile__kicker">
+                        {tr('Ліга кланів')}
+                        {match.scheduled_at
+                            ? ` · ${new Date(match.scheduled_at).toLocaleString('uk-UA', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`
+                            : ''}
+                    </span>
+                    <span className="gc-now-tile__title line-clamp-2">
+                        [{match.home.tag}] {match.home.display_name} vs [
+                        {match.away.tag}] {match.away.display_name}
+                    </span>
+                    <span className="gc-now-tile__cta mt-auto">
+                        <Swords className="size-4" />
+                        {myTurn
+                            ? match.status === 'challenged'
+                                ? tr('Прийняти виклик')
+                                : tr('Підтвердити результат')
+                            : tr('Відкрити')}
                     </span>
                 </Link>
             ),

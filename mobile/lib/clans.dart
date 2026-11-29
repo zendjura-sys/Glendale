@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'api.dart';
+import 'clan_league.dart';
 import 'discussions.dart';
 import 'game_reviews.dart';
 import 'games.dart';
@@ -149,6 +150,10 @@ class _ClansScreenState extends State<ClansScreen> {
           text: tr('Знайдіть клан для своєї гри або створіть власний: новини, заходи, скарбниця, голосові кімнати й чат.'),
           children: [
             PrimaryButton(label: tr('Створити клан або гільдію'), icon: LucideIcons.plus, onPressed: () => context.push('/clans/create${game == null ? '' : '?game=$game'}')),
+            if (AppScope.read(context).session.pluginOn('clan_league')) ...[
+              const SizedBox(height: 8),
+              GhostButton(label: tr('Ліга кланів'), icon: LucideIcons.trophy, iconColor: gold, onPressed: () => context.push('/clans/league')),
+            ],
             const SizedBox(height: 10),
             GcField(
               controller: query,
@@ -364,8 +369,11 @@ class _ClanCreateScreenState extends State<ClanCreateScreen> {
 
 /// Сторінка клану з розділами, які увімкнув засновник, і керуванням за правами рангу.
 class ClanScreen extends StatefulWidget {
-  const ClanScreen({required this.slug, super.key});
+  const ClanScreen({required this.slug, this.tab, super.key});
   final String slug;
+
+  /// Вкладка з посилання (`?tab=league` у сповіщеннях ліги).
+  final String? tab;
 
   @override
   State<ClanScreen> createState() => _ClanScreenState();
@@ -373,7 +381,7 @@ class ClanScreen extends StatefulWidget {
 
 class _ClanScreenState extends State<ClanScreen> {
   Map<String, dynamic>? data;
-  String tab = 'overview';
+  late String tab = widget.tab ?? 'overview';
 
   Api get api => AppScope.read(context).session.api;
   String get base => '/clans/${widget.slug}';
@@ -426,6 +434,7 @@ class _ClanScreenState extends State<ClanScreen> {
       if (me != null && has.contains('events')) SegmentOption('events', tr('Заходи'), icon: LucideIcons.calendarDays),
       if (me != null && has.contains('treasury')) SegmentOption('treasury', tr('Внески'), icon: LucideIcons.coins),
       if (me != null && has.contains('rating')) SegmentOption('rating', tr('Рейтинг'), icon: LucideIcons.trophy),
+      if (d['league'] is Map) SegmentOption('league', tr('Ліга'), icon: LucideIcons.medal),
       if (text(clan['rules']) != null) SegmentOption('rules', tr('Статут'), icon: LucideIcons.scrollText),
       if (me != null) SegmentOption('members', tr('Учасники'), icon: LucideIcons.usersRound, count: applications.isEmpty ? null : applications.length),
       if (can['settings.manage'] == true) SegmentOption('settings', tr('Налаштування'), icon: LucideIcons.settings),
@@ -492,6 +501,7 @@ class _ClanScreenState extends State<ClanScreen> {
           'events' => _events(d, can),
           'treasury' => _treasury(d, clan, can),
           'rating' => _rating(d, clan),
+          'league' => [ClanLeaguePanel(clan: clan, league: mapOf(d['league']), onChanged: _load)],
           'rules' => [Glass(child: Text(text(clan['rules']) ?? '', style: body(14, color: soft).copyWith(height: 1.45)))],
           'members' => _members(d, me!, clan),
           'settings' => [_ClanSettings(key: ValueKey(clan['id']), data: d, onSave: (body) => _act('/settings', body))],
@@ -515,6 +525,18 @@ class _ClanScreenState extends State<ClanScreen> {
           Text(tr('{v} · засновник {v2}', {'v': mapOf(d['join_modes'])[clan['join_mode']] ?? '', 'v2': text(owner['name']) ?? '—'}), style: body(12, color: faint)),
         ]),
       ),
+      if (d['league'] is Map && mapOf(d['league'])['entry'] is Map) ...[
+        const SizedBox(height: 12),
+        Glass(
+          onTap: () => setState(() => tab = 'league'),
+          child: Row(children: [
+            const Icon(LucideIcons.medal, size: 18, color: gold),
+            const SizedBox(width: 10),
+            Expanded(child: Text(text(mapOf(mapOf(d['league'])['season'])['title']) ?? tr('Ліга'), maxLines: 1, overflow: TextOverflow.ellipsis, style: body(14, weight: FontWeight.w600))),
+            Text('#${mapOf(mapOf(d['league'])['entry'])['place'] ?? '—'} · ${mapOf(mapOf(d['league'])['entry'])['rating']}', style: display(15)),
+          ]),
+        ),
+      ],
       if (me != null && has.contains('voice')) ...[
         const SizedBox(height: 12),
         VoiceRoomsPanel(key: ValueKey('voice-clan-${clan['id']}'), type: 'clan', id: intOf(clan['id']), label: text(clan['display_name']) ?? '', route: base),

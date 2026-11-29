@@ -44,6 +44,7 @@ class NotifyPrefs
         'event_reminder' => 'events',
         'listen_room' => 'events',
         'tournament' => 'events',
+        'clan_league' => 'events',
         'friend_playing' => 'playing',
         'giveaway' => 'deals',
         'price_drop' => 'deals',
@@ -75,6 +76,7 @@ class NotifyPrefs
         'game_night_invite' => 'games',
         'game_night_set' => 'games',
         'family_' => 'families',
+        'clan_league' => 'clans',
         'friend_playing' => 'feature:playing',
         'stream_live' => 'feature:live',
     ];
