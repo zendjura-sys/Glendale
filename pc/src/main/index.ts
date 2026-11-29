@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
 import { basename, dirname, join } from 'node:path';
-import { app, BrowserWindow, desktopCapturer, globalShortcut, ipcMain, Menu, nativeImage, session as session_, Tray } from 'electron';
+import { app, BrowserWindow, desktopCapturer, globalShortcut, ipcMain, Menu, nativeImage, Notification, screen, session as session_, Tray } from 'electron';
 import { loadCore } from './native';
 import { Session } from './session';
 import { registerStudio } from './studio';
@@ -33,6 +33,8 @@ let store: InstanceType<typeof core.Store>;
 let session: Session;
 let windows: WindowManager;
 let tray: Tray | null = null;
+/** Гра на передньому плані (з ядра) — підпис до скриншота. */
+let currentGame: string | null = null;
 
 /** Налаштування програми: оверлей, автозапуск і модулі, які людина сама обрала (з увімкнених їй розділів). */
 type Settings = { overlay: 'auto' | 'always' | 'off'; launchAtLogin: boolean; modules: ModuleId[]; sizes?: Record<string, 's' | 'm' | 'l'> };
@@ -44,7 +46,7 @@ function registerIpc(): void {
     ipcMain.handle('window:minimize', (e) => BrowserWindow.fromWebContents(e.sender)?.minimize());
     ipcMain.handle('window:toggle-maximize', (e) => {
         const win = BrowserWindow.fromWebContents(e.sender);
-        if (win) (win.isMaximized() ? win.unmaximize() : win.maximize());
+        if (win) win.isMaximized() ? win.unmaximize() : win.maximize();
     });
     ipcMain.handle('window:close', (e) => {
         const win = BrowserWindow.fromWebContents(e.sender);
@@ -137,12 +139,53 @@ function watchGames(): void {
         windows.setGameOverlay(mode === 'always' || (mode === 'auto' && game !== null));
         ticks++;
         // Друзям — що за гра (сервер розпізнає гру чи сервер з каталогу); зміна — одразу, інакше раз на ~15 с.
+        currentGame = game;
         if (session.signedIn && (game !== current || (game !== null && ticks % 5 === 0))) {
             current = game;
             void session.request('POST', '/api/v1/me/playing/pc', { title: game });
             windows.broadcast('game', game);
         }
     }, 3000);
+}
+
+/**
+ * Скриншот із гри (Ctrl+Shift+S, діє й у грі): знімок екрана, на якому курсор, у повній роздільності →
+ * альбом «Скрини з гри» з назвою гри. Сповіщення: клік відкриває альбом, звідти — у чат чи допис.
+ */
+async function captureGameShot(): Promise<void> {
+    if (!session.signedIn) return;
+    const display = screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
+    const size = { width: Math.round(display.size.width * display.scaleFactor), height: Math.round(display.size.height * display.scaleFactor) };
+    const sources = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: size }).catch(() => []);
+    const source = sources.find((s) => s.display_id === String(display.id)) ?? sources[0];
+    if (!source || source.thumbnail.isEmpty()) {
+        new Notification({ title: 'GameCon', body: 'Не вдалося зробити знімок екрана.' }).show();
+        return;
+    }
+    const jpeg = source.thumbnail.toJPEG(92);
+    const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+    const res = await session.request('POST', '/api/v1/me/game-shots', {
+        __form: true,
+        fields: { game: currentGame },
+        files: [{ field: 'shot', name: `gamecon-${stamp}.jpg`, type: 'image/jpeg', data: jpeg }],
+    });
+    if (!res.ok) {
+        new Notification({ title: 'Скриншот не збережено', body: res.message }).show();
+        return;
+    }
+    const albumId = (res.data as { album_id?: number } | null)?.album_id;
+    const note = new Notification({
+        title: 'Скриншот збережено',
+        body: currentGame ? `${currentGame} · альбом «Скрини з гри»` : 'Альбом «Скрини з гри»',
+        icon: nativeImage.createFromBuffer(jpeg).resize({ width: 256 }),
+        silent: true,
+    });
+    note.on('click', () => {
+        windows.setMode('unified');
+        if (albumId) windows.main?.webContents.send('nav:go', `/albums/${albumId}`);
+    });
+    note.show();
+    windows.broadcast('sync', { topic: 'photos', payload: { albumId } });
 }
 
 function createTray(): void {
@@ -153,6 +196,7 @@ function createTray(): void {
         Menu.buildFromTemplate([
             { label: 'Відкрити GameCon', click: () => windows.setMode('unified') },
             { label: 'Режим віджетів', type: 'checkbox', checked: windows.mode === 'widgets', click: (i) => windows.setMode(i.checked ? 'widgets' : 'unified') },
+            { label: 'Скриншот гри (Ctrl+Shift+S)', click: () => void captureGameShot() },
             { type: 'separator' },
             { label: 'Оверлей у грі: авто', type: 'radio', checked: settings().overlay === 'auto', click: () => store.set('settings', { ...settings(), overlay: 'auto' }) },
             { label: 'Оверлей завжди поверх', type: 'radio', checked: settings().overlay === 'always', click: () => store.set('settings', { ...settings(), overlay: 'always' }) },
@@ -170,14 +214,18 @@ function registerHotkeys(): void {
     globalShortcut.register('CommandOrControl+Shift+G', () => windows.setMode('unified'));
     // Мікрофон у голосовій кімнаті — і просто з гри.
     globalShortcut.register('CommandOrControl+Shift+M', () => windows.call?.webContents.send('call:toggle-mute'));
+    globalShortcut.register('CommandOrControl+Shift+S', () => void captureGameShot());
     globalShortcut.register('CommandOrControl+Shift+O', () => windows.setMode(windows.mode === 'widgets' ? 'unified' : 'widgets'));
 }
 
-app.on('second-instance', () => windows?.setMode('unified'));
+// Другий запуск: «GameCon.exe --shot» (макрос, Stream Deck) — лише скриншот гри, інакше показати вікно.
+app.on('second-instance', (_e, argv) => {
+    if (argv.includes('--shot')) void captureGameShot();
+    else windows?.setMode('unified');
+});
 
 app.whenReady().then(() => {
     if (squirrel) return;
-    // Плеєри кіно (Kodik, Videoseed…) перевіряють, з якого сайту їх вбудовано: для них програма — це GameCon.
     // Демонстрація екрана в дзвінках (getDisplayMedia): весь основний екран зі звуком системи.
     session_.defaultSession.setDisplayMediaRequestHandler((_req, done) => {
         void desktopCapturer.getSources({ types: ['screen'] }).then(
@@ -185,6 +233,7 @@ app.whenReady().then(() => {
             () => done({}),
         );
     });
+    // Плеєри кіно (Kodik, Videoseed…) перевіряють, з якого сайту їх вбудовано: для них програма — це GameCon.
     session_.defaultSession.webRequest.onBeforeSendHeaders({ urls: ['https://*/*'] }, (details, done) => {
         if (details.resourceType === 'subFrame' && !details.requestHeaders.Referer) details.requestHeaders.Referer = 'https://gamecon.online/';
         done({ requestHeaders: details.requestHeaders });
@@ -205,6 +254,7 @@ app.whenReady().then(() => {
     if (deep?.startsWith('/')) windows.main?.webContents.once('did-finish-load', () => setTimeout(() => windows.main?.webContents.send('nav:go', deep), 1500));
     // --studio: одразу відкрити студію LiveCast (ярлик «GameCon Студія»).
     if (process.argv.includes('--studio')) windows.openStudio();
+    if (process.argv.includes('--shot')) setTimeout(() => void captureGameShot(), 3000);
 });
 
 app.on('will-quit', () => globalShortcut.unregisterAll());

@@ -7,6 +7,7 @@ use App\Models\Photo;
 use App\Models\PhotoAlbum;
 use App\Models\User;
 use App\Notifications\PhotoInteraction;
+use App\Services\Auth\ApiTokens;
 use App\Services\CommunityService;
 use App\Services\FriendshipService;
 use App\Services\PhotoService;
@@ -244,5 +245,22 @@ class PhotosTest extends TestCase
         $this->actingAs($user)->get(route('photos.user', $user))->assertNotFound();
         $this->actingAs($user)->get(route('profile.show', $user))
             ->assertInertia(fn (Assert $page) => $page->where('photosHref', null));
+    }
+
+    public function test_pc_game_shot_goes_to_private_game_album(): void
+    {
+        $user = User::factory()->create();
+        $token = app(ApiTokens::class)->issue($user, 'GameCon PC');
+
+        $first = $this->withToken($token)->post('/api/v1/me/game-shots', ['shot' => UploadedFile::fake()->image('shot.png', 1920, 1080), 'game' => 'Counter-Strike 2'], ['Accept' => 'application/json'])
+            ->assertCreated()->assertJsonPath('photo.caption', 'Counter-Strike 2');
+        $this->withToken($token)->post('/api/v1/me/game-shots', ['shot' => UploadedFile::fake()->image('shot2.png')], ['Accept' => 'application/json'])
+            ->assertCreated()->assertJsonPath('album_id', $first->json('album_id'));
+
+        $album = PhotoAlbum::query()->findOrFail($first->json('album_id'));
+        $this->assertSame('Скрини з гри', $album->title);
+        $this->assertSame(PhotoAlbum::PRIVACY_PRIVATE, $album->privacy);
+        $this->assertSame(2, $album->photos()->count());
+        $this->withToken($token)->post('/api/v1/me/game-shots', ['shot' => UploadedFile::fake()->create('x.txt', 3)], ['Accept' => 'application/json'])->assertStatus(422);
     }
 }

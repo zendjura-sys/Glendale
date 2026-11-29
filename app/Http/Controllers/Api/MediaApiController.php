@@ -20,6 +20,7 @@ use App\Support\Settings\SiteSettings;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -84,6 +85,40 @@ class MediaApiController extends ApiController
         $created = $this->photos->upload($album, $user, array_values($request->file('photos', [])));
 
         return response()->json(['count' => count($created)], 201);
+    }
+
+    /** Альбом, куди ПК-програма складає знімки з гри (гаряча клавіша). */
+    public const GAME_SHOTS_ALBUM = 'Скрини з гри';
+
+    /**
+     * Скриншот із гри з ПК-програми: в особистий альбом «Скрини з гри» (створюється сам, видно лише власнику —
+     * поділитися можна потім), підпис — назва гри. Повертає фото, щоб одразу кинути в чат чи допис.
+     */
+    public function gameShot(Request $request, SiteSettings $settings): JsonResponse
+    {
+        $user = $this->user($request);
+        $data = $request->validate([
+            'shot' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:'.(int) $settings->get('max_upload_mb') * 1024],
+            'game' => ['nullable', 'string', 'max:120'],
+        ]);
+
+        $album = PhotoAlbum::query()->whereMorphedTo('owner', $user)->where('title', self::GAME_SHOTS_ALBUM)->first()
+            ?? $this->photos->createAlbum($user, [
+                'title' => self::GAME_SHOTS_ALBUM,
+                'description' => 'Знімки, зроблені в грі гарячою клавішею ПК-програми GameCon.',
+                'privacy' => PhotoAlbum::PRIVACY_PRIVATE,
+                'comments_enabled' => true,
+            ]);
+
+        $file = $request->file('shot');
+        abort_unless($file instanceof UploadedFile, 422);
+        $photo = $this->photos->upload($album, $user, [$file])[0];
+        $game = isset($data['game']) ? trim((string) $data['game']) : '';
+        if ($game !== '') {
+            $photo->update(['caption' => $game]);
+        }
+
+        return response()->json(['photo' => [...$photo->toThumb(), 'caption' => $photo->caption], 'album_id' => $album->id], 201);
     }
 
     public function album(Request $request, PhotoAlbum $album): JsonResponse
