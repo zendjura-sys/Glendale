@@ -1,5 +1,5 @@
-import { SupportAuthorButton } from "@/components/billing/support-author";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { SupportAuthorButton } from '@/components/billing/support-author';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
     Deferred,
     Head,
@@ -7,36 +7,36 @@ import {
     Link,
     router,
     usePage,
-} from "@inertiajs/react";
-import { ErrorBoundary } from "@/components/gc/error-boundary";
-import { CrosspostButton } from "@/components/gc/crosspost-button";
-import { AuthorStatsButton } from "@/components/profile/author-stats";
-import { AccountCard } from "@/components/profile/account-card";
-import type { AccountCardData } from "@/components/profile/account-card";
-import { GamerIds } from "@/components/profile/gamer-ids";
-import type { GamerId } from "@/components/profile/gamer-ids";
-import { MySetup } from "@/components/profile/my-setup";
-import { ProfileTrack } from "@/components/profile/profile-track";
-import { CardShowcase } from "@/components/cards/game-card";
-import type { ShowcaseData } from "@/components/cards/game-card";
-import type { TrackCard } from "@/types/music";
-import type { SetupData } from "@/components/profile/my-setup";
-import { StreamSchedule } from "@/components/profile/stream-schedule";
-import { CinemaStats } from "@/components/profile/cinema-stats";
-import type { CinemaStatsData } from "@/components/profile/cinema-stats";
-import type { StreamSlot } from "@/components/profile/stream-schedule";
-import { SteamAchievements } from "@/components/profile/steam-achievements";
+} from '@inertiajs/react';
+import { ErrorBoundary } from '@/components/gc/error-boundary';
+import { CrosspostButton } from '@/components/gc/crosspost-button';
+import { AuthorStatsButton } from '@/components/profile/author-stats';
+import { AccountCard } from '@/components/profile/account-card';
+import type { AccountCardData } from '@/components/profile/account-card';
+import { GamerIds } from '@/components/profile/gamer-ids';
+import type { GamerId } from '@/components/profile/gamer-ids';
+import { MySetup } from '@/components/profile/my-setup';
+import { ProfileTrack } from '@/components/profile/profile-track';
+import { CardShowcase } from '@/components/cards/game-card';
+import type { ShowcaseData } from '@/components/cards/game-card';
+import type { TrackCard } from '@/types/music';
+import type { SetupData } from '@/components/profile/my-setup';
+import { StreamSchedule } from '@/components/profile/stream-schedule';
+import { CinemaStats } from '@/components/profile/cinema-stats';
+import type { CinemaStatsData } from '@/components/profile/cinema-stats';
+import type { StreamSlot } from '@/components/profile/stream-schedule';
+import { SteamAchievements } from '@/components/profile/steam-achievements';
 import {
     ProfileSectionBody,
     ProfileSectionTabs,
-} from "@/components/profile/profile-sections";
-import type { ProfileSection } from "@/components/profile/profile-sections";
-import { ProfileVisitorsCarousel } from "@/components/profile/profile-visitors";
-import { BadgeStrip } from "@/components/profile/tiered-badges";
-import type { TieredBadge } from "@/components/profile/tiered-badges";
-import { EmbedButton } from "@/components/gc/embed-button";
-import { CompatibilityChip } from "@/components/games/compatibility-chip";
-import type { Compatibility } from "@/components/games/compatibility-chip";
+} from '@/components/profile/profile-sections';
+import type { ProfileSection } from '@/components/profile/profile-sections';
+import { ProfileVisitorsCarousel } from '@/components/profile/profile-visitors';
+import { BadgeStrip } from '@/components/profile/tiered-badges';
+import type { TieredBadge } from '@/components/profile/tiered-badges';
+import { EmbedButton } from '@/components/gc/embed-button';
+import { CompatibilityChip } from '@/components/games/compatibility-chip';
+import type { Compatibility } from '@/components/games/compatibility-chip';
 import {
     Pin,
     Ban,
@@ -65,41 +65,41 @@ import {
     Link2,
     Gamepad2,
     ChevronDown,
-} from "lucide-react";
-import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
-import { FriendButton } from "@/components/gc/friend-button";
-import { PhoneBadge } from "@/components/phone/phone-badge";
-import { PostCard } from "@/components/gc/post-card";
-import { PostComposer } from "@/components/gc/post-composer";
-import { PostSkeleton } from "@/components/gc/post-skeleton";
-import { ReportPersonButton } from "@/components/gc/report-person";
-import { UserAvatar } from "@/components/gc/user-avatar";
-import { VerifiedBadge } from "@/components/gc/verified-badge";
-import { PlusBadge, plusNameProps } from "@/components/gc/plus";
+} from 'lucide-react';
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
+import { FriendButton } from '@/components/gc/friend-button';
+import { PhoneBadge } from '@/components/phone/phone-badge';
+import { PostCard } from '@/components/gc/post-card';
+import { PostComposer } from '@/components/gc/post-composer';
+import { PostSkeleton } from '@/components/gc/post-skeleton';
+import { ReportPersonButton } from '@/components/gc/report-person';
+import { UserAvatar } from '@/components/gc/user-avatar';
+import { VerifiedBadge } from '@/components/gc/verified-badge';
+import { PlusBadge, plusNameProps } from '@/components/gc/plus';
 import {
     CosmeticBadge,
     cosmeticNameStyle,
-} from "@/components/season/cosmetics";
-import { WatchedTogether } from "@/components/profile/watched-together";
-import type { TogetherPerson } from "@/components/profile/watched-together";
-import { EmptyState, Widget } from "@/components/gc/widget";
-import { NowPlayingCard } from "@/components/music/now-playing";
-import { AchievementsCard } from "@/components/gc/achievements";
-import { StatusDialog, statusUntilLabel } from "@/components/gc/status-dialog";
-import { BacklogWidget } from "@/components/games/backlog";
-import type { BacklogSummary } from "@/components/games/backlog";
-import { JoinGameButton, PlayingBadge } from "@/components/gc/playing";
-import type { AchievementsData } from "@/components/gc/achievements";
-import { CharactersWidget } from "@/components/characters/character-card";
-import type { CharacterCardData } from "@/components/characters/character-card";
+} from '@/components/season/cosmetics';
+import { WatchedTogether } from '@/components/profile/watched-together';
+import type { TogetherPerson } from '@/components/profile/watched-together';
+import { EmptyState, Widget } from '@/components/gc/widget';
+import { NowPlayingCard } from '@/components/music/now-playing';
+import { AchievementsCard } from '@/components/gc/achievements';
+import { StatusDialog, statusUntilLabel } from '@/components/gc/status-dialog';
+import { BacklogWidget } from '@/components/games/backlog';
+import type { BacklogSummary } from '@/components/games/backlog';
+import { JoinGameButton, PlayingBadge } from '@/components/gc/playing';
+import type { AchievementsData } from '@/components/gc/achievements';
+import { CharactersWidget } from '@/components/characters/character-card';
+import type { CharacterCardData } from '@/components/characters/character-card';
 import {
     compactNumber,
     formatDate,
     languageName,
     lastSeen,
     plural,
-} from "@/lib/format";
-import { cn } from "@/lib/utils";
+} from '@/lib/format';
+import { cn } from '@/lib/utils';
 import type {
     NowPlaying,
     PhoneCard,
@@ -108,32 +108,32 @@ import type {
     ScrollData,
     UserCard,
     VideoBackground,
-} from "@/types";
-import { AffiliationBadges } from "@/components/gc/affiliation-badges";
-import { UserRoles, UserTitle } from "@/components/gc/user-title";
-import { LOCALE, tr } from "@/lib/i18n";
-import { LiveBadge, ProfileStream } from "@/components/streams/stream";
-import { StreamerShowcase } from "@/components/streams/streamer-showcase";
-import type { StreamInfo } from "@/components/streams/stream";
-import { useFeature, usePlugin } from "@/lib/plugins";
-import { setPageBackgroundVideo } from "@/lib/backgrounds";
+} from '@/types';
+import { AffiliationBadges } from '@/components/gc/affiliation-badges';
+import { UserRoles, UserTitle } from '@/components/gc/user-title';
+import { LOCALE, tr } from '@/lib/i18n';
+import { LiveBadge, ProfileStream } from '@/components/streams/stream';
+import { StreamerShowcase } from '@/components/streams/streamer-showcase';
+import type { StreamInfo } from '@/components/streams/stream';
+import { useFeature, usePlugin } from '@/lib/plugins';
+import { setPageBackgroundVideo } from '@/lib/backgrounds';
 
 const PROFILE_BLOCKS = [
-    "track",
-    "platforms",
-    "steam",
-    "steam_achievements",
-    "setup",
-    "stream_schedule",
-    "cards",
-    "games",
-    "cinema_stats",
-    "about",
-    "achievements",
-    "audio",
-    "friends",
-    "photos",
-    "characters",
+    'track',
+    'platforms',
+    'steam',
+    'steam_achievements',
+    'setup',
+    'stream_schedule',
+    'cards',
+    'games',
+    'cinema_stats',
+    'about',
+    'achievements',
+    'audio',
+    'friends',
+    'photos',
+    'characters',
 ];
 
 function blockSequence(order: string[]): string[] {
@@ -157,9 +157,9 @@ type Profile = UserCard & {
     /** GameCon+: кольори сторінки. */
     accent?: string[] | null;
     /** Візерунок ексклюзивної теми GameCon+. */
-    pattern?: "grid" | "stars" | "waves" | "hex" | null;
+    pattern?: 'grid' | 'stars' | 'waves' | 'hex' | null;
     /** GameCon+: ефект шапки — сяйво внизу обкладинки або жива рамка. */
-    header_fx?: "aurora" | "rim" | null;
+    header_fx?: 'aurora' | 'rim' | null;
     /** GameCon+: відеофон власника з бібліотеки — фон сторінки й для гостей. */
     background_video?: VideoBackground | null;
     /** Внутрішній номер (якщо власник показує його в профілі). */
@@ -178,7 +178,7 @@ type Profile = UserCard & {
     pin?: { title: string; hint: string; href: string } | null;
     alias?: string | null;
     note?: string | null;
-    list?: "raid" | "cinema" | "work" | null;
+    list?: 'raid' | 'cinema' | 'work' | null;
     platforms?: {
         steam: string | null;
         xbox: string | null;
@@ -268,29 +268,29 @@ function ProfileBentoStats({
         href?: string;
     }[] = [
         {
-            key: "posts",
-            label: tr("Записи"),
+            key: 'posts',
+            label: tr('Записи'),
             icon: Newspaper,
             value: stats?.posts ?? 0,
-            href: "#wall",
+            href: '#wall',
         },
         {
-            key: "friends",
-            label: tr("Друзі"),
+            key: 'friends',
+            label: tr('Друзі'),
             icon: UsersRound,
             value: stats?.friends ?? 0,
-            href: isSelf ? "/friends" : undefined,
+            href: isSelf ? '/friends' : undefined,
         },
         {
-            key: "photos",
-            label: tr("Фото"),
+            key: 'photos',
+            label: tr('Фото'),
             icon: ImageIcon,
             value: stats?.photos ?? 0,
             href: photosHref ?? undefined,
         },
         {
-            key: "audio",
-            label: tr("Аудіо"),
+            key: 'audio',
+            label: tr('Аудіо'),
             icon: Music2,
             value: audio?.tracks ?? 0,
             href: audio?.href,
@@ -299,7 +299,7 @@ function ProfileBentoStats({
 
     return (
         <nav
-            aria-label={tr("Розділи профілю")}
+            aria-label={tr('Розділи профілю')}
             className="mb-3 grid grid-cols-4 gap-1.5 px-4"
         >
             {cells.map((t) => {
@@ -316,7 +316,7 @@ function ProfileBentoStats({
                     </>
                 );
                 const cls =
-                    "flex flex-col items-center justify-center rounded-2xl border border-white/[0.06] bg-white/[0.03] px-1 py-2 transition";
+                    'flex flex-col items-center justify-center rounded-2xl border border-white/[0.06] bg-white/[0.03] px-1 py-2 transition';
 
                 if (!t.href) {
                     return (
@@ -326,11 +326,11 @@ function ProfileBentoStats({
                     );
                 }
 
-                return t.href.startsWith("#") ? (
+                return t.href.startsWith('#') ? (
                     <a
                         key={t.key}
                         href={t.href}
-                        className={cn(cls, "hover:bg-white/[0.06]")}
+                        className={cn(cls, 'hover:bg-white/[0.06]')}
                     >
                         {body}
                     </a>
@@ -338,7 +338,7 @@ function ProfileBentoStats({
                     <Link
                         key={t.key}
                         href={t.href}
-                        className={cn(cls, "hover:bg-white/[0.06]")}
+                        className={cn(cls, 'hover:bg-white/[0.06]')}
                     >
                         {body}
                     </Link>
@@ -347,7 +347,7 @@ function ProfileBentoStats({
             {(stats?.thanks ?? 0) > 0 && (
                 <span className="col-span-4 flex items-center justify-center gap-1.5 rounded-xl border border-white/[0.06] bg-white/[0.03] px-2 py-1.5 text-[11px] text-white/60">
                     <HeartHandshake className="size-3.5 text-rose-300" />
-                    {tr("Подяки")}{" "}
+                    {tr('Подяки')}{' '}
                     <span className="font-semibold text-white tabular-nums">
                         {compactNumber(stats.thanks ?? 0)}
                     </span>
@@ -363,7 +363,7 @@ function Uploader({
     children,
     className,
 }: {
-    field: "avatar" | "cover";
+    field: 'avatar' | 'cover';
     url: string;
     children: React.ReactNode;
     className?: string;
@@ -391,9 +391,9 @@ function Uploader({
                 type="button"
                 onClick={() => input.current?.click()}
                 aria-label={
-                    field === "avatar"
-                        ? tr("Змінити фото профілю")
-                        : tr("Змінити обкладинку")
+                    field === 'avatar'
+                        ? tr('Змінити фото профілю')
+                        : tr('Змінити обкладинку')
                 }
                 className={className}
             >
@@ -469,18 +469,18 @@ export default function ProfileShow({
         data: asList(posts?.data),
     };
     const { modules, auth } = usePage().props;
-    const isSelf = relation === "self";
-    const [section, setSection] = useState<ProfileSection>("main");
+    const isSelf = relation === 'self';
+    const [section, setSection] = useState<ProfileSection>('main');
     const wishlistVisibility =
         ((auth.user as { wishlist_visibility?: string } | null)
-            ?.wishlist_visibility as "all" | "friends" | "none" | undefined) ??
-        "friends";
-    const statusOn = usePlugin("status_emoji");
-    const gamerIdsOn = usePlugin("gamer_ids");
-    const profileTrackOn = usePlugin("profile_track");
-    const pixelOn = usePlugin("pixel_avatar");
-    const duelsOn = usePlugin("duels");
-    const videoCoverOn = usePlugin("plus_video_cover");
+            ?.wishlist_visibility as 'all' | 'friends' | 'none' | undefined) ??
+        'friends';
+    const statusOn = usePlugin('status_emoji');
+    const gamerIdsOn = usePlugin('gamer_ids');
+    const profileTrackOn = usePlugin('profile_track');
+    const pixelOn = usePlugin('pixel_avatar');
+    const duelsOn = usePlugin('duels');
+    const videoCoverOn = usePlugin('plus_video_cover');
     const [statusOpen, setStatusOpen] = useState(false);
     const [toolsOpen, setToolsOpen] = useState(false);
     const [detailsOpen, setDetailsOpen] = useState(false);
@@ -491,8 +491,8 @@ export default function ProfileShow({
     const headerColors = profile.accent?.length
         ? profile.accent
         : profile.plus?.name?.length
-          ? [...profile.plus.name, "#a855f7"]
-          : ["#6366f1", "#a855f7", "#22d3ee"];
+          ? [...profile.plus.name, '#a855f7']
+          : ['#6366f1', '#a855f7', '#22d3ee'];
     const nameProps = profile.plus
         ? plusNameProps(profile.plus)
         : {
@@ -505,16 +505,16 @@ export default function ProfileShow({
 
         return () => setPageBackgroundVideo(null);
     }, [profile.background_video]);
-    const charactersOn = usePlugin("rp_characters");
-    const liveOn = useFeature("live");
-    const playingOn = useFeature("playing");
+    const charactersOn = usePlugin('rp_characters');
+    const liveOn = useFeature('live');
+    const playingOn = useFeature('playing');
     // Роль команди: назва з Адмінка → Команда → Ролі, інакше — загальна.
     const roleBadge =
         profile.staff_title?.name ??
-        (profile.role === "admin"
-            ? tr("Адміністратор")
-            : profile.role === "moderator"
-              ? tr("Модератор")
+        (profile.role === 'admin'
+            ? tr('Адміністратор')
+            : profile.role === 'moderator'
+              ? tr('Модератор')
               : null);
 
     return (
@@ -532,12 +532,12 @@ export default function ProfileShow({
                         }}
                     />
                 )}
-                {profile.header_fx === "rim" && (
+                {profile.header_fx === 'rim' && (
                     <div
                         aria-hidden
                         className="profile-rim"
                         style={{
-                            backgroundImage: `linear-gradient(120deg, ${headerColors.join(", ")}, ${headerColors[0]})`,
+                            backgroundImage: `linear-gradient(120deg, ${headerColors.join(', ')}, ${headerColors[0]})`,
                         }}
                     />
                 )}
@@ -547,8 +547,8 @@ export default function ProfileShow({
                     <div className="shrink-0">
                         <div
                             className={cn(
-                                "group relative isolate w-fit rounded-full",
-                                !profile.plus?.frame && "glow-ring",
+                                'group relative isolate w-fit rounded-full',
+                                !profile.plus?.frame && 'glow-ring',
                             )}
                         >
                             <UserAvatar
@@ -572,7 +572,7 @@ export default function ProfileShow({
                         <div className="flex min-w-0 items-center gap-1.5">
                             <h1
                                 className={cn(
-                                    "truncate text-lg font-bold text-white",
+                                    'truncate text-lg font-bold text-white',
                                     nameProps.className,
                                 )}
                                 style={nameProps.style}
@@ -601,7 +601,7 @@ export default function ProfileShow({
                             <span className="text-white/30"> · </span>
                             {profile.is_online ? (
                                 <span className="text-emerald-400/90">
-                                    {tr("онлайн")}
+                                    {tr('онлайн')}
                                 </span>
                             ) : (
                                 lastSeen(profile.last_seen_at, profile.gender)
@@ -618,24 +618,24 @@ export default function ProfileShow({
                                     }}
                                     disabled={!isSelf}
                                     className={cn(
-                                        "mt-1 inline-flex max-w-full items-center gap-1.5 rounded-full border border-white/[0.07] bg-white/[0.05] px-2.5 py-0.5 text-[11px] text-white/75",
+                                        'mt-1 inline-flex max-w-full items-center gap-1.5 rounded-full border border-white/[0.07] bg-white/[0.05] px-2.5 py-0.5 text-[11px] text-white/75',
                                         isSelf
-                                            ? "transition hover:bg-white/[0.09]"
-                                            : "cursor-default",
+                                            ? 'transition hover:bg-white/[0.09]'
+                                            : 'cursor-default',
                                     )}
                                 >
                                     <span aria-hidden>
-                                        {profile.status_emoji || "😊"}
+                                        {profile.status_emoji || '😊'}
                                     </span>
                                     <span className="truncate">
                                         {profile.status ||
                                             (isSelf
-                                                ? tr("Встановити статус")
-                                                : "")}
+                                                ? tr('Встановити статус')
+                                                : '')}
                                     </span>
                                     {profile.status_until && (
                                         <span className="shrink-0 text-white/40">
-                                            ·{" "}
+                                            ·{' '}
                                             {statusUntilLabel(
                                                 profile.status_until,
                                             )}
@@ -656,17 +656,17 @@ export default function ProfileShow({
                             type="button"
                             onClick={() => setToolsOpen((v) => !v)}
                             aria-expanded={toolsOpen}
-                            aria-label={tr("Інструменти сторінки")}
-                            title={tr("Інструменти сторінки")}
+                            aria-label={tr('Інструменти сторінки')}
+                            title={tr('Інструменти сторінки')}
                             className={cn(
-                                "flex size-9 shrink-0 items-center justify-center rounded-xl border border-white/[0.08] bg-white/[0.05] text-white transition",
-                                toolsOpen && "bg-white/[0.12]",
+                                'flex size-9 shrink-0 items-center justify-center rounded-xl border border-white/[0.08] bg-white/[0.05] text-white transition',
+                                toolsOpen && 'bg-white/[0.12]',
                             )}
                         >
                             <Settings
                                 className={cn(
-                                    "size-4 transition-transform duration-300",
-                                    toolsOpen && "rotate-90",
+                                    'size-4 transition-transform duration-300',
+                                    toolsOpen && 'rotate-90',
                                 )}
                             />
                         </button>
@@ -695,15 +695,15 @@ export default function ProfileShow({
                             className="flex h-9 items-center justify-center gap-1.5 rounded-xl border border-white/[0.12] bg-primary text-xs font-semibold text-primary-foreground transition hover:opacity-90"
                         >
                             <UserPlus className="size-3.5" />
-                            {tr("Приєднатися")}
+                            {tr('Приєднатися')}
                         </Link>
                     ) : isSelf ? (
                         <Link
                             href="/settings/profile"
                             className="flex h-9 items-center justify-center gap-1.5 rounded-xl border border-white/[0.12] bg-white/[0.08] text-xs font-semibold text-white transition hover:bg-white/[0.14]"
                         >
-                            <PenLine className="size-3.5" />{" "}
-                            {tr("Редагувати профіль")}
+                            <PenLine className="size-3.5" />{' '}
+                            {tr('Редагувати профіль')}
                         </Link>
                     ) : (
                         <div className="[&_a]:h-9 [&_a]:w-full [&_a]:rounded-xl [&_a]:text-xs [&_button]:h-9 [&_button]:w-full [&_button]:rounded-xl [&_button]:text-xs">
@@ -722,35 +722,35 @@ export default function ProfileShow({
                                 name={profile.name}
                             />
                         )}
-                        {modules.includes("messages") && canMessage && (
+                        {modules.includes('messages') && canMessage && (
                             <Link
                                 href={`/messages/with/${profile.username}`}
                                 className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/[0.08] bg-white/[0.05] px-2.5 text-[11px] font-medium text-white/80 transition hover:bg-white/[0.10]"
                             >
-                                <MessageCircle className="size-3.5" />{" "}
-                                {tr("Написати")}
+                                <MessageCircle className="size-3.5" />{' '}
+                                {tr('Написати')}
                             </Link>
                         )}
                         {duelsOn && (
                             <Link
                                 href={`/duels?to=${profile.username}`}
-                                aria-label={tr("Викликати на дуель")}
-                                title={tr("Викликати на дуель")}
+                                aria-label={tr('Викликати на дуель')}
+                                title={tr('Викликати на дуель')}
                                 className="inline-flex size-8 items-center justify-center rounded-lg border border-white/[0.08] bg-white/[0.05] text-white/80 transition hover:bg-white/[0.10]"
                             >
                                 <Swords className="size-3.5" />
                             </Link>
                         )}
-                        {modules.includes("messages") &&
+                        {modules.includes('messages') &&
                             canMessage &&
-                            relation === "friends" &&
+                            relation === 'friends' &&
                             birthdayToday && (
                                 <Link
-                                    href={`/messages/with/${profile.username}?text=${encodeURIComponent("З днем народження!")}`}
+                                    href={`/messages/with/${profile.username}?text=${encodeURIComponent('З днем народження!')}`}
                                     className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-white px-2.5 text-[11px] font-semibold text-gc-ink transition hover:bg-white/90"
                                 >
-                                    <Cake className="size-3.5" />{" "}
-                                    {tr("Привітати")}
+                                    <Cake className="size-3.5" />{' '}
+                                    {tr('Привітати')}
                                 </Link>
                             )}
                         <button
@@ -765,7 +765,7 @@ export default function ProfileShow({
                             className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/[0.08] bg-white/[0.05] px-2.5 text-[11px] font-medium text-white/70 transition hover:bg-white/[0.10]"
                         >
                             <Ban className="size-3.5" />
-                            {blocked ? tr("Зняти обмеження") : tr("Обмежити")}
+                            {blocked ? tr('Зняти обмеження') : tr('Обмежити')}
                         </button>
                         <ReportPersonButton
                             username={profile.username}
@@ -806,12 +806,12 @@ export default function ProfileShow({
                         <Deferred data="questPoints" fallback={<span hidden />}>
                             {questPoints !== null && questPoints > 0 ? (
                                 <span
-                                    title={tr("Очки за виконані завдання")}
+                                    title={tr('Очки за виконані завдання')}
                                     className="inline-flex h-7 items-center gap-1.5 rounded-lg bg-amber-400/10 px-2.5 text-[11px] font-medium text-amber-300 tabular-nums"
                                 >
                                     <Coins className="size-3.5" />
-                                    {tr("{n} очок", {
-                                        n: questPoints.toLocaleString("uk-UA"),
+                                    {tr('{n} очок', {
+                                        n: questPoints.toLocaleString('uk-UA'),
                                     })}
                                 </span>
                             ) : null}
@@ -847,17 +847,17 @@ export default function ProfileShow({
                         )}
                         {profile.looking_for_group && (
                             <span className="inline-flex h-7 shrink-0 items-center rounded-lg border border-white/[0.07] bg-white/[0.04] px-2.5 text-[11px] font-medium text-white">
-                                {tr("Шукаю групу")}
+                                {tr('Шукаю групу')}
                             </span>
                         )}
                         {ready && (
                             <span className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-lg bg-emerald-400/10 px-2.5 text-[11px] font-semibold text-emerald-300">
                                 <span className="size-1.5 rounded-full bg-emerald-400" />
                                 {ready.game
-                                    ? tr("Готовий грати в {game}", {
+                                    ? tr('Готовий грати в {game}', {
                                           game: ready.game.name,
                                       })
-                                    : tr("Готовий грати зараз")}
+                                    : tr('Готовий грати зараз')}
                             </span>
                         )}
                         {profile.pin && (
@@ -924,7 +924,7 @@ export default function ProfileShow({
                             animate={
                                 reduce
                                     ? { opacity: 1 }
-                                    : { opacity: 1, height: "auto" }
+                                    : { opacity: 1, height: 'auto' }
                             }
                             exit={
                                 reduce
@@ -941,7 +941,7 @@ export default function ProfileShow({
                                 )}
                                 <CrosspostButton
                                     owner={{
-                                        type: "user",
+                                        type: 'user',
                                         id: profile.id,
                                     }}
                                 />
@@ -952,7 +952,7 @@ export default function ProfileShow({
                                         className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/[0.08] bg-white/[0.05] px-3 text-xs font-semibold text-white transition hover:bg-white/[0.10]"
                                     >
                                         <Grid3x3 className="size-3.5" />
-                                        {tr("Піксель-аватар")}
+                                        {tr('Піксель-аватар')}
                                     </Link>
                                 )}
                                 <Uploader
@@ -961,7 +961,7 @@ export default function ProfileShow({
                                     className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/[0.08] bg-white/[0.05] px-3 text-xs font-semibold text-white transition hover:bg-white/[0.10]"
                                 >
                                     <Camera className="size-3.5" />
-                                    {tr("Змінити обкладинку")}
+                                    {tr('Змінити обкладинку')}
                                 </Uploader>
                                 {videoCoverOn &&
                                     new Date(
@@ -971,8 +971,8 @@ export default function ProfileShow({
                                             <label className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-white/[0.08] bg-white/[0.05] px-3 text-xs font-semibold text-white transition hover:bg-white/[0.10]">
                                                 <Video className="size-3.5" />
                                                 {profile.cover_video_url
-                                                    ? tr("Інше відео")
-                                                    : tr("Відеообкладинка")}
+                                                    ? tr('Інше відео')
+                                                    : tr('Відеообкладинка')}
                                                 <input
                                                     type="file"
                                                     accept="video/mp4,video/webm"
@@ -983,7 +983,7 @@ export default function ProfileShow({
                                                                 .files?.[0];
                                                         if (file)
                                                             router.post(
-                                                                "/me/cover-video",
+                                                                '/me/cover-video',
                                                                 {
                                                                     video: file,
                                                                 },
@@ -1000,7 +1000,7 @@ export default function ProfileShow({
                                                     type="button"
                                                     onClick={() =>
                                                         router.delete(
-                                                            "/me/cover-video",
+                                                            '/me/cover-video',
                                                             {
                                                                 preserveScroll: true,
                                                             },
@@ -1009,7 +1009,7 @@ export default function ProfileShow({
                                                     className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/[0.08] bg-white/[0.05] px-3 text-xs font-semibold text-white transition hover:bg-white/[0.10]"
                                                 >
                                                     <X className="size-3.5" />
-                                                    {tr("Прибрати відео")}
+                                                    {tr('Прибрати відео')}
                                                 </button>
                                             )}
                                         </>
@@ -1058,15 +1058,15 @@ export default function ProfileShow({
                                     </>
                                 )}
                                 {!profile.city && !profile.birthday && (
-                                    <span>{tr("Детальна інформація")}</span>
+                                    <span>{tr('Детальна інформація')}</span>
                                 )}
                             </span>
                             <span className="inline-flex shrink-0 items-center gap-1 text-white/50">
-                                {tr("Детальніше")}
+                                {tr('Детальніше')}
                                 <ChevronDown
                                     className={cn(
-                                        "size-3.5 transition-transform",
-                                        detailsOpen && "rotate-180",
+                                        'size-3.5 transition-transform',
+                                        detailsOpen && 'rotate-180',
                                     )}
                                 />
                             </span>
@@ -1082,7 +1082,7 @@ export default function ProfileShow({
                                     animate={
                                         reduce
                                             ? { opacity: 1 }
-                                            : { opacity: 1, height: "auto" }
+                                            : { opacity: 1, height: 'auto' }
                                     }
                                     exit={
                                         reduce
@@ -1097,12 +1097,12 @@ export default function ProfileShow({
                                                 <CalendarDays className="size-3.5" />
                                                 {anniversary
                                                     ? tr(
-                                                          "Річниця дружби · {years}",
+                                                          'Річниця дружби · {years}',
                                                           {
                                                               years: anniversaryYears,
                                                           },
                                                       )
-                                                    : tr("Друзі з {date}", {
+                                                    : tr('Друзі з {date}', {
                                                           date: formatDate(
                                                               friendsSince,
                                                               false,
@@ -1114,7 +1114,7 @@ export default function ProfileShow({
                                             (profile.phone.can_call ? (
                                                 <Link
                                                     href={`/phone?dial=${encodeURIComponent(profile.phone.number)}`}
-                                                    title={tr("Набрати номер")}
+                                                    title={tr('Набрати номер')}
                                                     className="inline-flex items-center rounded-lg transition hover:opacity-80"
                                                 >
                                                     <PhoneBadge
@@ -1139,7 +1139,7 @@ export default function ProfileShow({
                                                 <span className="truncate">
                                                     {profile.website.replace(
                                                         /^https?:\/\//,
-                                                        "",
+                                                        '',
                                                     )}
                                                 </span>
                                             </a>
@@ -1165,7 +1165,7 @@ export default function ProfileShow({
                                         {profile.joined_at && (
                                             <span className="col-span-2 inline-flex items-center gap-1.5 text-white/50">
                                                 <CalendarDays className="size-3.5 text-white/40" />
-                                                {tr("В GameCon з")}{" "}
+                                                {tr('В GameCon з')}{' '}
                                                 {formatDate(profile.joined_at)}
                                             </span>
                                         )}
@@ -1183,14 +1183,14 @@ export default function ProfileShow({
                         icon={Lock}
                         title={
                             limited
-                                ? tr("Перегляд обмежено")
-                                : tr("Це закритий профіль")
+                                ? tr('Перегляд обмежено')
+                                : tr('Це закритий профіль')
                         }
                         text={
                             limited
-                                ? tr("Власник сторінки показує вам менше.")
+                                ? tr('Власник сторінки показує вам менше.')
                                 : tr(
-                                      "Додайте {first_name} у друзі, щоб бачити записи, фото та інформацію.",
+                                      'Додайте {first_name} у друзі, щоб бачити записи, фото та інформацію.',
                                       { first_name: profile.first_name },
                                   )
                         }
@@ -1203,7 +1203,7 @@ export default function ProfileShow({
                         onChange={setSection}
                         wishlist={wishlistVisible}
                     />
-                    {section !== "main" && (
+                    {section !== 'main' && (
                         <div className="mt-4">
                             {/* key + ErrorBoundary: зміна вкладки не лишає stale-дані й не валить увесь профіль. */}
                             <ErrorBoundary
@@ -1212,9 +1212,9 @@ export default function ProfileShow({
                                 fallback={
                                     <EmptyState
                                         icon={Gamepad2}
-                                        title={tr("Не вдалося відкрити розділ")}
+                                        title={tr('Не вдалося відкрити розділ')}
                                         text={tr(
-                                            "Спробуйте ще раз або поверніться на Головне.",
+                                            'Спробуйте ще раз або поверніться на Головне.',
                                         )}
                                     />
                                 }
@@ -1229,9 +1229,9 @@ export default function ProfileShow({
                             </ErrorBoundary>
                         </div>
                     )}
-                    {section === "main" &&
+                    {section === 'main' &&
                         liveOn &&
-                        account?.type === "streamer" && (
+                        account?.type === 'streamer' && (
                             <ErrorBoundary fallback={null}>
                                 <StreamerShowcase
                                     stream={stream ?? null}
@@ -1242,8 +1242,8 @@ export default function ProfileShow({
                         )}
                     <div
                         className={cn(
-                            "mt-5 flex flex-col gap-5 xl:flex-row",
-                            section !== "main" && "hidden",
+                            'mt-5 flex flex-col gap-5 xl:flex-row',
+                            section !== 'main' && 'hidden',
                         )}
                     >
                         <aside className="w-full shrink-0 space-y-4 xl:sticky xl:top-[76px] xl:h-fit xl:w-[320px]">
@@ -1256,7 +1256,7 @@ export default function ProfileShow({
                             )}
                             {liveOn &&
                                 stream &&
-                                account?.type !== "streamer" && (
+                                account?.type !== 'streamer' && (
                                     <ProfileStream stream={stream} />
                                 )}
                             {account && (
@@ -1301,7 +1301,7 @@ export default function ProfileShow({
                                             {safeSteamLibrary.length > 0 ? (
                                                 <Widget
                                                     title={tr(
-                                                        "Бібліотека Steam",
+                                                        'Бібліотека Steam',
                                                     )}
                                                 >
                                                     <div className="space-y-1 px-1">
@@ -1413,7 +1413,7 @@ export default function ProfileShow({
                                         </Deferred>
                                     ),
                                     about: profile.about && (
-                                        <Widget title={tr("Про себе")}>
+                                        <Widget title={tr('Про себе')}>
                                             <p className="px-1 text-sm leading-relaxed whitespace-pre-line text-white/75">
                                                 {profile.about}
                                             </p>
@@ -1481,22 +1481,22 @@ export default function ProfileShow({
                                                     </span>
                                                     <span className="min-w-0 flex-1">
                                                         <span className="block text-sm font-semibold text-white">
-                                                            {tr("Аудіозаписи")}
+                                                            {tr('Аудіозаписи')}
                                                         </span>
                                                         <span className="block text-xs text-white/45">
-                                                            {audio.tracks}{" "}
+                                                            {audio.tracks}{' '}
                                                             {plural(
                                                                 audio.tracks,
                                                                 [
-                                                                    "трек",
-                                                                    "треки",
-                                                                    "треків",
+                                                                    'трек',
+                                                                    'треки',
+                                                                    'треків',
                                                                 ],
                                                             )}
                                                         </span>
                                                     </span>
                                                     <span className="text-xs text-white/40 transition group-hover:text-white">
-                                                        {tr("Слухати →")}
+                                                        {tr('Слухати →')}
                                                     </span>
                                                 </Link>
                                             )}
@@ -1504,18 +1504,18 @@ export default function ProfileShow({
                                     ),
                                     friends: (
                                         <Widget
-                                            title={tr("Друзі")}
+                                            title={tr('Друзі')}
                                             icon={UsersRound}
                                             action={
                                                 safeStats.mutual > 0 ? (
                                                     <span className="text-xs text-white/45">
-                                                        {safeStats.mutual}{" "}
+                                                        {safeStats.mutual}{' '}
                                                         {plural(
                                                             safeStats.mutual,
                                                             [
-                                                                "спільний",
-                                                                "спільні",
-                                                                "спільних",
+                                                                'спільний',
+                                                                'спільні',
+                                                                'спільних',
                                                             ],
                                                         )}
                                                     </span>
@@ -1524,7 +1524,7 @@ export default function ProfileShow({
                                         >
                                             {safeFriends.length === 0 ? (
                                                 <p className="px-1 text-sm text-white/45">
-                                                    {tr("Поки немає друзів.")}
+                                                    {tr('Поки немає друзів.')}
                                                 </p>
                                             ) : (
                                                 <div className="grid grid-cols-3 gap-2">
@@ -1555,7 +1555,7 @@ export default function ProfileShow({
                                     ),
                                     photos: safePhotos.length > 0 && (
                                         <Widget
-                                            title={tr("Фото")}
+                                            title={tr('Фото')}
                                             icon={ImageIcon}
                                             action={
                                                 photosHref ? (
@@ -1563,7 +1563,7 @@ export default function ProfileShow({
                                                         href={photosHref}
                                                         className="text-xs text-cyan-300/80 transition hover:text-cyan-200"
                                                     >
-                                                        {tr("Усі")}{" "}
+                                                        {tr('Усі')}{' '}
                                                         {safeStats.photos}
                                                     </Link>
                                                 ) : undefined
@@ -1579,14 +1579,14 @@ export default function ProfileShow({
                                                         <img
                                                             src={photo.url}
                                                             alt={
-                                                                photo.alt ?? ""
+                                                                photo.alt ?? ''
                                                             }
                                                             loading="lazy"
                                                             className={cn(
-                                                                "size-full object-cover transition duration-500",
+                                                                'size-full object-cover transition duration-500',
                                                                 photo.is_sensitive
-                                                                    ? "scale-110 blur-2xl"
-                                                                    : "group-hover:scale-110",
+                                                                    ? 'scale-110 blur-2xl'
+                                                                    : 'group-hover:scale-110',
                                                             )}
                                                         />
                                                     </Link>
@@ -1621,14 +1621,14 @@ export default function ProfileShow({
                                 {(safePosts.data?.length ?? 0) === 0 ? (
                                     <EmptyState
                                         icon={PenLine}
-                                        title={tr("На стіні поки порожньо")}
+                                        title={tr('На стіні поки порожньо')}
                                         text={
                                             isSelf
                                                 ? tr(
-                                                      "Розкажіть світу щось цікаве — перший запис завжди найкращий.",
+                                                      'Розкажіть світу щось цікаве — перший запис завжди найкращий.',
                                                   )
                                                 : tr(
-                                                      "{first_name} ще нічого не публікував(-ла).",
+                                                      '{first_name} ще нічого не публікував(-ла).',
                                                       {
                                                           first_name:
                                                               profile.first_name,
@@ -1642,14 +1642,14 @@ export default function ProfileShow({
                                         preserveUrl
                                         buffer={600}
                                         loading={<PostSkeleton />}
-                                        className={cn("space-y-4")}
+                                        className={cn('space-y-4')}
                                     >
                                         {(safePosts.data ?? []).some(
                                             (p) => p.is_pinned,
                                         ) && (
                                             <p className="flex items-center gap-1.5 px-1 text-xs font-semibold text-white/50">
                                                 <Pin className="size-3.5" />
-                                                {tr("Закріплене")}
+                                                {tr('Закріплене')}
                                             </p>
                                         )}
                                         {(safePosts.data ?? []).map(
@@ -1663,7 +1663,7 @@ export default function ProfileShow({
                                                         ]?.is_pinned && (
                                                             <p className="px-1 pt-2 text-xs font-semibold text-white/50">
                                                                 {tr(
-                                                                    "Усі записи",
+                                                                    'Усі записи',
                                                                 )}
                                                             </p>
                                                         )}

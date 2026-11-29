@@ -1,8 +1,8 @@
-import type { PostMovie } from "./cinema";
-import type { TrackCard } from "./music";
+import type { PostMovie } from './cinema';
+import type { TrackCard } from './music';
 
 export type PlayingInfo = {
-    kind: "server" | "game";
+    kind: 'server' | 'game';
     id: number | null;
     label: string;
     icon: string | null;
@@ -29,7 +29,7 @@ export type UserCard = {
     presence?: string | null;
     is_verified: boolean;
     /** Логотипи сім'ї, клану, сервера й гри біля ніка. */
-    badges?: import("@/components/gc/affiliation-badges").AffiliationBadge[];
+    badges?: import('@/components/gc/affiliation-badges').AffiliationBadge[];
     /** Команда сайту: 'admin' | 'moderator'. */
     staff?: string | null;
     /** Назва й колір ролі команди, створеної адміністратором. */
@@ -37,7 +37,7 @@ export type UserCard = {
     /** Власна роль-підпис підписника GameCon+. */
     title?: { name: string; color: string } | null;
     /** Персонаж-аватар (конструктор у налаштуваннях); у шоу говорить замість фото. */
-    character?: Partial<import("@/lib/character").CharacterConfig> | null;
+    character?: Partial<import('@/lib/character').CharacterConfig> | null;
     /** Ролі-плашки (звичайні, святкові, нагородні, преміум) з Адмінка → Ролі. */
     roles?: UserRoleCard[];
     /** Вид позначки (верифікація 2.0): identity, creator, business, organization. */
@@ -61,9 +61,9 @@ export type UserCard = {
     family_rank?: { rank: number; title: string | null; tag: string };
 };
 
-export type Relation = "none" | "friends" | "outgoing" | "incoming" | "self";
+export type Relation = 'none' | 'friends' | 'outgoing' | 'incoming' | 'self';
 
-export type FriendList = "raid" | "cinema" | "work";
+export type FriendList = 'raid' | 'cinema' | 'work';
 
 export type PersonCard = UserCard & {
     city?: string | null;
@@ -77,7 +77,7 @@ export type PersonCard = UserCard & {
 
 export type Attachment = {
     id: number;
-    type: "image" | "video";
+    type: 'image' | 'video';
     url: string;
     width: number | null;
     height: number | null;
@@ -104,7 +104,7 @@ export type CommentItem = {
     can_moderate?: boolean;
 };
 
-export type Visibility = "public" | "friends" | "private" | "list";
+export type Visibility = 'public' | 'friends' | 'private' | 'list';
 
 /** #тег гри в тексті запису. */
 export type GameTag = { tag: string; slug: string; name: string };
@@ -118,7 +118,7 @@ export type PostItem = {
     sticker?: string | null;
     visibility: Visibility;
     /** Для «list»: список друзів (бачить лише автор). */
-    audience?: "raid" | "cinema" | "work" | null;
+    audience?: 'raid' | 'cinema' | 'work' | null;
     is_pinned: boolean;
     comments_enabled: boolean;
     /** Повільний режим коментарів (гарячий запис). */
@@ -255,7 +255,7 @@ export type NotificationItem = {
     actors?: UserCard[];
     /** Тривога: червона — в укриття, жовта — увага; ended — відбій. */
     alert?: {
-        severity: "red" | "yellow" | "clear";
+        severity: 'red' | 'yellow' | 'clear';
         type: string;
         ended: boolean;
         region: string | null;
@@ -282,7 +282,7 @@ export type GameCard = {
     id: number;
     slug: string;
     name: string;
-    category: "pc" | "mobile" | "console";
+    category: 'pc' | 'mobile' | 'console';
     category_label: string;
     platforms: { key: string; label: string }[];
     genres: string[];
@@ -293,7 +293,7 @@ export type GameCard = {
 export type ClanCard = {
     id: number;
     slug: string;
-    type: "clan" | "guild";
+    type: 'clan' | 'guild';
     type_label: string;
     name: string;
     display_name: string;
@@ -301,7 +301,7 @@ export type ClanCard = {
     logo_url: string | null;
     members_count: number;
     is_recruiting: boolean;
-    join_mode: "open" | "request" | "closed";
+    join_mode: 'open' | 'request' | 'closed';
     game: GameCard | null;
     pending?: boolean;
 };
@@ -318,9 +318,9 @@ export type PlusMark = {
     name: string[] | null;
     frame: string[] | null;
     /** Анімація ніку: flow — перелив, shine — відблиск. */
-    fx?: "flow" | "shine" | "neon" | "rainbow" | null;
+    fx?: 'flow' | 'shine' | 'neon' | 'rainbow' | null;
     /** Рух рамки аватара (GameCon+). */
-    motion?: "spin" | "pulse" | "glint" | null;
+    motion?: 'spin' | 'pulse' | 'glint' | null;
     /** Шрифт ніку (сімейство Google Fonts з кирилицею). */
     font?: string | null;
 };
