@@ -152,6 +152,8 @@ class _ProfileLookScreenState extends State<ProfileLookScreen> {
     'platforms': tr('Платформи й ігрові ID'),
     'steam': tr('Бібліотека Steam'),
     'steam_achievements': tr('Досягнення Steam'),
+    'matches': tr('Статистика матчів'),
+    'inventory': tr('Інвентар CS2'),
     'setup': tr('Мій сетап'),
     'stream_schedule': tr('Розклад стрімів'),
     'games': tr('Ігри: граю зараз'),
