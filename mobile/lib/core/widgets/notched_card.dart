@@ -15,7 +15,11 @@ class _NotchSize extends ValueNotifier<Size> {
 /// * **Заголовок на рівні вирізу.** Перший рядок ([title]) починається від верхнього відступу;
 ///   ліворуч — [Expanded], праворуч — мітка природної ширини, тож будь-яка мітка («Допис», «Онлайн»,
 ///   «Можливо, знайомі») не наїжджає на заголовок.
-/// * **Без жорстких висот і [Positioned] поверх тексту.** Додаткові дії ([actions]) — у потоці рядка.
+/// * **Виріз не сплющується.** Картка з міткою має [minHeight] (глибина вирізу + радіус кута + запас),
+///   глибина й ширина вирізу — у фіксованих пікселях за розміром мітки, без масштабування.
+/// * **Мітка прив’язана до кута** (зазор [gap] до країв і до лінії вирізу), а рядок заголовка резервує
+///   під неї місце — текст, лічильники й дії ([actions]) ніколи не заходять під виріз.
+/// * **Однорядкова картка** (лише [title]) — вміст по центру висоти.
 /// * **Легка для стрічок.** Форма малюється [CustomPainter]-ом, без `ClipPath`/`saveLayer`; виріз
 ///   оновлюється в тому ж кадрі (розмір мітки береться під час розкладки).
 /// * **Кольори з теми:** `colorScheme.surfaceContainer` (фон), `surfaceContainerHigh` (мітка),
@@ -32,6 +36,7 @@ class NotchedCard extends StatefulWidget {
     this.headerGap = 10,
     this.onTap,
     this.color,
+    this.minHeight = 62,
     super.key,
   });
 
@@ -59,12 +64,17 @@ class NotchedCard extends StatefulWidget {
   /// Свій фон (тон «живого» блоку); за замовчуванням — `surfaceContainer`.
   final Color? color;
 
+  /// Мінімальна висота картки з міткою: глибина вирізу (мітка + 2 зазори) + радіус кута + запас,
+  /// щоб у вузької однорядкової картки виріз ніколи не сплющувався. Без мітки не діє.
+  final double minHeight;
+
   @override
   State<NotchedCard> createState() => _NotchedCardState();
 }
 
 class _NotchedCardState extends State<NotchedCard> {
   final _notch = _NotchSize();
+  final _anchor = _Anchor();
 
   @override
   void dispose() {
@@ -77,21 +87,18 @@ class _NotchedCardState extends State<NotchedCard> {
     final w = widget;
     final scheme = Theme.of(context).colorScheme;
     final hasBadge = w.badge != null;
-    // Мітку зсуваємо в кут: від краю картки до неї рівно [gap], як і від мітки до стінок вирізу.
-    final shiftX = w.padding.right - w.gap;
-    final shiftY = w.padding.top - w.gap;
+    final single = w.child == null;
 
+    // Мітка — у рядку заголовка (резервує свою ширину: текст і дії ніколи не заходять під виріз),
+    // але малюється жорстко в правому верхньому куті картки з рівним зазором [gap].
     final header = (w.title != null || hasBadge || w.actions.isNotEmpty)
-        ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        ? Row(crossAxisAlignment: single ? CrossAxisAlignment.center : CrossAxisAlignment.start, children: [
             Expanded(child: w.title ?? const SizedBox.shrink()),
             ...w.actions,
             if (hasBadge)
               Padding(
                 padding: EdgeInsets.only(left: w.gap + 4),
-                child: Transform.translate(
-                  offset: Offset(shiftX, -shiftY),
-                  child: _ReportSize(notifier: _notch, child: w.badge!),
-                ),
+                child: _CornerPin(anchor: _anchor, gap: w.gap, child: _ReportSize(notifier: _notch, child: w.badge!)),
               ),
           ])
         : null;
@@ -105,6 +112,15 @@ class _NotchedCardState extends State<NotchedCard> {
       ]),
     );
 
+    // Однорядкова картка — вміст по центру висоти; з вмістом — заголовок на рівні вирізу (як «Допис»).
+    final body = hasBadge
+        ? Container(
+            constraints: BoxConstraints(minHeight: w.minHeight),
+            alignment: single ? AlignmentDirectional.centerStart : AlignmentDirectional.topStart,
+            child: content,
+          )
+        : content;
+
     final painted = CustomPaint(
       painter: _NotchedCardPainter(
         notch: hasBadge ? _notch : null,
@@ -113,15 +129,17 @@ class _NotchedCardState extends State<NotchedCard> {
         fill: w.color ?? scheme.surfaceContainer,
         edge: scheme.outlineVariant.withValues(alpha: 0.6),
       ),
-      child: content,
+      child: body,
     );
-    if (w.onTap == null) return painted;
+
+    final card = hasBadge ? _CardAnchor(anchor: _anchor, child: painted) : painted;
+    if (w.onTap == null) return card;
     return Material(
       type: MaterialType.transparency,
       child: InkWell(
         onTap: w.onTap,
         customBorder: _InkShape(notch: _notch, gap: w.gap, radius: w.radius),
-        child: painted,
+        child: card,
       ),
     );
   }
@@ -197,7 +215,8 @@ Path notchedCardPath(Rect r, {required Size notch, required double radius, doubl
   final p = Path();
   if (notch.isEmpty) return p..addRRect(RRect.fromRectAndRadius(r, Radius.circular(R)));
   final nw = notch.width.clamp(0, r.width - R * 2).toDouble();
-  final nh = notch.height.clamp(0, r.height - R * 2).toDouble();
+  // Глибина вирізу не стискається під висоту картки (її гарантує minHeight); лише лишаємо місце під нижній кут.
+  final nh = notch.height.clamp(0, (r.height - R).clamp(0, double.infinity)).toDouble();
   final k = notchRadius.clamp(0, (nh / 2).clamp(0, nw / 2)).toDouble();
   final nx = r.right - nw; // ліва стінка вирізу
   final ny = r.top + nh; // дно вирізу
@@ -289,5 +308,88 @@ class _RenderReportSize extends RenderProxyBox {
     super.performLayout();
     // Малювальник слухає [notifier] через repaint — фарбування йде після розкладки в тому ж кадрі.
     if (notifier.value != size) notifier.value = size;
+  }
+}
+
+/// Посилання на рендер картки — щоб мітка знала, де її правий верхній кут.
+class _Anchor {
+  RenderBox? box;
+}
+
+class _CardAnchor extends SingleChildRenderObjectWidget {
+  const _CardAnchor({required this.anchor, required super.child});
+  final _Anchor anchor;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderCardAnchor(anchor);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderCardAnchor renderObject) => renderObject.anchor = anchor;
+}
+
+class _RenderCardAnchor extends RenderProxyBox {
+  _RenderCardAnchor(this._anchor) {
+    _anchor.box = this;
+  }
+  _Anchor _anchor;
+  set anchor(_Anchor value) {
+    _anchor = value;
+    value.box = this;
+  }
+
+  @override
+  void detach() {
+    if (_anchor.box == this) _anchor.box = null;
+    super.detach();
+  }
+}
+
+/// Мітка займає місце в рядку заголовка, але малюється (і ловить дотики) у правому верхньому куті
+/// картки — `top: gap; right: gap` — хоч би де стояв сам рядок (однорядкову картку центровано).
+class _CornerPin extends SingleChildRenderObjectWidget {
+  const _CornerPin({required this.anchor, required this.gap, required super.child});
+  final _Anchor anchor;
+  final double gap;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderCornerPin(anchor, gap, Directionality.of(context));
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderCornerPin renderObject) => renderObject
+    ..anchor = anchor
+    ..gap = gap
+    ..direction = Directionality.of(context);
+}
+
+class _RenderCornerPin extends RenderProxyBox {
+  _RenderCornerPin(this.anchor, this.gap, this.direction);
+  _Anchor anchor;
+  double gap;
+  TextDirection direction;
+
+  /// Зсув від місця в рядку до кута картки.
+  Offset get _shift {
+    final card = anchor.box;
+    if (card == null || !card.attached || !hasSize || !card.hasSize) return Offset.zero;
+    final at = MatrixUtils.transformPoint(getTransformTo(card), Offset.zero);
+    final x = direction == TextDirection.rtl ? gap : card.size.width - gap - size.width;
+    return Offset(x, gap) - at;
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    if (child != null) context.paintChild(child!, offset + _shift);
+  }
+
+  @override
+  bool hitTest(BoxHitTestResult result, {required Offset position}) {
+    final shift = _shift;
+    return result.addWithPaintOffset(offset: shift, position: position, hitTest: (r, p) => child?.hitTest(r, position: p) ?? false);
+  }
+
+  @override
+  void applyPaintTransform(RenderBox child, Matrix4 transform) {
+    final shift = _shift;
+    transform.translateByDouble(shift.dx, shift.dy, 0, 1);
   }
 }

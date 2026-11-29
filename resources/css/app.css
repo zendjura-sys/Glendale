@@ -8915,6 +8915,8 @@ html[data-theme='light'] .gc-now-tile .gc-glass-input::placeholder {
 .gc-lobby-bento .gc-live-block {
     /* Без overflow: hidden — інакше заокруглення картки підрізає бірку у вирізі. */
     display: flow-root;
+    /* Не нижча за виріз (бірка + відступ) + радіус кута + запас: виріз ніколи не сплющується. */
+    min-height: 62px;
     border-radius: var(--card-r);
     background: var(--gc-l1);
 }

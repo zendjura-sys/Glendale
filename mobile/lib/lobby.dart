@@ -231,11 +231,10 @@ class _LobbyCard extends StatelessWidget {
       null => null,
     };
     // Одна фігура з вирізом (NotchedCard): перший рядок блоку — на рівні мітки, без порожньої смуги зверху.
-    // Верхній відступ = зазор вирізу: перший рядок стоїть на одному рівні з міткою, а не під нею.
+    // Одна фігура з вирізом (NotchedCard): однорядковий блок — по центру висоти, мітка в куті.
     return NotchedCard(
       title: child,
       badge: badge == null ? null : NotchBadge(badge!, dot: dot),
-      padding: const EdgeInsets.fromLTRB(14, 6, 14, 10),
       onTap: onTap,
     );
   }

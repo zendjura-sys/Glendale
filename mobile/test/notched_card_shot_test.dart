@@ -43,7 +43,6 @@ Widget _gallery() {
   // Рядок блоку лобі (як _line у lobby.dart): назва + значення, мітка в куті на тому ж рівні.
   Widget lobby(IconData icon, String label, String value, String badge) => Builder(
         builder: (context) => NotchedCard(
-          padding: const EdgeInsets.fromLTRB(14, 6, 14, 10),
           badge: NotchBadge(badge),
           title: Padding(
             padding: const EdgeInsets.symmetric(vertical: 4),

@@ -55,7 +55,8 @@ export function NotchedCard({
     const stroke = glow === 'violet' ? '#a855f7' : glow === 'blue' ? '#6b8afd' : '#22d3ee';
 
     return (
-        <div ref={ref} className={`relative h-full min-h-0 ${className}`}>
+        // Картка з бейджем не нижча за глибину вирізки + радіус кута + запас: вирізка не сплющується.
+        <div ref={ref} className={`relative h-full ${className}`} style={{ minHeight: badge ? nh + radius + 16 : undefined }}>
             {size.w > 0 && (
                 <>
                     {/* Скло: обсидіан із розмиттям тла, обрізаний тим самим контуром. */}
@@ -137,7 +138,9 @@ export function NotchToggle({ on, onChange, label }: { on: boolean; onChange: (v
             onClick={() => onChange(!on)}
             className={`no-drag relative h-full w-full rounded-full ring-1 transition ${on ? 'bg-neon-cyan/25 ring-neon-cyan/60' : 'bg-white/5 ring-white/15'}`}
         >
-            <span className={`absolute top-1/2 h-[18px] w-[18px] -translate-y-1/2 rounded-full transition-all ${on ? 'left-[calc(100%-22px)] bg-neon-cyan shadow-[0_0_10px_#22d3ee]' : 'left-1 bg-white/60'}`} />
+            <span
+                className={`absolute top-1/2 h-[18px] w-[18px] -translate-y-1/2 rounded-full transition-all ${on ? 'left-[calc(100%-22px)] bg-neon-cyan shadow-[0_0_10px_#22d3ee]' : 'left-1 bg-white/60'}`}
+            />
         </button>
     );
 }
