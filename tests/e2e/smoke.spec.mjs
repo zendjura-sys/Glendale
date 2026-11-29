@@ -3,7 +3,6 @@
 import { expect, test } from '@playwright/test';
 
 const EMAIL = 'e2e@gamecon.test';
-const PASSWORD = 'e2e-password';
 
 /** Помилки JS на сторінці — тест падає, навіть якщо сторінка «щось» показала. */
 function watchErrors(page) {
@@ -12,34 +11,30 @@ function watchErrors(page) {
     return errors;
 }
 
-async function login(page) {
-    await page.goto('/login');
-    await page.fill('input[name=email]', EMAIL);
-    await page.fill('input[name=password]', PASSWORD);
-    await page.press('input[name=password]', 'Enter');
-    await page.waitForURL((url) => !url.pathname.startsWith('/login'), { timeout: 20_000 });
-}
+// Гостьові тести — без збереженої сесії.
+test.describe('гість', () => {
+    test.use({ storageState: { cookies: [], origins: [] } });
 
-test('гість бачить сторінку входу', async ({ page }) => {
-    const errors = watchErrors(page);
-    await page.goto('/login');
-    await expect(page.locator('input[name=email]')).toBeVisible();
-    await expect(page.locator('input[name=password]')).toBeVisible();
-    expect(errors).toEqual([]);
+    test('гість бачить сторінку входу', async ({ page }) => {
+        const errors = watchErrors(page);
+        await page.goto('/login');
+        await expect(page.locator('input[name=email]')).toBeVisible();
+        await expect(page.locator('input[name=password]')).toBeVisible();
+        expect(errors).toEqual([]);
+    });
+
+    test('хибний пароль — помилка, без входу', async ({ page }) => {
+        await page.goto('/login');
+        await page.fill('input[name=email]', EMAIL);
+        await page.fill('input[name=password]', 'wrong-password');
+        await page.press('input[name=password]', 'Enter');
+        await expect(page).toHaveURL(/\/login/);
+        await expect(page.locator('input[name=email]')).toBeVisible();
+    });
 });
 
-test('хибний пароль — помилка, без входу', async ({ page }) => {
-    await page.goto('/login');
-    await page.fill('input[name=email]', EMAIL);
-    await page.fill('input[name=password]', 'wrong-password');
-    await page.press('input[name=password]', 'Enter');
-    await expect(page).toHaveURL(/\/login/);
-    await expect(page.locator('input[name=email]')).toBeVisible();
-});
-
+// Сесія вже є (проєкт setup) — без повторного входу.
 test.describe('після входу', () => {
-    test.beforeEach(async ({ page }) => login(page));
-
     test('лобі відкривається', async ({ page }) => {
         const errors = watchErrors(page);
         await page.goto('/feed');

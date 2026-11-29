@@ -19,7 +19,9 @@ export default defineConfig({
         launchOptions: process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {},
     },
     projects: [
-        { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1400, height: 900 } } },
-        { name: 'phone', use: { ...devices['Pixel 7'] } },
+        // Спершу один вхід (auth.setup.mjs), далі обидва розміри екрана з тією ж сесією.
+        { name: 'setup', testMatch: 'auth.setup.mjs' },
+        { name: 'desktop', dependencies: ['setup'], use: { ...devices['Desktop Chrome'], viewport: { width: 1400, height: 900 }, storageState: '.auth/e2e.json' } },
+        { name: 'phone', dependencies: ['setup'], use: { ...devices['Pixel 7'], storageState: '.auth/e2e.json' } },
     ],
 });
