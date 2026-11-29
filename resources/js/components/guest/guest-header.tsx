@@ -15,6 +15,8 @@ import { cn } from '@/lib/utils';
 export function GuestHeader() {
     const page = usePage();
     const open = page.props.site?.registration_open !== false;
+    // Підтвердження пароля, 2FA, перевірка пошти — людина вже ввійшла: замість «Увійти» — повернення на сайт.
+    const signedIn = Boolean(page.props.auth?.user);
     const path = page.url.split('?')[0];
     const [scrolled, setScrolled] = useState(false);
 
@@ -30,7 +32,7 @@ export function GuestHeader() {
         <header className="fixed inset-x-0 top-0 z-40 pt-[env(safe-area-inset-top)]">
             <div
                 className={cn(
-                    'relative mx-2 mt-2 flex h-14 items-center gap-2 rounded-full bg-[#121212]/90 px-3 ring-1 ring-white/10 backdrop-blur-xl backdrop-saturate-150 transition-[box-shadow,background-color] duration-300 sm:mx-3 sm:px-4 xl:mx-auto xl:max-w-[1240px]',
+                    'gc-guest-pill relative mx-2 mt-2 flex h-14 items-center gap-2 rounded-full bg-[#121212]/90 px-3 ring-1 ring-white/10 backdrop-blur-xl backdrop-saturate-150 transition-[box-shadow,background-color] duration-300 sm:mx-3 sm:px-4 xl:mx-auto xl:max-w-[1240px]',
                     scrolled
                         ? 'bg-[#121212]/95 shadow-[0_12px_32px_rgb(0_0_0_/_0.55)]'
                         : 'shadow-[0_8px_24px_rgb(0_0_0_/_0.35)]',
@@ -56,25 +58,36 @@ export function GuestHeader() {
                     </Link>
                     <LanguageButton className="flex" />
                     <ThemeButton className="flex" />
-                    <Link
-                        href="/login"
-                        className={cn(
-                            'inline-flex min-h-10 items-center rounded-full px-3 text-sm font-medium whitespace-nowrap transition sm:px-4',
-                            path === '/login'
-                                ? 'bg-white/10 text-white'
-                                : 'text-[#a7a7a7] hover:bg-white/5 hover:text-white',
-                        )}
-                    >
-                        {tr('Увійти')}
-                    </Link>
-                    {open && (
-                        <SheenPillButton
-                            href="/register"
-                            tone="primary"
-                            className="!h-10 !px-4 text-sm"
+                    {signedIn ? (
+                        <Link
+                            href="/feed"
+                            className="inline-flex min-h-10 items-center rounded-full px-3 text-sm font-medium whitespace-nowrap text-[#a7a7a7] transition hover:bg-white/5 hover:text-white sm:px-4"
                         >
-                            {tr('Реєстрація')}
-                        </SheenPillButton>
+                            {tr('Повернутися на сайт')}
+                        </Link>
+                    ) : (
+                        <>
+                            <Link
+                                href="/login"
+                                className={cn(
+                                    'inline-flex min-h-10 items-center rounded-full px-3 text-sm font-medium whitespace-nowrap transition sm:px-4',
+                                    path === '/login'
+                                        ? 'bg-white/10 text-white'
+                                        : 'text-[#a7a7a7] hover:bg-white/5 hover:text-white',
+                                )}
+                            >
+                                {tr('Увійти')}
+                            </Link>
+                            {open && (
+                                <SheenPillButton
+                                    href="/register"
+                                    tone="primary"
+                                    className="!h-10 !px-4 text-sm"
+                                >
+                                    {tr('Реєстрація')}
+                                </SheenPillButton>
+                            )}
+                        </>
                     )}
                 </nav>
             </div>

@@ -3603,6 +3603,14 @@ html[data-text='xl'] {
     background: var(--gc-hover);
     color: var(--foreground);
 }
+/* Шапка гостя — завжди темна пігулка: кнопки (довідка, тема, мова) світлі в будь-якій темі сайту. */
+html:root[data-theme] .gc-guest-pill .gc-icon-button.gc-icon-button {
+    color: #a7a7a7;
+}
+html:root[data-theme] .gc-guest-pill .gc-icon-button.gc-icon-button:hover {
+    background: rgb(255 255 255 / 0.06);
+    color: #fff;
+}
 .gc-side-link {
     color: color-mix(in oklab, var(--foreground) 82%, transparent);
 }
