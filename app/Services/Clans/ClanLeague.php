@@ -10,7 +10,7 @@ use App\Models\ClanMember;
 use App\Models\ClanNews;
 use App\Models\User;
 use App\Notifications\ClanLeagueNotice;
-use Illuminate\Support\Carbon;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -53,7 +53,7 @@ class ClanLeague
     // ── Персонал ──────────────────────────────────────────────────────────────
 
     /**
-     * @param  array{title: string, starts_at: Carbon, ends_at: Carbon, game_id?: int|null}  $data
+     * @param  array{title: string, starts_at: CarbonInterface, ends_at: CarbonInterface, game_id?: int|null}  $data
      */
     public function createSeason(User $staff, array $data): ClanLeagueSeason
     {
@@ -143,7 +143,7 @@ class ClanLeague
         return $entry;
     }
 
-    public function challenge(ClanLeagueSeason $season, Clan $home, Clan $away, User $user, ?Carbon $at, ?string $note): ClanLeagueMatch
+    public function challenge(ClanLeagueSeason $season, Clan $home, Clan $away, User $user, ?CarbonInterface $at, ?string $note): ClanLeagueMatch
     {
         $this->ensureManager($home, $user);
         $this->ensureLive($season);

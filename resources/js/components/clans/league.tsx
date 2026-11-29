@@ -181,7 +181,7 @@ function Side({
                 right ? 'items-end text-right' : 'items-start',
             )}
         >
-            <span className="max-w-full truncate text-sm font-semibold text-white hover:underline">
+            <span className="line-clamp-2 max-w-full text-sm font-semibold break-words text-white hover:underline">
                 {clan.display_name}
             </span>
             <Delta value={delta} />
@@ -444,7 +444,7 @@ export function LeagueTable({
                                             'mx-auto size-4',
                                             [
                                                 'text-amber-300',
-                                                'text-slate-300',
+                                                'text-slate-400',
                                                 'text-orange-400',
                                             ][r.place - 1],
                                         )}
@@ -508,7 +508,7 @@ function ChallengeForm({
 
     return (
         <form
-            className="grid gap-2 sm:grid-cols-[1fr_auto_1fr_auto]"
+            className="grid gap-2 sm:grid-cols-2"
             onSubmit={(e) => {
                 e.preventDefault();
                 router.post(
@@ -537,7 +537,7 @@ function ChallengeForm({
                 onChange={(e) =>
                     setData({ ...data, opponent_id: e.target.value })
                 }
-                className={input}
+                className={cn(input, 'sm:col-span-2')}
             >
                 <option value="">{tr('Оберіть суперника')}</option>
                 {opponents.map((o) => (
@@ -562,7 +562,7 @@ function ChallengeForm({
                 onChange={(e) => setData({ ...data, note: e.target.value })}
                 className={input}
             />
-            <button type="submit" className={leagueBtn}>
+            <button type="submit" className={cn(leagueBtn, 'sm:col-span-2')}>
                 <Swords className="size-4" /> {tr('Викликати')}
             </button>
         </form>
