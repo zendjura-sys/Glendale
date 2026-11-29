@@ -190,8 +190,10 @@ class HandleInertiaRequests extends Middleware
             // Поточна сезонна подія сайту (банер у стрічці) або null.
             'siteEvent' => fn () => $user ? app(SiteEvents::class)->banner() : null,
             // Вікно «Отримайте номер» для акаунтів без номера (після онбордингу; «Пізніше» — більше не показуємо).
+            // Поки йде тур по лобі — не показуємо: новачок бачить одне вікно за раз, номер запропонуємо потім.
             'phonePrompt' => fn () => $user !== null && $this->modules->enabled('phone') && $user->pref('onboarded') !== false
-                && $user->pref('phone_prompt') !== false && app(PhoneNumbers::class)->current($user) === null,
+                && $user->pref('phone_prompt') !== false && ! NewcomerController::tourPending($user)
+                && app(PhoneNumbers::class)->current($user) === null,
             // Фірмовий фон з адмінки (картинки для ПК і телефона) або null.
             'siteBackground' => fn () => Backgrounds::image(),
             // Режим «очима людини»: банер з кнопкою виходу.

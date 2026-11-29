@@ -197,7 +197,11 @@ class PhoneNumbersTest extends TestCase
         $this->actingAs($fresh)->post('/start/phone')->assertRedirect('/start/mode');
         $this->actingAs($fresh)->get('/start')->assertRedirect('/start/mode');
 
-        $old = User::factory()->create();
+        // Поки новачок проходить тур по лобі, вікно номера не заважає.
+        $newcomer = User::factory()->create();
+        $this->actingAs($newcomer)->get('/feed')->assertInertia(fn (Assert $page) => $page->where('phonePrompt', false));
+
+        $old = User::factory()->create(['created_at' => now()->subMonth()]);
         $this->actingAs($old)->get('/feed')->assertInertia(fn (Assert $page) => $page->where('phonePrompt', true));
         $this->actingAs($old)->postJson('/phone/dismiss')->assertOk();
         $this->actingAs($old)->get('/feed')->assertInertia(fn (Assert $page) => $page->where('phonePrompt', false));

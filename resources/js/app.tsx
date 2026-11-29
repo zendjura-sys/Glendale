@@ -1,5 +1,7 @@
 import type { VisitOptions } from '@inertiajs/core';
-import { createInertiaApp } from '@inertiajs/react';
+import { createInertiaApp, router } from '@inertiajs/react';
+import { toast } from 'sonner';
+import { tr } from '@/lib/i18n';
 import { installVitals } from '@/lib/vitals';
 import { registerOffline } from '@/lib/offline';
 import { SkipLink } from '@/components/gc/skip-link';
@@ -172,6 +174,18 @@ function shouldViewTransition(options: VisitOptions): boolean {
 }
 
 registerOffline();
+
+// Перехід не вдався через мережу (офлайн, сервер недоступний) — кажемо людині, а не мовчки лишаємо стару сторінку.
+if (typeof window !== 'undefined') {
+    router.on('networkError', () => {
+        toast.error(
+            tr(
+                "Немає зв'язку з GameCon. Перевірте інтернет і спробуйте ще раз.",
+            ),
+            { id: 'network-error' },
+        );
+    });
+}
 
 /** Поки вантажиться макет розділу — скелетон сторінки замість порожнього екрана. */
 function BootSkeleton({ name }: { name: string }) {
