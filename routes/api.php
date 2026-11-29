@@ -244,7 +244,7 @@ Route::prefix('oauth')->group(function () {
 Route::post('vitals', [VitalsController::class, 'store'])->middleware('throttle:30,1');
 
 Route::prefix('v1')->group(function () {
-    // Автооновлення ПК-програми — з тієї ж ссилки, що й завантаження установника.
+    // Автооновлення ПК-програми — з того ж посилання, що й завантаження установника.
     Route::get('pc/update', PcUpdateController::class)->middleware('throttle:60,1');
     // Мова застосунку: словник його рядків (мова — з X-Locale або Accept-Language).
     Route::get('i18n', [LocaleController::class, 'app'])->middleware('throttle:60,1');
@@ -446,7 +446,7 @@ Route::prefix('v1')->group(function () {
             Route::post('albums', [MediaApiController::class, 'storeAlbum'])->middleware('throttle:20,1');
             Route::get('albums/{album}', [MediaApiController::class, 'album'])->whereNumber('album');
             Route::post('albums/{album}/photos', [MediaApiController::class, 'uploadPhotos'])->whereNumber('album')->middleware('throttle:20,1');
-            // Скриншот із гри (гаряча клавіша ПК-програми) — в альбом «Скрини з гри».
+            // Скриншот із гри (гаряча клавіша ПК-програми) — в альбом «Скріни з гри».
             Route::post('me/game-shots', [MediaApiController::class, 'gameShot'])->middleware('throttle:30,1');
             Route::get('photos/{photo}', [MediaApiController::class, 'photo'])->whereNumber('photo');
             Route::post('photos/{photo}/like', [MediaApiController::class, 'likePhoto'])->whereNumber('photo');

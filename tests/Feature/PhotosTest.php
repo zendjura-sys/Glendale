@@ -258,7 +258,7 @@ class PhotosTest extends TestCase
             ->assertCreated()->assertJsonPath('album_id', $first->json('album_id'));
 
         $album = PhotoAlbum::query()->findOrFail($first->json('album_id'));
-        $this->assertSame('Скрини з гри', $album->title);
+        $this->assertSame('Скріни з гри', $album->title);
         $this->assertSame(PhotoAlbum::PRIVACY_PRIVATE, $album->privacy);
         $this->assertSame(2, $album->photos()->count());
         $this->withToken($token)->post('/api/v1/me/game-shots', ['shot' => UploadedFile::fake()->create('x.txt', 3)], ['Accept' => 'application/json'])->assertStatus(422);
