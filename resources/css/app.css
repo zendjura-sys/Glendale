@@ -7346,12 +7346,27 @@ html:root.gc-vk[data-theme] body {
     color: var(--gc-text);
     background: color-mix(in oklab, var(--gc-text) 6%, transparent);
 }
-.gc-dock-item.is-active {
-    color: var(--gc-text);
-    background: var(--gc-active);
+/* Обраний пункт — без підкладки й обвідки: значок світиться неоном кольору акценту. */
+.gc-dock-item.is-active,
+.gc-dock-item.is-active:hover {
+    color: var(--gc-accent);
+    background: transparent;
 }
 .gc-dock-item.is-active svg {
     color: var(--gc-accent);
+    filter: drop-shadow(
+            0 0 3px color-mix(in oklab, var(--gc-accent) 90%, transparent)
+        )
+        drop-shadow(
+            0 0 10px color-mix(in oklab, var(--gc-accent) 60%, transparent)
+        );
+    transition: filter 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+/* Світла тема: неон м’якший, щоб не «розмивав» значок на білому склі. */
+html:root:not(.dark)[data-theme='light'] .gc-dock-item.is-active svg {
+    filter: drop-shadow(
+        0 0 6px color-mix(in oklab, var(--gc-accent) 45%, transparent)
+    );
 }
 .gc-dock-item:focus-visible,
 .gc-dock-chip:focus-visible {
