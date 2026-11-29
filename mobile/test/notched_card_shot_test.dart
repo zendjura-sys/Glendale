@@ -40,7 +40,31 @@ Widget _gallery() {
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(name, style: body(14, weight: FontWeight.w600)), Text(sub, style: body(12, color: muted))])),
         ]),
       );
+  // Рядок блоку лобі (як _line у lobby.dart): назва + значення, мітка в куті на тому ж рівні.
+  Widget lobby(IconData icon, String label, String value, String badge) => Builder(
+        builder: (context) => NotchedCard(
+          padding: const EdgeInsets.fromLTRB(14, 6, 14, 10),
+          badge: NotchBadge(badge),
+          title: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Row(children: [
+              Icon(icon, size: 18, color: soft),
+              const SizedBox(width: 10),
+              Expanded(child: Text(label, style: body(14, weight: FontWeight.w600), maxLines: 1, overflow: TextOverflow.ellipsis)),
+              const SizedBox(width: 8),
+              ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.38),
+                child: Text(value, style: body(13.5, color: primary, weight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis),
+              ),
+            ]),
+          ),
+        ),
+      );
   return ListView(padding: const EdgeInsets.all(14), children: [
+    lobby(LucideIcons.ticket, 'Сезонний пропуск', 'рівень 0 з 30', 'Сезон'),
+    const SizedBox(height: 12),
+    lobby(LucideIcons.usersRound, 'Друзі онлайн', '3', 'Онлайн'),
+    const SizedBox(height: 12),
     NotchedCard(
       title: Row(children: [
         CircleAvatar(radius: 18, backgroundColor: primary.withValues(alpha: 0.35), child: Text('О', style: body(14, weight: FontWeight.w700))),

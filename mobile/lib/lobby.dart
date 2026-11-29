@@ -200,9 +200,14 @@ class _LobbyBlocksState extends State<LobbyBlocks> {
         child: Row(children: [
           Icon(icon, size: 18, color: soft),
           const SizedBox(width: 10),
+          // Назва бере все вільне місце, значення — свою ширину (не більше половини рядка):
+          // «Сезонний пропуск · рівень 0 з 30» вміщається повністю, а не ділить рядок навпіл.
           Expanded(child: Text(label, style: body(14, weight: FontWeight.w600), maxLines: 1, overflow: TextOverflow.ellipsis)),
           const SizedBox(width: 8),
-          Flexible(child: Text(value, style: body(13.5, color: accent, weight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis)),
+          ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.38),
+            child: Text(value, style: body(13.5, color: accent, weight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis),
+          ),
         ]),
       );
 }
@@ -226,9 +231,11 @@ class _LobbyCard extends StatelessWidget {
       null => null,
     };
     // Одна фігура з вирізом (NotchedCard): перший рядок блоку — на рівні мітки, без порожньої смуги зверху.
+    // Верхній відступ = зазор вирізу: перший рядок стоїть на одному рівні з міткою, а не під нею.
     return NotchedCard(
       title: child,
       badge: badge == null ? null : NotchBadge(badge!, dot: dot),
+      padding: const EdgeInsets.fromLTRB(14, 6, 14, 10),
       onTap: onTap,
     );
   }
