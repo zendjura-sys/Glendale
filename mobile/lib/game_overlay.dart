@@ -194,19 +194,25 @@ class _OverlayRootState extends State<_OverlayRoot> {
   }
 
   Future<void> _load() async {
+    await _readPrefs();
+    if (mounted) setState(() {});
+    await _refresh();
+  }
+
+  /// Вибір вкладок і токен — з налаштувань застосунку. Перечитуємо при кожному оновленні й відкритті:
+  /// оверлей («Завжди у фоні») живе довго, а людина могла змінити вкладки чи режим у налаштуваннях.
+  Future<void> _readPrefs() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.reload();
     final modules = prefs.getStringList('game_overlay_modules');
     final chosen = prefs.getStringList(GameOverlay.sectionsKey) ?? GameOverlay.defaults;
-    setState(() {
-      token = prefs.getString('token');
-      // Вкладку без свого модуля (вимкнено в режимі людини) не показуємо.
-      tabs = [
-        for (final s in GameOverlay.sections.keys)
-          if (chosen.contains(s) && (GameOverlay.sections[s] == null || modules == null || modules.contains(GameOverlay.sections[s]))) s,
-      ];
-    });
-    await _refresh();
+    token = prefs.getString('token');
+    // Вкладку без свого модуля (вимкнено в режимі людини) не показуємо.
+    tabs = [
+      for (final s in GameOverlay.sections.keys)
+        if (chosen.contains(s) && (GameOverlay.sections[s] == null || modules == null || modules.contains(GameOverlay.sections[s]))) s,
+    ];
+    if (tab != 'home' && !tabs.contains(tab)) tab = 'home';
   }
 
   Map<String, String> get _headers => {'Accept': 'application/json', 'Authorization': 'Bearer $token', 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest'};
@@ -235,7 +241,11 @@ class _OverlayRootState extends State<_OverlayRoot> {
 
   /// Пульс — завжди (бейдж краплі); дані вкладки — лише відкритої.
   Future<void> _refresh() async {
-    if (token == null) return;
+    await _readPrefs();
+    if (token == null) {
+      if (mounted) setState(() {});
+      return;
+    }
     final p = await _get('/api/v1/me/pulse-widget');
     if (p != null) pulse = p;
     if (open) await _loadTab(tab);
