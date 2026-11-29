@@ -115,8 +115,24 @@ class GameOverlay {
     });
   }
 
+  /// Розмір екрана (dp, коротка й довга сторони) — для повноекранної панелі оверлею. Рушій оверлею
+  /// розміру дисплея не отримує, тож його запам’ятовує головний застосунок.
+  static Future<void> rememberScreen() async {
+    final view = WidgetsBinding.instance.platformDispatcher.views.firstOrNull;
+    if (view == null || view.devicePixelRatio == 0) return;
+    final size = view.physicalSize / view.devicePixelRatio;
+    if (size.isEmpty) return;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setDouble(screenShortKey, size.shortestSide);
+    await prefs.setDouble(screenLongKey, size.longestSide);
+  }
+
+  static const screenShortKey = 'game_overlay_screen_short';
+  static const screenLongKey = 'game_overlay_screen_long';
+
   static Future<void> show() async {
     if (await _active()) return;
+    await rememberScreen();
     await FlutterOverlayWindow.showOverlay(
       height: 168,
       width: 168,
@@ -222,32 +238,56 @@ class _OverlayRootState extends State<_OverlayRoot> with WidgetsBindingObserver 
 
   /// Розмір екрана в dp (фізичний розмір дисплея — змінюється лише при повороті, а не коли ми
   /// самі міняємо розмір вікна оверлею).
-  Size get _screen {
-    final display = ui.PlatformDispatcher.instance.displays.first;
-    return display.size / display.devicePixelRatio;
+  /// Коротка й довга сторони екрана (dp) — з головного застосунку (див. [GameOverlay.rememberScreen]).
+  double screenShort = 0, screenLong = 0;
+
+  /// Ширина вікна оверлею (dp). Відкрита панель має ширину match_parent — тож це ширина екрана в
+  /// поточній орієнтації: з неї й видно, портрет зараз чи ландшафт.
+  double get _windowWidth {
+    final view = ui.PlatformDispatcher.instance.views.firstOrNull;
+    if (view == null || view.devicePixelRatio == 0) return 0;
+    return view.physicalSize.width / view.devicePixelRatio;
   }
 
-  /// Відкрита панель — на весь екран поверх гри чи застосунку (ширина match_parent, висота — екрана).
+  /// Висота екрана в поточній орієнтації: ширина вікна ≈ коротка сторона → портрет (висота — довга).
+  double get _screenHeight {
+    if (screenShort <= 0 || screenLong <= 0) {
+      final d = ui.PlatformDispatcher.instance.displays.firstOrNull;
+      final h = d == null || d.devicePixelRatio == 0 ? 0.0 : d.size.height / d.devicePixelRatio;
+      return h > 200 ? h : 640;
+    }
+    final w = _windowWidth;
+    return (w - screenShort).abs() <= (w - screenLong).abs() ? screenLong : screenShort;
+  }
+
+  /// Відкрита панель — на весь екран поверх гри чи застосунку: ширина match_parent, висота — екрана.
   Future<void> _fitPanel() async {
-    final screen = _screen;
-    fittedFor = screen;
+    // Спершу ширина на весь екран — тоді ширина вікна покаже орієнтацію (у краплі вона 168 dp).
+    if (_windowWidth < 300) {
+      await FlutterOverlayWindow.resizeOverlay(-1, bubbleSize, false);
+      for (var i = 0; i < 10 && _windowWidth < 300; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 30));
+      }
+    }
+    final height = _screenHeight;
+    fittedHeight = height;
     await FlutterOverlayWindow.moveOverlay(const OverlayPosition(0, 0));
-    await FlutterOverlayWindow.resizeOverlay(-1, screen.height.ceil(), false);
+    await FlutterOverlayWindow.resizeOverlay(-1, height.ceil(), false);
   }
 
-  /// Екран, під який уже підігнано вікно, і відкладене перемірювання після повороту.
-  Size? fittedFor;
+  /// Висота, під яку вже підігнано вікно, і відкладене перемірювання після повороту.
+  double? fittedHeight;
   Timer? refit;
 
   @override
   void didChangeMetrics() {
-    // Поворот: чекаємо, поки він завершиться (250 мс тиші), і перемірюємо один раз — лише якщо змінився
-    // сам екран. Зміна розміру вікна оверлею теж кличе didChangeMetrics, але екран при цьому той самий,
-    // тож кола «перемірив → метрики змінились → перемірив» більше немає.
+    // Поворот: ширина вікна (match_parent) змінюється сама; чекаємо кінця повороту (250 мс тиші) і
+    // міняємо висоту раз — лише якщо орієнтація справді інша. Наш же resize висоти ширину не міняє,
+    // тож кола «перемірив → метрики змінились → перемірив» немає.
     if (!open) return;
     refit?.cancel();
     refit = Timer(const Duration(milliseconds: 250), () {
-      if (!mounted || !open || _screen == fittedFor) return;
+      if (!mounted || !open || _screenHeight == fittedHeight) return;
       unawaited(_fitPanel());
     });
   }
@@ -295,6 +335,8 @@ class _OverlayRootState extends State<_OverlayRoot> with WidgetsBindingObserver 
     final modules = prefs.getStringList('game_overlay_modules');
     final chosen = prefs.getStringList(GameOverlay.sectionsKey) ?? GameOverlay.defaults;
     token = prefs.getString('token');
+    screenShort = prefs.getDouble(GameOverlay.screenShortKey) ?? 0;
+    screenLong = prefs.getDouble(GameOverlay.screenLongKey) ?? 0;
     // Вкладку без свого модуля (вимкнено в режимі людини) не показуємо.
     tabs = [
       for (final s in GameOverlay.sections.keys)
@@ -399,7 +441,7 @@ class _OverlayRootState extends State<_OverlayRoot> with WidgetsBindingObserver 
       FocusManager.instance.primaryFocus?.unfocus();
       await FlutterOverlayWindow.updateFlag(OverlayFlag.defaultFlag);
       refit?.cancel();
-      fittedFor = null;
+      fittedHeight = null;
       await FlutterOverlayWindow.resizeOverlay(bubbleSize, bubbleSize, true);
       final at = bubbleAt;
       if (at != null) await FlutterOverlayWindow.moveOverlay(at);
