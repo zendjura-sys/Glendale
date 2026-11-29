@@ -288,7 +288,7 @@ export default function TeammateMatch({
 
     return (
         <>
-            <Head title={tr('Підбір тиммейтів')} />
+            <Head title={tr('Підбір тімейтів')} />
             <div className="mx-auto max-w-3xl space-y-3.5">
                 <Link
                     href="/party"
@@ -300,7 +300,7 @@ export default function TeammateMatch({
                 <header className="flex flex-wrap items-end justify-between gap-3">
                     <div>
                         <h1 className="font-display text-3xl font-bold text-white">
-                            {tr('Підбір тиммейтів')}
+                            {tr('Підбір тімейтів')}
                         </h1>
                         <p className="mt-1 max-w-xl text-sm text-white/55">
                             {tr(

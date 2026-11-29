@@ -11,7 +11,7 @@ import 'theme.dart';
 import 'widgets.dart';
 
 // ШІ-помічники, як на сайті: «Сьогодні» (/today), помічник у довідці (/help-assistant)
-// і підбір тиммейтів словами (/party/match/ai). Дані — через міст /api/v1/site/*.
+// і підбір тімейтів словами (/party/match/ai). Дані — через міст /api/v1/site/*.
 
 IconData _factIcon(String? kind) => switch (kind) {
       'shift' => LucideIcons.calendarClock,
@@ -189,7 +189,7 @@ class _SiteAssistantCardState extends State<SiteAssistantCard> {
   }
 }
 
-/// Підбір тиммейтів словами: ШІ розбирає запит у критерії й пояснює вибір.
+/// Підбір тімейтів словами: ШІ розбирає запит у критерії й пояснює вибір.
 class TeammateFinderCard extends StatefulWidget {
   const TeammateFinderCard({required this.onInvite, super.key});
 

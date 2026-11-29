@@ -104,8 +104,11 @@ export default defineConfig({
             'composer.json',
             // Flutter-застосунок форматує `dart format`, не vp.
             'mobile/**',
-            'desktop/**',
             'pc/**',
+            // Файли Impeccable (дизайн-система): мають свій формат, їх пише сам інструмент.
+            '.impeccable/**',
+            'DESIGN.md',
+            'PRODUCT.md',
             'tests/e2e/**',
             'resources/js/components/ui/*',
             'resources/views/mail/*',

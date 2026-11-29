@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
- * Анкета для підбору тиммейтів.
+ * Анкета для підбору тімейтів.
  *
  * @property int $id
  * @property int $user_id

@@ -883,7 +883,7 @@ function RANK_TEMPLATES(): { key: string; label: string; titles: string[] }[] {
             key: 'business',
             label: tr('Бізнес'),
             titles: [
-                tr('Стажер'),
+                tr('Стажист'),
                 tr('Співробітник'),
                 tr('Спеціаліст'),
                 tr('Старший спеціаліст'),

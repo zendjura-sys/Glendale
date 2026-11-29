@@ -13,7 +13,7 @@ use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
-/** Підбір тиммейтів: анкета, «Шукаю зараз», сумісні гравці й запрошення в паті. */
+/** Підбір тімейтів: анкета, «Шукаю зараз», сумісні гравці й запрошення в паті. */
 class TeammateController extends Controller
 {
     public function __construct(private readonly Teammates $teammates) {}

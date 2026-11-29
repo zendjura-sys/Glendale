@@ -16,7 +16,7 @@ export function SimpleModeSwitch() {
             icon={<Accessibility />}
             label={tr('Простий режим')}
             hint={tr(
-                'Крупніший текст і кнопки, підписи під іконками, без анімацій',
+                'Більший текст і кнопки, підписи під іконками, без анімацій',
             )}
             checked={on}
             onChange={(next) => {

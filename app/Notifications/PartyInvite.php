@@ -7,7 +7,7 @@ use App\Models\User;
 use App\Notifications\Concerns\QuietHours;
 use Illuminate\Notifications\Notification;
 
-/** Автор паті кличе гравця з підбору тиммейтів. */
+/** Автор паті кличе гравця з підбору тімейтів. */
 class PartyInvite extends Notification
 {
     public function __construct(public readonly User $actor, public readonly PartyPost $party) {}

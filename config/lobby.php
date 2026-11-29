@@ -62,7 +62,7 @@ return [
             'inventory' => ['label' => 'Інвентар CS2', 'added' => '2026-11-28'],
         ]],
         'party' => ['label' => 'Пошук паті', 'module' => 'party', 'subs' => [
-            'ready' => 'Готові грати', 'board' => 'Дошка паті', 'teammates' => 'Підбір тиммейтів',
+            'ready' => 'Готові грати', 'board' => 'Дошка паті', 'teammates' => 'Підбір тімейтів',
         ]],
         'events' => ['label' => 'Події', 'module' => 'events', 'subs' => [
             'soon' => 'Найближчі', 'mine' => 'Мої події', 'tournaments' => 'Турніри',

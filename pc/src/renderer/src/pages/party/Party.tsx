@@ -77,7 +77,7 @@ const LANGS: Opt = {
 
 const chip = 'inline-flex items-center gap-1 rounded-md bg-white/[0.06] px-1.5 py-0.5 text-[11px] text-white/65';
 
-/** «Пошук паті»: дошка оголошень із фільтрами, створення паті й підбір тиммейтів. */
+/** «Пошук паті»: дошка оголошень із фільтрами, створення паті й підбір тімейтів. */
 export function PartyBoard() {
     const [tab, setTab] = useState<'board' | 'match'>('board');
     const [f, setF] = useState({
@@ -114,7 +114,7 @@ export function PartyBoard() {
                         label: 'Оголошення',
                         badge: d?.parties.length || null,
                     },
-                    { id: 'match', label: 'Підбір тиммейтів' },
+                    { id: 'match', label: 'Підбір тімейтів' },
                 ]}
                 value={tab}
                 onChange={setTab}
@@ -199,7 +199,7 @@ export function PartyBoard() {
                                     <div className="grid place-items-center rounded-2xl border border-dashed border-white/10 py-16 text-center">
                                         <Swords size={36} className="mb-3 text-white/25" />
                                         <p className="font-semibold">Зараз ніхто не шукає паті</p>
-                                        <p className="mt-1 max-w-sm text-sm text-white/45">Зберіть своє — його побачать гравці з тими ж іграми, а підбір тиммейтів підкаже, кого покликати.</p>
+                                        <p className="mt-1 max-w-sm text-sm text-white/45">Зберіть своє — його побачать гравці з тими ж іграми, а підбір тімейтів підкаже, кого покликати.</p>
                                         <div className="mt-4">
                                             <Button tone="primary" onClick={() => setCreate(true)}>
                                                 <Plus size={15} /> Зібрати паті
@@ -322,7 +322,7 @@ function CreateParty({ options, onClose, onDone }: { options: Board['options']; 
                 age_min: f.age_min ? Number(f.age_min) : null,
                 starts_at: f.starts_at ? new Date(f.starts_at).toISOString() : null,
             },
-            'Паті створено — чекаємо тиммейтів.',
+            'Паті створено — чекаємо тімейтів.',
             async () => {
                 onClose();
                 await onDone();
@@ -916,7 +916,7 @@ function BoardAside({ onMatch }: { onMatch: () => void }) {
                     </Button>
                 }
             >
-                {top.length === 0 && <p className="text-sm text-white/45">Заповніть анкету в «Підборі тиммейтів» — і тут зʼявляться люди під ваш стиль гри.</p>}
+                {top.length === 0 && <p className="text-sm text-white/45">Заповніть анкету в «Підборі тімейтів» — і тут зʼявляться люди під ваш стиль гри.</p>}
                 {top.map((m) => (
                     <button
                         key={m.user.id}

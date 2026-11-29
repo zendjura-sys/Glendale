@@ -52,7 +52,7 @@ class StreamCopilot
         })->filter()->implode("\n");
 
         $facts = collect([
-            'Площадка: LiveCast (відеострім)',
+            'Майданчик: LiveCast (відеострім)',
             'Назва: '.$stream->title,
             $stream->category ? 'Категорія: '.$stream->category : null,
             'Глядачів зараз: '.$stream->viewers,
@@ -86,7 +86,7 @@ class StreamCopilot
         $likes = LiveShowLike::query()->where('live_show_id', $show->id)->count();
 
         $facts = collect([
-            'Площадка: GameCast (аудіоподкаст наживо)',
+            'Майданчик: GameCast (аудіоподкаст наживо)',
             'Назва: '.$show->title,
             'Теми: '.(implode(', ', $show->topicList()) ?: 'без тем'),
             'Формат: '.$show->format,
@@ -113,7 +113,7 @@ class StreamCopilot
         $this->limit($user);
         $label = $surface === 'livecast' ? 'LiveCast' : 'GameCast';
         $bits = collect([
-            "Площадка: {$label}",
+            "Майданчик: {$label}",
             'Назва: '.$title,
             isset($extra['topics']) ? 'Теми: '.(is_array($extra['topics']) ? implode(', ', $extra['topics']) : $extra['topics']) : null,
             isset($extra['category']) ? 'Категорія: '.$extra['category'] : null,

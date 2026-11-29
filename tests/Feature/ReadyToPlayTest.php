@@ -12,7 +12,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
-/** «Готовий грати зараз»: свій стан, друзі, підбір тиммейтів, профіль, міст. */
+/** «Готовий грати зараз»: свій стан, друзі, підбір тімейтів, профіль, міст. */
 class ReadyToPlayTest extends TestCase
 {
     use RefreshDatabase;

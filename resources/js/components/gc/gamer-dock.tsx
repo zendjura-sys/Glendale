@@ -151,7 +151,7 @@ function PlayerCard({ me }: { me: RailData['me'] }) {
                 <Stat
                     icon={<Flame className="text-orange-400" />}
                     value={me?.streak ?? 0}
-                    label={tr('Стрик')}
+                    label={tr('Стрік')}
                 />
                 {me?.family ? (
                     <Link href={me.family.href} className="min-w-0">

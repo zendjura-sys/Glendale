@@ -2,7 +2,7 @@
 
 ## Варіант А — дополнення (рекомендовано)
 
-Дополнення `applications/gamecon` — вхід через GameCon зараз і нові функції GameCon згодом.
+Доповнення `applications/gamecon` — вхід через GameCon зараз і нові функції GameCon згодом.
 
 1. Завантажте папку `applications/gamecon` у `applications/` форуму.
 2. ACP → System → Applications → GameCon → Install.

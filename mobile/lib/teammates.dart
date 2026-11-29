@@ -12,7 +12,7 @@ import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-// Підбір тиммейтів — як на сайті (/party/match, App\Services\Party\Teammates): анкета гравця,
+// Підбір тімейтів — як на сайті (/party/match, App\Services\Party\Teammates): анкета гравця,
 // «Шукаю зараз», сумісні гравці з поясненням «чому підходить» і запрошення у своє паті.
 
 Map<String, String> teammateTimes() => {'morning': tr('Вранці'), 'day': tr('Вдень'), 'evening': tr('Ввечері'), 'night': tr('Вночі'), 'weekend': tr('На вихідних')};
@@ -153,7 +153,7 @@ class _TeammatesScreenState extends State<TeammatesScreen> {
             Text(tr('Пошук паті'), style: body(14, color: muted)),
           ]),
           const SizedBox(height: 10),
-          PageTitle(tr('Підбір тиммейтів'), subtitle: tr('Спільні ігри, мова, час і рівень — і ви бачите, з ким найзручніше грати.')),
+          PageTitle(tr('Підбір тімейтів'), subtitle: tr('Спільні ігри, мова, час і рівень — і ви бачите, з ким найзручніше грати.')),
           const SizedBox(height: 12),
           if (profile != null)
             looking
@@ -247,7 +247,7 @@ class _TeammatesScreenState extends State<TeammatesScreen> {
   Future<void> _edit(Map<String, dynamic>? profile, Map<String, dynamic> options, Future<void> Function() reload) async {
     final saved = await showGcSheet<bool>(
       context,
-      title: tr('Анкета тиммейта'),
+      title: tr('Анкета тімейта'),
       builder: (sheet) => _ProfileForm(profile: profile, options: options, api: api),
     );
     if (saved == true) await reload();

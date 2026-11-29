@@ -307,7 +307,7 @@ export default function AdminDesign({
                 {themes.length === 0 && (
                     <div className="gc-solid rounded-2xl px-6 py-10 text-center text-sm text-white/40">
                         {tr(
-                            'Завантажених стилів ще немає. Скачайте шаблон, змініть кольори й завантажте файл.',
+                            'Завантажених стилів ще немає. Завантажте шаблон, змініть кольори й надішліть файл сюди.',
                         )}
                     </div>
                 )}

@@ -116,7 +116,7 @@ class _PartyBoardScreenState extends State<PartyBoardScreen> {
             const SizedBox(height: 12),
             PrimaryButton(label: tr('Шукаю паті'), icon: LucideIcons.plus, onPressed: _create),
             const SizedBox(height: 8),
-            GhostButton(label: tr('Підбір тиммейтів'), icon: LucideIcons.radar, onPressed: () => context.push('/party/match')),
+            GhostButton(label: tr('Підбір тімейтів'), icon: LucideIcons.radar, onPressed: () => context.push('/party/match')),
           ]),
         ),
         const SizedBox(height: 12),
@@ -427,7 +427,7 @@ class PartyScreen extends StatelessWidget {
               ]),
             ),
             if (maps(data['suggestions']).isNotEmpty) ...[
-              SectionLabel(tr('Підходять у паті'), trailing: tr('Підбір тиммейтів'), onTrailing: () => context.push('/party/match')),
+              SectionLabel(tr('Підходять у паті'), trailing: tr('Підбір тімейтів'), onTrailing: () => context.push('/party/match')),
               Glass(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
                 child: Column(children: [

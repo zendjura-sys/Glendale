@@ -11,7 +11,7 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
-/** ШІ-зведення дня («Сьогодні»), помічник по сайту й підбір тиммейтів словами. */
+/** ШІ-зведення дня («Сьогодні»), помічник по сайту й підбір тімейтів словами. */
 class AiToolsController extends Controller
 {
     public function today(Request $request, DailyBrief $brief): Response|JsonResponse

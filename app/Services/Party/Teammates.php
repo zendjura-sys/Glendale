@@ -13,7 +13,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\RateLimiter;
 
 /**
- * Підбір тиммейтів 2.0: анкета гравця й сумісність із поясненням «чому підходить».
+ * Підбір тімейтів 2.0: анкета гравця й сумісність із поясненням «чому підходить».
  *
  * Бали: спільні ігри (головне), мова, час гри, рівень, платформа, мікрофон, «шукає зараз» і онлайн.
  * Без спільної мови (коли обидва її вказали) людина в підбір не потрапляє — грати разом не вийде.
@@ -55,14 +55,14 @@ class Teammates
     public function looking(User $user, bool $on): TeammateProfile
     {
         $profile = $this->profile($user);
-        abort_unless($profile !== null, 422, 'Спершу заповніть анкету тиммейта.');
+        abort_unless($profile !== null, 422, 'Спершу заповніть анкету тімейта.');
         $profile->update(['looking_until' => $on ? now()->addHours(self::LOOKING_HOURS) : null, 'visible' => $on ? true : $profile->visible]);
 
         return $profile;
     }
 
     /**
-     * Найкращі тиммейти для людини (від найсумісніших).
+     * Найкращі тімейти для людини (від найсумісніших).
      *
      * @return list<array<string, mixed>>
      */
@@ -112,7 +112,7 @@ class Teammates
         abort_if($party->members->count() + 1 >= $party->slots, 422, 'Місць більше немає.');
         abort_if($to->id === $from->id || $party->hasMember($to), 422, 'Ця людина вже в паті.');
         abort_if(UserBlock::either($from, $to), 403);
-        abort_unless($this->profile($to)?->visible === true, 422, 'Людина не шукає тиммейтів.');
+        abort_unless($this->profile($to)?->visible === true, 422, 'Людина не шукає тімейтів.');
 
         $key = 'party-invite:'.$from->id;
         abort_if(RateLimiter::tooManyAttempts($key, 20), 429, 'Забагато запрошень — спробуйте пізніше.');

@@ -301,7 +301,7 @@ export default function PartyShow({
                                 href="/party/match"
                                 className="text-sm text-white/55 hover:text-white"
                             >
-                                {tr('Підбір тиммейтів')}
+                                {tr('Підбір тімейтів')}
                             </Link>
                         </div>
                         <div className="divide-y divide-white/[0.06]">

@@ -59,7 +59,7 @@ export function PeoplePage() {
     const pill = (on: boolean): string => `h-10 rounded-xl px-3.5 text-sm ring-1 transition ${on ? 'bg-white/10 text-white ring-white/25' : 'text-white/60 ring-white/10 hover:bg-white/5'}`;
     return (
         <div className="flex h-full flex-col">
-            <PageHeader title="Пошук людей" subtitle={data ? `Знайдено ${data.users.total}` : 'Знайдіть друзів і тиммейтів'} />
+            <PageHeader title="Пошук людей" subtitle={data ? `Знайдено ${data.users.total}` : 'Знайдіть друзів і тімейтів'} />
             <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_300px] gap-5 overflow-y-auto p-5 max-[1100px]:grid-cols-1">
                 <div className="min-w-0">
                     <form
@@ -184,7 +184,7 @@ export function PeoplePage() {
                         </Card>
                     )}
                     <Card title="Порада">
-                        <p className="text-sm text-white/55">Шукаєте команду під конкретну гру? Спробуйте «Підбір тиммейтів» у «Пошуку паті» — там враховуються ігри, час і мова.</p>
+                        <p className="text-sm text-white/55">Шукаєте команду під конкретну гру? Спробуйте «Підбір тімейтів» у «Пошуку паті» — там враховуються ігри, час і мова.</p>
                         <div className="mt-3">
                             <Button small onClick={() => nav.go('/party')}>
                                 Відкрити підбір

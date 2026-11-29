@@ -824,7 +824,7 @@ class AppSiteParityTest extends TestCase
 
     public function test_app_uses_teammate_matching_through_bridge(): void
     {
-        // Підбір тиммейтів: анкета, «Шукаю зараз» і список сумісних — ті самі шляхи, що на сайті.
+        // Підбір тімейтів: анкета, «Шукаю зараз» і список сумісних — ті самі шляхи, що на сайті.
         $token = $this->app_token(User::factory()->create());
         $this->withToken($token)->putJson('/api/v1/site/party/match/profile', ['languages' => ['uk'], 'times' => ['evening'], 'mic' => true])->assertSuccessful();
         $this->withToken($token)->postJson('/api/v1/site/party/match/looking', ['on' => true])->assertSuccessful();

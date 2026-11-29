@@ -92,11 +92,11 @@ class CmsPlugins
             'xenforo' => [
                 'site' => 'https://xenforo.com/',
                 'name' => 'XenForo', 'kind' => 'forum', 'color' => '#2577b1', 'mark' => 'XF',
-                'versions' => 'XenForo 2.2, 2.3', 'stack' => 'PHP 7.2+', 'package' => 'Дополнення',
+                'versions' => 'XenForo 2.2, 2.3', 'stack' => 'PHP 7.2+', 'package' => 'Доповнення',
                 'root' => 'xenforo', 'shared' => 'upload/src/addons/GameCon/Login/lib/GameConClient.php',
                 'redirect' => '/index.php?gamecon/callback',
                 'steps' => [
-                    'Адмінка → Дополнення → Встановити/оновити з архіву → оберіть архів.',
+                    'Адмінка → Доповнення → Встановити/оновити з архіву → оберіть архів.',
                 ],
                 'settings' => 'Налаштування → Параметри → «Увійти через GameCon»',
                 'features' => ['Кнопка на сторінці входу', 'Реєстрація без пароля й підтвердження пошти', 'Стандартний «запам’ятати мене»'],
@@ -104,7 +104,7 @@ class CmsPlugins
             'invision' => [
                 'site' => 'https://invisioncommunity.com/',
                 'name' => 'Invision Community', 'kind' => 'forum', 'color' => '#3b5998', 'mark' => 'IC',
-                'versions' => 'IPS 4.7, 5', 'stack' => 'PHP 8.1+', 'package' => 'Дополнення',
+                'versions' => 'IPS 4.7, 5', 'stack' => 'PHP 8.1+', 'package' => 'Доповнення',
                 'root' => 'invision', 'shared' => 'applications/gamecon/lib/GameConClient.php',
                 'redirect' => '/index.php?app=gamecon&module=system&controller=login&do=callback',
                 'steps' => [
@@ -112,7 +112,7 @@ class CmsPlugins
                     'ACP → System → Applications → GameCon → Install.',
                 ],
                 'settings' => 'ACP → GameCon → Settings',
-                'features' => ['Дополнення під майбутні функції GameCon', 'Налаштування в ACP з журналом', 'Альтернатива: вбудований OAuth 2.0 IPS'],
+                'features' => ['Доповнення під майбутні функції GameCon', 'Налаштування в ACP з журналом', 'Альтернатива: вбудований OAuth 2.0 IPS'],
             ],
             'discuz' => [
                 'site' => 'https://www.discuz.vip/',
@@ -184,12 +184,12 @@ class CmsPlugins
             'vanilla' => [
                 'site' => 'https://vanillaforums.com/',
                 'name' => 'Vanilla Forums', 'kind' => 'forum', 'color' => '#0291db', 'mark' => 'V',
-                'versions' => 'Vanilla 3.3+ / 2023+', 'stack' => 'PHP 7.4+', 'package' => 'Дополнення',
+                'versions' => 'Vanilla 3.3+ / 2023+', 'stack' => 'PHP 7.4+', 'package' => 'Доповнення',
                 'root' => 'vanilla', 'shared' => 'gamecon/lib/GameConClient.php',
                 'redirect' => '/entry/gamecon/callback',
                 'steps' => [
                     'Завантажте теку gamecon у plugins/ (або addons/addons/).',
-                    'Панель → Дополнення → увімкніть «Увійти через GameCon».',
+                    'Панель → Доповнення → увімкніть «Увійти через GameCon».',
                 ],
                 'settings' => 'Налаштування → GameCon',
                 'features' => ['Кнопка серед способів входу', 'Зв’язок через UserAuthentication'],
