@@ -4,6 +4,8 @@ import { useState } from 'react';
 import { Button, Card, Field, Input, Loading, Masonry, Modal, PageHeader, Select, StatTile, Tabs, TextArea, money, useAction, useSite, when } from '@/components/kit';
 import { Markdown } from '@/pages/family/Info';
 import { Avatar } from '@/components/ui';
+import { ClanLeagueTab, LeagueAside } from './ClanLeague';
+import type { ClanLeagueState } from './ClanLeague';
 import type { User } from '@/lib/api';
 import { useNav } from '@/lib/nav';
 
@@ -84,6 +86,7 @@ export function ClansList() {
                             </div>
                         </Card>
                     )}
+                    <LeagueAside />
                     <Card title="Навіщо клан">
                         <ul className="space-y-2 text-sm text-white/60">
                             <li>• Спільний чат і голосова кімната для команди.</li>
@@ -115,8 +118,10 @@ type Clan = {
     permissions: { labels: Record<string, string>; matrix: Record<string, number[]> } | null;
     settings: { name: string; tag: string; description: string | null; rules: string | null; join_mode: string; is_recruiting: boolean; currency: string; questions: string[] } | null;
     allies: { name: string; slug: string }[];
+    /** Ліга кланів (null — плагін вимкнено або сезону ще немає). */
+    league?: ClanLeagueState | null;
 };
-type TabId = 'overview' | 'talk' | 'news' | 'events' | 'members' | 'shifts' | 'treasury' | 'rating' | 'rules' | 'settings';
+type TabId = 'overview' | 'talk' | 'news' | 'events' | 'members' | 'shifts' | 'treasury' | 'rating' | 'league' | 'rules' | 'settings';
 
 /** Клан чи гільдія повністю: огляд і MVP, новини, заходи, склад і заявки, зміни, скарбниця, рейтинг, правила, налаштування; вступ і чат. */
 export function ClanPage({ slug }: { slug: string }) {
@@ -140,6 +145,7 @@ export function ClanPage({ slug }: { slug: string }) {
         { id: 'shifts', label: 'Зміни', show: !!d.me && has('shifts') },
         { id: 'treasury', label: 'Скарбниця', show: !!d.me && has('treasury') },
         { id: 'rating', label: 'Рейтинг', show: !!d.me && has('rating') },
+        { id: 'league', label: 'Ліга', show: !!d.league },
         { id: 'talk', label: 'Обговорення', show: true },
         { id: 'rules', label: 'Правила', show: !!c.rules },
         { id: 'settings', label: 'Налаштування', show: !!d.settings },
@@ -315,6 +321,7 @@ export function ClanPage({ slug }: { slug: string }) {
                         ))}
                     </Card>
                 )}
+                {tab === 'league' && d.league && <ClanLeagueTab league={d.league} clanId={c.id} slug={slug} reload={reload} />}
                 {tab === 'rules' && c.rules && (
                     <Card>
                         <Markdown text={c.rules} />
