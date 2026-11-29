@@ -1,6 +1,6 @@
-import { House, LayoutGrid, Maximize2, Minimize2, Minus, PictureInPicture2, Settings, Square, X } from 'lucide-react';
+import { Download, House, LayoutGrid, Maximize2, Minimize2, Minus, PictureInPicture2, Settings, Square, X } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { NotchToggle } from '@/components/NotchedCard';
 import { IconButton } from '@/components/ui';
 import { ToastHost } from '@/components/kit';
@@ -42,7 +42,9 @@ export function UnifiedView() {
                             key={m.id}
                             label={m.title}
                             active={!!m.page && !!nav.path?.startsWith(m.page)}
-                            onClick={() => (m.page ? nav.go(m.page) : (nav.close(), window.setTimeout(() => document.getElementById(`module-${m.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50)))}
+                            onClick={() =>
+                                m.page ? nav.go(m.page) : (nav.close(), window.setTimeout(() => document.getElementById(`module-${m.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50))
+                            }
                         >
                             <m.icon size={21} strokeWidth={1.6} />
                         </RailButton>
@@ -59,24 +61,44 @@ export function UnifiedView() {
                     <span className="text-sm font-semibold tracking-wide text-white/80">GameCon</span>
                     {me && <span className="truncate text-xs text-white/40">· {me.name}</span>}
                     <div className="flex-1" />
+                    <UpdateBadge />
                     <span className="text-xs text-white/50">Режим віджетів</span>
                     <div className="h-6 w-11">
                         <NotchToggle on={layout?.mode === 'widgets'} label="Перемкнути в режим віджетів" onChange={(on) => void window.gamecon.layout.setMode(on ? 'widgets' : 'unified')} />
                     </div>
                     <div className="flex h-full">
-                        <button type="button" className="grid h-full w-12 place-items-center text-white/60 hover:bg-white/10" onClick={() => void window.gamecon.window.minimize()} aria-label="Згорнути">
+                        <button
+                            type="button"
+                            className="grid h-full w-12 place-items-center text-white/60 hover:bg-white/10"
+                            onClick={() => void window.gamecon.window.minimize()}
+                            aria-label="Згорнути"
+                        >
                             <Minus size={14} strokeWidth={1.5} />
                         </button>
-                        <button type="button" className="grid h-full w-12 place-items-center text-white/60 hover:bg-white/10" onClick={() => void window.gamecon.window.toggleMaximize()} aria-label="Розгорнути">
+                        <button
+                            type="button"
+                            className="grid h-full w-12 place-items-center text-white/60 hover:bg-white/10"
+                            onClick={() => void window.gamecon.window.toggleMaximize()}
+                            aria-label="Розгорнути"
+                        >
                             <Square size={12} strokeWidth={1.5} />
                         </button>
-                        <button type="button" className="grid h-full w-12 place-items-center rounded-tr-[22px] text-white/60 hover:bg-[#c42b1c] hover:text-white" onClick={() => void window.gamecon.window.close()} aria-label="Закрити">
+                        <button
+                            type="button"
+                            className="grid h-full w-12 place-items-center rounded-tr-[22px] text-white/60 hover:bg-[#c42b1c] hover:text-white"
+                            onClick={() => void window.gamecon.window.close()}
+                            aria-label="Закрити"
+                        >
                             <X size={15} strokeWidth={1.5} />
                         </button>
                     </div>
                 </header>
                 {/* Сторінка розділу (повністю в програмі) — поверх сітки модулів. */}
-                {page && <div className="relative min-h-0 flex-1 overflow-hidden"><ToastHost>{page}</ToastHost></div>}
+                {page && (
+                    <div className="relative min-h-0 flex-1 overflow-hidden">
+                        <ToastHost>{page}</ToastHost>
+                    </div>
+                )}
                 {/* Bento-сітка модулів. */}
                 <main className={`min-h-0 flex-1 overflow-y-auto px-4 pt-1 pb-4 ${page ? 'hidden' : ''}`}>
                     {/* Угорі головної — каруселі кіно, ігор і музики. */}
@@ -142,10 +164,50 @@ function RailButton({ label, onClick, active, children }: { label: string; onCli
             {active && <span className="absolute top-3 -left-[14px] h-6 w-1 rounded-r-full bg-neon-cyan shadow-[0_0_10px_#22d3ee]" />}
             {children}
             {tip && (
-                <span style={{ left: tip.x, top: tip.y }} className="pointer-events-none fixed z-[80] -translate-y-1/2 rounded-lg bg-[#0d1018] px-3 py-1.5 text-[13px] whitespace-nowrap text-white/90 shadow-xl ring-1 ring-white/10">
+                <span
+                    style={{ left: tip.x, top: tip.y }}
+                    className="pointer-events-none fixed z-[80] -translate-y-1/2 rounded-lg bg-[#0d1018] px-3 py-1.5 text-[13px] whitespace-nowrap text-white/90 shadow-xl ring-1 ring-white/10"
+                >
                     {label}
                 </span>
             )}
+        </button>
+    );
+}
+
+type Update = Awaited<ReturnType<typeof window.gamecon.update.state>>;
+
+/**
+ * Оновлення в шапці, як у Discord: поки качається — тонке кільце прогресу; готово — зелена кнопка
+ * «Перезапустити». Не натиснув — програма оновиться сама, коли сховається в трей чи під час виходу.
+ */
+function UpdateBadge() {
+    const [state, setState] = useState<Update>(null);
+    useEffect(() => {
+        void window.gamecon.update.state().then(setState);
+        return window.gamecon.update.onChange(setState);
+    }, []);
+    if (!state) return null;
+    if (state.phase === 'downloading') {
+        const pct = Math.round(state.progress * 100);
+        return (
+            <span className="flex items-center gap-1.5 text-xs text-white/50" role="status" aria-live="polite" title={`Завантажуємо оновлення${state.version ? ` ${state.version}` : ''}`}>
+                <svg viewBox="0 0 20 20" className="size-4 -rotate-90" aria-hidden>
+                    <circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" strokeOpacity="0.2" strokeWidth="2.5" />
+                    <circle cx="10" cy="10" r="8" fill="none" stroke="#3ba55d" strokeWidth="2.5" strokeDasharray={`${(pct / 100) * 50.3} 50.3`} strokeLinecap="round" />
+                </svg>
+                Оновлення {pct}%
+            </span>
+        );
+    }
+    return (
+        <button
+            type="button"
+            onClick={() => void window.gamecon.update.install()}
+            title={`Нова версія${state.version ? ` ${state.version}` : ''} готова — встановиться й сама, коли згорнете програму`}
+            className="no-drag flex h-7 items-center gap-1.5 rounded-lg bg-[#3ba55d] px-2.5 text-xs font-semibold text-white hover:bg-[#2d8b4c]"
+        >
+            <Download size={14} strokeWidth={2} /> Перезапустити
         </button>
     );
 }

@@ -1,7 +1,10 @@
 import { spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { writeFile } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 import { app, BrowserWindow, desktopCapturer, globalShortcut, ipcMain, Menu, nativeImage, Notification, screen, session as session_, Tray } from 'electron';
 import { loadCore } from './native';
+import { API_ROOT } from './session';
 import { Session } from './session';
 import { registerStudio } from './studio';
 import { isModuleId as isModule, type Mode, type ModuleId, WindowManager } from './windows';
@@ -35,6 +38,9 @@ let windows: WindowManager;
 let tray: Tray | null = null;
 /** Гра на передньому плані (з ядра) — підпис до скриншота. */
 let currentGame: string | null = null;
+let updateReady = false;
+let updatePath: string | null = null;
+let updateSha: string | null = null;
 
 /** Налаштування програми: оверлей, автозапуск і модулі, які людина сама обрала (з увімкнених їй розділів). */
 type Settings = { overlay: 'auto' | 'always' | 'off'; launchAtLogin: boolean; modules: ModuleId[]; sizes?: Record<string, 's' | 'm' | 'l'> };
@@ -115,6 +121,10 @@ function registerIpc(): void {
     });
     ipcMain.on('call:state', (_e, state: unknown) => windows.broadcast('call:state', state));
 
+    // Оновлення: стан для шапки й «Перезапустити».
+    ipcMain.handle('update:state', () => updateState);
+    ipcMain.handle('update:install', () => installUpdate());
+
     // Налаштування програми.
     ipcMain.handle('settings:get', () => settings());
     ipcMain.handle('settings:set', (_e, patch: Partial<Settings>) => {
@@ -188,6 +198,159 @@ async function captureGameShot(): Promise<void> {
     windows.broadcast('sync', { topic: 'photos', payload: { albumId } });
 }
 
+type Conversation = { id: number; title: string; unread: number; last_message?: { body?: string | null; preview?: string | null } | null };
+
+/** Червона крапка для значка на панелі завдань (Windows), як у Discord. */
+function unreadDot(): Electron.NativeImage {
+    const size = 16;
+    const px = Buffer.alloc(size * size * 4);
+    for (let y = 0; y < size; y++)
+        for (let x = 0; x < size; x++) {
+            const d = Math.hypot(x - 7.5, y - 7.5);
+            const i = (y * size + x) * 4;
+            const a = d <= 6.5 ? 255 : d <= 7.5 ? Math.round(255 * (7.5 - d)) : 0;
+            px.set([0x45, 0x45, 0xed, a], i); // BGRA: #ED4545
+        }
+    return nativeImage.createFromBitmap(px, { width: size, height: size });
+}
+
+/**
+ * Непрочитане, як у Discord: раз на 20 с питаємо чати й сповіщення. Лічильник — у треї, на значку
+ * (Windows — червона крапка, macOS/Linux — число), нове повідомлення поки вікно не в фокусі — мигання
+ * на панелі завдань і системне сповіщення; клік відкриває саме цю розмову.
+ */
+function watchUnread(): void {
+    let last = new Map<number, number>();
+    let first = true;
+    const dot = unreadDot();
+    const tick = async (): Promise<void> => {
+        if (!session.signedIn) return;
+        const [chats, notes] = await Promise.all([session.request('GET', '/api/v1/messages'), session.request('GET', '/api/v1/notifications')]);
+        const list = chats.ok ? (((chats.data as { conversations?: Conversation[] } | null)?.conversations ?? []) as Conversation[]) : [];
+        const messages = list.reduce((n, c) => n + (c.unread > 0 ? 1 : 0), 0);
+        const notices = notes.ok ? Number((notes.data as { unread?: number } | null)?.unread ?? 0) : 0;
+        const total = messages + notices;
+        tray?.setToolTip(total ? `GameCon · непрочитаних: ${total}` : 'GameCon');
+        app.setBadgeCount(total);
+        windows.main?.setOverlayIcon(total ? dot : null, total ? `Непрочитаних: ${total}` : '');
+        const focused = BrowserWindow.getFocusedWindow() !== null;
+        const fresh = list.filter((c) => c.unread > (last.get(c.id) ?? 0));
+        last = new Map(list.map((c) => [c.id, c.unread]));
+        if (first || fresh.length === 0 || focused) {
+            first = false;
+            return;
+        }
+        windows.main?.flashFrame(true);
+        const c = fresh[0];
+        const note = new Notification({ title: c.title, body: c.last_message?.preview ?? c.last_message?.body ?? 'Нове повідомлення', silent: false });
+        note.on('click', () => {
+            windows.setMode('unified');
+            windows.main?.webContents.send('nav:go', `/messages/${c.id}`);
+        });
+        note.show();
+    };
+    setInterval(() => void tick(), 20_000);
+    void tick();
+}
+
+type UpdateInfo = { available: boolean; url?: string; name?: string; version?: string | null; sha256?: string | null };
+
+/** 1.2611.10 > 1.2611.9: порівняння версій по числах. */
+function newer(a: string, b: string): boolean {
+    const x = a.split('.').map(Number);
+    const y = b.split('.').map(Number);
+    for (let i = 0; i < Math.max(x.length, y.length); i++) if ((x[i] ?? 0) !== (y[i] ?? 0)) return (x[i] ?? 0) > (y[i] ?? 0);
+    return false;
+}
+
+/** Стан оновлення для шапки вікна: качаємо (0–1) чи готово до перезапуску. */
+type UpdateState = { phase: 'downloading'; progress: number; version: string | null } | { phase: 'ready'; version: string | null } | null;
+let updateState: UpdateState = null;
+const setUpdate = (state: UpdateState): void => {
+    updateState = state;
+    windows.broadcast('update', state);
+};
+
+/**
+ * Автооновлення, як у Discord: перевірка одразу після запуску й раз на 4 год, із тієї ж ссилки, що й
+ * завантаження (один установник на сайті). Нова версія (з назви файлу, інакше за sha256) качається у фоні
+ * з прогресом у шапці, хеш звіряється, і програма оновлюється сама: коли вікно сховане в трей (не в дзвінку
+ * й не в грі) чи під час виходу. Кнопка «Перезапустити» в шапці — для тих, хто хоче одразу.
+ */
+function watchUpdates(): void {
+    if (process.platform !== 'win32' || !app.isPackaged) return;
+    let busy = false;
+    const check = async (): Promise<void> => {
+        if (busy || updateReady) return;
+        busy = true;
+        try {
+            const res = await session.request('GET', '/api/v1/pc/update');
+            const info = res.ok ? (res.data as UpdateInfo) : null;
+            if (!info?.available || !info.url?.startsWith('https://')) return;
+            const known = store.get('update.sha256') as string | null;
+            const isNew = info.version ? newer(info.version, app.getVersion()) : !!info.sha256 && !!known && info.sha256 !== known;
+            // Без версії в назві: перший запуск запам’ятовує поточний установник як встановлений.
+            if (!info.version && info.sha256 && !known) store.set('update.sha256', info.sha256);
+            if (!isNew) return;
+            const version = info.version ?? null;
+            const file = await fetch(info.url, { signal: AbortSignal.timeout(30 * 60_000) });
+            if (!file.ok || !file.body) return;
+            const total = Number(file.headers.get('content-length') ?? 0);
+            const chunks: Uint8Array[] = [];
+            let got = 0;
+            let shown = -1;
+            setUpdate({ phase: 'downloading', progress: 0, version });
+            for await (const chunk of file.body as unknown as AsyncIterable<Uint8Array>) {
+                chunks.push(chunk);
+                got += chunk.length;
+                const progress = total ? Math.min(1, got / total) : 0;
+                if (Math.round(progress * 100) !== shown) {
+                    shown = Math.round(progress * 100);
+                    setUpdate({ phase: 'downloading', progress, version });
+                }
+            }
+            const data = Buffer.concat(chunks);
+            const sha = createHash('sha256').update(data).digest('hex');
+            if (info.sha256 && sha !== info.sha256) {
+                setUpdate(null);
+                return;
+            }
+            const path = join(app.getPath('temp'), 'GameCon-Update.exe');
+            await writeFile(path, data);
+            updatePath = path;
+            updateSha = sha;
+            updateReady = true;
+            setUpdate({ phase: 'ready', version });
+        } catch {
+            if (!updateReady) setUpdate(null);
+        } finally {
+            busy = false;
+        }
+    };
+    void check();
+    setInterval(() => void check(), 4 * 60 * 60 * 1000);
+    // Тихе оновлення: програма в треї, без дзвінка й гри — ставимо одразу.
+    setInterval(() => {
+        const visible = BrowserWindow.getAllWindows().some((w) => w.isVisible() && !w.isMinimized());
+        const inCall = !!windows.call && !windows.call.isDestroyed();
+        if (updateReady && !visible && !inCall && currentGame === null) installUpdate();
+    }, 60_000);
+}
+
+/** Запускає завантажений установник тихо (він закриє стару версію й відкриє нову) і виходить. */
+function installUpdate(): void {
+    if (!updatePath) return;
+    if (updateSha) store.set('update.sha256', updateSha);
+    spawn(updatePath, ['--silent'], { detached: true, stdio: 'ignore' }).unref();
+    app.exit(0);
+}
+
+/** Вихід: якщо оновлення вже завантажене — ставимо його дорогою. */
+function quit(): void {
+    if (updateReady) installUpdate();
+    else app.exit(0);
+}
+
 function createTray(): void {
     const icon = nativeImage.createFromPath(join(__dirname, '../../resources/icon.png'));
     tray = new Tray(icon.isEmpty() ? nativeImage.createEmpty() : icon.resize({ width: 16, height: 16 }));
@@ -202,7 +365,8 @@ function createTray(): void {
             { label: 'Оверлей завжди поверх', type: 'radio', checked: settings().overlay === 'always', click: () => store.set('settings', { ...settings(), overlay: 'always' }) },
             { label: 'Без оверлею', type: 'radio', checked: settings().overlay === 'off', click: () => store.set('settings', { ...settings(), overlay: 'off' }) },
             { type: 'separator' },
-            { label: 'Вийти', click: () => app.exit(0) },
+            ...(updateReady ? [{ label: 'Перезапустити й оновити', click: installUpdate }] : []),
+            { label: 'Вийти', click: quit },
         ]);
     tray.setContextMenu(menu());
     tray.on('click', () => windows.setMode('unified'));
@@ -246,6 +410,8 @@ app.whenReady().then(() => {
     createTray();
     registerHotkeys();
     watchGames();
+    watchUnread();
+    watchUpdates();
     const hidden = process.argv.includes('--hidden');
     if (windows.mode === 'widgets') windows.setMode('widgets');
     else if (!hidden) windows.showMain();

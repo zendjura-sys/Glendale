@@ -3,6 +3,7 @@ import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron';
 export type ModuleId = string;
 export type LayoutState = { mode: 'unified' | 'widgets'; gameOverlay: boolean; widgets: Record<ModuleId, { open: boolean; pinned: boolean }> };
 export type ApiResult<T = unknown> = { ok: true; status: number; data: T } | { ok: false; status: number; message: string };
+export type UpdateState = { phase: 'downloading'; progress: number; version: string | null } | { phase: 'ready'; version: string | null } | null;
 export type CaptureSource = { id: string; name: string; kind: 'screen' | 'window'; thumbnail: string; icon: string | null };
 /** Кімната, куди заходимо: власник (family / clan / community / server / party) і сама кімната. */
 export type CallRoom = { id: number; name: string; owner: { type: string; id: number; title: string } };
@@ -50,6 +51,12 @@ const api = {
         onChange: (listener: (settings: Settings) => void) => on('settings', listener),
     },
     onGame: (listener: (title: string | null) => void) => on('game', listener),
+    /** Автооновлення: прогрес завантаження й «готово до перезапуску». */
+    update: {
+        state: () => ipcRenderer.invoke('update:state') as Promise<UpdateState>,
+        install: () => ipcRenderer.invoke('update:install'),
+        onChange: (listener: (state: UpdateState) => void) => on('update', listener),
+    },
     /** Приватний файл з API як data: URL (докази звітів). */
     blob: (path: string) => ipcRenderer.invoke('api:blob', path) as Promise<string | null>,
     /** Відкрити сторінку в єдиному вікні (з віджета). */
