@@ -8,7 +8,10 @@ import 'package:flutter_overlay_window/flutter_overlay_window.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'api.dart';
+import 'families.dart' show reportSummary;
 import 'i18n.dart';
+import 'voice_room.dart' show VoiceCall;
 
 /// Ігровий оверлей GameCon на Android (#17): крапля поверх гри, натиск — панель з розділами,
 /// які людина обрала (друзі онлайн, чати, «Готовий грати», хто з друзів у грі, завдання).
@@ -31,12 +34,13 @@ class GameOverlay {
     'playing': 'friends',
     'chats': 'messages',
     'family': 'families',
+    'voice': null,
     'clans': 'clans',
     'notifications': null,
     'quests': 'quests',
   };
 
-  static const defaults = ['ready', 'friends', 'chats', 'family', 'notifications'];
+  static const defaults = ['ready', 'friends', 'chats', 'family', 'voice', 'notifications'];
 
   /// Назви вкладок (для налаштувань і самої панелі).
   static Map<String, String> labels() => {
@@ -45,6 +49,7 @@ class GameOverlay {
         'playing': tr('Хто з друзів у грі'),
         'chats': tr('Чати'),
         'family': tr("Сім'я"),
+        'voice': tr('Голосові кімнати'),
         'clans': tr('Клани'),
         'notifications': tr('Сповіщення'),
         'quests': tr('Завдання дня'),
@@ -160,7 +165,7 @@ class _OverlayRoot extends StatefulWidget {
 /// Панель оверлею: крапля → панель із вкладками, які людина обрала в налаштуваннях (лише з
 /// увімкнених їй розділів). Кожна вкладка — живі дані з тих самих API, що й застосунок, і дії
 /// просто з гри: відповісти в чат, «Готовий грати», забрати нагороду, прочитати сповіщення.
-class _OverlayRootState extends State<_OverlayRoot> {
+class _OverlayRootState extends State<_OverlayRoot> with WidgetsBindingObserver {
   static const base = String.fromEnvironment('GC_API', defaultValue: 'https://gamecon.online');
   static const bubbleSize = 168;
   bool open = false;
@@ -173,6 +178,28 @@ class _OverlayRootState extends State<_OverlayRoot> {
   bool ready = false;
   Timer? timer;
 
+  /// Вхідні дзвінки (опитування раз на 30 с і при відкритті панелі).
+  List<Map<String, dynamic>> incoming = const [];
+
+  /// Підвкладка «Сім'ї»: overview | reports | voice | chat.
+  String familySub = 'overview';
+  Map<String, dynamic>? reportsPage;
+  bool reportFormOpen = false;
+  String reportType = 'bizwar';
+  int wins = 0, losses = 0, count = 1;
+  String tier = 'light';
+  final reportHours = <int>{};
+  final amount = TextEditingController();
+  final note = TextEditingController();
+  bool reporting = false;
+  String? flash;
+
+  /// Голосові кімнати: [{owner: {type,id,name}, rooms: [...]}].
+  List<Map<String, dynamic>> voiceGroups = const [];
+
+  late final Api api = Api(() => token);
+  final call = VoiceCall.instance;
+
   // Відкрита бесіда у вкладці «Чати».
   Map<String, dynamic>? chat;
   List<Map<String, dynamic>> history = const [];
@@ -184,11 +211,60 @@ class _OverlayRootState extends State<_OverlayRoot> {
     super.initState();
     unawaited(_load());
     timer = Timer.periodic(const Duration(seconds: 30), (_) => _refresh());
+    // Дзвінки частіше: щоб вхідний не чекав пів хвилини.
+    ringTimer = Timer.periodic(const Duration(seconds: 6), (_) => _pollCalls());
+    call.addListener(_onCall);
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  /// Де стояла крапля до відкриття панелі — туди ж повертаємо, коли згортаємо.
+  OverlayPosition? bubbleAt;
+
+  /// Розмір панелі під екран (dp): не ширша за 340 і не вища за 540, але завжди з відступом від країв —
+  /// і в портреті, і в ландшафті, тож хрестик «Згорнути» завжди видно.
+  Size get _panelSize {
+    final display = ui.PlatformDispatcher.instance.displays.first;
+    final screen = display.size / display.devicePixelRatio;
+    return Size((screen.width - 16).clamp(240, 340).toDouble(), (screen.height - 40).clamp(220, 540).toDouble());
+  }
+
+  /// Відкрита панель — праворуч по центру (gravity overlay: centerRight), розмір за екраном.
+  Future<void> _fitPanel() async {
+    final size = _panelSize;
+    await FlutterOverlayWindow.moveOverlay(const OverlayPosition(0, 0));
+    await FlutterOverlayWindow.resizeOverlay(size.width.floor(), size.height.floor(), false);
+  }
+
+  @override
+  void didChangeMetrics() {
+    // Поворот екрана: панель перемірюється, щоб не вилізти за край.
+    if (open) unawaited(_fitPanel().then((_) => mounted ? setState(() {}) : null));
+  }
+
+  Timer? ringTimer;
+  void _onCall() {
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _pollCalls() async {
+    if (token == null) return;
+    final d = await _get('/api/v1/calls/incoming');
+    final list = [for (final c in (d?['calls'] as List? ?? const [])) if (c is Map) Map<String, dynamic>.from(c)];
+    final fresh = list.isNotEmpty && incoming.isEmpty;
+    incoming = list;
+    // Дзвонять — розкриваємо панель, щоб відповісти просто з гри.
+    if (fresh && !open && !call.active) await _toggle();
+    if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
     timer?.cancel();
+    ringTimer?.cancel();
+    call.removeListener(_onCall);
+    WidgetsBinding.instance.removeObserver(this);
+    amount.dispose();
+    note.dispose();
     input.dispose();
     super.dispose();
   }
@@ -268,6 +344,8 @@ class _OverlayRootState extends State<_OverlayRoot> {
         // Сім'я в API — за slug (як на сайті), не за id.
         final slug = (first?['family'] as Map?)?['slug'];
         data[key] = {'widget': first, 'details': slug == null ? null : await _get('/api/v1/families/$slug')};
+      case 'voice':
+        await _loadVoice();
       case 'clans':
         data[key] = await _get('/api/v1/site/clans');
       case 'notifications':
@@ -297,13 +375,20 @@ class _OverlayRootState extends State<_OverlayRoot> {
   Future<void> _toggle() async {
     final next = !open;
     if (next) {
-      await FlutterOverlayWindow.resizeOverlay(340, 540, false);
+      try {
+        bubbleAt = await FlutterOverlayWindow.getOverlayPosition();
+      } catch (_) {
+        bubbleAt = null;
+      }
+      await _fitPanel();
       // Відкрита панель приймає клавіатуру (відповідь у чат); крапля — ні, щоб не забирати фокус у гри.
       await FlutterOverlayWindow.updateFlag(OverlayFlag.focusPointer);
     } else {
       FocusManager.instance.primaryFocus?.unfocus();
       await FlutterOverlayWindow.updateFlag(OverlayFlag.defaultFlag);
       await FlutterOverlayWindow.resizeOverlay(bubbleSize, bubbleSize, true);
+      final at = bubbleAt;
+      if (at != null) await FlutterOverlayWindow.moveOverlay(at);
     }
     setState(() => open = next);
     if (next) unawaited(_refresh());
@@ -346,8 +431,18 @@ class _OverlayRootState extends State<_OverlayRoot> {
           child: Stack(clipBehavior: Clip.none, children: [
             _glass(
               radius: 999,
-              child: const SizedBox(width: 52, height: 52, child: Center(child: Text('G', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)))),
+              child: SizedBox(
+                width: 52,
+                height: 52,
+                child: Center(
+                  child: call.active
+                      ? Icon(call.micOn ? Icons.mic_rounded : Icons.mic_off_rounded, color: call.micOn ? const Color(0xFF34D399) : const Color(0xFFFF7A7F), size: 24)
+                      : const Text('G', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
+                ),
+              ),
             ),
+            if (call.active)
+              Positioned.fill(child: IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: const Color(0xFF34D399), width: 2))))),
             if (unread > 0)
               Positioned(
                 right: -2,
@@ -367,6 +462,7 @@ class _OverlayRootState extends State<_OverlayRoot> {
     'friends': Icons.people_alt_rounded,
     'chats': Icons.chat_bubble_rounded,
     'family': Icons.family_restroom_rounded,
+    'voice': Icons.headset_mic_rounded,
     'clans': Icons.shield_rounded,
     'notifications': Icons.notifications_rounded,
     'quests': Icons.flag_rounded,
@@ -382,8 +478,8 @@ class _OverlayRootState extends State<_OverlayRoot> {
       child: _glass(
         radius: 22,
         child: SizedBox(
-          width: 324,
-          height: 524,
+          width: _panelSize.width - 16,
+          height: _panelSize.height - 16,
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 4, 0),
@@ -394,6 +490,8 @@ class _OverlayRootState extends State<_OverlayRoot> {
                 IconButton(onPressed: _toggle, icon: const Icon(Icons.close_rounded, color: Colors.white70, size: 20), tooltip: tr('Згорнути')),
               ]),
             ),
+            for (final c in incoming) _incomingCall(c),
+            if (call.active) _callBar(),
             SizedBox(
               height: 40,
               child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 10), children: [
@@ -420,6 +518,7 @@ class _OverlayRootState extends State<_OverlayRoot> {
 
   int _badge(String t) => switch (t) {
         'chats' => _int('messages'),
+        'voice' => call.kind == 'room' ? 1 : 0,
         'notifications' => _int('notifications'),
         'friends' => _int('friends_online'),
         _ => 0,
@@ -429,6 +528,7 @@ class _OverlayRootState extends State<_OverlayRoot> {
         'friends' => _friends(),
         'chats' => chat == null ? _chats() : _chat(),
         'family' => _family(),
+        'voice' => _voice(voiceGroups),
         'clans' => _clans(),
         'notifications' => _notifications(),
         'quests' => _quests(),
@@ -473,7 +573,16 @@ class _OverlayRootState extends State<_OverlayRoot> {
     return _list([
       for (final u in users)
         if (u is Map)
-          _person(u, subtitle: playing[u['name']]?.toString() ?? tr('У мережі'), onTap: () => _openInApp('/u/${u['username'] ?? u['id']}')),
+          _person(
+            u,
+            subtitle: playing[u['name']]?.toString() ?? tr('У мережі'),
+            onTap: () => _openInApp('/u/${u['username'] ?? u['id']}'),
+            trailing: IconButton(
+              onPressed: () => _callFriend(u),
+              icon: const Icon(Icons.call_rounded, size: 19, color: Color(0xFF34D399)),
+              tooltip: tr('Подзвонити'),
+            ),
+          ),
     ], empty: d == null ? null : tr('Зараз ніхто з друзів не в мережі.'));
   }
 
@@ -506,6 +615,11 @@ class _OverlayRootState extends State<_OverlayRoot> {
           child: Row(children: [
             IconButton(onPressed: () => setState(() => chat = null), icon: const Icon(Icons.arrow_back_rounded, size: 19, color: Colors.white70), tooltip: tr('Назад')),
             Expanded(child: Text((chat!['title'] ?? '').toString(), style: _text.copyWith(fontWeight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis)),
+            IconButton(
+              onPressed: () => _startCall((chat!['id'] as num).toInt(), (chat!['title'] ?? '').toString()),
+              icon: const Icon(Icons.call_rounded, size: 19, color: Color(0xFF34D399)),
+              tooltip: tr('Подзвонити'),
+            ),
           ]),
         ),
         Expanded(
@@ -554,7 +668,389 @@ class _OverlayRootState extends State<_OverlayRoot> {
         ),
       ]);
 
+  /// «Сім'я» в оверлеї: огляд, звіти (подати просто з гри), голосові кімнати й чат сім'ї.
   Widget _family() {
+    final d = data['family'] as Map?;
+    final w = d?['widget'] as Map?;
+    if (w == null) return _familyOverview();
+    final chatId = (d?['details'] as Map?)?['chat_id'];
+    final subs = <String, String>{
+      'overview': tr('Огляд'),
+      'reports': tr('Звіти'),
+      'voice': tr('Голос'),
+      if (chatId != null) 'chat': tr('Чат'),
+    };
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      SizedBox(
+        height: 34,
+        child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 14), children: [
+          for (final e in subs.entries)
+            Padding(
+              padding: const EdgeInsets.only(right: 6),
+              child: ChoiceChip(
+                label: Text(e.value, style: TextStyle(color: familySub == e.key ? Colors.white : Colors.white70, fontSize: 12)),
+                selected: familySub == e.key,
+                showCheckmark: false,
+                visualDensity: VisualDensity.compact,
+                backgroundColor: Colors.white.withValues(alpha: .05),
+                selectedColor: _accent.withValues(alpha: .35),
+                side: BorderSide(color: Colors.white.withValues(alpha: .1)),
+                onSelected: (_) => e.key == 'chat' ? _openFamilyChat((chatId as num).toInt(), '${(w['family'] as Map?)?['name'] ?? ''}') : _familySub(e.key),
+              ),
+            ),
+        ]),
+      ),
+      const SizedBox(height: 6),
+      Expanded(
+        child: switch (familySub) {
+          'reports' => _familyReports(),
+          'voice' => _voice([for (final g in voiceGroups) if ((g['owner'] as Map?)?['type'] == 'family') g]),
+          _ => _familyOverview(),
+        },
+      ),
+    ]);
+  }
+
+  String? get _familySlug => ((((data['family'] as Map?)?['widget'] as Map?)?['family']) as Map?)?['slug']?.toString();
+
+  Future<void> _familySub(String sub, {bool form = false}) async {
+    setState(() {
+      familySub = sub;
+      if (form) reportFormOpen = true;
+      flash = null;
+    });
+    if (sub == 'reports') await _loadReports();
+    if (sub == 'voice') await _loadVoice();
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _openFamilyChat(int id, String name) async {
+    setState(() {
+      tab = 'chats';
+      chat = {'id': id, 'title': name, 'type': 'group'};
+      history = const [];
+    });
+    await _loadChat();
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _loadReports() async {
+    final slug = _familySlug;
+    if (slug == null) return;
+    reportsPage = await _get(Api.site('/f/$slug/reports'));
+    final types = ((reportsPage?['config'] as Map?)?['types'] as Map?) ?? const {};
+    if (types.isNotEmpty && !types.containsKey(reportType)) reportType = types.keys.first.toString();
+  }
+
+  Widget _familyReports() {
+    final page = reportsPage;
+    if (page == null) return _list([]);
+    final config = (page['config'] as Map?) ?? const {};
+    final types = (config['types'] as Map?) ?? const {};
+    final reports = ((page['reports'] as Map?)?['data'] as List?) ?? (page['reports'] is List ? page['reports'] as List : const []);
+    final statusLabel = {'pending': tr('Чекає'), 'approved': tr('Схвалено'), 'rejected': tr('Відхилено')};
+    final statusColor = {'pending': const Color(0xFFF5C451), 'approved': const Color(0xFF34D399), 'rejected': const Color(0xFFFF7A7F)};
+    return _list([
+      if (flash != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(flash!, style: _text.copyWith(color: const Color(0xFF8FA6FF)))),
+      if (!reportFormOpen)
+        FilledButton.icon(
+          onPressed: () => setState(() => reportFormOpen = true),
+          style: FilledButton.styleFrom(backgroundColor: _accent, foregroundColor: Colors.white),
+          icon: const Icon(Icons.add_task_rounded, size: 18),
+          label: Text(tr('Здати звіт')),
+        )
+      else
+        _reportForm(config, types),
+      const SizedBox(height: 12),
+      Text(tr('Мої звіти'), style: _muted),
+      for (final r in reports.take(15))
+        if (r is Map)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Row(children: [
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('${types[r['type']] ?? r['type_label'] ?? r['type']}', style: _text.copyWith(fontWeight: FontWeight.w600)),
+                  Text(reportSummary(Map<String, dynamic>.from(r)), style: _muted, maxLines: 1, overflow: TextOverflow.ellipsis),
+                ]),
+              ),
+              Text(statusLabel[r['status']] ?? '${r['status']}', style: TextStyle(color: statusColor[r['status']] ?? Colors.white70, fontSize: 12, fontWeight: FontWeight.w700)),
+            ]),
+          ),
+      if (reports.isEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text(tr('Звітів ще немає — подайте перший'), style: _muted)),
+    ]);
+  }
+
+  Widget _stepper(String label, int value, ValueChanged<int> set, {int min = 0, int max = 99}) => Row(children: [
+        Expanded(child: Text(label, style: _text)),
+        IconButton(onPressed: value > min ? () => setState(() => set(value - 1)) : null, icon: const Icon(Icons.remove_rounded, size: 18, color: Colors.white70), tooltip: tr('Менше')),
+        Text('$value', style: _text.copyWith(fontWeight: FontWeight.w800)),
+        IconButton(onPressed: value < max ? () => setState(() => set(value + 1)) : null, icon: const Icon(Icons.add_rounded, size: 18, color: Colors.white70), tooltip: tr('Більше')),
+      ]);
+
+  InputDecoration _field(String hint) => InputDecoration(
+        hintText: hint,
+        hintStyle: _muted,
+        isDense: true,
+        filled: true,
+        fillColor: Colors.white.withValues(alpha: .07),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+      );
+
+  /// Звіт за себе на сьогодні. Скріншоти-докази додаються в застосунку (у грі немає доступу до галереї).
+  Widget _reportForm(Map config, Map types) {
+    final tiers = (config['tiers'] as Map?) ?? const {};
+    final hours = [for (final h in (config['hours'] as List? ?? const [])) (h as num).toInt()];
+    final needsProof = config['require_proof'] == true;
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(color: Colors.white.withValues(alpha: .05), borderRadius: BorderRadius.circular(14)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Wrap(spacing: 6, runSpacing: 6, children: [
+          for (final e in types.entries)
+            ChoiceChip(
+              label: Text('${e.value}', style: TextStyle(color: reportType == e.key ? Colors.white : Colors.white70, fontSize: 12)),
+              selected: reportType == e.key,
+              showCheckmark: false,
+              visualDensity: VisualDensity.compact,
+              backgroundColor: Colors.white.withValues(alpha: .05),
+              selectedColor: _accent.withValues(alpha: .35),
+              onSelected: (_) => setState(() => reportType = '${e.key}'),
+            ),
+        ]),
+        const SizedBox(height: 8),
+        if (reportType == 'bizwar') ...[
+          _stepper(tr('Перемоги'), wins, (v) => wins = v),
+          _stepper(tr('Поразки'), losses, (v) => losses = v),
+          if (hours.isNotEmpty)
+            Wrap(spacing: 4, runSpacing: 4, children: [
+              for (final h in hours)
+                FilterChip(
+                  label: Text('$h:00', style: const TextStyle(fontSize: 11, color: Colors.white)),
+                  selected: reportHours.contains(h),
+                  showCheckmark: false,
+                  visualDensity: VisualDensity.compact,
+                  backgroundColor: Colors.white.withValues(alpha: .05),
+                  selectedColor: _accent.withValues(alpha: .35),
+                  onSelected: (on) => setState(() => on ? reportHours.add(h) : reportHours.remove(h)),
+                ),
+            ]),
+        ],
+        if (reportType == 'contract') ...[
+          Wrap(spacing: 6, children: [
+            for (final e in tiers.entries)
+              ChoiceChip(
+                label: Text('${e.value}', style: TextStyle(color: tier == e.key ? Colors.white : Colors.white70, fontSize: 12)),
+                selected: tier == e.key,
+                showCheckmark: false,
+                visualDensity: VisualDensity.compact,
+                backgroundColor: Colors.white.withValues(alpha: .05),
+                selectedColor: _accent.withValues(alpha: .35),
+                onSelected: (_) => setState(() => tier = '${e.key}'),
+              ),
+          ]),
+          _stepper(tr('Кількість'), count, (v) => count = v, min: 1, max: 20),
+        ],
+        if (reportType == 'investment') TextField(controller: amount, style: _text, keyboardType: TextInputType.number, decoration: _field(tr('Сума'))),
+        const SizedBox(height: 8),
+        TextField(controller: note, style: _text, maxLines: 2, minLines: 1, decoration: _field(tr('Коментар (необов’язково)'))),
+        const SizedBox(height: 10),
+        if (needsProof)
+          OutlinedButton.icon(
+            onPressed: () => _openInApp('/families/$_familySlug?tab=reports'),
+            style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: BorderSide(color: Colors.white.withValues(alpha: .2))),
+            icon: const Icon(Icons.image_rounded, size: 18),
+            label: Text(tr('Потрібен скріншот — подати в застосунку')),
+          )
+        else
+          FilledButton(
+            onPressed: reporting ? null : _submitReport,
+            style: FilledButton.styleFrom(backgroundColor: _accent, foregroundColor: Colors.white),
+            child: Text(reporting ? tr('Надсилаємо…') : tr('Надіслати звіт')),
+          ),
+        TextButton(onPressed: () => setState(() => reportFormOpen = false), child: Text(tr('Скасувати'), style: _muted)),
+      ]),
+    );
+  }
+
+  Future<void> _submitReport() async {
+    final slug = _familySlug;
+    if (slug == null) return;
+    final today = ((reportsPage?['config'] as Map?)?['today'] ?? DateTime.now().toIso8601String().substring(0, 10)).toString();
+    final fields = <String, String>{
+      'type': reportType,
+      'for': 'self',
+      'event_date': today.length >= 10 ? today.substring(0, 10) : today,
+      if (note.text.trim().isNotEmpty) 'description': note.text.trim(),
+      if (reportType == 'bizwar') ...{'wins': '$wins', 'losses': '$losses'},
+      if (reportType == 'contract') ...{'tier': tier, 'count': '$count'},
+      if (reportType == 'investment') 'amount': amount.text.trim().replaceAll(' ', ''),
+    };
+    var i = 0;
+    if (reportType == 'bizwar') {
+      for (final h in reportHours.toList()..sort()) {
+        fields['hours[${i++}]'] = '$h';
+      }
+    }
+    setState(() => reporting = true);
+    try {
+      final res = await api.upload(Api.site('/f/$slug/reports'), fields, const []);
+      flash = (res['message'] ?? tr('Звіт надіслано.')).toString();
+      reportFormOpen = false;
+      wins = losses = 0;
+      count = 1;
+      reportHours.clear();
+      amount.clear();
+      note.clear();
+      await _loadReports();
+    } catch (e) {
+      flash = '$e';
+    }
+    if (mounted) setState(() => reporting = false);
+  }
+
+  /// Голосові кімнати сім'ї та кланів: хто в кімнаті, зайти й говорити просто з гри.
+  Future<void> _loadVoice() async {
+    final groups = <Map<String, dynamic>>[];
+    final fam = (((data['family'] as Map?)?['widget'] as Map?)?['family'] as Map?) ?? ((await _get('/api/v1/me/family-widget'))?['families'] as List?)?.whereType<Map>().firstOrNull?['family'] as Map?;
+    if (fam != null) {
+      final d = await _get('/api/v1/voice/family/${fam['id']}');
+      if (d != null) groups.add({...d, 'owner': {'type': 'family', 'id': fam['id'], 'name': fam['name']}});
+    }
+    final clans = ((data['clans'] as Map?) ?? await _get('/api/v1/site/clans'))?['mine'] as List? ?? const [];
+    for (final c in clans.whereType<Map>().where((c) => c['pending'] != true).take(3)) {
+      final d = await _get('/api/v1/voice/clan/${c['id']}');
+      if (d != null) groups.add({...d, 'owner': {'type': 'clan', 'id': c['id'], 'name': c['display_name'] ?? c['name']}});
+    }
+    voiceGroups = groups;
+  }
+
+  Widget _voice(List<Map<String, dynamic>> groups) => _list([
+        for (final g in groups) ...[
+          Padding(padding: const EdgeInsets.only(top: 8, bottom: 2), child: Text('${(g['owner'] as Map)['name']}', style: _muted)),
+          if (g['enabled'] == false) Text(tr('Голосові кімнати поки вимкнені.'), style: _muted),
+          for (final r in (g['rooms'] as List? ?? const []))
+            if (r is Map) _voiceRoom(Map<String, dynamic>.from(r), g['owner'] as Map),
+        ],
+      ], empty: tr('Голосових кімнат поки немає: вступіть у сім’ю чи клан.'));
+
+  Widget _voiceRoom(Map<String, dynamic> r, Map owner) {
+    final people = (r['participants'] as List? ?? const []).whereType<Map>().toList();
+    final here = call.kind == 'room' && call.roomId == (r['id'] as num?)?.toInt() && call.active;
+    return Container(
+      margin: const EdgeInsets.only(top: 6),
+      padding: const EdgeInsets.fromLTRB(10, 6, 6, 6),
+      decoration: BoxDecoration(color: here ? const Color(0x2234D399) : Colors.white.withValues(alpha: .05), borderRadius: BorderRadius.circular(12)),
+      child: Row(children: [
+        const Icon(Icons.volume_up_rounded, size: 17, color: Colors.white70),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('${r['name']}', style: _text.copyWith(fontWeight: FontWeight.w600), maxLines: 1, overflow: TextOverflow.ellipsis),
+            Text(people.isEmpty ? tr('Порожньо') : people.take(4).map((p) => p['name']).join(', ') + (people.length > 4 ? ' +${people.length - 4}' : ''), style: _muted, maxLines: 1, overflow: TextOverflow.ellipsis),
+          ]),
+        ),
+        if (r['locked'] == true)
+          const Padding(padding: EdgeInsets.all(8), child: Icon(Icons.lock_rounded, size: 16, color: Colors.white38))
+        else
+          TextButton(
+            onPressed: here ? () => call.leave() : () => _joinRoom(r, owner),
+            child: Text(here ? tr('Вийти') : tr('Зайти'), style: TextStyle(color: here ? const Color(0xFFFF7A7F) : const Color(0xFF34D399), fontWeight: FontWeight.w700)),
+          ),
+      ]),
+    );
+  }
+
+  Future<void> _joinRoom(Map<String, dynamic> r, Map owner) async {
+    await call.join(api, r, label: '${owner['name']}', route: owner['type'] == 'family' ? '/families' : '/clans', onError: (e) => setState(() => flash = '$e'));
+    await _loadVoice();
+    if (mounted) setState(() {});
+  }
+
+  /// Дзвінок другу: бесіда з ним (створюється, якщо ще немає) і дзвінок у неї.
+  Future<void> _callFriend(Map u) async {
+    try {
+      final res = await api.post('/api/v1/messages/with/${u['id']}');
+      await _startCall((res['id'] as num).toInt(), '${u['name']}');
+    } catch (e) {
+      setState(() => flash = '$e');
+    }
+  }
+
+  Future<void> _startCall(int conversation, String title) => call.call(api, conversation, title, onError: (e) => setState(() => flash = '$e'));
+
+  Widget _incomingCall(Map<String, dynamic> c) {
+    final caller = (c['caller'] as Map?) ?? const {};
+    final title = (c['title'] ?? caller['name'] ?? tr('Дзвінок')).toString();
+    return Container(
+      margin: const EdgeInsets.fromLTRB(10, 4, 10, 4),
+      padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
+      decoration: BoxDecoration(color: const Color(0x3334D399), borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0x6634D399))),
+      child: Row(children: [
+        const Icon(Icons.ring_volume_rounded, color: Color(0xFF34D399), size: 20),
+        const SizedBox(width: 10),
+        Expanded(child: Text(tr('{v} дзвонить', {'v': title}), style: _text.copyWith(fontWeight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis)),
+        IconButton.filled(
+          onPressed: () async {
+            await _send('POST', '/api/v1/calls/${c['id']}/decline');
+            setState(() => incoming = [for (final x in incoming) if (x['id'] != c['id']) x]);
+          },
+          style: IconButton.styleFrom(backgroundColor: const Color(0xFFE5484D)),
+          icon: const Icon(Icons.call_end_rounded, size: 18, color: Colors.white),
+          tooltip: tr('Відхилити'),
+        ),
+        const SizedBox(width: 4),
+        IconButton.filled(
+          onPressed: () async {
+            setState(() => incoming = [for (final x in incoming) if (x['id'] != c['id']) x]);
+            await call.answer(api, (c['id'] as num).toInt(), (c['conversation_id'] as num).toInt(), title, onError: (e) => setState(() => flash = '$e'));
+          },
+          style: IconButton.styleFrom(backgroundColor: const Color(0xFF30A46C)),
+          icon: const Icon(Icons.call_rounded, size: 18, color: Colors.white),
+          tooltip: tr('Відповісти'),
+        ),
+      ]),
+    );
+  }
+
+  /// Розмова йде: назва, мікрофон, звук і «Завершити» — керування не виходячи з гри.
+  Widget _callBar() => Container(
+        margin: const EdgeInsets.fromLTRB(10, 4, 10, 4),
+        padding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
+        decoration: BoxDecoration(color: Colors.white.withValues(alpha: .07), borderRadius: BorderRadius.circular(14)),
+        child: Row(children: [
+          Icon(call.kind == 'call' ? Icons.call_rounded : Icons.volume_up_rounded, color: const Color(0xFF34D399), size: 18),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(call.roomName, style: _text.copyWith(fontWeight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis),
+              Text(call.status == 'connecting' ? tr('Підключаємося…') : call.label, style: _muted.copyWith(fontSize: 11), maxLines: 1, overflow: TextOverflow.ellipsis),
+            ]),
+          ),
+          IconButton(
+            onPressed: () {
+              final hint = call.toggleMic();
+              if (hint != null) setState(() => flash = hint);
+            },
+            icon: Icon(call.micOn ? Icons.mic_rounded : Icons.mic_off_rounded, size: 19, color: call.micOn ? Colors.white : const Color(0xFFFF7A7F)),
+            tooltip: call.micOn ? tr('Вимкнути мікрофон') : tr('Увімкнути мікрофон'),
+          ),
+          IconButton(
+            onPressed: () => call.toggleDeafen(),
+            icon: Icon(call.deafened ? Icons.headset_off_rounded : Icons.headset_rounded, size: 19, color: call.deafened ? const Color(0xFFFF7A7F) : Colors.white),
+            tooltip: call.deafened ? tr('Увімкнути звук') : tr('Вимкнути звук'),
+          ),
+          IconButton.filled(
+            onPressed: () => call.leave(),
+            style: IconButton.styleFrom(backgroundColor: const Color(0xFFE5484D)),
+            icon: const Icon(Icons.call_end_rounded, size: 18, color: Colors.white),
+            tooltip: tr('Завершити'),
+          ),
+        ]),
+      );
+
+  Widget _familyOverview() {
     final d = data['family'] as Map?;
     final w = d?['widget'] as Map?;
     if (d != null && w == null) {
@@ -587,7 +1083,7 @@ class _OverlayRootState extends State<_OverlayRoot> {
       if (events.isEmpty && next == null) Padding(padding: const EdgeInsets.only(top: 6), child: Text(tr('Найближчих подій немає.'), style: _muted)),
       const SizedBox(height: 12),
       OutlinedButton.icon(
-        onPressed: () => _openInApp('/families/${f['slug'] ?? f['id']}?tab=reports'),
+        onPressed: () => _familySub('reports', form: true),
         style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: BorderSide(color: Colors.white.withValues(alpha: .2))),
         icon: const Icon(Icons.add_task_rounded, size: 18),
         label: Text(tr('Здати звіт')),
@@ -692,7 +1188,8 @@ class _OverlayRootState extends State<_OverlayRoot> {
     ], empty: d == null ? null : tr('Завдань на сьогодні немає.'));
   }
 
-  Widget _person(Map u, {required String subtitle, VoidCallback? onTap}) => _tile(avatar: u['avatar_url'] as String?, name: '${u['name']}', subtitle: subtitle, onTap: onTap, online: true);
+  Widget _person(Map u, {required String subtitle, VoidCallback? onTap, Widget? trailing}) =>
+      _tile(avatar: u['avatar_url'] as String?, name: '${u['name']}', subtitle: subtitle, onTap: onTap, online: true, trailing: trailing);
 
   Widget _tile({String? avatar, required String name, String subtitle = '', Widget? trailing, VoidCallback? onTap, bool online = false, bool dim = false}) => InkWell(
         onTap: onTap,
