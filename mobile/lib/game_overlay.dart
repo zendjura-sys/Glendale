@@ -231,14 +231,29 @@ class _OverlayRootState extends State<_OverlayRoot> with WidgetsBindingObserver 
   /// Відкрита панель — праворуч по центру (gravity overlay: centerRight), розмір за екраном.
   Future<void> _fitPanel() async {
     final size = _panelSize;
+    fitted = Size(size.width.floorToDouble(), size.height.floorToDouble());
     await FlutterOverlayWindow.moveOverlay(const OverlayPosition(0, 0));
     await FlutterOverlayWindow.resizeOverlay(size.width.floor(), size.height.floor(), false);
   }
 
+  /// Розмір, під який панель уже підігнано, і відкладене перемірювання після повороту.
+  Size? fitted;
+  Timer? refit;
+
   @override
   void didChangeMetrics() {
-    // Поворот екрана: панель перемірюється, щоб не вилізти за край.
-    if (open) unawaited(_fitPanel().then((_) => mounted ? setState(() {}) : null));
+    // Поворот екрана: панель перемірюється, щоб не вилізти за край. Метрики змінюються й тоді, коли
+    // ми самі міняємо розмір вікна оверлею, — тож чекаємо, поки поворот завершиться (300 мс тиші), і
+    // перемірюємо лише якщо розмір під екран справді інший: без цього вікно «смикалось» по колу.
+    if (!open) return;
+    refit?.cancel();
+    refit = Timer(const Duration(milliseconds: 300), () {
+      if (!mounted || !open) return;
+      final size = _panelSize;
+      final next = Size(size.width.floorToDouble(), size.height.floorToDouble());
+      if (next == fitted) return;
+      unawaited(_fitPanel().then((_) => mounted ? setState(() {}) : null));
+    });
   }
 
   Timer? ringTimer;
@@ -261,6 +276,7 @@ class _OverlayRootState extends State<_OverlayRoot> with WidgetsBindingObserver 
   void dispose() {
     timer?.cancel();
     ringTimer?.cancel();
+    refit?.cancel();
     call.removeListener(_onCall);
     WidgetsBinding.instance.removeObserver(this);
     amount.dispose();
@@ -478,8 +494,9 @@ class _OverlayRootState extends State<_OverlayRoot> with WidgetsBindingObserver 
       child: _glass(
         radius: 22,
         child: SizedBox(
-          width: _panelSize.width - 16,
-          height: _panelSize.height - 16,
+          // Розмір — той, під який підігнано вікно (а не «живий» під час повороту), щоб вміст не стрибав.
+          width: (fitted ?? _panelSize).width - 16,
+          height: (fitted ?? _panelSize).height - 16,
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 4, 0),
