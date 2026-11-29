@@ -4,6 +4,7 @@ import { writeFile } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 import { app, BrowserWindow, desktopCapturer, globalShortcut, ipcMain, Menu, nativeImage, Notification, screen, session as session_, Tray } from 'electron';
 import { loadCore } from './native';
+import { deepLink, dotPixels, isApiPath, isAppPath, newer } from './pure';
 import { API_ROOT } from './session';
 import { Session } from './session';
 import { registerStudio } from './studio';
@@ -82,14 +83,14 @@ function registerIpc(): void {
         windows.broadcast('session', false);
     });
     ipcMain.handle('api', (_e, method: string, path: string, body?: unknown) => {
-        if (typeof path !== 'string' || !path.startsWith('/api/')) return { ok: false, status: 400, message: 'Недозволений запит.' };
+        if (!isApiPath(path)) return { ok: false, status: 400, message: 'Недозволений запит.' };
         return session.request(String(method).toUpperCase(), path, body);
     });
 
-    ipcMain.handle('api:blob', (_e, path: string) => (typeof path === 'string' ? session.blob(path) : null));
+    ipcMain.handle('api:blob', (_e, path: string) => (isApiPath(path) ? session.blob(path) : null));
     // Перехід на сторінку з віджета: показуємо єдине вікно й відкриваємо там сторінку.
     ipcMain.handle('nav:open', (_e, path: string) => {
-        if (typeof path !== 'string' || !path.startsWith('/')) return;
+        if (!isAppPath(path)) return;
         if (windows.mode === 'widgets') windows.setMode('unified');
         else windows.showMain();
         const send = (): void => void windows.main?.webContents.send('nav:go', path);
@@ -202,16 +203,7 @@ type Conversation = { id: number; title: string; unread: number; last_message?: 
 
 /** Червона крапка для значка на панелі завдань (Windows), як у Discord. */
 function unreadDot(): Electron.NativeImage {
-    const size = 16;
-    const px = Buffer.alloc(size * size * 4);
-    for (let y = 0; y < size; y++)
-        for (let x = 0; x < size; x++) {
-            const d = Math.hypot(x - 7.5, y - 7.5);
-            const i = (y * size + x) * 4;
-            const a = d <= 6.5 ? 255 : d <= 7.5 ? Math.round(255 * (7.5 - d)) : 0;
-            px.set([0x45, 0x45, 0xed, a], i); // BGRA: #ED4545
-        }
-    return nativeImage.createFromBitmap(px, { width: size, height: size });
+    return nativeImage.createFromBitmap(dotPixels(16), { width: 16, height: 16 });
 }
 
 /**
@@ -254,14 +246,6 @@ function watchUnread(): void {
 }
 
 type UpdateInfo = { available: boolean; url?: string; name?: string; version?: string | null; sha256?: string | null };
-
-/** 1.2611.10 > 1.2611.9: порівняння версій по числах. */
-function newer(a: string, b: string): boolean {
-    const x = a.split('.').map(Number);
-    const y = b.split('.').map(Number);
-    for (let i = 0; i < Math.max(x.length, y.length); i++) if ((x[i] ?? 0) !== (y[i] ?? 0)) return (x[i] ?? 0) > (y[i] ?? 0);
-    return false;
-}
 
 /** Стан оновлення для шапки вікна: качаємо (0–1) чи готово до перезапуску. */
 type UpdateState = { phase: 'downloading'; progress: number; version: string | null } | { phase: 'ready'; version: string | null } | null;
@@ -416,8 +400,8 @@ app.whenReady().then(() => {
     if (windows.mode === 'widgets') windows.setMode('widgets');
     else if (!hidden) windows.showMain();
     // --open=/families/<slug>: одразу відкрити сторінку в програмі (ярлики, сповіщення).
-    const deep = process.argv.find((a) => a.startsWith('--open='))?.slice(7);
-    if (deep?.startsWith('/')) windows.main?.webContents.once('did-finish-load', () => setTimeout(() => windows.main?.webContents.send('nav:go', deep), 1500));
+    const deep = deepLink(process.argv);
+    if (deep) windows.main?.webContents.once('did-finish-load', () => setTimeout(() => windows.main?.webContents.send('nav:go', deep), 1500));
     // --studio: одразу відкрити студію LiveCast (ярлик «GameCon Студія»).
     if (process.argv.includes('--studio')) windows.openStudio();
     if (process.argv.includes('--shot')) setTimeout(() => void captureGameShot(), 3000);

@@ -43,6 +43,8 @@ jobs:
         run: npm ci
       - name: Перевірка типів
         run: npm run typecheck
+      - name: Модульні тести (логіка Main і рендерера)
+        run: npm test
       - name: Нативне ядро (Rust) і збірка
         run: npm run build
       - name: Перевірка ядра

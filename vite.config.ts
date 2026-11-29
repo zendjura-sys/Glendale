@@ -71,6 +71,8 @@ export default defineConfig({
             'desktop/**',
             // Програма для ПК (Electron) — окремий проєкт зі своєю перевіркою (pc: npm run typecheck).
             'pc/**',
+            // E2e-тести сайту (Playwright) — окремий проєкт зі своїми залежностями (tests/e2e).
+            'tests/e2e/**',
             // Зібраний веб-SDK (npm run sdk:build) — лінтер перевіряє його джерело resources/js/sdk/gamecon-sdk.ts.
             'resources/sdk/gamecon-sdk.js',
             // Шаблон для сторонніх Next.js-проєктів: next-auth ставиться там, не тут.
@@ -104,6 +106,7 @@ export default defineConfig({
             'mobile/**',
             'desktop/**',
             'pc/**',
+            'tests/e2e/**',
             'resources/js/components/ui/*',
             'resources/views/mail/*',
             // Каталог перекладів генерує scripts/i18n/extract.mjs.
