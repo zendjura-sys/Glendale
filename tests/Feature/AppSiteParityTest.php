@@ -1459,7 +1459,7 @@ class AppSiteParityTest extends TestCase
         };
         $web = [];
         $bridge = [];
-        foreach (Route::getRoutes() as $route) {
+        foreach (Route::getRoutes()->getRoutes() as $route) {
             $uri = $route->uri();
             foreach ($route->methods() as $method) {
                 if ($method === 'HEAD') {
