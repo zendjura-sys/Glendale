@@ -559,6 +559,12 @@ class _BankTabState extends State<BankTab> {
             ],
           ],
         ),
+      if (ctx.data['chart'] is List && maps(ctx.data['chart']).any((w) => intOf(w['in'], 0) > 0 || intOf(w['out'], 0) > 0))
+        _card(
+          title: scope == 'family' ? tr('Казна за 8 тижнів') : tr('Мій баланс за 8 тижнів'),
+          icon: LucideIcons.chartColumn,
+          children: [_BankChart(weeks: maps(ctx.data['chart']))],
+        ),
       _card(
         title: tr('Журнал операцій'),
         icon: LucideIcons.receipt,
@@ -577,6 +583,57 @@ class _BankTabState extends State<BankTab> {
           for (final t in ledger.items) TransactionRow(tx: t, family: scope == 'family'),
           if (ledger.more) TextButton(onPressed: () => ctx.reload(extra: {'scope': scope, 'page': '${ledger.current + 1}'}), child: Text(tr('Старіші операції'), style: body(13, color: primary))),
         ],
+      ),
+    ]);
+  }
+}
+
+/// Прихід і розхід по тижнях: пари стовпчиків, дата понеділка знизу.
+class _BankChart extends StatelessWidget {
+  const _BankChart({required this.weeks});
+  final List<Map<String, dynamic>> weeks;
+
+  @override
+  Widget build(BuildContext context) {
+    final peak = weeks.fold<int>(1, (m, w) => [m, intOf(w['in'], 0), intOf(w['out'], 0)].reduce((a, b) => a > b ? a : b));
+    final totalIn = weeks.fold<int>(0, (s, w) => s + intOf(w['in'], 0));
+    final totalOut = weeks.fold<int>(0, (s, w) => s + intOf(w['out'], 0));
+    String label(Map<String, dynamic> w) {
+      final p = '${w['week']}'.split('-');
+      return p.length == 3 ? '${p[2]}.${p[1]}' : '';
+    }
+
+    Widget bar(int v, Color c) => Container(
+          width: 7,
+          height: v == 0 ? 0 : (v / peak * 96).clamp(2, 96).toDouble(),
+          decoration: BoxDecoration(color: c, borderRadius: const BorderRadius.vertical(top: Radius.circular(2))),
+        );
+
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Wrap(spacing: 14, children: [
+        Text('● ${tr('Прихід')} · ${hryvniaShort(totalIn)}', style: body(12, color: green)),
+        Text('● ${tr('Розхід')} · ${hryvniaShort(totalOut)}', style: body(12, color: danger)),
+      ]),
+      const SizedBox(height: 10),
+      SizedBox(
+        height: 116,
+        child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          for (final w in weeks)
+            Expanded(
+              child: Semantics(
+                label: '${label(w)}: ${tr('прихід')} ${hryvnia(w['in'])}, ${tr('розхід')} ${hryvnia(w['out'])}',
+                child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
+                  Row(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
+                    bar(intOf(w['in'], 0), green),
+                    const SizedBox(width: 2),
+                    bar(intOf(w['out'], 0), danger),
+                  ]),
+                  const SizedBox(height: 4),
+                  Text(label(w), style: body(10, color: muted)),
+                ]),
+              ),
+            ),
+        ]),
       ),
     ]);
   }
