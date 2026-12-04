@@ -56,6 +56,8 @@ import {
 import type { LucideIcon } from 'lucide-react';
 import { LOCALE, tr } from '@/lib/i18n';
 import { FamilyAiHelper } from '@/components/families/ai-helper';
+import { SectionTiles } from '@/components/families/section-tiles';
+import type { Live, SectionTab } from '@/components/families/section-tiles';
 
 type Member = {
     id: number;
@@ -395,12 +397,501 @@ export default function ClanShow(props: Props) {
         ['settings', tr('Налаштування'), Settings, can['settings.manage']],
     ].filter((t) => t[3]) as [string, string, typeof Users, boolean][];
     // ?tab=settings — сюди повертає підключення бота Discord.
-    const [tab, setTab] = useState(() =>
-        typeof window === 'undefined'
-            ? 'overview'
-            : (new URLSearchParams(window.location.search).get('tab') ??
-              'overview'),
+    const [open, setOpen] = useState<string | null>(() => {
+        if (typeof window === 'undefined') return null;
+        const q = new URLSearchParams(window.location.search).get('tab');
+        return q && q !== 'overview' ? q : null;
+    });
+    const section = (tab: string) => (
+        <>
+            {tab === 'overview' && (
+                <>
+                    {/* Лобі-формат: огляд клану чи гільдії — мозаїка живих блоків (мітка у вирізі, порожнє не показуємо). */}
+                    <div className="gc-bento gc-lobby-bento">
+                        <LiveBlock
+                            wide
+                            badge={
+                                clan.type === 'guild'
+                                    ? tr('Гільдія')
+                                    : tr('Клан')
+                            }
+                        >
+                            <Card
+                                title={
+                                    clan.type === 'guild'
+                                        ? tr('Про гільдію')
+                                        : tr('Про клан')
+                                }
+                                icon={Swords}
+                            >
+                                <p className="text-sm whitespace-pre-line text-white/75">
+                                    {clan.description ||
+                                        tr('Опису поки немає.')}
+                                </p>
+                                <p className="mt-3 text-xs text-white/45">
+                                    {props.join_modes[clan.join_mode]}{' '}
+                                    {tr('· засновник')}{' '}
+                                    {clan.owner?.name ?? '—'}
+                                    {clan.created_at &&
+                                        tr(' · з {toLocaleDateString}', {
+                                            toLocaleDateString: new Date(
+                                                clan.created_at,
+                                            ).toLocaleDateString(LOCALE),
+                                        })}
+                                </p>
+                            </Card>
+                        </LiveBlock>
+                        {props.league?.entry && (
+                            <LiveBlock
+                                badge={
+                                    props.league.matches.some((m) =>
+                                        [
+                                            'challenged',
+                                            'reported',
+                                            'disputed',
+                                        ].includes(m.status),
+                                    )
+                                        ? tr('Матч ліги')
+                                        : tr('Ліга')
+                                }
+                                tone={
+                                    props.league.season.is_live
+                                        ? 'live'
+                                        : 'accent'
+                                }
+                            >
+                                <Card
+                                    title={props.league.season.title}
+                                    icon={Medal}
+                                >
+                                    <button
+                                        type="button"
+                                        onClick={() => setTab('league')}
+                                        className="block w-full text-left"
+                                    >
+                                        <span className="font-display text-2xl font-semibold text-white tabular-nums">
+                                            #{props.league.entry.place ?? '—'}
+                                        </span>
+                                        <span className="ml-2 text-sm text-white/60">
+                                            {tr('рейтинг {rating}', {
+                                                rating: props.league.entry
+                                                    .rating,
+                                            })}
+                                        </span>
+                                        <span className="mt-1 block text-xs text-white/45">
+                                            {tr('В {w} · Н {d} · П {l}', {
+                                                w: props.league.entry.wins,
+                                                d: props.league.entry.draws,
+                                                l: props.league.entry.losses,
+                                            })}
+                                        </span>
+                                    </button>
+                                </Card>
+                            </LiveBlock>
+                        )}
+                        <LiveBlock badge={tr('Союзи')}>
+                            <Card title={tr('Союз і матчі')} icon={Swords}>
+                                {props.allies.length === 0 ? (
+                                    <p className="text-sm text-white/45">
+                                        {tr('Союзників ще немає.')}
+                                    </p>
+                                ) : (
+                                    <div className="flex flex-wrap gap-2">
+                                        {props.allies.map((ally) => (
+                                            <Link
+                                                key={ally.slug}
+                                                href={`/clans/${ally.slug}`}
+                                                className="rounded-chip bg-white/10 px-3 py-1 text-sm text-white"
+                                            >
+                                                {ally.name}
+                                            </Link>
+                                        ))}
+                                    </div>
+                                )}
+                                {props.matches.length > 0 && (
+                                    <ul className="mt-3 space-y-1 text-sm text-white/75">
+                                        {props.matches.map((match) => (
+                                            <li key={match.id}>
+                                                {match.home} vs {match.away} ·{' '}
+                                                {eventTime(match.starts_at)}
+                                                {match.note
+                                                    ? ` · ${match.note}`
+                                                    : ''}
+                                            </li>
+                                        ))}
+                                    </ul>
+                                )}
+                                {me?.is_owner && (
+                                    <div className="mt-3 flex flex-wrap gap-2">
+                                        <form
+                                            className="flex gap-2"
+                                            onSubmit={(event) => {
+                                                event.preventDefault();
+                                                const data = new FormData(
+                                                    event.currentTarget,
+                                                );
+                                                post(`${base}/allies`, {
+                                                    tag: formText(data, 'tag'),
+                                                });
+                                                event.currentTarget.reset();
+                                            }}
+                                        >
+                                            <input
+                                                name="tag"
+                                                placeholder={tr('Тег союзу')}
+                                                className={cn(input, 'w-28')}
+                                            />
+                                            <button
+                                                type="submit"
+                                                className={ghost}
+                                            >
+                                                {tr('Союз')}
+                                            </button>
+                                        </form>
+                                        <form
+                                            className="flex flex-wrap gap-2"
+                                            onSubmit={(event) => {
+                                                event.preventDefault();
+                                                const data = new FormData(
+                                                    event.currentTarget,
+                                                );
+                                                post(`${base}/matches`, {
+                                                    tag: formText(data, 'tag'),
+                                                    starts_at: formText(
+                                                        data,
+                                                        'starts_at',
+                                                    ),
+                                                    note: formText(
+                                                        data,
+                                                        'note',
+                                                    ),
+                                                });
+                                            }}
+                                        >
+                                            <input
+                                                name="tag"
+                                                placeholder={tr(
+                                                    'Тег суперника',
+                                                )}
+                                                className={cn(input, 'w-28')}
+                                            />
+                                            <input
+                                                name="starts_at"
+                                                type="datetime-local"
+                                                required
+                                                className={cn(input, 'w-48')}
+                                            />
+                                            <input
+                                                name="note"
+                                                placeholder={tr('Нотатка')}
+                                                className={cn(input, 'w-36')}
+                                            />
+                                            <button
+                                                type="submit"
+                                                className={ghost}
+                                            >
+                                                {tr('Матч')}
+                                            </button>
+                                        </form>
+                                    </div>
+                                )}
+                                {props.alliance_requests.map((request) => (
+                                    <button
+                                        key={request.id}
+                                        type="button"
+                                        onClick={() =>
+                                            post(
+                                                `${base}/allies/${request.id}/accept`,
+                                            )
+                                        }
+                                        className={cn(ghost, 'mt-2')}
+                                    >
+                                        {tr('Прийняти союз від {name}', {
+                                            name: request.name,
+                                        })}
+                                    </button>
+                                ))}
+                            </Card>
+                        </LiveBlock>
+                        {me && has('news') && news.length > 0 && (
+                            <LiveBlock badge={tr('Новини')}>
+                                <Card
+                                    title={tr('Останні новини')}
+                                    icon={Newspaper}
+                                >
+                                    {news.slice(0, 3).map((n) => (
+                                        <div
+                                            key={n.id}
+                                            className="py-2 last:border-0"
+                                        >
+                                            <p className="text-sm font-semibold text-white">
+                                                {n.title}
+                                            </p>
+                                            <p className="line-clamp-2 text-sm text-white/60">
+                                                {n.body}
+                                            </p>
+                                        </div>
+                                    ))}
+                                </Card>
+                            </LiveBlock>
+                        )}
+                        {me && has('events') && events.length > 0 && (
+                            <LiveBlock badge={tr('Заходи')} tone="accent">
+                                <Card
+                                    title={tr('Найближчі заходи')}
+                                    icon={CalendarDays}
+                                >
+                                    {events.slice(0, 3).map((e) => (
+                                        <p
+                                            key={e.id}
+                                            className="py-1 text-sm text-white/75"
+                                        >
+                                            <span className="text-sky-400">
+                                                {eventTime(e.starts_at)}
+                                            </span>{' '}
+                                            — {e.title} · {e.going_count}{' '}
+                                            {tr('іде')}
+                                        </p>
+                                    ))}
+                                </Card>
+                            </LiveBlock>
+                        )}
+                    </div>
+                    {!me && (
+                        <p className="text-center text-sm text-white/45">
+                            {tr(
+                                'Новини, заходи, внески й голосові кімнати бачать лише учасники.',
+                            )}
+                        </p>
+                    )}
+                </>
+            )}
+
+            {tab === 'news' && (
+                <NewsTab base={base} news={news} canPost={!!can['news.post']} />
+            )}
+            {tab === 'events' && (
+                <EventsTab
+                    base={base}
+                    events={events}
+                    canManage={!!can['events.manage']}
+                    bracket={clan.options?.bracket !== false}
+                />
+            )}
+            {tab === 'shifts' && (
+                <ShiftsTab
+                    base={base}
+                    shifts={props.shifts ?? []}
+                    members={props.members}
+                    canManage={!!can['shifts.manage']}
+                    selfClaim={clan.options?.shifts_self_claim !== false}
+                />
+            )}
+            {tab === 'treasury' && (
+                <TreasuryTab
+                    base={base}
+                    clan={clan}
+                    contributions={contributions}
+                    canManage={!!can['treasury.manage']}
+                />
+            )}
+
+            {tab === 'rating' && (
+                <Card title={tr('Рейтинг учасників')} icon={Trophy}>
+                    {rating.map((m, i) => (
+                        <div
+                            key={m.id}
+                            className="flex items-center gap-3 py-1.5"
+                        >
+                            <span className="w-6 text-center text-sm font-bold text-white/60">
+                                {i + 1}
+                            </span>
+                            {m.user && <UserAvatar user={m.user} size="sm" />}
+                            <span className="min-w-0 flex-1 truncate text-sm text-white">
+                                {m.nickname || m.user?.name}
+                            </span>
+                            <span className="text-xs text-white/55">
+                                {m.events ?? 0} {tr('заходів')}
+                            </span>
+                            <span className="w-24 text-right text-sm text-amber-200">
+                                {num(m.contributed)} {clan.currency}
+                            </span>
+                        </div>
+                    ))}
+                </Card>
+            )}
+
+            {tab === 'league' && props.league && (
+                <ClanLeaguePanel clan={clan} league={props.league} />
+            )}
+
+            {tab === 'rules' && (
+                <Card title={tr('Статут')} icon={ScrollText}>
+                    <p className="text-sm whitespace-pre-line text-white/75">
+                        {clan.rules}
+                    </p>
+                </Card>
+            )}
+
+            {tab === 'members' && props.mvp && (
+                <MvpCard
+                    base={base}
+                    mvp={props.mvp}
+                    members={members}
+                    myUserId={me?.user?.id ?? null}
+                />
+            )}
+            {tab === 'members' && (
+                <MembersTab
+                    base={base}
+                    me={me}
+                    members={members}
+                    applications={applications}
+                    rankTitles={clan.rank_titles}
+                />
+            )}
+            {tab === 'settings' && props.settings && (
+                <BotsCard type="clan" id={clan.id} />
+            )}
+            {tab === 'settings' && props.settings && (
+                <SettingsTab
+                    base={base}
+                    clan={clan}
+                    features={features}
+                    joinModes={props.join_modes}
+                    settings={props.settings}
+                    permissions={props.permissions}
+                    logs={props.logs}
+                    isOwner={!!me?.is_owner}
+                    myRank={me?.rank ?? 0}
+                />
+            )}
+            {tab === 'settings' && props.settings && me?.is_owner && (
+                <DeleteZone
+                    title={
+                        clan.type === 'guild'
+                            ? tr('Видалення гільдії')
+                            : tr('Видалення клану')
+                    }
+                    description={tr(
+                        'Зникне для всіх учасників разом із новинами, подіями й скарбницею.',
+                    )}
+                    slug={clan.slug}
+                    action={base}
+                />
+            )}
+        </>
     );
+    const setTab = (key: string) => setOpen(key === 'overview' ? null : key);
+    const kind = clan.type === 'guild' ? tr('гільдії') : tr('клану');
+    const next = events[0];
+    const info: Record<string, Live> = {
+        news: news.length
+            ? { value: String(news.length), note: news[0].title }
+            : { value: '—', note: tr('Новин ще немає') },
+        events: next
+            ? {
+                  value: String(events.length),
+                  note: `${eventTime(next.starts_at)} · ${next.title}`,
+                  hot: true,
+              }
+            : { value: '—', note: tr('Заходів поки немає') },
+        shifts: {
+            value: String(props.shifts?.length ?? 0),
+            note: tr('змін у графіку'),
+        },
+        treasury: {
+            value: `${num(clan.treasury ?? 0)} ${clan.currency}`,
+            note: tr('у скарбниці'),
+        },
+        rating: rating[0]
+            ? {
+                  value: '#1',
+                  note: rating[0].nickname || rating[0].user?.name || '',
+              }
+            : { value: '—', note: tr('Рейтинг учасників') },
+        league: props.league?.entry
+            ? {
+                  value: `#${props.league.entry.place ?? '—'}`,
+                  note: props.league.season.title,
+                  hot: props.league.season.is_live,
+              }
+            : { value: '—', note: props.league?.season.title ?? '' },
+        rules: { value: '—', note: tr('Правила й устрій') },
+        members: applications.length
+            ? {
+                  value: String(applications.length),
+                  note: tr('заявок чекають'),
+                  hot: true,
+              }
+            : {
+                  value: String(clan.members_count),
+                  note: tr('у складі'),
+              },
+        settings: { value: '—', note: tr('Ранги, функції, бот') },
+        chat: { value: '—', note: tr('Розмова всього {kind}', { kind }) },
+        voice: { value: '—', note: tr('Голосові кімнати {kind}', { kind }) },
+        listen: { value: '—', note: tr('Музика разом у кімнаті') },
+    };
+    const art: Record<string, string> = {
+        treasury: 'bank',
+        rules: 'charter',
+    };
+    const live: [string, string, LucideIcon, ReactNode][] = [];
+    if (me && clan.conversation_id) {
+        live.push([
+            'chat',
+            tr('Чат'),
+            MessageCircle,
+            <a key="chat" href={`${base}/chat`} className={btn}>
+                <MessageCircle className="size-4" /> {tr('Відкрити чат')}
+            </a>,
+        ]);
+    }
+    if (me && has('voice')) {
+        live.push([
+            'voice',
+            tr('Голос'),
+            Mic,
+            <VoiceRooms
+                key="voice"
+                owner={{ type: 'clan', id: clan.id }}
+                label={clan.display_name}
+                href={base}
+            />,
+        ]);
+    }
+    if (me && clan.options?.listen !== false) {
+        live.push([
+            'listen',
+            tr('Слухати разом'),
+            Headphones,
+            <ListenRoomButton key="listen" group="clan" id={clan.id} />,
+        ]);
+    }
+    const cards: SectionTab<string>[] = [
+        ...live.map(([key, label, icon, content]) => ({
+            section: key,
+            label,
+            href: base,
+            icon,
+            info: info[key],
+            wide: key !== 'listen',
+            content,
+        })),
+        ...tabs
+            .filter(([key]) => key !== 'overview')
+            .map(([key, label, icon]) => ({
+                section: key,
+                label,
+                href: `${base}?tab=${key}`,
+                icon,
+                art: art[key],
+                info: info[key],
+                wide: ['news', 'events', 'shifts', 'members'].includes(key),
+                content: <div className="space-y-4">{section(key)}</div>,
+            })),
+    ];
 
     return (
         <>
@@ -435,18 +926,10 @@ export default function ClanShow(props: Props) {
                     </p>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                    {clan.conversation_id && (
+                    {!me && clan.conversation_id && (
                         <a href={`${base}/chat`} className={ghost}>
                             <MessageCircle className="size-4" /> {tr('Чат')}
                         </a>
-                    )}
-                    {me && clan.options?.listen !== false && (
-                        <ListenRoomButton
-                            group="clan"
-                            id={clan.id}
-                            variant="button"
-                            className={ghost}
-                        />
                     )}
                     {me?.can['members.manage'] && (
                         <InviteLinkButton
@@ -522,446 +1005,18 @@ export default function ClanShow(props: Props) {
                 </div>
             </div>
 
-            <div className="mb-4 flex [scrollbar-width:none] gap-1 overflow-x-auto">
-                {tabs.map(([key, label, Icon]) => (
-                    <button
-                        key={key}
-                        type="button"
-                        onClick={() => setTab(key)}
-                        className={cn(
-                            'inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl px-3.5 text-sm transition',
-                            tab === key
-                                ? 'bg-sky-500 text-white'
-                                : 'gc-solid text-white/65 hover:text-white',
-                        )}
-                    >
-                        <Icon className="size-4" /> {label}
-                        {key === 'members' && applications.length > 0 && (
-                            <span className="rounded-full bg-red-500 px-1.5 text-[11px] text-white">
-                                {applications.length}
-                            </span>
-                        )}
-                    </button>
-                ))}
-            </div>
-
-            <div className="space-y-4">
-                {tab === 'overview' && (
-                    <>
-                        {/* Лобі-формат: огляд клану чи гільдії — мозаїка живих блоків (мітка у вирізі, порожнє не показуємо). */}
-                        <div className="gc-bento gc-lobby-bento">
-                            <LiveBlock
-                                wide
-                                badge={
-                                    clan.type === 'guild'
-                                        ? tr('Гільдія')
-                                        : tr('Клан')
-                                }
-                            >
-                                <Card
-                                    title={
-                                        clan.type === 'guild'
-                                            ? tr('Про гільдію')
-                                            : tr('Про клан')
-                                    }
-                                    icon={Swords}
-                                >
-                                    <p className="text-sm whitespace-pre-line text-white/75">
-                                        {clan.description ||
-                                            tr('Опису поки немає.')}
-                                    </p>
-                                    <p className="mt-3 text-xs text-white/45">
-                                        {props.join_modes[clan.join_mode]}{' '}
-                                        {tr('· засновник')}{' '}
-                                        {clan.owner?.name ?? '—'}
-                                        {clan.created_at &&
-                                            tr(' · з {toLocaleDateString}', {
-                                                toLocaleDateString: new Date(
-                                                    clan.created_at,
-                                                ).toLocaleDateString(LOCALE),
-                                            })}
-                                    </p>
-                                </Card>
-                            </LiveBlock>
-                            {props.league?.entry && (
-                                <LiveBlock
-                                    badge={
-                                        props.league.matches.some((m) =>
-                                            [
-                                                'challenged',
-                                                'reported',
-                                                'disputed',
-                                            ].includes(m.status),
-                                        )
-                                            ? tr('Матч ліги')
-                                            : tr('Ліга')
-                                    }
-                                    tone={
-                                        props.league.season.is_live
-                                            ? 'live'
-                                            : 'accent'
-                                    }
-                                >
-                                    <Card
-                                        title={props.league.season.title}
-                                        icon={Medal}
-                                    >
-                                        <button
-                                            type="button"
-                                            onClick={() => setTab('league')}
-                                            className="block w-full text-left"
-                                        >
-                                            <span className="font-display text-2xl font-semibold text-white tabular-nums">
-                                                #
-                                                {props.league.entry.place ??
-                                                    '—'}
-                                            </span>
-                                            <span className="ml-2 text-sm text-white/60">
-                                                {tr('рейтинг {rating}', {
-                                                    rating: props.league.entry
-                                                        .rating,
-                                                })}
-                                            </span>
-                                            <span className="mt-1 block text-xs text-white/45">
-                                                {tr('В {w} · Н {d} · П {l}', {
-                                                    w: props.league.entry.wins,
-                                                    d: props.league.entry.draws,
-                                                    l: props.league.entry
-                                                        .losses,
-                                                })}
-                                            </span>
-                                        </button>
-                                    </Card>
-                                </LiveBlock>
-                            )}
-                            <LiveBlock badge={tr('Союзи')}>
-                                <Card title={tr('Союз і матчі')} icon={Swords}>
-                                    {props.allies.length === 0 ? (
-                                        <p className="text-sm text-white/45">
-                                            {tr('Союзників ще немає.')}
-                                        </p>
-                                    ) : (
-                                        <div className="flex flex-wrap gap-2">
-                                            {props.allies.map((ally) => (
-                                                <Link
-                                                    key={ally.slug}
-                                                    href={`/clans/${ally.slug}`}
-                                                    className="rounded-chip bg-white/10 px-3 py-1 text-sm text-white"
-                                                >
-                                                    {ally.name}
-                                                </Link>
-                                            ))}
-                                        </div>
-                                    )}
-                                    {props.matches.length > 0 && (
-                                        <ul className="mt-3 space-y-1 text-sm text-white/75">
-                                            {props.matches.map((match) => (
-                                                <li key={match.id}>
-                                                    {match.home} vs {match.away}{' '}
-                                                    ·{' '}
-                                                    {eventTime(match.starts_at)}
-                                                    {match.note
-                                                        ? ` · ${match.note}`
-                                                        : ''}
-                                                </li>
-                                            ))}
-                                        </ul>
-                                    )}
-                                    {me?.is_owner && (
-                                        <div className="mt-3 flex flex-wrap gap-2">
-                                            <form
-                                                className="flex gap-2"
-                                                onSubmit={(event) => {
-                                                    event.preventDefault();
-                                                    const data = new FormData(
-                                                        event.currentTarget,
-                                                    );
-                                                    post(`${base}/allies`, {
-                                                        tag: formText(
-                                                            data,
-                                                            'tag',
-                                                        ),
-                                                    });
-                                                    event.currentTarget.reset();
-                                                }}
-                                            >
-                                                <input
-                                                    name="tag"
-                                                    placeholder={tr(
-                                                        'Тег союзу',
-                                                    )}
-                                                    className={cn(
-                                                        input,
-                                                        'w-28',
-                                                    )}
-                                                />
-                                                <button
-                                                    type="submit"
-                                                    className={ghost}
-                                                >
-                                                    {tr('Союз')}
-                                                </button>
-                                            </form>
-                                            <form
-                                                className="flex flex-wrap gap-2"
-                                                onSubmit={(event) => {
-                                                    event.preventDefault();
-                                                    const data = new FormData(
-                                                        event.currentTarget,
-                                                    );
-                                                    post(`${base}/matches`, {
-                                                        tag: formText(
-                                                            data,
-                                                            'tag',
-                                                        ),
-                                                        starts_at: formText(
-                                                            data,
-                                                            'starts_at',
-                                                        ),
-                                                        note: formText(
-                                                            data,
-                                                            'note',
-                                                        ),
-                                                    });
-                                                }}
-                                            >
-                                                <input
-                                                    name="tag"
-                                                    placeholder={tr(
-                                                        'Тег суперника',
-                                                    )}
-                                                    className={cn(
-                                                        input,
-                                                        'w-28',
-                                                    )}
-                                                />
-                                                <input
-                                                    name="starts_at"
-                                                    type="datetime-local"
-                                                    required
-                                                    className={cn(
-                                                        input,
-                                                        'w-48',
-                                                    )}
-                                                />
-                                                <input
-                                                    name="note"
-                                                    placeholder={tr('Нотатка')}
-                                                    className={cn(
-                                                        input,
-                                                        'w-36',
-                                                    )}
-                                                />
-                                                <button
-                                                    type="submit"
-                                                    className={ghost}
-                                                >
-                                                    {tr('Матч')}
-                                                </button>
-                                            </form>
-                                        </div>
-                                    )}
-                                    {props.alliance_requests.map((request) => (
-                                        <button
-                                            key={request.id}
-                                            type="button"
-                                            onClick={() =>
-                                                post(
-                                                    `${base}/allies/${request.id}/accept`,
-                                                )
-                                            }
-                                            className={cn(ghost, 'mt-2')}
-                                        >
-                                            {tr('Прийняти союз від {name}', {
-                                                name: request.name,
-                                            })}
-                                        </button>
-                                    ))}
-                                </Card>
-                            </LiveBlock>
-                            {me && has('voice') && (
-                                <LiveBlock badge={tr('Голос')} tone="live">
-                                    <VoiceRooms
-                                        owner={{ type: 'clan', id: clan.id }}
-                                        label={clan.display_name}
-                                        href={base}
-                                    />
-                                </LiveBlock>
-                            )}
-                            {me && has('news') && news.length > 0 && (
-                                <LiveBlock badge={tr('Новини')}>
-                                    <Card
-                                        title={tr('Останні новини')}
-                                        icon={Newspaper}
-                                    >
-                                        {news.slice(0, 3).map((n) => (
-                                            <div
-                                                key={n.id}
-                                                className="py-2 last:border-0"
-                                            >
-                                                <p className="text-sm font-semibold text-white">
-                                                    {n.title}
-                                                </p>
-                                                <p className="line-clamp-2 text-sm text-white/60">
-                                                    {n.body}
-                                                </p>
-                                            </div>
-                                        ))}
-                                    </Card>
-                                </LiveBlock>
-                            )}
-                            {me && has('events') && events.length > 0 && (
-                                <LiveBlock badge={tr('Заходи')} tone="accent">
-                                    <Card
-                                        title={tr('Найближчі заходи')}
-                                        icon={CalendarDays}
-                                    >
-                                        {events.slice(0, 3).map((e) => (
-                                            <p
-                                                key={e.id}
-                                                className="py-1 text-sm text-white/75"
-                                            >
-                                                <span className="text-sky-400">
-                                                    {eventTime(e.starts_at)}
-                                                </span>{' '}
-                                                — {e.title} · {e.going_count}{' '}
-                                                {tr('іде')}
-                                            </p>
-                                        ))}
-                                    </Card>
-                                </LiveBlock>
-                            )}
-                        </div>
-                        {!me && (
-                            <p className="text-center text-sm text-white/45">
-                                {tr(
-                                    'Новини, заходи, внески й голосові кімнати бачать лише учасники.',
-                                )}
-                            </p>
-                        )}
-                    </>
-                )}
-
-                {tab === 'news' && (
-                    <NewsTab
-                        base={base}
-                        news={news}
-                        canPost={!!can['news.post']}
-                    />
-                )}
-                {tab === 'events' && (
-                    <EventsTab
-                        base={base}
-                        events={events}
-                        canManage={!!can['events.manage']}
-                        bracket={clan.options?.bracket !== false}
-                    />
-                )}
-                {tab === 'shifts' && (
-                    <ShiftsTab
-                        base={base}
-                        shifts={props.shifts ?? []}
-                        members={props.members}
-                        canManage={!!can['shifts.manage']}
-                        selfClaim={clan.options?.shifts_self_claim !== false}
-                    />
-                )}
-                {tab === 'treasury' && (
-                    <TreasuryTab
-                        base={base}
-                        clan={clan}
-                        contributions={contributions}
-                        canManage={!!can['treasury.manage']}
-                    />
-                )}
-
-                {tab === 'rating' && (
-                    <Card title={tr('Рейтинг учасників')} icon={Trophy}>
-                        {rating.map((m, i) => (
-                            <div
-                                key={m.id}
-                                className="flex items-center gap-3 py-1.5"
-                            >
-                                <span className="w-6 text-center text-sm font-bold text-white/60">
-                                    {i + 1}
-                                </span>
-                                {m.user && (
-                                    <UserAvatar user={m.user} size="sm" />
-                                )}
-                                <span className="min-w-0 flex-1 truncate text-sm text-white">
-                                    {m.nickname || m.user?.name}
-                                </span>
-                                <span className="text-xs text-white/55">
-                                    {m.events ?? 0} {tr('заходів')}
-                                </span>
-                                <span className="w-24 text-right text-sm text-amber-200">
-                                    {num(m.contributed)} {clan.currency}
-                                </span>
-                            </div>
-                        ))}
-                    </Card>
-                )}
-
-                {tab === 'league' && props.league && (
-                    <ClanLeaguePanel clan={clan} league={props.league} />
-                )}
-
-                {tab === 'rules' && (
-                    <Card title={tr('Статут')} icon={ScrollText}>
-                        <p className="text-sm whitespace-pre-line text-white/75">
-                            {clan.rules}
-                        </p>
-                    </Card>
-                )}
-
-                {tab === 'members' && props.mvp && (
-                    <MvpCard
-                        base={base}
-                        mvp={props.mvp}
-                        members={members}
-                        myUserId={me?.user?.id ?? null}
-                    />
-                )}
-                {tab === 'members' && (
-                    <MembersTab
-                        base={base}
-                        me={me}
-                        members={members}
-                        applications={applications}
-                        rankTitles={clan.rank_titles}
-                    />
-                )}
-                {tab === 'settings' && props.settings && (
-                    <BotsCard type="clan" id={clan.id} />
-                )}
-                {tab === 'settings' && props.settings && (
-                    <SettingsTab
-                        base={base}
-                        clan={clan}
-                        features={features}
-                        joinModes={props.join_modes}
-                        settings={props.settings}
-                        permissions={props.permissions}
-                        logs={props.logs}
-                        isOwner={!!me?.is_owner}
-                        myRank={me?.rank ?? 0}
-                    />
-                )}
-                {tab === 'settings' && props.settings && me?.is_owner && (
-                    <DeleteZone
-                        title={
-                            clan.type === 'guild'
-                                ? tr('Видалення гільдії')
-                                : tr('Видалення клану')
-                        }
-                        description={tr(
-                            'Зникне для всіх учасників разом із новинами, подіями й скарбницею.',
-                        )}
-                        slug={clan.slug}
-                        action={base}
-                    />
-                )}
-            </div>
+            {/* Розділи — ті самі картки-картинки, що й у сім’ї: розкриваються просто тут. */}
+            {cards.length > 0 && (
+                <SectionTiles
+                    tabs={cards}
+                    active={open}
+                    open={open}
+                    onToggle={setOpen}
+                />
+            )}
+            {!open && (
+                <div className="mt-4 space-y-4">{section('overview')}</div>
+            )}
             <div className="mx-auto mt-4 w-full max-w-5xl">
                 <Discussions subject={{ type: 'clan', id: clan.id }} />
             </div>

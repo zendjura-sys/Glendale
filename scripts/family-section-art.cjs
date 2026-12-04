@@ -178,6 +178,19 @@ const SCENES = {
         hue: 300,
         glow: 315,
     },
+    // Клани й гільдії: ті самі картки, свої розділи.
+    news: {
+        main: 'newspaper',
+        extra: ['megaphone', 'rss', 'bell'],
+        hue: 200,
+        glow: 195,
+    },
+    league: {
+        main: 'medal',
+        extra: ['swords', 'crown', 'trophy'],
+        hue: 8,
+        glow: 30,
+    },
 };
 
 /** Детермінований «випадок»: та сама картинка на кожну генерацію. */

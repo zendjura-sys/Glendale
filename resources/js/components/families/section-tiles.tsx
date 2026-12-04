@@ -15,8 +15,18 @@ import {
     usePreloadSection,
 } from './section-embed';
 
-export type SectionTab = {
-    section: FamilySection;
+/**
+ * Картка розділу. Ті самі картки й для клану, гільдії та інших спільнот: свій [section],
+ * картинка [art] з public/images/family-sections і готове «що зараз» [info].
+ */
+export type SectionTab<S extends string = FamilySection> = {
+    section: S;
+    /** Назва картинки розділу (без -light/.webp), за замовчуванням — [section]. */
+    art?: string;
+    /** Що зараз у розділі (для не-сімейних розділів). */
+    info?: Live;
+    /** Широка плитка — розділ, де щодня щось відбувається. */
+    wide?: boolean;
     label: string;
     href: string;
     icon: LucideIcon;
@@ -25,15 +35,17 @@ export type SectionTab = {
     content?: ReactNode;
 };
 
-type Live = { value: string; note: string; hot?: boolean };
+export type Live = { value: string; note: string; hot?: boolean };
 
 const when = (iso: string) => `${dayLabel(iso)}, ${clockTime(iso)}`;
 
 /** Що зараз у розділі — одне головне число чи подія й коротке пояснення. */
 function live(
-    tab: SectionTab,
-    props: Pick<FamilyShellProps, 'family' | 'badges' | 'pulse'>,
+    tab: SectionTab<string>,
+    props?: Pick<FamilyShellProps, 'family' | 'badges' | 'pulse'>,
 ): Live {
+    if (tab.info) return tab.info;
+    if (!props) return { value: '—', note: '' };
     const p = props.pulse;
     const b = props.badges;
     const n = (count: number, text: string): Live => ({
@@ -122,7 +134,7 @@ function live(
 }
 
 /** Великі плитки — розділи, де щодня щось відбувається. */
-const WIDE: FamilySection[] = [
+const WIDE: string[] = [
     'chat',
     'voice',
     'reports',
@@ -150,7 +162,7 @@ function useColumns(compact: boolean) {
 }
 
 /** Картинка розділу: темна й світла (CSS показує потрібну). */
-function Art({ section }: { section: FamilySection }) {
+function Art({ section }: { section: string }) {
     return (
         <>
             <img
@@ -180,7 +192,7 @@ function Art({ section }: { section: FamilySection }) {
  * решта карток стискаються до квадратиків 1:1 (текст, що не влазить, плавно зникає),
  * бенто перетасовується, розкриту картку закриває хрестик у правому куті.
  */
-export function SectionTiles({
+export function SectionTiles<S extends string = FamilySection>({
     tabs,
     active,
     props,
@@ -190,27 +202,31 @@ export function SectionTiles({
     onToggle,
     openHref,
 }: {
-    tabs: SectionTab[];
-    active: FamilySection;
-    props: Pick<FamilyShellProps, 'family' | 'badges' | 'pulse'>;
+    tabs: SectionTab<S>[];
+    active: S | null;
+    /** Дані сім’ї для «що зараз»; іншим спільнотам — [SectionTab.info]. */
+    props?: Pick<FamilyShellProps, 'family' | 'badges' | 'pulse'>;
     onNavigate?: () => void;
     /** Дрібніші плитки. */
     compact?: boolean;
     /** Розкритий розділ. */
-    open?: FamilySection | null;
-    onToggle?: (section: FamilySection | null) => void;
+    open?: S | null;
+    onToggle?: (section: S | null) => void;
     /** Адреса сторінки розділу для розкритої картки (з фільтрами). */
-    openHref?: (section: FamilySection) => string;
+    openHref?: (section: S) => string;
 }) {
     const cols = useColumns(compact);
     const reduce = useReducedMotion();
     const opened = open ? tabs.find((t) => t.section === open) : undefined;
     const cards = tabs.map((t) => ({ tab: t, info: live(t, props) }));
     // Ширина плиток: спершу «щоденні» й гарячі, потім добиваємо останній ряд до повного.
-    const wide = new Set<FamilySection>();
+    const wide = new Set<S>();
     if (cols > 2) {
         for (const c of cards) {
-            if (!compact && (WIDE.includes(c.tab.section) || c.info.hot)) {
+            if (
+                !compact &&
+                ((c.tab.wide ?? WIDE.includes(c.tab.section)) || c.info.hot)
+            ) {
                 wide.add(c.tab.section);
             }
         }
@@ -228,12 +244,12 @@ export function SectionTiles({
         wide.delete([...wide][wide.size - 1]);
     }
     const preload = usePreloadSection();
-    const hrefOf = (t: SectionTab) => openHref?.(t.section) ?? t.href;
+    const hrefOf = (t: SectionTab<S>) => openHref?.(t.section) ?? t.href;
     // Картка, що зараз довантажується перед розкриттям (на ній — смужка прогресу).
-    const [pending, setPending] = useState<FamilySection | null>(null);
+    const [pending, setPending] = useState<S | null>(null);
     const [done, setDone] = useState(false);
-    const pendingRef = useRef<FamilySection | null>(null);
-    const openCard = (t: SectionTab) => {
+    const pendingRef = useRef<S | null>(null);
+    const openCard = (t: SectionTab<S>) => {
         if (!onToggle) return;
         const href = hrefOf(t);
         if (t.content || isSectionReady(href)) {
@@ -266,7 +282,8 @@ export function SectionTiles({
             .filter(
                 (c) =>
                     !c.tab.content &&
-                    (c.info.hot || WIDE.includes(c.tab.section)),
+                    (c.info.hot ||
+                        (c.tab.wide ?? WIDE.includes(c.tab.section))),
             )
             .slice(0, 6)
             .map((c) => hrefOf(c.tab));
@@ -333,7 +350,7 @@ export function SectionTiles({
                                 aria-label={t.label}
                             >
                                 <div className="gc-family-card__banner">
-                                    <Art section={t.section} />
+                                    <Art section={t.art ?? t.section} />
                                     <span className="gc-family-card__foot">
                                         <span className="gc-family-card__title">
                                             <t.icon
@@ -416,7 +433,7 @@ export function SectionTiles({
                                     active === t.section && 'is-active',
                                 )}
                             >
-                                <Art section={t.section} />
+                                <Art section={t.art ?? t.section} />
                                 {pending === t.section && (
                                     <span
                                         className={cn(
