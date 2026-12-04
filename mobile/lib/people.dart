@@ -791,7 +791,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     if (self)
                       Wrap(spacing: 10, runSpacing: 10, children: [
                         GhostButton(label: tr('Редагувати профіль'), icon: LucideIcons.pencil, expand: false, compact: true, onPressed: () => context.push('/settings')),
-                        GhostButton(label: tr('Сезонний пропуск'), icon: LucideIcons.ticket, expand: false, compact: true, onPressed: () => context.push('/season')),
+                        if (AppScope.of(context).session.modules?.contains('quests') ?? true)
+                          GhostButton(label: tr('Сезонний пропуск'), icon: LucideIcons.ticket, expand: false, compact: true, onPressed: () => context.push('/season')),
                         GhostButton(label: 'Game Card', icon: LucideIcons.qrCode, expand: false, compact: true, onPressed: () => context.push('/u/$name/card')),
                         if (AppScope.of(context).session.pluginOn('crossposting'))
                           GhostButton(label: tr('Автопостинг'), icon: LucideIcons.send, expand: false, compact: true, onPressed: () => context.push('/settings/crosspost')),
@@ -815,8 +816,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       children: [
                         Expanded(child: StatColumn(compact(stats['friends']), plural(intOf(stats['friends']), 'друг', 'друзі', 'друзів'), onTap: self ? () => context.push('/friends') : null)),
                         Expanded(child: StatColumn(compact(stats['posts']), plural(intOf(stats['posts']), 'запис', 'записи', 'записів'))),
-                        Expanded(child: StatColumn(compact(stats['photos']), tr('фото'), onTap: () => context.push('/photos?user=$name'))),
-                        Expanded(child: StatColumn(compact(audio?['tracks'] ?? 0), tr('аудіо'), onTap: audio == null ? null : () => context.push('/music?user=$name'))),
+                        if (AppScope.of(context).session.modules?.contains('photos') ?? true)
+                          Expanded(child: StatColumn(compact(stats['photos']), tr('фото'), onTap: () => context.push('/photos?user=$name'))),
+                        if (AppScope.of(context).session.modules?.contains('music') ?? true)
+                          Expanded(child: StatColumn(compact(audio?['tracks'] ?? 0), tr('аудіо'), onTap: audio == null ? null : () => context.push('/music?user=$name'))),
                       ],
                     ),
                   ],
@@ -880,7 +883,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           const SizedBox(height: 12),
           GamerIdsPanel(platforms: mapOf(profile['platforms']), isSelf: data['relation'] == 'self' && AppScope.of(context).session.pluginOn('gamer_ids'), onSaved: _load),
         ],
-        if (maps(data['characters']).isNotEmpty || data['relation'] == 'self') ...[
+        if ((maps(data['characters']).isNotEmpty || data['relation'] == 'self') && (AppScope.of(context).session.modules?.contains('servers') ?? true)) ...[
           const SizedBox(height: 12),
           CharactersPanel(characters: maps(data['characters']), createPath: data['relation'] == 'self' ? '/characters/create' : null),
         ],

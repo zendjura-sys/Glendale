@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Button, Card, Input, Loading, PageHeader, StatTile, useToast } from '@/components/kit';
 import { Avatar } from '@/components/ui';
 import { api, type User } from '@/lib/api';
+import { useMe } from '@/lib/me';
 import { useNav } from '@/lib/nav';
 
 type Person = User & {
@@ -17,6 +18,9 @@ type Result = { users: { data: Person[]; current_page: number; last_page: number
 
 /** «Пошук людей»: ім’я, місто, стать, онлайн — і одразу «Додати в друзі» чи «Написати». */
 export function PeoplePage() {
+    const { sections } = useMe();
+    // Порада про підбір тімейтів — лише коли «Пошук паті» є в режимі людини.
+    const partyOn = !sections || sections.includes('party');
     const nav = useNav();
     const toast = useToast();
     const [f, setF] = useState({ q: '', city: '', gender: '', online: false });
@@ -183,14 +187,16 @@ export function PeoplePage() {
                                 ))}
                         </Card>
                     )}
-                    <Card title="Порада">
-                        <p className="text-sm text-white/55">Шукаєте команду під конкретну гру? Спробуйте «Підбір тімейтів» у «Пошуку паті» — там враховуються ігри, час і мова.</p>
-                        <div className="mt-3">
-                            <Button small onClick={() => nav.go('/party')}>
-                                Відкрити підбір
-                            </Button>
-                        </div>
-                    </Card>
+                    {partyOn && (
+                        <Card title="Порада">
+                            <p className="text-sm text-white/55">Шукаєте команду під конкретну гру? Спробуйте «Підбір тімейтів» у «Пошуку паті» — там враховуються ігри, час і мова.</p>
+                            <div className="mt-3">
+                                <Button small onClick={() => nav.go('/party')}>
+                                    Відкрити підбір
+                                </Button>
+                            </div>
+                        </Card>
+                    )}
                 </aside>
             </div>
         </div>
