@@ -400,4 +400,20 @@ class FamilyGroupFourTest extends TestCase
             ->where('goals.0.top.0.name', $mate->displayName())
             ->has('goals.0.top', 2));
     }
+
+    public function test_leader_downloads_backup_without_secrets(): void
+    {
+        $slug = $this->family->slug;
+        $mate = $this->mate();
+        $this->family->forceFill(['webhooks' => ['discord' => 'https://discord.com/api/webhooks/secret']])->save();
+
+        $this->actingAs($mate->user)->get("/f/{$slug}/settings/backup")->assertForbidden();
+        $json = $this->actingAs($this->owner)->get("/f/{$slug}/settings/backup")->assertOk()->streamedContent();
+        $data = json_decode($json, true);
+        $this->assertSame(1, $data['gamecon_backup']);
+        $this->assertSame('CRL', $data['family']['tag']);
+        $this->assertCount(2, $data['members']);
+        $this->assertStringNotContainsString('webhooks/secret', $json);
+        $this->assertDatabaseHas('family_audit_logs', ['family_id' => $this->family->id, 'action' => 'BACKUP_EXPORT']);
+    }
 }

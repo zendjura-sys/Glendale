@@ -4,6 +4,8 @@ import {
     CalendarClock,
     CalendarDays,
     ClipboardList,
+    DatabaseBackup,
+    Download,
     FileBarChart,
     ImagePlus,
     LayoutGrid,
@@ -253,6 +255,27 @@ export default function FamilySettings(props: Props) {
                         action={`${base}/settings/server`}
                         server={props.server}
                     />
+                )}
+                {props.can.owner && (
+                    <Panel
+                        title={tr('Резервна копія')}
+                        icon={DatabaseBackup}
+                        className="mt-4"
+                    >
+                        <p className="mb-3 text-sm text-white/55">
+                            {tr(
+                                'Склад, ранги, налаштування, статут з версіями, вікі, події, склад, майно й журнал банку — одним файлом JSON. Без вебхуків і ключів.',
+                            )}
+                        </p>
+                        <a
+                            href={`${base}/settings/backup`}
+                            download
+                            className={cn(btnGhost, 'h-10 px-4 text-sm')}
+                        >
+                            <Download className="size-4" />
+                            {tr('Завантажити копію')}
+                        </a>
+                    </Panel>
                 )}
             </SettingsAnchor>
             <SettingsPanel action={`${base}/settings`} settings={settings} />

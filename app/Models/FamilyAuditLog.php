@@ -94,6 +94,7 @@ class FamilyAuditLog extends Model
         'ONBOARDING_DONE' => 'Новачок пройшов чек-лист',
         'MENTOR_ASSIGN' => 'Призначено наставника',
         'BANK_EXPORT' => 'Вивантаження журналу банку',
+        'BACKUP_EXPORT' => 'Резервна копія сім’ї',
         'NEWBIE_PROMOTE' => 'Авторанг новачка',
         'EVENT_CLOSE' => 'Підсумок події',
         'WEBHOOKS_UPDATE' => 'Налаштування бота',
