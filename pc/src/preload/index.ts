@@ -2,7 +2,7 @@ import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron';
 
 export type ModuleId = string;
 export type LayoutState = { mode: 'unified' | 'widgets'; gameOverlay: boolean; widgets: Record<ModuleId, { open: boolean; pinned: boolean }> };
-export type ApiResult<T = unknown> = { ok: true; status: number; data: T } | { ok: false; status: number; message: string };
+export type ApiResult<T = unknown> = { ok: true; status: number; data: T } | { ok: false; status: number; message: string; section?: { key: string; name: string; description?: string } };
 export type UpdateState = { phase: 'downloading'; progress: number; version: string | null } | { phase: 'ready'; version: string | null } | null;
 export type CaptureSource = { id: string; name: string; kind: 'screen' | 'window'; thumbnail: string; icon: string | null };
 /** Кімната, куди заходимо: власник (family / clan / community / server / party) і сама кімната. */

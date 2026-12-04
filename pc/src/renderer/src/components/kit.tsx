@@ -1,6 +1,7 @@
-import { ArrowLeft, Loader2, X } from 'lucide-react';
+import { ArrowLeft, EyeOff, Loader2, Plus, X } from 'lucide-react';
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useState } from 'react';
-import { api } from '@/lib/api';
+import { api, type HiddenSection, hiddenSections } from '@/lib/api';
+import { useMe } from '@/lib/me';
 import { useNav } from '@/lib/nav';
 
 /* Набір елементів для повних сторінок розділів: шапка з «Назад», вкладки, картки, кнопки, поля, модалки, тости. */
@@ -21,7 +22,10 @@ export function ToastHost({ children }: { children: ReactNode }) {
             {children}
             <div className="pointer-events-none absolute right-5 bottom-5 z-[60] flex flex-col items-end gap-2">
                 {toasts.map((t) => (
-                    <div key={t.id} className={`max-w-sm rounded-xl px-4 py-2.5 text-sm shadow-xl ring-1 backdrop-blur-xl ${t.tone === 'ok' ? 'bg-emerald-500/20 ring-emerald-400/40' : 'bg-rose-500/25 ring-rose-400/40'}`}>
+                    <div
+                        key={t.id}
+                        className={`max-w-sm rounded-xl px-4 py-2.5 text-sm shadow-xl ring-1 backdrop-blur-xl ${t.tone === 'ok' ? 'bg-emerald-500/20 ring-emerald-400/40' : 'bg-rose-500/25 ring-rose-400/40'}`}
+                    >
                         {t.text}
                     </div>
                 ))}
@@ -81,7 +85,13 @@ export function PageHeader({ title, subtitle, image, actions }: { title: ReactNo
     const nav = useNav();
     return (
         <div className="flex items-center gap-3 px-5 pt-4 pb-3">
-            <button type="button" onClick={nav.back} aria-label="Назад" title="Назад (Esc)" className="grid h-11 w-11 place-items-center rounded-xl text-white/75 ring-1 ring-white/10 hover:bg-white/10">
+            <button
+                type="button"
+                onClick={nav.back}
+                aria-label="Назад"
+                title="Назад (Esc)"
+                className="grid h-11 w-11 place-items-center rounded-xl text-white/75 ring-1 ring-white/10 hover:bg-white/10"
+            >
                 <ArrowLeft size={19} />
             </button>
             {image}
@@ -90,7 +100,13 @@ export function PageHeader({ title, subtitle, image, actions }: { title: ReactNo
                 {subtitle && <div className="truncate text-xs text-white/50">{subtitle}</div>}
             </div>
             {actions}
-            <button type="button" onClick={nav.close} aria-label="Закрити" title="До модулів" className="grid h-11 w-11 place-items-center rounded-xl text-white/55 ring-1 ring-white/10 hover:bg-white/10">
+            <button
+                type="button"
+                onClick={nav.close}
+                aria-label="Закрити"
+                title="До модулів"
+                className="grid h-11 w-11 place-items-center rounded-xl text-white/55 ring-1 ring-white/10 hover:bg-white/10"
+            >
                 <X size={18} />
             </button>
         </div>
@@ -129,7 +145,21 @@ export function Card({ title, actions, children, className = '' }: { title?: Rea
     );
 }
 
-export function Button({ children, onClick, tone = 'ghost', disabled, type = 'button', small }: { children: ReactNode; onClick?: () => void; tone?: 'primary' | 'ghost' | 'danger' | 'ok'; disabled?: boolean; type?: 'button' | 'submit'; small?: boolean }) {
+export function Button({
+    children,
+    onClick,
+    tone = 'ghost',
+    disabled,
+    type = 'button',
+    small,
+}: {
+    children: ReactNode;
+    onClick?: () => void;
+    tone?: 'primary' | 'ghost' | 'danger' | 'ok';
+    disabled?: boolean;
+    type?: 'button' | 'submit';
+    small?: boolean;
+}) {
     const tones = {
         primary: 'bg-gradient-to-r from-neon-cyan/85 to-neon-violet/85 text-obsidian-solid font-semibold',
         ghost: 'ring-1 ring-white/15 hover:bg-white/5',
@@ -137,7 +167,12 @@ export function Button({ children, onClick, tone = 'ghost', disabled, type = 'bu
         ok: 'bg-emerald-500/20 text-emerald-200 ring-1 ring-emerald-400/40 hover:bg-emerald-500/30',
     };
     return (
-        <button type={type} disabled={disabled} onClick={onClick} className={`inline-flex items-center justify-center gap-1.5 rounded-lg ${small ? 'h-8 px-3 text-[13px]' : 'h-10 px-4 text-sm'} transition disabled:opacity-40 ${tones[tone]}`}>
+        <button
+            type={type}
+            disabled={disabled}
+            onClick={onClick}
+            className={`inline-flex items-center justify-center gap-1.5 rounded-lg ${small ? 'h-8 px-3 text-[13px]' : 'h-10 px-4 text-sm'} transition disabled:opacity-40 ${tones[tone]}`}
+        >
             {children}
         </button>
     );
@@ -175,7 +210,14 @@ export function Modal({ title, onClose, children, wide }: { title: string; onClo
 
 export function Loading({ error }: { error?: string | null }) {
     const nav = useNav();
-    if (!error) return <div className="grid h-40 place-items-center text-sm text-white/50"><Loader2 className="animate-spin" size={20} /></div>;
+    if (!error)
+        return (
+            <div className="grid h-40 place-items-center text-sm text-white/50">
+                <Loader2 className="animate-spin" size={20} />
+            </div>
+        );
+    const hidden = hiddenSections.get(error);
+    if (hidden) return <HiddenSectionCard section={hidden} />;
     // Помилка (сторінки немає, немає доступу) — не лишаємо людину в тупику: є шлях назад.
     return (
         <div className="grid h-60 place-items-center text-center">
@@ -204,7 +246,11 @@ export function PrivateImage({ src, className, onClick }: { src: string; classNa
             alive = false;
         };
     }, [src]);
-    return data ? <img src={data} alt="" draggable={false} onClick={() => onClick?.(data)} className={`${className ?? ''} ${onClick ? 'cursor-zoom-in' : ''}`} /> : <div className={`${className ?? ''} animate-pulse bg-white/5`} />;
+    return data ? (
+        <img src={data} alt="" draggable={false} onClick={() => onClick?.(data)} className={`${className ?? ''} ${onClick ? 'cursor-zoom-in' : ''}`} />
+    ) : (
+        <div className={`${className ?? ''} animate-pulse bg-white/5`} />
+    );
 }
 
 /** Bento-кладка для карток сторінки: кожна картка — своєї висоти, без порожнечі й розтягування. */
@@ -255,4 +301,50 @@ export function Cover({ src, className, fallback }: { src: string | null | undef
     const [broken, setBroken] = useState(false);
     if (!src || broken) return <div className={`grid place-items-center bg-gradient-to-br from-neon-blue/25 via-neon-violet/20 to-neon-cyan/15 text-white/35 ${className ?? ''}`}>{fallback}</div>;
     return <img src={src} alt="" draggable={false} onError={() => setBroken(true)} className={`object-cover ${className ?? ''}`} />;
+}
+
+/** Розділ схований режимом людини: що це й «Додати» — розділ стає поверх режиму, сторінка відкривається знову. */
+function HiddenSectionCard({ section }: { section: HiddenSection }) {
+    const nav = useNav();
+    const { reload } = useMe();
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+    const add = async (): Promise<void> => {
+        setBusy(true);
+        try {
+            await api('POST', '/api/v1/site/settings/sections/add', { key: section.key });
+            await reload();
+            window.gamecon.sync.emit('sections');
+            const path = nav.path;
+            nav.close();
+            if (path) window.setTimeout(() => nav.go(path), 0);
+        } catch (e) {
+            setError((e as Error).message);
+            setBusy(false);
+        }
+    };
+    return (
+        <div className="grid h-72 place-items-center text-center">
+            <div className="max-w-md">
+                <EyeOff className="mx-auto mb-3 text-[#8fa5ff]" size={26} />
+                <p className="text-base font-semibold">Розділ «{section.name}» схований вашим режимом</p>
+                {section.description && <p className="mt-1 text-sm text-white/55">{section.description}</p>}
+                <p className="mt-2 text-xs text-white/40">Додайте його — він з’явиться поверх вашого режиму. Прибрати можна будь-коли в налаштуваннях.</p>
+                {error && <p className="mt-2 text-xs text-rose-300">{error}</p>}
+                <div className="mt-4 flex justify-center gap-2">
+                    <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => void add()}
+                        className="inline-flex h-9 items-center gap-2 rounded-full bg-[#6b8afd] px-4 text-sm font-semibold text-white disabled:opacity-50"
+                    >
+                        <Plus size={15} /> {busy ? 'Додаю…' : `Додати «${section.name}»`}
+                    </button>
+                    <button type="button" onClick={nav.back} className="inline-flex h-9 items-center gap-2 rounded-full px-3.5 text-sm text-white/70 ring-1 ring-white/15 hover:bg-white/10">
+                        <ArrowLeft size={15} /> Назад
+                    </button>
+                </div>
+            </div>
+        </div>
+    );
 }

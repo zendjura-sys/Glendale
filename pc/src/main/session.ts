@@ -5,10 +5,16 @@ import type { CoreStore } from './native';
 export const API_ROOT = (process.env.GAMECON_API ?? 'https://gamecon.online').replace(/\/$/, '');
 
 /** Форма з файлами (звіти з доказами, фото): поля й файли передаються з інтерфейсу як є. */
-export type Upload = { __form: true; fields: Record<string, string | number | boolean | (string | number)[] | null | undefined>; files: { field: string; name: string; type: string; data: ArrayBuffer }[] };
+export type Upload = {
+    __form: true;
+    fields: Record<string, string | number | boolean | (string | number)[] | null | undefined>;
+    files: { field: string; name: string; type: string; data: ArrayBuffer }[];
+};
 const isUpload = (b: unknown): b is Upload => !!b && typeof b === 'object' && (b as { __form?: unknown }).__form === true;
 
-export type ApiResult = { ok: true; status: number; data: unknown } | { ok: false; status: number; message: string };
+/** `section` — розділ схований режимом людини (сервер: code «section_hidden»): інтерфейс пропонує «Додати». */
+export type HiddenSection = { key: string; name: string; description?: string };
+export type ApiResult = { ok: true; status: number; data: unknown } | { ok: false; status: number; message: string; section?: HiddenSection };
 
 /**
  * Сесія й запити до API — лише в Main: токен шифрується засобами ОС (safeStorage) і ніколи не
@@ -81,7 +87,8 @@ export class Session {
                 const errors = (data as { errors?: Record<string, string[]> } | null)?.errors;
                 const first = errors ? Object.values(errors)[0]?.[0] : undefined;
                 const message = first ?? (data as { message?: string } | null)?.message ?? `Помилка ${res.status}`;
-                return { ok: false, status: res.status, message };
+                const hidden = data as { code?: string; section?: HiddenSection } | null;
+                return { ok: false, status: res.status, message, ...(hidden?.code === 'section_hidden' && hidden.section ? { section: hidden.section } : {}) };
             }
             return { ok: true, status: res.status, data };
         } catch {

@@ -2,10 +2,18 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 export type User = { id: number; name: string; username?: string; avatar_url?: string | null; is_online?: boolean; first_name?: string };
 
+export type HiddenSection = { key: string; name: string; description?: string };
+
+/** Розділи, сховані режимом, за текстом помилки — щоб `Loading` показав «Додати» там, де сторінка впала. */
+export const hiddenSections = new Map<string, HiddenSection>();
+
 /** Запит до GameCon через Main (токен там); помилка — Error з українським текстом сервера. */
 export async function api<T>(method: string, path: string, body?: unknown): Promise<T> {
     const res = await window.gamecon.request<T>(method, path, body);
-    if (!res.ok) throw new Error(res.message);
+    if (!res.ok) {
+        if (res.section) hiddenSections.set(res.message, res.section);
+        throw new Error(res.message);
+    }
     return res.data;
 }
 
