@@ -1240,6 +1240,7 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
                 Route::post('members/{member}/kick', [Families\FamilyMemberController::class, 'kick'])->name('members.kick');
                 Route::post('members/{member}/transfer', [Families\FamilyMemberController::class, 'transfer'])->name('members.transfer');
                 Route::post('members/{member}/nudge', [Families\FamilyMemberController::class, 'nudge'])->middleware('throttle:20,1')->name('members.nudge');
+                Route::post('members/{member}/mentor', [Families\FamilyMemberController::class, 'mentor'])->name('members.mentor');
             });
 
             Route::get('discipline', [Families\FamilyDisciplineController::class, 'index'])->name('discipline');

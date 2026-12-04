@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Families;
 use App\Models\Family;
 use App\Models\FamilyMember;
 use App\Services\Families\FamilyAudit;
+use App\Services\Families\FamilyNewbies;
 use App\Services\Families\FamilyNotifier;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -70,6 +71,7 @@ class FamilyOnboardingController extends FamilyBaseController
             $audit->log($family, 'ONBOARDING_DONE', $member, $member, ['steps' => count($ids)]);
             $notifier->holders($family, 'members.manage', 'onboarding', "{$member->displayName()} пройшов(-ла) чек-лист новачка", route('families.members', $family, absolute: false));
             Inertia::flash('toast', ['type' => 'success', 'message' => 'Чек-лист пройдено — ласкаво просимо в сім’ю!']);
+            app(FamilyNewbies::class)->check($family, $member->refresh());
         }
 
         return back();

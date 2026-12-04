@@ -195,6 +195,13 @@ class Family extends Model
             'week_limit' => 0,
             'remind' => true,
         ],
+        // Новачки: авторанг за XP і дні в сім’ї (лише підвищення до to_rank).
+        'newbies' => [
+            'enabled' => false,
+            'xp' => 100,
+            'days' => 7,
+            'to_rank' => 2,
+        ],
     ];
 
     /** Розділи, які можна вимкнути, і де лежить їхній перемикач. */

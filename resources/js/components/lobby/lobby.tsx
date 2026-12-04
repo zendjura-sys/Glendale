@@ -244,6 +244,17 @@ type NowData = {
         taken_at: string | null;
         href: string;
     }[];
+    newbie?: {
+        xp: number;
+        need_xp: number;
+        days: number;
+        need_days: number;
+        auto: boolean;
+        to_rank_title: string;
+        mentor: { display: string } | null;
+        family: string;
+        href: string;
+    } | null;
     polls?: {
         id: number;
         question: string;
@@ -660,6 +671,50 @@ export function useNowBlocks({
                                   })
                                 : tr('Вільна — можна взяти')}
                         {shift.goal ? ` · ${shift.progress}/${shift.goal}` : ''}
+                    </span>
+                </Link>
+            ),
+        });
+    }
+    if (now?.newbie) {
+        const n = now.newbie;
+        const pct = Math.min(
+            100,
+            Math.round((n.xp / Math.max(1, n.need_xp)) * 100),
+        );
+        tiles.push({
+            key: 'newbie',
+            category: 'families',
+            sub: 'newbies',
+            badge: tr('Новачок'),
+            tone: 'accent',
+            node: (
+                <Link key="newbie" href={n.href} className="gc-now-tile">
+                    <span className="gc-now-tile__kicker">
+                        {n.family} ·{' '}
+                        {tr('до рангу «{rank}»', { rank: n.to_rank_title })}
+                    </span>
+                    <span className="gc-now-tile__title">
+                        {tr('{xp} з {need} XP', { xp: n.xp, need: n.need_xp })}
+                    </span>
+                    <span
+                        className="h-1.5 overflow-hidden rounded-full bg-[var(--gc-l2)]"
+                        role="progressbar"
+                        aria-valuenow={pct}
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                    >
+                        <span
+                            className="block h-full rounded-full bg-[var(--gc-accent)]"
+                            style={{ width: `${pct}%` }}
+                        />
+                    </span>
+                    <span className="mt-auto text-sm text-[var(--gc-text-2)]">
+                        {n.mentor
+                            ? tr('Наставник — {name}', {
+                                  name: n.mentor.display,
+                              })
+                            : tr('Наставника ще не призначили')}
                     </span>
                 </Link>
             ),

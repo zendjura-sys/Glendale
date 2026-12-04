@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Models\Family;
 use App\Services\Families\FamilyBank;
+use App\Services\Families\FamilyNewbies;
 use App\Services\Families\LeaderWeeklyReport;
 use App\Services\Families\WeeklyDigest;
 use Illuminate\Console\Attributes\Description;
@@ -14,9 +15,10 @@ use Illuminate\Console\Command;
 #[Description('Виплата депозитів і тижневий звіт виплат сімей')]
 class FamiliesTick extends Command
 {
-    public function handle(FamilyBank $bank, WeeklyDigest $digest, LeaderWeeklyReport $leaders): int
+    public function handle(FamilyNewbies $newbies, FamilyBank $bank, WeeklyDigest $digest, LeaderWeeklyReport $leaders): int
     {
         $this->info('Депозитів виплачено: '.$bank->matureDue());
+        $this->info('Новачків підвищено: '.$newbies->sweep());
 
         if (! $this->option('digest')) {
             return self::SUCCESS;

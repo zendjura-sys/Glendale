@@ -235,13 +235,18 @@ class FamilySettingsController extends FamilyBaseController
             'shifts.self_claim' => ['required', 'boolean'],
             'shifts.week_limit' => ['required', 'integer', 'min:0', 'max:21'],
             'shifts.remind' => ['required', 'boolean'],
+            // Новачки — необов’язково: старі клієнти (застосунок до оновлення) їх не надсилають.
+            'newbies.enabled' => ['sometimes', 'boolean'],
+            'newbies.xp' => ['sometimes', 'integer', 'min:10', 'max:10000'],
+            'newbies.days' => ['sometimes', 'integer', 'min:0', 'max:90'],
+            'newbies.to_rank' => ['sometimes', 'integer', 'min:2', 'max:'.(Family::DEPUTY_RANK - 1)],
         ]);
 
         $before = $family->resolvedSettings();
         $next = $family->settings ?? [];
         foreach (Family::DEFAULT_SETTINGS as $group => $defaults) {
             foreach ($defaults as $key => $default) {
-                $value = $data[$group][$key];
+                $value = $data[$group][$key] ?? $before[$group][$key] ?? $default;
                 $next[$group][$key] = match (true) {
                     is_bool($default) => (bool) $value,
                     is_string($default) => (string) $value,

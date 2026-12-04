@@ -12,6 +12,7 @@ use App\Models\MessageAttachment;
 use App\Models\User;
 use App\Services\Achievements;
 use App\Services\Clans\ClanLeague;
+use App\Services\Families\FamilyNewbies;
 use App\Services\FriendshipService;
 use App\Services\Messenger;
 use App\Services\MessengerPresenter;
@@ -36,6 +37,8 @@ class LobbyNowController extends Controller
             'polls' => $modules->enabled('families') ? $this->polls($user) : [],
             // Майно сім’ї, яке людина взяла й ще не повернула (лише підключені сервери).
             'assets' => $modules->enabled('families') ? $this->assets($user) : [],
+            // Шлях новачка в сім’ї: XP до авторангу й наставник.
+            'newbie' => $modules->enabled('families') ? $this->newbie($user) : null,
             'chats' => $modules->enabled('messages') ? $this->chats($user, $presenter, $messenger) : [],
             // Досягнення друзів за тиждень (нове з’являється після перерахунку бейджів).
             'achievements' => $modules->enabled('friends') ? $achievements->friendsFeed($friends->friendIds($user)) : [],
@@ -133,6 +136,22 @@ class LobbyNowController extends Controller
                 'eligible' => $family->activeMembers()->where('rank', '>=', $poll->min_rank)->count(),
                 'href' => '/f/'.$family->slug.'/polls',
             ])->all());
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    private function newbie(User $user): ?array
+    {
+        $membership = FamilyMember::query()->with('family')->where('user_id', $user->id)
+            ->where('status', FamilyMember::STATUS_ACTIVE)->first();
+        $progress = $membership?->family ? app(FamilyNewbies::class)->progress($membership->family, $membership) : null;
+
+        return $progress === null ? null : [
+            ...$progress,
+            'family' => $membership->family->name,
+            'href' => '/f/'.$membership->family->slug,
+        ];
     }
 
     /**

@@ -13,6 +13,7 @@ use App\Models\GtaServer;
 use App\Models\User;
 use App\Notifications\EventReminder;
 use App\Services\Auth\ApiTokens;
+use App\Services\Families\FamilyGate;
 use App\Services\Families\FamilyService;
 use App\Services\Servers\ServerOAuth;
 use App\Services\Shifts\ShiftReminders;
@@ -264,5 +265,51 @@ class FamilyGroupFourTest extends TestCase
         $this->assertSame(1, $reminders->summarize());
         $this->assertSame(0, $reminders->summarize());
         Notification::assertSentTo($tom->user, EventReminder::class, fn (EventReminder $n) => str_contains($n->text, 'завершилась') && str_contains($n->text, 'Luca_Brasi'));
+    }
+
+    public function test_newbie_gets_mentor_xp_autorank_and_mentor_badge(): void
+    {
+        Notification::fake();
+        $slug = $this->family->slug;
+        $mentor = $this->mate(5, 'Peter_Clemenza');
+        $newbie = $this->mate(1, 'Tom_Hagen');
+        $newbie->update(['joined_at' => now()->subDays(10)]);
+
+        // Наставника призначає офіцер; рядовий не може.
+        $this->actingAs($newbie->user)->post("/f/{$slug}/members/{$newbie->id}/mentor", ['mentor_id' => $mentor->id])->assertForbidden();
+        $this->withToken($this->token($this->owner))->postJson("/api/v1/site/f/{$slug}/members/{$newbie->id}/mentor", ['mentor_id' => $mentor->id])->assertSuccessful();
+        $this->assertSame($mentor->id, $newbie->fresh()->mentor_id);
+        $this->assertDatabaseHas('family_audit_logs', ['family_id' => $this->family->id, 'action' => 'MENTOR_ASSIGN']);
+        // Новачок не може бути наставником.
+        $other = $this->mate(1, 'Luca_Brasi');
+        $this->actingAs($this->owner)->post("/f/{$slug}/members/{$other->id}/mentor", ['mentor_id' => $newbie->id])->assertSessionHasErrors('mentor_id');
+
+        // XP видно на огляді новачка: 10 днів × 2.
+        $this->app->forgetInstance(FamilyGate::class);
+        $this->actingAs($newbie->user)->get("/f/{$slug}")->assertInertia(fn ($page) => $page->where('newbie.xp', 20)->where('newbie.mentor.id', $mentor->id)->where('newbie.auto', false));
+
+        // Авторанг вимкнено — ніхто не підвищується.
+        $this->artisan('families:tick')->assertSuccessful();
+        $this->assertSame(1, $newbie->fresh()->rank);
+
+        // Лідер вмикає: 20 XP і 7 днів → ранг 3. Старий клієнт без «newbies» налаштувань не ламається.
+        $settings = $this->family->resolvedSettings();
+        unset($settings['newbies']);
+        $this->actingAs($this->owner)->put("/f/{$slug}/settings", $settings)->assertSessionHasNoErrors();
+        $this->actingAs($this->owner)->put("/f/{$slug}/settings", [...$settings, 'newbies' => ['enabled' => true, 'xp' => 20, 'days' => 7, 'to_rank' => 3]])->assertSessionHasNoErrors();
+        $this->artisan('families:tick')->assertSuccessful();
+
+        $newbie->refresh();
+        $this->assertSame(3, $newbie->rank);
+        $this->assertNotNull($newbie->graduated_at);
+        $this->assertDatabaseHas('family_audit_logs', ['family_id' => $this->family->id, 'action' => 'NEWBIE_PROMOTE']);
+        // Свіжий новачок (0 днів) не підвищується.
+        $this->assertSame(1, $other->fresh()->rank);
+
+        // Бейдж наставника — у складі: один випускник.
+        $this->actingAs($this->owner)->get("/f/{$slug}/members")->assertInertia(fn ($page) => $page
+            ->where('members', fn ($list) => collect($list)->firstWhere('id', $mentor->id)['mentees'] === 1
+                && collect($list)->firstWhere('id', $other->id)['newbie']['need_xp'] === 20
+                && collect($list)->firstWhere('id', $newbie->id)['newbie'] === null));
     }
 }

@@ -170,6 +170,8 @@ class ReportService
             $report->unsetRelation('beneficiary');
             if ($report->beneficiary instanceof FamilyMember) {
                 app(ShiftGoals::class)->recheck($family, $report->beneficiary);
+                // Новачок міг набрати XP на авторанг.
+                app(FamilyNewbies::class)->check($family, $report->beneficiary);
             }
         }
 

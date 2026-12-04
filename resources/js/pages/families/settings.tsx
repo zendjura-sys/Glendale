@@ -64,6 +64,7 @@ type Settings = {
     digest: Record<string, boolean>;
     sections: Record<string, boolean>;
     shifts: Record<string, number | boolean>;
+    newbies: Record<string, number | boolean>;
 };
 
 type Props = FamilyShellProps & {
@@ -153,6 +154,12 @@ const labels: Record<string, Record<string, string>> = {
         week_limit: tr('Ліміт змін на людину за тиждень (0 — без ліміту)'),
         remind: tr('Нагадувати за годину до зміни'),
     },
+    newbies: {
+        enabled: tr('Авторанг новачків (лише підвищення)'),
+        xp: tr('Скільки XP потрібно'),
+        days: tr('Мінімум днів у сім’ї'),
+        to_rank: tr('До якого рангу підвищувати'),
+    },
 };
 
 /** Розділи, які можна вимкнути: вкладка зникає, сторінка й дії відповідають 404. */
@@ -197,6 +204,7 @@ const groups: { key: keyof Settings; title: string }[] = [
     { key: 'cashout', title: tr('Виплати') },
     { key: 'digest', title: tr('Тижневий звіт') },
     { key: 'shifts', title: tr('Зміни') },
+    { key: 'newbies', title: tr('Новачки й наставники') },
 ];
 const HIDDEN: Record<string, string[]> = { shifts: ['enabled'] };
 

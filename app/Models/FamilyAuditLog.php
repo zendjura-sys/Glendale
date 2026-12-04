@@ -92,6 +92,8 @@ class FamilyAuditLog extends Model
         'WIKI_DELETE' => 'Сторінку вікі видалено',
         'SEASON_SHARE' => 'Підсумки сезону надіслано в Discord/Telegram',
         'ONBOARDING_DONE' => 'Новачок пройшов чек-лист',
+        'MENTOR_ASSIGN' => 'Призначено наставника',
+        'NEWBIE_PROMOTE' => 'Авторанг новачка',
         'EVENT_CLOSE' => 'Підсумок події',
         'WEBHOOKS_UPDATE' => 'Налаштування бота',
         'DIGEST_SENT' => 'Тижневий звіт виплат',

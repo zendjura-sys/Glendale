@@ -1,6 +1,8 @@
 import { Discussions } from '@/components/discussions/discussions';
 import { OnboardingCard } from '@/components/families/onboarding-card';
 import type { OnboardingCardData } from '@/components/families/onboarding-card';
+import { NewbieCard } from '@/components/families/newbie-card';
+import type { NewbieProgress } from '@/components/families/newbie-card';
 import { Link, router } from '@inertiajs/react';
 import {
     BarChart3,
@@ -47,6 +49,7 @@ import type { WeeklyGoal } from '@/components/families/weekly-goals';
 
 type Props = FamilyShellProps & {
     onboarding?: OnboardingCardData | null;
+    newbie?: NewbieProgress | null;
     stats: {
         week_earned: number;
         week_total: number;
@@ -300,6 +303,12 @@ export default function FamilyOverview(props: Props) {
                 {props.onboarding && (
                     <LiveBlock wide badge={tr('Перші кроки')} tone="accent">
                         <OnboardingCard base={base} data={props.onboarding} />
+                    </LiveBlock>
+                )}
+
+                {props.newbie && (
+                    <LiveBlock badge={tr('Новачок')} tone="accent">
+                        <NewbieCard data={props.newbie} />
                     </LiveBlock>
                 )}
 

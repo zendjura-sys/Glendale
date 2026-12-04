@@ -15,6 +15,7 @@ use App\Models\Message;
 use App\Models\User;
 use App\Services\Donations\MonobankJar;
 use App\Services\Families\FamilyCharter;
+use App\Services\Families\FamilyNewbies;
 use App\Services\Families\FamilyRating;
 use App\Services\Families\FamilyService;
 use App\Services\Families\MemberStats;
@@ -138,6 +139,8 @@ class FamilyController extends FamilyBaseController
 
         return $this->page($family, $member, 'families/overview', 'overview', [
             'onboarding' => FamilyOnboardingController::card($family, $member),
+            // Шлях новачка: XP, скільки до авторангу й наставник (лише поки людина новачок).
+            'newbie' => app(FamilyNewbies::class)->progress($family, $member),
             'donation' => Inertia::defer(fn () => app(MonobankJar::class)->card($family->donation_jar, $family->donation_note)),
             // Чат сім'ї на огляді: скільки написали сьогодні, останні повідомлення й ШІ-підсумок.
             'chat' => fn () => $this->chatCard($request->user(), $family),

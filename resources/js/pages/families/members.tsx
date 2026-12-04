@@ -3,9 +3,11 @@ import {
     BellRing,
     Check,
     Crown,
+    GraduationCap,
     KeyRound,
     Search,
     Settings2,
+    Sprout,
     TriangleAlert,
     UserCheck,
     Users,
@@ -42,6 +44,11 @@ type Member = MemberCard & {
     warns: number;
     manageable: boolean;
     last_seen_at: string | null;
+    /** Новачок: XP до авторангу (null — уже не новачок). */
+    newbie: { xp: number; need_xp: number } | null;
+    mentor_id: number | null;
+    /** Скільки новачків довів до рангу — бейдж «Наставник». */
+    mentees: number;
 };
 
 type Application = MemberCard & {
@@ -74,6 +81,8 @@ export default function FamilyMembers(props: Props) {
         warn_limit,
     } = props;
     const base = `/f/${family.slug}`;
+    const mentorName = (id: number) =>
+        members.find((x) => x.id === id)?.display;
     const [q, setQ] = useState('');
     const [editing, setEditing] = useState<Member | null>(null);
     const [ranksOpen, setRanksOpen] = useState(false);
@@ -281,6 +290,40 @@ export default function FamilyMembers(props: Props) {
                                                 rank={m.rank}
                                                 title={m.rank_title}
                                             />
+                                            {m.newbie && (
+                                                <span
+                                                    className="inline-flex items-center gap-1 rounded-chip bg-emerald-500/10 px-2 py-0.5 text-xs text-emerald-400"
+                                                    title={tr(
+                                                        'Новачок: досвід до авторангу',
+                                                    )}
+                                                >
+                                                    <Sprout
+                                                        className="size-3"
+                                                        aria-hidden
+                                                    />
+                                                    {tr('{xp}/{need} XP', {
+                                                        xp: m.newbie.xp,
+                                                        need: m.newbie.need_xp,
+                                                    })}
+                                                </span>
+                                            )}
+                                            {m.mentees > 0 && (
+                                                <span
+                                                    className="inline-flex items-center gap-1 rounded-chip bg-[var(--gc-accent)]/15 px-2 py-0.5 text-xs text-[var(--gc-accent)]"
+                                                    title={tr(
+                                                        'Наставник: довів новачків до рангу — {n}',
+                                                        { n: m.mentees },
+                                                    )}
+                                                >
+                                                    <GraduationCap
+                                                        className="size-3"
+                                                        aria-hidden
+                                                    />
+                                                    {tr('Наставник')}
+                                                    {m.mentees > 1 &&
+                                                        ` ×${m.mentees}`}
+                                                </span>
+                                            )}
                                             {m.warns > 0 && (
                                                 <span
                                                     className="inline-flex items-center gap-1 rounded-chip bg-red-500/10 px-2 py-0.5 text-xs text-red-400"
@@ -306,6 +349,20 @@ export default function FamilyMembers(props: Props) {
                                                     {m.discord} ·{' '}
                                                 </span>
                                             )}
+                                            {m.mentor_id &&
+                                                mentorName(m.mentor_id) && (
+                                                    <span className="text-emerald-400/80">
+                                                        {tr(
+                                                            'наставник {name}',
+                                                            {
+                                                                name: mentorName(
+                                                                    m.mentor_id,
+                                                                ),
+                                                            },
+                                                        )}{' '}
+                                                        ·{' '}
+                                                    </span>
+                                                )}
                                             {m.is_online
                                                 ? tr('онлайн')
                                                 : lastSeen(m.last_seen_at)}
@@ -379,6 +436,7 @@ export default function FamilyMembers(props: Props) {
                     key={editing.id}
                     base={base}
                     member={editing}
+                    members={members}
                     meRank={me.rank}
                     isSelf={editing.id === me.id}
                     can={can}
@@ -404,6 +462,7 @@ export default function FamilyMembers(props: Props) {
 function MemberDialog({
     base,
     member,
+    members,
     meRank,
     isSelf,
     can,
@@ -412,6 +471,7 @@ function MemberDialog({
 }: {
     base: string;
     member: Member;
+    members: Member[];
     meRank: number;
     isSelf: boolean;
     can: FamilyShellProps['can'];
@@ -548,6 +608,45 @@ function MemberDialog({
                             {tr('Оновити')}
                         </button>
                     </div>
+                </div>
+            )}
+
+            {can['members.manage'] && member.newbie && (
+                <div className="gc-solid-2 rounded-2xl p-3">
+                    <Field
+                        label={tr('Наставник новачка')}
+                        hint={tr(
+                            'Допомагає освоїтися; коли новачок отримає ранг — наставник отримає бейдж.',
+                        )}
+                    >
+                        <select
+                            value={member.mentor_id ?? ''}
+                            onChange={(e) =>
+                                router.post(
+                                    `${url}/mentor`,
+                                    {
+                                        mentor_id: e.target.value
+                                            ? Number(e.target.value)
+                                            : null,
+                                    },
+                                    {
+                                        preserveScroll: true,
+                                        onSuccess: onClose,
+                                    },
+                                )
+                            }
+                            className={cn(selectClass, 'h-11 w-full')}
+                        >
+                            <option value="">{tr('Без наставника')}</option>
+                            {members
+                                .filter((m) => !m.newbie && m.id !== member.id)
+                                .map((m) => (
+                                    <option key={m.id} value={m.id}>
+                                        {m.display} — {m.rank_title}
+                                    </option>
+                                ))}
+                        </select>
+                    </Field>
                 </div>
             )}
 

@@ -1440,6 +1440,7 @@ Route::prefix('v1')->group(function () {
                         Route::patch('members/{member}', [Families\FamilyMemberController::class, 'update']);
                         Route::post('members/{member}/kick', [Families\FamilyMemberController::class, 'kick']);
                         Route::post('members/{member}/transfer', [Families\FamilyMemberController::class, 'transfer']);
+                        Route::post('members/{member}/mentor', [Families\FamilyMemberController::class, 'mentor']);
 
                         Route::post('discipline/{punishment}/revoke', [Families\FamilyDisciplineController::class, 'revoke']);
 
