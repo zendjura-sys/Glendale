@@ -40,12 +40,14 @@ use App\Services\Messenger;
 use App\Services\Phones\PhoneNumbers;
 use App\Services\Quests\SeasonPass;
 use App\Support\Backgrounds;
+use App\Support\Modules\ModuleManager;
 use App\Support\Net\PublicUrl;
 use App\Support\Plugins\Plugins;
 use App\Support\Seasons;
 use App\Support\Settings\SiteSettings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Routing\Route as RoutingRoute;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -1435,5 +1437,48 @@ class AppSiteParityTest extends TestCase
         $this->withToken($token)->getJson('/api/v1/site/settings/sections')->assertOk()->assertJsonStructure(['presets', 'goals', 'choice', 'catalog']);
         $this->withToken($token)->putJson('/api/v1/site/settings/sections', ['mode' => 'custom', 'goals' => ['family']])->assertOk()->assertJsonPath('choice.goals', ['family']);
         $this->withToken($token)->postJson('/api/v1/site/settings/sections/add', ['key' => 'music'])->assertOk();
+    }
+
+    /**
+     * Міст застосунку закритий тими самими розділами, що й сайт: маршрут, випадково поставлений у чужу групу
+     * (лобі під «Іграми», пульс під «Сім’єю»), ламає застосунок і годинник у режимах без цього розділу.
+     */
+    public function test_bridge_routes_are_gated_by_the_same_sections_as_the_site(): void
+    {
+        $core = app(ModuleManager::class)->all()->where('core', true)->keys()->all();
+        $sections = function (RoutingRoute $route) use ($core): array {
+            $out = [];
+            foreach ($route->gatherMiddleware() as $middleware) {
+                if (is_string($middleware) && str_starts_with($middleware, 'module:') && ! in_array(substr($middleware, 7), $core, true)) {
+                    $out[] = substr($middleware, 7);
+                }
+            }
+            sort($out);
+
+            return array_values(array_unique($out));
+        };
+        $web = [];
+        $bridge = [];
+        foreach (Route::getRoutes() as $route) {
+            $uri = $route->uri();
+            foreach ($route->methods() as $method) {
+                if ($method === 'HEAD') {
+                    continue;
+                }
+                if (str_starts_with($uri, 'api/v1/site/')) {
+                    $bridge[$method.' '.substr($uri, 12)] = $sections($route);
+                } elseif (! str_starts_with($uri, 'api/')) {
+                    $web[$method.' '.$uri] = $sections($route);
+                }
+            }
+        }
+        $mismatch = [];
+        foreach ($bridge as $key => $modules) {
+            if (isset($web[$key]) && $web[$key] !== $modules) {
+                $mismatch[] = $key.' — сайт: ['.implode(', ', $web[$key]).'], застосунок: ['.implode(', ', $modules).']';
+            }
+        }
+
+        $this->assertSame([], $mismatch, "Розділи моста не збігаються з сайтом:\n".implode("\n", $mismatch));
     }
 }
