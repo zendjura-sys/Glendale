@@ -1,5 +1,5 @@
 import { Discussions } from '@/components/Discussions';
-import { LogOut, Plus, Search, UsersRound } from 'lucide-react';
+import { BookOpen, CalendarDays, LogOut, MessagesSquare, Plus, ScrollText, Search, Settings, UsersRound } from 'lucide-react';
 import { useState } from 'react';
 import { Button, Card, Field, Input, Loading, Masonry, PageHeader, Select, StatTile, Tabs, TextArea, useAction, useSite, when } from '@/components/kit';
 import { Composer, type Post, PostCard } from '@/components/Post';
@@ -7,6 +7,8 @@ import { Avatar } from '@/components/ui';
 import { type User, useLive } from '@/lib/api';
 import { useNav } from '@/lib/nav';
 import { Markdown } from '@/pages/family/Info';
+import { SectionCards, fillRows } from '@/pages/family/SectionCards';
+import type { SectionCard } from '@/pages/family/SectionCards';
 
 const ROLE: Record<string, string> = { owner: 'власник', admin: 'адмін', editor: 'редактор', member: 'учасник' };
 
@@ -87,7 +89,8 @@ export function CommunityPage({ slug }: { slug: string }) {
     const nav = useNav();
     const page = useSite<Community>(`/c/${slug}`);
     const { run } = useAction();
-    const [tab, setTab] = useState<TabId>('posts');
+    const [open, setOpen] = useState<TabId | null>(null);
+    const tab: TabId = open ?? 'posts';
     const [asCommunity, setAs] = useState(false);
     if (!page.data) return <Loading error={page.error} />;
     const d = page.data;
@@ -99,15 +102,16 @@ export function CommunityPage({ slug }: { slug: string }) {
         if (c.join_questions?.length) answers = c.join_questions.map((q) => window.prompt(q) ?? '');
         await run('POST', `/api/v1/communities/${c.slug}/join`, answers ? { answers } : {}, c.privacy === 'closed' ? 'Заявку надіслано.' : 'Ви в спільноті!', page.reload);
     };
-    const tabs: { id: TabId; label: string; badge?: number; show: boolean }[] = [
-        { id: 'posts', label: 'Записи', show: true },
-        { id: 'talk', label: 'Обговорення', show: d.can.view },
-        { id: 'members', label: 'Учасники', badge: d.stats.requests, show: d.can.view },
-        { id: 'events', label: 'Події', show: d.can.view },
-        { id: 'wiki', label: 'Вікі', show: d.can.view },
-        { id: 'rules', label: 'Правила', show: !!(d.rules.rules || d.rules.handbook) },
-        { id: 'settings', label: 'Налаштування', show: d.can.manage },
+    // Розділи — ті самі картки-картинки, що в сім’ї й клані; записи — під ними, коли нічого не розкрито.
+    const tabs: (SectionCard & { id: TabId; show: boolean })[] = [
+        { id: 'members', label: 'Учасники', icon: UsersRound, show: d.can.view, ...(d.can.manage && d.stats.requests ? { value: String(d.stats.requests), note: 'заявок на вступ', hot: true } : { value: String(d.stats.members), note: 'учасників' }) },
+        { id: 'events', label: 'Календар', icon: CalendarDays, art: 'events', show: d.can.view, note: 'Зустрічі й турніри' },
+        { id: 'talk', label: 'Обговорення', icon: MessagesSquare, show: d.can.view, note: 'Теми й рішення спільноти' },
+        { id: 'wiki', label: 'Вікі', icon: BookOpen, show: d.can.view, note: 'Довідник спільноти' },
+        { id: 'rules', label: 'Правила', icon: ScrollText, art: 'charter', show: !!(d.rules.rules || d.rules.handbook), note: 'Правила й довідник' },
+        { id: 'settings', label: 'Керування', icon: Settings, show: d.can.manage, note: 'Профіль, ролі, модерація' },
     ];
+    const cards = fillRows(tabs.filter((t) => t.show));
     return (
         <div className="flex h-full flex-col">
             <PageHeader
@@ -134,9 +138,30 @@ export function CommunityPage({ slug }: { slug: string }) {
                     )
                 }
             />
-            <Tabs tabs={tabs.filter((t) => t.show)} value={tab} onChange={setTab} />
-            <div className="min-h-0 flex-1 overflow-y-auto p-5">
+            <div className="min-h-0 flex-1 overflow-y-auto p-5 pt-1">
+                <SectionCards cards={cards} open={open} onOpen={(id) => setOpen(id as TabId | null)}>
+                {tab === 'talk' && <Discussions subject={{ type: 'community', id: c.id }} />}
+                {tab === 'members' && <CommunityMembers slug={slug} manage={d.can.manage} />}
+                {tab === 'events' && <CommunityEvents slug={slug} />}
+                {tab === 'wiki' && <CommunityWiki slug={slug} />}
+                {tab === 'rules' && (
+                    <Masonry min={420}>
+                        {d.rules.rules && (
+                            <Card title="Правила">
+                                <Markdown text={d.rules.rules} />
+                            </Card>
+                        )}
+                        {d.rules.handbook && (
+                            <Card title="Довідник">
+                                <Markdown text={d.rules.handbook} />
+                            </Card>
+                        )}
+                    </Masonry>
+                )}
+                {tab === 'settings' && <CommunitySettings d={d} reload={page.reload} />}
+                </SectionCards>
                 {tab === 'posts' && (
+                    <div className="mt-4">
                     <div className="mx-auto grid max-w-[1180px] grid-cols-[minmax(0,1fr)_300px] gap-5 max-[1100px]:grid-cols-1">
                         <div className="space-y-4">
                             {d.can.post && (
@@ -208,26 +233,8 @@ export function CommunityPage({ slug }: { slug: string }) {
                             )}
                         </aside>
                     </div>
+                    </div>
                 )}
-                {tab === 'talk' && <Discussions subject={{ type: 'community', id: c.id }} />}
-                {tab === 'members' && <CommunityMembers slug={slug} manage={d.can.manage} />}
-                {tab === 'events' && <CommunityEvents slug={slug} />}
-                {tab === 'wiki' && <CommunityWiki slug={slug} />}
-                {tab === 'rules' && (
-                    <Masonry min={420}>
-                        {d.rules.rules && (
-                            <Card title="Правила">
-                                <Markdown text={d.rules.rules} />
-                            </Card>
-                        )}
-                        {d.rules.handbook && (
-                            <Card title="Довідник">
-                                <Markdown text={d.rules.handbook} />
-                            </Card>
-                        )}
-                    </Masonry>
-                )}
-                {tab === 'settings' && <CommunitySettings d={d} reload={page.reload} />}
             </div>
         </div>
     );

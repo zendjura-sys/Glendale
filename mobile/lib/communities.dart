@@ -8,6 +8,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'api.dart';
+import 'family_cards.dart';
 import 'discussions.dart';
 import 'core/widgets/arctic_glass/arctic_glass.dart';
 import 'feed.dart';
@@ -643,6 +644,53 @@ class _CommunityScreenState extends State<CommunityScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _load());
   }
 
+  /// Розділи спільноти — ті самі картки-картинки, що в сім’ї й клані (відкривають свій екран).
+  Widget _sections(BuildContext context, Map<String, dynamic> c, Map<String, dynamic> can, Map<String, dynamic> stats, Map<String, dynamic>? membership, Map<String, dynamic>? photos) {
+    final session = AppScope.read(context).session;
+    final rules = mapOf(page?['rules']);
+    final active = membership?['status'] == 'active';
+    final manage = can['manage'] == true;
+    final requests = intOf(stats['requests']);
+    final isPublic = c['type'] == 'public';
+    final sections = <(String, String, IconData)>[
+      if (session.pluginOn('community_channels') && active) ('channels', tr('Канали'), LucideIcons.hash),
+      ('members', isPublic ? tr('Підписники') : tr('Учасники'), LucideIcons.usersRound),
+      if (session.pluginOn('community_calendar')) ('calendar', tr('Календар'), LucideIcons.calendarDays),
+      ('photos', tr('Фото'), LucideIcons.camera),
+      if (session.pluginOn('community_wiki')) ('wiki', tr('Вікі'), LucideIcons.bookOpen),
+      if (rules['rules'] == true) ('rules', tr('Правила'), LucideIcons.scale),
+      if (rules['handbook'] == true) ('handbook', tr('Довідник'), LucideIcons.bookMarked),
+      if (manage) ('log', tr('Журнал'), LucideIcons.scrollText),
+      if (manage) ('settings', tr('Керування'), LucideIcons.settings),
+    ];
+    final live = <String, SectionLive>{
+      'channels': SectionLive('#', tr('Текстові канали спільноти')),
+      'members': manage && requests > 0
+          ? SectionLive('$requests', tr('заявок на вступ'), hot: true)
+          : SectionLive(compact(stats['members']), isPublic ? tr('підписників') : tr('учасників')),
+      'calendar': SectionLive(tr('Події'), tr('Зустрічі й турніри')),
+      'photos': SectionLive(compact(photos?['count'] ?? 0), tr('фото')),
+      'wiki': SectionLive(tr('Статті'), tr('Довідник спільноти')),
+      'rules': SectionLive(tr('Прочитати'), tr('Правила спільноти')),
+      'handbook': SectionLive(tr('Прочитати'), tr('Довідник спільноти')),
+      'log': SectionLive(tr('Дії'), tr('Хто що змінив')),
+      'settings': SectionLive(tr('Налаштування'), tr('Профіль, ролі, модерація')),
+    };
+    return SectionTilesGrid(
+      sections: sections,
+      live: live,
+      art: const {'channels': 'chat', 'calendar': 'events', 'rules': 'charter', 'handbook': 'wiki', 'log': 'audit'},
+      wide: const {'channels'},
+      columns: MediaQuery.sizeOf(context).width >= 600 ? 4 : 3,
+      onOpen: (key) async {
+        if (key == 'rules' || key == 'handbook') return _showPage(context, key);
+        final path = '/communities/${widget.slug}/$key${key == 'members' && manage && requests > 0 ? '?tab=requests' : ''}';
+        await context.push(path);
+        if (mounted && (key == 'settings' || key == 'members')) _load();
+      },
+    );
+  }
+
   /// Правила чи довідник спільноти: розділи за рядками «# Заголовок».
   Future<void> _showPage(BuildContext context, String kind) async {
     final api = AppScope.read(context).session.api;
@@ -770,17 +818,6 @@ class _CommunityScreenState extends State<CommunityScreen> {
                     const SizedBox(height: 14),
                     Wrap(spacing: 10, runSpacing: 10, children: [
                       JoinButton(community: {...c, 'membership': membership}, onChanged: (_) => _load()),
-                      if (can['manage'] == true)
-                        GhostButton(
-                          label: intOf(stats['requests']) > 0 ? tr('Керування · {v}', {'v': stats['requests']}) : tr('Керування'),
-                          icon: LucideIcons.settings,
-                          compact: true,
-                          expand: false,
-                          onPressed: () async {
-                            await context.push('/communities/${widget.slug}/settings');
-                            _load();
-                          },
-                        ),
                     ]),
                   ],
                 ),
@@ -794,6 +831,8 @@ class _CommunityScreenState extends State<CommunityScreen> {
           const SizedBox(height: 12),
           EmptyState(icon: LucideIcons.lock, title: tr('Це закрита група'), text: tr('Записи та учасників бачать лише учасники. Подайте заявку — адміністратори розглянуть її найближчим часом.')),
         ] else ...[
+          const SizedBox(height: 12),
+          _sections(context, c, can, stats, membership, photos),
           if (membership?['status'] == 'active') ...[
             const SizedBox(height: 12),
             VoiceRoomsPanel(
@@ -804,16 +843,6 @@ class _CommunityScreenState extends State<CommunityScreen> {
               route: '/communities/${widget.slug}',
             ),
             ListenRoomPanel(key: ValueKey('listen-community-${c['id']}'), type: 'community', id: intOf(c['id'])),
-          ],
-          if (mapOf(page?['rules'])['rules'] == true || mapOf(page?['rules'])['handbook'] == true) ...[
-            const SizedBox(height: 12),
-            Row(children: [
-              if (mapOf(page?['rules'])['rules'] == true)
-                Expanded(child: GhostButton(label: tr('Правила'), icon: LucideIcons.scrollText, compact: true, onPressed: () => _showPage(context, 'rules'))),
-              if (mapOf(page?['rules'])['rules'] == true && mapOf(page?['rules'])['handbook'] == true) const SizedBox(width: 10),
-              if (mapOf(page?['rules'])['handbook'] == true)
-                Expanded(child: GhostButton(label: tr('Довідник'), icon: LucideIcons.bookOpen, compact: true, onPressed: () => _showPage(context, 'handbook'))),
-            ]),
           ],
           if (intOf(page?['my_pending']) > 0) ...[
             const SizedBox(height: 10),
@@ -837,22 +866,6 @@ class _CommunityScreenState extends State<CommunityScreen> {
                   ),
               ]),
             ),
-          ],
-          // Розділи спільноти, як на сайті: канали, календар, вікі (кожен — свій плагін).
-          if (AppScope.read(context).session case final session when session.pluginOn('community_channels') || session.pluginOn('community_calendar') || session.pluginOn('community_wiki')) ...[
-            const SizedBox(height: 12),
-            Row(children: [
-              if (session.pluginOn('community_channels'))
-                Expanded(child: GhostButton(label: tr('Канали'), icon: LucideIcons.hash, compact: true, onPressed: () => context.push('/communities/${widget.slug}/channels'))),
-              if (session.pluginOn('community_calendar')) ...[
-                const SizedBox(width: 8),
-                Expanded(child: GhostButton(label: tr('Календар'), icon: LucideIcons.calendarDays, compact: true, onPressed: () => context.push('/communities/${widget.slug}/calendar'))),
-              ],
-              if (session.pluginOn('community_wiki')) ...[
-                const SizedBox(width: 8),
-                Expanded(child: GhostButton(label: tr('Вікі'), icon: LucideIcons.bookOpen, compact: true, onPressed: () => context.push('/communities/${widget.slug}/wiki'))),
-              ],
-            ]),
           ],
           // Жива вікторина — лише для учасників (як на сайті).
           if (membership?['status'] == 'active' && AppScope.read(context).session.pluginOn('community_quiz')) ...[
