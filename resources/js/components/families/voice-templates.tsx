@@ -40,7 +40,7 @@ function RankPicker({
                     className={cn(
                         'size-7 rounded-lg text-xs font-semibold transition',
                         on.includes(r)
-                            ? 'bg-sky-500 text-white'
+                            ? 'bg-[var(--gc-accent-strong)] text-white'
                             : 'gc-solid-2 text-white/40 hover:bg-white/10',
                     )}
                 >
@@ -109,7 +109,7 @@ function TemplateRow({ template }: { template: VoiceTemplate }) {
                     <button
                         type="button"
                         onClick={save}
-                        className="inline-flex h-9 items-center rounded-xl bg-sky-500 px-3 text-sm font-medium text-white"
+                        className="inline-flex h-9 items-center rounded-xl bg-[var(--gc-accent-strong)] px-3 text-sm font-medium text-white"
                     >
                         {tr('Зберегти')}
                     </button>
@@ -194,7 +194,7 @@ export function VoiceTemplates({ templates }: { templates: VoiceTemplate[] }) {
                         type="button"
                         onClick={add}
                         disabled={!name.trim()}
-                        className="inline-flex h-9 items-center rounded-xl bg-sky-500 px-3 text-sm font-medium text-white disabled:opacity-40"
+                        className="inline-flex h-9 items-center rounded-xl bg-[var(--gc-accent-strong)] px-3 text-sm font-medium text-white disabled:opacity-40"
                     >
                         {tr('Додати')}
                     </button>

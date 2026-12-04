@@ -132,7 +132,7 @@ function PollCard({
         <Panel
             title={poll.question}
             icon={poll.secret ? Lock : Vote}
-            tone={poll.open ? 'text-sky-400' : 'text-white/40'}
+            tone={poll.open ? 'text-[var(--gc-accent)]' : 'text-white/40'}
             actions={
                 poll.open &&
                 can['polls.manage'] && (

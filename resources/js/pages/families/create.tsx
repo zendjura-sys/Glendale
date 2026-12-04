@@ -99,7 +99,7 @@ export default function CreateFamily({ servers, server }: Props) {
                             {tr('Немає вашого сервера?')}{' '}
                             <Link
                                 href="/servers"
-                                className="text-sky-400 hover:underline"
+                                className="text-[var(--gc-accent)] hover:underline"
                             >
                                 {tr('Запропонуйте його в каталозі')}
                             </Link>

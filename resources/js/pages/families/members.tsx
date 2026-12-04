@@ -649,7 +649,7 @@ function RanksDialog({
                             className={cn(
                                 'size-6 rounded-md transition disabled:cursor-not-allowed',
                                 on
-                                    ? 'bg-sky-500 text-white'
+                                    ? 'bg-[var(--gc-accent-strong)] text-white'
                                     : 'gc-solid-2 hover:bg-white/10',
                                 locked && 'opacity-30',
                             )}

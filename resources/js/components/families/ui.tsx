@@ -29,11 +29,12 @@ export const textareaClass =
 export function Panel({
     title,
     icon: Icon,
-    tone = 'text-sky-400',
+    tone = 'text-[var(--gc-accent)]',
     actions,
     children,
     className,
     padded = true,
+    flat = false,
 }: {
     title?: ReactNode;
     icon?: LucideIcon;
@@ -43,11 +44,13 @@ export function Panel({
     children: ReactNode;
     className?: string;
     padded?: boolean;
+    /** Усередині живого блоку лобі — без власної підкладки (картка в картці не потрібна). */
+    flat?: boolean;
 }) {
     return (
         <section
             className={cn(
-                'gc-solid rounded-2xl',
+                !flat && 'gc-solid rounded-2xl',
                 padded && 'p-3 sm:p-3.5',
                 className,
             )}
@@ -113,10 +116,10 @@ export function Metric({
 }
 
 const rankTones = [
-    'gc-solid-2 text-white/60',
-    'bg-sky-500/15 text-sky-400',
-    'bg-emerald-500/15 text-emerald-400',
-    'bg-amber-400/15 text-amber-400',
+    'bg-[var(--gc-l2)] text-[var(--gc-text-2)]',
+    'bg-[var(--gc-active)] text-[var(--gc-accent)]',
+    'bg-[color-mix(in_oklab,var(--gc-accent-strong)_32%,var(--gc-l2))] text-[var(--gc-text)]',
+    'bg-[color-mix(in_oklab,var(--gc-accent-strong)_55%,var(--gc-l2))] text-white',
 ];
 
 export function RankBadge({
@@ -185,7 +188,7 @@ export function Segmented<T extends string>({
                         {on && (
                             <m.span
                                 layoutId={`seg-${layoutId}`}
-                                className="absolute inset-0 rounded-lg bg-sky-500"
+                                className="absolute inset-0 rounded-lg bg-[var(--gc-accent-strong)]"
                                 transition={
                                     reduce
                                         ? { duration: 0 }

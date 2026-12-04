@@ -330,7 +330,7 @@ export default function FamilyEvents(props: Props) {
                                 {e.album_url ? (
                                     <a
                                         href={e.album_url}
-                                        className="flex items-center gap-1 text-xs text-sky-400 hover:text-white"
+                                        className="flex items-center gap-1 text-xs text-[var(--gc-accent)] hover:text-white"
                                     >
                                         <Images className="size-3.5" />
                                         {tr('Альбом')}
@@ -344,7 +344,7 @@ export default function FamilyEvents(props: Props) {
                                                     `${base}/events/${e.id}/album`,
                                                 )
                                             }
-                                            className="flex items-center gap-1 text-xs text-sky-400 hover:text-white"
+                                            className="flex items-center gap-1 text-xs text-[var(--gc-accent)] hover:text-white"
                                         >
                                             <Images className="size-3.5" />
                                             {tr('Створити альбом')}

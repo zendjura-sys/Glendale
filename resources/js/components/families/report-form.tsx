@@ -290,7 +290,7 @@ export function ReportForm({
                             className={cn(
                                 'h-10 shrink-0 rounded-xl px-3.5 text-sm font-medium transition',
                                 data.event_date === d
-                                    ? 'bg-sky-500 text-white'
+                                    ? 'bg-[var(--gc-accent-strong)] text-white'
                                     : 'gc-solid-2 text-white/60 hover:text-white',
                             )}
                         >

@@ -3,16 +3,27 @@ import { OnboardingCard } from '@/components/families/onboarding-card';
 import type { OnboardingCardData } from '@/components/families/onboarding-card';
 import { Link, router } from '@inertiajs/react';
 import {
-    AlertTriangle,
     BarChart3,
     CalendarDays,
+    ChevronRight,
+    ClipboardCheck,
     Clock3,
-    FilePlus2,
     Package,
     ScrollText,
-    TrendingUp,
+    Trophy,
+    UserPlus,
     Wallet,
+    BookOpen,
+    CalendarClock,
+    Gavel,
+    Handshake,
+    History,
+    KeyRound,
+    Scale,
+    Users,
+    Vote,
 } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import { DonationJarCard } from '@/components/gc/donation-jar';
 import type { DonationJar } from '@/components/gc/donation-jar';
 import { FamilyChatCard } from '@/components/families/family-chat-card';
@@ -21,7 +32,7 @@ import { FamilyShell } from '@/components/families/family-shell';
 import { InviteLinkButton } from '@/components/gc/invite-link';
 import { VoiceRooms } from '@/components/gc/voice-rooms';
 import { ListenRoomButton } from '@/components/music/listen-room-button';
-import { Amount, Metric, Panel, kyivDateTime } from '@/components/families/ui';
+import { Amount, Panel, kyivDateTime } from '@/components/families/ui';
 import { timeAgo } from '@/lib/format';
 import { uah, uahShort } from '@/lib/money';
 import { cn } from '@/lib/utils';
@@ -33,7 +44,7 @@ import type {
 } from '@/types';
 import { tr } from '@/lib/i18n';
 import { WeeklyGoalsCard } from '@/components/families/weekly-goals';
-import { LiveBlock } from '@/components/lobby/bento-feed';
+import { BentoFill, LiveBlock } from '@/components/lobby/bento-feed';
 import type { WeeklyGoal } from '@/components/families/weekly-goals';
 
 type Props = FamilyShellProps & {
@@ -65,71 +76,223 @@ type Props = FamilyShellProps & {
     activity: AuditEntry[];
     /** Чат сім’ї: сьогодні, останні повідомлення, ШІ-підсумок. */
     chat?: FamilyChatData | null;
+    /** Обкладинка: цифри сім’ї за тиждень. */
+    hero?: HeroStats;
     /** Банка Monobank сім’ї (відкладений проп). */
     donation?: DonationJar | null;
 };
 
-const medals = ['🥇', '🥈', '🥉'];
+type HeroStats = {
+    week_reports: number;
+    week_reward: number;
+    active: number;
+    days: number[];
+    score: number;
+    place: number | null;
+    age_days: number;
+};
+
+/**
+ * Обкладинка огляду: картинка сім’ї (своя або тематична), а на матовому склі —
+ * головне: скарбниця, тиждень сім’ї, активні люди, місце в сезоні й графік звітів за 7 днів.
+ */
+function FamilyHero({ family, hero }: Props & { hero: HeroStats }) {
+    const max = Math.max(1, ...hero.days);
+    const weekdays = hero.days.map((_, i) => {
+        const d = new Date();
+        d.setDate(d.getDate() - (6 - i));
+        return d.toLocaleDateString('uk-UA', { weekday: 'narrow' });
+    });
+    const cells = [
+        { label: tr('Скарбниця'), value: uahShort(family.treasury ?? 0) },
+        {
+            label: tr('Виплачено за тиждень'),
+            value: uahShort(hero.week_reward),
+        },
+        { label: tr('Звітів схвалено'), value: String(hero.week_reports) },
+        {
+            label: tr('Активні'),
+            value: `${hero.active}/${family.members_count}`,
+        },
+    ];
+
+    return (
+        <section className="gc-family-hero" aria-label={tr('Сім’я за тиждень')}>
+            {family.cover_url ? (
+                <img
+                    src={family.cover_url}
+                    alt=""
+                    className="gc-family-hero__art"
+                />
+            ) : (
+                <>
+                    <img
+                        src="/images/family-sections/hero.webp"
+                        alt=""
+                        className="gc-family-hero__art is-dark"
+                    />
+                    <img
+                        src="/images/family-sections/hero-light.webp"
+                        alt=""
+                        className="gc-family-hero__art is-light"
+                    />
+                </>
+            )}
+            <div className="gc-family-hero__top">
+                <span className="gc-family-hero__chip">
+                    <Trophy className="size-3.5" aria-hidden />
+                    {hero.place
+                        ? tr('{place} місце в сезоні', { place: hero.place })
+                        : tr('Поза рейтингом сезону')}
+                </span>
+                <span className="gc-family-hero__chip">
+                    {tr('{score} очок', { score: hero.score })}
+                </span>
+                <span className="gc-family-hero__chip max-sm:hidden">
+                    {tr('Разом {days} дн.', { days: hero.age_days })}
+                </span>
+            </div>
+            <div className="gc-family-hero__glass">
+                <dl className="gc-family-hero__stats">
+                    {cells.map((c) => (
+                        <div key={c.label}>
+                            <dt>{c.label}</dt>
+                            <dd>{c.value}</dd>
+                        </div>
+                    ))}
+                </dl>
+                <figure className="gc-family-hero__chart">
+                    <figcaption>{tr('Звіти за 7 днів')}</figcaption>
+                    <div className="gc-family-hero__bars">
+                        {hero.days.map((n, i) => (
+                            <div key={i} title={String(n)}>
+                                <span
+                                    style={{
+                                        height: `${Math.max(6, (n / max) * 100)}%`,
+                                    }}
+                                    className={cn(n > 0 && 'is-on')}
+                                />
+                                <small>{weekdays[i]}</small>
+                            </div>
+                        ))}
+                    </div>
+                </figure>
+            </div>
+        </section>
+    );
+}
 
 export default function FamilyOverview(props: Props) {
     const { family, stats, events, transactions, low_stock, activity } = props;
     const leaders = props.leaders.filter((row) => row.points > 0);
     const base = `/f/${family.slug}`;
+    // Що чекає на мене зараз — один дотик до потрібного розділу.
+    const b: Partial<Record<string, number>> = props.badges ?? {};
+    const attention = [
+        {
+            count: b.queue ?? 0,
+            label: tr('Звіти й виплати на перевірку'),
+            href: `${base}/queue`,
+            icon: ClipboardCheck,
+        },
+        {
+            count: b.applications ?? 0,
+            label: tr('Заявки до сім’ї'),
+            href: `${base}/members`,
+            icon: UserPlus,
+        },
+        {
+            count: b.alerts ?? 0,
+            label: tr('Підозрілі рухи на складі'),
+            href: `${base}/warehouse`,
+            icon: Package,
+        },
+        {
+            count: b.my_pending ?? 0,
+            label: tr('Мої звіти чекають перевірки'),
+            href: `${base}/reports`,
+            icon: Clock3,
+        },
+    ].filter((a) => a.count > 0);
 
     return (
-        <FamilyShell {...props} title={tr('Огляд')}>
+        <FamilyShell
+            {...props}
+            title={tr('Огляд')}
+            hero={props.hero && <FamilyHero {...props} hero={props.hero} />}
+        >
             {/* Огляд сім’ї — мозаїка живих блоків, як лобі: мітка у вирізі, порожнє не показуємо. */}
-            <div className="gc-bento gc-lobby-bento">
-                <LiveBlock wide badge={tr('Тиждень')}>
-                    <div className="grid grid-cols-2 gap-2 p-4 lg:grid-cols-4">
-                        <Metric
-                            label={tr('Заробив за тиждень')}
-                            value={uahShort(stats.week_earned)}
-                            tone="text-emerald-400"
-                            icon={TrendingUp}
-                        />
-                        <Metric
-                            label={tr('Виплати сім’ї')}
-                            value={uahShort(stats.week_total)}
-                            icon={Wallet}
-                        />
-                        <Metric
-                            label={tr('Мої звіти на перевірці')}
-                            value={stats.pending_reports}
-                            tone="text-amber-400"
-                            icon={Clock3}
-                        />
-                        <Metric
-                            label={tr('Попередження')}
-                            value={`${stats.warns}/${stats.warn_limit}`}
-                            tone={
-                                stats.warns > 0 ? 'text-red-400' : 'text-white'
-                            }
-                            icon={AlertTriangle}
-                        />
-                    </div>
+            <div className="gc-bento gc-lobby-bento gc-family-bento">
+                <LiveBlock wide badge={tr('Мій тиждень')}>
+                    <dl className="grid grid-cols-2 gap-y-3 p-4 sm:grid-cols-4 sm:divide-x sm:divide-[var(--gc-hairline)]">
+                        {[
+                            {
+                                label: tr('Заробив'),
+                                value: uahShort(stats.week_earned),
+                                tone: 'text-[var(--gc-live)]',
+                            },
+                            {
+                                label: tr('Виплати сім’ї'),
+                                value: uahShort(stats.week_total),
+                            },
+                            {
+                                label: tr('Звіти на перевірці'),
+                                value: stats.pending_reports,
+                            },
+                            {
+                                label: tr('Попередження'),
+                                value: `${stats.warns}/${stats.warn_limit}`,
+                                tone:
+                                    stats.warns > 0
+                                        ? 'text-red-400'
+                                        : undefined,
+                            },
+                        ].map((m) => (
+                            <div
+                                key={m.label}
+                                className="min-w-0 sm:px-4 sm:first:pl-0"
+                            >
+                                <dt className="truncate text-[12px] text-[var(--gc-text-2)]">
+                                    {m.label}
+                                </dt>
+                                <dd
+                                    className={cn(
+                                        'mt-0.5 text-[22px] leading-tight font-extrabold tabular-nums',
+                                        m.tone,
+                                    )}
+                                >
+                                    {m.value}
+                                </dd>
+                            </div>
+                        ))}
+                    </dl>
                 </LiveBlock>
 
-                <LiveBlock badge={tr('Звіт')} tone="accent">
-                    <Link
-                        href={`${base}/reports?new=1`}
-                        className="flex items-center gap-3 p-4"
-                    >
-                        <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-amber-400/15 text-amber-400">
-                            <FilePlus2 className="size-6" />
-                        </span>
-                        <span className="min-w-0">
-                            <span className="block text-[15px] font-semibold">
-                                {tr('Подати звіт')}
-                            </span>
-                            <span className="block text-sm text-[var(--gc-text-2)]">
-                                {tr(
-                                    'Бізвар, контракти, інвестиція — за себе чи за друга',
-                                )}
-                            </span>
-                        </span>
-                    </Link>
-                </LiveBlock>
+                {attention.length > 0 && (
+                    <LiveBlock badge={tr('Потрібна увага')} tone="alert">
+                        <ul className="space-y-1 p-3" data-family-attention>
+                            {attention.map((a) => (
+                                <li key={a.href}>
+                                    <Link
+                                        href={a.href}
+                                        className="flex items-center gap-3 rounded-xl px-2 py-2 transition hover:bg-[var(--gc-l2)]"
+                                    >
+                                        <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[var(--gc-l2)] text-[var(--gc-accent)]">
+                                            <a.icon className="size-[18px]" />
+                                        </span>
+                                        <span className="min-w-0 flex-1 text-sm font-medium">
+                                            {a.label}
+                                        </span>
+                                        <span className="gc-family-link__badge">
+                                            {a.count}
+                                        </span>
+                                        <ChevronRight className="size-4 text-[var(--gc-text-2)]" />
+                                    </Link>
+                                </li>
+                            ))}
+                        </ul>
+                    </LiveBlock>
+                )}
 
                 {props.onboarding && (
                     <LiveBlock wide badge={tr('Перші кроки')} tone="accent">
@@ -143,7 +306,10 @@ export default function FamilyOverview(props: Props) {
                         label={`[${family.tag}] ${family.name}`}
                         href={`/f/${family.slug}`}
                     />
-                    <div className="px-4 pb-4">
+                </LiveBlock>
+
+                <LiveBlock badge={tr('Слухати разом')}>
+                    <div className="p-4">
                         <ListenRoomButton group="family" id={family.id} />
                     </div>
                 </LiveBlock>
@@ -157,6 +323,7 @@ export default function FamilyOverview(props: Props) {
                 {events.length > 0 && (
                     <LiveBlock badge={tr('Події')} tone="accent">
                         <Panel
+                            flat
                             title={tr('Найближчі події')}
                             icon={CalendarDays}
                             actions={
@@ -209,6 +376,7 @@ export default function FamilyOverview(props: Props) {
                 {leaders.length > 0 && (
                     <LiveBlock badge={tr('Рейтинг')}>
                         <Panel
+                            flat
                             title={tr('Лідери тижня')}
                             icon={BarChart3}
                             actions={
@@ -228,16 +396,23 @@ export default function FamilyOverview(props: Props) {
                                         key={row.id}
                                         className="gc-solid-2 flex items-center gap-3 rounded-xl px-3 py-2"
                                     >
-                                        <span className="w-6 text-center text-sm">
-                                            {medals[row.place - 1] ?? row.place}
+                                        <span
+                                            className={cn(
+                                                'flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-bold tabular-nums',
+                                                row.place === 1
+                                                    ? 'bg-[var(--gc-accent-strong)] text-white'
+                                                    : 'bg-[var(--gc-l3)] text-[var(--gc-text-2)]',
+                                            )}
+                                        >
+                                            {row.place}
                                         </span>
-                                        <span className="min-w-0 flex-1 truncate font-mono text-sm">
+                                        <span className="min-w-0 flex-1 truncate text-sm font-medium">
                                             {row.display}
                                         </span>
                                         <span className="text-xs text-[var(--gc-text-2)]">
                                             {uah(row.earned)}
                                         </span>
-                                        <span className="w-12 text-right font-bold text-amber-400 tabular-nums">
+                                        <span className="w-12 text-right font-bold text-[var(--gc-accent)] tabular-nums">
                                             {row.points}
                                         </span>
                                     </li>
@@ -250,6 +425,7 @@ export default function FamilyOverview(props: Props) {
                 {low_stock.length > 0 && (
                     <LiveBlock badge={tr('Склад')} tone="alert">
                         <Panel
+                            flat
                             title={tr('Закінчується на складі')}
                             icon={Package}
                         >
@@ -260,7 +436,7 @@ export default function FamilyOverview(props: Props) {
                                         className="flex items-center justify-between rounded-xl bg-red-500/[0.07] px-3 py-2 text-sm"
                                     >
                                         <span>{i.name}</span>
-                                        <span className="font-mono text-red-400">
+                                        <span className="text-red-400 tabular-nums">
                                             {i.quantity}
                                             {i.unit ? ` ${i.unit}` : ''}{' '}
                                             {tr('/ мін.')} {i.min_stock}
@@ -275,6 +451,7 @@ export default function FamilyOverview(props: Props) {
                 {transactions.length > 0 && (
                     <LiveBlock badge={tr('Банк')}>
                         <Panel
+                            flat
                             title={tr('Мої операції')}
                             icon={Wallet}
                             actions={
@@ -312,6 +489,7 @@ export default function FamilyOverview(props: Props) {
                 {activity.length > 0 && (
                     <LiveBlock badge={tr('Журнал')}>
                         <Panel
+                            flat
                             title={tr('Остання активність')}
                             icon={ScrollText}
                             actions={
@@ -342,10 +520,7 @@ export default function FamilyOverview(props: Props) {
                                                     {a.action_label}
                                                 </span>
                                                 {a.target && (
-                                                    <span className="font-mono">
-                                                        {' '}
-                                                        · {a.target}
-                                                    </span>
+                                                    <span> · {a.target}</span>
                                                 )}
                                             </div>
                                             <div className="text-[var(--gc-text-2)]">
@@ -360,12 +535,17 @@ export default function FamilyOverview(props: Props) {
                     </LiveBlock>
                 )}
 
-                <LiveBlock badge={tr('Банка')}>
-                    <DonationJarCard
-                        jar={props.donation}
-                        title={tr('Підтримати сім’ю')}
-                    />
-                </LiveBlock>
+                {props.donation && (
+                    <LiveBlock badge={tr('Банка')}>
+                        <DonationJarCard
+                            jar={props.donation}
+                            title={tr('Підтримати сім’ю')}
+                        />
+                    </LiveBlock>
+                )}
+
+                {/* Порожні місця мозаїки — випадкові швидкі переходи в розділи. */}
+                <BentoFill pool={fillers(props)} />
             </div>
 
             <div className="flex flex-wrap items-center gap-3">
@@ -396,4 +576,136 @@ export default function FamilyOverview(props: Props) {
             </div>
         </FamilyShell>
     );
+}
+
+/** Розділи для заповнення порожніх місць мозаїки: лише ті, що людина бачить. */
+function fillers(props: Props) {
+    const { family, can } = props;
+    const base = `/f/${family.slug}`;
+    const items: {
+        key: string;
+        title: string;
+        hint: string;
+        href: string;
+        icon: LucideIcon;
+        on: boolean;
+    }[] = [
+        {
+            key: 'charter',
+            title: tr('Статут'),
+            hint: tr('Правила сім’ї й чинна редакція'),
+            href: `${base}/charter`,
+            icon: Scale,
+            on: true,
+        },
+        {
+            key: 'wiki',
+            title: tr('Вікі'),
+            hint: tr('Інструкції та корисні сторінки'),
+            href: `${base}/wiki`,
+            icon: BookOpen,
+            on: true,
+        },
+        {
+            key: 'polls',
+            title: tr('Голосування'),
+            hint: tr('Рішення, які приймаємо разом'),
+            href: `${base}/polls`,
+            icon: Vote,
+            on: true,
+        },
+        {
+            key: 'history',
+            title: tr('Історія'),
+            hint: tr('Важливі моменти сім’ї'),
+            href: `${base}/history`,
+            icon: History,
+            on: true,
+        },
+        {
+            key: 'relations',
+            title: tr('Союзи й війни'),
+            hint: tr('З ким дружимо, з ким воюємо'),
+            href: `${base}/relations`,
+            icon: Handshake,
+            on: true,
+        },
+        {
+            key: 'discipline',
+            title: tr('Дисципліна'),
+            hint: tr('Попередження та їхній строк'),
+            href: `${base}/discipline`,
+            icon: Gavel,
+            on: true,
+        },
+        {
+            key: 'shifts',
+            title: tr('Зміни'),
+            hint: tr('Графік чергувань і заміни'),
+            href: `${base}/shifts`,
+            icon: CalendarClock,
+            on: family.shifts_enabled !== false,
+        },
+        {
+            key: 'assets',
+            title: tr('Майно'),
+            hint: tr('Авто, нерухомість і бізнеси'),
+            href: `${base}/assets`,
+            icon: KeyRound,
+            on: family.assets_enabled === true,
+        },
+        {
+            key: 'rating',
+            title: tr('Рейтинг'),
+            hint: tr('Хто найбільше вклався'),
+            href: `${base}/rating`,
+            icon: BarChart3,
+            on:
+                family.sections?.rating !== false &&
+                props.leaders.every((r) => r.points <= 0),
+        },
+        {
+            key: 'events',
+            title: tr('Події'),
+            hint: tr('Збори, рейди й зустрічі'),
+            href: `${base}/events`,
+            icon: CalendarDays,
+            on: family.sections?.events !== false && props.events.length === 0,
+        },
+        {
+            key: 'members',
+            title: tr('Учасники'),
+            hint: can['members.manage']
+                ? tr('Запросіть нових людей')
+                : tr('Склад сім’ї й ранги'),
+            href: `${base}/members`,
+            icon: Users,
+            on: true,
+        },
+    ];
+
+    return items
+        .filter((i) => i.on)
+        .map((i) => ({
+            key: i.key,
+            badge: i.title,
+            node: (
+                <Link
+                    href={i.href}
+                    className="group flex h-full flex-col justify-end gap-2 p-4 pt-10 text-[var(--gc-text)]"
+                >
+                    <i.icon
+                        className="size-6 text-[var(--gc-accent)]"
+                        aria-hidden
+                    />
+                    <span className="text-sm text-[var(--gc-text-2)]">
+                        {i.hint}
+                    </span>
+                    <span className="inline-flex items-center gap-1 text-sm font-medium group-hover:text-[var(--gc-accent)]">
+                        {tr('Відкрити')}
+                        <ChevronRight className="size-4" aria-hidden />
+                    </span>
+                </Link>
+            ),
+        }));
 }

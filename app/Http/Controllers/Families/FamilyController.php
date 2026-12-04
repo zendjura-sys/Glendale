@@ -8,6 +8,7 @@ use App\Models\FamilyAuditLog;
 use App\Models\FamilyEvent;
 use App\Models\FamilyItem;
 use App\Models\FamilyMember;
+use App\Models\FamilyReport;
 use App\Models\FamilyTransaction;
 use App\Models\GtaServer;
 use App\Models\Message;
@@ -141,6 +142,8 @@ class FamilyController extends FamilyBaseController
             // Чат сім'ї на огляді: скільки написали сьогодні, останні повідомлення й ШІ-підсумок.
             'chat' => fn () => $this->chatCard($request->user(), $family),
             'stats' => $stats->overview($family, $member),
+            // Картка-обкладинка огляду: головні цифри сім’ї за тиждень і місце в сезоні.
+            'hero' => fn () => $this->hero($family, $rating),
             'leaders' => array_slice($rating->leaderboard($family, 'week'), 0, 5),
             // Тижневі завдання сім’ї з прогресом (задає лідер у налаштуваннях).
             'goals' => app(WeeklyGoals::class)->progress($family),
@@ -159,6 +162,40 @@ class FamilyController extends FamilyBaseController
                     ->map(fn (FamilyAuditLog $l) => FamilyAuditController::entry($l))
                 : [],
         ]);
+    }
+
+    /**
+     * @return array{week_reports: int, week_reward: int, active: int, days: list<int>, score: int, place: int|null, age_days: int}
+     */
+    private function hero(Family $family, FamilyRating $rating): array
+    {
+        return Cache::remember("family:{$family->id}:hero", 120, function () use ($family, $rating) {
+            $from = now('Europe/Kyiv')->subDays(6)->startOfDay();
+            $week = FamilyReport::query()->where('family_id', $family->id)
+                ->where('status', FamilyReport::STATUS_APPROVED)
+                ->where('reviewed_at', '>=', $from->copy()->setTimezone(config('app.timezone')))
+                ->get(['beneficiary_id', 'reward', 'reviewed_at']);
+            $days = [];
+            for ($i = 0; $i < 7; $i++) {
+                $day = $from->copy()->addDays($i)->toDateString();
+                $days[] = $week->filter(fn (FamilyReport $r) => $r->reviewed_at?->setTimezone('Europe/Kyiv')->toDateString() === $day)->count();
+            }
+            $place = null;
+            if ($family->status === Family::STATUS_VERIFIED) {
+                $row = collect($this->seasonTop($family->server))->firstWhere('id', $family->id);
+                $place = is_array($row) ? (int) $row['place'] : null;
+            }
+
+            return [
+                'week_reports' => $week->count(),
+                'week_reward' => (int) $week->sum('reward'),
+                'active' => $week->pluck('beneficiary_id')->unique()->count(),
+                'days' => $days,
+                'score' => (int) $rating->familyScore($family),
+                'place' => $place,
+                'age_days' => (int) $family->created_at->diffInDays(now()),
+            ];
+        });
     }
 
     /**

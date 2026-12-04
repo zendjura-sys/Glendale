@@ -219,7 +219,7 @@ export default function FamilyRating(props: Props) {
                                                             },
                                                         )
                                                     }
-                                                    className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-indigo-500/15 px-2.5 text-xs font-semibold text-indigo-300"
+                                                    className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[var(--gc-active)] px-2.5 text-xs font-semibold text-[var(--gc-accent)]"
                                                 >
                                                     <Send className="size-3.5" />
                                                     {tr('У Discord / Telegram')}

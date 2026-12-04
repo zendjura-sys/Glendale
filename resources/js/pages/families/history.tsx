@@ -27,11 +27,7 @@ export default function FamilyHistory(props: Props) {
     return (
         <FamilyShell {...props} title={tr('Історія')}>
             <div className="grid gap-4 lg:grid-cols-[1fr_1.2fr]">
-                <Panel
-                    title={tr('Досягнення')}
-                    icon={Trophy}
-                    tone="text-amber-300"
-                >
+                <Panel title={tr('Досягнення')} icon={Trophy}>
                     <p className="mb-3 text-xs text-white/50">
                         {tr(
                             '{days} днів разом · {reports} схвалених звітів · {wins} перемог у бізварах · {contracts} контрактів',

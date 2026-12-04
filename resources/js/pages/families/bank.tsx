@@ -375,7 +375,7 @@ function CashoutPanel({
                                     href={`${base}/bank/cashouts/${c.id}/proof`}
                                     target="_blank"
                                     rel="noreferrer"
-                                    className="text-xs text-sky-400 hover:underline"
+                                    className="text-xs text-[var(--gc-accent)] hover:underline"
                                 >
                                     {tr('скрін')}
                                 </a>
@@ -610,7 +610,7 @@ function ManualPanel({
                 <button
                     type="button"
                     onClick={() => setOpen((v) => !v)}
-                    className="text-xs font-semibold text-sky-400 hover:text-sky-400"
+                    className="text-xs font-semibold text-[var(--gc-accent)] hover:text-[var(--gc-accent)]"
                 >
                     {open ? tr('Згорнути') : tr('Розгорнути')}
                 </button>

@@ -133,13 +133,13 @@ export default function FamilyAssets(props: Props) {
                             >
                                 <div className="flex items-start gap-3">
                                     <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-white/[0.06]">
-                                        <Icon className="size-5 text-sky-300" />
+                                        <Icon className="size-5 text-[var(--gc-accent)]" />
                                     </span>
                                     <div className="min-w-0 flex-1">
                                         <p className="flex items-center gap-1.5 truncate font-semibold text-white">
                                             {a.name}
                                             {a.from_server && (
-                                                <span className="rounded-md bg-sky-400/15 px-1.5 py-0.5 text-[10px] font-medium text-sky-200">
+                                                <span className="rounded-md bg-[var(--gc-active)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--gc-accent)]">
                                                     {tr('З сервера')}
                                                 </span>
                                             )}

@@ -359,7 +359,7 @@ function LogList({ logs, compact }: { logs: Log[]; compact?: boolean }) {
                             href={l.proof_url}
                             target="_blank"
                             rel="noreferrer"
-                            className="text-xs text-sky-400 hover:underline"
+                            className="text-xs text-[var(--gc-accent)] hover:underline"
                         >
                             {tr('скрін')}
                         </a>
@@ -455,7 +455,7 @@ function MoveDialog({
                         className={cn(
                             'h-9 min-w-12 rounded-lg px-3 text-sm font-medium',
                             form.data.quantity === n
-                                ? 'bg-sky-500 text-white'
+                                ? 'bg-[var(--gc-accent-strong)] text-white'
                                 : 'gc-solid-2 text-white/60',
                         )}
                     >

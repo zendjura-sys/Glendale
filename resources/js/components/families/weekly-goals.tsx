@@ -34,7 +34,7 @@ export function WeeklyGoalsCard({
                 settingsHref && (
                     <a
                         href={`${settingsHref}#goals`}
-                        className="text-xs font-semibold text-sky-400 hover:text-sky-400"
+                        className="text-xs font-semibold text-[var(--gc-accent)] hover:text-[var(--gc-accent)]"
                     >
                         {tr('Змінити')}
                     </a>

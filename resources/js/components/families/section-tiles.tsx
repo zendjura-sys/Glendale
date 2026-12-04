@@ -1,0 +1,226 @@
+import { Link } from '@inertiajs/react';
+import { useEffect, useState } from 'react';
+import type { CSSProperties } from 'react';
+import type { LucideIcon } from 'lucide-react';
+import { clockTime, dayLabel } from '@/lib/format';
+import { tr } from '@/lib/i18n';
+import { uah } from '@/lib/money';
+import { cn } from '@/lib/utils';
+import type { FamilySection, FamilyShellProps } from '@/types';
+
+export type SectionTab = {
+    section: FamilySection;
+    label: string;
+    href: string;
+    icon: LucideIcon;
+    badge?: number;
+};
+
+type Live = { value: string; note: string; hot?: boolean };
+
+const when = (iso: string) => `${dayLabel(iso)}, ${clockTime(iso)}`;
+
+/** Що зараз у розділі — одне головне число чи подія й коротке пояснення. */
+function live(
+    tab: SectionTab,
+    props: Pick<FamilyShellProps, 'family' | 'badges' | 'pulse'>,
+): Live {
+    const p = props.pulse;
+    const b = props.badges;
+    const n = (count: number, text: string): Live => ({
+        value: String(count),
+        note: text,
+        hot: count > 0,
+    });
+    switch (tab.section) {
+        case 'overview':
+            return { value: tr('Головне'), note: tr('Тиждень, чат, голос') };
+        case 'reports':
+            return b?.my_pending
+                ? n(b.my_pending, tr('моїх звітів на перевірці'))
+                : { value: tr('Подати'), note: tr('Звіт за роботу чи внесок') };
+        case 'queue':
+            return b?.queue
+                ? n(b.queue, tr('чекають рішення'))
+                : { value: '0', note: tr('Черга порожня') };
+        case 'bank':
+            return {
+                value: uah(props.family.treasury ?? 0),
+                note: tr('у скарбниці'),
+            };
+        case 'warehouse':
+            if (b?.alerts) return n(b.alerts, tr('підозрілих рухів за добу'));
+            return p?.low_stock
+                ? n(p.low_stock, tr('позицій закінчуються'))
+                : { value: tr('Норма'), note: tr('Запасів вистачає') };
+        case 'assets':
+            return p?.assets_mine
+                ? { value: String(p.assets_mine), note: tr('видано мені') }
+                : { value: '—', note: tr('Авто, будинки, бізнеси') };
+        case 'shifts':
+            if (p?.shift)
+                return { value: when(p.shift.starts_at), note: p.shift.title };
+            return p?.swaps
+                ? n(p.swaps, tr('шукають заміну'))
+                : { value: '—', note: tr('Змін для вас немає') };
+        case 'members':
+            return b?.applications
+                ? n(b.applications, tr('нових заявок'))
+                : {
+                      value: String(props.family.members_count),
+                      note: tr('учасників'),
+                  };
+        case 'discipline':
+            return p?.warns
+                ? n(p.warns, tr('діючих покарань у вас'))
+                : { value: tr('Чисто'), note: tr('Покарань немає') };
+        case 'events':
+            return p?.event
+                ? { value: when(p.event.starts_at), note: p.event.title }
+                : { value: '—', note: tr('Подій не заплановано') };
+        case 'rating':
+            return { value: tr('Топ'), note: tr('Хто найбільше вклався') };
+        case 'charter':
+            return p?.charter
+                ? { value: String(p.charter), note: tr('редакцій статуту') }
+                : { value: '—', note: tr('Статут ще не написано') };
+        case 'wiki':
+            return { value: String(p?.wiki ?? 0), note: tr('сторінок') };
+        case 'polls':
+            return p?.polls
+                ? n(p.polls, tr('голосувань триває'))
+                : { value: '0', note: tr('Відкритих голосувань немає') };
+        case 'relations':
+            return {
+                value: `${p?.alliances ?? 0} / ${p?.wars ?? 0}`,
+                note: tr('союзів / воєн'),
+            };
+        case 'history':
+            return { value: tr('Літопис'), note: tr('Важливі моменти сім’ї') };
+        case 'audit':
+            return { value: tr('Журнал'), note: tr('Усі дії в сім’ї') };
+        case 'settings':
+            return { value: tr('Доступи'), note: tr('Ранги й розділи') };
+        default:
+            return { value: '', note: '' };
+    }
+}
+
+/** Великі плитки — розділи, де щодня щось відбувається. */
+const WIDE: FamilySection[] = ['reports', 'queue', 'bank', 'shifts', 'events'];
+
+/** Скільки колонок у сітці плиток (як у CSS): 2 на телефоні, 4 на планшеті, 6 на комп’ютері. */
+function useColumns(compact: boolean) {
+    const pick = () => {
+        if (typeof window === 'undefined') return compact ? 3 : 6;
+        const w = window.innerWidth;
+        if (compact) return w >= 640 ? 4 : 3;
+        return w >= 1024 ? 6 : w >= 640 ? 4 : 3;
+    };
+    const [cols, setCols] = useState(pick);
+    useEffect(() => {
+        const onResize = () => setCols(pick());
+        window.addEventListener('resize', onResize);
+        return () => window.removeEventListener('resize', onResize);
+    });
+    return cols;
+}
+
+/**
+ * Розділи сім’ї як бенто з живих карток: картка залита картинкою розділу, внизу — назва
+ * на розмитті, що плавно переходить у картинку; у куті — що зараз у розділі.
+ * Ряди завжди повні: бракує плиток до кінця ряду — найважливіші стають ширшими.
+ */
+export function SectionTiles({
+    tabs,
+    active,
+    props,
+    onNavigate,
+    compact = false,
+}: {
+    tabs: SectionTab[];
+    active: FamilySection;
+    props: Pick<FamilyShellProps, 'family' | 'badges' | 'pulse'>;
+    onNavigate?: () => void;
+    /** У вікні «Усі розділи» — дрібніші плитки. */
+    compact?: boolean;
+}) {
+    const cols = useColumns(compact);
+    const cards = tabs.map((t) => ({ tab: t, info: live(t, props) }));
+    // Ширина плиток: спершу «щоденні» й гарячі, потім добиваємо останній ряд до повного.
+    const wide = new Set<FamilySection>();
+    if (cols > 2) {
+        for (const c of cards) {
+            if (!compact && (WIDE.includes(c.tab.section) || c.info.hot)) {
+                wide.add(c.tab.section);
+            }
+        }
+    }
+    const units = () => cards.length + wide.size;
+    const order = [
+        ...cards.filter((c) => c.info.hot),
+        ...cards.filter((c) => !c.info.hot),
+    ];
+    for (const c of order) {
+        if (units() % cols === 0) break;
+        if (cols > 2 && !wide.has(c.tab.section)) wide.add(c.tab.section);
+    }
+    while (cols > 2 && units() % cols !== 0 && wide.size > 0) {
+        wide.delete([...wide][wide.size - 1]);
+    }
+
+    return (
+        <div
+            className={cn('gc-family-tiles', compact && 'is-compact')}
+            style={{ '--gc-tile-cols': cols } as CSSProperties}
+            data-family-tiles
+        >
+            {cards.map(({ tab: t, info }) => (
+                <Link
+                    key={t.section}
+                    href={t.href}
+                    onClick={onNavigate}
+                    prefetch={['hover']}
+                    cacheFor="1m"
+                    aria-current={active === t.section ? 'page' : undefined}
+                    data-section={t.section}
+                    className={cn(
+                        'gc-family-card',
+                        wide.has(t.section) && 'is-wide',
+                        info.hot && 'is-hot',
+                        active === t.section && 'is-active',
+                    )}
+                >
+                    <img
+                        src={`/images/family-sections/${t.section}.webp`}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                        className="gc-family-card__art is-dark"
+                    />
+                    <img
+                        src={`/images/family-sections/${t.section}-light.webp`}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                        className="gc-family-card__art is-light"
+                    />
+                    {info.value !== '—' && (
+                        <span className="gc-family-card__value">
+                            {info.value}
+                        </span>
+                    )}
+                    <span className="gc-family-card__foot">
+                        <span className="gc-family-card__title">
+                            <t.icon className="size-4 shrink-0" aria-hidden />
+                            <span className="truncate">{t.label}</span>
+                        </span>
+                        <span className="gc-family-card__note">
+                            {info.note}
+                        </span>
+                    </span>
+                </Link>
+            ))}
+        </div>
+    );
+}

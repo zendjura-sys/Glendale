@@ -21,11 +21,11 @@ import {
     Users,
     Vote,
     KeyRound,
+    LayoutGrid,
     Wallet,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { m, useReducedMotion } from 'motion/react';
-import { useEffect, useRef } from 'react';
+import { useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { PlusBadge } from '@/components/gc/plus';
 import { ServerIcon } from '@/components/servers/server-icon';
@@ -35,9 +35,9 @@ import { usePlayer } from '@/lib/player';
 import { cn, floatingAboveNav } from '@/lib/utils';
 import type { FamilySection, FamilyShellProps } from '@/types';
 import { FamilyLogo } from './family-logo';
-import { RankBadge } from './ui';
+import { Modal, RankBadge } from './ui';
+import { SectionTiles } from './section-tiles';
 import { tr } from '@/lib/i18n';
-import { centerInRow } from '@/lib/scroll-row';
 
 type Tab = {
     section: FamilySection;
@@ -54,39 +54,25 @@ export function FamilyShell({
     can,
     section,
     badges,
+    pulse,
     title,
+    hero,
     children,
-}: FamilyShellProps & { title: string; children: ReactNode }) {
+}: FamilyShellProps & {
+    title: string;
+    /** Обкладинка над плитками розділів (огляд). */
+    hero?: ReactNode;
+    children: ReactNode;
+}) {
     const base = `/f/${family.slug}`;
     const playing = usePlayer().current !== null;
-    const reduce = useReducedMotion();
-    const tabStrip = useRef<HTMLElement | null>(null);
-
-    useEffect(() => {
-        centerInRow(
-            tabStrip.current,
-            tabStrip.current?.querySelector<HTMLElement>(
-                '[aria-current="page"]',
-            ),
-            true,
-        );
-    }, [section]);
     const reload = useRef<ReturnType<typeof setTimeout> | null>(null);
-    const tabsNav = useRef<HTMLElement | null>(null);
-
     useRealtime(`family.${family.id}`, {
         'family.updated': () => {
             if (reload.current) clearTimeout(reload.current);
             reload.current = setTimeout(() => router.reload(), 700);
         },
     });
-
-    useEffect(() => {
-        const active = tabsNav.current?.querySelector<HTMLElement>(
-            '[data-family-tab="active"]',
-        );
-        centerInRow(tabsNav.current, active, true);
-    }, [section]);
 
     const tabs: Tab[] = [
         {
@@ -221,93 +207,71 @@ export function FamilyShell({
         },
     ];
 
-    // Групи вкладок: робота, люди, сама сім’я, керування — щоб 16 розділів читались одразу.
-    const GROUPS: { key: string; label: string; items: FamilySection[] }[] = [
-        {
-            key: 'work',
-            label: tr('Робота'),
-            items: [
-                'overview',
-                'reports',
-                'queue',
-                'bank',
-                'warehouse',
-                'assets',
-                'shifts',
-            ],
-        },
-        {
-            key: 'people',
-            label: tr('Люди'),
-            items: ['members', 'discipline', 'events', 'rating'],
-        },
-        {
-            key: 'family',
-            label: tr('Сім’я'),
-            items: ['charter', 'wiki', 'polls', 'relations', 'history'],
-        },
-        { key: 'admin', label: tr('Керування'), items: ['audit', 'settings'] },
-    ];
     const visible = tabs.filter((t) => t.visible);
-    const groups = GROUPS.map((g) => ({
-        ...g,
-        tabs: g.items
-            .map((key) => visible.find((t) => t.section === key))
-            .filter((t): t is Tab => t !== undefined),
-    })).filter((g) => g.tabs.length > 0);
-
-    // На огляді є велика кнопка «Новий звіт» — плаваюча там лише закривала б вміст.
-    const showReportButton = section !== 'reports' && section !== 'overview';
+    // Телефон: чотири найчастіші розділи завжди під рукою (поточний — серед них), решта — у «Розділах».
+    const PINNED: FamilySection[] = [
+        'overview',
+        'reports',
+        'queue',
+        'bank',
+        'shifts',
+        'members',
+    ];
+    const pinned = PINNED.map((key) => visible.find((t) => t.section === key))
+        .filter((t): t is Tab => t !== undefined)
+        .slice(0, 4);
+    const current = visible.find((t) => t.section === section);
+    if (current && !pinned.includes(current))
+        pinned[pinned.length - 1] = current;
+    const hiddenBadges = visible
+        .filter((t) => !pinned.includes(t))
+        .reduce((sum, t) => sum + (t.badge ?? 0), 0);
+    const pinnedWide = PINNED.map((key) =>
+        visible.find((t) => t.section === key),
+    ).filter((t): t is Tab => t !== undefined);
+    if (current && !pinnedWide.includes(current)) pinnedWide.push(current);
+    const hiddenWide = visible
+        .filter((t) => !pinnedWide.includes(t))
+        .reduce((sum, t) => sum + (t.badge ?? 0), 0);
+    const [sheet, setSheet] = useState(false);
+    const overview = section === 'overview';
 
     return (
         <>
             <Head title={`${title} · [${family.tag}] ${family.name}`} />
-            <div className={cn('space-y-4', showReportButton && 'pb-20')}>
-                <header className="gc-family-hero">
-                    <div className="gc-family-hero__cover">
-                        {family.cover_url ? (
+            <div className="space-y-3 pb-20 sm:pb-0">
+                <header className="gc-family-head" data-family-head>
+                    {overview && family.cover_url && (
+                        <div className="gc-family-head__cover">
                             <img
                                 decoding="async"
                                 src={family.cover_url}
                                 alt=""
                                 className="size-full object-cover"
                             />
-                        ) : (
-                            <div
-                                className="size-full"
-                                style={{
-                                    backgroundImage: family.plus?.accent
-                                        ? `linear-gradient(120deg, ${family.plus.accent.join(', ')})`
-                                        : 'linear-gradient(120deg, color-mix(in oklab, var(--gc-accent-strong) 40%, var(--gc-l2)), var(--gc-l2) 70%)',
-                                }}
-                            />
-                        )}
-                    </div>
-                    <div className="relative -mt-10 flex flex-wrap items-start gap-x-5 gap-y-4 px-4 pb-5 sm:px-6">
-                        <FamilyLogo
-                            family={family}
-                            size="xl"
-                            className="ring-4 ring-[var(--gc-l1)]"
-                        />
-                        <div className="min-w-0 flex-1 pt-12">
-                            <div className="flex flex-wrap items-center gap-2">
-                                <h1 className="text-2xl font-extrabold tracking-[-0.02em] sm:text-[32px]">
-                                    <span className="text-[var(--gc-accent)]">
-                                        [{family.tag}]
-                                    </span>{' '}
-                                    {family.name}
-                                </h1>
+                        </div>
+                    )}
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-3 p-3 sm:p-4">
+                        <Link href={base} className="shrink-0">
+                            <FamilyLogo family={family} size="md" />
+                        </Link>
+                        <div className="min-w-0 flex-1">
+                            <h1 className="flex min-w-0 items-center gap-1.5 text-lg leading-tight font-extrabold tracking-[-0.02em] sm:text-xl">
+                                <span className="shrink-0 text-[var(--gc-accent)]">
+                                    [{family.tag}]
+                                </span>
+                                <span className="truncate">{family.name}</span>
                                 {family.status === 'verified' && (
                                     <ShieldCheck
-                                        className="size-5 text-[var(--gc-live)]"
+                                        className="size-4 shrink-0 text-[var(--gc-live)]"
                                         aria-label={tr('Верифіковано')}
                                     />
                                 )}
                                 {family.plus && (
-                                    <PlusBadge className="size-5 rounded-md" />
+                                    <PlusBadge className="size-4 shrink-0 rounded-md" />
                                 )}
-                            </div>
-                            <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-[var(--gc-text-2)]">
+                            </h1>
+                            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[13px] text-[var(--gc-text-2)]">
                                 {family.server && (
                                     <Link
                                         href={`/servers/${family.server.slug}`}
@@ -321,24 +285,24 @@ export function FamilyShell({
                                         {family.server.name}
                                     </Link>
                                 )}
-                                <span className="flex items-center gap-1">
+                                <span className="flex items-center gap-1 tabular-nums">
                                     <Users className="size-3.5" />
                                     {tr('{n} учасників', {
                                         n: family.members_count,
                                     })}
                                 </span>
                                 {can['treasury.manage'] && (
-                                    <span>
+                                    <span className="tabular-nums">
                                         {tr('Скарбниця:')}{' '}
                                         {uah(family.treasury)}
                                     </span>
                                 )}
                             </div>
                         </div>
-                        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:pt-12">
-                            <div className="gc-family-me">
+                        <div className="flex w-full items-center gap-2 sm:w-auto">
+                            <div className="gc-family-me" data-family-me>
                                 <div className="min-w-0">
-                                    <div className="truncate text-sm font-semibold">
+                                    <div className="truncate text-[13px] font-semibold">
                                         {me.display}
                                     </div>
                                     <RankBadge
@@ -347,13 +311,13 @@ export function FamilyShell({
                                         className="mt-0.5"
                                     />
                                 </div>
-                                <div className="ml-auto pl-4 text-right">
-                                    <div className="text-xs text-[var(--gc-text-2)]">
+                                <div className="ml-auto pl-3 text-right">
+                                    <div className="text-[11px] text-[var(--gc-text-2)]">
                                         {tr('Баланс')}
                                     </div>
                                     <div
                                         className={cn(
-                                            'text-base font-bold whitespace-nowrap tabular-nums',
+                                            'text-[15px] font-bold whitespace-nowrap tabular-nums',
                                             me.balance < 0
                                                 ? 'text-red-400'
                                                 : 'text-[var(--gc-live)]',
@@ -366,133 +330,207 @@ export function FamilyShell({
                             {family.conversation_id && (
                                 <a
                                     href={`${base}/chat`}
-                                    className="gc-ghost-btn h-12 px-4"
+                                    className="gc-ghost-btn h-11 shrink-0 px-3.5"
+                                    aria-label={tr('Чат')}
                                 >
                                     <MessagesSquare className="size-4" />
-                                    {tr('Чат')}
+                                    <span className="hidden md:inline">
+                                        {tr('Чат')}
+                                    </span>
                                 </a>
                             )}
+                            <Link
+                                href={`${base}/reports?new=1`}
+                                className="gc-primary-btn gc-family-head__report h-11 shrink-0 px-4"
+                            >
+                                <FilePlus2 className="size-4" />
+                                {tr('Звіт')}
+                            </Link>
                         </div>
                     </div>
-                </header>
 
-                {/* Вкладки: групи з тонким роздільником, підкладка активної «переїжджає», липнуть під шапкою. */}
-                <nav
-                    ref={(el) => {
-                        tabStrip.current = el;
-                        tabsNav.current = el;
-                    }}
-                    aria-label={tr('Розділи сім’ї')}
-                    className="gc-family-tabs"
-                >
-                    {groups.map((g, gi) => (
-                        <div
-                            key={g.key}
-                            role="group"
-                            aria-label={g.label}
-                            className="flex shrink-0 items-center gap-0.5"
-                        >
-                            {gi > 0 && (
-                                <span
-                                    aria-hidden
-                                    className="mx-1.5 h-5 w-px bg-[var(--gc-hairline)]"
-                                />
-                            )}
-                            {g.tabs.map((t) => {
-                                const on = section === t.section;
-                                return (
-                                    <Link
+                    {/* ПК: усі розділи видно одразу, групами, без прокрутки — будь-який за один клік. */}
+                    {!overview && (
+                        <>
+                            {/* Комп’ютер: часті розділи в один рядок + «Усі розділи» — живі плитки. */}
+                            <nav
+                                aria-label={tr('Розділи сім’ї')}
+                                className="gc-family-nav gc-family-nav--strip"
+                            >
+                                {pinnedWide.map((t) => (
+                                    <SectionLink
                                         key={t.section}
-                                        href={t.href}
-                                        preserveScroll
-                                        preserveState
-                                        prefetch={['hover']}
-                                        cacheFor="1m"
-                                        aria-current={on ? 'page' : undefined}
-                                        data-family-tab={
-                                            on ? 'active' : undefined
-                                        }
-                                        className={cn(
-                                            'gc-family-tab',
-                                            on && 'is-active',
-                                        )}
-                                    >
-                                        {on && (
-                                            <m.span
-                                                layoutId="gc-family-tab"
-                                                className="gc-tube"
-                                                transition={
-                                                    reduce
-                                                        ? { duration: 0 }
-                                                        : {
-                                                              type: 'spring',
-                                                              stiffness: 420,
-                                                              damping: 34,
-                                                          }
-                                                }
-                                                aria-hidden
-                                            />
-                                        )}
-                                        <t.icon className="relative size-4" />
-                                        <span className="relative">
-                                            {t.label}
+                                        tab={t}
+                                        active={section === t.section}
+                                    />
+                                ))}
+                                <button
+                                    type="button"
+                                    onClick={() => setSheet(true)}
+                                    className="gc-family-link ml-auto"
+                                    data-family-sections
+                                >
+                                    <LayoutGrid className="size-4" />
+                                    {tr('Усі розділи')}
+                                    {hiddenWide > 0 && (
+                                        <span className="gc-family-link__badge">
+                                            {hiddenWide > 99
+                                                ? '99+'
+                                                : hiddenWide}
                                         </span>
-                                        {!!t.badge && (
-                                            <span className="relative min-w-4 rounded-full bg-[var(--gc-alert)] px-1.5 text-center text-[11px] leading-4 font-semibold text-white tabular-nums">
-                                                {t.badge > 99 ? '99+' : t.badge}
-                                            </span>
-                                        )}
-                                    </Link>
-                                );
-                            })}
-                        </div>
-                    ))}
-                </nav>
+                                    )}
+                                </button>
+                            </nav>
+
+                            {/* Телефон: чотири частих розділи + «Розділи». */}
+                            <nav
+                                aria-label={tr('Розділи сім’ї')}
+                                className="gc-family-nav gc-family-nav--phone"
+                            >
+                                {pinned.map((t) => (
+                                    <SectionLink
+                                        key={t.section}
+                                        tab={t}
+                                        active={section === t.section}
+                                        compact
+                                    />
+                                ))}
+                                <button
+                                    type="button"
+                                    onClick={() => setSheet(true)}
+                                    className="gc-family-link gc-family-link--compact"
+                                    data-family-sections
+                                >
+                                    <LayoutGrid className="size-[18px]" />
+                                    <span>{tr('Розділи')}</span>
+                                    {hiddenBadges > 0 && (
+                                        <span
+                                            className="gc-family-link__dot"
+                                            aria-hidden
+                                        />
+                                    )}
+                                </button>
+                            </nav>
+                        </>
+                    )}
+                </header>
 
                 {family.status !== 'verified' && (
                     <div
                         className={cn(
-                            'flex items-start gap-3 rounded-[8px] px-4 py-3 text-sm',
+                            'flex items-start gap-2.5 rounded-[16px] px-3.5 py-2.5 text-[13px]',
                             family.status === 'suspended'
                                 ? 'bg-red-500/10 text-red-400'
-                                : 'bg-amber-300/10 text-amber-400',
+                                : 'bg-amber-300/10 text-amber-500 dark:text-amber-300',
                         )}
                     >
                         <AlertTriangle className="mt-0.5 size-4 shrink-0" />
-                        <div>
-                            <div className="font-semibold">
+                        <div className="min-w-0">
+                            <span className="font-semibold">
                                 {family.status === 'suspended'
                                     ? tr(
                                           'Сім’ю призупинено платформою — зміни недоступні',
                                       )
                                     : tr('Сім’я очікує верифікації')}
-                            </div>
-                            <div className="mt-0.5 text-xs opacity-80">
+                            </span>{' '}
+                            <span className="opacity-80">
                                 {family.status === 'suspended'
                                     ? family.status_reason ||
                                       tr('Зверніться до адміністрації GameCon.')
                                     : tr(
                                           'Панель уже працює. Після перевірки адміністрацією з’являться публічна сторінка, набір учасників і чат сім’ї.',
                                       )}
-                            </div>
+                            </span>
                         </div>
                     </div>
+                )}
+
+                {hero}
+
+                {/* Огляд: усі розділи — бенто з живих карток. */}
+                {overview && (
+                    <nav aria-label={tr('Розділи сім’ї')}>
+                        <SectionTiles
+                            tabs={visible.filter(
+                                (t) => t.section !== 'overview',
+                            )}
+                            active={section}
+                            props={{ family, badges, pulse }}
+                        />
+                    </nav>
                 )}
 
                 {children}
             </div>
 
-            {showReportButton && (
+            {/* Телефон: «Звіт» завжди під пальцем (у шапці кнопка лише з sm). */}
+            {section !== 'reports' && (
                 <Link
                     href={`${base}/reports?new=1`}
                     className={cn(
-                        'gc-primary-btn fixed right-4 z-30 h-12 px-5 shadow-[0_12px_28px_-12px_rgb(0_0_0/0.7)]',
+                        'gc-primary-btn gc-family-fab fixed right-4 z-30 h-12 px-5 shadow-[0_12px_28px_-12px_rgb(0_0_0/0.7)]',
                         floatingAboveNav(playing),
                     )}
                 >
                     <FilePlus2 className="size-5" /> {tr('Звіт')}
                 </Link>
             )}
+
+            <Modal
+                open={sheet}
+                onClose={() => setSheet(false)}
+                title={tr('Розділи сім’ї')}
+            >
+                <div data-family-sheet>
+                    <SectionTiles
+                        tabs={visible}
+                        active={section}
+                        props={{ family, badges, pulse }}
+                        onNavigate={() => setSheet(false)}
+                        compact
+                    />
+                </div>
+            </Modal>
         </>
+    );
+}
+
+function SectionLink({
+    tab,
+    active,
+    compact,
+}: {
+    tab: Tab;
+    active: boolean;
+    compact?: boolean;
+}) {
+    return (
+        <Link
+            href={tab.href}
+            preserveScroll
+            preserveState
+            prefetch={['hover']}
+            cacheFor="1m"
+            aria-current={active ? 'page' : undefined}
+            data-family-tab={active ? 'active' : undefined}
+            className={cn(
+                'gc-family-link',
+                compact && 'gc-family-link--compact',
+                active && 'is-active',
+            )}
+        >
+            <tab.icon className={compact ? 'size-[18px]' : 'size-4'} />
+            <span className="truncate">{tab.label}</span>
+            {!!tab.badge && (
+                <span
+                    className={cn(
+                        'gc-family-link__badge',
+                        compact && 'absolute top-1 right-2',
+                    )}
+                >
+                    {tab.badge > 99 ? '99+' : tab.badge}
+                </span>
+            )}
+        </Link>
     );
 }

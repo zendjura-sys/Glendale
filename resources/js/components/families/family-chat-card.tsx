@@ -14,7 +14,11 @@ export type FamilyChatData = {
     ai: boolean;
 };
 
-const NAME_TONES = ['text-sky-400', 'text-amber-400', 'text-emerald-400'];
+const NAME_TONES = [
+    'text-[var(--gc-accent)]',
+    'text-[var(--gc-text)]',
+    'text-[var(--gc-text-2)]',
+];
 
 /** Сталий колір імені: той самий автор — той самий тон. */
 function nameTone(name: string): string {
@@ -74,8 +78,8 @@ export function FamilyChatCard({
     return (
         <section className="gc-solid rounded-[22px] p-4 sm:p-5">
             <div className="mb-4 flex items-start gap-3">
-                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-sky-500/15">
-                    <MessageSquareText className="size-5 text-sky-400" />
+                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[var(--gc-accent-strong)]/15">
+                    <MessageSquareText className="size-5 text-[var(--gc-accent)]" />
                 </span>
                 <div className="min-w-0 flex-1">
                     <h2 className="font-display text-[15px] font-bold break-words text-white sm:text-base">
@@ -84,7 +88,9 @@ export function FamilyChatCard({
                     <p
                         className={cn(
                             'mt-0.5 text-xs font-semibold',
-                            chat.today > 0 ? 'text-sky-400' : 'text-white/50',
+                            chat.today > 0
+                                ? 'text-[var(--gc-accent)]'
+                                : 'text-white/50',
                         )}
                     >
                         {chat.today > 0
@@ -107,11 +113,11 @@ export function FamilyChatCard({
                         type="button"
                         onClick={toggle}
                         aria-expanded={open}
-                        className="flex w-full items-center gap-3 rounded-2xl bg-sky-500/10 px-4 py-3 text-left transition hover:bg-sky-500/15"
+                        className="flex w-full items-center gap-3 rounded-2xl bg-[var(--gc-accent-strong)]/10 px-4 py-3 text-left transition hover:bg-[var(--gc-accent-strong)]/15"
                     >
-                        <Wand2 className="size-5 shrink-0 text-sky-400" />
+                        <Wand2 className="size-5 shrink-0 text-[var(--gc-accent)]" />
                         <span className="min-w-0 flex-1">
-                            <span className="block text-sm font-bold text-sky-400">
+                            <span className="block text-sm font-bold text-[var(--gc-accent)]">
                                 {tr('Зробити ШІ-підсумок чату')}
                             </span>
                             <span className="block text-xs text-white/55">
@@ -122,7 +128,7 @@ export function FamilyChatCard({
                         </span>
                         <ChevronDown
                             className={cn(
-                                'size-4 shrink-0 text-sky-400 transition',
+                                'size-4 shrink-0 text-[var(--gc-accent)] transition',
                                 open && 'rotate-180',
                             )}
                         />
@@ -142,7 +148,7 @@ export function FamilyChatCard({
                                 className="overflow-hidden"
                             >
                                 <div className="gc-solid-2 mt-3 rounded-2xl p-4">
-                                    <p className="mb-2 flex items-center gap-1.5 text-xs font-bold text-sky-400">
+                                    <p className="mb-2 flex items-center gap-1.5 text-xs font-bold text-[var(--gc-accent)]">
                                         <Sparkles className="size-3.5" />
                                         {tr('Коротке зведення від ШІ')}
                                     </p>

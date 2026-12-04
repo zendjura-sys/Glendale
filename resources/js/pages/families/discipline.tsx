@@ -51,9 +51,9 @@ const typeTones: Record<string, string> = {
     warn: 'bg-amber-300/10 text-amber-400',
     reprimand: 'bg-orange-400/10 text-orange-200',
     fine: 'bg-red-400/10 text-red-400',
-    demote: 'bg-sky-400/10 text-sky-400',
+    demote: 'bg-[var(--gc-active)] text-[var(--gc-accent)]',
     kick: 'bg-red-500/20 text-red-400',
-    mute: 'bg-sky-400/10 text-sky-400',
+    mute: 'bg-[var(--gc-active)] text-[var(--gc-accent)]',
 };
 
 export default function FamilyDiscipline(props: Props) {

@@ -80,7 +80,7 @@ export function OnboardingCard({
                                     s.url.startsWith('/') ? undefined : '_blank'
                                 }
                                 rel="noreferrer"
-                                className="grid size-9 shrink-0 place-items-center rounded-lg text-sky-400 hover:bg-white/[0.06]"
+                                className="grid size-9 shrink-0 place-items-center rounded-lg text-[var(--gc-accent)] hover:bg-white/[0.06]"
                                 aria-label={tr('Відкрити: {title}', {
                                     title: s.title,
                                 })}

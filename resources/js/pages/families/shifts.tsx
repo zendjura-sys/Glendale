@@ -560,7 +560,7 @@ export default function Shifts(props: Props) {
                 onClose={() => setCreating(false)}
                 title={
                     <span className="flex items-center gap-2">
-                        <CalendarClock className="size-5 text-sky-400" />
+                        <CalendarClock className="size-5 text-[var(--gc-accent)]" />
                         {tr('Нова зміна')}
                     </span>
                 }

@@ -137,6 +137,22 @@ export type FamilyShellProps = {
         alerts: number;
         my_pending: number;
     };
+    /** Живі дані для карток розділів. */
+    pulse?: FamilyPulse;
+};
+
+export type FamilyPulse = {
+    event: { title: string; starts_at: string } | null;
+    shift: { title: string; starts_at: string } | null;
+    swaps: number;
+    low_stock: number;
+    assets_mine: number;
+    warns: number;
+    polls: number;
+    wiki: number;
+    charter: number;
+    alliances: number;
+    wars: number;
 };
 
 export type ReportType = 'bizwar' | 'contract' | 'investment' | 'other';
