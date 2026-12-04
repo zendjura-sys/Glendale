@@ -614,29 +614,31 @@ Route::prefix('v1')->group(function () {
             Route::post('music/quiz', [QuizController::class, 'musicStart'])->middleware(['module:music', 'throttle:20,1']);
             Route::post('music/quiz/{round}', [QuizController::class, 'musicAnswer'])->whereUuid('round')->middleware(['module:music', 'throttle:120,1']);
             Route::get('games/trivia', [QuizController::class, 'trivia'])->middleware('module:games');
+            // Лобі «Зараз», рейка, меню, трек профілю, тривоги й підключені застосунки — як на сайті, у будь-якому режимі
+            // (раніше випадково стояли під module:games: у режимах без ігор у застосунку й на годиннику вони не працювали).
+            Route::put('settings/profile-track', [SetupController::class, 'saveTrack'])->middleware('throttle:30,1');
+            Route::get('settings/profile-track', [SetupController::class, 'tracks'])->middleware('throttle:60,1');
+            Route::get('me/rail', RailController::class)->middleware('throttle:60,1');
+            Route::get('me/now', LobbyNowController::class)->middleware('throttle:60,1');
+            Route::get('me/hub', HubController::class)->middleware('throttle:60,1');
+            Route::get('alerts', [AirAlertController::class, 'state'])->middleware('throttle:120,1');
+            Route::get('alerts/state', [AirAlertController::class, 'state'])->middleware('throttle:120,1');
+            Route::put('alerts/preferences', [AirAlertController::class, 'preferences'])->middleware('throttle:30,1');
+            Route::get('alerts/units', [AirAlertController::class, 'units'])->middleware('throttle:60,1');
+            Route::get('alerts/search', [AirAlertController::class, 'search'])->middleware('throttle:60,1');
+            Route::get('alerts/places', [AirAlertController::class, 'places'])->middleware('throttle:120,1');
+            Route::get('alerts/history', [AirAlertController::class, 'history'])->middleware('throttle:60,1');
+            Route::get('alerts/shelters', [AirAlertController::class, 'shelters'])->middleware('throttle:20,1');
+            // Підключені застосунки (OAuth розробників).
+            Route::get('settings/connected-apps', [ConnectedAppsController::class, 'index']);
+            Route::delete('settings/connected-apps/{app}', [ConnectedAppsController::class, 'destroy'])->whereNumber('app');
+            Route::put('settings/connected-apps/{app}/overlay', [ConnectedAppsController::class, 'overlay'])->whereNumber('app');
+            Route::get('settings/connected-apps/{app}/overlay-prefs', [ConnectedAppsController::class, 'overlayPrefs'])->whereNumber('app');
+            Route::put('settings/connected-apps/{app}/overlay-prefs', [ConnectedAppsController::class, 'saveOverlayPrefs'])->whereNumber('app')->middleware('throttle:30,1');
+            Route::delete('settings/connected-apps/{app}/overlay-prefs', [ConnectedAppsController::class, 'resetOverlayPrefs'])->whereNumber('app');
             Route::middleware('module:games')->group(function () {
-                Route::put('settings/profile-track', [SetupController::class, 'saveTrack'])->middleware('throttle:30,1');
-                Route::get('settings/profile-track', [SetupController::class, 'tracks'])->middleware('throttle:60,1');
-                Route::get('me/rail', RailController::class)->middleware('throttle:60,1');
-                Route::get('me/now', LobbyNowController::class)->middleware('throttle:60,1');
-                Route::get('me/hub', HubController::class)->middleware('throttle:60,1');
-                Route::get('alerts', [AirAlertController::class, 'state'])->middleware('throttle:120,1');
-                Route::get('alerts/state', [AirAlertController::class, 'state'])->middleware('throttle:120,1');
-                Route::put('alerts/preferences', [AirAlertController::class, 'preferences'])->middleware('throttle:30,1');
-                Route::get('alerts/units', [AirAlertController::class, 'units'])->middleware('throttle:60,1');
-                Route::get('alerts/search', [AirAlertController::class, 'search'])->middleware('throttle:60,1');
-                Route::get('alerts/places', [AirAlertController::class, 'places'])->middleware('throttle:120,1');
-                Route::get('alerts/history', [AirAlertController::class, 'history'])->middleware('throttle:60,1');
-                Route::get('alerts/shelters', [AirAlertController::class, 'shelters'])->middleware('throttle:20,1');
                 Route::get('games/news', [MyGameNewsController::class, 'index'])->middleware('module:games');
                 Route::put('games/news/prefs', [MyGameNewsController::class, 'prefs'])->middleware('module:games');
-                // Підключені застосунки (OAuth розробників).
-                Route::get('settings/connected-apps', [ConnectedAppsController::class, 'index']);
-                Route::delete('settings/connected-apps/{app}', [ConnectedAppsController::class, 'destroy'])->whereNumber('app');
-                Route::put('settings/connected-apps/{app}/overlay', [ConnectedAppsController::class, 'overlay'])->whereNumber('app');
-                Route::get('settings/connected-apps/{app}/overlay-prefs', [ConnectedAppsController::class, 'overlayPrefs'])->whereNumber('app');
-                Route::put('settings/connected-apps/{app}/overlay-prefs', [ConnectedAppsController::class, 'saveOverlayPrefs'])->whereNumber('app')->middleware('throttle:30,1');
-                Route::delete('settings/connected-apps/{app}/overlay-prefs', [ConnectedAppsController::class, 'resetOverlayPrefs'])->whereNumber('app');
                 Route::get('games/awards', [GameAwardsController::class, 'index']);
                 Route::get('games/awards/candidates', [GameAwardsController::class, 'candidates'])->middleware('throttle:120,1');
                 Route::post('games/awards/vote', [GameAwardsController::class, 'vote'])->middleware('throttle:60,1');
