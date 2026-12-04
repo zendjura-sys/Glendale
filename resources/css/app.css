@@ -8710,8 +8710,115 @@ html[data-theme='light'] #gc-boot-root {
     color: #fff;
     transition: transform 0.16s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
-.gc-family-card.is-wide {
+.gc-family-cell {
+    min-width: 0;
+}
+.gc-family-cell.is-wide {
     grid-column: span 2;
+}
+.gc-family-cell > .gc-family-card {
+    height: 100%;
+}
+/* Розкрито розділ: решта карток — квадратики 1:1, розкрита — на всю ширину сітки. */
+.gc-family-tiles.is-open {
+    grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+    grid-auto-rows: auto;
+}
+.gc-family-tiles.is-open > .gc-family-cell:not(.is-open) {
+    aspect-ratio: 1;
+}
+.gc-family-tiles.is-open > .gc-family-cell.is-open {
+    grid-column: 1 / -1;
+}
+/* Текст, що не влазить у вузьку картку, плавно зникає — лишається сама картинка. */
+.gc-family-card {
+    container-type: inline-size;
+}
+.gc-family-card__foot,
+.gc-family-card__value {
+    transition: opacity 0.25s ease;
+}
+@container (max-width: 112px) {
+    .gc-family-card__foot,
+    .gc-family-card__value {
+        opacity: 0;
+    }
+}
+/* Розкрита картка: смуга-картинка з назвою і хрестиком, під нею — увесь розділ. */
+.gc-family-card--open {
+    display: flex;
+    flex-direction: column;
+    background: var(--gc-l1);
+    color: var(--gc-text);
+}
+.gc-family-card__banner {
+    position: relative;
+    isolation: isolate;
+    height: 112px;
+    flex: none;
+    overflow: hidden;
+    color: #fff;
+}
+.gc-family-card__banner::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 25% 0 0;
+    background: linear-gradient(
+        to top,
+        rgb(8 10 16 / 0.62),
+        rgb(8 10 16 / 0.18) 70%,
+        transparent
+    );
+    -webkit-backdrop-filter: blur(14px) saturate(1.3);
+    backdrop-filter: blur(14px) saturate(1.3);
+    -webkit-mask-image: linear-gradient(to top, #000 48%, transparent);
+    mask-image: linear-gradient(to top, #000 48%, transparent);
+}
+.gc-family-card--open .gc-family-card__title {
+    font-size: 18px;
+}
+.gc-family-card__close {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 9999px;
+    background: rgb(255 255 255 / 0.14);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.2);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    color: #fff;
+    transition: background-color 0.16s ease;
+}
+.gc-family-card__close:hover {
+    background: rgb(255 255 255 / 0.26);
+}
+.gc-family-card__close:focus-visible {
+    outline: 2px solid var(--gc-accent);
+    outline-offset: 2px;
+}
+.gc-family-card__body {
+    padding: 12px;
+}
+:root:not(.dark) .gc-family-card__banner {
+    color: var(--gc-text);
+}
+:root:not(.dark) .gc-family-card__banner::after {
+    background: linear-gradient(
+        to top,
+        rgb(255 255 255 / 0.72),
+        rgb(255 255 255 / 0.25) 70%,
+        transparent
+    );
+}
+:root:not(.dark) .gc-family-card__close {
+    background: rgb(255 255 255 / 0.6);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.85);
+    color: var(--gc-text);
 }
 .gc-family-card:active {
     transform: scale(0.98);
@@ -10115,4 +10222,11 @@ html:root[data-theme='light'] .gc-lobby-hero__muted {
 /* У світлій темі акцент уже темніший (#4f51d4, контраст з білим > 6:1) — заливка кнопок без додаткового затемнення. */
 html:root[data-theme='light'] :is(.gc-pill-primary, .gc-tour__next) {
     background: var(--gc-accent);
+}
+.gc-family-card--open::after {
+    display: none;
+}
+/* Розкрита картка прокручується під шапку сайту, а не під неї. */
+.gc-family-cell.is-open {
+    scroll-margin-top: 96px;
 }

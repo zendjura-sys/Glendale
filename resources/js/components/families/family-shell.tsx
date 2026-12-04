@@ -21,11 +21,10 @@ import {
     Users,
     Vote,
     KeyRound,
-    LayoutGrid,
     Wallet,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { PlusBadge } from '@/components/gc/plus';
 import { ServerIcon } from '@/components/servers/server-icon';
@@ -35,8 +34,9 @@ import { usePlayer } from '@/lib/player';
 import { cn, floatingAboveNav } from '@/lib/utils';
 import type { FamilySection, FamilyShellProps } from '@/types';
 import { FamilyLogo } from './family-logo';
-import { Modal, RankBadge } from './ui';
+import { RankBadge } from './ui';
 import { SectionTiles } from './section-tiles';
+import { FamilyEmbedContext } from './section-embed';
 import { tr } from '@/lib/i18n';
 
 type Tab = {
@@ -208,33 +208,39 @@ export function FamilyShell({
     ];
 
     const visible = tabs.filter((t) => t.visible);
-    // Телефон: чотири найчастіші розділи завжди під рукою (поточний — серед них), решта — у «Розділах».
-    const PINNED: FamilySection[] = [
-        'overview',
-        'reports',
-        'queue',
-        'bank',
-        'shifts',
-        'members',
-    ];
-    const pinned = PINNED.map((key) => visible.find((t) => t.section === key))
-        .filter((t): t is Tab => t !== undefined)
-        .slice(0, 4);
-    const current = visible.find((t) => t.section === section);
-    if (current && !pinned.includes(current))
-        pinned[pinned.length - 1] = current;
-    const hiddenBadges = visible
-        .filter((t) => !pinned.includes(t))
-        .reduce((sum, t) => sum + (t.badge ?? 0), 0);
-    const pinnedWide = PINNED.map((key) =>
-        visible.find((t) => t.section === key),
-    ).filter((t): t is Tab => t !== undefined);
-    if (current && !pinnedWide.includes(current)) pinnedWide.push(current);
-    const hiddenWide = visible
-        .filter((t) => !pinnedWide.includes(t))
-        .reduce((sum, t) => sum + (t.badge ?? 0), 0);
-    const [sheet, setSheet] = useState(false);
     const overview = section === 'overview';
+    const embedded = useContext(FamilyEmbedContext);
+    // Розділ відкривається в картці на огляді; решта параметрів адреси — фільтри розділу.
+    const query =
+        typeof window === 'undefined'
+            ? new URLSearchParams()
+            : new URLSearchParams(window.location.search);
+    const [open, setOpen] = useState<FamilySection | null>(
+        () => (query.get('open') as FamilySection | null) ?? null,
+    );
+    const openHref = (key: FamilySection) => {
+        const rest = new URLSearchParams(query);
+        rest.delete('open');
+        const tail = rest.toString();
+        return `${base}/${key}${tail ? `?${tail}` : ''}`;
+    };
+    const toggle = (key: FamilySection | null) => {
+        setOpen(key);
+        const url = key ? `${base}?open=${key}` : base;
+        window.history.replaceState(window.history.state, '', url);
+    };
+
+    // Окремих сторінок розділів більше немає: стара адреса розділу відкриває його картку на огляді.
+    useEffect(() => {
+        if (embedded || overview) return;
+        const params = new URLSearchParams(window.location.search);
+        params.set('open', section);
+        router.visit(`${base}?${params.toString()}`, { replace: true });
+    }, [embedded, overview, section, base]);
+
+    if (embedded) return <div className="space-y-3">{children}</div>;
+    if (!overview)
+        return <Head title={`${title} · [${family.tag}] ${family.name}`} />;
 
     return (
         <>
@@ -340,7 +346,7 @@ export function FamilyShell({
                                 </a>
                             )}
                             <Link
-                                href={`${base}/reports?new=1`}
+                                href={`${base}?open=reports&new=1`}
                                 className="gc-primary-btn gc-family-head__report h-11 shrink-0 px-4"
                             >
                                 <FilePlus2 className="size-4" />
@@ -350,69 +356,6 @@ export function FamilyShell({
                     </div>
 
                     {/* ПК: усі розділи видно одразу, групами, без прокрутки — будь-який за один клік. */}
-                    {!overview && (
-                        <>
-                            {/* Комп’ютер: часті розділи в один рядок + «Усі розділи» — живі плитки. */}
-                            <nav
-                                aria-label={tr('Розділи сім’ї')}
-                                className="gc-family-nav gc-family-nav--strip"
-                            >
-                                {pinnedWide.map((t) => (
-                                    <SectionLink
-                                        key={t.section}
-                                        tab={t}
-                                        active={section === t.section}
-                                    />
-                                ))}
-                                <button
-                                    type="button"
-                                    onClick={() => setSheet(true)}
-                                    className="gc-family-link ml-auto"
-                                    data-family-sections
-                                >
-                                    <LayoutGrid className="size-4" />
-                                    {tr('Усі розділи')}
-                                    {hiddenWide > 0 && (
-                                        <span className="gc-family-link__badge">
-                                            {hiddenWide > 99
-                                                ? '99+'
-                                                : hiddenWide}
-                                        </span>
-                                    )}
-                                </button>
-                            </nav>
-
-                            {/* Телефон: чотири частих розділи + «Розділи». */}
-                            <nav
-                                aria-label={tr('Розділи сім’ї')}
-                                className="gc-family-nav gc-family-nav--phone"
-                            >
-                                {pinned.map((t) => (
-                                    <SectionLink
-                                        key={t.section}
-                                        tab={t}
-                                        active={section === t.section}
-                                        compact
-                                    />
-                                ))}
-                                <button
-                                    type="button"
-                                    onClick={() => setSheet(true)}
-                                    className="gc-family-link gc-family-link--compact"
-                                    data-family-sections
-                                >
-                                    <LayoutGrid className="size-[18px]" />
-                                    <span>{tr('Розділи')}</span>
-                                    {hiddenBadges > 0 && (
-                                        <span
-                                            className="gc-family-link__dot"
-                                            aria-hidden
-                                        />
-                                    )}
-                                </button>
-                            </nav>
-                        </>
-                    )}
                 </header>
 
                 {family.status !== 'verified' && (
@@ -456,6 +399,9 @@ export function FamilyShell({
                             )}
                             active={section}
                             props={{ family, badges, pulse }}
+                            open={open}
+                            onToggle={toggle}
+                            openHref={openHref}
                         />
                     </nav>
                 )}
@@ -464,9 +410,9 @@ export function FamilyShell({
             </div>
 
             {/* Телефон: «Звіт» завжди під пальцем (у шапці кнопка лише з sm). */}
-            {section !== 'reports' && (
+            {open !== 'reports' && (
                 <Link
-                    href={`${base}/reports?new=1`}
+                    href={`${base}?open=reports&new=1`}
                     className={cn(
                         'gc-primary-btn gc-family-fab fixed right-4 z-30 h-12 px-5 shadow-[0_12px_28px_-12px_rgb(0_0_0/0.7)]',
                         floatingAboveNav(playing),
@@ -475,62 +421,6 @@ export function FamilyShell({
                     <FilePlus2 className="size-5" /> {tr('Звіт')}
                 </Link>
             )}
-
-            <Modal
-                open={sheet}
-                onClose={() => setSheet(false)}
-                title={tr('Розділи сім’ї')}
-            >
-                <div data-family-sheet>
-                    <SectionTiles
-                        tabs={visible}
-                        active={section}
-                        props={{ family, badges, pulse }}
-                        onNavigate={() => setSheet(false)}
-                        compact
-                    />
-                </div>
-            </Modal>
         </>
-    );
-}
-
-function SectionLink({
-    tab,
-    active,
-    compact,
-}: {
-    tab: Tab;
-    active: boolean;
-    compact?: boolean;
-}) {
-    return (
-        <Link
-            href={tab.href}
-            preserveScroll
-            preserveState
-            prefetch={['hover']}
-            cacheFor="1m"
-            aria-current={active ? 'page' : undefined}
-            data-family-tab={active ? 'active' : undefined}
-            className={cn(
-                'gc-family-link',
-                compact && 'gc-family-link--compact',
-                active && 'is-active',
-            )}
-        >
-            <tab.icon className={compact ? 'size-[18px]' : 'size-4'} />
-            <span className="truncate">{tab.label}</span>
-            {!!tab.badge && (
-                <span
-                    className={cn(
-                        'gc-family-link__badge',
-                        compact && 'absolute top-1 right-2',
-                    )}
-                >
-                    {tab.badge > 99 ? '99+' : tab.badge}
-                </span>
-            )}
-        </Link>
     );
 }

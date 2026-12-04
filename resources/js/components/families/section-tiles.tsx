@@ -1,4 +1,6 @@
 import { Link } from '@inertiajs/react';
+import { m, useReducedMotion } from 'motion/react';
+import { X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { CSSProperties } from 'react';
 import type { LucideIcon } from 'lucide-react';
@@ -7,6 +9,7 @@ import { tr } from '@/lib/i18n';
 import { uah } from '@/lib/money';
 import { cn } from '@/lib/utils';
 import type { FamilySection, FamilyShellProps } from '@/types';
+import { EmbeddedSection } from './section-embed';
 
 export type SectionTab = {
     section: FamilySection;
@@ -126,10 +129,36 @@ function useColumns(compact: boolean) {
     return cols;
 }
 
+/** Картинка розділу: темна й світла (CSS показує потрібну). */
+function Art({ section }: { section: FamilySection }) {
+    return (
+        <>
+            <img
+                src={`/images/family-sections/${section}.webp`}
+                alt=""
+                loading="lazy"
+                decoding="async"
+                className="gc-family-card__art is-dark"
+            />
+            <img
+                src={`/images/family-sections/${section}-light.webp`}
+                alt=""
+                loading="lazy"
+                decoding="async"
+                className="gc-family-card__art is-light"
+            />
+        </>
+    );
+}
+
 /**
  * Розділи сім’ї як бенто з живих карток: картка залита картинкою розділу, внизу — назва
  * на розмитті, що плавно переходить у картинку; у куті — що зараз у розділі.
  * Ряди завжди повні: бракує плиток до кінця ряду — найважливіші стають ширшими.
+ *
+ * З [onToggle] картка розкривається в розділ просто тут, без переходу між сторінками:
+ * решта карток стискаються до квадратиків 1:1 (текст, що не влазить, плавно зникає),
+ * бенто перетасовується, розкриту картку закриває хрестик у правому куті.
  */
 export function SectionTiles({
     tabs,
@@ -137,15 +166,25 @@ export function SectionTiles({
     props,
     onNavigate,
     compact = false,
+    open = null,
+    onToggle,
+    openHref,
 }: {
     tabs: SectionTab[];
     active: FamilySection;
     props: Pick<FamilyShellProps, 'family' | 'badges' | 'pulse'>;
     onNavigate?: () => void;
-    /** У вікні «Усі розділи» — дрібніші плитки. */
+    /** Дрібніші плитки. */
     compact?: boolean;
+    /** Розкритий розділ. */
+    open?: FamilySection | null;
+    onToggle?: (section: FamilySection | null) => void;
+    /** Адреса сторінки розділу для розкритої картки (з фільтрами). */
+    openHref?: (section: FamilySection) => string;
 }) {
     const cols = useColumns(compact);
+    const reduce = useReducedMotion();
+    const opened = open ? tabs.find((t) => t.section === open) : undefined;
     const cards = tabs.map((t) => ({ tab: t, info: live(t, props) }));
     // Ширина плиток: спершу «щоденні» й гарячі, потім добиваємо останній ряд до повного.
     const wide = new Set<FamilySection>();
@@ -168,59 +207,135 @@ export function SectionTiles({
     while (cols > 2 && units() % cols !== 0 && wide.size > 0) {
         wide.delete([...wide][wide.size - 1]);
     }
+    const spring = reduce
+        ? { duration: 0 }
+        : { type: 'spring' as const, bounce: 0.14, duration: 0.5 };
+
+    // Розкрили — показуємо картку від її верху.
+    useEffect(() => {
+        if (!open) return;
+        const el = document.querySelector(`[data-open-section="${open}"]`);
+        el?.scrollIntoView({
+            behavior: reduce ? 'auto' : 'smooth',
+            block: 'start',
+        });
+    }, [open, reduce]);
 
     return (
         <div
-            className={cn('gc-family-tiles', compact && 'is-compact')}
+            className={cn(
+                'gc-family-tiles',
+                compact && 'is-compact',
+                opened && 'is-open',
+            )}
             style={{ '--gc-tile-cols': cols } as CSSProperties}
             data-family-tiles
         >
-            {cards.map(({ tab: t, info }) => (
-                <Link
-                    key={t.section}
-                    href={t.href}
-                    onClick={onNavigate}
-                    prefetch={['hover']}
-                    cacheFor="1m"
-                    aria-current={active === t.section ? 'page' : undefined}
-                    data-section={t.section}
-                    className={cn(
-                        'gc-family-card',
-                        wide.has(t.section) && 'is-wide',
-                        info.hot && 'is-hot',
-                        active === t.section && 'is-active',
-                    )}
-                >
-                    <img
-                        src={`/images/family-sections/${t.section}.webp`}
-                        alt=""
-                        loading="lazy"
-                        decoding="async"
-                        className="gc-family-card__art is-dark"
-                    />
-                    <img
-                        src={`/images/family-sections/${t.section}-light.webp`}
-                        alt=""
-                        loading="lazy"
-                        decoding="async"
-                        className="gc-family-card__art is-light"
-                    />
-                    {info.value !== '—' && (
-                        <span className="gc-family-card__value">
-                            {info.value}
-                        </span>
-                    )}
-                    <span className="gc-family-card__foot">
-                        <span className="gc-family-card__title">
-                            <t.icon className="size-4 shrink-0" aria-hidden />
-                            <span className="truncate">{t.label}</span>
-                        </span>
-                        <span className="gc-family-card__note">
-                            {info.note}
-                        </span>
-                    </span>
-                </Link>
-            ))}
+            {cards.map(({ tab: t, info }) => {
+                const isOpen = opened?.section === t.section;
+                return (
+                    <m.div
+                        key={t.section}
+                        layout
+                        transition={spring}
+                        className={cn(
+                            'gc-family-cell',
+                            !opened && wide.has(t.section) && 'is-wide',
+                            isOpen && 'is-open',
+                        )}
+                        data-open-section={isOpen ? t.section : undefined}
+                    >
+                        {isOpen ? (
+                            <section
+                                className="gc-family-card gc-family-card--open"
+                                aria-label={t.label}
+                            >
+                                <div className="gc-family-card__banner">
+                                    <Art section={t.section} />
+                                    <span className="gc-family-card__foot">
+                                        <span className="gc-family-card__title">
+                                            <t.icon
+                                                className="size-5 shrink-0"
+                                                aria-hidden
+                                            />
+                                            <span className="truncate">
+                                                {t.label}
+                                            </span>
+                                        </span>
+                                        <span className="gc-family-card__note">
+                                            {info.value !== '—' &&
+                                                `${info.value} · `}
+                                            {info.note}
+                                        </span>
+                                    </span>
+                                    <button
+                                        type="button"
+                                        onClick={() => onToggle?.(null)}
+                                        className="gc-family-card__close"
+                                        aria-label={tr('Закрити розділ')}
+                                    >
+                                        <X className="size-5" />
+                                    </button>
+                                </div>
+                                <m.div
+                                    className="gc-family-card__body"
+                                    initial={reduce ? false : { opacity: 0 }}
+                                    animate={{ opacity: 1 }}
+                                    transition={{ duration: 0.25, delay: 0.15 }}
+                                >
+                                    <EmbeddedSection
+                                        href={openHref?.(t.section) ?? t.href}
+                                    />
+                                </m.div>
+                            </section>
+                        ) : (
+                            <Link
+                                href={t.href}
+                                onClick={(e) => {
+                                    if (onToggle && !e.metaKey && !e.ctrlKey) {
+                                        e.preventDefault();
+                                        onToggle(t.section);
+                                    }
+                                    onNavigate?.();
+                                }}
+                                prefetch={onToggle ? false : ['hover']}
+                                aria-current={
+                                    active === t.section ? 'page' : undefined
+                                }
+                                aria-expanded={onToggle ? false : undefined}
+                                data-section={t.section}
+                                title={opened ? t.label : undefined}
+                                className={cn(
+                                    'gc-family-card',
+                                    info.hot && 'is-hot',
+                                    active === t.section && 'is-active',
+                                )}
+                            >
+                                <Art section={t.section} />
+                                {info.value !== '—' && (
+                                    <span className="gc-family-card__value">
+                                        {info.value}
+                                    </span>
+                                )}
+                                <span className="gc-family-card__foot">
+                                    <span className="gc-family-card__title">
+                                        <t.icon
+                                            className="size-4 shrink-0"
+                                            aria-hidden
+                                        />
+                                        <span className="truncate">
+                                            {t.label}
+                                        </span>
+                                    </span>
+                                    <span className="gc-family-card__note">
+                                        {info.note}
+                                    </span>
+                                </span>
+                            </Link>
+                        )}
+                    </m.div>
+                );
+            })}
         </div>
     );
 }
