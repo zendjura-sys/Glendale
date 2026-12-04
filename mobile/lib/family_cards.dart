@@ -219,7 +219,19 @@ class ImageCard extends StatelessWidget {
 /// Розділи сім’ї бенто-сіткою: [columns] колонок, ряди завжди повні — бракує плиток до кінця
 /// ряду, і найважливіші (гарячі, щоденні) стають удвічі ширшими.
 class SectionTilesGrid extends StatelessWidget {
-  const SectionTilesGrid({required this.sections, required this.family, required this.badges, required this.pulse, required this.onOpen, this.active, this.columns = 3, this.rowHeight = 104, this.open, this.openChild, this.onClose, this.loading, super.key});
+  const SectionTilesGrid({required this.sections, required this.onOpen, this.family = const {}, this.badges = const {}, this.pulse = const {}, this.live, this.art, this.wide, this.active, this.columns = 3, this.rowHeight = 104, this.open, this.openChild, this.onClose, this.loading, super.key});
+
+  /// Готове «що зараз» по розділах — для клану, гільдії й інших спільнот (замість даних сім’ї).
+  final Map<String, SectionLive>? live;
+
+  /// Картинка розділу, якщо назва інша (внески клану → bank).
+  final Map<String, String>? art;
+
+  /// Широкі плитки (за замовчуванням — щоденні розділи сім’ї).
+  final Set<String>? wide;
+
+  SectionLive _live(String key) => live?[key] ?? (live != null ? const SectionLive('—', '') : sectionLive(key, family, badges, pulse));
+  String _art(String key) => sectionArt(art?[key] ?? key);
 
   /// Розділ, що зараз довантажується (смужка на його картці).
   final String? loading;
@@ -261,7 +273,7 @@ class SectionTilesGrid extends StatelessWidget {
     final current = index < 0 ? null : sections[index];
     final before = index < 0 ? sections : sections.sublist(0, index);
     final after = index < 0 ? const <(String, String, IconData)>[] : sections.sublist(index + 1);
-    final live = current == null ? null : sectionLive(current.$1, family, badges, pulse);
+    final info = current == null ? null : _live(current.$1);
 
     Widget minis(List<(String, String, IconData)> list) => LayoutBuilder(builder: (context, box) {
           final per = math.max(4, (box.maxWidth / 84).floor());
@@ -271,7 +283,7 @@ class SectionTilesGrid extends StatelessWidget {
               SizedBox.square(
                 dimension: size,
                 child: ImageCard(
-                  image: AssetImage(sectionArt(s.$1)),
+                  image: AssetImage(_art(s.$1)),
                   title: s.$2,
                   icon: s.$3,
                   // Квадратик вузький — текст не влазить, лишаємо саму картинку.
@@ -294,7 +306,7 @@ class SectionTilesGrid extends StatelessWidget {
               SizedBox(
                 height: 104,
                 child: Stack(fit: StackFit.expand, children: [
-                  ImageCard(image: AssetImage(sectionArt(current.$1)), title: current.$2, icon: current.$3, note: live == null ? null : [if (live.value != '—') live.value, live.note].join(' · '), onTap: () {}),
+                  ImageCard(image: AssetImage(_art(current.$1)), title: current.$2, icon: current.$3, note: info == null ? null : [if (info.value != '—') info.value, info.note].join(' · '), onTap: () {}),
                   Positioned(top: 8, right: 8, child: NeonIconButton(icon: LucideIcons.x, label: tr('Закрити розділ'), onTap: onClose)),
                 ]),
               ),
@@ -307,10 +319,11 @@ class SectionTilesGrid extends StatelessWidget {
   }
 
   Widget _bento() {
-    final cards = [for (final s in sections) (s, sectionLive(s.$1, family, badges, pulse))];
+    final cards = [for (final s in sections) (s, _live(s.$1))];
+    final daily = this.wide ?? _daily.toSet();
     final wide = <String>{
       for (final c in cards)
-        if (_daily.contains(c.$1.$1) || c.$2.hot) c.$1.$1,
+        if (daily.contains(c.$1.$1) || c.$2.hot) c.$1.$1,
     };
     int units() => cards.length + wide.length;
     for (final c in [...cards.where((c) => c.$2.hot), ...cards.where((c) => !c.$2.hot)]) {
@@ -357,7 +370,7 @@ class SectionTilesGrid extends StatelessWidget {
                 Expanded(
                   flex: c.$3,
                   child: ImageCard(
-                    image: AssetImage(sectionArt(c.$1.$1)),
+                    image: AssetImage(_art(c.$1.$1)),
                     title: c.$1.$2,
                     icon: c.$1.$3,
                     note: c.$2.note,
