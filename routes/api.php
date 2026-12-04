@@ -1400,6 +1400,10 @@ Route::prefix('v1')->group(function () {
                     Route::delete('shifts/{shift}', [Families\FamilyShiftController::class, 'destroy'])->middleware('family.section:shifts')->whereNumber('shift');
                     Route::get('rating', [Families\FamilyEventController::class, 'rating'])->middleware('family.section:rating');
                     Route::get('rating/seasons/{number}.png', [Families\FamilyEventController::class, 'seasonImage'])->whereNumber('number')->middleware('family.section:rating');
+                    Route::get('polls', [Families\FamilyPollController::class, 'index']);
+                    Route::post('polls', [Families\FamilyPollController::class, 'store'])->middleware('throttle:10,1');
+                    Route::post('polls/{poll}/vote', [Families\FamilyPollController::class, 'vote'])->whereNumber('poll')->withoutScopedBindings()->middleware('throttle:30,1');
+                    Route::post('polls/{poll}/close', [Families\FamilyPollController::class, 'close'])->whereNumber('poll')->withoutScopedBindings();
                     Route::get('audit', [Families\FamilyAuditController::class, 'index']);
                     Route::get('settings', [Families\FamilySettingsController::class, 'index']);
                     Route::put('settings', [Families\FamilySettingsController::class, 'update']);

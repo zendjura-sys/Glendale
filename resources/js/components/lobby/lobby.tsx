@@ -20,6 +20,7 @@ import {
     Award,
     Sparkles,
     Swords,
+    Vote,
 } from 'lucide-react';
 import { LayoutGroup, m, useReducedMotion } from 'motion/react';
 import { useEffect, useState } from 'react';
@@ -231,6 +232,15 @@ type NowData = {
         mine: boolean;
         progress: number;
         goal: number | null;
+        href: string;
+    }[];
+    polls?: {
+        id: number;
+        question: string;
+        family: string;
+        ends_at: string;
+        voted: number;
+        eligible: number;
         href: string;
     }[];
     chats: {
@@ -632,6 +642,40 @@ export function useNowBlocks({
                               ? tr('Бригадир: {name}', { name: shift.foreman })
                               : tr('Вільна — можна взяти')}
                         {shift.goal ? ` · ${shift.progress}/${shift.goal}` : ''}
+                    </span>
+                </Link>
+            ),
+        });
+    }
+    for (const poll of now?.polls ?? []) {
+        tiles.push({
+            key: `poll-${poll.id}`,
+            category: 'families',
+            sub: 'polls',
+            badge: tr('Голосування'),
+            tone: 'accent',
+            node: (
+                <Link
+                    key={`poll-${poll.id}`}
+                    href={poll.href}
+                    className="gc-now-tile"
+                >
+                    <span className="gc-now-tile__kicker">
+                        {poll.family} ·{' '}
+                        {tr('до {time}', { time: hm(poll.ends_at) })}
+                    </span>
+                    <span className="gc-now-tile__title line-clamp-2">
+                        {poll.question}
+                    </span>
+                    <span className="mt-auto flex items-center justify-between gap-2 text-sm text-[var(--gc-text-2)]">
+                        {tr('проголосували {a} з {b}', {
+                            a: poll.voted,
+                            b: poll.eligible,
+                        })}
+                        <span className="gc-now-tile__cta">
+                            <Vote className="size-4" />
+                            {tr('Голосувати')}
+                        </span>
                     </span>
                 </Link>
             ),

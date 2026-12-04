@@ -41,6 +41,7 @@ return [
             'shifts' => ['label' => 'Зміни', 'added' => '2026-11-20'], 'events' => 'Події сім’ї', 'reports' => 'Звіти', 'queue' => 'Перевірка звітів',
             'bank' => 'Банк і виплати', 'warehouse' => 'Склад', 'members' => 'Учасники й заявки', 'discipline' => 'Дисципліна',
             'rating' => 'Рейтинг', 'relations' => 'Союзи й війни', 'chat' => 'Чат сім’ї',
+            'polls' => ['label' => 'Голосування', 'added' => '2026-12-04'],
         ]],
         'clans' => ['label' => 'Клани й гільдії', 'module' => 'clans', 'subs' => [
             'events' => 'Події', 'shifts' => 'Зміни', 'matches' => 'Матчі', 'news' => 'Новини клану', 'members' => 'Учасники',

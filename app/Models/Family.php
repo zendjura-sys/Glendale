@@ -109,6 +109,7 @@ class Family extends Model
         'events.manage' => 'Створювати події й відмічати присутніх',
         'voice.manage' => 'Голосові кімнати: створювати, вимикати мікрофон, виключати',
         'audit.view' => 'Переглядати журнал аудиту',
+        'polls.manage' => 'Голосування: створювати й закривати достроково',
         'settings.manage' => 'Ставки, рейтинг, бот і налаштування',
     ];
 
@@ -126,6 +127,7 @@ class Family extends Model
         'events.manage' => [6, 7, 8, 9],
         'voice.manage' => [7, 8, 9],
         'audit.view' => [9],
+        'polls.manage' => [8, 9],
         'settings.manage' => [9],
     ];
 

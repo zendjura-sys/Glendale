@@ -19,6 +19,7 @@ import {
     Settings,
     ShieldCheck,
     Users,
+    Vote,
     Wallet,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -183,6 +184,13 @@ export function FamilyShell({
             visible: true,
         },
         {
+            section: 'polls',
+            label: tr('Голосування'),
+            href: `${base}/polls`,
+            icon: Vote,
+            visible: true,
+        },
+        {
             section: 'history',
             label: tr('Історія'),
             href: `${base}/history`,
@@ -227,7 +235,7 @@ export function FamilyShell({
         {
             key: 'family',
             label: tr('Сім’я'),
-            items: ['charter', 'wiki', 'relations', 'history'],
+            items: ['charter', 'wiki', 'polls', 'relations', 'history'],
         },
         { key: 'admin', label: tr('Керування'), items: ['audit', 'settings'] },
     ];

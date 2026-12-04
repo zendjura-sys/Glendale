@@ -276,3 +276,174 @@ class HistoryTab extends StatelessWidget {
   }
 }
 
+
+/// Сім’я → Голосування: рішення й вибори з кворумом (таємні чи відкриті).
+class PollsTab extends StatelessWidget {
+  const PollsTab({required this.ctx, super.key});
+  final FamilyContext ctx;
+
+  Future<void> _create(BuildContext context) async {
+    final question = TextEditingController();
+    final options = [TextEditingController(), TextEditingController()];
+    final candidates = maps(ctx.data['candidates']);
+    final picked = <int>{};
+    var election = false;
+    var secret = false;
+    var quorum = 50;
+    var hours = 48;
+    final ok = await showGcSheet<bool>(
+      context,
+      title: tr('Нове голосування'),
+      builder: (sheet) => StatefulBuilder(
+        builder: (sheet, set) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+          SegmentedButton<bool>(
+            segments: [ButtonSegment(value: false, label: Text(tr('Рішення'))), ButtonSegment(value: true, label: Text(tr('Вибори')))],
+            selected: {election},
+            onSelectionChanged: (v) => set(() => election = v.first),
+          ),
+          const SizedBox(height: 10),
+          GcField(controller: question, label: tr('Питання')),
+          const SizedBox(height: 10),
+          if (!election) ...[
+            for (var i = 0; i < options.length; i++) ...[
+              GcField(controller: options[i], label: tr('Варіант {n}', {'n': i + 1})),
+              const SizedBox(height: 8),
+            ],
+            if (options.length < 10)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton(onPressed: () => set(() => options.add(TextEditingController())), child: Text(tr('+ варіант'))),
+              ),
+          ] else
+            Wrap(spacing: 6, runSpacing: 6, children: [
+              for (final c in candidates)
+                FilterChip(
+                  label: Text(text(c['name']) ?? ''),
+                  selected: picked.contains(intOf(c['id'])),
+                  onSelected: (on) => set(() => on ? picked.add(intOf(c['id'])) : picked.remove(intOf(c['id']))),
+                ),
+            ]),
+          const SizedBox(height: 10),
+          Row(children: [
+            Expanded(
+              child: DropdownButtonFormField<int>(
+                initialValue: quorum,
+                decoration: InputDecoration(labelText: tr('Кворум')),
+                items: [for (final n in [0, 25, 33, 50, 66, 75]) DropdownMenuItem(value: n, child: Text(n == 0 ? tr('без кворуму') : '$n%'))],
+                onChanged: (v) => set(() => quorum = v ?? 50),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: DropdownButtonFormField<int>(
+                initialValue: hours,
+                decoration: InputDecoration(labelText: tr('Триває')),
+                items: [
+                  DropdownMenuItem(value: 6, child: Text(tr('6 годин'))),
+                  DropdownMenuItem(value: 24, child: Text(tr('добу'))),
+                  DropdownMenuItem(value: 48, child: Text(tr('2 дні'))),
+                  DropdownMenuItem(value: 168, child: Text(tr('тиждень'))),
+                ],
+                onChanged: (v) => set(() => hours = v ?? 48),
+              ),
+            ),
+          ]),
+          SwitchListTile(contentPadding: EdgeInsets.zero, value: secret, onChanged: (v) => set(() => secret = v), title: Text(tr('Таємне голосування'))),
+          PrimaryButton(label: tr('Почати голосування'), onPressed: () => Navigator.pop(sheet, true)),
+        ]),
+      ),
+    );
+    if (ok != true || !context.mounted || question.text.trim().isEmpty) return;
+    await ctx.act(
+      context,
+      () => ctx.api.post(ctx.path('polls'), {
+        'kind': election ? 'election' : 'decision',
+        'question': question.text.trim(),
+        'options': [for (final o in options) o.text.trim()],
+        'candidates': picked.toList(),
+        'secret': secret,
+        'quorum': quorum,
+        'min_rank': 1,
+        'hours': hours,
+      }),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final polls = maps(ctx.data['polls']);
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Glass(
+        child: Row(children: [
+          Expanded(child: CardTitle(tr('Голосування'), icon: LucideIcons.vote)),
+          if (ctx.allowed('polls.manage')) RoundIcon(icon: LucideIcons.plus, onTap: () => _create(context)),
+        ]),
+      ),
+      if (polls.isEmpty) ...[
+        const SizedBox(height: 10),
+        Glass(child: QuietEmpty(icon: LucideIcons.vote, text: tr('Голосувань ще не було'))),
+      ],
+      for (final p in polls) ...[const SizedBox(height: 10), _PollCard(ctx: ctx, poll: p)],
+    ]);
+  }
+}
+
+class _PollCard extends StatelessWidget {
+  const _PollCard({required this.ctx, required this.poll});
+  final FamilyContext ctx;
+  final Map<String, dynamic> poll;
+
+  @override
+  Widget build(BuildContext context) {
+    final open = poll['open'] == true;
+    final canVote = poll['can_vote'] == true;
+    final voted = intOf(poll['voted']);
+    final options = maps(poll['options']);
+    return Glass(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Icon(poll['secret'] == true ? LucideIcons.lock : LucideIcons.vote, size: 16, color: open ? primary : muted),
+          const SizedBox(width: 8),
+          Expanded(child: Text(text(poll['question']) ?? '', style: body(14.5, weight: FontWeight.w700))),
+          if (open && ctx.allowed('polls.manage'))
+            TextButton(onPressed: () => ctx.act(context, () => ctx.api.post(ctx.path('polls/${intOf(poll['id'])}/close'), {})), child: Text(tr('Завершити'))),
+        ]),
+        const SizedBox(height: 4),
+        Text(
+          [
+            poll['kind'] == 'election' ? tr('Вибори') : tr('Рішення'),
+            tr('кворум {n}%', {'n': intOf(poll['quorum'])}),
+            tr('проголосували {a} з {b}', {'a': voted, 'b': intOf(poll['eligible'])}),
+          ].join(' · '),
+          style: body(11.5, color: muted),
+        ),
+        const SizedBox(height: 8),
+        for (var i = 0; i < options.length; i++)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 3),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(12),
+              onTap: canVote ? () => ctx.act(context, () => ctx.api.post(ctx.path('polls/${intOf(poll['id'])}/vote'), {'option': i})) : null,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                decoration: BoxDecoration(
+                  color: intOf(poll['my_vote'], -1) == i ? primary.withValues(alpha: 0.18) : fg.withValues(alpha: 0.05),
+                  borderRadius: BorderRadius.circular(12),
+                  border: poll['winner'] != null && intOf(poll['winner'], -1) == i ? Border.all(color: green.withValues(alpha: 0.6)) : null,
+                ),
+                child: Row(children: [
+                  if (intOf(poll['my_vote'], -1) == i) ...[Icon(LucideIcons.check, size: 15, color: primary), const SizedBox(width: 6)],
+                  Expanded(child: Text(text(options[i]['label']) ?? '', style: body(13.5))),
+                  if (options[i]['count'] != null) Text('${intOf(options[i]['count'])}', style: body(12, color: muted)),
+                ]),
+              ),
+            ),
+          ),
+        if (text(poll['summary']) != null) ...[
+          const SizedBox(height: 6),
+          Text(tr(text(poll['summary'])!), style: body(12.5, color: poll['winner'] != null ? green : muted)),
+        ],
+      ]),
+    );
+  }
+}

@@ -72,6 +72,8 @@ class FamilyAuditLog extends Model
         'GOALS_UPDATE' => 'Тижневі завдання змінено',
         'CHARTER_UPDATE' => 'Статут і тест змінено',
         'CHARTER_RESTORE' => 'Статут відновлено з версії',
+        'POLL_CREATE' => 'Голосування створено',
+        'POLL_CLOSE' => 'Голосування завершено',
         'SHIFT_DONE' => 'Завдання зміни виконано',
         'ALLIANCE_PROPOSE' => 'Пропозиція союзу',
         'ALLIANCE_ACCEPT' => 'Союз укладено',

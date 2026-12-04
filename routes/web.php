@@ -1286,6 +1286,10 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
             Route::post('rating/seasons/{number}/share', [Families\FamilyEventController::class, 'shareSeason'])->whereNumber('number')->middleware(['family.section:rating', 'throttle:6,1'])->name('rating.season.share');
             Route::post('rating/season', [Families\FamilyEventController::class, 'endSeason'])->middleware('family.section:rating')->middleware('throttle:5,1')->name('rating.season');
 
+            Route::get('polls', [Families\FamilyPollController::class, 'index'])->name('polls');
+            Route::post('polls', [Families\FamilyPollController::class, 'store'])->middleware('throttle:10,1')->name('polls.store');
+            Route::post('polls/{poll}/vote', [Families\FamilyPollController::class, 'vote'])->whereNumber('poll')->withoutScopedBindings()->middleware('throttle:30,1')->name('polls.vote');
+            Route::post('polls/{poll}/close', [Families\FamilyPollController::class, 'close'])->whereNumber('poll')->withoutScopedBindings()->name('polls.close');
             Route::get('audit', [Families\FamilyAuditController::class, 'index'])->name('audit');
 
             Route::get('settings', [Families\FamilySettingsController::class, 'index'])->name('settings');

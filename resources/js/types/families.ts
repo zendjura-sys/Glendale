@@ -89,6 +89,7 @@ export type FamilyAbilities = {
     'sanctions.issue': boolean;
     'events.manage': boolean;
     'audit.view': boolean;
+    'polls.manage': boolean;
     'settings.manage': boolean;
     owner: boolean;
 };
@@ -108,6 +109,7 @@ export type FamilySection =
     | 'wiki'
     | 'relations'
     | 'history'
+    | 'polls'
     | 'audit'
     | 'settings';
 
