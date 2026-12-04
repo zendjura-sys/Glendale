@@ -13,6 +13,7 @@ use App\Models\GtaServer;
 use App\Models\User;
 use App\Notifications\EventReminder;
 use App\Services\Auth\ApiTokens;
+use App\Services\Families\FamilyAudit;
 use App\Services\Families\FamilyBank;
 use App\Services\Families\FamilyGate;
 use App\Services\Families\FamilyService;
@@ -337,5 +338,22 @@ class FamilyGroupFourTest extends TestCase
         $this->actingAs($mate->user)->get("/f/{$slug}/bank/export?scope=family")->assertForbidden();
         $this->withToken($this->token($this->owner))->get("/api/v1/site/f/{$slug}/bank/export?scope=family")->assertOk();
         $this->assertDatabaseHas('family_audit_logs', ['family_id' => $this->family->id, 'action' => 'BANK_EXPORT']);
+    }
+
+    public function test_audit_filters_by_person_as_actor_or_target(): void
+    {
+        $slug = $this->family->slug;
+        $mate = $this->mate();
+        $other = $this->mate(1, 'Tom_Hagen');
+        $leader = FamilyMember::query()->where('family_id', $this->family->id)->where('user_id', $this->owner->id)->firstOrFail();
+        $audit = app(FamilyAudit::class);
+        $audit->log($this->family, 'RANK_UPDATE', $leader, $mate);
+        $audit->log($this->family, 'BANK_EXPORT', $mate);
+        $audit->log($this->family, 'RANK_UPDATE', $leader, $other);
+
+        $this->actingAs($this->owner)->get("/f/{$slug}/audit?member={$mate->id}")->assertInertia(fn ($page) => $page
+            ->where('member', $mate->id)
+            ->has('logs.data', 2)
+            ->has('people'));
     }
 }

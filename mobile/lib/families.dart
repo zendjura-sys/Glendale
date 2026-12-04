@@ -704,7 +704,7 @@ class _FamilyScreenState extends State<FamilyScreen> {
       ];
       WidgetsBinding.instance.addPostFrameCallback((_) => _prefetch(keys));
     }
-    final ctx = FamilyContext(slug: widget.slug, data: page, can: can, reload: ({Map<String, String>? extra}) => load(extra: extra), api: api);
+    final ctx = FamilyContext(slug: widget.slug, data: page, can: can, reload: ({Map<String, String>? extra}) => load(extra: extra), api: api, open: (section, extra) => load(to: section, extra: extra));
 
     final List<Widget> sectionBody = switch (section) {
       'reports' => reportsTab(ctx, onReport: _report),

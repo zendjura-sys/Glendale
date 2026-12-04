@@ -12,6 +12,7 @@ import {
     UserCheck,
     Users,
     X,
+    ScrollText,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { DiscordIcon } from '@/components/auth/brand-icons';
@@ -510,6 +511,18 @@ function MemberDialog({
             })}
             wide
         >
+            {can['audit.view'] && (
+                <button
+                    type="button"
+                    onClick={() =>
+                        router.visit(`${base}/audit?member=${member.id}`)
+                    }
+                    className={cn(btnGhost, 'mb-3 h-9 px-3 text-sm')}
+                >
+                    <ScrollText className="size-4" />
+                    {tr('Журнал дій учасника')}
+                </button>
+            )}
             {manage && !member.is_owner && (
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_auto]">
                     <Field label={tr('Ранг')} error={form.errors.rank}>

@@ -13,6 +13,8 @@ type Props = FamilyShellProps & {
     logs: Paginated<AuditEntry>;
     actions: Record<string, string>;
     action: string | null;
+    member?: number | null;
+    people?: { id: number; name: string }[];
 };
 
 const formatValue = (value: unknown): string => {
@@ -24,7 +26,20 @@ const formatValue = (value: unknown): string => {
 };
 
 export default function FamilyAudit(props: Props) {
-    const { family, logs, actions, action } = props;
+    const { family, logs, actions, action, member = null, people = [] } = props;
+    const filter = (next: { action?: string | null; member?: number | null }) =>
+        router.get(
+            `/f/${family.slug}/audit`,
+            {
+                action:
+                    (next.action !== undefined ? next.action : action) ||
+                    undefined,
+                member:
+                    (next.member !== undefined ? next.member : member) ||
+                    undefined,
+            },
+            { preserveScroll: true, preserveState: true, replace: true },
+        );
     const [open, setOpen] = useState<number | null>(null);
 
     return (
@@ -33,28 +48,42 @@ export default function FamilyAudit(props: Props) {
                 title={tr('Журнал аудиту')}
                 icon={ScrollText}
                 actions={
-                    <select
-                        value={action ?? ''}
-                        onChange={(e) =>
-                            router.get(
-                                `/f/${family.slug}/audit`,
-                                { action: e.target.value || undefined },
-                                {
-                                    preserveScroll: true,
-                                    preserveState: true,
-                                    replace: true,
-                                },
-                            )
-                        }
-                        className={selectClass}
-                    >
-                        <option value="">{tr('Усі дії')}</option>
-                        {Object.entries(actions).map(([k, v]) => (
-                            <option key={k} value={k}>
-                                {v}
-                            </option>
-                        ))}
-                    </select>
+                    <div className="flex flex-wrap gap-2">
+                        {people.length > 0 && (
+                            <select
+                                aria-label={tr('Учасник')}
+                                value={member ?? ''}
+                                onChange={(e) =>
+                                    filter({
+                                        member: Number(e.target.value) || null,
+                                    })
+                                }
+                                className={selectClass}
+                            >
+                                <option value="">{tr('Усі учасники')}</option>
+                                {people.map((p) => (
+                                    <option key={p.id} value={p.id}>
+                                        {p.name}
+                                    </option>
+                                ))}
+                            </select>
+                        )}
+                        <select
+                            aria-label={tr('Дія')}
+                            value={action ?? ''}
+                            onChange={(e) =>
+                                filter({ action: e.target.value || null })
+                            }
+                            className={selectClass}
+                        >
+                            <option value="">{tr('Усі дії')}</option>
+                            {Object.entries(actions).map(([k, v]) => (
+                                <option key={k} value={k}>
+                                    {v}
+                                </option>
+                            ))}
+                        </select>
+                    </div>
                 }
             >
                 <p className="mb-3 flex items-center gap-1.5 text-xs text-white/40">

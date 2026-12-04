@@ -16,11 +16,14 @@ import 'i18n.dart';
 
 /// Дані відкритого розділу сім’ї (props сторінки сайту) і спосіб його перезавантажити.
 class FamilyContext {
-  FamilyContext({required this.slug, required this.data, required this.can, required this.reload, required this.api});
+  FamilyContext({required this.slug, required this.data, required this.can, required this.reload, required this.api, this.open});
   final String slug;
   final Map<String, dynamic> data;
   final Map<String, dynamic> can;
   final Future<void> Function({Map<String, String>? extra}) reload;
+
+  /// Перейти в інший розділ сім’ї з фільтрами (напр. журнал за людиною).
+  final Future<void> Function(String section, Map<String, String> extra)? open;
   final Api api;
 
   bool allowed(String permission) => can[permission] == true;
@@ -926,6 +929,7 @@ class _MembersTabState extends State<MembersTab> {
           if (member['manageable'] == true) SheetAction(icon: LucideIcons.medal, label: tr('Змінити ранг'), onTap: () => Navigator.pop(sheet, 'rank')),
           if (member['manageable'] == true || (self && ctx.allowed('ranks.manage'))) SheetAction(icon: LucideIcons.idCard, label: tr('Обов’язки'), onTap: () => Navigator.pop(sheet, 'duties')),
           if (ctx.allowed('members.manage') && (self || member['manageable'] == true)) SheetAction(icon: LucideIcons.idCard, label: tr('RP-дані (нік і Static ID)'), onTap: () => Navigator.pop(sheet, 'identity')),
+          if (ctx.allowed('audit.view') && ctx.open != null) SheetAction(icon: LucideIcons.scrollText, label: tr('Журнал дій учасника'), onTap: () => Navigator.pop(sheet, 'journal')),
           if (ctx.allowed('members.manage') && member['newbie'] is Map) SheetAction(icon: LucideIcons.graduationCap, label: tr('Наставник новачка'), onTap: () => Navigator.pop(sheet, 'mentor')),
           if (ctx.allowed('owner') && !self) SheetAction(icon: LucideIcons.crown, label: tr('Передати лідерство'), color: gold, onTap: () => Navigator.pop(sheet, 'transfer')),
           if (member['manageable'] == true) SheetAction(icon: LucideIcons.userRoundMinus, label: tr('Виключити'), color: dangerSoft, onTap: () => Navigator.pop(sheet, 'kick')),
@@ -959,6 +963,8 @@ class _MembersTabState extends State<MembersTab> {
         final id = await askText(context, 'Static ID', initial: text(member['static_id']) ?? '', hint: tr('Лише цифри'));
         if (id == null || !mounted) return;
         await ctx.act(context, () => ctx.api.patch(path, {'rp_nickname': nick, 'static_id': id}), keep: const {'tab': 'members'});
+      case 'journal':
+        await ctx.open?.call('audit', {'member': '${member['id']}'});
       case 'mentor':
         // Наставник — досвідчений учасник (не новачок); 0 — зняти.
         final pick = await showGcSheet<int>(
@@ -1517,7 +1523,15 @@ List<Widget> ratingTab(FamilyContext ctx) {
 List<Widget> auditTab(FamilyContext ctx) {
   final actions = mapOf(ctx.data['actions']);
   final action = text(ctx.data['action']) ?? '';
+  final member = ctx.data['member'] == null ? '' : '${ctx.data['member']}';
+  final people = maps(ctx.data['people']);
   final logs = Listing.parse(ctx.data['logs']);
+  Map<String, String> filters({String? a, String? m}) {
+    final act = a ?? action;
+    final who = m ?? member;
+    return {if (act.isNotEmpty) 'action': act, if (who.isNotEmpty) 'member': who};
+  }
+
   return [
     Glass(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -1527,8 +1541,17 @@ List<Widget> auditTab(FamilyContext ctx) {
           value: action,
           expand: true,
           items: [('', tr('Усі дії')), for (final e in actions.entries) (e.key, '${e.value}')],
-          onChanged: (v) => ctx.reload(extra: {if ((v ?? '').isNotEmpty) 'action': v!}),
+          onChanged: (v) => ctx.reload(extra: filters(a: v ?? '')),
         ),
+        if (people.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          GcSelect<String>(
+            value: member,
+            expand: true,
+            items: [('', tr('Усі учасники')), for (final p in people) ('${p['id']}', text(p['name']) ?? '')],
+            onChanged: (v) => ctx.reload(extra: filters(m: v ?? '')),
+          ),
+        ],
         const SizedBox(height: 8),
         Row(children: [
           Icon(LucideIcons.lock, size: 14, color: muted),
@@ -1540,7 +1563,7 @@ List<Widget> auditTab(FamilyContext ctx) {
         for (final entry in logs.items) AuditRow(entry: entry),
         if (logs.more)
           TextButton(
-            onPressed: () => ctx.reload(extra: {if (action.isNotEmpty) 'action': action, 'page': '${logs.current + 1}'}),
+            onPressed: () => ctx.reload(extra: {...filters(), 'page': '${logs.current + 1}'}),
             child: Text(tr('Старіші записи'), style: body(13, color: primary)),
           ),
       ]),
