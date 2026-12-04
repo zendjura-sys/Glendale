@@ -4,7 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'api.dart';
 import 'i18n.dart';
-import 'settings.dart' show ModePicker;
+import 'sections.dart';
 import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -62,7 +62,7 @@ class _StartScreenState extends State<StartScreen> {
             'mode' => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Text(tr('Що вам цікаво? Режим показує потрібні розділи — змінити можна будь-коли в налаштуваннях.'), style: body(13.5, color: soft)),
                 const SizedBox(height: 10),
-                const ModePicker(),
+                const SectionsPicker(),
               ]),
             _ => _Interests(busy: busy, onDone: (games, servers) => _run(() => api.post(Api.site('/start'), {'games': games, 'servers': servers}))),
           },

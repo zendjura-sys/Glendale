@@ -26,6 +26,7 @@ import 'theme_controller.dart';
 import 'rp_dossier.dart';
 import 'widgets.dart';
 import 'sound_fx.dart';
+import 'sections.dart';
 
 // Хром застосунку — той самий, що на сайті (layouts/social-layout.tsx):
 //  - шапка на всю ширину з матового скла: логотип, пошук і кнопки;
@@ -1199,6 +1200,8 @@ class _MenuContentState extends State<MenuContent> {
             ),
           for (final group in _menuGroups(context, session, widget.rest, widget.onGo, widget.onClose).where((g) => g.title != tr('Налаштування й допомога')))
             if (group.items.isNotEmpty) _MenuGroup(title: group.title, items: group.items),
+          const SizedBox(height: 8),
+          const MoreInGameCon(),
         ],
       ])),
 
