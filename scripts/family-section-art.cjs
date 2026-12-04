@@ -191,6 +191,19 @@ const SCENES = {
         hue: 8,
         glow: 30,
     },
+    // Спільноти: фото й стікери.
+    photos: {
+        main: 'camera',
+        extra: ['image', 'aperture', 'film'],
+        hue: 330,
+        glow: 345,
+    },
+    stickers: {
+        main: 'sticker',
+        extra: ['smile', 'heart', 'sparkles'],
+        hue: 265,
+        glow: 42,
+    },
 };
 
 /** Детермінований «випадок»: та сама картинка на кожну генерацію. */

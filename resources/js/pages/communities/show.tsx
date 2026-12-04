@@ -19,12 +19,13 @@ import {
     MapPin,
     Megaphone,
     PenLine,
+    Scale,
     ScrollText,
     Settings,
+    Sticker,
     ShieldCheck,
     Tag,
     Timer,
-    UserPlus,
     UsersRound,
     X,
 } from 'lucide-react';
@@ -47,6 +48,8 @@ import { VerifiedBadge } from '@/components/gc/verified-badge';
 import { EmptyState, Widget } from '@/components/gc/widget';
 import { compactNumber, formatDate, plural } from '@/lib/format';
 import { LiveBlock } from '@/components/lobby/bento-feed';
+import { SectionTiles } from '@/components/families/section-tiles';
+import type { SectionTab } from '@/components/families/section-tiles';
 import { cn } from '@/lib/utils';
 import type {
     CommunityDetails,
@@ -168,6 +171,138 @@ export default function CommunityShow({
 }: Props) {
     const channelsOn = usePlugin('community_channels');
     const isPublic = community.type === 'public';
+    const calendarOn = usePlugin('community_calendar');
+    const wikiOn = usePlugin('community_wiki');
+    const stickersOn = usePlugin('community_stickers');
+    const active = membership?.status === 'active';
+    const base = `/c/${community.slug}`;
+    // Розділи спільноти — ті самі картки-картинки, що в сім’ї й клані (перехід на сторінку розділу).
+    const sections: SectionTab<string>[] = [
+        ...(channelsOn && active
+            ? [
+                  {
+                      section: 'channels',
+                      art: 'chat',
+                      label: tr('Канали'),
+                      href: `${base}/channels`,
+                      icon: Hash,
+                      wide: true,
+                      info: {
+                          value: '#',
+                          note: tr('Текстові канали спільноти'),
+                      },
+                  },
+              ]
+            : []),
+        {
+            section: 'members',
+            label: isPublic ? tr('Підписники') : tr('Учасники'),
+            href: `${base}/members${can.manage && stats.requests ? '?tab=requests' : ''}`,
+            icon: UsersRound,
+            badge: can.manage ? stats.requests : undefined,
+            info:
+                can.manage && stats.requests > 0
+                    ? {
+                          value: String(stats.requests),
+                          note: tr('заявок на вступ'),
+                          hot: true,
+                      }
+                    : {
+                          value: compactNumber(stats.members),
+                          note: isPublic ? tr('підписників') : tr('учасників'),
+                      },
+        },
+        ...(calendarOn
+            ? [
+                  {
+                      section: 'calendar',
+                      art: 'events',
+                      label: tr('Календар'),
+                      href: `${base}/calendar`,
+                      icon: CalendarDays,
+                      info: {
+                          value: tr('Події'),
+                          note: tr('Зустрічі й турніри'),
+                      },
+                  },
+              ]
+            : []),
+        {
+            section: 'photos',
+            label: tr('Фото'),
+            href: `${base}/photos`,
+            icon: Camera,
+            info: {
+                value: compactNumber(photos?.count ?? 0),
+                note: tr('фото'),
+            },
+        },
+        ...(wikiOn
+            ? [
+                  {
+                      section: 'wiki',
+                      label: tr('Вікі'),
+                      href: `${base}/wiki`,
+                      icon: BookOpen,
+                      info: {
+                          value: tr('Статті'),
+                          note: tr('Довідник спільноти'),
+                      },
+                  },
+              ]
+            : []),
+        ...(rules.rules
+            ? [
+                  {
+                      section: 'rules',
+                      art: 'charter',
+                      label: tr('Правила'),
+                      href: `${base}/rules`,
+                      icon: Scale,
+                      info: {
+                          value: tr('Прочитати'),
+                          note: tr('Правила спільноти'),
+                      },
+                  },
+              ]
+            : []),
+        ...(stickersOn
+            ? [
+                  {
+                      section: 'stickers',
+                      label: tr('Стікери'),
+                      href: `${base}/stickers`,
+                      icon: Sticker,
+                      info: {
+                          value: tr('Набір'),
+                          note: tr('Стікери спільноти'),
+                      },
+                  },
+              ]
+            : []),
+        ...(can.manage
+            ? [
+                  {
+                      section: 'log',
+                      art: 'audit',
+                      label: tr('Журнал'),
+                      href: `${base}/log`,
+                      icon: ScrollText,
+                      info: { value: tr('Дії'), note: tr('Хто що змінив') },
+                  },
+                  {
+                      section: 'settings',
+                      label: tr('Керування'),
+                      href: `${base}/settings`,
+                      icon: Settings,
+                      info: {
+                          value: tr('Налаштування'),
+                          note: tr('Профіль, ролі, модерація'),
+                      },
+                  },
+              ]
+            : []),
+    ];
     const moderate = (postId: number, approve: boolean) => {
         const url = `/c/${community.slug}/queue/${postId}`;
         const options = { preserveScroll: true };
@@ -270,41 +405,12 @@ export default function CommunityShow({
                                 status={membership?.status ?? null}
                                 role={membership?.role}
                             />
-                            {channelsOn && membership?.status === 'active' && (
-                                <Link
-                                    href={`/c/${community.slug}/channels`}
-                                    className="inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-white transition hover:brightness-110"
-                                >
-                                    <Hash className="size-4" />
-                                    {tr('Канали')}
-                                </Link>
-                            )}
                             {can.manage && (
                                 <>
                                     <InviteLinkButton
                                         url={`/c/${community.slug}/invite-link`}
                                         className="inline-flex h-10 items-center gap-2 rounded-xl bg-white/[0.07] px-4 text-sm font-semibold text-white transition hover:bg-white/[0.11]"
                                     />
-                                    <Link
-                                        href={`/c/${community.slug}/members${stats.requests ? '?tab=requests' : ''}`}
-                                        className="relative inline-flex h-10 items-center gap-2 rounded-xl bg-white/[0.07] px-4 text-sm font-semibold text-white transition hover:bg-white/[0.11]"
-                                    >
-                                        <UserPlus className="size-4" />
-                                        {tr('Учасники')}
-                                        {stats.requests > 0 && (
-                                            <span className="rounded-full bg-sky-500 px-1.5 text-[11px] leading-5">
-                                                {stats.requests}
-                                            </span>
-                                        )}
-                                    </Link>
-                                    <Link
-                                        href={`/c/${community.slug}/settings`}
-                                        className="inline-flex size-10 items-center justify-center rounded-xl bg-white/[0.07] text-white transition hover:bg-white/[0.11]"
-                                        aria-label={tr('Керування')}
-                                        title={tr('Керування')}
-                                    >
-                                        <Settings className="size-4" />
-                                    </Link>
                                 </>
                             )}
                         </div>
@@ -402,6 +508,7 @@ export default function CommunityShow({
                 </div>
             ) : (
                 <div className="mt-3.5 space-y-3.5">
+                    <SectionTiles tabs={sections} active={null} />
                     {/* Лобі-формат: віджети спільноти — мозаїка живих блоків (мітка у вирізі, порожні не показуються), стіна — під ними. */}
                     <div className="gc-bento gc-lobby-bento">
                         {membership?.status === 'active' && (
