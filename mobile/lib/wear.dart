@@ -185,6 +185,10 @@ class _WearHomeState extends State<WearHome> {
     final online = intOf(data?['friends_online']);
     final readyOn = ready != null && ready!['mine'] is Map;
     final round = MediaQuery.sizeOf(context).shortestSide / MediaQuery.sizeOf(context).longestSide > 0.92;
+    // Режим людини (як на сайті й у телефоні): немає розділу — немає й його плитки на годиннику.
+    final modules = widget.demo != null ? null : widget.session.modules;
+    bool on(String key) => modules == null || modules.contains(key);
+    final readyAllowed = widget.demo != null || widget.session.pluginOn('ready_to_play');
 
     return Material(
       color: deep,
@@ -223,7 +227,7 @@ class _WearHomeState extends State<WearHome> {
                         ),
                     ],
                     for (final c in calls) _WearCall(call: c, api: widget.session.api, onDone: _pollCalls),
-                    _WearMusic(demo: widget.demo?['music'] is Map ? mapOf(widget.demo!['music']) : null),
+                    if (on('music')) _WearMusic(demo: widget.demo?['music'] is Map ? mapOf(widget.demo!['music']) : null),
                     if (chats.isNotEmpty) _WearLabel(tr('Непрочитані')),
                     for (final chat in chats)
                       _WearTile(
@@ -273,13 +277,14 @@ class _WearHomeState extends State<WearHome> {
                         value: tr('рівень {v}', {'v': mapOf(data!['season'])['level'] ?? 0}),
                         onTap: () => context.go('/season'),
                       ),
-                    if (family != null) _WearFamily(widget: family!),
+                    if (family != null && on('families')) _WearFamily(widget: family!),
                     _WearTile(
                       icon: LucideIcons.usersRound,
                       label: friends.isEmpty ? tr('Друзі онлайн') : friends.map((f) => text(f['first_name']) ?? text(f['name']) ?? '').join(', '),
                       value: '$online',
                       onTap: () => context.go('/friends?tab=online'),
                     ),
+                    if (readyAllowed) ...[
                     const SizedBox(height: 6),
                     PrimaryButton(
                       label: readyOn ? tr('Зняти готовність') : tr('Готовий грати'),
@@ -288,6 +293,7 @@ class _WearHomeState extends State<WearHome> {
                       compact: true,
                       onPressed: busy ? null : _toggleReady,
                     ),
+                    ],
                     const SizedBox(height: 6),
                     GhostButton(
                       label: tr('Стрічка'),

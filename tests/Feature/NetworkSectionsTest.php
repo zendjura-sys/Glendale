@@ -119,4 +119,13 @@ class NetworkSectionsTest extends TestCase
         $this->assertSame(1, $stats['extra']['cinema']);
         $this->assertSame(1, $stats['modes']['classic']);
     }
+
+    public function test_watch_pulse_works_in_any_mode(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user)->putJson('/settings/sections', ['mode' => 'custom', 'goals' => ['music']])->assertOk();
+        $this->assertNotContains('families', $this->modulesOf($user->fresh()));
+        $token = app(ApiTokens::class)->issue($user->fresh(), 'watch');
+        $this->withToken($token)->getJson('/api/v1/me/pulse-widget')->assertOk()->assertJsonStructure(['friends_online', 'notifications']);
+    }
 }

@@ -483,9 +483,11 @@ Route::prefix('v1')->group(function () {
             Route::post('{server}/vote', [GroupsApiController::class, 'voteServer'])->middleware('throttle:10,1');
         });
 
+        // Пульс для віджета й годинника (друзі онлайн, завдання, сезон) — у будь-якому режимі; розділи всередині сервер фільтрує сам.
+        Route::get('me/pulse-widget', [WidgetApiController::class, 'pulse'])->middleware('throttle:30,1');
+
         Route::middleware('module:families')->group(function () {
             Route::get('me/family-widget', [GroupsApiController::class, 'familyWidget']);
-            Route::get('me/pulse-widget', [WidgetApiController::class, 'pulse'])->middleware('throttle:30,1');
             // Застосунок на Android: гра на екрані → «Граю в…».
             Route::post('me/playing/mobile', [PlayingController::class, 'mobile'])->middleware('throttle:30,1');
             Route::post('me/playing/pc', [PlayingController::class, 'pc'])->middleware('throttle:30,1');
