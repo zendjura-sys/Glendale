@@ -1533,6 +1533,8 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
         Route::get('modes', [Admin\ModesController::class, 'index'])->name('modes.index');
         Route::put('modes', [Admin\ModesController::class, 'update'])->name('modes.update');
         Route::post('modes/reset', [Admin\ModesController::class, 'reset'])->name('modes.reset');
+        Route::put('modes/goals', [Admin\ModesController::class, 'goals'])->name('modes.goals');
+        Route::post('modes/goals/reset', [Admin\ModesController::class, 'resetGoals'])->name('modes.goals.reset');
         Route::prefix('design')->name('design.')->controller(Admin\DesignController::class)->group(function () {
             Route::get('/', 'index')->name('index');
             Route::get('template', 'template')->name('template');

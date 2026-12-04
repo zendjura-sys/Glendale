@@ -70,4 +70,19 @@ class NetworkSectionsTest extends TestCase
         $this->assertContains('messages', $mods);
         $this->assertNotContains('families', $mods);
     }
+
+    public function test_admin_edits_goals_and_people_get_them(): void
+    {
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN]);
+        $this->actingAs(User::factory()->create())->put('/admin/modes/goals', ['goals' => []])->assertForbidden();
+        $this->actingAs($admin)->get('/admin/modes')->assertOk()->assertInertia(fn ($page) => $page->has('goals', 7));
+
+        $this->actingAs($admin)->put('/admin/modes/goals', ['goals' => [
+            ['id' => 'radio', 'name' => 'Радіо', 'description' => '', 'icon' => 'music-2', 'modules' => ['music'], 'features' => []],
+        ]])->assertSessionHasNoErrors();
+        $this->assertSame(['radio'], array_column(app(NetworkModes::class)->goals(), 'id'));
+
+        $this->actingAs($admin)->post('/admin/modes/goals/reset')->assertSessionHasNoErrors();
+        $this->assertCount(7, app(NetworkModes::class)->goals());
+    }
 }

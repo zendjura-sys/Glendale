@@ -2,6 +2,8 @@ import { Head, router } from '@inertiajs/react';
 import { Plus, RotateCcw, Star, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { PageHeader, Pill, Toggle } from '@/components/gc/admin';
+import { GoalsEditor } from '@/components/modes/goals-editor';
+import type { NetworkGoal } from '@/components/modes/sections-picker';
 import { PendingBar } from '@/components/settings/pending-bar';
 import { tr } from '@/lib/i18n';
 import { FEATURE_LABELS, MODE_ICONS } from '@/lib/modes';
@@ -34,12 +36,14 @@ export default function AdminModes({
     plugins,
     features,
     icons,
+    goals,
 }: {
     config: Config;
     modules: ModuleItem[];
     plugins: PluginItem[];
     features: string[];
     icons: string[];
+    goals: NetworkGoal[];
 }) {
     const [saved, setSaved] = useState<Config>(config);
     const [data, setData] = useState<Config>(config);
@@ -478,6 +482,13 @@ export default function AdminModes({
                     </div>
                 )}
             </div>
+
+            <GoalsEditor
+                goals={goals}
+                modules={modules}
+                features={features}
+                icons={icons}
+            />
 
             <PendingBar
                 count={changes}
