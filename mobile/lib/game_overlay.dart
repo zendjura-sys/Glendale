@@ -150,6 +150,11 @@ class GameOverlay {
       flag: OverlayFlag.defaultFlag,
       visibility: NotificationVisibility.visibilitySecret,
     );
+    // Рушій оверлею кешується між показами й пам’ятає, що панель була відкрита (закрили з відкритою
+    // панеллю чи повернулись у GameCon) — тоді у вікні краплі малювався шматок панелі. Скидаємо в краплю.
+    try {
+      await FlutterOverlayWindow.shareData({'reset': true});
+    } catch (_) {}
   }
 
   static Future<bool> _active() async {
@@ -237,6 +242,9 @@ class _OverlayRootState extends State<_OverlayRoot> with WidgetsBindingObserver 
     ringTimer = Timer.periodic(const Duration(seconds: 6), (_) => _pollCalls());
     call.addListener(_onCall);
     WidgetsBinding.instance.addObserver(this);
+    resetSub = FlutterOverlayWindow.overlayListener.listen((data) {
+      if (data is Map && data['reset'] == true) _toBubble();
+    });
   }
 
   /// Де стояла крапля до відкриття панелі — туди ж повертаємо, коли згортаємо.
@@ -301,7 +309,18 @@ class _OverlayRootState extends State<_OverlayRoot> with WidgetsBindingObserver 
   /// Закрити оверлей повністю (розмова, якщо йде, завершується).
   Future<void> _shutdown({bool forever = false}) async {
     if (call.active) await call.leave();
+    _toBubble();
     await GameOverlay.close(forever: forever);
+  }
+
+  StreamSubscription<dynamic>? resetSub;
+
+  /// Стан краплі (без зміни розміру вікна): після нового показу оверлея чи перед закриттям.
+  void _toBubble() {
+    refit?.cancel();
+    fittedHeight = null;
+    FocusManager.instance.primaryFocus?.unfocus();
+    if (mounted) setState(() => open = false);
   }
 
   Timer? ringTimer;
@@ -325,6 +344,7 @@ class _OverlayRootState extends State<_OverlayRoot> with WidgetsBindingObserver 
     timer?.cancel();
     ringTimer?.cancel();
     refit?.cancel();
+    resetSub?.cancel();
     call.removeListener(_onCall);
     WidgetsBinding.instance.removeObserver(this);
     amount.dispose();
