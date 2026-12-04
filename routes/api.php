@@ -242,6 +242,7 @@ Route::prefix('oauth')->group(function () {
     Route::post('token', [OAuthTokenController::class, 'token'])->middleware('throttle:60,1');
     Route::get('userinfo', [OAuthTokenController::class, 'userinfo'])->middleware('throttle:300,1');
     Route::post('server/sync', [OAuthTokenController::class, 'sync'])->middleware('throttle:30,1');
+    Route::post('server/assets', [OAuthTokenController::class, 'assets'])->middleware('throttle:30,1');
 });
 
 // Заміри швидкості сторінок сайту з браузера (sendBeacon): без сесії, cookie й акаунта.
@@ -1400,6 +1401,12 @@ Route::prefix('v1')->group(function () {
                     Route::delete('shifts/{shift}', [Families\FamilyShiftController::class, 'destroy'])->middleware('family.section:shifts')->whereNumber('shift');
                     Route::get('rating', [Families\FamilyEventController::class, 'rating'])->middleware('family.section:rating');
                     Route::get('rating/seasons/{number}.png', [Families\FamilyEventController::class, 'seasonImage'])->whereNumber('number')->middleware('family.section:rating');
+                    Route::get('assets', [Families\FamilyAssetController::class, 'index']);
+                    Route::post('assets', [Families\FamilyAssetController::class, 'store'])->middleware('throttle:30,1');
+                    Route::patch('assets/{asset}', [Families\FamilyAssetController::class, 'update'])->whereNumber('asset')->withoutScopedBindings();
+                    Route::post('assets/{asset}/take', [Families\FamilyAssetController::class, 'take'])->whereNumber('asset')->withoutScopedBindings()->middleware('throttle:30,1');
+                    Route::post('assets/{asset}/return', [Families\FamilyAssetController::class, 'release'])->whereNumber('asset')->withoutScopedBindings()->middleware('throttle:30,1');
+                    Route::delete('assets/{asset}', [Families\FamilyAssetController::class, 'destroy'])->whereNumber('asset')->withoutScopedBindings();
                     Route::get('polls', [Families\FamilyPollController::class, 'index']);
                     Route::post('polls', [Families\FamilyPollController::class, 'store'])->middleware('throttle:10,1');
                     Route::post('polls/{poll}/vote', [Families\FamilyPollController::class, 'vote'])->whereNumber('poll')->withoutScopedBindings()->middleware('throttle:30,1');

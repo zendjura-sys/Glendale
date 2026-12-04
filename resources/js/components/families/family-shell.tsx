@@ -20,6 +20,7 @@ import {
     ShieldCheck,
     Users,
     Vote,
+    KeyRound,
     Wallet,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -127,6 +128,13 @@ export function FamilyShell({
             visible: family.sections?.warehouse !== false,
         },
         {
+            section: 'assets',
+            label: tr('Майно'),
+            href: `${base}/assets`,
+            icon: KeyRound,
+            visible: family.assets_enabled === true,
+        },
+        {
             section: 'members',
             label: tr('Учасники'),
             href: `${base}/members`,
@@ -224,6 +232,7 @@ export function FamilyShell({
                 'queue',
                 'bank',
                 'warehouse',
+                'assets',
                 'shifts',
             ],
         },

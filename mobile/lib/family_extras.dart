@@ -447,3 +447,164 @@ class _PollCard extends StatelessWidget {
     );
   }
 }
+
+/// «Майно»: машини, будинки, бізнеси сім’ї. Є лише в сім’ях на підключеному до GameCon сервері.
+class AssetsTab extends StatelessWidget {
+  const AssetsTab({required this.ctx, super.key});
+  final FamilyContext ctx;
+
+  static const _icons = {'car': LucideIcons.car, 'house': LucideIcons.house, 'business': LucideIcons.building2};
+
+  Future<void> _edit(BuildContext context, Map<String, dynamic>? asset) async {
+    final kinds = mapOf(ctx.data['kinds']);
+    final conditions = mapOf(ctx.data['conditions']);
+    final members = maps(ctx.data['members']);
+    final synced = asset?['from_server'] == true;
+    final name = TextEditingController(text: text(asset?['name']) ?? '');
+    final details = TextEditingController(text: text(asset?['details']) ?? '');
+    final note = TextEditingController(text: text(asset?['note']) ?? '');
+    var kind = text(asset?['kind']) ?? 'car';
+    var condition = text(asset?['condition']) ?? 'good';
+    int? owner = asset?['owner'] == null ? null : intOf(mapOf(asset!['owner'])['id']);
+    final action = await showGcSheet<String>(
+      context,
+      title: asset == null ? tr('Нове майно') : tr('Редагувати майно'),
+      builder: (sheet) => StatefulBuilder(
+        builder: (sheet, set) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+          if (synced) ...[
+            Text(tr('Назву й тип цього майна передає сервер. Тут можна закріпити його за людиною, змінити стан і примітку.'), style: body(12, color: muted)),
+            const SizedBox(height: 10),
+          ] else ...[
+            DropdownButtonFormField<String>(
+              initialValue: kind,
+              decoration: InputDecoration(labelText: tr('Тип')),
+              items: [for (final e in kinds.entries) DropdownMenuItem(value: e.key, child: Text(tr('${e.value}')))],
+              onChanged: (v) => set(() => kind = v ?? kind),
+            ),
+            const SizedBox(height: 10),
+            GcField(controller: name, label: tr('Назва')),
+            const SizedBox(height: 10),
+            GcField(controller: details, label: tr('Номер, адреса чи деталі')),
+            const SizedBox(height: 10),
+          ],
+          DropdownButtonFormField<String>(
+            initialValue: condition,
+            decoration: InputDecoration(labelText: tr('Стан')),
+            items: [for (final e in conditions.entries) DropdownMenuItem(value: e.key, child: Text(tr('${e.value}')))],
+            onChanged: (v) => set(() => condition = v ?? condition),
+          ),
+          const SizedBox(height: 10),
+          DropdownButtonFormField<int?>(
+            initialValue: owner,
+            decoration: InputDecoration(labelText: tr('Закріплено за')),
+            items: [
+              DropdownMenuItem<int?>(value: null, child: Text(tr('Не закріплено — бере будь-хто'))),
+              for (final m in members) DropdownMenuItem<int?>(value: intOf(m['id']), child: Text(text(m['name']) ?? '')),
+            ],
+            onChanged: (v) => set(() => owner = v),
+          ),
+          const SizedBox(height: 10),
+          GcField(controller: note, label: tr('Примітка')),
+          const SizedBox(height: 12),
+          PrimaryButton(label: tr('Зберегти'), onPressed: () => Navigator.pop(sheet, 'save')),
+          if (asset != null && !synced)
+            TextButton(onPressed: () => Navigator.pop(sheet, 'delete'), child: Text(tr('Списати'), style: body(13, color: danger))),
+        ]),
+      ),
+    );
+    if (action == null || !context.mounted) return;
+    if (action == 'delete') {
+      await ctx.act(context, () => ctx.api.delete(ctx.path('assets/${intOf(asset!['id'])}'), {}));
+      return;
+    }
+    if (!synced && name.text.trim().isEmpty) return;
+    final payload = {
+      'kind': kind,
+      'name': name.text.trim(),
+      'details': details.text.trim(),
+      'condition': condition,
+      'note': note.text.trim(),
+      'owner_member_id': owner,
+    };
+    await ctx.act(context, () => asset == null ? ctx.api.post(ctx.path('assets'), payload) : ctx.api.patch(ctx.path('assets/${intOf(asset['id'])}'), payload));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final assets = maps(ctx.data['assets']);
+    final kinds = mapOf(ctx.data['kinds']);
+    final conditions = mapOf(ctx.data['conditions']);
+    final manage = ctx.allowed('assets.manage');
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Glass(
+        child: Row(children: [
+          Expanded(child: CardTitle(tr('Майно сім’ї'), icon: LucideIcons.keyRound)),
+          if (manage) RoundIcon(icon: LucideIcons.plus, onTap: () => _edit(context, null)),
+        ]),
+      ),
+      if (assets.isEmpty) ...[
+        const SizedBox(height: 10),
+        Glass(child: QuietEmpty(icon: LucideIcons.car, text: tr('Майна ще немає'))),
+      ],
+      for (final a in assets) ...[
+        const SizedBox(height: 10),
+        Glass(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Icon(_icons[a['kind']] ?? LucideIcons.package, size: 20, color: primary),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(text(a['name']) ?? '', style: body(14.5, weight: FontWeight.w700)),
+                  Text(
+                    [
+                      if (text(a['details']) != null) text(a['details'])!,
+                      tr('${kinds[a['kind']] ?? ''}'),
+                      tr('${conditions[a['condition']] ?? ''}'),
+                      if (a['from_server'] == true) tr('З сервера'),
+                    ].join(' · '),
+                    style: body(11.5, color: a['condition'] == 'broken' ? danger : muted),
+                  ),
+                ]),
+              ),
+              if (manage) IconButton(icon: const Icon(LucideIcons.pencil, size: 17), tooltip: tr('Редагувати'), onPressed: () => _edit(context, a)),
+            ]),
+            const SizedBox(height: 6),
+            if (a['owner'] != null) Text(tr('Закріплено за: {name}', {'name': text(mapOf(a['owner'])['name']) ?? ''}), style: body(12, color: muted)),
+            Text(
+              a['holder'] != null ? tr('Зараз у: {name}', {'name': text(mapOf(a['holder'])['name']) ?? ''}) : tr('Вільне'),
+              style: body(12, color: a['holder'] != null ? gold : green),
+            ),
+            if (a['can_take'] == true || a['can_return'] == true) ...[
+              const SizedBox(height: 8),
+              Row(children: [
+                if (a['can_take'] == true)
+                  PrimaryButton(label: tr('Взяти'), onPressed: () => ctx.act(context, () => ctx.api.post(ctx.path('assets/${intOf(a['id'])}/take'), {}))),
+                if (a['can_return'] == true)
+                  TextButton(onPressed: () => ctx.act(context, () => ctx.api.post(ctx.path('assets/${intOf(a['id'])}/return'), {})), child: Text(tr('Повернути'))),
+              ]),
+            ],
+            if (maps(a['history']).isNotEmpty)
+              Theme(
+                data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+                child: ExpansionTile(
+                  tilePadding: EdgeInsets.zero,
+                  title: Text(tr('Історія'), style: body(12.5, color: primary)),
+                  children: [
+                    for (final h in maps(a['history']))
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          '${text(h['who']) ?? '—'} ${tr(text(h['label']) ?? '')}${text(h['target']) != null ? ' → ${text(h['target'])}' : ''}${text(h['note']) != null ? ' · ${text(h['note'])}' : ''}',
+                          style: body(12, color: muted),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+          ]),
+        ),
+      ],
+    ]);
+  }
+}

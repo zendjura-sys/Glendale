@@ -110,6 +110,7 @@ class Family extends Model
         'voice.manage' => 'Голосові кімнати: створювати, вимикати мікрофон, виключати',
         'audit.view' => 'Переглядати журнал аудиту',
         'polls.manage' => 'Голосування: створювати й закривати достроково',
+        'assets.manage' => 'Майно: додавати, закріплювати, списувати',
         'settings.manage' => 'Ставки, рейтинг, бот і налаштування',
     ];
 
@@ -128,6 +129,7 @@ class Family extends Model
         'voice.manage' => [7, 8, 9],
         'audit.view' => [9],
         'polls.manage' => [8, 9],
+        'assets.manage' => [8, 9],
         'settings.manage' => [9],
     ];
 
@@ -378,6 +380,19 @@ class Family extends Model
     public function onboardingSteps(): array
     {
         return array_values(array_filter((array) $this->onboarding, fn ($s) => is_array($s) && ($s['title'] ?? '') !== ''));
+    }
+
+    /**
+     * Майно сім’ї є лише там, де сервер підключено до GameCon (діє його застосунок «Увійти через GameCon»):
+     * сервер сам передає машини, будинки й бізнеси. Без підключення розділ не видно нікому.
+     */
+    public function assetsEnabled(): bool
+    {
+        if ($this->server_id === null) {
+            return false;
+        }
+
+        return once(fn () => OAuthClient::query()->where('gta_server_id', $this->server_id)->whereNull('revoked_at')->exists());
     }
 
     public function sectionEnabled(string $section): bool

@@ -125,6 +125,33 @@ Content-Type: application/json
                         )}
                     </p>
                 </Step>
+
+                <Step title={tr('5. Передавайте майно сімей')}>
+                    <Code>{`POST ${base}/api/oauth/server/assets
+Authorization: Basic base64(client_id:client_secret)
+Content-Type: application/json
+
+{
+  "assets": [
+    {
+      "id": "veh-1842",
+      "family": "SCL",
+      "kind": "car",
+      "name": "Elegy Retro",
+      "details": "GC 1842",
+      "condition": "good",
+      "owner_user_id": 42,
+      "holder_user_id": null
+    }
+  ],
+  "removed": [{ "id": "house-17", "family": "SCL" }]
+}`}</Code>
+                    <p className="text-sm text-white/55">
+                        {tr(
+                            'Поки ваш застосунок діє, сім’ї сервера бачать розділ «Майно». family — тег або адреса сім’ї, kind — car, house, business чи other, condition — good, worn чи broken. Людей вказуйте через user_id; хто не в цій сім’ї, ігнорується. Майно зникає лише через removed.',
+                        )}
+                    </p>
+                </Step>
             </div>
         </>
     );

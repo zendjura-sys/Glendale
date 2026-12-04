@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\OAuth;
 
 use App\Http\Controllers\Controller;
+use App\Services\Families\FamilyAssetSync;
 use App\Services\Servers\ServerOAuth;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -47,6 +48,30 @@ class TokenController extends Controller
         ]);
 
         return response()->json($this->oauth->sync($client, $data));
+    }
+
+    /** Майно сімей з підключеного сервера: машини, будинки, бізнеси (див. FamilyAssetSync). */
+    public function assets(Request $request, FamilyAssetSync $assets): JsonResponse
+    {
+        [$clientId, $secret] = $this->credentials($request);
+        $client = $this->oauth->client($clientId, $secret);
+        $data = $request->validate([
+            'assets' => ['nullable', 'array', 'max:2000'],
+            'assets.*.id' => ['required', 'string', 'max:64'],
+            'assets.*.family' => ['required', 'string', 'max:64'],
+            'assets.*.kind' => ['required', 'string', 'max:16'],
+            'assets.*.name' => ['required', 'string', 'max:80'],
+            'assets.*.details' => ['nullable', 'string', 'max:120'],
+            'assets.*.condition' => ['nullable', 'string', 'max:16'],
+            'assets.*.owner_user_id' => ['nullable', 'integer'],
+            'assets.*.holder_user_id' => ['nullable', 'integer'],
+            'removed' => ['nullable', 'array', 'max:2000'],
+            'removed.*.id' => ['required', 'string', 'max:64'],
+            'removed.*.family' => ['required', 'string', 'max:64'],
+        ]);
+
+        /** @var array{assets?: list<array<string, mixed>>, removed?: list<array{id: string, family: string}>} $data */
+        return response()->json($assets->sync($client, $data));
     }
 
     /**

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\CommunityMember;
 use App\Models\CommunityQuiz;
+use App\Models\FamilyAsset;
 use App\Models\FamilyMember;
 use App\Models\FamilyPoll;
 use App\Models\FamilyShift;
@@ -33,6 +34,8 @@ class LobbyNowController extends Controller
             'shifts' => $modules->enabled('families') ? $this->shifts($user) : [],
             // Відкриті голосування сім’ї, де людина ще не голосувала.
             'polls' => $modules->enabled('families') ? $this->polls($user) : [],
+            // Майно сім’ї, яке людина взяла й ще не повернула (лише підключені сервери).
+            'assets' => $modules->enabled('families') ? $this->assets($user) : [],
             'chats' => $modules->enabled('messages') ? $this->chats($user, $presenter, $messenger) : [],
             // Досягнення друзів за тиждень (нове з’являється після перерахунку бейджів).
             'achievements' => $modules->enabled('friends') ? $achievements->friendsFeed($friends->friendIds($user)) : [],
@@ -75,6 +78,30 @@ class LobbyNowController extends Controller
                 'progress' => $shift->progress,
                 'goal' => $shift->goal['count'] ?? null,
                 'href' => '/f/'.$family->slug.'/shifts',
+            ])->all());
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function assets(User $user): array
+    {
+        $membership = FamilyMember::query()->with('family')->where('user_id', $user->id)
+            ->where('status', FamilyMember::STATUS_ACTIVE)->first();
+        if ($membership?->family === null || ! $membership->family->assetsEnabled()) {
+            return [];
+        }
+        $family = $membership->family;
+
+        return array_values(FamilyAsset::query()->where('family_id', $family->id)->where('holder_member_id', $membership->id)
+            ->latest('taken_at')->limit(3)->get()
+            ->map(fn (FamilyAsset $asset) => [
+                'id' => $asset->id,
+                'name' => $asset->name,
+                'kind' => $asset->kind,
+                'family' => $family->name,
+                'taken_at' => $asset->taken_at?->toIso8601String(),
+                'href' => '/f/'.$family->slug.'/assets',
             ])->all());
     }
 

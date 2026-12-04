@@ -21,6 +21,7 @@ import {
     Sparkles,
     Swords,
     Vote,
+    KeyRound,
 } from 'lucide-react';
 import { LayoutGroup, m, useReducedMotion } from 'motion/react';
 import { useEffect, useState } from 'react';
@@ -232,6 +233,14 @@ type NowData = {
         mine: boolean;
         progress: number;
         goal: number | null;
+        href: string;
+    }[];
+    assets?: {
+        id: number;
+        name: string;
+        kind: string;
+        family: string;
+        taken_at: string | null;
         href: string;
     }[];
     polls?: {
@@ -675,6 +684,38 @@ export function useNowBlocks({
                         <span className="gc-now-tile__cta">
                             <Vote className="size-4" />
                             {tr('Голосувати')}
+                        </span>
+                    </span>
+                </Link>
+            ),
+        });
+    }
+    for (const asset of now?.assets ?? []) {
+        tiles.push({
+            key: `asset-${asset.id}`,
+            category: 'families',
+            sub: 'assets',
+            badge: tr('Майно'),
+            tone: 'accent',
+            node: (
+                <Link
+                    key={`asset-${asset.id}`}
+                    href={asset.href}
+                    className="gc-now-tile"
+                >
+                    <span className="gc-now-tile__kicker">
+                        {asset.family}
+                        {asset.taken_at
+                            ? ` · ${tr('з {time}', { time: hm(asset.taken_at) })}`
+                            : ''}
+                    </span>
+                    <span className="gc-now-tile__title line-clamp-2">
+                        {tr('У тебе: {name}', { name: asset.name })}
+                    </span>
+                    <span className="mt-auto flex items-center justify-end gap-2 text-sm text-[var(--gc-text-2)]">
+                        <span className="gc-now-tile__cta">
+                            <KeyRound className="size-4" />
+                            {tr('Повернути')}
                         </span>
                     </span>
                 </Link>

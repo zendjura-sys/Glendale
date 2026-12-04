@@ -42,6 +42,7 @@ return [
             'bank' => 'Банк і виплати', 'warehouse' => 'Склад', 'members' => 'Учасники й заявки', 'discipline' => 'Дисципліна',
             'rating' => 'Рейтинг', 'relations' => 'Союзи й війни', 'chat' => 'Чат сім’ї',
             'polls' => ['label' => 'Голосування', 'added' => '2026-12-04'],
+            'assets' => ['label' => 'Майно в мене', 'added' => '2026-12-04'],
         ]],
         'clans' => ['label' => 'Клани й гільдії', 'module' => 'clans', 'subs' => [
             'events' => 'Події', 'shifts' => 'Зміни', 'matches' => 'Матчі', 'news' => 'Новини клану', 'members' => 'Учасники',

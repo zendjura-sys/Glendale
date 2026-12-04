@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Family;
+use App\Models\FamilyAsset;
 use App\Models\FamilyCharterVersion;
 use App\Models\FamilyMember;
 use App\Models\FamilyPoll;
@@ -10,6 +11,7 @@ use App\Models\GtaServer;
 use App\Models\User;
 use App\Services\Auth\ApiTokens;
 use App\Services\Families\FamilyService;
+use App\Services\Servers\ServerOAuth;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -109,5 +111,79 @@ class FamilyGroupFourTest extends TestCase
         $this->assertNotNull($election->closed_at);
         $this->assertFalse($election->result['quorum_met']);
         $this->assertNull($election->result['winner']);
+    }
+
+    public function test_family_assets_exist_only_on_connected_server_and_sync_from_it(): void
+    {
+        $slug = $this->family->slug;
+        $rocco = $this->mate(1, 'Rocco_Lampone');
+        $tom = $this->mate(1, 'Tom_Hagen');
+
+        // Сервер не підключено — розділу немає ні на сайті, ні в мосту, ні в шапці сім’ї.
+        $this->actingAs($this->owner)->get("/f/{$slug}/assets")->assertNotFound();
+        $this->actingAs($this->owner)->post("/f/{$slug}/assets", ['kind' => 'car', 'name' => 'Elegy', 'condition' => 'good'])->assertNotFound();
+        $this->withToken($this->token($rocco->user))->getJson("/api/v1/site/f/{$slug}/assets")->assertNotFound();
+        $this->actingAs($this->owner)->get("/f/{$slug}")->assertInertia(fn ($page) => $page->where('family.assets_enabled', false));
+
+        // Власник сервера створює застосунок «Увійти через GameCon» — сервер підключено.
+        $server = GtaServer::query()->findOrFail($this->family->server_id);
+        [$client, $secret] = app(ServerOAuth::class)->createClient($server, $this->owner, 'G4 RP', ['https://g4.example/cb']);
+
+        // Сервер передає майно: сім’ю впізнаємо за тегом, людей — за user_id; чужа сім’я ігнорується.
+        $this->withBasicAuth($client->client_id, $secret)->postJson('/api/oauth/server/assets', [
+            'assets' => [
+                ['id' => 'veh-1', 'family' => 'crl', 'kind' => 'car', 'name' => 'Elegy Retro', 'details' => 'GC 1842', 'owner_user_id' => $rocco->user_id],
+                ['id' => 'house-1', 'family' => 'CRL', 'kind' => 'house', 'name' => 'Vinewood 7'],
+                ['id' => 'veh-x', 'family' => 'NOPE', 'kind' => 'car', 'name' => 'Чуже'],
+            ],
+        ])->assertOk()->assertJson(['created' => 2, 'ignored' => 1]);
+        $this->withBasicAuth($client->client_id, 'wrong')->postJson('/api/oauth/server/assets', ['assets' => []])->assertStatus(401);
+
+        $car = FamilyAsset::query()->where('external_id', 'veh-1')->firstOrFail();
+        $house = FamilyAsset::query()->where('external_id', 'house-1')->firstOrFail();
+        $this->assertSame($rocco->id, $car->owner_member_id);
+        $this->actingAs($this->owner)->get("/f/{$slug}/assets")->assertOk()
+            ->assertInertia(fn ($page) => $page->component('families/assets')->where('family.assets_enabled', true)->has('assets', 2)->where('assets.0.from_server', true));
+
+        // Закріплену машину Том не бере, Роко — бере; вдруге взяти не можна.
+        $this->actingAs($tom->user)->post("/f/{$slug}/assets/{$car->id}/take")->assertSessionHasErrors('asset');
+        $this->actingAs($rocco->user)->post("/f/{$slug}/assets/{$car->id}/take")->assertRedirect();
+        $this->assertSame($rocco->id, $car->fresh()?->holder_member_id);
+        // Міст застосунку: Том бере вільний будинок.
+        $this->withToken($this->token($tom->user))->postJson("/api/v1/site/f/{$slug}/assets/{$house->id}/take")->assertSuccessful();
+        $this->withToken($this->token($tom->user))->postJson("/api/v1/site/f/{$slug}/assets/{$house->id}/take")->assertStatus(422);
+        $this->assertSame($tom->id, $house->fresh()?->holder_member_id);
+        // Чуже повертати не можна, своє — можна.
+        $this->actingAs($tom->user)->post("/f/{$slug}/assets/{$car->id}/return")->assertForbidden();
+        $this->actingAs($rocco->user)->post("/f/{$slug}/assets/{$car->id}/return")->assertRedirect();
+        $this->assertNull($car->fresh()?->holder_member_id);
+
+        // Живий блок у лобі: майно, яке в людини зараз.
+        $this->actingAs($tom->user)->getJson('/me/now')->assertOk()->assertJsonPath('assets.0.name', 'Vinewood 7');
+
+        // Керівництво: назву майна з сервера не міняє й не списує, але закріплює за людиною (в журналі).
+        $this->actingAs($this->owner)->patch("/f/{$slug}/assets/{$car->id}", ['kind' => 'house', 'name' => 'Інше', 'condition' => 'worn', 'owner_member_id' => $tom->id])->assertRedirect();
+        $car->refresh();
+        $this->assertSame(['Elegy Retro', 'car', 'worn', $tom->id], [$car->name, $car->kind, $car->condition, $car->owner_member_id]);
+        $this->assertDatabaseHas('family_audit_logs', ['family_id' => $this->family->id, 'action' => 'ASSET_ASSIGN']);
+        $this->actingAs($this->owner)->delete("/f/{$slug}/assets/{$car->id}")->assertSessionHasErrors('asset');
+        // Рядовий не додає майно; керівництво додає своє вручну й списує його.
+        $this->actingAs($rocco->user)->post("/f/{$slug}/assets", ['kind' => 'business', 'name' => 'Бар', 'condition' => 'good'])->assertForbidden();
+        $this->actingAs($this->owner)->post("/f/{$slug}/assets", ['kind' => 'business', 'name' => 'Бар', 'condition' => 'good'])->assertRedirect();
+        $bar = FamilyAsset::query()->where('name', 'Бар')->firstOrFail();
+        $this->actingAs($this->owner)->delete("/f/{$slug}/assets/{$bar->id}")->assertRedirect();
+        $this->assertDatabaseHas('family_audit_logs', ['family_id' => $this->family->id, 'action' => 'ASSET_DELETE']);
+
+        // Сервер оновлює утримувача й списує будинок.
+        $this->withBasicAuth($client->client_id, $secret)->postJson('/api/oauth/server/assets', [
+            'assets' => [['id' => 'veh-1', 'family' => 'CRL', 'kind' => 'car', 'name' => 'Elegy Retro', 'holder_user_id' => $tom->user_id]],
+            'removed' => [['id' => 'house-1', 'family' => 'CRL']],
+        ])->assertOk()->assertJson(['updated' => 1, 'removed' => 1]);
+        $this->assertSame($tom->id, $car->fresh()?->holder_member_id);
+        $this->assertNull(FamilyAsset::query()->find($house->id));
+
+        // Застосунок вимкнено — розділ знову зникає.
+        app(ServerOAuth::class)->revoke($client);
+        $this->actingAs($this->owner)->get("/f/{$slug}/assets")->assertNotFound();
     }
 }

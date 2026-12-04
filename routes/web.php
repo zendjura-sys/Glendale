@@ -1286,6 +1286,12 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
             Route::post('rating/seasons/{number}/share', [Families\FamilyEventController::class, 'shareSeason'])->whereNumber('number')->middleware(['family.section:rating', 'throttle:6,1'])->name('rating.season.share');
             Route::post('rating/season', [Families\FamilyEventController::class, 'endSeason'])->middleware('family.section:rating')->middleware('throttle:5,1')->name('rating.season');
 
+            Route::get('assets', [Families\FamilyAssetController::class, 'index'])->name('assets');
+            Route::post('assets', [Families\FamilyAssetController::class, 'store'])->middleware('throttle:30,1')->name('assets.store');
+            Route::patch('assets/{asset}', [Families\FamilyAssetController::class, 'update'])->whereNumber('asset')->withoutScopedBindings()->name('assets.update');
+            Route::post('assets/{asset}/take', [Families\FamilyAssetController::class, 'take'])->whereNumber('asset')->withoutScopedBindings()->middleware('throttle:30,1')->name('assets.take');
+            Route::post('assets/{asset}/return', [Families\FamilyAssetController::class, 'release'])->whereNumber('asset')->withoutScopedBindings()->middleware('throttle:30,1')->name('assets.return');
+            Route::delete('assets/{asset}', [Families\FamilyAssetController::class, 'destroy'])->whereNumber('asset')->withoutScopedBindings()->name('assets.destroy');
             Route::get('polls', [Families\FamilyPollController::class, 'index'])->name('polls');
             Route::post('polls', [Families\FamilyPollController::class, 'store'])->middleware('throttle:10,1')->name('polls.store');
             Route::post('polls/{poll}/vote', [Families\FamilyPollController::class, 'vote'])->whereNumber('poll')->withoutScopedBindings()->middleware('throttle:30,1')->name('polls.vote');

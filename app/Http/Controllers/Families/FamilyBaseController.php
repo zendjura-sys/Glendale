@@ -54,6 +54,7 @@ abstract class FamilyBaseController extends Controller
                 'owner_id' => $family->owner_id,
                 'rank_titles' => $family->rankTitles(),
                 'shifts_enabled' => $family->sectionEnabled('shifts'),
+                'assets_enabled' => $family->assetsEnabled(),
                 'sections' => $family->sections(),
             ],
             'me' => [...$member->toCard($family), 'balance' => $member->balance],

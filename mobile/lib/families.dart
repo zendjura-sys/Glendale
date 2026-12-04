@@ -507,6 +507,7 @@ final familySections = [
   ('charter', tr('Статут'), LucideIcons.scale),
   ('wiki', tr('Вікі'), LucideIcons.bookOpen),
   ('polls', tr('Голосування'), LucideIcons.vote),
+  ('assets', tr('Майно'), LucideIcons.keyRound),
   ('relations', tr('Союзи й війни'), LucideIcons.handshake),
   ('history', tr('Історія'), LucideIcons.history),
   ('rating', tr('Рейтинг'), LucideIcons.chartNoAxesColumnIncreasing),
@@ -629,6 +630,7 @@ class _FamilyScreenState extends State<FamilyScreen> {
           'audit' => can['audit.view'] == true,
           'settings' => can['settings.manage'] == true,
           'shifts' => mapOf(family['sections'])['shifts'] == true || family['shifts_enabled'] == true,
+          'assets' => family['assets_enabled'] == true,
           _ => true,
         });
     final ctx = FamilyContext(slug: widget.slug, data: page, can: can, reload: ({Map<String, String>? extra}) => load(extra: extra), api: api);
@@ -703,6 +705,7 @@ class _FamilyScreenState extends State<FamilyScreen> {
             'charter' => [CharterTab(ctx: ctx)],
             'wiki' => [WikiTab(ctx: ctx)],
             'polls' => [PollsTab(ctx: ctx)],
+            'assets' => [AssetsTab(ctx: ctx)],
             'relations' => [RelationsTab(ctx: ctx)],
             'history' => [HistoryTab(ctx: ctx)],
             'rating' => ratingTab(ctx),

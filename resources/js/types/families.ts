@@ -90,6 +90,7 @@ export type FamilyAbilities = {
     'events.manage': boolean;
     'audit.view': boolean;
     'polls.manage': boolean;
+    'assets.manage': boolean;
     'settings.manage': boolean;
     owner: boolean;
 };
@@ -110,6 +111,7 @@ export type FamilySection =
     | 'relations'
     | 'history'
     | 'polls'
+    | 'assets'
     | 'audit'
     | 'settings';
 
@@ -122,6 +124,8 @@ export type FamilyShellProps = {
         owner_id: number | null;
         rank_titles: Record<string, string>;
         shifts_enabled?: boolean;
+        /** Майно є лише на підключеному до GameCon сервері. */
+        assets_enabled?: boolean;
         sections?: Record<string, boolean>;
     };
     me: MemberCard & { balance: number };
