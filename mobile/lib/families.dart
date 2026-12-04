@@ -1410,6 +1410,53 @@ class _ReportFormState extends State<_ReportForm> {
 
   String _iso(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
+  /// Шаблон заповнює форму; дата й скріншоти лишаються поточні.
+  void _apply(Map<String, dynamic> t, Map<String, dynamic> types) {
+    setState(() {
+      if (types.containsKey(t['type'])) type = '${t['type']}';
+      forWhom = text(t['for']) ?? forWhom;
+      beneficiary = t['beneficiary_id'] == null ? beneficiary : intOf(t['beneficiary_id']);
+      wins = intOf(t['wins'], 0);
+      losses = intOf(t['losses'], 0);
+      hours
+        ..clear()
+        ..addAll([for (final h in (t['hours'] as List? ?? const [])) intOf(h)]);
+      tier = text(t['tier']) ?? tier;
+      count = intOf(t['count'], 1);
+      amount.text = t['amount'] == null ? '' : '${t['amount']}';
+      description.text = text(t['description']) ?? '';
+    });
+  }
+
+  Future<void> _reloadPage() async {
+    final data = await AppScope.read(context).session.api.get(familyPath(widget.slug, 'reports'));
+    if (mounted) setState(() => page = data);
+  }
+
+  Future<void> _saveTemplate() async {
+    final name = await askText(context, tr('Зберегти як шаблон'), hint: tr('Назва шаблону'), action: tr('Зберегти'));
+    if (name == null || name.trim().isEmpty || !mounted) return;
+    final ok = await attempt(
+      context,
+      () => AppScope.read(context).session.api.post(familyPath(widget.slug, 'reports/templates'), {
+        'name': name.trim(),
+        'type': type,
+        'for': forWhom,
+        if (forWhom == 'friend' && beneficiary != null) 'beneficiary_id': beneficiary,
+        if (type == 'bizwar') ...{'wins': wins, 'losses': losses, 'hours': (hours.toList()..sort())},
+        if (type == 'contract') ...{'tier': tier, 'count': count},
+        if (type == 'investment' && amount.text.trim().isNotEmpty) 'amount': amount.text.trim().replaceAll(' ', ''),
+        if (description.text.trim().isNotEmpty) 'description': description.text.trim(),
+      }),
+    );
+    if (ok && mounted) await _reloadPage();
+  }
+
+  Future<void> _deleteTemplate(int index) async {
+    final ok = await attempt(context, () => AppScope.read(context).session.api.delete(familyPath(widget.slug, 'reports/templates/$index')));
+    if (ok && mounted) await _reloadPage();
+  }
+
   Future<void> _submit() async {
     final config = mapOf(page?['config']);
     if (config['require_proof'] == true && proofs.isEmpty) {
@@ -1461,10 +1508,27 @@ class _ReportFormState extends State<_ReportForm> {
     final minDate = DateTime.tryParse(text(config['min_date']) ?? '') ?? today.subtract(const Duration(days: 2));
     final limit = intOf(config['contract_limit'], 10);
     final maxProofs = intOf(config['max_proofs'], 6);
+    final templates = maps(config['templates']);
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
+        Wrap(spacing: 6, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
+          for (final (i, t) in templates.indexed)
+            InputChip(
+              avatar: Icon(LucideIcons.bookmark, size: 14, color: primary),
+              label: Text(text(t['name']) ?? '', style: body(13)),
+              onPressed: () => _apply(t, types),
+              onDeleted: () => _deleteTemplate(i),
+              deleteButtonTooltipMessage: tr('Видалити шаблон {name}', {'name': text(t['name']) ?? ''}),
+            ),
+          ActionChip(
+            avatar: Icon(LucideIcons.bookmarkPlus, size: 14, color: muted),
+            label: Text(tr('Зберегти як шаблон'), style: body(13, color: muted)),
+            onPressed: _saveTemplate,
+          ),
+        ]),
+        const SizedBox(height: 10),
         GridView.count(
           crossAxisCount: 2,
           shrinkWrap: true,

@@ -1375,6 +1375,8 @@ Route::prefix('v1')->group(function () {
                     Route::delete('wiki/{slug}', [Families\FamilyCharterController::class, 'deleteWiki'])->where('slug', '[a-z0-9-]{1,80}');
                     Route::get('reports', [Families\FamilyReportController::class, 'index']);
                     Route::post('reports', [Families\FamilyReportController::class, 'store'])->middleware('throttle:30,1');
+                    Route::post('reports/templates', [Families\FamilyReportController::class, 'saveTemplate'])->middleware('throttle:20,1');
+                    Route::delete('reports/templates/{index}', [Families\FamilyReportController::class, 'deleteTemplate'])->whereNumber('index');
                     Route::get('queue', [Families\FamilyReportController::class, 'queue']);
                     Route::post('reports/{report}/review', [Families\FamilyReportController::class, 'review'])->whereNumber('report');
                     Route::get('proofs/{proof}', [Families\FamilyReportController::class, 'proof'])->whereNumber('proof');

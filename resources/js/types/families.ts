@@ -206,6 +206,22 @@ export type ReportConfig = {
     max_proofs: number;
     today: string;
     min_date: string;
+    templates?: ReportTemplate[];
+};
+
+/** Особистий шаблон звіту: усе, крім дати й доказів. */
+export type ReportTemplate = {
+    name: string;
+    type: ReportType;
+    for?: 'self' | 'friend';
+    beneficiary_id?: number;
+    wins?: number;
+    losses?: number;
+    hours?: number[];
+    tier?: 'light' | 'medium' | 'heavy';
+    count?: number;
+    amount?: number | string;
+    description?: string;
 };
 
 export type LedgerEntry = {

@@ -1211,6 +1211,8 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
 
             Route::get('reports', [Families\FamilyReportController::class, 'index'])->name('reports');
             Route::post('reports', [Families\FamilyReportController::class, 'store'])->middleware('throttle:30,1')->name('reports.store');
+            Route::post('reports/templates', [Families\FamilyReportController::class, 'saveTemplate'])->middleware('throttle:20,1')->name('reports.templates.store');
+            Route::delete('reports/templates/{index}', [Families\FamilyReportController::class, 'deleteTemplate'])->whereNumber('index')->name('reports.templates.destroy');
             Route::get('queue', [Families\FamilyReportController::class, 'queue'])->name('queue');
             Route::post('reports/bulk', [Families\FamilyReportController::class, 'bulk'])->name('reports.bulk');
             Route::post('reports/{report}/review', [Families\FamilyReportController::class, 'review'])->whereNumber('report')->name('reports.review');

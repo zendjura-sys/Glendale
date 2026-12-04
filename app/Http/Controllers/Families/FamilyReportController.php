@@ -20,6 +20,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class FamilyReportController extends FamilyBaseController
 {
+    public const TEMPLATES_MAX = 10;
+
     public function index(Request $request, Family $family, ReportService $reports): Response
     {
         $member = $this->member($request, $family);
@@ -58,10 +60,55 @@ class FamilyReportController extends FamilyBaseController
                 'max_proofs' => (int) $settings['reports']['max_proofs'],
                 'today' => $today->toDateString(),
                 'min_date' => $this->minDate($family, $today),
+                'templates' => array_values($member->report_templates ?? []),
             ],
             'usage' => $usage,
             'roster' => $this->roster($family),
         ]);
+    }
+
+    /** Зберегти поточну форму як особистий шаблон (до 10; та сама назва — замінює). */
+    public function saveTemplate(Request $request, Family $family): RedirectResponse
+    {
+        $member = $this->member($request, $family, write: true);
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:40'],
+            'type' => ['required', Rule::in(array_keys(FamilyReport::TYPES))],
+            'for' => ['nullable', Rule::in(['self', 'friend'])],
+            'beneficiary_id' => ['nullable', 'integer'],
+            'wins' => ['nullable', 'integer', 'min:0', 'max:40'],
+            'losses' => ['nullable', 'integer', 'min:0', 'max:40'],
+            'hours' => ['nullable', 'array', 'max:13'],
+            'hours.*' => ['integer', Rule::in(FamilyReport::HOURS)],
+            'tier' => ['nullable', Rule::in(array_keys(FamilyReport::TIERS))],
+            'count' => ['nullable', 'integer', 'min:1', 'max:10'],
+            'amount' => ['nullable', 'numeric', 'min:0', 'max:100000000'],
+            'description' => ['nullable', 'string', 'max:2000'],
+        ]);
+        $name = trim($data['name']);
+        $templates = array_values(array_filter(
+            $member->report_templates ?? [],
+            fn (array $t) => mb_strtolower((string) ($t['name'] ?? '')) !== mb_strtolower($name),
+        ));
+        if (count($templates) >= self::TEMPLATES_MAX) {
+            throw ValidationException::withMessages(['name' => 'Шаблонів уже '.self::TEMPLATES_MAX.' — видаліть зайвий.']);
+        }
+        $templates[] = ['name' => $name] + array_filter($data, fn ($v, $k) => $k !== 'name' && $v !== null, ARRAY_FILTER_USE_BOTH);
+        $member->update(['report_templates' => $templates]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => "Шаблон «{$name}» збережено."]);
+
+        return back();
+    }
+
+    public function deleteTemplate(Request $request, Family $family, int $index): RedirectResponse
+    {
+        $member = $this->member($request, $family, write: true);
+        $templates = array_values($member->report_templates ?? []);
+        abort_unless(isset($templates[$index]), 404);
+        array_splice($templates, $index, 1);
+        $member->update(['report_templates' => $templates]);
+
+        return back();
     }
 
     public function store(Request $request, Family $family, ReportService $reports): RedirectResponse

@@ -263,6 +263,7 @@ class GroupsApiController extends ApiController
                 'deadline_hours' => (int) $settings['reports']['deadline_hours'],
                 'contract_limit' => (int) $settings['reports']['contract_daily_limit'],
                 'max_proofs' => (int) $settings['reports']['max_proofs'],
+                'report_templates' => array_values($member->report_templates ?? []),
                 'cashout_min' => $settings['cashout']['min_amount'],
                 'deposits' => $settings['deposits'],
             ],

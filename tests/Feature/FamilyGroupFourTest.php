@@ -356,4 +356,24 @@ class FamilyGroupFourTest extends TestCase
             ->has('logs.data', 2)
             ->has('people'));
     }
+
+    public function test_report_templates_save_replace_and_delete(): void
+    {
+        $slug = $this->family->slug;
+        $mate = $this->mate();
+        $token = $this->token($mate->user);
+
+        $this->actingAs($mate->user)->post("/f/{$slug}/reports/templates", ['name' => 'Контракти', 'type' => 'contract', 'tier' => 'medium', 'count' => 3])->assertRedirect();
+        $this->actingAs($mate->user)->post("/f/{$slug}/reports/templates", ['name' => 'контракти', 'type' => 'contract', 'tier' => 'heavy', 'count' => 2])->assertRedirect();
+        $this->withToken($token)->postJson("/api/v1/site/f/{$slug}/reports/templates", ['name' => 'Капт', 'type' => 'bizwar', 'wins' => 2])->assertSuccessful();
+
+        $this->actingAs($mate->user)->get("/f/{$slug}/reports")->assertInertia(fn ($page) => $page
+            ->has('config.templates', 2)
+            ->where('config.templates.0.tier', 'heavy')
+            ->where('config.templates.1.wins', 2));
+
+        $this->withToken($token)->deleteJson("/api/v1/site/f/{$slug}/reports/templates/0")->assertSuccessful();
+        $this->assertSame('Капт', $mate->fresh()->report_templates[0]['name']);
+        $this->actingAs($mate->user)->delete("/f/{$slug}/reports/templates/5")->assertNotFound();
+    }
 }
