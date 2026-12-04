@@ -118,6 +118,23 @@ class FamilyGroupFourTest extends TestCase
         $this->assertNull($election->result['winner']);
     }
 
+    public function test_overview_gives_hero_stats_and_section_pulse_to_site_and_app(): void
+    {
+        $slug = $this->family->slug;
+        $rocco = $this->mate(1, 'Rocco_Lampone');
+
+        $this->actingAs($this->owner)->get("/f/{$slug}")->assertOk()->assertInertia(fn ($page) => $page
+            ->has('hero.days', 7)->where('hero.week_reports', 0)->where('hero.active', 0)
+            ->where('pulse.polls', 0)->where('pulse.event', null)->where('pulse.alliances', 0));
+
+        // Застосунок отримує ті самі цифри через міст — для обкладинки й карток розділів.
+        $this->withToken($this->token($rocco->user))->getJson("/api/v1/site/f/{$slug}")->assertOk()
+            ->assertJsonCount(7, 'hero.days')->assertJsonPath('pulse.warns', 0)->assertJsonPath('pulse.wiki', 0);
+        // Інші розділи теж несуть «пульс» для вікна «Розділи».
+        $this->withToken($this->token($rocco->user))->getJson("/api/v1/site/f/{$slug}/members")->assertOk()
+            ->assertJsonStructure(['pulse' => ['event', 'shift', 'swaps', 'low_stock', 'polls', 'charter']]);
+    }
+
     public function test_family_assets_exist_only_on_connected_server_and_sync_from_it(): void
     {
         $slug = $this->family->slug;

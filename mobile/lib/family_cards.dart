@@ -1,0 +1,389 @@
+import 'dart:math' as math;
+import 'dart:ui' show ImageFilter;
+
+import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+
+import 'api.dart';
+import 'i18n.dart';
+import 'theme.dart';
+import 'widgets.dart';
+
+/// Картки-картинки розділів, як на сайті: картинка на всю картку, внизу назва на розмитті,
+/// що плавно сходить у картинку, у куті — що зараз у розділі (матове скло).
+/// Картинки — `assets/family_sections/<розділ>(-light).webp`, ті самі, що на сайті.
+
+class SectionLive {
+  const SectionLive(this.value, this.note, {this.hot = false});
+  final String value;
+  final String note;
+  final bool hot;
+}
+
+String _when(String? iso) {
+  final d = DateTime.tryParse(iso ?? '')?.toLocal();
+  if (d == null) return '—';
+  final now = DateTime.now();
+  final day = DateUtils.isSameDay(d, now) ? tr('Сьогодні') : '${d.day.toString().padLeft(2, '0')}.${d.month.toString().padLeft(2, '0')}';
+  return '$day, ${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
+}
+
+/// Що зараз у розділі — те саме, що показує сайт (section-tiles.tsx).
+SectionLive sectionLive(String section, Map<String, dynamic> family, Map<String, dynamic> badges, Map<String, dynamic> pulse) {
+  SectionLive n(int count, String note) => SectionLive('$count', note, hot: count > 0);
+  final event = mapOf(pulse['event']);
+  final shift = mapOf(pulse['shift']);
+  return switch (section) {
+    'overview' => SectionLive(tr('Головне'), tr('Тиждень, чат, голос')),
+    'reports' => intOf(badges['my_pending']) > 0 ? n(intOf(badges['my_pending']), tr('моїх звітів на перевірці')) : SectionLive(tr('Подати'), tr('Звіт за роботу чи внесок')),
+    'queue' => intOf(badges['queue']) > 0 ? n(intOf(badges['queue']), tr('чекають рішення')) : SectionLive('0', tr('Черга порожня')),
+    'bank' => SectionLive(hryvniaShort(family['treasury']), tr('у скарбниці')),
+    'warehouse' => intOf(badges['alerts']) > 0
+        ? n(intOf(badges['alerts']), tr('підозрілих рухів за добу'))
+        : intOf(pulse['low_stock']) > 0
+            ? n(intOf(pulse['low_stock']), tr('позицій закінчуються'))
+            : SectionLive(tr('Норма'), tr('Запасів вистачає')),
+    'assets' => intOf(pulse['assets_mine']) > 0 ? SectionLive('${pulse['assets_mine']}', tr('видано мені')) : SectionLive('—', tr('Авто, будинки, бізнеси')),
+    'shifts' => shift.isNotEmpty
+        ? SectionLive(_when(text(shift['starts_at'])), text(shift['title']) ?? '')
+        : intOf(pulse['swaps']) > 0
+            ? n(intOf(pulse['swaps']), tr('шукають заміну'))
+            : SectionLive('—', tr('Змін для вас немає')),
+    'members' => intOf(badges['applications']) > 0 ? n(intOf(badges['applications']), tr('нових заявок')) : SectionLive('${intOf(family['members_count'])}', tr('учасників')),
+    'discipline' => intOf(pulse['warns']) > 0 ? n(intOf(pulse['warns']), tr('діючих покарань у вас')) : SectionLive(tr('Чисто'), tr('Покарань немає')),
+    'events' => event.isNotEmpty ? SectionLive(_when(text(event['starts_at'])), text(event['title']) ?? '') : SectionLive('—', tr('Подій не заплановано')),
+    'rating' => SectionLive(tr('Топ'), tr('Хто найбільше вклався')),
+    'charter' => intOf(pulse['charter']) > 0 ? SectionLive('${pulse['charter']}', tr('редакцій статуту')) : SectionLive('—', tr('Статут ще не написано')),
+    'wiki' => SectionLive('${intOf(pulse['wiki'])}', tr('сторінок')),
+    'polls' => intOf(pulse['polls']) > 0 ? n(intOf(pulse['polls']), tr('голосувань триває')) : SectionLive('0', tr('Відкритих голосувань немає')),
+    'relations' => SectionLive('${intOf(pulse['alliances'])} / ${intOf(pulse['wars'])}', tr('союзів / воєн')),
+    'history' => SectionLive(tr('Літопис'), tr('Важливі моменти сім’ї')),
+    'audit' => SectionLive(tr('Журнал'), tr('Усі дії в сім’ї')),
+    'settings' => SectionLive(tr('Доступи'), tr('Ранги й розділи')),
+    _ => const SectionLive('', ''),
+  };
+}
+
+/// Картинка розділу під поточну тему (світла — світла картинка).
+String sectionArt(String key) => 'assets/family_sections/$key${palette.isLight ? '-light' : ''}.webp';
+
+/// Одна картка-картинка: [image] на всю площу, назва внизу на розмитті з плавним переходом.
+class ImageCard extends StatelessWidget {
+  const ImageCard({required this.image, required this.title, required this.icon, required this.onTap, this.note, this.value, this.hot = false, this.selected = false, super.key});
+  final ImageProvider image;
+  final String title;
+  final IconData icon;
+  final String? note;
+  final String? value;
+  final bool hot;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final light = palette.isLight;
+    final textColor = light ? ink : Colors.white;
+    final noteColor = light ? muted : Colors.white.withValues(alpha: 0.74);
+    return Semantics(
+      button: true,
+      label: [title, ?note].join(', '),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(14),
+        child: Material(
+          color: raised,
+          child: InkWell(
+            onTap: onTap,
+            child: Stack(fit: StackFit.expand, children: [
+              Image(image: image, fit: BoxFit.cover, alignment: const Alignment(0.7, -0.3)),
+              // Розмиття під назвою: маска робить перехід у чисту картинку плавним.
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                top: 0,
+                child: ShaderMask(
+                  blendMode: BlendMode.dstIn,
+                  shaderCallback: (rect) => const LinearGradient(
+                    begin: Alignment.bottomCenter,
+                    end: Alignment.topCenter,
+                    colors: [Colors.black, Colors.black, Colors.transparent],
+                    stops: [0, 0.3, 0.62],
+                  ).createShader(rect),
+                  child: ClipRect(
+                    child: BackdropFilter(
+                      filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.bottomCenter,
+                            end: Alignment.topCenter,
+                            colors: light
+                                ? [Colors.white.withValues(alpha: 0.72), Colors.white.withValues(alpha: 0.2)]
+                                : [const Color(0xFF080A10).withValues(alpha: 0.62), const Color(0xFF080A10).withValues(alpha: 0.15)],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              if (value != null && value!.isNotEmpty && value != '—')
+                Positioned(
+                  top: 8,
+                  left: 8,
+                  right: 8,
+                  child: Align(
+                    alignment: Alignment.topLeft,
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(99),
+                      child: BackdropFilter(
+                        filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: hot ? primary : (light ? Colors.white.withValues(alpha: 0.6) : Colors.white.withValues(alpha: 0.12)),
+                            borderRadius: BorderRadius.circular(99),
+                            border: Border.all(color: hot ? Colors.transparent : Colors.white.withValues(alpha: light ? 0.8 : 0.16)),
+                          ),
+                          child: Text(value!, maxLines: 1, overflow: TextOverflow.ellipsis, style: body(12, color: hot ? Colors.white : textColor, weight: FontWeight.w700)),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              Positioned(
+                left: 10,
+                right: 10,
+                bottom: 8,
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                  Row(children: [
+                    Icon(icon, size: 14, color: textColor),
+                    const SizedBox(width: 5),
+                    Expanded(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: body(13, color: textColor, weight: FontWeight.w700))),
+                  ]),
+                  if (note != null && note!.isNotEmpty) Text(note!, maxLines: 1, overflow: TextOverflow.ellipsis, style: body(11.5, color: noteColor)),
+                ]),
+              ),
+              if (selected)
+                IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: accent, width: 2)),
+                  ),
+                ),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Розділи сім’ї бенто-сіткою: [columns] колонок, ряди завжди повні — бракує плиток до кінця
+/// ряду, і найважливіші (гарячі, щоденні) стають удвічі ширшими.
+class SectionTilesGrid extends StatelessWidget {
+  const SectionTilesGrid({required this.sections, required this.family, required this.badges, required this.pulse, required this.onOpen, this.active, this.columns = 3, this.rowHeight = 104, super.key});
+
+  /// (ключ, назва, іконка).
+  final List<(String, String, IconData)> sections;
+  final Map<String, dynamic> family;
+  final Map<String, dynamic> badges;
+  final Map<String, dynamic> pulse;
+  final ValueChanged<String> onOpen;
+  final String? active;
+  final int columns;
+  final double rowHeight;
+
+  static const _daily = ['reports', 'queue', 'bank', 'shifts', 'events'];
+
+  @override
+  Widget build(BuildContext context) {
+    final cards = [for (final s in sections) (s, sectionLive(s.$1, family, badges, pulse))];
+    final wide = <String>{
+      for (final c in cards)
+        if (_daily.contains(c.$1.$1) || c.$2.hot) c.$1.$1,
+    };
+    int units() => cards.length + wide.length;
+    for (final c in [...cards.where((c) => c.$2.hot), ...cards.where((c) => !c.$2.hot)]) {
+      if (units() % columns == 0) break;
+      wide.add(c.$1.$1);
+    }
+    while (units() % columns != 0 && wide.isNotEmpty) {
+      wide.remove(wide.last);
+    }
+
+    // Розкладка по рядах (щільно, як grid dense): широка плитка не влазить — переносимо.
+    final rows = <List<((String, String, IconData), SectionLive, int)>>[];
+    var row = <((String, String, IconData), SectionLive, int)>[];
+    var used = 0;
+    final queue = [for (final c in cards) (c.$1, c.$2, wide.contains(c.$1.$1) ? 2 : 1)];
+    while (queue.isNotEmpty) {
+      final fit = queue.indexWhere((c) => used + c.$3 <= columns);
+      if (fit < 0) {
+        rows.add(row);
+        row = [];
+        used = 0;
+        continue;
+      }
+      final c = queue.removeAt(fit);
+      row.add(c);
+      used += c.$3;
+      if (used == columns) {
+        rows.add(row);
+        row = [];
+        used = 0;
+      }
+    }
+    if (row.isNotEmpty) rows.add(row);
+
+    return Column(children: [
+      for (final r in rows)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 6),
+          child: SizedBox(
+            height: rowHeight,
+            child: Row(children: [
+              for (final (i, c) in r.indexed) ...[
+                if (i > 0) const SizedBox(width: 6),
+                Expanded(
+                  flex: c.$3,
+                  child: ImageCard(
+                    image: AssetImage(sectionArt(c.$1.$1)),
+                    title: c.$1.$2,
+                    icon: c.$1.$3,
+                    note: c.$2.note,
+                    value: c.$2.value,
+                    hot: c.$2.hot,
+                    selected: active == c.$1.$1,
+                    onTap: () => onOpen(c.$1.$1),
+                  ),
+                ),
+              ],
+              // Неповний останній ряд (буває лише без широких плиток) — тримаємо ширину колонок.
+              if (r.fold<int>(0, (s, c) => s + c.$3) < columns) Spacer(flex: columns - r.fold<int>(0, (s, c) => s + c.$3)),
+            ]),
+          ),
+        ),
+    ]);
+  }
+}
+
+/// Обкладинка огляду: картинка сім’ї (своя чи тематична) і на склі цифри тижня й графік звітів.
+class FamilyHeroCard extends StatelessWidget {
+  const FamilyHeroCard({required this.family, required this.hero, super.key});
+  final Map<String, dynamic> family;
+  final Map<String, dynamic> hero;
+
+  @override
+  Widget build(BuildContext context) {
+    final light = palette.isLight;
+    final textColor = light ? ink : Colors.white;
+    final dim = light ? muted : Colors.white.withValues(alpha: 0.72);
+    final days = [for (final d in (hero['days'] is List ? hero['days'] as List : const [])) intOf(d)];
+    final peak = days.fold<int>(1, math.max);
+    final cover = text(family['cover_url']);
+    final place = hero['place'] == null ? null : intOf(hero['place']);
+
+    Widget chip(String label, [IconData? icon]) => ClipRRect(
+          borderRadius: BorderRadius.circular(99),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+              decoration: BoxDecoration(
+                color: light ? Colors.white.withValues(alpha: 0.6) : Colors.white.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(99),
+                border: Border.all(color: Colors.white.withValues(alpha: light ? 0.85 : 0.16)),
+              ),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                if (icon != null) ...[Icon(icon, size: 13, color: textColor), const SizedBox(width: 4)],
+                Text(label, style: body(12, color: textColor, weight: FontWeight.w700)),
+              ]),
+            ),
+          ),
+        );
+
+    Widget stat(String label, String value) => Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+          Text(label, style: body(11.5, color: dim)),
+          Text(value, maxLines: 1, style: body(21, color: textColor, weight: FontWeight.w800)),
+        ]);
+
+    return Semantics(
+      label: tr('Сім’я за тиждень'),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(18),
+        child: SizedBox(
+          height: 228,
+          child: Stack(fit: StackFit.expand, children: [
+            if (cover != null) NetImage(cover) else Image.asset(sectionArt('hero'), fit: BoxFit.cover, alignment: const Alignment(0.85, -0.2)),
+            ShaderMask(
+              blendMode: BlendMode.dstIn,
+              shaderCallback: (rect) => const LinearGradient(
+                begin: Alignment.bottomCenter,
+                end: Alignment.topCenter,
+                colors: [Colors.black, Colors.black, Colors.transparent],
+                stops: [0, 0.45, 0.75],
+              ).createShader(rect),
+              child: ClipRect(
+                child: BackdropFilter(
+                  filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.bottomCenter,
+                        end: Alignment.topCenter,
+                        colors: light ? [Colors.white.withValues(alpha: 0.74), Colors.white.withValues(alpha: 0.25)] : [const Color(0xFF080A10).withValues(alpha: 0.66), const Color(0xFF080A10).withValues(alpha: 0.2)],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              top: 10,
+              left: 10,
+              right: 10,
+              child: Wrap(spacing: 6, runSpacing: 6, children: [
+                chip(place != null ? tr('{place} місце в сезоні', {'place': '$place'}) : tr('Поза рейтингом сезону'), LucideIcons.trophy),
+                chip(tr('{score} очок', {'score': '${intOf(hero['score'])}'})),
+              ]),
+            ),
+            Positioned(
+              left: 14,
+              right: 14,
+              bottom: 12,
+              child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                Expanded(
+                  child: Wrap(spacing: 18, runSpacing: 6, children: [
+                    stat(tr('Скарбниця'), hryvniaShort(family['treasury'])),
+                    stat(tr('Виплачено за тиждень'), hryvniaShort(hero['week_reward'])),
+                    stat(tr('Звітів схвалено'), '${intOf(hero['week_reports'])}'),
+                    stat(tr('Активні'), '${intOf(hero['active'])}/${intOf(family['members_count'])}'),
+                  ]),
+                ),
+                if (days.isNotEmpty)
+                  Semantics(
+                    label: tr('Звіти за 7 днів'),
+                    child: SizedBox(
+                      height: 56,
+                      child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                        for (final d in days)
+                          Container(
+                            width: 9,
+                            height: math.max(5, 56 * d / peak),
+                            margin: const EdgeInsets.only(left: 4),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(4),
+                              color: d > 0 ? accent : textColor.withValues(alpha: 0.22),
+                            ),
+                          ),
+                      ]),
+                    ),
+                  ),
+              ]),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+}

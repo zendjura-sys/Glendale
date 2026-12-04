@@ -12,6 +12,7 @@ import 'discussions.dart';
 import 'core/widgets/arctic_glass/arctic_glass.dart';
 import 'family_chat_card.dart';
 import 'family_extras.dart';
+import 'family_cards.dart';
 import 'family_tabs.dart';
 import 'feed.dart';
 import 'posts.dart';
@@ -606,6 +607,36 @@ class _FamilyScreenState extends State<FamilyScreen> {
     }
   }
 
+  /// «Розділи»: усі розділи сім’ї картками-картинками в нижньому аркуші.
+  Future<void> _sections(List<(String, String, IconData)> visible, Map<String, dynamic> family, Map<String, dynamic> badges, Map<String, dynamic> pulse) async {
+    final picked = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: deep,
+      showDragHandle: true,
+      builder: (sheet) => SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(tr('Розділи сім’ї'), style: display(18)),
+            const SizedBox(height: 10),
+            SectionTilesGrid(
+              sections: visible,
+              family: family,
+              badges: badges,
+              pulse: pulse,
+              active: section,
+              rowHeight: 96,
+              columns: MediaQuery.sizeOf(sheet).width >= 600 ? 4 : 3,
+              onOpen: (key) => Navigator.of(sheet).pop(key),
+            ),
+          ]),
+        ),
+      ),
+    );
+    if (picked != null && mounted) load(to: picked, extra: const {});
+  }
+
   Future<void> _report() async {
     final sent = await showReportSheet(context, widget.slug);
     if (sent == true) load();
@@ -645,11 +676,35 @@ class _FamilyScreenState extends State<FamilyScreen> {
           const SizedBox(height: 8),
           DiscussionsButton(type: 'family', id: intOf(family['id']), title: text(family['name'])),
           const SizedBox(height: 10),
+          if (section == 'overview') ...[
+            if (page['hero'] is Map) ...[
+              FamilyHeroCard(family: family, hero: mapOf(page['hero'])),
+              const SizedBox(height: 6),
+            ],
+            // Розділи — бенто з карток-картинок, як на сайті.
+            SectionTilesGrid(
+              sections: [for (final s in visible) if (s.$1 != 'overview') s],
+              family: family,
+              badges: badges,
+              pulse: mapOf(page['pulse']),
+              columns: MediaQuery.sizeOf(context).width >= 600 ? 4 : 3,
+              onOpen: (key) => load(to: key, extra: const {}),
+            ),
+          ] else
           SizedBox(
             height: 44,
             child: ListView(
               scrollDirection: Axis.horizontal,
               children: [
+                Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: _SectionTab(
+                    label: tr('Розділи'),
+                    icon: LucideIcons.layoutGrid,
+                    selected: false,
+                    onTap: () => _sections(visible.toList(), family, badges, mapOf(page['pulse'])),
+                  ),
+                ),
                 for (final s in visible)
                   Padding(
                     padding: const EdgeInsets.only(right: 6),
