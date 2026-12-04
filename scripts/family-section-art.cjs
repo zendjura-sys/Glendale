@@ -7,6 +7,7 @@
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
+const vm = require('node:vm');
 const { chromium } = require('playwright');
 
 const ICONS = path.join(
@@ -22,7 +23,7 @@ function icon(name) {
         src.indexOf('__iconNode = ') + 13,
         src.indexOf('];\nconst') + 1,
     );
-    const nodes = Function(`return ${body}`)();
+    const nodes = vm.runInNewContext(body);
     return nodes
         .map(([tag, attrs]) => {
             const a = Object.entries(attrs)
@@ -251,7 +252,7 @@ ${extras}
 </svg>`;
 }
 
-(async () => {
+void (async () => {
     fs.mkdirSync(OUT, { recursive: true });
     const browser = await chromium.launch();
     const page = await browser.newPage();
