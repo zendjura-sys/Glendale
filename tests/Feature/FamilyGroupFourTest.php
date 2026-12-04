@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Models\Family;
 use App\Models\FamilyAsset;
 use App\Models\FamilyCharterVersion;
+use App\Models\FamilyEvent;
+use App\Models\FamilyEventAttendance;
 use App\Models\FamilyMember;
 use App\Models\FamilyPoll;
 use App\Models\FamilyShift;
@@ -17,6 +19,7 @@ use App\Services\Families\FamilyAudit;
 use App\Services\Families\FamilyBank;
 use App\Services\Families\FamilyGate;
 use App\Services\Families\FamilyService;
+use App\Services\Families\WeeklyGoals;
 use App\Services\Servers\ServerOAuth;
 use App\Services\Shifts\ShiftReminders;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -375,5 +378,26 @@ class FamilyGroupFourTest extends TestCase
         $this->withToken($token)->deleteJson("/api/v1/site/f/{$slug}/reports/templates/0")->assertSuccessful();
         $this->assertSame('Капт', $mate->fresh()->report_templates[0]['name']);
         $this->actingAs($mate->user)->delete("/f/{$slug}/reports/templates/5")->assertNotFound();
+    }
+
+    public function test_weekly_goals_show_my_share_and_top_contributors(): void
+    {
+        $slug = $this->family->slug;
+        $mate = $this->mate();
+        $other = $this->mate(1, 'Tom_Hagen');
+        app(WeeklyGoals::class)->save($this->family, [['type' => 'events', 'target' => 3]]);
+        foreach ([[$mate, $other], [$mate]] as $i => $who) {
+            $event = FamilyEvent::query()->create(['family_id' => $this->family->id, 'title' => 'Подія '.$i, 'starts_at' => now()->startOfWeek()->addHours(12 + $i), 'status' => FamilyEvent::STATUS_DONE]);
+            foreach ($who as $m) {
+                FamilyEventAttendance::query()->create(['event_id' => $event->id, 'member_id' => $m->id, 'status' => FamilyEventAttendance::STATUS_ATTENDED]);
+            }
+        }
+
+        $this->actingAs($other->user)->get("/f/{$slug}")->assertInertia(fn ($page) => $page
+            ->where('goals.0.progress', 2)
+            ->where('goals.0.mine', 1)
+            ->where('goals.0.top.0.value', 2)
+            ->where('goals.0.top.0.name', $mate->displayName())
+            ->has('goals.0.top', 2));
     }
 }

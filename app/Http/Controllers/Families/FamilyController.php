@@ -149,7 +149,7 @@ class FamilyController extends FamilyBaseController
             'hero' => fn () => $this->hero($family, $rating),
             'leaders' => array_slice($rating->leaderboard($family, 'week'), 0, 5),
             // Тижневі завдання сім’ї з прогресом (задає лідер у налаштуваннях).
-            'goals' => app(WeeklyGoals::class)->progress($family),
+            'goals' => app(WeeklyGoals::class)->progress($family, $member),
             'events' => FamilyEvent::query()->where('family_id', $family->id)
                 ->where('status', FamilyEvent::STATUS_PLANNED)
                 ->where('starts_at', '>=', now()->subHours(3))

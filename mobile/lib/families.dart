@@ -1124,6 +1124,16 @@ List<Widget> overviewTab(FamilyContext ctx, {required VoidCallback onReport, req
                   backgroundColor: fg.withValues(alpha: 0.08),
                 ),
               ),
+              if (g['mine'] != null || maps(g['top']).isNotEmpty) ...[
+                const SizedBox(height: 4),
+                Text(
+                  [
+                    if (g['mine'] != null) tr('Ваш внесок: {n}', {'n': g['mine']}),
+                    if (maps(g['top']).isNotEmpty) tr('найбільше: {list}', {'list': maps(g['top']).map((t) => '${t['name']} (${t['value']})').join(', ')}),
+                  ].join(' · '),
+                  style: body(12, color: muted),
+                ),
+              ],
               if (text(g['reward']) != null) ...[
                 const SizedBox(height: 4),
                 Text(tr('Нагорода: {reward}', {'reward': text(g['reward'])}), style: body(12, color: muted)),

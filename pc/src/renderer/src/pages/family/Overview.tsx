@@ -6,7 +6,7 @@ import type { Member } from './types';
 type Overview = {
     stats: { week_earned: number; week_total: number; pending_reports: number; warns: number; warn_limit: number };
     leaders: (Member & { points: number; earned: number; place: number })[];
-    goals: { type: string; label: string; progress: number; target: number; done: boolean }[];
+    goals: { type: string; label: string; progress: number; target: number; done: boolean; mine?: number | null; top?: { name: string; value: number }[] }[];
     events: { id: number; title: string; type_label: string; starts_at: string }[];
     transactions: { id: number; amount: number; type_label?: string; label?: string; comment?: string | null; created_at: string }[];
     low_stock: { id: number; name: string; quantity: number; min_stock: number; unit?: string }[];
@@ -56,6 +56,11 @@ export function FamilyOverview({ slug, shell }: FamilyTabProps) {
                             <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-white/10">
                                 <div className="h-full bg-gradient-to-r from-neon-cyan to-neon-violet" style={{ width: `${Math.min(100, (g.progress / Math.max(1, g.target)) * 100)}%` }} />
                             </div>
+                            {(g.mine != null || (g.top?.length ?? 0) > 0) && (
+                                <p className="mt-1 text-xs text-white/45">
+                                    {[g.mine != null ? `Ваш внесок: ${g.mine}` : null, g.top?.length ? `найбільше: ${g.top.map((t) => `${t.name} (${t.value})`).join(', ')}` : null].filter(Boolean).join(' · ')}
+                                </p>
+                            )}
                         </div>
                     ))}
                 </Card>

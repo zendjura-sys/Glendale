@@ -14,6 +14,8 @@ export type WeeklyGoal = {
     reward: string | null;
     progress?: number;
     done?: boolean;
+    mine?: number | null;
+    top?: { name: string; value: number }[];
 };
 
 /** Огляд сім’ї: завдання тижня зі смугами прогресу (рахуються самі зі звітів, балів і подій). */
@@ -89,6 +91,31 @@ export function WeeklyGoalsCard({
                                         )}
                                     />
                                 </div>
+                                {(goal.mine != null ||
+                                    (goal.top?.length ?? 0) > 0) && (
+                                    <p className="text-xs text-white/55">
+                                        {goal.mine != null && (
+                                            <span className="font-semibold text-white/80">
+                                                {tr('Ваш внесок: {n}', {
+                                                    n: goal.mine,
+                                                })}
+                                            </span>
+                                        )}
+                                        {(goal.top?.length ?? 0) > 0 && (
+                                            <>
+                                                {goal.mine != null && ' · '}
+                                                {tr('найбільше: {list}', {
+                                                    list: (goal.top ?? [])
+                                                        .map(
+                                                            (t) =>
+                                                                `${t.name} (${t.value})`,
+                                                        )
+                                                        .join(', '),
+                                                })}
+                                            </>
+                                        )}
+                                    </p>
+                                )}
                                 {goal.reward && (
                                     <p className="text-xs text-white/45">
                                         {tr('Нагорода: {reward}', {

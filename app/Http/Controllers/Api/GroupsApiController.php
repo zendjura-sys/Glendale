@@ -238,7 +238,7 @@ class GroupsApiController extends ApiController
             'abilities' => $can,
             'chat_id' => $family->conversation_id,
             'overview' => [
-                'goals' => app(WeeklyGoals::class)->progress($family),
+                'goals' => app(WeeklyGoals::class)->progress($family, $member),
                 'stats' => [
                     'week_earned' => (int) (collect($week['lines'])->firstWhere('member.id', $member->id)['total'] ?? 0),
                     'week_total' => $week['total'],
