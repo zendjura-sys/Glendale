@@ -1,5 +1,5 @@
 import { Discussions } from '@/components/discussions/discussions';
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { ServerWidgetBuilder } from '@/components/servers/server-widget-builder';
 import {
     ServerVerificationPanel,
@@ -138,6 +138,10 @@ export default function ServerShow({
     promotion,
     tournaments,
 }: Props) {
+    // Сім’ї — окремий розділ: без нього в режимі людини не показуємо рейтинг і «Зареєструвати сім’ю».
+    const pageModules = usePage().props.modules ?? [];
+    const familiesOn =
+        pageModules.length === 0 || pageModules.includes('families');
     const [inviteUsername, setInviteUsername] = useState('');
     const [hosting, setHosting] = useState(false);
     const compareOn = usePlugin('server_compare');
@@ -554,88 +558,90 @@ export default function ServerShow({
                         ))}
                     </div>
                 </section>
-                <section className="gc-solid rounded-2xl p-3.5">
-                    <header className="mb-4 flex flex-wrap items-center gap-3">
-                        <Trophy className="size-5 text-amber-300" />
-                        <h2 className="font-display text-lg font-semibold text-white">
-                            {tr('Рейтинг сімей сервера')}
-                        </h2>
-                        <span className="text-xs text-white/40">
-                            {tr('бали за поточний місяць')}
-                        </span>
-                        {families.length > 0 && (
-                            <Link
-                                href={`/servers/${server.slug}/families`}
-                                className="text-sm font-semibold text-sky-400 hover:underline"
-                            >
-                                {tr('Увесь рейтинг')}
-                            </Link>
-                        )}
-                        <Link
-                            href={`/families/create?server=${server.slug}`}
-                            className="btn-glow ml-auto inline-flex h-10 items-center gap-2 rounded-xl px-4 text-sm font-semibold"
-                        >
-                            <Plus className="size-4" />{' '}
-                            {tr('Зареєструвати сім’ю')}
-                        </Link>
-                    </header>
-                    {families.length === 0 ? (
-                        <EmptyState
-                            icon={Crown}
-                            title={tr('Тут ще немає сімей')}
-                            text={tr(
-                                'Станьте першими: створіть сім’ю й ведіть звіти, банк і склад на GameCon.',
-                            )}
-                        />
-                    ) : (
-                        <div className="divide-y divide-white/[0.05]">
-                            {families.slice(0, 10).map((family, i) => (
+                {familiesOn && (
+                    <section className="gc-solid rounded-2xl p-3.5">
+                        <header className="mb-4 flex flex-wrap items-center gap-3">
+                            <Trophy className="size-5 text-amber-300" />
+                            <h2 className="font-display text-lg font-semibold text-white">
+                                {tr('Рейтинг сімей сервера')}
+                            </h2>
+                            <span className="text-xs text-white/40">
+                                {tr('бали за поточний місяць')}
+                            </span>
+                            {families.length > 0 && (
                                 <Link
-                                    key={family.id}
-                                    href={`/f/${family.slug}`}
-                                    className="flex items-center gap-4 rounded-2xl px-2 py-3 transition hover:bg-[var(--gc-l3)]"
+                                    href={`/servers/${server.slug}/families`}
+                                    className="text-sm font-semibold text-sky-400 hover:underline"
                                 >
-                                    <span
-                                        className={cn(
-                                            'w-7 text-center font-display text-lg font-bold',
-                                            i === 0
-                                                ? 'text-amber-300'
-                                                : i === 1
-                                                  ? 'text-slate-200'
-                                                  : i === 2
-                                                    ? 'text-orange-300'
-                                                    : 'text-white/30',
-                                        )}
-                                    >
-                                        {i + 1}
-                                    </span>
-                                    <FamilyLogo family={family} />
-                                    <div className="min-w-0 flex-1">
-                                        <div className="font-semibold break-words text-white">
-                                            <span className="text-sky-400">
-                                                [{family.tag}]
-                                            </span>{' '}
-                                            {family.name}
-                                        </div>
-                                        <div className="flex items-center gap-1 text-xs text-white/45">
-                                            <UsersRound className="size-3" />
-                                            {family.members_count}{' '}
-                                            {tr('учасників')}
-                                            {family.is_recruiting &&
-                                                tr(' · набір відкрито')}
-                                        </div>
-                                    </div>
-                                    <span className="font-display text-lg font-bold text-white">
-                                        {family.score}
-                                        <span className="ml-1 text-xs font-medium text-white/40">
-                                            {tr('балів')}
-                                        </span>
-                                    </span>
+                                    {tr('Увесь рейтинг')}
                                 </Link>
-                            ))}
-                        </div>
-                    )}
-                </section>
+                            )}
+                            <Link
+                                href={`/families/create?server=${server.slug}`}
+                                className="btn-glow ml-auto inline-flex h-10 items-center gap-2 rounded-xl px-4 text-sm font-semibold"
+                            >
+                                <Plus className="size-4" />{' '}
+                                {tr('Зареєструвати сім’ю')}
+                            </Link>
+                        </header>
+                        {families.length === 0 ? (
+                            <EmptyState
+                                icon={Crown}
+                                title={tr('Тут ще немає сімей')}
+                                text={tr(
+                                    'Станьте першими: створіть сім’ю й ведіть звіти, банк і склад на GameCon.',
+                                )}
+                            />
+                        ) : (
+                            <div className="divide-y divide-white/[0.05]">
+                                {families.slice(0, 10).map((family, i) => (
+                                    <Link
+                                        key={family.id}
+                                        href={`/f/${family.slug}`}
+                                        className="flex items-center gap-4 rounded-2xl px-2 py-3 transition hover:bg-[var(--gc-l3)]"
+                                    >
+                                        <span
+                                            className={cn(
+                                                'w-7 text-center font-display text-lg font-bold',
+                                                i === 0
+                                                    ? 'text-amber-300'
+                                                    : i === 1
+                                                      ? 'text-slate-200'
+                                                      : i === 2
+                                                        ? 'text-orange-300'
+                                                        : 'text-white/30',
+                                            )}
+                                        >
+                                            {i + 1}
+                                        </span>
+                                        <FamilyLogo family={family} />
+                                        <div className="min-w-0 flex-1">
+                                            <div className="font-semibold break-words text-white">
+                                                <span className="text-sky-400">
+                                                    [{family.tag}]
+                                                </span>{' '}
+                                                {family.name}
+                                            </div>
+                                            <div className="flex items-center gap-1 text-xs text-white/45">
+                                                <UsersRound className="size-3" />
+                                                {family.members_count}{' '}
+                                                {tr('учасників')}
+                                                {family.is_recruiting &&
+                                                    tr(' · набір відкрито')}
+                                            </div>
+                                        </div>
+                                        <span className="font-display text-lg font-bold text-white">
+                                            {family.score}
+                                            <span className="ml-1 text-xs font-medium text-white/40">
+                                                {tr('балів')}
+                                            </span>
+                                        </span>
+                                    </Link>
+                                ))}
+                            </div>
+                        )}
+                    </section>
+                )}
 
                 {(chartOn || tagsOn || similarOn) && (
                     <section className="gc-solid space-y-4 rounded-2xl p-3.5">

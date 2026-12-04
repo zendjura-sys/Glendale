@@ -1,4 +1,4 @@
-import { Head, Link, router, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import {
     Clock3,
     Crown,
@@ -99,6 +99,9 @@ export default function Servers({
     options,
     favorites,
 }: Props) {
+    const pageModules = usePage().props.modules ?? [];
+    const familiesOn =
+        pageModules.length === 0 || pageModules.includes('families');
     const [q, setQ] = useState(filters.q);
     const tagsOn = usePlugin('server_tags');
     const favoritesOn = usePlugin('server_favorites');
@@ -446,27 +449,30 @@ export default function Servers({
                     </div>
                 )}
 
-                <div className="gc-solid flex flex-col gap-4 rounded-2xl p-3.5 sm:flex-row sm:items-center">
-                    <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-sky-500">
-                        <Crown className="size-6 text-white" />
-                    </span>
-                    <div className="min-w-0 sm:flex-1">
-                        <div className="font-display text-lg font-semibold text-white">
-                            {tr('Керуєте сім’єю на сервері?')}
+                {familiesOn && (
+                    <div className="gc-solid flex flex-col gap-4 rounded-2xl p-3.5 sm:flex-row sm:items-center">
+                        <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-sky-500">
+                            <Crown className="size-6 text-white" />
+                        </span>
+                        <div className="min-w-0 sm:flex-1">
+                            <div className="font-display text-lg font-semibold text-white">
+                                {tr('Керуєте сім’єю на сервері?')}
+                            </div>
+                            <p className="text-sm text-white/50">
+                                {tr(
+                                    'Звіти, банк і виплати, склад, дисципліна й рейтинг — усе в одній панелі.',
+                                )}
+                            </p>
                         </div>
-                        <p className="text-sm text-white/50">
-                            {tr(
-                                'Звіти, банк і виплати, склад, дисципліна й рейтинг — усе в одній панелі.',
-                            )}
-                        </p>
+                        <a
+                            href="/families/create"
+                            className="gc-solid inline-flex h-11 w-full shrink-0 items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold text-white hover:bg-white/10 sm:w-auto"
+                        >
+                            <UsersRound className="size-4" />{' '}
+                            {tr('Створити сім’ю')}
+                        </a>
                     </div>
-                    <a
-                        href="/families/create"
-                        className="gc-solid inline-flex h-11 w-full shrink-0 items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold text-white hover:bg-white/10 sm:w-auto"
-                    >
-                        <UsersRound className="size-4" /> {tr('Створити сім’ю')}
-                    </a>
-                </div>
+                )}
             </div>
 
             <Dialog open={suggesting} onOpenChange={setSuggesting}>

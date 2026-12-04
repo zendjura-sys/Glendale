@@ -362,6 +362,10 @@ export default function GameShow({
     const d = game.details ?? {};
     // Гість бачить сторінку гри (відкрита пошуковикам), але без дій — лише запрошення увійти.
     const guest = !usePage().props.auth.user;
+    // Розділи режиму людини: клани й події гри — лише коли вони є в режимі.
+    const activeModules = usePage().props.modules ?? [];
+    const sectionOn = (key: string) =>
+        guest || activeModules.length === 0 || activeModules.includes(key);
     const guidesOn = usePlugin('game_guides');
     const dealsOn = usePlugin('game_deals');
     const pcCheckOn = usePlugin('pc_check');
@@ -804,12 +808,14 @@ export default function GameShow({
                         <h2 className="flex-1 font-display text-base font-semibold text-white">
                             {tr('Події гри')}
                         </h2>
-                        <Link
-                            href="/events?kind=game"
-                            className="text-sm text-sky-400 hover:text-white"
-                        >
-                            {tr('Календар')}
-                        </Link>
+                        {sectionOn('events') && (
+                            <Link
+                                href="/events?kind=game"
+                                className="text-sm text-sky-400 hover:text-white"
+                            >
+                                {tr('Календар')}
+                            </Link>
+                        )}
                     </div>
                     {events.length === 0 ? (
                         <p className="text-sm text-white/45">
@@ -1298,7 +1304,7 @@ export default function GameShow({
                 </Section>
             )}
 
-            {features.clans !== false && (
+            {features.clans !== false && sectionOn('clans') && (
                 <section className="gc-solid mt-4 rounded-2xl p-3.5 sm:p-4">
                     <div className="mb-3 flex items-center gap-2">
                         <Swords className="size-4 text-sky-400" />
