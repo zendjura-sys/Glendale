@@ -47,6 +47,8 @@ class AppearanceController extends Controller
             'modes' => app(NetworkModes::class)->available(),
             'networkMode' => app(NetworkModes::class)->for($user)['id'],
             'moduleNames' => app(NetworkModes::class)->moduleNames(),
+            'goals' => app(NetworkModes::class)->goals(),
+            'sectionsChoice' => app(NetworkModes::class)->choice($user),
             'isPlus' => $user->isPlus(),
             'quiet' => [
                 'enabled' => (bool) $user->pref('quiet_enabled'),
@@ -107,7 +109,7 @@ class AppearanceController extends Controller
             'skin' => ['sometimes', 'string', 'in:'.implode(',', Skins::ALL)],
             'theme' => ['sometimes', 'string', 'in:'.implode(',', Skins::THEMES)],
             'seasonal' => ['sometimes', 'boolean'],
-            'network_mode' => ['sometimes', 'string', 'in:'.implode(',', array_column(app(NetworkModes::class)->available(), 'id'))],
+            'network_mode' => ['sometimes', 'string', 'in:'.implode(',', [...array_column(app(NetworkModes::class)->available(), 'id'), NetworkModes::CUSTOM])],
         ]);
 
         $enabled = app(Locales::class)->enabled();

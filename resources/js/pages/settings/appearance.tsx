@@ -1,4 +1,4 @@
-import { Head, Link, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import {
     Bell,
     Check,
@@ -28,7 +28,11 @@ import { GameThemePicker } from '@/components/settings/game-theme-picker';
 import type { GameThemeValue } from '@/components/settings/game-theme-picker';
 import { NotifySoundPicker } from '@/components/settings/notify-sound-picker';
 import { UserAvatar } from '@/components/gc/user-avatar';
-import { ModeCard } from '@/components/modes/mode-card';
+import { SectionsPicker } from '@/components/modes/sections-picker';
+import type {
+    NetworkGoal,
+    SectionsChoice,
+} from '@/components/modes/sections-picker';
 import { countChanges, PendingBar } from '@/components/settings/pending-bar';
 import {
     SettingsCard,
@@ -163,6 +167,8 @@ export default function Appearance({
     modes,
     networkMode,
     moduleNames,
+    goals = [],
+    sectionsChoice,
     skin,
     theme,
     seasonal,
@@ -191,6 +197,8 @@ export default function Appearance({
     modes: NetworkMode[];
     networkMode: string;
     moduleNames: Record<string, string>;
+    goals?: NetworkGoal[];
+    sectionsChoice?: SectionsChoice;
     skin: string;
     theme: ThemePref;
     seasonal: boolean;
@@ -545,31 +553,24 @@ export default function Appearance({
                 </SettingsCard>
 
                 <SettingsCard
-                    title={tr('Режим соцмережі')}
+                    title={tr('Мій GameCon')}
                     description={tr(
-                        'Які розділи бачити в меню й стрічці. Нічого не видаляється — змініть будь-коли.',
+                        'Готовий режим або свій набір розділів, плюс додаткові функції поверх. Нічого не видаляється — змініть будь-коли.',
                     )}
                 >
-                    <div
-                        role="radiogroup"
-                        aria-label={tr('Режим соцмережі')}
-                        className="grid gap-2.5 sm:grid-cols-2"
-                    >
-                        {modes.map((mode) => (
-                            <ModeCard
-                                key={mode.id}
-                                mode={mode}
-                                compact
-                                active={form.data.network_mode === mode.id}
-                                onSelect={() =>
-                                    form.setData('network_mode', mode.id)
-                                }
-                                moduleNames={moduleNames}
-                                allModules={Object.keys(moduleNames)}
-                                layoutId="settings-mode"
-                            />
-                        ))}
-                    </div>
+                    <SectionsSettings
+                        modes={modes}
+                        goals={goals}
+                        moduleNames={moduleNames}
+                        initial={
+                            sectionsChoice ?? {
+                                mode: networkMode,
+                                goals: [],
+                                extra: [],
+                            }
+                        }
+                        onSaved={(mode) => form.setData('network_mode', mode)}
+                    />
                 </SettingsCard>
 
                 <SettingsCard
@@ -1479,6 +1480,57 @@ function DarkSchedule() {
                     className="gc-field h-10"
                 />
             </label>
+        </div>
+    );
+}
+
+/** «Мій GameCon» у налаштуваннях: вибір і «Застосувати» (зберігається окремо від решти вигляду). */
+function SectionsSettings({
+    modes,
+    goals,
+    moduleNames,
+    initial,
+    onSaved,
+}: {
+    modes: NetworkMode[];
+    goals: NetworkGoal[];
+    moduleNames: Record<string, string>;
+    initial: SectionsChoice;
+    onSaved: (mode: string) => void;
+}) {
+    const [value, setValue] = useState<SectionsChoice>(initial);
+    const [saving, setSaving] = useState(false);
+    const dirty = JSON.stringify(value) !== JSON.stringify(initial);
+    const canSave = value.mode !== 'custom' || value.goals.length > 0;
+
+    return (
+        <div className="grid gap-4">
+            <SectionsPicker
+                modes={modes}
+                goals={goals}
+                value={value}
+                onChange={setValue}
+                moduleNames={moduleNames}
+                compact
+                layoutId="settings-mode"
+            />
+            <div className="flex justify-end">
+                <button
+                    type="button"
+                    disabled={!dirty || !canSave || saving}
+                    onClick={() => {
+                        setSaving(true);
+                        router.put('/settings/sections', value, {
+                            preserveScroll: true,
+                            onSuccess: () => onSaved(value.mode),
+                            onFinish: () => setSaving(false),
+                        });
+                    }}
+                    className="gc-primary-btn disabled:opacity-50"
+                >
+                    {tr('Застосувати')}
+                </button>
+            </div>
         </div>
     );
 }

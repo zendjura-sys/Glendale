@@ -585,6 +585,9 @@ export function MenuHub({ onClose }: { onClose: () => void }) {
                 )}
             </section>
 
+            {/* «Ще в GameCon»: розділи поза набором людини — додати одним дотиком. */}
+            <MoreInGameCon />
+
             {/* 5. Системний акордеон */}
             <section className={block}>
                 <button
@@ -656,5 +659,77 @@ export function MenuHub({ onClose }: { onClose: () => void }) {
                 GameCon
             </p>
         </div>
+    );
+}
+
+type CatalogItem = { key: string; name: string; description: string };
+
+/** «Ще в GameCon»: що є на сайті, але сховано режимом, — «Додати» вмикає розділ поверх режиму. */
+function MoreInGameCon() {
+    const [items, setItems] = useState<CatalogItem[] | null>(null);
+    const [busy, setBusy] = useState<string | null>(null);
+
+    useEffect(() => {
+        void api<{ catalog: CatalogItem[] }>('GET', '/settings/sections')
+            .then((d) => setItems(d.catalog))
+            .catch(() => setItems([]));
+    }, []);
+
+    if (!items || items.length === 0) return null;
+
+    const add = (key: string) => {
+        setBusy(key);
+        void api<{ catalog: CatalogItem[] }>('POST', '/settings/sections/add', {
+            key,
+        })
+            .then((d) => {
+                setItems(d.catalog);
+                router.reload();
+            })
+            .finally(() => setBusy(null));
+    };
+
+    return (
+        <section className="rounded-2xl bg-white/[0.04] p-3">
+            <div className="mb-2 flex items-center gap-2 px-1">
+                <Sparkles className="size-4 text-primary" />
+                <span className="text-sm font-semibold text-white">
+                    {tr('Ще в GameCon')}
+                </span>
+                <Link
+                    href="/settings/appearance"
+                    className="ml-auto text-xs text-white/50 hover:text-white"
+                >
+                    {tr('Мій GameCon')}
+                </Link>
+            </div>
+            <ul className="space-y-1">
+                {items.slice(0, 8).map((item) => (
+                    <li
+                        key={item.key}
+                        className="flex items-center gap-3 rounded-xl px-2 py-1.5"
+                    >
+                        <span className="min-w-0 flex-1">
+                            <span className="block truncate text-sm text-white">
+                                {tr(item.name)}
+                            </span>
+                            {item.description && (
+                                <span className="block truncate text-xs text-white/45">
+                                    {tr(item.description)}
+                                </span>
+                            )}
+                        </span>
+                        <button
+                            type="button"
+                            disabled={busy !== null}
+                            onClick={() => add(item.key)}
+                            className="gc-ghost-btn h-8 shrink-0 px-3 text-xs"
+                        >
+                            {busy === item.key ? '…' : tr('Додати')}
+                        </button>
+                    </li>
+                ))}
+            </ul>
+        </section>
     );
 }
