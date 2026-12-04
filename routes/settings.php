@@ -11,6 +11,7 @@ use App\Http\Controllers\Settings\ListeningController;
 use App\Http\Controllers\Settings\NavigationController;
 use App\Http\Controllers\Settings\ParentalController;
 use App\Http\Controllers\Settings\ProfileController;
+use App\Http\Controllers\Settings\SectionsController;
 use App\Http\Controllers\Settings\SecurityController;
 use App\Http\Controllers\Settings\StreamController;
 use Illuminate\Auth\Middleware\RequirePassword;
@@ -35,6 +36,10 @@ Route::middleware(['auth'])->group(function () {
     Route::put('settings/simple-ui', [AppearanceController::class, 'simple'])->middleware('throttle:30,1')->name('appearance.simple');
     Route::put('settings/accent', [AppearanceController::class, 'accent'])->middleware('throttle:30,1')->name('appearance.accent');
     Route::put('settings/mode', [AppearanceController::class, 'mode'])->name('appearance.mode');
+    // «Мій GameCon»: пресет або свій набір із цілей + додаткові функції; «Ще в GameCon» → додати.
+    Route::get('settings/sections', [SectionsController::class, 'show'])->name('sections.show');
+    Route::put('settings/sections', [SectionsController::class, 'update'])->middleware('throttle:30,1')->name('sections.update');
+    Route::post('settings/sections/add', [SectionsController::class, 'add'])->middleware('throttle:30,1')->name('sections.add');
 
     Route::get('settings/navigation', [NavigationController::class, 'edit'])->name('navigation.edit');
     Route::put('settings/navigation', [NavigationController::class, 'update'])->name('navigation.update');

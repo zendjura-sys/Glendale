@@ -1428,4 +1428,12 @@ class AppSiteParityTest extends TestCase
         $this->withToken($homeToken)->getJson("/api/v1/site/clans/{$home->slug}")->assertOk()->assertJsonPath('league.matches.0.status', 'resolved');
         $this->withToken($staffToken)->postJson('/api/v1/site/clans/league/seasons/'.ClanLeagueSeason::query()->value('id').'/finish')->assertOk();
     }
+
+    public function test_app_reaches_sections_choice(): void
+    {
+        $token = $this->app_token(User::factory()->create());
+        $this->withToken($token)->getJson('/api/v1/site/settings/sections')->assertOk()->assertJsonStructure(['presets', 'goals', 'choice', 'catalog']);
+        $this->withToken($token)->putJson('/api/v1/site/settings/sections', ['mode' => 'custom', 'goals' => ['family']])->assertOk()->assertJsonPath('choice.goals', ['family']);
+        $this->withToken($token)->postJson('/api/v1/site/settings/sections/add', ['key' => 'music'])->assertOk();
+    }
 }

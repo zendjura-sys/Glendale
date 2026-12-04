@@ -1,0 +1,73 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\User;
+use App\Services\Auth\ApiTokens;
+use App\Support\Modules\ModuleManager;
+use App\Support\NetworkModes;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+/** «Мій GameCon»: пресет або свій набір із цілей, додаткові функції поверх, залежності, «Ще в GameCon». */
+class NetworkSectionsTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function modulesOf(User $user): array
+    {
+        app(ModuleManager::class)->flush();
+
+        return app(NetworkModes::class)->modulesFor($user->fresh());
+    }
+
+    public function test_family_goal_brings_chats_and_events_but_not_cinema(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user)->putJson('/settings/sections', ['mode' => 'custom', 'goals' => ['family']])
+            ->assertOk()->assertJsonPath('choice.mode', 'custom');
+
+        $mods = $this->modulesOf($user);
+        $this->assertContains('families', $mods);
+        $this->assertContains('messages', $mods);
+        $this->assertContains('events', $mods);
+        $this->assertNotContains('cinema', $mods);
+        $this->assertNotContains('music', $mods);
+    }
+
+    public function test_extra_sections_work_on_top_of_a_preset(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user)->putJson('/settings/sections', ['mode' => 'classic', 'extra' => ['cinema', 'feature:live']])->assertOk();
+        $user = $user->fresh();
+        $this->assertContains('cinema', $this->modulesOf($user));
+        $this->assertTrue(app(NetworkModes::class)->featuresFor($user)['live']);
+        $this->assertNotContains('games', $this->modulesOf($user));
+    }
+
+    public function test_more_in_gamecon_lists_hidden_sections_and_adds_one_from_the_app(): void
+    {
+        $user = User::factory()->create();
+        $user->mergePref(['network_mode' => 'minimal']);
+        $token = app(ApiTokens::class)->issue($user, 'android');
+
+        $state = $this->withToken($token)->getJson('/api/v1/site/settings/sections')->assertOk();
+        $this->assertContains('music', array_column($state->json('catalog'), 'key'));
+
+        $this->withToken($token)->postJson('/api/v1/site/settings/sections/add', ['key' => 'music'])->assertOk()
+            ->assertJsonPath('choice.extra', ['music']);
+        $this->assertContains('music', $this->modulesOf($user));
+        $this->withToken($token)->getJson('/api/v1/me')->assertOk()->assertJsonPath('user.network_chosen', true);
+    }
+
+    public function test_custom_without_goals_is_rejected_and_start_step_accepts_goals(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user)->putJson('/settings/sections', ['mode' => 'custom'])->assertStatus(422);
+        $this->actingAs($user)->post('/start/mode', ['mode' => 'custom', 'goals' => ['music', 'social']])->assertRedirect();
+        $mods = $this->modulesOf($user);
+        $this->assertContains('music', $mods);
+        $this->assertContains('messages', $mods);
+        $this->assertNotContains('families', $mods);
+    }
+}

@@ -61,16 +61,22 @@ class StartController extends Controller
             'modes' => $modes->available(),
             'current' => $modes->for($request->user())['id'],
             'moduleNames' => $modes->moduleNames(),
+            'goals' => $modes->goals(),
+            'choice' => $modes->choice($request->user()),
         ]);
     }
 
     public function chooseMode(Request $request, NetworkModes $modes): RedirectResponse
     {
         $data = $request->validate([
-            'mode' => ['required', 'string', 'in:'.implode(',', array_column($modes->available(), 'id'))],
-        ]);
+            'mode' => ['required', 'string', 'in:'.implode(',', [...array_column($modes->available(), 'id'), NetworkModes::CUSTOM])],
+            'goals' => ['nullable', 'array', 'max:20', 'required_if:mode,'.NetworkModes::CUSTOM],
+            'goals.*' => ['string', 'max:32'],
+            'extra' => ['nullable', 'array', 'max:60'],
+            'extra.*' => ['string', 'max:40'],
+        ], ['goals.required_if' => 'Оберіть хоча б одну ціль.']);
         $user = $request->user();
-        $user->mergePref(['network_mode' => $data['mode']]);
+        $modes->choose($user, $data['mode'], isset($data['goals']) ? array_values(array_map('strval', $data['goals'])) : null, isset($data['extra']) ? array_values(array_map('strval', $data['extra'])) : null);
 
         return $this->afterMode($user, $modes);
     }

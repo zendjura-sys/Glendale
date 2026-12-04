@@ -60,6 +60,9 @@ class AccountPresenter
             'header_tabs' => array_values(array_intersect(NavigationController::headerTabs($user), $modes->modulesFor($user))),
             'modules' => $modes->modulesFor($user),
             'network_mode' => $modes->for($user)['id'],
+            // Чи людина вже обрала, що бачити (інакше застосунок покаже крок «Для чого тобі GameCon?»).
+            'network_chosen' => $user->pref('network_mode') !== null,
+            'network' => $modes->choice($user),
             // Перемикачі, що діють одразу (сайт і застосунок однаково).
             'prefs' => [
                 'notify_sound' => (string) $user->pref('notify_sound', 'soft'),

@@ -138,6 +138,7 @@ use App\Http\Controllers\Settings\ListeningController;
 use App\Http\Controllers\Settings\NavigationController;
 use App\Http\Controllers\Settings\ParentalController;
 use App\Http\Controllers\Settings\ProfileController as SettingsProfileController;
+use App\Http\Controllers\Settings\SectionsController;
 use App\Http\Controllers\Settings\StreamController;
 use App\Http\Controllers\SetupController;
 use App\Http\Controllers\SiteEventController;
@@ -843,6 +844,9 @@ Route::prefix('v1')->group(function () {
             Route::put('settings/simple-ui', [AppearanceController::class, 'simple'])->middleware('throttle:30,1');
             Route::put('settings/accent', [AppearanceController::class, 'accent'])->middleware('throttle:30,1');
             Route::put('settings/mode', [AppearanceController::class, 'mode']);
+            Route::get('settings/sections', [SectionsController::class, 'show']);
+            Route::put('settings/sections', [SectionsController::class, 'update'])->middleware('throttle:30,1');
+            Route::post('settings/sections/add', [SectionsController::class, 'add'])->middleware('throttle:30,1');
             // Свій канал Twitch/YouTube і позначка LIVE у профілі.
             Route::put('settings/stream', [StreamController::class, 'update'])->middleware('throttle:10,1');
             Route::delete('settings/stream', [StreamController::class, 'destroy']);

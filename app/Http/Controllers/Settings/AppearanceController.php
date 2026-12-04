@@ -293,8 +293,12 @@ class AppearanceController extends Controller
     public function mode(Request $request): RedirectResponse
     {
         $modes = app(NetworkModes::class);
-        $data = $request->validate(['mode' => ['required', 'string', 'in:'.implode(',', array_column($modes->available(), 'id'))]]);
-        $request->user()->mergePref(['network_mode' => $data['mode']]);
+        $data = $request->validate(['mode' => ['required', 'string', 'in:'.implode(',', [...array_column($modes->available(), 'id'), NetworkModes::CUSTOM])]]);
+        // «Свій» без цілей — нічого обрати; лишаємо поточний.
+        if ($data['mode'] === NetworkModes::CUSTOM && (array) $request->user()->pref('network_goals', []) === []) {
+            return back();
+        }
+        $modes->choose($request->user(), $data['mode']);
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Режим змінено.']);
 
         return back();
