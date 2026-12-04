@@ -73,6 +73,7 @@ export function FamilyPage({ slug, initialTab }: { slug: string; initialTab?: st
                 image={family.logo_url ? <Avatar user={{ name: family.name, avatar_url: family.logo_url }} size={40} /> : <span className="grid h-10 w-10 place-items-center rounded-xl bg-neon-violet/20"><Crown size={18} /></span>}
             />
             <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5 pt-1">
+                <div className="pc-family-stack">
                 {d.hero && <FamilyHeroCard hero={d.hero} treasury={family.treasury} />}
                 <SectionCards cards={cards} open={open} onOpen={(id) => setOpen(id as TabId | null)}>
                     {open === 'reports' && <FamilyReports {...props} />}
@@ -92,6 +93,7 @@ export function FamilyPage({ slug, initialTab }: { slug: string; initialTab?: st
                     {open === 'audit' && <FamilyAudit {...props} />}
                     {open === 'settings' && <FamilySettings {...props} />}
                 </SectionCards>
+                </div>
                 {!open && <FamilyOverview {...props} />}
             </div>
         </div>

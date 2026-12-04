@@ -49,6 +49,11 @@ textarea,
 }
 
 /* ── Сім’я: обкладинка й розділи — бенто з карток-картинок (як на сайті) ── */
+/* Обкладинка й картки — одне бенто: між ними той самий проміжок, що й між картками. */
+.pc-family-stack {
+    display: grid;
+    gap: 8px;
+}
 .pc-family-hero {
     position: relative;
     isolation: isolate;
