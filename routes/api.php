@@ -486,12 +486,13 @@ Route::prefix('v1')->group(function () {
         // Пульс для віджета й годинника (друзі онлайн, завдання, сезон) — у будь-якому режимі; розділи всередині сервер фільтрує сам.
         Route::get('me/pulse-widget', [WidgetApiController::class, 'pulse'])->middleware('throttle:30,1');
 
+        // «Граю в…» з телефона й ПК — статус для друзів, не залежить від того, чи є в людини «Сім’я».
+        Route::post('me/playing/mobile', [PlayingController::class, 'mobile'])->middleware('throttle:30,1');
+        Route::post('me/playing/pc', [PlayingController::class, 'pc'])->middleware('throttle:30,1');
+        Route::get('me/playing/packages', [PlayingController::class, 'packages']);
+
         Route::middleware('module:families')->group(function () {
             Route::get('me/family-widget', [GroupsApiController::class, 'familyWidget']);
-            // Застосунок на Android: гра на екрані → «Граю в…».
-            Route::post('me/playing/mobile', [PlayingController::class, 'mobile'])->middleware('throttle:30,1');
-            Route::post('me/playing/pc', [PlayingController::class, 'pc'])->middleware('throttle:30,1');
-            Route::get('me/playing/packages', [PlayingController::class, 'packages']);
             Route::get('families', [GroupsApiController::class, 'families']);
             Route::get('families/{family}', [GroupsApiController::class, 'family']);
             Route::post('families/{family}/apply', [GroupsApiController::class, 'applyFamily'])->middleware('throttle:10,1');

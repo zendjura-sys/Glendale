@@ -127,5 +127,7 @@ class NetworkSectionsTest extends TestCase
         $this->assertNotContains('families', $this->modulesOf($user->fresh()));
         $token = app(ApiTokens::class)->issue($user->fresh(), 'watch');
         $this->withToken($token)->getJson('/api/v1/me/pulse-widget')->assertOk()->assertJsonStructure(['friends_online', 'notifications']);
+        // «Граю в…» з ПК — теж без «Сім’ї».
+        $this->withToken($token)->postJson('/api/v1/me/playing/pc', ['title' => 'Counter-Strike 2'])->assertOk();
     }
 }
