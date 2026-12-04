@@ -67,12 +67,39 @@ SectionLive sectionLive(String section, Map<String, dynamic> family, Map<String,
   };
 }
 
+/// Смужка завантаження картки: розганяється до ~90 % і чекає даних (як на сайті).
+class _CardProgress extends StatelessWidget {
+  const _CardProgress();
+
+  @override
+  Widget build(BuildContext context) {
+    final still = MediaQuery.disableAnimationsOf(context);
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: still ? 0.9 : 0.04, end: 0.9),
+      duration: const Duration(milliseconds: 2400),
+      curve: const Cubic(0.1, 0.7, 0.2, 1),
+      builder: (context, t, _) => Container(
+        height: 3,
+        color: Colors.white.withValues(alpha: 0.12),
+        alignment: Alignment.centerLeft,
+        child: FractionallySizedBox(
+          widthFactor: t,
+          child: Container(decoration: BoxDecoration(color: accent, boxShadow: [BoxShadow(color: accent, blurRadius: 8), BoxShadow(color: accent.withValues(alpha: 0.6), blurRadius: 16)])),
+        ),
+      ),
+    );
+  }
+}
+
 /// Картинка розділу під поточну тему (світла — світла картинка).
 String sectionArt(String key) => 'assets/family_sections/$key${palette.isLight ? '-light' : ''}.webp';
 
 /// Одна картка-картинка: [image] на всю площу, назва внизу на розмитті з плавним переходом.
 class ImageCard extends StatelessWidget {
-  const ImageCard({required this.image, required this.title, required this.icon, required this.onTap, this.note, this.value, this.hot = false, this.selected = false, this.compactText = false, super.key});
+  const ImageCard({required this.image, required this.title, required this.icon, required this.onTap, this.note, this.value, this.hot = false, this.selected = false, this.compactText = false, this.loading = false, super.key});
+
+  /// Розділ довантажується перед розкриттям — унизу картки біжить неонова смужка.
+  final bool loading;
 
   /// Вузька картка: підпис плавно зникає, лишається сама картинка.
   final bool compactText;
@@ -174,6 +201,7 @@ class ImageCard extends StatelessWidget {
                 ]),
                 ),
               ),
+              if (loading) const Positioned(left: 0, right: 0, bottom: 0, child: _CardProgress()),
               if (selected)
                 IgnorePointer(
                   child: DecoratedBox(
@@ -191,7 +219,10 @@ class ImageCard extends StatelessWidget {
 /// Розділи сім’ї бенто-сіткою: [columns] колонок, ряди завжди повні — бракує плиток до кінця
 /// ряду, і найважливіші (гарячі, щоденні) стають удвічі ширшими.
 class SectionTilesGrid extends StatelessWidget {
-  const SectionTilesGrid({required this.sections, required this.family, required this.badges, required this.pulse, required this.onOpen, this.active, this.columns = 3, this.rowHeight = 104, this.open, this.openChild, this.onClose, super.key});
+  const SectionTilesGrid({required this.sections, required this.family, required this.badges, required this.pulse, required this.onOpen, this.active, this.columns = 3, this.rowHeight = 104, this.open, this.openChild, this.onClose, this.loading, super.key});
+
+  /// Розділ, що зараз довантажується (смужка на його картці).
+  final String? loading;
 
   /// Розкритий розділ: його картка на всю ширину з [openChild] усередині, решта — квадратики 1:1.
   final String? open;
@@ -245,6 +276,7 @@ class SectionTilesGrid extends StatelessWidget {
                   icon: s.$3,
                   // Квадратик вузький — текст не влазить, лишаємо саму картинку.
                   compactText: size < 112,
+                  loading: loading == s.$1,
                   onTap: () => onOpen(s.$1),
                 ),
               ),
@@ -332,6 +364,7 @@ class SectionTilesGrid extends StatelessWidget {
                     value: c.$2.value,
                     hot: c.$2.hot,
                     selected: active == c.$1.$1,
+                    loading: loading == c.$1.$1,
                     onTap: () => onOpen(c.$1.$1),
                   ),
                 ),

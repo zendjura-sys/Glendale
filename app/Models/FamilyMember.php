@@ -44,6 +44,24 @@ class FamilyMember extends Model
     /** Ім’я_Прізвище латиницею, як на GTA RP серверах. */
     public const NICKNAME_PATTERN = '/^[A-Z][a-z]+_[A-Z][a-z]+$/';
 
+    /**
+     * Лічильник учасників сім’ї завжди збігається з активними членствами, хоч би як змінилось
+     * членство (сервіс, адмінка, імпорт чи сид) — інакше картки й обкладинка показують «1 з 4».
+     */
+    protected static function booted(): void
+    {
+        $recount = function (FamilyMember $member): void {
+            if ($member->wasRecentlyCreated || $member->wasChanged('status') || ! $member->exists) {
+                Family::query()->whereKey($member->family_id)->update([
+                    'members_count' => self::query()->where('family_id', $member->family_id)
+                        ->where('status', self::STATUS_ACTIVE)->count(),
+                ]);
+            }
+        };
+        static::saved($recount);
+        static::deleted($recount);
+    }
+
     protected function casts(): array
     {
         return [

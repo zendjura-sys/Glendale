@@ -135,6 +135,17 @@ class FamilyGroupFourTest extends TestCase
             ->assertJsonStructure(['pulse' => ['event', 'shift', 'swaps', 'low_stock', 'polls', 'charter']]);
     }
 
+    public function test_members_count_follows_active_memberships_whatever_path_changes_them(): void
+    {
+        $before = (int) $this->family->fresh()?->members_count;
+        $rocco = $this->mate(1, 'Rocco_Lampone');
+        $this->assertSame($before + 1, $this->family->fresh()?->members_count);
+
+        // Вийшов не через сервіс (адмінка, імпорт) — лічильник усе одно в ладу.
+        $rocco->update(['status' => FamilyMember::STATUS_LEFT]);
+        $this->assertSame($before, $this->family->fresh()?->members_count);
+    }
+
     public function test_family_assets_exist_only_on_connected_server_and_sync_from_it(): void
     {
         $slug = $this->family->slug;

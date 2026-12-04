@@ -537,6 +537,10 @@ class _FamilyScreenState extends State<FamilyScreen> {
   String? live;
   Object? error;
   bool loading = false;
+  /// Готові розділи (без фільтрів) на хвилину: повторне відкриття — миттєве.
+  final Map<String, (DateTime, Map<String, dynamic>)> _cache = {};
+  final Map<String, Future<Map<String, dynamic>>> _inflight = {};
+  bool _prefetched = false;
   final scroll = ScrollController();
 
   Api get api => AppScope.read(context).session.api;
@@ -553,6 +557,41 @@ class _FamilyScreenState extends State<FamilyScreen> {
     super.dispose();
   }
 
+  Future<Map<String, dynamic>> _get(String key, Map<String, String> query) async {
+    final path = familyPath(widget.slug, key);
+    // Дія в розділі (збереження, фільтр) — готові розділи застаріли.
+    _cache.clear();
+    final result = mapOf(await api.get(query.isEmpty ? path : '$path?${Uri(queryParameters: query).query}'));
+    if (query.isEmpty) _cache[key] = (DateTime.now(), result);
+    return result;
+  }
+
+  /// Розділ із кешу (свіжий — до хвилини) або з мережі; повторні виклики — один запит.
+  Future<Map<String, dynamic>> _fetch(String key) {
+    final hit = _cache[key];
+    if (hit != null && DateTime.now().difference(hit.$1) < const Duration(minutes: 1)) return Future.value(hit.$2);
+    return _inflight[key] ??= api.get(familyPath(widget.slug, key)).then((r) {
+      final result = mapOf(r);
+      _cache[key] = (DateTime.now(), result);
+      return result;
+    }).whenComplete(() => _inflight.remove(key));
+  }
+
+  /// Поки людина дивиться на огляд — тихо довантажуємо щоденні й «гарячі» розділи.
+  Future<void> _prefetch(List<String> keys) async {
+    if (_prefetched) return;
+    _prefetched = true;
+    await Future<void>.delayed(const Duration(milliseconds: 1200));
+    for (final key in keys.take(6)) {
+      if (!mounted) return;
+      try {
+        await _fetch(key);
+      } catch (_) {
+        // Не вдалось — завантажиться під час відкриття.
+      }
+    }
+  }
+
   /// Завантажує розділ; [extra] — фільтри розділу (status, scope, tab, period, action…).
   Future<void> load({String? to, Map<String, String>? extra}) async {
     final next = to ?? section;
@@ -562,8 +601,7 @@ class _FamilyScreenState extends State<FamilyScreen> {
       if (next != section) pending = next;
     });
     try {
-      final path = familyPath(widget.slug, next);
-      final result = await api.get(query.isEmpty ? path : '$path?${Uri(queryParameters: query).query}');
+      final result = query.isEmpty && to != null ? await _fetch(next) : await _get(next, query);
       if (!mounted) return;
       setState(() {
         // Зберігаємо family/me/can/badges з попереднього розділу, якщо відповідь без оболонки
@@ -657,6 +695,14 @@ class _FamilyScreenState extends State<FamilyScreen> {
           'assets' => family['assets_enabled'] == true,
           _ => true,
         });
+    if (section == 'overview' && !_prefetched) {
+      final pulse = mapOf(page['pulse']);
+      final keys = [
+        for (final s in visible)
+          if (s.$1 != 'overview' && (const ['reports', 'queue', 'bank', 'shifts', 'events'].contains(s.$1) || sectionLive(s.$1, family, badges, pulse).hot)) s.$1,
+      ];
+      WidgetsBinding.instance.addPostFrameCallback((_) => _prefetch(keys));
+    }
     final ctx = FamilyContext(slug: widget.slug, data: page, can: can, reload: ({Map<String, String>? extra}) => load(extra: extra), api: api);
 
     final List<Widget> sectionBody = switch (section) {
@@ -713,10 +759,11 @@ class _FamilyScreenState extends State<FamilyScreen> {
                 setState(() => live = key);
               } else {
                 setState(() => live = null);
-                load(to: key, extra: const {});
+                load(to: key);
               }
             },
-            onClose: () => live != null ? setState(() => live = null) : load(to: 'overview', extra: const {}),
+            onClose: () => live != null ? setState(() => live = null) : load(to: 'overview'),
+            loading: pending,
             openChild: live != null
                 ? Swap(id: live!, child: _liveBody(live!, family))
                 : section == 'overview'
@@ -724,7 +771,8 @@ class _FamilyScreenState extends State<FamilyScreen> {
                     : Swap(id: section, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: sectionBody)),
           ),
           const SizedBox(height: 4),
-          if (loading) LinearProgressIndicator(minHeight: 2, color: primary, backgroundColor: Colors.transparent) else const SizedBox(height: 2),
+          // Розділ відкривається — смужка на його картці; ця — для оновлення відкритого розділу.
+          if (loading && pending == null) LinearProgressIndicator(minHeight: 2, color: primary, backgroundColor: Colors.transparent) else const SizedBox(height: 2),
           const SizedBox(height: 10),
           if (family['status'] == 'pending') ...[
             Glass(
