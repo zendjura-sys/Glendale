@@ -10382,3 +10382,44 @@ html:root[data-theme='light'] :is(.gc-pill-primary, .gc-tour__next) {
 .gc-family-card__close.gc-family-card__close:hover > svg.lucide-x {
     transform: none;
 }
+
+/* Смужка завантаження на картці розділу: біжить, поки дані вантажаться, і добігає до кінця перед розкриттям. */
+.gc-family-card__progress {
+    position: absolute;
+    z-index: 2;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    height: 3px;
+    overflow: hidden;
+    background: rgb(255 255 255 / 0.12);
+}
+.gc-family-card__progress::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    transform-origin: left;
+    background: var(--gc-accent);
+    box-shadow:
+        0 0 8px var(--gc-accent),
+        0 0 16px color-mix(in srgb, var(--gc-accent) 60%, transparent);
+    animation: gc-card-progress 2.4s cubic-bezier(0.1, 0.7, 0.2, 1) forwards;
+}
+.gc-family-card__progress.is-done::after {
+    animation: none;
+    transform: scaleX(1);
+    transition: transform 0.15s ease-out;
+}
+@keyframes gc-card-progress {
+    from {
+        transform: scaleX(0.04);
+    }
+    to {
+        transform: scaleX(0.9);
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .gc-family-card__progress::after {
+        animation-duration: 0.01s;
+    }
+}

@@ -1,4 +1,5 @@
-import { InfiniteScroll, router, useForm } from '@inertiajs/react';
+import { router, useForm } from '@inertiajs/react';
+import { InfiniteScroll } from '@/components/families/section-embed';
 import { ListSkeleton } from '@/components/gc/skeletons';
 import {
     ArrowDownToLine,

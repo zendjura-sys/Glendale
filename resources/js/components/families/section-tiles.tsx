@@ -1,7 +1,7 @@
 import { Link } from '@inertiajs/react';
 import { m, useReducedMotion } from 'motion/react';
 import { X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { clockTime, dayLabel } from '@/lib/format';
@@ -9,7 +9,11 @@ import { tr } from '@/lib/i18n';
 import { uah } from '@/lib/money';
 import { cn } from '@/lib/utils';
 import type { FamilySection, FamilyShellProps } from '@/types';
-import { EmbeddedSection } from './section-embed';
+import {
+    EmbeddedSection,
+    isSectionReady,
+    usePreloadSection,
+} from './section-embed';
 
 export type SectionTab = {
     section: FamilySection;
@@ -207,6 +211,64 @@ export function SectionTiles({
     while (cols > 2 && units() % cols !== 0 && wide.size > 0) {
         wide.delete([...wide][wide.size - 1]);
     }
+    const preload = usePreloadSection();
+    const hrefOf = (t: SectionTab) => openHref?.(t.section) ?? t.href;
+    // Картка, що зараз довантажується перед розкриттям (на ній — смужка прогресу).
+    const [pending, setPending] = useState<FamilySection | null>(null);
+    const [done, setDone] = useState(false);
+    const pendingRef = useRef<FamilySection | null>(null);
+    const openCard = (t: SectionTab) => {
+        if (!onToggle) return;
+        const href = hrefOf(t);
+        if (isSectionReady(href)) {
+            onToggle(t.section);
+            return;
+        }
+        pendingRef.current = t.section;
+        setPending(t.section);
+        setDone(false);
+        void preload(href)
+            .catch(() => undefined)
+            .then(() => {
+                setDone(true);
+                // Смужка добігає до кінця — і картка розкривається вже з даними.
+                window.setTimeout(
+                    () => {
+                        if (pendingRef.current !== t.section) return;
+                        pendingRef.current = null;
+                        setPending(null);
+                        onToggle(t.section);
+                    },
+                    reduce ? 0 : 160,
+                );
+            });
+    };
+    // Поки людина дивиться на огляд — тихо довантажуємо «гарячі» й щоденні розділи.
+    useEffect(() => {
+        if (!onToggle) return;
+        const queue = cards
+            .filter((c) => c.info.hot || WIDE.includes(c.tab.section))
+            .slice(0, 6)
+            .map((c) => hrefOf(c.tab));
+        let stop = false;
+        const idle = (cb: () => void) =>
+            typeof window.requestIdleCallback === 'function'
+                ? window.requestIdleCallback(cb, { timeout: 2500 })
+                : setTimeout(cb, 1200);
+        const next = () => {
+            const href = queue.shift();
+            if (!href || stop) return;
+            void preload(href)
+                .catch(() => undefined)
+                .then(() => idle(next));
+        };
+        idle(next);
+        return () => {
+            stop = true;
+        };
+        // Раз на відкриття огляду.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
     const spring = reduce
         ? { duration: 0 }
         : { type: 'spring' as const, bounce: 0.14, duration: 0.5 };
@@ -283,9 +345,7 @@ export function SectionTiles({
                                     animate={{ opacity: 1 }}
                                     transition={{ duration: 0.25, delay: 0.15 }}
                                 >
-                                    <EmbeddedSection
-                                        href={openHref?.(t.section) ?? t.href}
-                                    />
+                                    <EmbeddedSection href={hrefOf(t)} />
                                 </m.div>
                             </section>
                         ) : (
@@ -294,10 +354,30 @@ export function SectionTiles({
                                 onClick={(e) => {
                                     if (onToggle && !e.metaKey && !e.ctrlKey) {
                                         e.preventDefault();
-                                        onToggle(t.section);
+                                        openCard(t);
                                     }
                                     onNavigate?.();
                                 }}
+                                // Наведення чи дотик — розділ уже вантажиться, поки палець іде вниз.
+                                onPointerEnter={() =>
+                                    onToggle &&
+                                    void preload(hrefOf(t)).catch(
+                                        () => undefined,
+                                    )
+                                }
+                                onPointerDown={() =>
+                                    onToggle &&
+                                    void preload(hrefOf(t)).catch(
+                                        () => undefined,
+                                    )
+                                }
+                                onFocus={() =>
+                                    onToggle &&
+                                    void preload(hrefOf(t)).catch(
+                                        () => undefined,
+                                    )
+                                }
+                                aria-busy={pending === t.section || undefined}
                                 prefetch={onToggle ? false : ['hover']}
                                 aria-current={
                                     active === t.section ? 'page' : undefined
@@ -312,6 +392,16 @@ export function SectionTiles({
                                 )}
                             >
                                 <Art section={t.section} />
+                                {pending === t.section && (
+                                    <span
+                                        className={cn(
+                                            'gc-family-card__progress',
+                                            done && 'is-done',
+                                        )}
+                                        role="progressbar"
+                                        aria-label={tr('Завантаження розділу')}
+                                    />
+                                )}
                                 {info.value !== '—' && (
                                     <span className="gc-family-card__value">
                                         {info.value}

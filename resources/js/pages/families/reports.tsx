@@ -1,4 +1,5 @@
-import { InfiniteScroll, router } from '@inertiajs/react';
+import { router } from '@inertiajs/react';
+import { InfiniteScroll } from '@/components/families/section-embed';
 import { ListSkeleton } from '@/components/gc/skeletons';
 import { FilePlus2, FileText } from 'lucide-react';
 import { useEffect, useState } from 'react';
