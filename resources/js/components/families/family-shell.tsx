@@ -1,5 +1,7 @@
 import { Head, Link, router } from '@inertiajs/react';
 import {
+    Headphones,
+    Mic,
     CalendarClock,
     AlertTriangle,
     BarChart3,
@@ -36,6 +38,8 @@ import type { FamilySection, FamilyShellProps } from '@/types';
 import { FamilyLogo } from './family-logo';
 import { RankBadge } from './ui';
 import { SectionTiles } from './section-tiles';
+import { VoiceRooms } from '@/components/gc/voice-rooms';
+import { ListenRoomButton } from '@/components/music/listen-room-button';
 import { FamilyEmbedContext } from './section-embed';
 import { tr } from '@/lib/i18n';
 
@@ -46,6 +50,7 @@ type Tab = {
     icon: LucideIcon;
     badge?: number;
     visible: boolean;
+    content?: ReactNode;
 };
 
 export function FamilyShell({
@@ -57,11 +62,14 @@ export function FamilyShell({
     pulse,
     title,
     hero,
+    chat,
     children,
 }: FamilyShellProps & {
     title: string;
     /** Обкладинка над плитками розділів (огляд). */
     hero?: ReactNode;
+    /** Останні повідомлення чату сім’ї — вміст картки «Чат». */
+    chat?: ReactNode;
     children: ReactNode;
 }) {
     const base = `/f/${family.slug}`;
@@ -81,6 +89,48 @@ export function FamilyShell({
             href: base,
             icon: LayoutDashboard,
             visible: true,
+        },
+        // Спілкування — першими: чат, голос і музика разом завжди під рукою.
+        {
+            section: 'chat',
+            label: tr('Чат'),
+            href: `${base}?open=chat`,
+            icon: MessagesSquare,
+            visible: !!family.conversation_id,
+            content: (
+                <div className="space-y-3">
+                    {chat}
+                    <a
+                        href={`${base}/chat`}
+                        className="gc-primary-btn h-11 w-full justify-center"
+                    >
+                        <MessagesSquare className="size-4" />
+                        {tr('Відкрити чат')}
+                    </a>
+                </div>
+            ),
+        },
+        {
+            section: 'voice',
+            label: tr('Голос'),
+            href: `${base}?open=voice`,
+            icon: Mic,
+            visible: true,
+            content: (
+                <VoiceRooms
+                    owner={{ type: 'family', id: family.id }}
+                    label={`[${family.tag}] ${family.name}`}
+                    href={base}
+                />
+            ),
+        },
+        {
+            section: 'listen',
+            label: tr('Слухати разом'),
+            href: `${base}?open=listen`,
+            icon: Headphones,
+            visible: true,
+            content: <ListenRoomButton group="family" id={family.id} />,
         },
         {
             section: 'reports',

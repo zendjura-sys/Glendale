@@ -2,7 +2,7 @@ import { Link } from '@inertiajs/react';
 import { m, useReducedMotion } from 'motion/react';
 import { X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { clockTime, dayLabel } from '@/lib/format';
 import { tr } from '@/lib/i18n';
@@ -21,6 +21,8 @@ export type SectionTab = {
     href: string;
     icon: LucideIcon;
     badge?: number;
+    /** Готовий вміст картки (чат, голос…) — розкривається одразу, без завантаження сторінки. */
+    content?: ReactNode;
 };
 
 type Live = { value: string; note: string; hot?: boolean };
@@ -40,6 +42,12 @@ function live(
         hot: count > 0,
     });
     switch (tab.section) {
+        case 'chat':
+            return { value: '—', note: tr('Розмова всієї сім’ї') };
+        case 'voice':
+            return { value: '—', note: tr('Голосові кімнати сім’ї') };
+        case 'listen':
+            return { value: '—', note: tr('Музика разом у кімнаті') };
         case 'overview':
             return { value: tr('Головне'), note: tr('Тиждень, чат, голос') };
         case 'reports':
@@ -114,7 +122,15 @@ function live(
 }
 
 /** Великі плитки — розділи, де щодня щось відбувається. */
-const WIDE: FamilySection[] = ['reports', 'queue', 'bank', 'shifts', 'events'];
+const WIDE: FamilySection[] = [
+    'chat',
+    'voice',
+    'reports',
+    'queue',
+    'bank',
+    'shifts',
+    'events',
+];
 
 /** Скільки колонок у сітці плиток (як у CSS): 2 на телефоні, 4 на планшеті, 6 на комп’ютері. */
 function useColumns(compact: boolean) {
@@ -220,7 +236,7 @@ export function SectionTiles({
     const openCard = (t: SectionTab) => {
         if (!onToggle) return;
         const href = hrefOf(t);
-        if (isSectionReady(href)) {
+        if (t.content || isSectionReady(href)) {
             onToggle(t.section);
             return;
         }
@@ -247,7 +263,11 @@ export function SectionTiles({
     useEffect(() => {
         if (!onToggle) return;
         const queue = cards
-            .filter((c) => c.info.hot || WIDE.includes(c.tab.section))
+            .filter(
+                (c) =>
+                    !c.tab.content &&
+                    (c.info.hot || WIDE.includes(c.tab.section)),
+            )
             .slice(0, 6)
             .map((c) => hrefOf(c.tab));
         let stop = false;
@@ -345,7 +365,9 @@ export function SectionTiles({
                                     animate={{ opacity: 1 }}
                                     transition={{ duration: 0.25, delay: 0.15 }}
                                 >
-                                    <EmbeddedSection href={hrefOf(t)} />
+                                    {t.content ?? (
+                                        <EmbeddedSection href={hrefOf(t)} />
+                                    )}
                                 </m.div>
                             </section>
                         ) : (
@@ -361,18 +383,21 @@ export function SectionTiles({
                                 // Наведення чи дотик — розділ уже вантажиться, поки палець іде вниз.
                                 onPointerEnter={() =>
                                     onToggle &&
+                                    !t.content &&
                                     void preload(hrefOf(t)).catch(
                                         () => undefined,
                                     )
                                 }
                                 onPointerDown={() =>
                                     onToggle &&
+                                    !t.content &&
                                     void preload(hrefOf(t)).catch(
                                         () => undefined,
                                     )
                                 }
                                 onFocus={() =>
                                     onToggle &&
+                                    !t.content &&
                                     void preload(hrefOf(t)).catch(
                                         () => undefined,
                                     )

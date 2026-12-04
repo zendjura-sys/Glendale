@@ -532,6 +532,9 @@ class _FamilyScreenState extends State<FamilyScreen> {
   Map<String, dynamic>? data;
   /// Обкладинка огляду (цифри тижня) — лишається й коли розкрито розділ.
   Map<String, dynamic>? hero;
+  Map<String, dynamic>? chatPreview;
+  /// Розкрита жива картка (чат, голос, музика разом): вміст уже є, без завантаження розділу.
+  String? live;
   Object? error;
   bool loading = false;
   final scroll = ScrollController();
@@ -580,6 +583,7 @@ class _FamilyScreenState extends State<FamilyScreen> {
           data = result;
         }
         if (result['hero'] is Map) hero = mapOf(result['hero']);
+        if (result['chat'] is Map) chatPreview = mapOf(result['chat']);
         section = next;
         params = query;
         error = null;
@@ -609,6 +613,22 @@ class _FamilyScreenState extends State<FamilyScreen> {
       if (mounted) toast(context, e);
     }
   }
+
+  Widget _liveBody(String key, Map<String, dynamic> family) => switch (key) {
+        'chat' => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            if (chatPreview != null) FamilyChatCard(chat: chatPreview!, tag: text(family['tag']) ?? ''),
+            const SizedBox(height: 8),
+            PrimaryButton(label: tr('Відкрити чат'), icon: LucideIcons.messagesSquare, onPressed: _chat),
+          ]),
+        'voice' => VoiceRoomsPanel(
+            key: ValueKey('voice-family-${family['id']}'),
+            type: 'family',
+            id: intOf(family['id']),
+            label: '[${text(family['tag']) ?? ''}] ${text(family['name']) ?? ''}',
+            route: '/families/${widget.slug}',
+          ),
+        _ => ListenRoomPanel(key: ValueKey('listen-family-${family['id']}'), type: 'family', id: intOf(family['id'])),
+      };
 
   Future<void> _report() async {
     final sent = await showReportSheet(context, widget.slug);
@@ -676,15 +696,32 @@ class _FamilyScreenState extends State<FamilyScreen> {
           ],
           // Розділи — бенто з карток-картинок; розділ розкривається в картці, без переходу.
           SectionTilesGrid(
-            sections: [for (final s in visible) if (s.$1 != 'overview') s],
+            sections: [
+              // Спілкування — першими: чат, голос і музика разом завжди під рукою.
+              if (family['conversation_id'] != null) ('chat', tr('Чат'), LucideIcons.messagesSquare),
+              ('voice', tr('Голос'), LucideIcons.mic),
+              ('listen', tr('Слухати разом'), LucideIcons.headphones),
+              for (final s in visible) if (s.$1 != 'overview') s,
+            ],
             family: family,
             badges: badges,
             pulse: mapOf(page['pulse']),
             columns: MediaQuery.sizeOf(context).width >= 600 ? 4 : 3,
-            open: section == 'overview' ? null : section,
-            onOpen: (key) => load(to: key, extra: const {}),
-            onClose: () => load(to: 'overview', extra: const {}),
-            openChild: section == 'overview' ? null : Swap(id: section, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: sectionBody)),
+            open: live ?? (section == 'overview' ? null : section),
+            onOpen: (key) {
+              if (const ['chat', 'voice', 'listen'].contains(key)) {
+                setState(() => live = key);
+              } else {
+                setState(() => live = null);
+                load(to: key, extra: const {});
+              }
+            },
+            onClose: () => live != null ? setState(() => live = null) : load(to: 'overview', extra: const {}),
+            openChild: live != null
+                ? Swap(id: live!, child: _liveBody(live!, family))
+                : section == 'overview'
+                    ? null
+                    : Swap(id: section, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: sectionBody)),
           ),
           const SizedBox(height: 4),
           if (loading) LinearProgressIndicator(minHeight: 2, color: primary, backgroundColor: Colors.transparent) else const SizedBox(height: 2),
@@ -980,17 +1017,7 @@ List<Widget> overviewTab(FamilyContext ctx, {required VoidCallback onReport, req
   final transactions = maps(data['transactions']);
   final lowStock = maps(data['low_stock']);
   final activity = maps(data['activity']);
-  final family = mapOf(data['family']);
   return [
-    VoiceRoomsPanel(
-      key: ValueKey('voice-family-${family['id']}'),
-      type: 'family',
-      id: intOf(family['id']),
-      label: '[${text(family['tag']) ?? ''}] ${text(family['name']) ?? ''}',
-      route: '/families/${ctx.slug}',
-    ),
-    ListenRoomPanel(key: ValueKey('listen-family-${family['id']}'), type: 'family', id: intOf(family['id'])),
-    if (data['chat'] is Map) FamilyChatCard(key: ValueKey('family-chat-${family['id']}'), chat: mapOf(data['chat']), tag: text(family['tag']) ?? ''),
     Row(children: [
       Expanded(child: MetricTile(caps: true, label: tr('Заробив за тиждень'), value: hryvniaShort(stats['week_earned']), icon: LucideIcons.trendingUp, color: green)),
       const SizedBox(width: 8),

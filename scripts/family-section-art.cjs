@@ -159,6 +159,24 @@ const SCENES = {
         hue: 250,
         glow: 240,
     },
+    chat: {
+        main: 'message-circle',
+        extra: ['send', 'smile', 'image'],
+        hue: 215,
+        glow: 205,
+    },
+    voice: {
+        main: 'mic',
+        extra: ['headphones', 'audio-lines', 'volume-2'],
+        hue: 150,
+        glow: 140,
+    },
+    listen: {
+        main: 'headphones',
+        extra: ['music', 'disc-3', 'radio'],
+        hue: 300,
+        glow: 315,
+    },
 };
 
 /** Детермінований «випадок»: та сама картинка на кожну генерацію. */

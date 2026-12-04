@@ -30,8 +30,6 @@ import { FamilyChatCard } from '@/components/families/family-chat-card';
 import type { FamilyChatData } from '@/components/families/family-chat-card';
 import { FamilyShell } from '@/components/families/family-shell';
 import { InviteLinkButton } from '@/components/gc/invite-link';
-import { VoiceRooms } from '@/components/gc/voice-rooms';
-import { ListenRoomButton } from '@/components/music/listen-room-button';
 import { Amount, Panel, kyivDateTime } from '@/components/families/ui';
 import { timeAgo } from '@/lib/format';
 import { uah, uahShort } from '@/lib/money';
@@ -220,6 +218,11 @@ export default function FamilyOverview(props: Props) {
             {...props}
             title={tr('Огляд')}
             hero={props.hero && <FamilyHero {...props} hero={props.hero} />}
+            chat={
+                props.chat && (
+                    <FamilyChatCard chat={props.chat} tag={family.tag} />
+                )
+            }
         >
             {/* Огляд сім’ї — мозаїка живих блоків, як лобі: мітка у вирізі, порожнє не показуємо. */}
             <div className="gc-bento gc-lobby-bento gc-family-bento">
@@ -297,26 +300,6 @@ export default function FamilyOverview(props: Props) {
                 {props.onboarding && (
                     <LiveBlock wide badge={tr('Перші кроки')} tone="accent">
                         <OnboardingCard base={base} data={props.onboarding} />
-                    </LiveBlock>
-                )}
-
-                <LiveBlock badge={tr('Голос')} tone="live">
-                    <VoiceRooms
-                        owner={{ type: 'family', id: family.id }}
-                        label={`[${family.tag}] ${family.name}`}
-                        href={`/f/${family.slug}`}
-                    />
-                </LiveBlock>
-
-                <LiveBlock badge={tr('Слухати разом')}>
-                    <div className="p-4">
-                        <ListenRoomButton group="family" id={family.id} />
-                    </div>
-                </LiveBlock>
-
-                {props.chat && (
-                    <LiveBlock badge={tr('Чат')} tone="accent">
-                        <FamilyChatCard chat={props.chat} tag={family.tag} />
                     </LiveBlock>
                 )}
 

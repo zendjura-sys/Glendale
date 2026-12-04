@@ -113,7 +113,11 @@ export type FamilySection =
     | 'polls'
     | 'assets'
     | 'audit'
-    | 'settings';
+    | 'settings'
+    // Живі картки огляду: розкриваються з готовим вмістом (без сторінки розділу).
+    | 'chat'
+    | 'voice'
+    | 'listen';
 
 export type FamilyShellProps = {
     family: FamilyCard & {

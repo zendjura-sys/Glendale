@@ -35,6 +35,9 @@ SectionLive sectionLive(String section, Map<String, dynamic> family, Map<String,
   final shift = mapOf(pulse['shift']);
   return switch (section) {
     'overview' => SectionLive(tr('Головне'), tr('Тиждень, чат, голос')),
+    'chat' => SectionLive('—', tr('Розмова всієї сім’ї')),
+    'voice' => SectionLive('—', tr('Голосові кімнати сім’ї')),
+    'listen' => SectionLive('—', tr('Музика разом у кімнаті')),
     'reports' => intOf(badges['my_pending']) > 0 ? n(intOf(badges['my_pending']), tr('моїх звітів на перевірці')) : SectionLive(tr('Подати'), tr('Звіт за роботу чи внесок')),
     'queue' => intOf(badges['queue']) > 0 ? n(intOf(badges['queue']), tr('чекають рішення')) : SectionLive('0', tr('Черга порожня')),
     'bank' => SectionLive(hryvniaShort(family['treasury']), tr('у скарбниці')),
@@ -205,7 +208,7 @@ class SectionTilesGrid extends StatelessWidget {
   final int columns;
   final double rowHeight;
 
-  static const _daily = ['reports', 'queue', 'bank', 'shifts', 'events'];
+  static const _daily = ['chat', 'voice', 'reports', 'queue', 'bank', 'shifts', 'events'];
 
   @override
   Widget build(BuildContext context) {
