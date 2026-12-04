@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:async';
 import 'dart:typed_data';
 
@@ -1097,6 +1098,7 @@ List<Widget> overviewTab(FamilyContext ctx, {required VoidCallback onReport, req
         ),
       ]),
     ),
+    if (data['newbie'] is Map) ...[const SizedBox(height: 12), _NewbieCard(mapOf(data['newbie']))],
     const SizedBox(height: 12),
     // Тижневі завдання сім’ї: прогрес рахується сам зі звітів, балів і подій.
     _OverviewCard(
@@ -1644,6 +1646,50 @@ class _Stepper extends StatelessWidget {
           step(LucideIcons.plus, value < max ? () => onChanged(value + 1) : null),
         ]),
         if (hint != null) ...[const SizedBox(height: 2), Text(hint!, maxLines: 1, softWrap: false, overflow: TextOverflow.fade, style: body(11, color: faint))],
+      ]),
+    );
+  }
+}
+
+
+/// «Шлях новачка»: XP і дні до авторангу, наставник (як на сайті).
+class _NewbieCard extends StatelessWidget {
+  const _NewbieCard(this.n);
+  final Map<String, dynamic> n;
+
+  @override
+  Widget build(BuildContext context) {
+    final mentor = n['mentor'] is Map ? mapOf(n['mentor']) : null;
+    Widget bar(String label, int value, int max) => Padding(
+          padding: const EdgeInsets.only(top: 10),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Expanded(child: Text(label, style: body(12.5, color: muted))),
+              Text('${math.min(value, max)} / $max', style: body(12.5, color: muted, weight: FontWeight.w700)),
+            ]),
+            const SizedBox(height: 6),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(99),
+              child: LinearProgressIndicator(minHeight: 6, value: (max > 0 ? value / max : 1).clamp(0, 1).toDouble(), color: accent, backgroundColor: fg.withValues(alpha: 0.08)),
+            ),
+          ]),
+        );
+    return Glass(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        CardTitle(tr('Шлях до рангу «{rank}»', {'rank': n['to_rank_title'] ?? ''}), icon: LucideIcons.sprout),
+        bar(tr('Досвід, XP'), intOf(n['xp']), intOf(n['need_xp'])),
+        if (intOf(n['need_days']) > 0) bar(tr('Днів у сім’ї'), intOf(n['days']), intOf(n['need_days'])),
+        const SizedBox(height: 10),
+        Text(
+          '${tr('XP дають схвалені звіти (+10), пройдений чек-лист (+20) і кожен день у сім’ї (+2, до 30 днів).')} ${n['auto'] == true ? tr('Ранг дадуть автоматично, щойно все набереться.') : tr('Ранг підвищує лідер.')}',
+          style: body(12, color: faint).copyWith(height: 1.4),
+        ),
+        const SizedBox(height: 10),
+        Row(children: [
+          Icon(LucideIcons.graduationCap, size: 16, color: accent),
+          const SizedBox(width: 8),
+          Expanded(child: Text(mentor == null ? tr('Наставника ще не призначили') : tr('Ваш наставник — {name}', {'name': mentor['display']}), style: body(13.5, color: mentor == null ? muted : ink))),
+        ]),
       ]),
     );
   }

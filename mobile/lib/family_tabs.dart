@@ -869,6 +869,7 @@ class _MembersTabState extends State<MembersTab> {
           if (member['manageable'] == true) SheetAction(icon: LucideIcons.medal, label: tr('Змінити ранг'), onTap: () => Navigator.pop(sheet, 'rank')),
           if (member['manageable'] == true || (self && ctx.allowed('ranks.manage'))) SheetAction(icon: LucideIcons.idCard, label: tr('Обов’язки'), onTap: () => Navigator.pop(sheet, 'duties')),
           if (ctx.allowed('members.manage') && (self || member['manageable'] == true)) SheetAction(icon: LucideIcons.idCard, label: tr('RP-дані (нік і Static ID)'), onTap: () => Navigator.pop(sheet, 'identity')),
+          if (ctx.allowed('members.manage') && member['newbie'] is Map) SheetAction(icon: LucideIcons.graduationCap, label: tr('Наставник новачка'), onTap: () => Navigator.pop(sheet, 'mentor')),
           if (ctx.allowed('owner') && !self) SheetAction(icon: LucideIcons.crown, label: tr('Передати лідерство'), color: gold, onTap: () => Navigator.pop(sheet, 'transfer')),
           if (member['manageable'] == true) SheetAction(icon: LucideIcons.userRoundMinus, label: tr('Виключити'), color: dangerSoft, onTap: () => Navigator.pop(sheet, 'kick')),
           if (text(member['username']) != null) SheetAction(icon: LucideIcons.userRound, label: tr('Профіль GameCon'), onTap: () => Navigator.pop(sheet, 'profile')),
@@ -901,6 +902,24 @@ class _MembersTabState extends State<MembersTab> {
         final id = await askText(context, 'Static ID', initial: text(member['static_id']) ?? '', hint: tr('Лише цифри'));
         if (id == null || !mounted) return;
         await ctx.act(context, () => ctx.api.patch(path, {'rp_nickname': nick, 'static_id': id}), keep: const {'tab': 'members'});
+      case 'mentor':
+        // Наставник — досвідчений учасник (не новачок); 0 — зняти.
+        final pick = await showGcSheet<int>(
+          context,
+          title: tr('Наставник новачка'),
+          subtitle: tr('Коли новачок отримає ранг — наставник отримає бейдж.'),
+          builder: (sheet) => ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(12, 0, 12, 20), children: [
+            ListTile(leading: Icon(LucideIcons.userX, color: muted), title: Text(tr('Без наставника'), style: body(14.5)), onTap: () => Navigator.pop(sheet, 0)),
+            for (final m in maps(ctx.data['members']))
+              if (m['newbie'] == null && intOf(m['id']) != intOf(member['id']))
+                ListTile(
+                  leading: RankPill(rank: intOf(m['rank'])),
+                  title: Text(text(m['display']) ?? '', style: body(14.5, color: intOf(member['mentor_id']) == intOf(m['id']) ? primary : ink)),
+                  onTap: () => Navigator.pop(sheet, intOf(m['id'])),
+                ),
+          ]),
+        );
+        if (pick != null && mounted) await ctx.act(context, () => ctx.api.post('$path/mentor', {'mentor_id': pick == 0 ? null : pick}), keep: const {'tab': 'members'});
       case 'transfer':
         if (await confirm(context, tr('Передати лідерство {v}?', {'v': member['display']}), text: tr('Ви залишитеся в сім’ї з рангом заступника.'), action: tr('Передати'), danger: true) && mounted) {
           await ctx.act(context, () => ctx.api.post('$path/transfer'));
@@ -974,6 +993,7 @@ class _MembersTabState extends State<MembersTab> {
     final members = maps(ctx.data['members']).where((m) => q.isEmpty || '${m['display']} ${m['duties'] ?? ''}'.toLowerCase().contains(q)).toList();
     final applications = maps(ctx.data['applications']);
     final warnLimit = intOf(ctx.data['warn_limit'], 3);
+    String? mentorName(dynamic id) => text(maps(ctx.data['members']).where((x) => intOf(x['id']) == intOf(id)).firstOrNull?['display']);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Segmented(
         options: [
@@ -997,6 +1017,9 @@ class _MembersTabState extends State<MembersTab> {
               MemberTile(
                 member: m,
                 subtitle: [
+                  if (m['newbie'] is Map) tr('Новачок · {xp}/{need} XP', {'xp': mapOf(m['newbie'])['xp'], 'need': mapOf(m['newbie'])['need_xp']}),
+                  if (intOf(m['mentees']) > 0) intOf(m['mentees']) > 1 ? tr('Наставник ×{n}', {'n': m['mentees']}) : tr('Наставник'),
+                  if (m['mentor_id'] != null && mentorName(m['mentor_id']) != null) tr('наставник {name}', {'name': mentorName(m['mentor_id'])}),
                   if (m['is_online'] == true) tr('онлайн') else if (text(m['last_seen_at']) != null) tr('був(-ла) {v}', {'v': ago(m['last_seen_at'])}),
                   if (intOf(m['warns']) > 0) '${tr('Попередження')} ${m['warns']}/$warnLimit',
                 ].join(' · '),
