@@ -93,6 +93,7 @@ class FamilyAuditLog extends Model
         'SEASON_SHARE' => 'Підсумки сезону надіслано в Discord/Telegram',
         'ONBOARDING_DONE' => 'Новачок пройшов чек-лист',
         'MENTOR_ASSIGN' => 'Призначено наставника',
+        'BANK_EXPORT' => 'Вивантаження журналу банку',
         'NEWBIE_PROMOTE' => 'Авторанг новачка',
         'EVENT_CLOSE' => 'Підсумок події',
         'WEBHOOKS_UPDATE' => 'Налаштування бота',

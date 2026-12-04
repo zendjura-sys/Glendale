@@ -13,6 +13,7 @@ use App\Models\GtaServer;
 use App\Models\User;
 use App\Notifications\EventReminder;
 use App\Services\Auth\ApiTokens;
+use App\Services\Families\FamilyBank;
 use App\Services\Families\FamilyGate;
 use App\Services\Families\FamilyService;
 use App\Services\Servers\ServerOAuth;
@@ -311,5 +312,30 @@ class FamilyGroupFourTest extends TestCase
             ->where('members', fn ($list) => collect($list)->firstWhere('id', $mentor->id)['mentees'] === 1
                 && collect($list)->firstWhere('id', $other->id)['newbie']['need_xp'] === 20
                 && collect($list)->firstWhere('id', $newbie->id)['newbie'] === null));
+    }
+
+    public function test_bank_chart_by_weeks_and_csv_export(): void
+    {
+        $slug = $this->family->slug;
+        $mate = $this->mate();
+        $leader = FamilyMember::query()->where('family_id', $this->family->id)->where('user_id', $this->owner->id)->firstOrFail();
+        app(FamilyBank::class)->post($this->family, $mate, 'manual_credit', 150000, 0, $leader, 'Премія');
+        app(FamilyBank::class)->post($this->family, $mate, 'manual_debit', -50000, 0, $leader, 'Штраф за запізнення');
+
+        $this->actingAs($mate->user)->get("/f/{$slug}/bank")->assertInertia(fn ($page) => $page
+            ->has('chart', 8)
+            ->where('chart.7.in', 150000)
+            ->where('chart.7.out', 50000)
+            ->where('chart.7.after', 100000));
+
+        $csv = $this->actingAs($mate->user)->get("/f/{$slug}/bank/export")->assertOk()->streamedContent();
+        $this->assertStringStartsWith("\u{FEFF}Дата;Учасник;Операція", $csv);
+        $this->assertStringContainsString('1500.00', $csv);
+        $this->assertStringContainsString('Штраф за запізнення', $csv);
+
+        // Журнал усієї сім’ї — лише скарбнику, і це пишеться в журнал дій.
+        $this->actingAs($mate->user)->get("/f/{$slug}/bank/export?scope=family")->assertForbidden();
+        $this->withToken($this->token($this->owner))->get("/api/v1/site/f/{$slug}/bank/export?scope=family")->assertOk();
+        $this->assertDatabaseHas('family_audit_logs', ['family_id' => $this->family->id, 'action' => 'BANK_EXPORT']);
     }
 }

@@ -1217,6 +1217,7 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
             Route::get('proofs/{proof}', [Families\FamilyReportController::class, 'proof'])->whereNumber('proof')->name('proofs.show');
 
             Route::get('bank', [Families\FamilyBankController::class, 'index'])->name('bank');
+            Route::get('bank/export', [Families\FamilyBankController::class, 'export'])->middleware('throttle:10,1')->name('bank.export');
             Route::post('bank/cashouts', [Families\FamilyBankController::class, 'requestCashout'])->middleware('throttle:10,1')->name('cashouts.store');
             Route::post('bank/cashouts/{cashout}/pay', [Families\FamilyBankController::class, 'payCashout'])->whereNumber('cashout')->name('cashouts.pay');
             Route::post('bank/cashouts/{cashout}/cancel', [Families\FamilyBankController::class, 'cancelCashout'])->whereNumber('cashout')->name('cashouts.cancel');

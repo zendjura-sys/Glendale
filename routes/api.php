@@ -1379,6 +1379,7 @@ Route::prefix('v1')->group(function () {
                     Route::post('reports/{report}/review', [Families\FamilyReportController::class, 'review'])->whereNumber('report');
                     Route::get('proofs/{proof}', [Families\FamilyReportController::class, 'proof'])->whereNumber('proof');
                     Route::get('bank', [Families\FamilyBankController::class, 'index']);
+                    Route::get('bank/export', [Families\FamilyBankController::class, 'export'])->middleware('throttle:10,1');
                     Route::post('bank/cashouts', [Families\FamilyBankController::class, 'requestCashout'])->middleware('throttle:10,1');
                     Route::post('bank/deposits', [Families\FamilyBankController::class, 'openDeposit'])->middleware('throttle:10,1');
                     Route::post('bank/manual', [Families\FamilyBankController::class, 'manual'])->middleware('throttle:30,1');

@@ -1,9 +1,13 @@
 import { router, useForm } from '@inertiajs/react';
 import { InfiniteScroll } from '@/components/families/section-embed';
+import { BankChart } from '@/components/families/bank-chart';
+import type { BankWeek } from '@/components/families/bank-chart';
 import { ListSkeleton } from '@/components/gc/skeletons';
 import {
     ArrowDownToLine,
     Banknote,
+    ChartColumn,
+    Download,
     Landmark,
     PiggyBank,
     ReceiptText,
@@ -65,6 +69,7 @@ type Props = FamilyShellProps & {
         paid_week: number;
     } | null;
     roster: RosterEntry[];
+    chart?: BankWeek[];
 };
 
 const cashoutStatus = {
@@ -168,30 +173,52 @@ export default function FamilyBank(props: Props) {
                 <ManualPanel action={`${base}/bank/manual`} roster={roster} />
             )}
 
+            {props.chart && (
+                <Panel
+                    title={
+                        scope === 'family'
+                            ? tr('Казна за 8 тижнів')
+                            : tr('Мій баланс за 8 тижнів')
+                    }
+                    icon={ChartColumn}
+                >
+                    <BankChart weeks={props.chart} />
+                </Panel>
+            )}
+
             <Panel
                 title={tr('Журнал операцій')}
                 icon={ReceiptText}
                 actions={
-                    can['treasury.manage'] && (
-                        <Segmented
-                            value={scope}
-                            onChange={(v) =>
-                                router.get(
-                                    `${base}/bank`,
-                                    { scope: v === 'me' ? undefined : v },
-                                    {
-                                        preserveScroll: true,
-                                        preserveState: true,
-                                        replace: true,
-                                    },
-                                )
-                            }
-                            options={[
-                                { value: 'me', label: tr('Мої') },
-                                { value: 'family', label: tr('Уся сім’я') },
-                            ]}
-                        />
-                    )
+                    <div className="flex flex-wrap items-center gap-2">
+                        <a
+                            href={`${base}/bank/export${scope === 'family' ? '?scope=family' : ''}`}
+                            download
+                            className={cn(btnGhost, 'h-9 px-3 text-sm')}
+                        >
+                            <Download className="size-4" /> CSV
+                        </a>
+                        {can['treasury.manage'] && (
+                            <Segmented
+                                value={scope}
+                                onChange={(v) =>
+                                    router.get(
+                                        `${base}/bank`,
+                                        { scope: v === 'me' ? undefined : v },
+                                        {
+                                            preserveScroll: true,
+                                            preserveState: true,
+                                            replace: true,
+                                        },
+                                    )
+                                }
+                                options={[
+                                    { value: 'me', label: tr('Мої') },
+                                    { value: 'family', label: tr('Уся сім’я') },
+                                ]}
+                            />
+                        )}
+                    </div>
                 }
             >
                 {ledger.data.length === 0 ? (

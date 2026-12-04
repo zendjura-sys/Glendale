@@ -7,6 +7,7 @@ use App\Models\FamilyCashout;
 use App\Models\FamilyDeposit;
 use App\Models\FamilyMember;
 use App\Models\FamilyTransaction;
+use App\Services\Families\FamilyAudit;
 use App\Services\Families\FamilyBank;
 use App\Support\Money;
 use Illuminate\Http\RedirectResponse;
@@ -55,7 +56,93 @@ class FamilyBankController extends FamilyBaseController
                 'paid_week' => (int) FamilyCashout::query()->where('family_id', $family->id)->where('status', FamilyCashout::STATUS_PAID)->where('processed_at', '>=', now()->subWeek())->sum('amount'),
             ] : null,
             'roster' => $can['treasury.manage'] ? $this->roster($family) : [],
+            // Графік за 8 тижнів: прихід, розхід і (для казни) залишок на кінець тижня.
+            'chart' => fn () => self::weeks($family, $scope === 'family' ? null : $member),
         ]);
+    }
+
+    /**
+     * Тижні (пн–нд, Київ) за останні 8: прихід і розхід балансу учасника чи казни сім’ї.
+     *
+     * @return list<array{week: string, in: int, out: int, after: int|null}>
+     */
+    public static function weeks(Family $family, ?FamilyMember $member, int $count = 8): array
+    {
+        $tz = 'Europe/Kyiv';
+        $start = now($tz)->startOfWeek()->subWeeks($count - 1);
+        $rows = FamilyTransaction::query()
+            ->where('family_id', $family->id)
+            ->when($member, fn ($q) => $q->where('member_id', $member->id))
+            ->where('created_at', '>=', $start->copy()->utc())
+            ->orderBy('id')
+            ->get(['amount', 'treasury_delta', 'treasury_after', 'balance_after', 'created_at']);
+
+        $weeks = [];
+        for ($i = 0; $i < $count; $i++) {
+            $weeks[$start->copy()->addWeeks($i)->toDateString()] = ['in' => 0, 'out' => 0, 'after' => null];
+        }
+        foreach ($rows as $t) {
+            $key = $t->created_at->copy()->timezone($tz)->startOfWeek()->toDateString();
+            if (! isset($weeks[$key])) {
+                continue;
+            }
+            $delta = $member ? $t->amount : $t->treasury_delta;
+            if ($delta > 0) {
+                $weeks[$key]['in'] += $delta;
+            } elseif ($delta < 0) {
+                $weeks[$key]['out'] += -$delta;
+            }
+            $after = $member ? $t->balance_after : $t->treasury_after;
+            if ($after !== null) {
+                $weeks[$key]['after'] = (int) $after;
+            }
+        }
+
+        return array_map(fn (string $week, array $w) => ['week' => $week, ...$w], array_keys($weeks), $weeks);
+    }
+
+    /**
+     * Журнал банку в CSV (для Excel/Google Таблиць): свій — кожному, усієї сім’ї — скарбнику.
+     */
+    public function export(Request $request, Family $family, FamilyAudit $audit): StreamedResponse
+    {
+        $member = $this->member($request, $family);
+        $whole = $request->string('scope')->toString() === 'family';
+        if ($whole) {
+            $this->gate->authorize($member, $family, 'treasury.manage');
+            $audit->log($family, 'BANK_EXPORT', $member, null, ['scope' => 'family']);
+        }
+        $query = FamilyTransaction::query()->with(['member', 'actor'])
+            ->where('family_id', $family->id)
+            ->when(! $whole, fn ($q) => $q->where('member_id', $member->id))
+            ->orderBy('id');
+        $name = 'bank-'.$family->tag.'-'.($whole ? 'family' : 'me').'-'.now('Europe/Kyiv')->format('Y-m-d').'.csv';
+
+        return response()->streamDownload(function () use ($query) {
+            $out = fopen('php://output', 'w');
+            if ($out === false) {
+                return;
+            }
+            // BOM — щоб Excel одразу показав кирилицю; «;» — роздільник для української локалі.
+            fwrite($out, "\u{FEFF}");
+            fputcsv($out, ['Дата', 'Учасник', 'Операція', 'Сума', 'Баланс після', 'Казна ±', 'Казна після', 'Хто провів', 'Коментар'], ';');
+            $query->chunkById(500, function ($rows) use ($out) {
+                foreach ($rows as $t) {
+                    fputcsv($out, [
+                        $t->created_at->copy()->timezone('Europe/Kyiv')->format('Y-m-d H:i'),
+                        $t->member?->displayName() ?? '',
+                        FamilyTransaction::TYPES[$t->type] ?? $t->type,
+                        number_format($t->amount / 100, 2, '.', ''),
+                        $t->balance_after === null ? '' : number_format($t->balance_after / 100, 2, '.', ''),
+                        number_format($t->treasury_delta / 100, 2, '.', ''),
+                        $t->treasury_after === null ? '' : number_format($t->treasury_after / 100, 2, '.', ''),
+                        $t->actor?->displayName() ?? '',
+                        (string) $t->comment,
+                    ], ';');
+                }
+            });
+            fclose($out);
+        }, $name, ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
     public function requestCashout(Request $request, Family $family, FamilyBank $bank): RedirectResponse
