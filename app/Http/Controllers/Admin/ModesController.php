@@ -35,6 +35,7 @@ class ModesController extends Controller
             'features' => NetworkModes::FEATURES,
             'icons' => NetworkModes::ICONS,
             'goals' => $this->modes->goals(),
+            'stats' => Inertia::defer(fn () => $this->modes->stats()),
         ]);
     }
 

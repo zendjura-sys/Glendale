@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Support\Modules\ModuleManager;
 use App\Support\Plugins\Plugins;
 use App\Support\Settings\SiteSettings;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * Режими соцмережі («Геймер», «Класика», «Пригоди»…): яку частину сайту бачить людина.
@@ -330,6 +331,48 @@ class NetworkModes
         }
 
         return $out;
+    }
+
+    /**
+     * Що обирають люди: режими, цілі «Зібрати свій» і розділи, додані поверх режиму. Для адмінки → Режими —
+     * щоб пресети відповідали тому, як GameCon використовують насправді. Кешується на 10 хвилин.
+     *
+     * @return array{total: int, chosen: int, custom: int, with_extra: int, modes: array<string, int>, goals: array<string, int>, extra: array<string, int>}
+     */
+    public function stats(): array
+    {
+        return Cache::remember('network-modes:stats', 600, function (): array {
+            $out = ['total' => 0, 'chosen' => 0, 'custom' => 0, 'with_extra' => 0, 'modes' => [], 'goals' => [], 'extra' => []];
+            User::query()->select(['id', 'preferences'])->lazyById(1000)->each(function (User $user) use (&$out): void {
+                $out['total']++;
+                $mode = $user->pref('network_mode');
+                if (! is_string($mode)) {
+                    return;
+                }
+                $out['chosen']++;
+                $out['modes'][$mode] = ($out['modes'][$mode] ?? 0) + 1;
+                if ($mode === self::CUSTOM) {
+                    $out['custom']++;
+                    foreach ((array) $user->pref('network_goals', []) as $goal) {
+                        if (is_string($goal)) {
+                            $out['goals'][$goal] = ($out['goals'][$goal] ?? 0) + 1;
+                        }
+                    }
+                }
+                $extra = array_filter((array) $user->pref('network_extra', []), 'is_string');
+                if ($extra !== []) {
+                    $out['with_extra']++;
+                }
+                foreach ($extra as $key) {
+                    $out['extra'][$key] = ($out['extra'][$key] ?? 0) + 1;
+                }
+            });
+            foreach (['modes', 'goals', 'extra'] as $key) {
+                arsort($out[$key]);
+            }
+
+            return $out;
+        });
     }
 
     /**

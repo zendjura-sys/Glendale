@@ -1,8 +1,10 @@
-import { Head, router } from '@inertiajs/react';
+import { Deferred, Head, router } from '@inertiajs/react';
 import { Plus, RotateCcw, Star, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { PageHeader, Pill, Toggle } from '@/components/gc/admin';
 import { GoalsEditor } from '@/components/modes/goals-editor';
+import { ModesStatsCard } from '@/components/modes/modes-stats';
+import type { ModesStats } from '@/components/modes/modes-stats';
 import type { NetworkGoal } from '@/components/modes/sections-picker';
 import { PendingBar } from '@/components/settings/pending-bar';
 import { tr } from '@/lib/i18n';
@@ -37,6 +39,7 @@ export default function AdminModes({
     features,
     icons,
     goals,
+    stats,
 }: {
     config: Config;
     modules: ModuleItem[];
@@ -44,6 +47,7 @@ export default function AdminModes({
     features: string[];
     icons: string[];
     goals: NetworkGoal[];
+    stats?: ModesStats;
 }) {
     const [saved, setSaved] = useState<Config>(config);
     const [data, setData] = useState<Config>(config);
@@ -162,6 +166,28 @@ export default function AdminModes({
                     </div>
                 }
             />
+
+            <Deferred data="stats" fallback={null}>
+                {stats ? (
+                    <ModesStatsCard
+                        stats={stats}
+                        names={{
+                            ...Object.fromEntries(
+                                modules.map((item) => [item.key, item.name]),
+                            ),
+                            ...Object.fromEntries(
+                                config.modes.map((item) => [
+                                    item.id,
+                                    item.name,
+                                ]),
+                            ),
+                            ...Object.fromEntries(
+                                goals.map((item) => [item.id, item.name]),
+                            ),
+                        }}
+                    />
+                ) : null}
+            </Deferred>
 
             {(errors.modes || errors.default) && (
                 <p className="mb-4 rounded-xl bg-red-400/10 px-4 py-3 text-sm text-red-400">

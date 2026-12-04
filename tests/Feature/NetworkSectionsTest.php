@@ -101,4 +101,22 @@ class NetworkSectionsTest extends TestCase
         $this->actingAs($user)->postJson('/settings/sections/add', ['key' => 'music'])->assertOk();
         $this->actingAs($user->fresh())->get('/music')->assertOk();
     }
+
+    public function test_admin_sees_what_people_choose(): void
+    {
+        $a = User::factory()->create();
+        $this->actingAs($a)->putJson('/settings/sections', ['mode' => 'custom', 'goals' => ['music', 'family']])->assertOk();
+        $b = User::factory()->create();
+        $this->actingAs($b)->putJson('/settings/sections', ['mode' => 'classic', 'extra' => ['cinema']])->assertOk();
+        User::factory()->create();
+
+        $stats = app(NetworkModes::class)->stats();
+        $this->assertSame(3, $stats['total']);
+        $this->assertSame(2, $stats['chosen']);
+        $this->assertSame(1, $stats['custom']);
+        $this->assertSame(1, $stats['with_extra']);
+        $this->assertSame(1, $stats['goals']['music']);
+        $this->assertSame(1, $stats['extra']['cinema']);
+        $this->assertSame(1, $stats['modes']['classic']);
+    }
 }
