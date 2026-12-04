@@ -87,6 +87,8 @@ export function FamilyMembers({ slug, shell, reloadShell }: FamilyTabProps) {
                                 <div className="truncate text-xs text-white/45">
                                     {m.rank} · {m.rank_title}
                                     {m.duties ? ` · ${m.duties}` : ''}
+                                    {m.newbie && <span className="text-emerald-300"> · новачок {m.newbie.xp}/{m.newbie.need_xp} XP</span>}
+                                    {(m.mentees ?? 0) > 0 && <span className="text-neon-violet"> · наставник{(m.mentees ?? 0) > 1 ? ` ×${m.mentees}` : ''}</span>}
                                 </div>
                             </div>
                             {m.balance !== undefined && <span className="w-28 text-right text-white/60">{money(m.balance)}</span>}
