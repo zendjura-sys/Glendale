@@ -10,6 +10,7 @@ import { HomeCarousels } from '@/components/HomeCarousels';
 import { useLayout, useSettings } from '@/lib/layout';
 import { useNav } from '@/lib/nav';
 import { resolvePage } from '@/pages';
+import { MoreInGameCon } from '@/components/MyGameCon';
 import { useMe } from '@/lib/me';
 import { availableModules, defaultSize } from '@/modules/registry';
 import { SettingsPanel } from './Settings';
@@ -129,6 +130,10 @@ export function UnifiedView() {
                             })}
                         </div>
                     )}
+                    {/* Унизу головної — розділи, сховані режимом: «Додати» ставить їх у док. */}
+                    <div className="mt-4 max-w-md">
+                        <MoreInGameCon />
+                    </div>
                 </main>
                 {/* Плеєр — унизу вікна на всіх сторінках, поки щось у черзі. */}
                 <PlayerBar hidden={!!nav.path?.startsWith('/music')} />

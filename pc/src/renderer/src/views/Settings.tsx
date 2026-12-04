@@ -1,4 +1,5 @@
 import { LogOut, X } from 'lucide-react';
+import { MoreInGameCon, MyGameCon } from '@/components/MyGameCon';
 import { availableModules } from '@/modules/registry';
 import { useSettings } from '@/lib/layout';
 import { useMe } from '@/lib/me';
@@ -17,12 +18,20 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
     ] as const;
     return (
         <div className="absolute inset-0 z-50 grid place-items-center bg-black/50 backdrop-blur-sm" onClick={onClose}>
-            <div className="no-drag w-[560px] max-w-[92%] rounded-2xl bg-obsidian-solid/95 p-5 ring-1 ring-white/10" onClick={(e) => e.stopPropagation()}>
+            <div className="no-drag max-h-[90%] w-[640px] max-w-[92%] overflow-y-auto rounded-2xl bg-obsidian-solid/95 p-5 ring-1 ring-white/10" onClick={(e) => e.stopPropagation()}>
                 <div className="mb-4 flex items-center">
                     <h2 className="flex-1 text-lg font-semibold">Налаштування</h2>
                     <button type="button" onClick={onClose} aria-label="Закрити" className="grid h-8 w-8 place-items-center rounded-lg text-white/60 hover:bg-white/10">
                         <X size={16} />
                     </button>
+                </div>
+                <h3 className="mb-1 text-sm font-semibold">Мій GameCon</h3>
+                <p className="mb-2.5 text-xs text-white/40">Готовий режим або свій набір розділів, плюс додаткові функції поверх. Той самий вибір, що на сайті й у телефоні.</p>
+                <div className="mb-5">
+                    <MyGameCon />
+                </div>
+                <div className="mb-5">
+                    <MoreInGameCon />
                 </div>
                 <h3 className="mb-2 text-xs font-semibold tracking-wide text-white/50 uppercase">Модулі</h3>
                 <p className="mb-2 text-xs text-white/40">Лише розділи, увімкнені вам на GameCon. Обрані — у вікні й у режимі віджетів.</p>
