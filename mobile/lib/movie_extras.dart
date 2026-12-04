@@ -544,7 +544,7 @@ class ProfileTrackPanel extends StatelessWidget {
                 trailing: track?['id'] == t['id'] ? Icon(LucideIcons.check, color: primary) : null,
                 onTap: () => save(intOf(t['id'])),
               ),
-            if (track != null) TextButton.icon(onPressed: () => save(null), icon: const Icon(LucideIcons.x, size: 16), label: Text(tr('Прибрати пісню з профілю'))),
+            if (track != null) TextButton.icon(onPressed: () => save(null), icon: NeonIcon(LucideIcons.x, size: 16), label: Text(tr('Прибрати пісню з профілю'))),
           ]),
         );
       }),

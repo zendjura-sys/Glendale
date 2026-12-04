@@ -83,7 +83,7 @@ class _MenuAccountRow extends StatelessWidget {
           tooltip: tr('Прибрати акаунт'),
           visualDensity: VisualDensity.compact,
           onPressed: () => Navigator.pop(context, 'forget:${account.id}'),
-          icon: Icon(LucideIcons.x, size: 16, color: muted),
+          icon: NeonIcon(LucideIcons.x, size: 16, color: muted),
         ),
       ],
     );
@@ -204,7 +204,7 @@ class AccountSwitcherList extends StatelessWidget {
                   account,
                   onClose: onClose,
                 ),
-                icon: Icon(LucideIcons.x, size: 16, color: muted),
+                icon: NeonIcon(LucideIcons.x, size: 16, color: muted),
               ),
             ),
           if (session.canAddAccount)

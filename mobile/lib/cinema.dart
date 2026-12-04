@@ -243,7 +243,7 @@ class _CinemaTopScreenState extends State<CinemaTopScreen> {
         backgroundColor: abyss,
         surfaceTintColor: Colors.transparent,
         title: Text(widget.title, style: display(20)),
-        leading: IconButton(icon: const Icon(LucideIcons.arrowLeft), onPressed: () => Navigator.pop(context)),
+        leading: IconButton(icon: NeonIcon(LucideIcons.arrowLeft), onPressed: () => Navigator.pop(context)),
       ),
       body: widget.grid
           ? ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 24), children: [AnimaxGrid(movies: widget.movies)])
@@ -574,7 +574,7 @@ class _HandoffBannerState extends State<_HandoffBanner> {
             ]),
           ),
           Icon(LucideIcons.play, size: 20, color: accent),
-          IconButton(onPressed: _dismiss, icon: Icon(LucideIcons.x, size: 18, color: muted), tooltip: tr('Закрити')),
+          IconButton(onPressed: _dismiss, icon: NeonIcon(LucideIcons.x, size: 18, color: muted), tooltip: tr('Закрити')),
         ]),
       ),
     );

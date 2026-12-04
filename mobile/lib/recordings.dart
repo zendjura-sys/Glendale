@@ -361,7 +361,7 @@ class _RecordingScreenState extends State<RecordingScreen> {
                 title: NotchTitle(text(m['label']) ?? ''),
                 actions: [
                   if (m['can_delete'] == true)
-                    IconButton(tooltip: tr('Прибрати мітку'), visualDensity: VisualDensity.compact, onPressed: () => _unmark(intOf(m['id'])), icon: const Icon(LucideIcons.x, size: 16)),
+                    IconButton(tooltip: tr('Прибрати мітку'), visualDensity: VisualDensity.compact, onPressed: () => _unmark(intOf(m['id'])), icon: NeonIcon(LucideIcons.x, size: 16)),
                 ],
                 child: Text(m['host'] == true ? tr('Ведучий') : (text(mapOf(m['user'])['name']) ?? ''), style: body(12, color: muted)),
               ),

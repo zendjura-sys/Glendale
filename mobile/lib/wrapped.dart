@@ -361,7 +361,7 @@ class _StoryState extends State<_Story> with SingleTickerProviderStateMixin {
                   style: body(13.5, color: Colors.white70, weight: FontWeight.w500),
                 ),
               ),
-              IconButton(onPressed: widget.onClose, tooltip: tr('Закрити'), icon: const Icon(LucideIcons.x, color: Colors.white70)),
+              IconButton(onPressed: widget.onClose, tooltip: tr('Закрити'), icon: NeonIcon(LucideIcons.x, color: Colors.white70)),
             ]),
             Expanded(
               child: LayoutBuilder(
@@ -838,7 +838,7 @@ class _WrappedBannerState extends State<WrappedBanner> {
           right: 4,
           child: IconButton(
             tooltip: tr('Сховати'),
-            icon: const Icon(LucideIcons.x, size: 18, color: Colors.white70),
+            icon: NeonIcon(LucideIcons.x, size: 18, color: Colors.white70),
             onPressed: () async {
               await prefs.setBool(_key, true);
               if (mounted) setState(() {});

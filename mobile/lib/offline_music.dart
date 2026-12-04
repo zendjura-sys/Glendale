@@ -283,7 +283,7 @@ class _TaskRow extends StatelessWidget {
           ]),
         ),
         if (failed) IconButton(tooltip: tr('Спробувати знову'), onPressed: () => downloads.retry(task.id), icon: Icon(LucideIcons.rotateCw, size: 18, color: muted)),
-        IconButton(tooltip: tr('Скасувати'), onPressed: () => downloads.cancel(task.id), icon: Icon(LucideIcons.x, size: 18, color: muted)),
+        IconButton(tooltip: tr('Скасувати'), onPressed: () => downloads.cancel(task.id), icon: NeonIcon(LucideIcons.x, size: 18, color: muted)),
       ]),
     );
   }

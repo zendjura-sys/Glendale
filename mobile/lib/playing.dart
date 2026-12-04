@@ -277,7 +277,7 @@ class _PlayingSettingsScreenState extends State<PlayingSettingsScreen> with Widg
               IconButton(
                 tooltip: tr('Прибрати'),
                 onPressed: () => _act(() => api.delete(Api.site('/me/playing'))),
-                icon: Icon(LucideIcons.x, size: 18, color: muted),
+                icon: NeonIcon(LucideIcons.x, size: 18, color: muted),
               ),
             ]),
           ),

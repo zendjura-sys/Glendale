@@ -196,7 +196,7 @@ class _AppLoginScreenState extends State<AppLoginScreen> {
               alignment: Alignment.centerLeft,
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
-                child: IconButton(tooltip: tr('Закрити'), onPressed: _close, icon: Icon(LucideIcons.x, color: soft)),
+                child: IconButton(tooltip: tr('Закрити'), onPressed: _close, icon: NeonIcon(LucideIcons.x, color: soft)),
               ),
             ),
             Expanded(
@@ -459,7 +459,7 @@ class _AppLoginScanScreenState extends State<AppLoginScanScreen> {
             child: Column(children: [
               Align(
                 alignment: Alignment.centerLeft,
-                child: IconButton(tooltip: tr('Закрити'), onPressed: () => context.pop(), icon: const Icon(LucideIcons.x, color: Colors.white)),
+                child: IconButton(tooltip: tr('Закрити'), onPressed: () => context.pop(), icon: NeonIcon(LucideIcons.x, color: Colors.white)),
               ),
               const Spacer(),
               MatteGlass(

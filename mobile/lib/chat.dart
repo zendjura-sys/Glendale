@@ -987,7 +987,7 @@ class _ChatScreenState extends State<ChatScreen> {
                           retired.add(removed);
                         });
                       },
-                      icon: Icon(LucideIcons.x, size: 18, color: muted),
+                      icon: NeonIcon(LucideIcons.x, size: 18, color: muted),
                     ),
                 ]),
               if (options.length < 10)
@@ -1308,7 +1308,7 @@ class _ChatScreenState extends State<ChatScreen> {
             Padding(
               padding: const EdgeInsets.fromLTRB(4, 8, 6, 8),
               child: Row(children: [
-                IconButton(onPressed: () => context.canPop() ? context.pop() : context.go('/messages'), icon: Icon(LucideIcons.arrowLeft, color: soft)),
+                IconButton(onPressed: () => context.canPop() ? context.pop() : context.go('/messages'), icon: NeonIcon(LucideIcons.arrowLeft, color: soft)),
                 Expanded(
                   child: GestureDetector(
                     onTap: () => group ? _showMembers() : (peer != null ? context.push('/u/${peer['username']}') : null),
@@ -1487,7 +1487,7 @@ class _ChatScreenState extends State<ChatScreen> {
                     replyTo = null;
                     if (wasEditing) _fillDraft();
                   }),
-                  icon: Icon(LucideIcons.x, size: 18, color: muted),
+                  icon: NeonIcon(LucideIcons.x, size: 18, color: muted),
                 ),
               ]),
             ),

@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../i18n.dart';
 import '../../../theme.dart' show display, ink, muted;
+import '../../../widgets.dart' show NeonIcon;
 import '../../theme/arctic_glass_theme.dart';
 import 'arctic_glass_container.dart';
 
@@ -43,7 +44,7 @@ class ArcticGlassAppBar extends StatelessWidget implements PreferredSizeWidget {
               IconButton(
                 tooltip: tr('Назад'),
                 onPressed: () => Navigator.of(context).maybePop(),
-                icon: Icon(LucideIcons.chevronLeft, color: ink),
+                icon: NeonIcon(LucideIcons.chevronLeft, color: ink),
               ),
             if (leading == null && !canPop) const SizedBox(width: 12),
             Expanded(

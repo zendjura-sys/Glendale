@@ -706,7 +706,7 @@ class _StoryViewerPageState extends State<StoryViewerPage> with SingleTickerProv
                     ]),
                   ),
                   if (own) IconButton(onPressed: _delete, icon: const Icon(LucideIcons.trash2, color: Colors.white)),
-                  IconButton(onPressed: () => Navigator.of(context).maybePop(), icon: const Icon(LucideIcons.x, color: Colors.white, size: 26)),
+                  IconButton(onPressed: () => Navigator.of(context).maybePop(), icon: NeonIcon(LucideIcons.x, color: Colors.white, size: 26)),
                 ]),
               ),
               if (current['poll'] is Map)

@@ -947,7 +947,7 @@ class MusicAttachment extends StatelessWidget {
               if (onRemove != null)
                 IconButton(
                   onPressed: onRemove,
-                  icon: Icon(LucideIcons.x, color: muted, size: 20),
+                  icon: NeonIcon(LucideIcons.x, color: muted, size: 20),
                 ),
             ],
           ),

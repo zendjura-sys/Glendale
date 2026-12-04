@@ -1127,7 +1127,7 @@ class _PageBar extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(6, 6, 6, 8),
       decoration: BoxDecoration(border: Border(bottom: BorderSide(color: line))),
       child: Row(children: [
-        IconButton(onPressed: onBack, icon: Icon(LucideIcons.arrowLeft, color: ink)),
+        IconButton(onPressed: onBack, icon: NeonIcon(LucideIcons.arrowLeft, color: ink)),
         const SizedBox(width: 4),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -2291,7 +2291,7 @@ class _AssistBar extends StatelessWidget {
             Material(
               color: Colors.black.withValues(alpha: 0.55),
               shape: const CircleBorder(),
-              child: IconButton(onPressed: onBack, icon: const Icon(LucideIcons.arrowLeft, color: Colors.white)),
+              child: IconButton(onPressed: onBack, icon: NeonIcon(LucideIcons.arrowLeft, color: Colors.white)),
             ),
             const SizedBox(width: 8),
             Container(
@@ -2321,7 +2321,7 @@ class _NativeFallback extends StatelessWidget {
           child: Material(
             color: Colors.black.withValues(alpha: 0.55),
             shape: const CircleBorder(),
-            child: IconButton(onPressed: onBack, icon: const Icon(LucideIcons.arrowLeft, color: Colors.white)),
+            child: IconButton(onPressed: onBack, icon: NeonIcon(LucideIcons.arrowLeft, color: Colors.white)),
           ),
         ),
       ),

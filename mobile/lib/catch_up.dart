@@ -62,7 +62,7 @@ class CatchUpCard extends StatelessWidget {
                 IconButton(
                   tooltip: tr('Закрити'),
                   onPressed: onClose,
-                  icon: Icon(LucideIcons.x, size: 16, color: muted),
+                  icon: NeonIcon(LucideIcons.x, size: 16, color: muted),
                 ),
               ],
             ),

@@ -367,7 +367,7 @@ class _DiscussionThreadScreenState extends State<DiscussionThreadScreen> {
                       if (replyTo != null)
                         Row(children: [
                           Expanded(child: Text(tr('Відповідь для {name}', {'name': text(mapOf(replyTo!['user'])['name']) ?? ''}), style: body(12.5, color: muted))),
-                          IconButton(onPressed: () => setState(() => replyTo = null), icon: const Icon(LucideIcons.x, size: 16)),
+                          IconButton(onPressed: () => setState(() => replyTo = null), icon: NeonIcon(LucideIcons.x, size: 16)),
                         ]),
                       EmbedChips(embeds: replyEmbeds, onRemove: (e) => setState(() => replyEmbeds.remove(e))),
                       Row(children: [

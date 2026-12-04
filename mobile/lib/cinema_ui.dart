@@ -920,7 +920,7 @@ class _FilterScreenState extends State<_FilterScreen> {
         backgroundColor: abyss,
         surfaceTintColor: Colors.transparent,
         title: Text(tr('Сортування й фільтр'), style: display(20)),
-        leading: IconButton(icon: const Icon(LucideIcons.arrowLeft), onPressed: () => Navigator.pop(context)),
+        leading: IconButton(icon: NeonIcon(LucideIcons.arrowLeft), onPressed: () => Navigator.pop(context)),
       ),
       body: ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 24), children: [
         _section(tr('Сортування'), [for (final s in widget.sorts) AnimaxChip(label: s.$2, selected: sort == s.$1, onTap: () => setState(() => sort = s.$1))]),

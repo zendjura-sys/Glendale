@@ -312,7 +312,7 @@ class _WatchPartyScreenState extends State<WatchPartyScreen> {
       onRefresh: _poll,
       children: [
         Row(children: [
-          IconButton(onPressed: () => context.canPop() ? context.pop() : context.go('/cinema'), icon: Icon(LucideIcons.arrowLeft, color: soft)),
+          IconButton(onPressed: () => context.canPop() ? context.pop() : context.go('/cinema'), icon: NeonIcon(LucideIcons.arrowLeft, color: soft)),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               FitText(title, style: body(16, weight: FontWeight.w700)),
@@ -405,7 +405,7 @@ class _WatchPartyScreenState extends State<WatchPartyScreen> {
                 title: Text(tr('Керувати можуть усі'), style: body(13.5, color: soft)),
               ),
             ),
-            TextButton.icon(onPressed: _end, icon: const Icon(LucideIcons.x, color: dangerSoft, size: 18), label: Text(tr('Завершити'), style: body(13.5, color: dangerSoft))),
+            TextButton.icon(onPressed: _end, icon: NeonIcon(LucideIcons.x, color: dangerSoft, size: 18), label: Text(tr('Завершити'), style: body(13.5, color: dangerSoft))),
           ]),
         const SizedBox(height: 10),
         Glass(

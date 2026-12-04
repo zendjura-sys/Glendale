@@ -440,7 +440,7 @@ class _BankTabState extends State<BankTab> {
                       visualDensity: VisualDensity.compact,
                       tooltip: tr('Скасувати'),
                       onPressed: () => ctx.act(context, () => ctx.api.post(ctx.path('bank/cashouts/${c['id']}/cancel')), keep: keep),
-                      icon: Icon(LucideIcons.x, size: 18, color: muted),
+                      icon: NeonIcon(LucideIcons.x, size: 18, color: muted),
                     ),
                   if (c['has_proof'] == true)
                     IconButton(
@@ -2010,8 +2010,8 @@ class _ShiftPartner extends StatelessWidget {
         if (pending) Text(tr('чекає'), style: body(12, color: gold)),
         if (goal != null) Text('${intOf(goal['progress']).clamp(0, count)}/$count', style: body(12, color: goal['done'] == true ? green : muted)),
         if (pending && shift['can_lead'] == true) ...[
-          IconButton(tooltip: tr('Взяти в напарники'), visualDensity: VisualDensity.compact, icon: Icon(LucideIcons.check, size: 18, color: green), onPressed: () => ctx.act(context, () => ctx.api.post(url, {'accept': true}))),
-          IconButton(tooltip: tr('Відхилити'), visualDensity: VisualDensity.compact, icon: Icon(LucideIcons.x, size: 18, color: muted), onPressed: () => ctx.act(context, () => ctx.api.post(url, {'accept': false}))),
+          IconButton(tooltip: tr('Взяти в напарники'), visualDensity: VisualDensity.compact, icon: NeonIcon(LucideIcons.check, size: 18, color: green), onPressed: () => ctx.act(context, () => ctx.api.post(url, {'accept': true}))),
+          IconButton(tooltip: tr('Відхилити'), visualDensity: VisualDensity.compact, icon: NeonIcon(LucideIcons.x, size: 18, color: muted), onPressed: () => ctx.act(context, () => ctx.api.post(url, {'accept': false}))),
         ],
       ]),
     );

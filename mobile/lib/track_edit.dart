@@ -636,7 +636,7 @@ class _TrackEditorState extends State<_TrackEditor> {
               style: body(12.5, color: muted),
             ),
           ),
-          if (coverUrl != null) IconButton(tooltip: tr('Не змінювати обкладинку'), onPressed: () => setState(() => coverUrl = null), icon: Icon(LucideIcons.x, size: 18, color: muted)),
+          if (coverUrl != null) IconButton(tooltip: tr('Не змінювати обкладинку'), onPressed: () => setState(() => coverUrl = null), icon: NeonIcon(LucideIcons.x, size: 18, color: muted)),
         ]),
         const SizedBox(height: 12),
         LabeledField(label: tr('Назва'), child: GcField(controller: title, label: tr('Назва'), onChanged: (_) => setState(() {}))),

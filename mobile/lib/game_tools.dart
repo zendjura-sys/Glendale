@@ -198,7 +198,7 @@ class _ConfigsScreenState extends State<ConfigsScreen> {
               ),
               if (current != null) ...[
                 const SizedBox(width: 8),
-                IconButton(tooltip: tr('Усі ігри'), onPressed: () => setState(() => game = {'slug': ''}), icon: Icon(LucideIcons.x, color: muted)),
+                IconButton(tooltip: tr('Усі ігри'), onPressed: () => setState(() => game = {'slug': ''}), icon: NeonIcon(LucideIcons.x, color: muted)),
               ],
               const SizedBox(width: 8),
               PrimaryButton(label: tr('Поділитися'), icon: LucideIcons.plus, compact: true, expand: false, onPressed: _share),

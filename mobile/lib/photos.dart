@@ -608,8 +608,8 @@ class _PhotoScreenState extends State<PhotoScreen> {
                   },
                   child: Stack(children: [
                     Positioned.fill(child: InteractiveViewer(maxScale: 4, child: Center(child: NetImage(text(photo['url']), fit: BoxFit.contain)))),
-                    if (prev != null) Positioned(left: 4, top: 0, bottom: 0, child: Center(child: IconButton(onPressed: () => _go(prev), icon: Icon(LucideIcons.chevronLeft, size: 34, color: fgSoft)))),
-                    if (next != null) Positioned(right: 4, top: 0, bottom: 0, child: Center(child: IconButton(onPressed: () => _go(next), icon: Icon(LucideIcons.chevronRight, size: 34, color: fgSoft)))),
+                    if (prev != null) Positioned(left: 4, top: 0, bottom: 0, child: Center(child: IconButton(onPressed: () => _go(prev), icon: NeonIcon(LucideIcons.chevronLeft, size: 34, color: fgSoft)))),
+                    if (next != null) Positioned(right: 4, top: 0, bottom: 0, child: Center(child: IconButton(onPressed: () => _go(next), icon: NeonIcon(LucideIcons.chevronRight, size: 34, color: fgSoft)))),
                   ]),
                 ),
               ),

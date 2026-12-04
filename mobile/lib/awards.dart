@@ -262,7 +262,7 @@ class _PickerState extends State<_Picker> {
                         ),
                     ]),
         ),
-        if (mine.isNotEmpty) TextButton.icon(onPressed: busy ? null : () => _vote(null), icon: const Icon(LucideIcons.x, size: 16), label: Text(tr('Прибрати мій голос'))),
+        if (mine.isNotEmpty) TextButton.icon(onPressed: busy ? null : () => _vote(null), icon: NeonIcon(LucideIcons.x, size: 16), label: Text(tr('Прибрати мій голос'))),
       ]),
     );
   }

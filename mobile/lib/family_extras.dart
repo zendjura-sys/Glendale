@@ -201,7 +201,7 @@ class RelationsTab extends StatelessWidget {
               ),
               if (canManage && r['incoming'] == true) ...[
                 PrimaryButton(label: tr('Прийняти'), compact: true, expand: false, onPressed: () => ctx.act(context, () => ctx.api.post(ctx.path('relations/${r['id']}/respond'), {'accept': true}))),
-                IconButton(icon: Icon(LucideIcons.x, color: muted), onPressed: () => ctx.act(context, () => ctx.api.post(ctx.path('relations/${r['id']}/respond'), {'accept': false}))),
+                IconButton(icon: NeonIcon(LucideIcons.x, color: muted), onPressed: () => ctx.act(context, () => ctx.api.post(ctx.path('relations/${r['id']}/respond'), {'accept': false}))),
               ] else if (canManage && r['status'] == 'active')
                 GhostButton(
                   label: r['type'] == 'war' ? tr('Завершити війну') : tr('Розірвати союз'),

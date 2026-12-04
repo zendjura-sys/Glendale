@@ -733,7 +733,7 @@ class _ImportCard extends StatelessWidget {
               Text(label, style: body(12.5, color: status == 'failed' ? danger : muted)),
             ]),
           ),
-          if (finished) IconButton(visualDensity: VisualDensity.compact, tooltip: tr('Прибрати'), onPressed: onDismiss, icon: Icon(LucideIcons.x, size: 18, color: muted)),
+          if (finished) IconButton(visualDensity: VisualDensity.compact, tooltip: tr('Прибрати'), onPressed: onDismiss, icon: NeonIcon(LucideIcons.x, size: 18, color: muted)),
         ]),
         if (!finished)
           Padding(

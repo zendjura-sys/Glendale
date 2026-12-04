@@ -1079,7 +1079,7 @@ class _BioLinksScreenState extends State<BioLinksScreen> {
               child: Row(children: [
                 Expanded(child: Column(children: [GcField(controller: r.$1, label: tr('Назва'), dense: true), const SizedBox(height: 6), GcField(controller: r.$2, label: 'https://…', dense: true)])),
                 Column(children: [
-                  IconButton(tooltip: tr('Прибрати'), onPressed: () => setState(() => list.removeAt(i)), icon: Icon(LucideIcons.x, color: muted)),
+                  IconButton(tooltip: tr('Прибрати'), onPressed: () => setState(() => list.removeAt(i)), icon: NeonIcon(LucideIcons.x, color: muted)),
                   Text(tr('{n} клік.', {'n': '${r.$3}'}), style: body(11, color: faint)),
                 ]),
               ]),

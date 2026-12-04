@@ -735,8 +735,8 @@ class _ClanScreenState extends State<ClanScreen> {
               ),
               Text('${intOf(c['amount']) > 0 ? '+' : ''}${_num(c['amount'])}', style: body(14, color: intOf(c['amount']) < 0 ? dangerSoft : green, weight: FontWeight.w700)),
               if (manage && c['status'] == 'pending') ...[
-                IconButton(icon: const Icon(LucideIcons.check, color: green, size: 19), onPressed: () => _act('/contributions/${c['id']}', {'approve': true})),
-                IconButton(icon: const Icon(LucideIcons.x, color: dangerSoft, size: 19), onPressed: () => _act('/contributions/${c['id']}', {'approve': false})),
+                IconButton(icon: NeonIcon(LucideIcons.check, color: green, size: 19), onPressed: () => _act('/contributions/${c['id']}', {'approve': true})),
+                IconButton(icon: NeonIcon(LucideIcons.x, color: dangerSoft, size: 19), onPressed: () => _act('/contributions/${c['id']}', {'approve': false})),
               ],
             ]),
           ),
@@ -813,8 +813,8 @@ class _ClanScreenState extends State<ClanScreen> {
             CardTitle(tr('Заявки'), icon: LucideIcons.userPlus, trailing: '${applications.length}'),
             for (final m in applications)
               person(m, [
-                IconButton(icon: const Icon(LucideIcons.check, color: green), onPressed: () => act(m, 'accept')),
-                IconButton(icon: const Icon(LucideIcons.x, color: dangerSoft), onPressed: () => act(m, 'decline')),
+                IconButton(icon: NeonIcon(LucideIcons.check, color: green), onPressed: () => act(m, 'accept')),
+                IconButton(icon: NeonIcon(LucideIcons.x, color: dangerSoft), onPressed: () => act(m, 'decline')),
               ]),
           ]),
         ),

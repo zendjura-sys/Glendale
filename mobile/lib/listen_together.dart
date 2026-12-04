@@ -367,13 +367,13 @@ class _ListenScreenState extends State<ListenScreen> {
                   if (room['can_review'] == true)
                     IconButton(
                       tooltip: tr('Додати в чергу'),
-                      icon: const Icon(LucideIcons.check, size: 18, color: green),
+                      icon: NeonIcon(LucideIcons.check, size: 18, color: green),
                       onPressed: () => _act(() => api.post('$base/suggestions/${sug['index']}', {'approve': true})),
                     ),
                   if (room['can_review'] == true || mapOf(sug['by'])['id'] == me?['id'])
                     IconButton(
                       tooltip: room['can_review'] == true ? tr('Відхилити') : tr('Відкликати'),
-                      icon: Icon(LucideIcons.x, size: 18, color: faint),
+                      icon: NeonIcon(LucideIcons.x, size: 18, color: faint),
                       onPressed: () => _act(() => api.post('$base/suggestions/${sug['index']}', {'approve': false})),
                     ),
                 ]),

@@ -1600,7 +1600,7 @@ class _ToastCardState extends State<_ToastCard> with TickerProviderStateMixin {
                                 tooltip: tr('Закрити'),
                                 visualDensity: VisualDensity.compact,
                                 onPressed: _close,
-                                icon: Icon(LucideIcons.x, size: 16, color: ink.withValues(alpha: 0.5)),
+                                icon: NeonIcon(LucideIcons.x, size: 16, color: ink.withValues(alpha: 0.5)),
                               ),
                             ]),
                           ),
@@ -1669,7 +1669,7 @@ Future<T?> showGcSheet<T>(BuildContext context, {String? title, String? subtitle
                       ],
                     ),
                   ),
-                  IconButton(onPressed: () => Navigator.pop(sheet), icon: Icon(LucideIcons.x, color: muted)),
+                  IconButton(onPressed: () => Navigator.pop(sheet), icon: NeonIcon(LucideIcons.x, color: muted)),
                 ],
               ),
             ),
@@ -2160,3 +2160,50 @@ class CriteriaSliders extends StatelessWidget {
 /// Пропорція клітинки сітки з урахуванням системного розміру шрифту: що більший шрифт, то вища клітинка,
 /// щоб підписи й кнопки не обрізались (жорстка пропорція ламалась на «Великому» шрифті Android).
 double cellAspect(BuildContext context, double aspect) => aspect / MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.6);
+
+/// Неоновий значок для кнопок-іконок (×, ›, ‹, ✓, ←, →), як на сайті: лише сам значок без
+/// кола, лінія світиться акцентом; з’являючись, × довертається, стрілки під’їжджають,
+/// ✓ проявляється зі збільшенням. Без анімації, якщо її вимкнено в системі.
+class NeonIcon extends StatelessWidget {
+  const NeonIcon(this.icon, {this.size, this.color, super.key});
+  final IconData icon;
+  final double? size;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final glow = accent;
+    final child = Icon(
+      icon,
+      size: size,
+      color: color,
+      shadows: [
+        Shadow(color: glow.withValues(alpha: 0.85), blurRadius: 4),
+        Shadow(color: glow.withValues(alpha: 0.5), blurRadius: 10),
+      ],
+    );
+    if (MediaQuery.disableAnimationsOf(context)) return child;
+    final dx = switch (icon) {
+      LucideIcons.chevronRight || LucideIcons.arrowRight => -1.0,
+      LucideIcons.chevronLeft || LucideIcons.arrowLeft => 1.0,
+      _ => 0.0,
+    };
+    final spin = icon == LucideIcons.x;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: const Duration(milliseconds: 420),
+      curve: Curves.easeOutBack,
+      builder: (context, t, c) => Opacity(
+        opacity: t.clamp(0.0, 1.0),
+        child: Transform.translate(
+          offset: Offset(dx * 6 * (1 - t), 0),
+          child: Transform.rotate(
+            angle: spin ? (1 - t) * -math.pi / 2 : 0,
+            child: Transform.scale(scale: dx == 0 ? 0.6 + 0.4 * t : 1, child: c),
+          ),
+        ),
+      ),
+      child: child,
+    );
+  }
+}
