@@ -8,7 +8,7 @@ import { useMe } from '@/lib/me';
 
 type Person = User & { muted?: boolean; hand?: boolean; speaker?: boolean };
 type Room = { id: number; name: string; locked: boolean; stage: boolean; count: number; participants: Person[] };
-type Owner = { type: string; id: number; title: string };
+export type Owner = { type: string; id: number; title: string };
 type Group = Owner & { enabled: boolean; rooms: Room[] };
 
 /** Мої групи з голосом: сім’ї, клани, спільноти — лише ті розділи, що ввімкнено людині. */
@@ -45,7 +45,7 @@ async function myOwners(sections: string[] | null): Promise<Owner[]> {
  * Голосові кімнати GameCon: усі кімнати ваших сімей, кланів і спільнот з тими, хто там зараз.
  * Вхід — в окреме вікно дзвінка (LiveKit), яке лишається поверх гри; Ctrl+Shift+M — мікрофон.
  */
-export function VoiceModule({ header }: { header?: ReactNode }) {
+export function VoiceModule({ header, owner }: { header?: ReactNode; /** Лише кімнати однієї групи (картка «Голос» у сім’ї). */ owner?: Owner }) {
     const { sections } = useMe();
     const [groups, setGroups] = useState<Group[] | null>(null);
     const [call, setCall] = useState<CallState | null>(null);
@@ -55,7 +55,7 @@ export function VoiceModule({ header }: { header?: ReactNode }) {
         let alive = true;
         const load = async (): Promise<void> => {
             try {
-                const owners = await myOwners(sections);
+                const owners = owner ? [owner] : await myOwners(sections);
                 const states = await Promise.all(
                     owners.map((o) =>
                         api<{ enabled: boolean; rooms: Room[] }>('GET', `/api/v1/voice/${o.type}/${o.id}`).then(
@@ -77,7 +77,7 @@ export function VoiceModule({ header }: { header?: ReactNode }) {
             window.clearInterval(timer);
             off();
         };
-    }, [sections]);
+    }, [sections, owner?.type, owner?.id]);
 
     const live = groups?.reduce((n, g) => n + g.rooms.reduce((m, r) => m + r.count, 0), 0) ?? 0;
     const join = (g: Group, r: Room): void => {

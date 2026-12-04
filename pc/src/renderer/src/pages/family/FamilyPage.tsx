@@ -1,8 +1,10 @@
 import { Discussions } from '@/components/Discussions';
-import { BookOpen, CalendarClock, CalendarDays, ClipboardCheck, Crown, FileText, Gavel, Handshake, History, MessagesSquare, Package, Scale, ScrollText, Settings, Trophy, Users, Wallet } from 'lucide-react';
+import { Mic, BookOpen, CalendarClock, CalendarDays, ClipboardCheck, Crown, FileText, Gavel, Handshake, History, MessagesSquare, Package, Scale, ScrollText, Settings, Trophy, Users, Wallet } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useState } from 'react';
 import { Loading, PageHeader, money, useSite, when } from '@/components/kit';
+import { useNav } from '@/lib/nav';
+import { VoiceModule } from '@/modules/Voice';
 import { Avatar } from '@/components/ui';
 import { FamilyBank } from './Bank';
 import { FamilyDiscipline, FamilyEvents, FamilyRating, FamilyWarehouse } from './Activity';
@@ -15,7 +17,7 @@ import { FamilyHeroCard, SectionCards } from './SectionCards';
 import type { SectionCard } from './SectionCards';
 import type { FamilyShell } from './types';
 
-type TabId = 'overview' | 'talk' | 'reports' | 'queue' | 'members' | 'bank' | 'events' | 'rating' | 'discipline' | 'warehouse' | 'shifts' | 'charter' | 'wiki' | 'relations' | 'history' | 'audit' | 'settings';
+type TabId = 'overview' | 'chat' | 'voice' | 'talk' | 'reports' | 'queue' | 'members' | 'bank' | 'events' | 'rating' | 'discipline' | 'warehouse' | 'shifts' | 'charter' | 'wiki' | 'relations' | 'history' | 'audit' | 'settings';
 
 /**
  * Сім’я в програмі — повністю, як на сайті: обкладинка зі статистикою, розділи — бенто з карток-картинок,
@@ -26,12 +28,16 @@ type TabId = 'overview' | 'talk' | 'reports' | 'queue' | 'members' | 'bank' | 'e
 export function FamilyPage({ slug, initialTab }: { slug: string; initialTab?: string }) {
     const [open, setOpen] = useState<TabId | null>(initialTab && initialTab !== 'overview' ? (initialTab as TabId) : null);
     const shell = useSite<FamilyShell>(`/f/${slug}`);
+    const nav = useNav();
     const d = shell.data;
     if (!d) return <Loading error={shell.error} />;
     const { family, can, badges } = d;
     const p = d.pulse ?? {};
     const n = (count: number | undefined, note: string, otherwise: [string | null, string]): Pick<SectionCard, 'value' | 'note' | 'hot'> => (count ? { value: String(count), note, hot: true } : { value: otherwise[0], note: otherwise[1] });
     const tabs: (SectionCard & { id: TabId; show: boolean })[] = [
+        // Спілкування — першими: чат і голос завжди під рукою.
+        { id: 'chat', label: 'Чат', icon: MessagesSquare, wide: true, show: !!family.conversation_id, value: null, note: 'Розмова всієї сім’ї' },
+        { id: 'voice', label: 'Голос', icon: Mic, wide: true, show: true, value: null, note: 'Голосові кімнати сім’ї' },
         { id: 'reports', label: 'Мої звіти', icon: FileText, wide: true, show: !!d.me, ...n(badges.my_pending, 'моїх звітів на перевірці', ['Подати', 'Звіт за роботу чи внесок']) },
         { id: 'queue', label: 'Перевірка', icon: ClipboardCheck, wide: true, show: !!can['reports.review'] || !!can['treasury.manage'], ...n(badges.queue, 'чекають рішення', ['0', 'Черга порожня']) },
         { id: 'bank', label: 'Банк', icon: Wallet, wide: true, show: !!d.me, value: family.treasury !== null ? money(family.treasury) : null, note: family.treasury !== null ? 'у скарбниці' : 'Баланс і виплати' },
@@ -75,7 +81,16 @@ export function FamilyPage({ slug, initialTab }: { slug: string; initialTab?: st
             <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5 pt-1">
                 <div className="pc-family-stack">
                 {d.hero && <FamilyHeroCard hero={d.hero} treasury={family.treasury} />}
-                <SectionCards cards={cards} open={open} onOpen={(id) => setOpen(id as TabId | null)}>
+                <SectionCards
+                    cards={cards}
+                    open={open}
+                    onOpen={(id) => {
+                        // Чат сім’ї — у месенджері програми, з усією історією.
+                        if (id === 'chat' && family.conversation_id) return nav.go(`/messages/${family.conversation_id}`);
+                        setOpen(id as TabId | null);
+                    }}
+                >
+                    {open === 'voice' && <VoiceModule owner={{ type: 'family', id: family.id, title: `[${family.tag}] ${family.name}` }} />}
                     {open === 'reports' && <FamilyReports {...props} />}
                     {open === 'queue' && <FamilyQueue {...props} />}
                     {open === 'members' && <FamilyMembers {...props} />}
