@@ -190,7 +190,9 @@ class _ServersScreenState extends State<ServersScreen> {
           EmptyState(icon: LucideIcons.server, title: tr('Серверів не знайдено'), text: tr('Спробуйте інший запит або додайте сервер.'))
         else
           for (final server in servers) Padding(padding: const EdgeInsets.only(bottom: 10), child: ServerCard(server: server)),
-        Glass(
+        // Реклама «Сімей» — лише коли розділ є в режимі людини.
+        if (AppScope.of(context).session.modules?.contains('families') ?? true)
+          Glass(
           child: Row(children: [
             Container(
               width: 52,
@@ -483,6 +485,7 @@ class ServerScreen extends StatelessWidget {
               const SizedBox(height: 12),
               GhostButton(label: 'Telegram', icon: LucideIcons.send, onPressed: () => launchUrl(Uri.parse(text(server['telegram'])!), mode: LaunchMode.externalApplication)),
             ],
+            if (AppScope.of(context).session.modules?.contains('families') ?? true) ...[
             SectionLabel(tr('Сім’ї сервера')),
             if (families.isEmpty)
               EmptyState(icon: LucideIcons.crown, title: tr('Сімей поки немає'), text: tr('Станьте першими — створіть сім’ю на цьому сервері.'), action: tr('Створити сім’ю'), onAction: () => context.push('/families/create'))
@@ -506,6 +509,7 @@ class ServerScreen extends StatelessWidget {
                     ),
                 ]),
               ),
+            ],
           ],
         );
       },

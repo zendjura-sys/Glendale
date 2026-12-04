@@ -144,10 +144,11 @@ class _GamesScreenState extends State<GamesScreen> {
           children: [
             Row(children: [
               Expanded(child: MetricTile(label: tr('Ігор у каталозі'), value: compact(total))),
-              const SizedBox(width: 8),
-              Expanded(
-                child: GhostButton(label: tr('Клани'), icon: LucideIcons.swords, compact: true, onPressed: () => context.push('/clans')),
-              ),
+              if (AppScope.of(context).session.modules?.contains('clans') ?? true) const SizedBox(width: 8),
+              if (AppScope.of(context).session.modules?.contains('clans') ?? true)
+                Expanded(
+                  child: GhostButton(label: tr('Клани'), icon: LucideIcons.swords, compact: true, onPressed: () => context.push('/clans')),
+                ),
             ]),
             const SizedBox(height: 12),
             GcField(
@@ -540,7 +541,7 @@ class GameScreen extends StatelessWidget {
             GameExtras(key: ValueKey('extras-$slug'), slug: slug, name: text(d['name']) ?? slug),
             const SizedBox(height: 12),
             if (events.isNotEmpty) ...[
-              SectionLabel(tr('Події гри'), trailing: tr('Календар'), onTrailing: () => context.push('/events')),
+              SectionLabel(tr('Події гри'), trailing: (AppScope.of(context).session.modules?.contains('events') ?? true) ? tr('Календар') : null, onTrailing: () => context.push('/events')),
               for (final e in events)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8),
@@ -554,7 +555,7 @@ class GameScreen extends StatelessWidget {
                 ),
               const SizedBox(height: 4),
             ],
-            if (features['clans'] != false) ...[
+            if (features['clans'] != false && (AppScope.of(context).session.modules?.contains('clans') ?? true)) ...[
               SectionLabel(tr('Клани й гільдії'), trailing: tr('Створити'), onTrailing: () => context.push('/clans/create?game=$slug')),
               if (clans.isEmpty)
                 EmptyState(icon: LucideIcons.swords, title: tr('Кланів ще немає'), text: tr('Створіть перший клан або гільдію для цієї гри.'), action: tr('Створити'), onAction: () => context.push('/clans/create?game=$slug'))
