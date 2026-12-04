@@ -62,7 +62,7 @@ class _StartScreenState extends State<StartScreen> {
             'mode' => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Text(tr('Що вам цікаво? Режим показує потрібні розділи — змінити можна будь-коли в налаштуваннях.'), style: body(13.5, color: soft)),
                 const SizedBox(height: 10),
-                const SectionsPicker(),
+                const SectionsPicker(onboarding: true),
               ]),
             _ => _Interests(busy: busy, onDone: (games, servers) => _run(() => api.post(Api.site('/start'), {'games': games, 'servers': servers}))),
           },

@@ -11,7 +11,10 @@ import 'widgets.dart';
 /// функції поверх будь-якого з них. Залежності (сім’я → чати й події) додаються самі. Той самий
 /// вибір, що й на сайті (/api/v1/site/settings/sections) — крок після реєстрації й Налаштування → Вигляд.
 class SectionsPicker extends StatefulWidget {
-  const SectionsPicker({super.key});
+  const SectionsPicker({this.onboarding = false, super.key});
+
+  /// Крок після реєстрації: кнопка «Далі» активна й без змін (типовий режим теж вибір).
+  final bool onboarding;
 
   @override
   State<SectionsPicker> createState() => _SectionsPickerState();
@@ -93,7 +96,7 @@ class _SectionsPickerState extends State<SectionsPicker> {
     if (ok) {
       saved = _signature;
       await session.refreshMe();
-      if (mounted) toast(context, tr('Збережено'));
+      if (mounted && !widget.onboarding) toast(context, tr('Збережено'));
     }
     if (mounted) setState(() => busy = false);
   }
@@ -155,7 +158,7 @@ class _SectionsPickerState extends State<SectionsPicker> {
         if (!core.contains(e.key)) (e.key, tr(e.value), baseModules.contains(e.key)),
       for (final e in featureNames.entries) ('feature:${e.key}', tr(e.value), baseFeatures.contains(e.key)),
     ];
-    final canApply = !busy && _signature != saved && (mode != 'custom' || goals.isNotEmpty);
+    final canApply = !busy && (widget.onboarding || _signature != saved) && (mode != 'custom' || goals.isNotEmpty);
 
     return Glass(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -237,7 +240,7 @@ class _SectionsPickerState extends State<SectionsPicker> {
               ),
           ]),
         const SizedBox(height: 12),
-        PrimaryButton(label: tr('Застосувати'), icon: LucideIcons.check, busy: busy, onPressed: canApply ? _apply : null),
+        PrimaryButton(label: widget.onboarding ? tr('Далі') : tr('Застосувати'), icon: widget.onboarding ? LucideIcons.arrowRight : LucideIcons.check, busy: busy, onPressed: canApply ? _apply : null),
       ]),
     );
   }
