@@ -19,6 +19,7 @@ class EventsRemind extends Command
         $this->info('Нагадано про подій: '.$calendar->remind());
         $this->info('Наступних повторів: '.$repeats->spawn());
         $this->info('Нагадано про змін: '.$shifts->remind());
+        $this->info('Підсумків змін: '.$shifts->summarize());
 
         return self::SUCCESS;
     }

@@ -1908,6 +1908,7 @@ class ShiftsTab extends StatelessWidget {
                                 if (s['member'] != null) ...[Icon(LucideIcons.crown, size: 12, color: gold), const SizedBox(width: 3)],
                                 Flexible(child: FitText(mapOf(s['member'])['display'] != null ? '${mapOf(s['member'])['display']}' : tr('Вільна'), style: body(11, color: s['member'] == null ? green : soft))),
                               ]),
+                              if (s['swap'] is Map) _ShiftSwap(ctx: ctx, shift: s),
                               const SizedBox(height: 8),
                               if (s['member'] == null)
                                 PrimaryButton(label: tr('Взяти'), compact: true, onPressed: () => ctx.act(context, () => ctx.api.post(ctx.path('shifts/${s['id']}/claim'))))
@@ -1921,6 +1922,15 @@ class ShiftsTab extends StatelessWidget {
                                   compact: true,
                                   onPressed: () => ctx.act(context, () => ctx.api.post(ctx.path('shifts/${s['id']}/leave'))),
                                 ),
+                              if (s['can_swap'] == true) ...[
+                                const SizedBox(height: 6),
+                                GhostButton(
+                                  label: tr('Шукаю заміну'),
+                                  icon: LucideIcons.repeat2,
+                                  compact: true,
+                                  onPressed: () => ctx.act(context, () => ctx.api.post(ctx.path('shifts/${s['id']}/swap'), {'note': ''})),
+                                ),
+                              ],
                               if (manage)
                                 Align(
                                   alignment: Alignment.centerRight,
@@ -2003,6 +2013,45 @@ class _ShiftPartner extends StatelessWidget {
           IconButton(tooltip: tr('Взяти в напарники'), visualDensity: VisualDensity.compact, icon: Icon(LucideIcons.check, size: 18, color: green), onPressed: () => ctx.act(context, () => ctx.api.post(url, {'accept': true}))),
           IconButton(tooltip: tr('Відхилити'), visualDensity: VisualDensity.compact, icon: Icon(LucideIcons.x, size: 18, color: muted), onPressed: () => ctx.act(context, () => ctx.api.post(url, {'accept': false}))),
         ],
+      ]),
+    );
+  }
+}
+
+/// Обмін зміною: бригадир шукає заміну → хтось «Підмінити» → керівництво підтверджує.
+class _ShiftSwap extends StatelessWidget {
+  const _ShiftSwap({required this.ctx, required this.shift});
+  final FamilyContext ctx;
+  final Map<String, dynamic> shift;
+
+  @override
+  Widget build(BuildContext context) {
+    final swap = mapOf(shift['swap']);
+    final offer = swap['offer'] is Map ? mapOf(swap['offer']) : null;
+    final path = ctx.path('shifts/${shift['id']}/swap');
+    return Container(
+      margin: const EdgeInsets.only(top: 6),
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(color: gold.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Icon(LucideIcons.repeat2, size: 13, color: gold),
+          const SizedBox(width: 4),
+          Expanded(child: Text(tr('Шукає заміну'), style: body(11, weight: FontWeight.w700, color: gold))),
+        ]),
+        if (text(swap['note']) != null) Text(text(swap['note'])!, style: body(10.5, color: soft)),
+        if (offer != null) Text(tr('Підмінить: {name} — чекає підтвердження', {'name': text(offer['display']) ?? ''}), style: body(10.5, color: soft)),
+        if (swap['can_offer'] == true) ...[
+          const SizedBox(height: 6),
+          PrimaryButton(label: tr('Підмінити'), compact: true, onPressed: () => ctx.act(context, () => ctx.api.post('$path/offer'))),
+        ],
+        if (swap['can_decide'] == true) ...[
+          const SizedBox(height: 6),
+          PrimaryButton(label: tr('Підтвердити заміну'), compact: true, onPressed: () => ctx.act(context, () => ctx.api.post('$path/decide', {'accept': true}))),
+          GhostButton(label: tr('Відхилити'), compact: true, onPressed: () => ctx.act(context, () => ctx.api.post('$path/decide', {'accept': false}))),
+        ],
+        if (shift['mine'] == true || swap['can_decide'] == true)
+          TextButton(onPressed: () => ctx.act(context, () => ctx.api.delete(path)), child: Text(tr('Скасувати пошук'), style: body(11, color: muted))),
       ]),
     );
   }

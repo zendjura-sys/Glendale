@@ -8,6 +8,7 @@ use App\Models\FamilyReport;
 use App\Models\FamilyShift;
 use App\Models\FamilyShiftPartner;
 use App\Services\Families\FamilyAudit;
+use App\Services\Families\FamilyChat;
 use App\Services\Families\FamilyNotifier;
 use App\Services\Families\ShiftGoals;
 use Carbon\CarbonImmutable;
@@ -34,7 +35,7 @@ class FamilyShiftController extends FamilyBaseController
         $end = $start->addWeek();
 
         $manage = $this->gate->can($member, $family, 'events.manage');
-        $shifts = FamilyShift::query()->with(['member', 'partners.member'])->where('family_id', $family->id)
+        $shifts = FamilyShift::query()->with(['member', 'partners.member', 'swapMember'])->where('family_id', $family->id)
             ->where('starts_at', '>=', $start->utc())->where('starts_at', '<', $end->utc())
             ->orderBy('starts_at')->get()
             ->map(fn (FamilyShift $s) => [
@@ -45,6 +46,14 @@ class FamilyShiftController extends FamilyBaseController
                 'ends_at' => $s->ends_at->toIso8601String(),
                 'member' => $s->member ? ['id' => $s->member->id, 'display' => $s->member->displayName()] : null,
                 'mine' => $s->member_id === $member->id,
+                // Обмін: бригадир шукає заміну, хтось зголосився — керівництво підтверджує.
+                'swap' => $s->swap_requested_at !== null ? [
+                    'note' => $s->swap_note,
+                    'offer' => $s->swapMember ? ['id' => $s->swapMember->id, 'display' => $s->swapMember->displayName()] : null,
+                    'can_offer' => $s->swap_member_id === null && $s->member_id !== $member->id && ! $s->starts_at->isPast(),
+                    'can_decide' => $manage && $s->swap_member_id !== null,
+                ] : null,
+                'can_swap' => $s->member_id === $member->id && $s->swap_requested_at === null && ! $s->starts_at->isPast(),
                 // Напарники: бригадир і керівництво бачать заявки, решта — лише схвалених.
                 'partners' => $s->partners
                     ->filter(fn (FamilyShiftPartner $p) => $p->status === FamilyShiftPartner::APPROVED || $s->member_id === $member->id || $manage || $p->member_id === $member->id)
@@ -245,6 +254,89 @@ class FamilyShiftController extends FamilyBaseController
         $partner = $shift->partners()->where('member_id', $member->id)->firstOrFail();
         $partner->delete();
         $audit->log($family, 'SHIFT_PARTNER_LEAVE', $member, $shift->member, ['shift_id' => $shift->id, 'title' => $shift->title]);
+
+        return back();
+    }
+
+    /** Бригадир шукає заміну: зміна лишається за ним, доки керівництво не підтвердить того, хто підмінить. */
+    public function swap(Request $request, Family $family, FamilyShift $shift, FamilyAudit $audit, FamilyChat $chat): RedirectResponse
+    {
+        $member = $this->member($request, $family, write: true);
+        abort_unless($shift->family_id === $family->id && $shift->member_id === $member->id, 403, 'Заміну шукає бригадир зміни.');
+        abort_if($shift->starts_at->isPast(), 422, 'Зміна вже почалась — домовтеся з керівництвом.');
+        $note = $request->validate(['note' => ['nullable', 'string', 'max:200']])['note'] ?? null;
+        $shift->update(['swap_requested_at' => now(), 'swap_note' => $note !== null ? trim($note) : null, 'swap_member_id' => null]);
+        $audit->log($family, 'SHIFT_SWAP_REQUEST', $member, null, ['shift_id' => $shift->id, 'title' => $shift->title]);
+        $when = $shift->starts_at->copy()->timezone('Europe/Kyiv')->format('d.m H:i');
+        $chat->announce($family, "🔁 {$member->displayName()} шукає заміну на зміну «{$shift->title}» ({$when}). Хто може — натисніть «Підмінити» в розділі «Зміни».");
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Сім’я побачить, що ви шукаєте заміну.']);
+
+        return back();
+    }
+
+    /** Учасник пропонує підмінити бригадира. Перший, хто відгукнувся, чекає підтвердження керівництва. */
+    public function swapOffer(Request $request, Family $family, FamilyShift $shift, FamilyAudit $audit, FamilyNotifier $notifier): RedirectResponse
+    {
+        $member = $this->member($request, $family, write: true);
+        abort_unless($shift->family_id === $family->id, 404);
+        abort_if($shift->swap_requested_at === null, 422, 'Бригадир не шукає заміну.');
+        abort_if($shift->member_id === $member->id, 422, 'Це ваша зміна.');
+        abort_if($shift->starts_at->isPast(), 422, 'Зміна вже почалась.');
+        abort_if($shift->swap_member_id !== null, 422, 'Підмінити вже зголосилися — чекаємо рішення керівництва.');
+        $shift->update(['swap_member_id' => $member->id]);
+        $audit->log($family, 'SHIFT_SWAP_OFFER', $member, $shift->member, ['shift_id' => $shift->id, 'title' => $shift->title]);
+        $url = route('families.shifts', $family, absolute: false);
+        $text = "{$member->displayName()} готовий підмінити на зміні «{$shift->title}» — потрібне підтвердження";
+        $notifier->holders($family, 'events.manage', 'shift', $text, $url, $member);
+        if ($shift->member) {
+            $notifier->members($shift->member, $family, 'shift', "{$member->displayName()} готовий підмінити вас на зміні «{$shift->title}»", $url);
+        }
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Чекаємо підтвердження керівництва.']);
+
+        return back();
+    }
+
+    /** Керівництво підтверджує заміну (approve) або відхиляє того, хто зголосився. */
+    public function swapDecide(Request $request, Family $family, FamilyShift $shift, FamilyAudit $audit, FamilyNotifier $notifier): RedirectResponse
+    {
+        $actor = $this->member($request, $family, 'events.manage', write: true);
+        abort_unless($shift->family_id === $family->id, 404);
+        abort_if($shift->swap_member_id === null, 422, 'Ніхто ще не зголосився підмінити.');
+        $old = $shift->member;
+        $new = $shift->swapMember;
+        abort_if($new === null || $new->status !== FamilyMember::STATUS_ACTIVE, 422, 'Цей учасник уже не в сім’ї.');
+        $url = route('families.shifts', $family, absolute: false);
+        if (! $request->boolean('accept')) {
+            $shift->update(['swap_member_id' => null]);
+            $notifier->members($new, $family, 'shift', "Керівництво не підтвердило вашу заміну на зміні «{$shift->title}»", $url);
+
+            return back();
+        }
+        DB::transaction(function () use ($shift, $new) {
+            $shift->partners()->where('member_id', $new->id)->delete();
+            $shift->forceFill([
+                'member_id' => $new->id, 'progress' => 0, 'completed_at' => null, 'reminded_at' => null, 'reminded_soon_at' => null,
+                'swap_requested_at' => null, 'swap_note' => null, 'swap_member_id' => null,
+            ])->save();
+        });
+        $audit->log($family, 'SHIFT_SWAP_APPROVE', $actor, $new, ['shift_id' => $shift->id, 'title' => $shift->title, 'from' => $old?->displayName()]);
+        $notifier->members($new, $family, 'shift', "Зміна «{$shift->title}» тепер ваша", $url);
+        if ($old) {
+            $notifier->members($old, $family, 'shift', "Заміну підтверджено: зміну «{$shift->title}» бере {$new->displayName()}", $url);
+        }
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Заміну підтверджено.']);
+
+        return back();
+    }
+
+    /** Бригадир передумав шукати заміну (або керівництво закрило пошук). */
+    public function swapCancel(Request $request, Family $family, FamilyShift $shift, FamilyAudit $audit): RedirectResponse
+    {
+        $actor = $this->member($request, $family, write: true);
+        abort_unless($shift->family_id === $family->id, 404);
+        abort_unless($shift->member_id === $actor->id || $this->gate->can($actor, $family, 'events.manage'), 403);
+        $shift->update(['swap_requested_at' => null, 'swap_note' => null, 'swap_member_id' => null]);
+        $audit->log($family, 'SHIFT_SWAP_CANCEL', $actor, null, ['shift_id' => $shift->id, 'title' => $shift->title]);
 
         return back();
     }

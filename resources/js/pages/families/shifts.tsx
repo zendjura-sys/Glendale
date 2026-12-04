@@ -7,6 +7,7 @@ import {
     Crown,
     Hand,
     Plus,
+    Repeat2,
     Target,
     Trash2,
     Undo2,
@@ -41,6 +42,13 @@ type Shift = {
         goal: { progress: number; done: boolean } | null;
     }[];
     partner: 'pending' | 'approved' | null;
+    swap: {
+        note: string | null;
+        offer: { id: number; display: string } | null;
+        can_offer: boolean;
+        can_decide: boolean;
+    } | null;
+    can_swap: boolean;
     can_lead: boolean;
     can_join: boolean;
     goal: {
@@ -376,6 +384,13 @@ export default function Shifts(props: Props) {
                                                     ))}
                                                 </ul>
                                             )}
+                                            {s.swap && (
+                                                <SwapBox
+                                                    shift={s}
+                                                    base={base}
+                                                    post={post}
+                                                />
+                                            )}
                                             <div className="mt-2 flex flex-wrap gap-1.5">
                                                 {!s.member &&
                                                     (rules.self_claim ||
@@ -446,6 +461,30 @@ export default function Shifts(props: Props) {
                                                             {tr('Віддати')}
                                                         </button>
                                                     )}
+                                                {s.can_swap && (
+                                                    <button
+                                                        type="button"
+                                                        data-shift-swap
+                                                        onClick={() => {
+                                                            const note =
+                                                                window.prompt(
+                                                                    tr(
+                                                                        'Коротко: чому шукаєте заміну (необов’язково)',
+                                                                    ),
+                                                                );
+                                                            if (note === null)
+                                                                return;
+                                                            post(
+                                                                `${base}/shifts/${s.id}/swap`,
+                                                                { note },
+                                                            );
+                                                        }}
+                                                        className="inline-flex h-8 items-center gap-1 rounded-lg bg-amber-400/15 px-2.5 text-xs font-semibold text-amber-200"
+                                                    >
+                                                        <Repeat2 className="size-3.5" />
+                                                        {tr('Шукаю заміну')}
+                                                    </button>
+                                                )}
                                                 {manage && (
                                                     <>
                                                         <select
@@ -722,5 +761,90 @@ export default function Shifts(props: Props) {
                 </form>
             </Modal>
         </FamilyShell>
+    );
+}
+
+/** Обмін зміною: бригадир шукає заміну, хтось зголошується, керівництво підтверджує. */
+function SwapBox({
+    shift,
+    base,
+    post,
+}: {
+    shift: Shift;
+    base: string;
+    post: (url: string, data?: Record<string, unknown>) => void;
+}) {
+    const swap = shift.swap!;
+    const url = `${base}/shifts/${shift.id}/swap`;
+
+    return (
+        <div
+            data-shift-swap-box
+            className="mt-2 rounded-xl bg-amber-400/10 px-2.5 py-2 text-xs text-amber-100"
+        >
+            <p className="flex items-center gap-1.5 font-semibold">
+                <Repeat2 className="size-3.5" />
+                {tr('Шукає заміну')}
+                {swap.note ? (
+                    <span className="font-normal text-amber-100/70">
+                        · {swap.note}
+                    </span>
+                ) : null}
+            </p>
+            {swap.offer && (
+                <p className="mt-1 text-amber-100/80">
+                    {tr('Підмінить: {name} — чекає підтвердження', {
+                        name: swap.offer.display,
+                    })}
+                </p>
+            )}
+            <div className="mt-1.5 flex flex-wrap gap-1.5">
+                {swap.can_offer && (
+                    <button
+                        type="button"
+                        onClick={() => post(`${url}/offer`)}
+                        className="inline-flex h-7 items-center gap-1 rounded-lg bg-emerald-500/15 px-2 font-semibold text-emerald-300"
+                    >
+                        <Hand className="size-3.5" />
+                        {tr('Підмінити')}
+                    </button>
+                )}
+                {swap.can_decide && (
+                    <>
+                        <button
+                            type="button"
+                            onClick={() =>
+                                post(`${url}/decide`, { accept: true })
+                            }
+                            className="inline-flex h-7 items-center gap-1 rounded-lg bg-emerald-500/15 px-2 font-semibold text-emerald-300"
+                        >
+                            <Check className="size-3.5" />
+                            {tr('Підтвердити заміну')}
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() =>
+                                post(`${url}/decide`, { accept: false })
+                            }
+                            className="inline-flex h-7 items-center gap-1 rounded-lg bg-white/[0.06] px-2 text-white/75"
+                        >
+                            <X className="size-3.5" />
+                            {tr('Відхилити')}
+                        </button>
+                    </>
+                )}
+                {(shift.mine || swap.can_decide) && (
+                    <button
+                        type="button"
+                        onClick={() =>
+                            router.delete(url, { preserveScroll: true })
+                        }
+                        className="inline-flex h-7 items-center rounded-lg px-2 text-white/55 hover:text-white"
+                    >
+                        {tr('Скасувати пошук')}
+                    </button>
+                )}
+            </div>
+        </div>
     );
 }

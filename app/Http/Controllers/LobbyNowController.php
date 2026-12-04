@@ -75,6 +75,9 @@ class LobbyNowController extends Controller
                 'ends_at' => $shift->ends_at->toIso8601String(),
                 'foreman' => $shift->member?->user?->first_name,
                 'mine' => $shift->member_id === $membership->id,
+                // Бригадир шукає заміну, а підмінити ще ніхто не зголосився.
+                'swap' => $shift->swap_requested_at !== null && $shift->swap_member_id === null
+                    && $shift->member_id !== $membership->id && ! $shift->starts_at->isPast(),
                 'progress' => $shift->progress,
                 'goal' => $shift->goal['count'] ?? null,
                 'href' => '/f/'.$family->slug.'/shifts',

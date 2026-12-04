@@ -7,12 +7,17 @@ use App\Models\FamilyAsset;
 use App\Models\FamilyCharterVersion;
 use App\Models\FamilyMember;
 use App\Models\FamilyPoll;
+use App\Models\FamilyShift;
+use App\Models\FamilyShiftPartner;
 use App\Models\GtaServer;
 use App\Models\User;
+use App\Notifications\EventReminder;
 use App\Services\Auth\ApiTokens;
 use App\Services\Families\FamilyService;
 use App\Services\Servers\ServerOAuth;
+use App\Services\Shifts\ShiftReminders;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 /** Група «Сім’ї» (грудень 2026): статут з історією, голосування, майно, обмін змінами, наставники… */
@@ -185,5 +190,51 @@ class FamilyGroupFourTest extends TestCase
         // Застосунок вимкнено — розділ знову зникає.
         app(ServerOAuth::class)->revoke($client);
         $this->actingAs($this->owner)->get("/f/{$slug}/assets")->assertNotFound();
+    }
+
+    public function test_shift_swap_needs_leader_and_shifts_remind_twice_then_summarize(): void
+    {
+        Notification::fake();
+        $slug = $this->family->slug;
+        $rocco = $this->mate(1, 'Rocco_Lampone');
+        $tom = $this->mate(1, 'Tom_Hagen');
+        $luca = $this->mate(1, 'Luca_Brasi');
+        $shift = FamilyShift::query()->create(['family_id' => $this->family->id, 'title' => 'Нічна варта', 'starts_at' => now()->addHours(5), 'ends_at' => now()->addHours(7), 'member_id' => $rocco->id]);
+
+        // Підмінити можна лише коли бригадир шукає заміну; шукає лише бригадир.
+        $this->actingAs($tom->user)->post("/f/{$slug}/shifts/{$shift->id}/swap/offer")->assertStatus(422);
+        $this->actingAs($tom->user)->post("/f/{$slug}/shifts/{$shift->id}/swap")->assertForbidden();
+        $this->actingAs($rocco->user)->post("/f/{$slug}/shifts/{$shift->id}/swap", ['note' => 'Іспит зранку'])->assertRedirect();
+        $this->assertNotNull($shift->fresh()?->swap_requested_at);
+        $this->actingAs($tom->user)->get("/f/{$slug}/shifts")->assertInertia(fn ($page) => $page
+            ->where('shifts.0.swap.note', 'Іспит зранку')->where('shifts.0.swap.can_offer', true)->where('shifts.0.swap.can_decide', false));
+        // Лобі: зміна, де шукають заміну, — окремий живий блок.
+        $this->actingAs($tom->user)->getJson('/me/now')->assertJsonPath('shifts.0.swap', true);
+
+        // Том зголошується через міст застосунку; Лука вже не може — перший чекає рішення.
+        $this->withToken($this->token($tom->user))->postJson("/api/v1/site/f/{$slug}/shifts/{$shift->id}/swap/offer")->assertSuccessful();
+        $this->actingAs($luca->user)->post("/f/{$slug}/shifts/{$shift->id}/swap/offer")->assertStatus(422);
+        // Рядовий не підтверджує; лідер — підтверджує, зміна переходить до Тома.
+        $this->actingAs($tom->user)->post("/f/{$slug}/shifts/{$shift->id}/swap/decide", ['accept' => true])->assertForbidden();
+        $this->actingAs($this->owner)->post("/f/{$slug}/shifts/{$shift->id}/swap/decide", ['accept' => true])->assertRedirect();
+        $shift->refresh();
+        $this->assertSame([$tom->id, null, null], [$shift->member_id, $shift->swap_requested_at, $shift->swap_member_id]);
+        $this->assertDatabaseHas('family_audit_logs', ['family_id' => $this->family->id, 'action' => 'SHIFT_SWAP_APPROVE']);
+
+        // Нагадування: за годину і ще раз за 10 хвилин — бригадиру й схваленому напарнику.
+        FamilyShiftPartner::query()->create(['shift_id' => $shift->id, 'member_id' => $luca->id, 'status' => FamilyShiftPartner::APPROVED, 'approved_at' => now()]);
+        $shift->forceFill(['starts_at' => now()->addMinutes(40), 'ends_at' => now()->addMinutes(100)])->save();
+        $reminders = app(ShiftReminders::class);
+        $this->assertSame(2, $reminders->remind());
+        $this->assertSame(0, $reminders->remind());
+        $shift->forceFill(['starts_at' => now()->addMinutes(8)])->save();
+        $this->assertSame(2, $reminders->remind());
+        Notification::assertSentTo($luca->user, EventReminder::class, fn (EventReminder $n) => str_contains($n->text, 'за 10 хв'));
+
+        // Після зміни бригадир отримує підсумок — один раз.
+        $shift->forceFill(['starts_at' => now()->subHours(2), 'ends_at' => now()->subMinute()])->save();
+        $this->assertSame(1, $reminders->summarize());
+        $this->assertSame(0, $reminders->summarize());
+        Notification::assertSentTo($tom->user, EventReminder::class, fn (EventReminder $n) => str_contains($n->text, 'завершилась') && str_contains($n->text, 'Luca_Brasi'));
     }
 }

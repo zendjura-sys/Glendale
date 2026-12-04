@@ -24,21 +24,38 @@ use Illuminate\Support\Carbon;
  * @property array{type: string, tier: string|null, count: int}|null $goal
  * @property int $progress
  * @property Carbon|null $completed_at
+ * @property Carbon|null $reminded_at
+ * @property Carbon|null $swap_requested_at
+ * @property string|null $swap_note
+ * @property int|null $swap_member_id
+ * @property Carbon|null $reminded_soon_at
+ * @property Carbon|null $summarized_at
+ * @property-read FamilyMember|null $swapMember
  * @property-read FamilyMember|null $member
  * @property-read Collection<int, FamilyShiftPartner> $partners
  */
-#[Fillable(['family_id', 'title', 'note', 'goal', 'progress', 'completed_at', 'starts_at', 'ends_at', 'member_id', 'created_by'])]
+#[Fillable(['family_id', 'title', 'note', 'goal', 'progress', 'completed_at', 'starts_at', 'ends_at', 'member_id', 'created_by', 'swap_requested_at', 'swap_note', 'swap_member_id'])]
 class FamilyShift extends Model
 {
     protected function casts(): array
     {
-        return ['starts_at' => 'datetime', 'ends_at' => 'datetime', 'goal' => 'array', 'completed_at' => 'datetime'];
+        return ['starts_at' => 'datetime', 'ends_at' => 'datetime', 'goal' => 'array', 'completed_at' => 'datetime', 'reminded_at' => 'datetime', 'swap_requested_at' => 'datetime', 'reminded_soon_at' => 'datetime', 'summarized_at' => 'datetime'];
     }
 
     /** @return BelongsTo<FamilyMember, $this> */
     public function member(): BelongsTo
     {
         return $this->belongsTo(FamilyMember::class, 'member_id');
+    }
+
+    /**
+     * Хто запропонував підмінити, поки бригадир шукає заміну.
+     *
+     * @return BelongsTo<FamilyMember, $this>
+     */
+    public function swapMember(): BelongsTo
+    {
+        return $this->belongsTo(FamilyMember::class, 'swap_member_id');
     }
 
     /** @return HasMany<FamilyShiftPartner, $this> */

@@ -1280,6 +1280,10 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
             Route::post('shifts/{shift}/join', [Families\FamilyShiftController::class, 'join'])->middleware('family.section:shifts')->whereNumber('shift')->middleware('throttle:30,1')->name('shifts.join');
             Route::post('shifts/{shift}/partners/{partner}', [Families\FamilyShiftController::class, 'partner'])->middleware('family.section:shifts')->whereNumber(['shift', 'partner'])->name('shifts.partner');
             Route::post('shifts/{shift}/leave', [Families\FamilyShiftController::class, 'leave'])->middleware('family.section:shifts')->whereNumber('shift')->name('shifts.leave');
+            Route::post('shifts/{shift}/swap', [Families\FamilyShiftController::class, 'swap'])->middleware('family.section:shifts')->whereNumber('shift')->middleware('throttle:20,1')->name('shifts.swap');
+            Route::post('shifts/{shift}/swap/offer', [Families\FamilyShiftController::class, 'swapOffer'])->middleware('family.section:shifts')->whereNumber('shift')->middleware('throttle:20,1')->name('shifts.swap.offer');
+            Route::post('shifts/{shift}/swap/decide', [Families\FamilyShiftController::class, 'swapDecide'])->middleware('family.section:shifts')->whereNumber('shift')->name('shifts.swap.decide');
+            Route::delete('shifts/{shift}/swap', [Families\FamilyShiftController::class, 'swapCancel'])->middleware('family.section:shifts')->whereNumber('shift')->name('shifts.swap.cancel');
             Route::delete('shifts/{shift}', [Families\FamilyShiftController::class, 'destroy'])->middleware('family.section:shifts')->whereNumber('shift')->name('shifts.destroy');
             Route::get('rating', [Families\FamilyEventController::class, 'rating'])->middleware('family.section:rating')->name('rating');
             Route::get('rating/seasons/{number}.png', [Families\FamilyEventController::class, 'seasonImage'])->whereNumber('number')->middleware('family.section:rating')->name('rating.season.image');

@@ -231,6 +231,7 @@ type NowData = {
         ends_at: string;
         foreman: string | null;
         mine: boolean;
+        swap?: boolean;
         progress: number;
         goal: number | null;
         href: string;
@@ -623,8 +624,12 @@ export function useNowBlocks({
         tiles.push({
             key: `shift-${shift.id}`,
             category: 'families',
-            sub: 'shifts',
-            badge: shift.live ? tr('Виконується зміна') : tr('Скоро зміна'),
+            sub: shift.swap ? 'swaps' : 'shifts',
+            badge: shift.swap
+                ? tr('Шукають заміну')
+                : shift.live
+                  ? tr('Виконується зміна')
+                  : tr('Скоро зміна'),
             tone: shift.live ? 'live' : 'accent',
             node: (
                 <Link
@@ -645,11 +650,15 @@ export function useNowBlocks({
                         {tr('Зміна')}: {shift.title}
                     </span>
                     <span className="mt-auto text-sm text-[var(--gc-text-2)]">
-                        {shift.mine
-                            ? tr('Ви бригадир')
-                            : shift.foreman
-                              ? tr('Бригадир: {name}', { name: shift.foreman })
-                              : tr('Вільна — можна взяти')}
+                        {shift.swap
+                            ? tr('Бригадир шукає заміну — можна підмінити')
+                            : shift.mine
+                              ? tr('Ви бригадир')
+                              : shift.foreman
+                                ? tr('Бригадир: {name}', {
+                                      name: shift.foreman,
+                                  })
+                                : tr('Вільна — можна взяти')}
                         {shift.goal ? ` · ${shift.progress}/${shift.goal}` : ''}
                     </span>
                 </Link>
