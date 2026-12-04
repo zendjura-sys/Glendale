@@ -357,6 +357,11 @@ export function BotsCard({
                                     })}
                                 </span>
                             </p>
+                            <p className="text-xs text-white/45">
+                                {tr(
+                                    'Команди на сервері: /panel, /events, /members, /me, /music — відповідь бачить лише той, хто спитав.',
+                                )}
+                            </p>
                             {!dc.buttons && (
                                 <p className="rounded-xl bg-amber-300/10 px-3 py-2 text-xs text-amber-100">
                                     {tr(

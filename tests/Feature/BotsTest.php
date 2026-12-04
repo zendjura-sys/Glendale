@@ -168,6 +168,15 @@ class BotsTest extends TestCase
         $send(['type' => 3, 'token' => 'tok', 'member' => ['user' => ['id' => '5']], 'data' => ['custom_id' => "me:f:{$family->id}"]])
             ->assertOk()->assertJsonPath('type', 4)->assertJsonPath('data.flags', 64)->assertJsonPath('data.embeds.0.title', '🔗 Прив’яжіть акаунт GameCon');
 
+        // Слеш-команди: сервер підключено — картка групи лише вам; чужий сервер — підказка.
+        $send(['type' => 2, 'guild_id' => '222222222222222222', 'member' => ['user' => ['id' => '5']], 'data' => ['name' => 'events']])
+            ->assertOk()->assertJsonPath('type', 4)->assertJsonPath('data.flags', 64)->assertJsonPath('data.embeds.0.title', fn ($t) => is_string($t) && $t !== '');
+        $send(['type' => 2, 'guild_id' => '777', 'member' => ['user' => ['id' => '5']], 'data' => ['name' => 'panel']])
+            ->assertOk()->assertJsonPath('data.content', fn ($t) => str_contains((string) $t, 'ще не підключено'));
+        Http::fake(['discord.com/api/v10/applications/*' => Http::response([])]);
+        $this->artisan('bots:discord-commands')->assertSuccessful();
+        Http::assertSent(fn (ClientRequest $r) => $r->method() === 'PUT' && str_ends_with($r->url(), '/applications/111111111111111111/commands') && count($r->data()) === 5);
+
         // Гравець вийшов із сім’ї — роль, яку видав бот, забирається.
         FamilyMember::query()->where('user_id', $player->id)->update(['status' => FamilyMember::STATUS_LEFT]);
         $this->artisan('bots:roles')->assertSuccessful();
