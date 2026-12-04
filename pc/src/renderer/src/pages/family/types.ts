@@ -5,5 +5,9 @@ export type FamilyShell = {
     me: Member | null;
     can: Can;
     badges: { queue?: number; applications?: number; alerts?: number; my_pending?: number };
+    /** Що зараз у розділах — для карток. */
+    pulse?: { event?: { title: string; starts_at: string } | null; shift?: { title: string; starts_at: string } | null; swaps?: number; low_stock?: number; assets_mine?: number; warns?: number; polls?: number; wiki?: number; charter?: number; alliances?: number; wars?: number };
+    /** Обкладинка огляду: тиждень сім’ї. */
+    hero?: import('./SectionCards').FamilyHero;
 };
 export type Roster = { id: number; display: string; rank?: number; warns?: number }[];

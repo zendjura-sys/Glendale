@@ -153,6 +153,12 @@ const SCENES = {
         hue: 230,
         glow: 225,
     },
+    talk: {
+        main: 'messages-square',
+        extra: ['message-circle', 'at-sign', 'reply'],
+        hue: 250,
+        glow: 240,
+    },
 };
 
 /** Детермінований «випадок»: та сама картинка на кожну генерацію. */

@@ -47,3 +47,250 @@ textarea,
 *:hover {
     scrollbar-color: rgb(255 255 255 / 0.18) transparent;
 }
+
+/* ── Сім’я: обкладинка й розділи — бенто з карток-картинок (як на сайті) ── */
+.pc-family-hero {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    min-height: 190px;
+    border-radius: 20px;
+    display: flex;
+    align-items: flex-end;
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.07);
+}
+.pc-family-hero > .pc-family-card__art {
+    object-position: right center;
+}
+.pc-family-hero::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(90deg, rgb(8 10 20 / 0.82) 0%, rgb(8 10 20 / 0.45) 55%, transparent 85%);
+}
+.pc-family-hero__body {
+    width: 100%;
+    display: grid;
+    gap: 14px;
+    padding: 18px 20px;
+}
+.pc-family-hero__chip {
+    border-radius: 9999px;
+    padding: 3px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    background: rgb(255 255 255 / 0.12);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14);
+    backdrop-filter: blur(8px);
+}
+.pc-family-tiles {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-auto-rows: 128px;
+    grid-auto-flow: row dense;
+    gap: 8px;
+}
+.pc-family-tiles.is-open {
+    grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+    grid-auto-rows: auto;
+}
+.pc-family-card {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    container-type: inline-size;
+    display: flex;
+    align-items: flex-end;
+    border-radius: 16px;
+    text-align: left;
+    color: #fff;
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.07);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    animation: pc-card-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.pc-family-card.is-wide {
+    grid-column: span 2;
+}
+.pc-family-tiles.is-open > .pc-family-card:not(.pc-family-card--open) {
+    aspect-ratio: 1;
+}
+.pc-family-card:not(.pc-family-card--open):hover {
+    transform: translateY(-2px);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.18), 0 10px 26px rgb(0 0 0 / 0.35);
+}
+.pc-family-card:not(.pc-family-card--open):active {
+    transform: scale(0.98);
+}
+.pc-family-card:focus-visible {
+    outline: 2px solid #8fa5ff;
+    outline-offset: 2px;
+}
+.pc-family-card.is-hot {
+    box-shadow: inset 0 0 0 1.5px rgb(143 165 255 / 0.7), 0 0 18px rgb(143 165 255 / 0.25);
+}
+.pc-family-card__art {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 75% center;
+    pointer-events: none;
+}
+/* Розмиття під назвою, що плавно переходить у картинку. */
+.pc-family-card::after,
+.pc-family-card__banner::after {
+    content: '';
+    position: absolute;
+    inset: 40% 0 0;
+    z-index: -1;
+    background: linear-gradient(to top, rgb(8 10 20 / 0.7), rgb(8 10 20 / 0.2) 70%, transparent);
+    backdrop-filter: blur(12px);
+    -webkit-mask-image: linear-gradient(to top, #000 45%, transparent);
+    mask-image: linear-gradient(to top, #000 45%, transparent);
+}
+.pc-family-card__foot {
+    display: grid;
+    gap: 1px;
+    width: 100%;
+    min-width: 0;
+    padding: 10px 12px;
+    transition: opacity 0.25s ease;
+}
+.pc-family-card__title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    font-size: 14px;
+    font-weight: 700;
+}
+.pc-family-card__note {
+    overflow: hidden;
+    font-size: 11.5px;
+    color: rgb(255 255 255 / 0.72);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.pc-family-card__value {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    max-width: calc(100% - 16px);
+    overflow: hidden;
+    border-radius: 9999px;
+    padding: 2px 9px;
+    font-size: 12px;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    background: rgb(10 12 24 / 0.45);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14);
+    backdrop-filter: blur(8px);
+    transition: opacity 0.25s ease;
+}
+.pc-family-card.is-hot .pc-family-card__value {
+    background: #6b8afd;
+}
+/* Квадратик 1:1, куди текст не влазить, — лише картинка. */
+@container (max-width: 112px) {
+    .pc-family-card__foot,
+    .pc-family-card__value {
+        opacity: 0;
+    }
+}
+.pc-family-card--open {
+    grid-column: 1 / -1;
+    flex-direction: column;
+    align-items: stretch;
+    background: rgb(255 255 255 / 0.03);
+    container-type: normal;
+    scroll-margin-top: 8px;
+}
+.pc-family-card--open::after {
+    content: none;
+}
+.pc-family-card__banner {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: flex;
+    align-items: flex-end;
+    min-height: 120px;
+}
+.pc-family-card--open .pc-family-card__title {
+    font-size: 18px;
+}
+.pc-family-card__body {
+    padding: 14px;
+    animation: pc-fade-in 0.25s ease 0.12s both;
+}
+/* Неоновий × — лише сам значок: світиться, дихає, при наведенні довертається. */
+.pc-neon-close {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    color: #fff;
+    animation: pc-neon-in 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.pc-neon-close > svg {
+    stroke-width: 2.6;
+    filter: drop-shadow(0 0 3px #8fa5ff) drop-shadow(0 0 8px #8fa5ff);
+    animation: pc-neon-breathe 2.4s ease-in-out 0.5s infinite;
+}
+.pc-neon-close:hover {
+    transform: rotate(90deg) scale(1.12);
+}
+.pc-neon-close:active {
+    transform: rotate(90deg) scale(0.92);
+}
+@keyframes pc-neon-in {
+    from { opacity: 0; transform: rotate(-180deg) scale(0.4); }
+    to { opacity: 1; transform: none; }
+}
+@keyframes pc-neon-breathe {
+    0%, 100% { filter: drop-shadow(0 0 3px #8fa5ff) drop-shadow(0 0 8px #8fa5ff); }
+    50% { filter: drop-shadow(0 0 5px #8fa5ff) drop-shadow(0 0 16px #8fa5ff); }
+}
+@keyframes pc-card-in {
+    from { opacity: 0; transform: scale(0.96); }
+}
+@keyframes pc-fade-in {
+    from { opacity: 0; }
+}
+/* Інші значки ×, ›, ‹, ✓, ←, → у кнопках — теж неонові, без кілець. */
+button > svg:is(.lucide-x, .lucide-check, .lucide-chevron-right, .lucide-chevron-left, .lucide-arrow-right, .lucide-arrow-left) {
+    filter: drop-shadow(0 0 2px rgb(143 165 255 / 0.55));
+    transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), filter 0.2s ease;
+}
+button:hover > svg:is(.lucide-x, .lucide-check, .lucide-chevron-right, .lucide-chevron-left, .lucide-arrow-right, .lucide-arrow-left) {
+    filter: drop-shadow(0 0 3px #8fa5ff) drop-shadow(0 0 8px rgb(143 165 255 / 0.7));
+}
+button:hover > svg.lucide-x {
+    transform: rotate(90deg);
+}
+.pc-neon-close:hover > svg.lucide-x {
+    transform: none;
+}
+button:hover > svg:is(.lucide-chevron-right, .lucide-arrow-right) {
+    transform: translateX(2px);
+}
+button:hover > svg:is(.lucide-chevron-left, .lucide-arrow-left) {
+    transform: translateX(-2px);
+}
+@media (prefers-reduced-motion: reduce) {
+    .pc-family-card,
+    .pc-family-card__body,
+    .pc-neon-close,
+    .pc-neon-close > svg {
+        animation: none;
+        transition: none;
+    }
+}
