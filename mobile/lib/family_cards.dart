@@ -69,7 +69,10 @@ String sectionArt(String key) => 'assets/family_sections/$key${palette.isLight ?
 
 /// Одна картка-картинка: [image] на всю площу, назва внизу на розмитті з плавним переходом.
 class ImageCard extends StatelessWidget {
-  const ImageCard({required this.image, required this.title, required this.icon, required this.onTap, this.note, this.value, this.hot = false, this.selected = false, super.key});
+  const ImageCard({required this.image, required this.title, required this.icon, required this.onTap, this.note, this.value, this.hot = false, this.selected = false, this.compactText = false, super.key});
+
+  /// Вузька картка: підпис плавно зникає, лишається сама картинка.
+  final bool compactText;
   final ImageProvider image;
   final String title;
   final IconData icon;
@@ -127,7 +130,7 @@ class ImageCard extends StatelessWidget {
                   ),
                 ),
               ),
-              if (value != null && value!.isNotEmpty && value != '—')
+              if (value != null && value!.isNotEmpty && value != '—' && !compactText)
                 Positioned(
                   top: 8,
                   left: 8,
@@ -155,7 +158,10 @@ class ImageCard extends StatelessWidget {
                 left: 10,
                 right: 10,
                 bottom: 8,
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                child: AnimatedOpacity(
+                  opacity: compactText ? 0 : 1,
+                  duration: const Duration(milliseconds: 250),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                   Row(children: [
                     Icon(icon, size: 14, color: textColor),
                     const SizedBox(width: 5),
@@ -163,6 +169,7 @@ class ImageCard extends StatelessWidget {
                   ]),
                   if (note != null && note!.isNotEmpty) Text(note!, maxLines: 1, overflow: TextOverflow.ellipsis, style: body(11.5, color: noteColor)),
                 ]),
+                ),
               ),
               if (selected)
                 IgnorePointer(
@@ -181,7 +188,12 @@ class ImageCard extends StatelessWidget {
 /// Розділи сім’ї бенто-сіткою: [columns] колонок, ряди завжди повні — бракує плиток до кінця
 /// ряду, і найважливіші (гарячі, щоденні) стають удвічі ширшими.
 class SectionTilesGrid extends StatelessWidget {
-  const SectionTilesGrid({required this.sections, required this.family, required this.badges, required this.pulse, required this.onOpen, this.active, this.columns = 3, this.rowHeight = 104, super.key});
+  const SectionTilesGrid({required this.sections, required this.family, required this.badges, required this.pulse, required this.onOpen, this.active, this.columns = 3, this.rowHeight = 104, this.open, this.openChild, this.onClose, super.key});
+
+  /// Розкритий розділ: його картка на всю ширину з [openChild] усередині, решта — квадратики 1:1.
+  final String? open;
+  final Widget? openChild;
+  final VoidCallback? onClose;
 
   /// (ключ, назва, іконка).
   final List<(String, String, IconData)> sections;
@@ -197,6 +209,69 @@ class SectionTilesGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 320),
+      switchInCurve: Curves.easeOutCubic,
+      switchOutCurve: Curves.easeInCubic,
+      transitionBuilder: (child, animation) => FadeTransition(
+        opacity: animation,
+        child: SizeTransition(sizeFactor: animation, alignment: Alignment.topCenter, child: child),
+      ),
+      child: KeyedSubtree(key: ValueKey(open), child: open == null ? _bento() : _opened(context)),
+    );
+  }
+
+  /// Розкрито: квадратики до розкритої картки, сама картка на всю ширину, далі — решта.
+  Widget _opened(BuildContext context) {
+    final index = sections.indexWhere((s) => s.$1 == open);
+    final current = index < 0 ? null : sections[index];
+    final before = index < 0 ? sections : sections.sublist(0, index);
+    final after = index < 0 ? const <(String, String, IconData)>[] : sections.sublist(index + 1);
+    final live = current == null ? null : sectionLive(current.$1, family, badges, pulse);
+
+    Widget minis(List<(String, String, IconData)> list) => LayoutBuilder(builder: (context, box) {
+          final per = math.max(4, (box.maxWidth / 84).floor());
+          final size = (box.maxWidth - 6 * (per - 1)) / per;
+          return Wrap(spacing: 6, runSpacing: 6, children: [
+            for (final s in list)
+              SizedBox.square(
+                dimension: size,
+                child: ImageCard(
+                  image: AssetImage(sectionArt(s.$1)),
+                  title: s.$2,
+                  icon: s.$3,
+                  // Квадратик вузький — текст не влазить, лишаємо саму картинку.
+                  compactText: size < 112,
+                  onTap: () => onOpen(s.$1),
+                ),
+              ),
+          ]);
+        });
+
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      if (before.isNotEmpty) ...[minis(before), const SizedBox(height: 6)],
+      if (current != null)
+        ClipRRect(
+          borderRadius: BorderRadius.circular(14),
+          child: ColoredBox(
+            color: raised,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              SizedBox(
+                height: 104,
+                child: Stack(fit: StackFit.expand, children: [
+                  ImageCard(image: AssetImage(sectionArt(current.$1)), title: current.$2, icon: current.$3, note: live == null ? null : [if (live.value != '—') live.value, live.note].join(' · '), onTap: () {}),
+                  Positioned(top: 8, right: 8, child: NeonIconButton(icon: LucideIcons.x, label: tr('Закрити розділ'), onTap: onClose)),
+                ]),
+              ),
+              Padding(padding: const EdgeInsets.all(10), child: openChild ?? const SizedBox.shrink()),
+            ]),
+          ),
+        ),
+      if (after.isNotEmpty) ...[const SizedBox(height: 6), minis(after)],
+    ]);
+  }
+
+  Widget _bento() {
     final cards = [for (final s in sections) (s, sectionLive(s.$1, family, badges, pulse))];
     final wide = <String>{
       for (final c in cards)
@@ -382,6 +457,90 @@ class FamilyHeroCard extends StatelessWidget {
               ]),
             ),
           ]),
+        ),
+      ),
+    );
+  }
+}
+
+
+/// Неонова кнопка-іконка (×, ›, ✓…), як на сайті: з’являється з поворотом, світиться акцентом
+/// і м’яко пульсує (лише сам значок, без кола); натиск — коротке стискання. Без анімацій, якщо їх вимкнено в системі.
+class NeonIconButton extends StatefulWidget {
+  const NeonIconButton({required this.icon, required this.label, required this.onTap, this.size = 38, super.key});
+  final IconData icon;
+  final String label;
+  final VoidCallback? onTap;
+  final double size;
+
+  @override
+  State<NeonIconButton> createState() => _NeonIconButtonState();
+}
+
+class _NeonIconButtonState extends State<NeonIconButton> with TickerProviderStateMixin {
+  late final AnimationController _enter = AnimationController(vsync: this, duration: const Duration(milliseconds: 500));
+  late final AnimationController _pulse = AnimationController(vsync: this, duration: const Duration(milliseconds: 2400));
+  bool _down = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _enter.value = 1;
+      _pulse.stop();
+    } else if (!_enter.isAnimating && _enter.value == 0) {
+      _enter.forward().then((_) {
+        if (mounted) _pulse.repeat(reverse: true);
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _enter.dispose();
+    _pulse.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final light = palette.isLight;
+    final glow = accent;
+    return Semantics(
+      button: true,
+      label: widget.label,
+      child: GestureDetector(
+        onTapDown: (_) => setState(() => _down = true),
+        onTapCancel: () => setState(() => _down = false),
+        onTapUp: (_) => setState(() => _down = false),
+        onTap: widget.onTap,
+        child: AnimatedBuilder(
+          animation: Listenable.merge([_enter, _pulse]),
+          builder: (context, _) {
+            final t = Curves.easeOutCubic.transform(_enter.value);
+            final p = Curves.easeInOut.transform(_pulse.value);
+            return Opacity(
+              opacity: t,
+              child: Transform.rotate(
+                angle: (1 - t) * -math.pi,
+                child: AnimatedScale(
+                  scale: (_down ? 0.9 : 1) * (0.4 + 0.6 * t),
+                  duration: const Duration(milliseconds: 120),
+                  // Лише сам значок, без кола й обводки: світиться лінія.
+                  child: SizedBox(
+                    width: widget.size,
+                    height: widget.size,
+                    child: Icon(
+                      widget.icon,
+                      size: widget.size * 0.6,
+                      color: light ? primary : Colors.white,
+                      shadows: [Shadow(color: glow, blurRadius: 5 + 5 * p), Shadow(color: glow, blurRadius: 12 + 10 * p)],
+                    ),
+                  ),
+                ),
+              ),
+            );
+          },
         ),
       ),
     );

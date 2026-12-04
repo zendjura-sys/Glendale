@@ -530,6 +530,8 @@ class _FamilyScreenState extends State<FamilyScreen> {
   String? pending;
   Map<String, String> params = {};
   Map<String, dynamic>? data;
+  /// Обкладинка огляду (цифри тижня) — лишається й коли розкрито розділ.
+  Map<String, dynamic>? hero;
   Object? error;
   bool loading = false;
   final scroll = ScrollController();
@@ -577,6 +579,7 @@ class _FamilyScreenState extends State<FamilyScreen> {
         } else {
           data = result;
         }
+        if (result['hero'] is Map) hero = mapOf(result['hero']);
         section = next;
         params = query;
         error = null;
@@ -605,36 +608,6 @@ class _FamilyScreenState extends State<FamilyScreen> {
     } catch (e) {
       if (mounted) toast(context, e);
     }
-  }
-
-  /// «Розділи»: усі розділи сім’ї картками-картинками в нижньому аркуші.
-  Future<void> _sections(List<(String, String, IconData)> visible, Map<String, dynamic> family, Map<String, dynamic> badges, Map<String, dynamic> pulse) async {
-    final picked = await showModalBottomSheet<String>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: deep,
-      showDragHandle: true,
-      builder: (sheet) => SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(tr('Розділи сім’ї'), style: display(18)),
-            const SizedBox(height: 10),
-            SectionTilesGrid(
-              sections: visible,
-              family: family,
-              badges: badges,
-              pulse: pulse,
-              active: section,
-              rowHeight: 96,
-              columns: MediaQuery.sizeOf(sheet).width >= 600 ? 4 : 3,
-              onOpen: (key) => Navigator.of(sheet).pop(key),
-            ),
-          ]),
-        ),
-      ),
-    );
-    if (picked != null && mounted) load(to: picked, extra: const {});
   }
 
   Future<void> _report() async {
@@ -666,6 +639,27 @@ class _FamilyScreenState extends State<FamilyScreen> {
         });
     final ctx = FamilyContext(slug: widget.slug, data: page, can: can, reload: ({Map<String, String>? extra}) => load(extra: extra), api: api);
 
+    final List<Widget> sectionBody = switch (section) {
+      'reports' => reportsTab(ctx, onReport: _report),
+      'queue' => [QueueTab(ctx: ctx)],
+      'bank' => [BankTab(ctx: ctx)],
+      'warehouse' => [WarehouseTab(ctx: ctx)],
+      'members' => [MembersTab(ctx: ctx)],
+      'discipline' => [DisciplineTab(ctx: ctx)],
+      'events' => [EventsTab(ctx: ctx)],
+      'shifts' => [ShiftsTab(ctx: ctx)],
+      'charter' => [CharterTab(ctx: ctx)],
+      'wiki' => [WikiTab(ctx: ctx)],
+      'polls' => [PollsTab(ctx: ctx)],
+      'assets' => [AssetsTab(ctx: ctx)],
+      'relations' => [RelationsTab(ctx: ctx)],
+      'history' => [HistoryTab(ctx: ctx)],
+      'rating' => ratingTab(ctx),
+      'audit' => auditTab(ctx),
+      'settings' => [SettingsTab(ctx: ctx)],
+      _ => const <Widget>[],
+    };
+
     return Stack(children: [
       ScreenScroll(
         controller: scroll,
@@ -676,55 +670,23 @@ class _FamilyScreenState extends State<FamilyScreen> {
           const SizedBox(height: 8),
           DiscussionsButton(type: 'family', id: intOf(family['id']), title: text(family['name'])),
           const SizedBox(height: 10),
-          if (section == 'overview') ...[
-            if (page['hero'] is Map) ...[
-              FamilyHeroCard(family: family, hero: mapOf(page['hero'])),
-              const SizedBox(height: 6),
-            ],
-            // Розділи — бенто з карток-картинок, як на сайті.
-            SectionTilesGrid(
-              sections: [for (final s in visible) if (s.$1 != 'overview') s],
-              family: family,
-              badges: badges,
-              pulse: mapOf(page['pulse']),
-              columns: MediaQuery.sizeOf(context).width >= 600 ? 4 : 3,
-              onOpen: (key) => load(to: key, extra: const {}),
-            ),
-          ] else
-          SizedBox(
-            height: 44,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.only(right: 6),
-                  child: _SectionTab(
-                    label: tr('Розділи'),
-                    icon: LucideIcons.layoutGrid,
-                    selected: false,
-                    onTap: () => _sections(visible.toList(), family, badges, mapOf(page['pulse'])),
-                  ),
-                ),
-                for (final s in visible)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 6),
-                    child: _SectionTab(
-                      label: s.$2,
-                      icon: s.$3,
-                      selected: (pending ?? section) == s.$1,
-                      badge: switch (s.$1) {
-                        'queue' => intOf(badges['queue']),
-                        'members' => intOf(badges['applications']),
-                        'warehouse' => intOf(badges['alerts']),
-                        'reports' => intOf(badges['my_pending']),
-                        _ => 0,
-                      },
-                      onTap: () => load(to: s.$1, extra: const {}),
-                    ),
-                  ),
-              ],
-            ),
+          if (hero != null) ...[
+            FamilyHeroCard(family: family, hero: hero!),
+            const SizedBox(height: 6),
+          ],
+          // Розділи — бенто з карток-картинок; розділ розкривається в картці, без переходу.
+          SectionTilesGrid(
+            sections: [for (final s in visible) if (s.$1 != 'overview') s],
+            family: family,
+            badges: badges,
+            pulse: mapOf(page['pulse']),
+            columns: MediaQuery.sizeOf(context).width >= 600 ? 4 : 3,
+            open: section == 'overview' ? null : section,
+            onOpen: (key) => load(to: key, extra: const {}),
+            onClose: () => load(to: 'overview', extra: const {}),
+            openChild: section == 'overview' ? null : Swap(id: section, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: sectionBody)),
           ),
+          const SizedBox(height: 4),
           if (loading) LinearProgressIndicator(minHeight: 2, color: primary, backgroundColor: Colors.transparent) else const SizedBox(height: 2),
           const SizedBox(height: 10),
           if (family['status'] == 'pending') ...[
@@ -745,30 +707,7 @@ class _FamilyScreenState extends State<FamilyScreen> {
             ),
             const SizedBox(height: 10),
           ],
-          Swap(
-            id: section,
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: switch (section) {
-            'overview' => overviewTab(ctx, onReport: _report, go: (s) => load(to: s, extra: const {})),
-            'reports' => reportsTab(ctx, onReport: _report),
-            'queue' => [QueueTab(ctx: ctx)],
-            'bank' => [BankTab(ctx: ctx)],
-            'warehouse' => [WarehouseTab(ctx: ctx)],
-            'members' => [MembersTab(ctx: ctx)],
-            'discipline' => [DisciplineTab(ctx: ctx)],
-            'events' => [EventsTab(ctx: ctx)],
-            'shifts' => [ShiftsTab(ctx: ctx)],
-            'charter' => [CharterTab(ctx: ctx)],
-            'wiki' => [WikiTab(ctx: ctx)],
-            'polls' => [PollsTab(ctx: ctx)],
-            'assets' => [AssetsTab(ctx: ctx)],
-            'relations' => [RelationsTab(ctx: ctx)],
-            'history' => [HistoryTab(ctx: ctx)],
-            'rating' => ratingTab(ctx),
-            'audit' => auditTab(ctx),
-            'settings' => [SettingsTab(ctx: ctx)],
-            _ => const <Widget>[],
-          }),
-          ),
+          if (section == 'overview') ...overviewTab(ctx, onReport: _report, go: (s) => load(to: s, extra: const {})),
         ],
       ),
       if (section != 'overview' && section != 'reports')
@@ -781,52 +720,6 @@ class _FamilyScreenState extends State<FamilyScreen> {
         ),
       ),
     ]);
-  }
-}
-
-class _SectionTab extends StatelessWidget {
-  const _SectionTab({required this.label, required this.icon, required this.selected, required this.onTap, this.badge = 0});
-  final String label;
-  final IconData icon;
-  final bool selected;
-  final VoidCallback onTap;
-  final int badge;
-
-  @override
-  Widget build(BuildContext context) {
-    const motion = Duration(milliseconds: 260);
-    return Material(
-      color: Colors.transparent,
-      borderRadius: BorderRadius.circular(14),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: () {
-          final box = context.findRenderObject();
-          if (box != null) Scrollable.of(context).position.ensureVisible(box, alignment: 0.5, duration: motion, curve: Curves.easeOutCubic);
-          onTap();
-        },
-        child: AnimatedContainer(
-          duration: motion,
-          curve: Curves.easeOutCubic,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          decoration: BoxDecoration(
-            color: selected ? fg.withValues(alpha: 0.09) : fg.withValues(alpha: 0),
-            borderRadius: BorderRadius.circular(14),
-            border: Border(bottom: BorderSide(color: selected ? primary : primary.withValues(alpha: 0), width: 2)),
-          ),
-          child: Row(children: [
-            TweenAnimationBuilder<Color?>(
-              tween: ColorTween(end: selected ? accent : muted),
-              duration: motion,
-              builder: (_, color, _) => Icon(icon, size: 16, color: color),
-            ),
-            const SizedBox(width: 6),
-            AnimatedDefaultTextStyle(duration: motion, style: body(13, color: selected ? ink : muted, weight: FontWeight.w600), child: Text(label, maxLines: 1, softWrap: false)),
-            if (badge > 0) ...[const SizedBox(width: 6), CountBadge(count: badge)],
-          ]),
-        ),
-      ),
-    );
   }
 }
 
