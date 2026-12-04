@@ -1367,6 +1367,7 @@ Route::prefix('v1')->group(function () {
                     Route::post('ai/ranks', [Families\FamilyAiController::class, 'ranks'])->middleware('throttle:10,1');
                     Route::post('ai/report', [Families\FamilyAiController::class, 'report'])->middleware('throttle:20,1');
                     Route::put('settings/charter', [Families\FamilyCharterController::class, 'update']);
+                    Route::post('settings/charter/versions/{version}/restore', [Families\FamilyCharterController::class, 'restore'])->whereNumber('version')->withoutScopedBindings()->middleware('throttle:10,1');
                     Route::get('wiki', [Families\FamilyCharterController::class, 'wiki']);
                     Route::get('wiki/{slug}', [Families\FamilyCharterController::class, 'wiki'])->where('slug', '[a-z0-9-]{1,80}');
                     Route::post('wiki', [Families\FamilyCharterController::class, 'saveWiki'])->middleware('throttle:30,1');

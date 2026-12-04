@@ -1,5 +1,13 @@
-import { useForm } from '@inertiajs/react';
-import { CircleCheck, ClipboardCheck, Plus, Scale, Trash2 } from 'lucide-react';
+import { router, useForm } from '@inertiajs/react';
+import {
+    CircleCheck,
+    ClipboardCheck,
+    History,
+    Plus,
+    RotateCcw,
+    Scale,
+    Trash2,
+} from 'lucide-react';
 import { FamilyShell } from '@/components/families/family-shell';
 import { FamilyAiHelper } from '@/components/families/ai-helper';
 import {
@@ -10,6 +18,7 @@ import {
     textareaClass,
 } from '@/components/families/ui';
 import { inputClass } from '@/components/servers/server-form';
+import { timeAgo } from '@/lib/format';
 import { tr } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type { FamilyShellProps } from '@/types';
@@ -21,6 +30,22 @@ type Props = FamilyShellProps & {
     quiz: { q: string; options: string[] }[];
     pass: number;
     edit: { text: string; quiz: QuizItem[]; pass: number } | null;
+    versions?: CharterVersion[];
+    version?: {
+        id: number;
+        text: string;
+        author: string | null;
+        at: string | null;
+    } | null;
+};
+
+type CharterVersion = {
+    id: number;
+    author: string | null;
+    at: string | null;
+    chars: number;
+    note: string | null;
+    current: boolean;
 };
 
 /** Статут сім’ї: текст для всіх і тест, який кандидат проходить перед заявкою. */
@@ -54,6 +79,14 @@ export default function FamilyCharter(props: Props) {
                 )}
             </Panel>
             {edit && <CharterEditor initial={edit} slug={props.family.slug} />}
+            {edit && (props.versions ?? []).length > 0 && (
+                <CharterHistory
+                    slug={props.family.slug}
+                    versions={props.versions ?? []}
+                    open={props.version ?? null}
+                    current={text ?? ''}
+                />
+            )}
         </FamilyShell>
     );
 }
@@ -257,4 +290,170 @@ function CharterEditor({
             </form>
         </Panel>
     );
+}
+
+/**
+ * Історія версій статуту: хто й коли змінив, різниця з чинним текстом і відкат.
+ * Відкат сам стає новою версією, тож нічого не губиться.
+ */
+function CharterHistory({
+    slug,
+    versions,
+    open,
+    current,
+}: {
+    slug: string;
+    versions: CharterVersion[];
+    open: Props['version'];
+    current: string;
+}) {
+    const show = (id: number | null) =>
+        router.get(`/f/${slug}/charter`, id ? { version: id } : {}, {
+            preserveScroll: true,
+            preserveState: true,
+            only: ['version'],
+        });
+
+    return (
+        <Panel title={tr('Історія версій')} icon={History}>
+            <ul className="space-y-1.5" data-charter-versions>
+                {versions.map((v) => (
+                    <li
+                        key={v.id}
+                        className={cn(
+                            'flex flex-wrap items-center gap-2 rounded-xl px-3 py-2 text-sm',
+                            open?.id === v.id
+                                ? 'bg-primary/15'
+                                : 'bg-white/[0.03]',
+                        )}
+                    >
+                        <span className="min-w-0 flex-1 text-white/80">
+                            {v.author ?? tr('Без автора')}
+                            <span className="text-white/40">
+                                {' · '}
+                                {v.at ? timeAgo(v.at) : ''}
+                                {' · '}
+                                {tr('{n} знаків', { n: v.chars })}
+                            </span>
+                            {v.note && (
+                                <span className="block text-xs text-white/40">
+                                    {tr(v.note)}
+                                </span>
+                            )}
+                        </span>
+                        {v.current ? (
+                            <span className="text-xs font-semibold text-emerald-300">
+                                {tr('Чинна')}
+                            </span>
+                        ) : (
+                            <button
+                                type="button"
+                                onClick={() =>
+                                    show(open?.id === v.id ? null : v.id)
+                                }
+                                className="text-xs font-semibold text-primary"
+                            >
+                                {open?.id === v.id
+                                    ? tr('Сховати')
+                                    : tr('Порівняти')}
+                            </button>
+                        )}
+                    </li>
+                ))}
+            </ul>
+            {open && (
+                <div className="mt-4 space-y-3" data-charter-diff>
+                    <p className="text-xs text-white/50">
+                        {tr(
+                            'Червоне — є у версії, але немає в чинному статуті; зелене — додано після неї.',
+                        )}
+                    </p>
+                    <div className="gc-solid-2 max-h-96 overflow-auto rounded-xl p-3 font-mono text-xs leading-relaxed">
+                        {lineDiff(open.text, current).map((line, i) => (
+                            <div
+                                key={i}
+                                className={cn(
+                                    'whitespace-pre-wrap',
+                                    line.kind === 'del' &&
+                                        'bg-red-500/10 text-red-300',
+                                    line.kind === 'add' &&
+                                        'bg-emerald-500/10 text-emerald-300',
+                                    line.kind === 'same' && 'text-white/55',
+                                )}
+                            >
+                                {line.kind === 'del'
+                                    ? '− '
+                                    : line.kind === 'add'
+                                      ? '+ '
+                                      : '  '}
+                                {line.text || ' '}
+                            </div>
+                        ))}
+                    </div>
+                    <button
+                        type="button"
+                        onClick={() => {
+                            if (
+                                !confirm(
+                                    tr(
+                                        'Повернути статут до цієї версії? Чинний текст лишиться в історії.',
+                                    ),
+                                )
+                            )
+                                return;
+                            router.post(
+                                `/f/${slug}/settings/charter/versions/${open.id}/restore`,
+                                {},
+                                { preserveScroll: true },
+                            );
+                        }}
+                        className={btnGhost}
+                    >
+                        <RotateCcw className="size-4" />
+                        {tr('Відновити цю версію')}
+                    </button>
+                </div>
+            )}
+        </Panel>
+    );
+}
+
+/** Порядкова різниця двох текстів (найдовша спільна підпослідовність рядків). */
+function lineDiff(
+    before: string,
+    after: string,
+): { kind: 'same' | 'add' | 'del'; text: string }[] {
+    const a = before.split('\n');
+    const b = after.split('\n');
+    const n = a.length;
+    const m = b.length;
+    const lcs: number[][] = Array.from({ length: n + 1 }, () =>
+        Array.from({ length: m + 1 }, () => 0),
+    );
+    for (let i = n - 1; i >= 0; i--) {
+        for (let j = m - 1; j >= 0; j--) {
+            lcs[i][j] =
+                a[i] === b[j]
+                    ? lcs[i + 1][j + 1] + 1
+                    : Math.max(lcs[i + 1][j], lcs[i][j + 1]);
+        }
+    }
+    const out: { kind: 'same' | 'add' | 'del'; text: string }[] = [];
+    let i = 0;
+    let j = 0;
+    while (i < n && j < m) {
+        if (a[i] === b[j]) {
+            out.push({ kind: 'same', text: a[i] });
+            i++;
+            j++;
+        } else if (lcs[i + 1][j] >= lcs[i][j + 1]) {
+            out.push({ kind: 'del', text: a[i++] });
+        } else {
+            out.push({ kind: 'add', text: b[j++] });
+        }
+    }
+    while (i < n) out.push({ kind: 'del', text: a[i++] });
+    while (j < m) out.push({ kind: 'add', text: b[j++] });
+
+    return out;
 }

@@ -71,6 +71,7 @@ class FamilyAuditLog extends Model
         'ONBOARDING_UPDATE' => 'Анкету чи чек-лист новачка змінено',
         'GOALS_UPDATE' => 'Тижневі завдання змінено',
         'CHARTER_UPDATE' => 'Статут і тест змінено',
+        'CHARTER_RESTORE' => 'Статут відновлено з версії',
         'SHIFT_DONE' => 'Завдання зміни виконано',
         'ALLIANCE_PROPOSE' => 'Пропозиція союзу',
         'ALLIANCE_ACCEPT' => 'Союз укладено',

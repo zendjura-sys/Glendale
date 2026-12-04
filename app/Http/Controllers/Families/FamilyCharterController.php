@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Families;
 
 use App\Models\Family;
+use App\Models\FamilyCharterVersion;
 use App\Models\FamilyWikiPage;
 use App\Services\Families\FamilyAudit;
 use App\Services\Families\FamilyCharter;
@@ -40,6 +41,11 @@ class FamilyCharterController extends FamilyBaseController
                     'quiz' => $charter->quiz($family),
                     'pass' => $charter->passPercent($family),
                 ] : null,
+                // Історія версій — тим, хто може правити статут; ?version=id відкриває текст версії.
+                'versions' => ($can['settings.manage'] ?? false) ? $charter->versions($family) : [],
+                'version' => ($can['settings.manage'] ?? false) && $request->filled('version')
+                    ? $this->version($family, (int) $request->query('version'))
+                    : null,
             ]);
         }
 
@@ -58,11 +64,33 @@ class FamilyCharterController extends FamilyBaseController
             'quiz.*.correct' => ['required', 'integer', 'min:0', 'max:3'],
             'pass' => ['required', 'integer', 'min:50', 'max:100'],
         ], ['quiz.*.options.*.required' => 'Заповніть усі варіанти відповіді.']);
-        $charter->save($family, $data['text'] ?? null, $data['quiz'], (int) $data['pass']);
+        $charter->save($family, $data['text'] ?? null, $data['quiz'], (int) $data['pass'], $request->user());
         $audit->log($family, 'CHARTER_UPDATE', $member, null, ['questions' => count($data['quiz'])]);
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Статут збережено.']);
 
         return back();
+    }
+
+    /** Відкат статуту до вибраної версії (відкат сам стає новою версією — нічого не губиться). */
+    public function restore(Request $request, Family $family, FamilyCharterVersion $version, FamilyCharter $charter, FamilyAudit $audit): RedirectResponse
+    {
+        $member = $this->member($request, $family, 'settings.manage', write: true);
+        abort_unless($version->family_id === $family->id, 404);
+        $charter->restore($family, $version, $request->user());
+        $audit->log($family, 'CHARTER_RESTORE', $member, null, ['version' => $version->id]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Статут відновлено з версії.']);
+
+        return back();
+    }
+
+    /**
+     * @return array{id: int, text: string, author: string|null, at: string|null}|null
+     */
+    private function version(Family $family, int $id): ?array
+    {
+        $v = FamilyCharterVersion::query()->with('author:id,name')->where('family_id', $family->id)->find($id);
+
+        return $v ? ['id' => $v->id, 'text' => (string) $v->text, 'author' => $v->author?->name, 'at' => $v->created_at?->toIso8601String()] : null;
     }
 
     /** Вікі: список сторінок і відкрита сторінка. */

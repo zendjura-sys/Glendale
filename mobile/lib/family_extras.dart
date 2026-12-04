@@ -34,8 +34,38 @@ class CharterTab extends StatelessWidget {
           const SizedBox(height: 12),
           Text(tr('Редагувати статут і тест можна на сайті: Сім’я → Статут.'), style: body(12, color: muted)),
         ],
+        if (maps(ctx.data['versions']).isNotEmpty) ...[
+          const SizedBox(height: 16),
+          CardTitle(tr('Історія версій'), icon: LucideIcons.history),
+          const SizedBox(height: 6),
+          for (final v in maps(ctx.data['versions']))
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(children: [
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(text(v['author']) ?? tr('Без автора'), style: body(13, weight: FontWeight.w600)),
+                    Text(
+                      [if (text(v['at']) != null) ago(text(v['at'])!), tr('{n} знаків', {'n': intOf(v['chars'])}), if (text(v['note']) != null) tr(text(v['note'])!)].join(' · '),
+                      style: body(11, color: muted),
+                    ),
+                  ]),
+                ),
+                if (v['current'] == true)
+                  Pill(label: tr('Чинна'), color: green)
+                else
+                  TextButton(onPressed: () => _restore(context, v), child: Text(tr('Відновити'))),
+              ]),
+            ),
+        ],
       ]),
     );
+  }
+
+  Future<void> _restore(BuildContext context, Map<String, dynamic> v) async {
+    final ok = await confirm(context, tr('Відновити цю версію?'), text: tr('Повернути статут до цієї версії? Чинний текст лишиться в історії.'), action: tr('Відновити'));
+    if (!ok || !context.mounted) return;
+    await ctx.act(context, () => ctx.api.post(ctx.path('settings/charter/versions/${intOf(v['id'])}/restore'), {}));
   }
 }
 
