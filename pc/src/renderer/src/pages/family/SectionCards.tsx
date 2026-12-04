@@ -17,7 +17,23 @@ export type SectionCard = {
     note: string;
     hot?: boolean;
     wide?: boolean;
+    /** Назва картинки, якщо інша, ніж [id] (внески клану → bank). */
+    art?: string;
 };
+
+/** Ряди по [cols] колонок завжди повні: бракує — ширшими стають гарячі, потім решта. */
+export function fillRows<T extends SectionCard>(cards: T[], cols = 6): T[] {
+    const units = () => cards.reduce((sum, c) => sum + (c.wide ? 2 : 1), 0);
+    for (const c of [...cards.filter((c) => c.hot), ...cards]) {
+        if (units() % cols === 0) break;
+        c.wide = true;
+    }
+    for (const c of [...cards].reverse()) {
+        if (units() % cols === 0) break;
+        if (c.wide) c.wide = false;
+    }
+    return cards;
+}
 
 /**
  * Розділи сім’ї як бенто з живих карток-картинок, як на сайті: картинка на всю картку,
@@ -36,7 +52,7 @@ export function SectionCards({ cards, open, onOpen, children }: { cards: Section
                 c.id === open ? (
                     <section key={c.id} ref={openRef} className="pc-family-card pc-family-card--open" aria-label={c.label}>
                         <div className="pc-family-card__banner">
-                            <Art id={c.id} />
+                            <Art id={c.art ?? c.id} />
                             <span className="pc-family-card__foot">
                                 <span className="pc-family-card__title">
                                     <c.icon size={20} />
@@ -59,7 +75,7 @@ export function SectionCards({ cards, open, onOpen, children }: { cards: Section
                         aria-expanded={false}
                         className={`pc-family-card ${c.hot ? 'is-hot' : ''} ${!opened && c.wide ? 'is-wide' : ''}`}
                     >
-                        <Art id={c.id} />
+                        <Art id={c.art ?? c.id} />
                         {c.value && <span className="pc-family-card__value">{c.value}</span>}
                         <span className="pc-family-card__foot">
                             <span className="pc-family-card__title">

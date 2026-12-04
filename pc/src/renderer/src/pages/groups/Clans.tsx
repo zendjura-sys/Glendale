@@ -1,7 +1,10 @@
 import { Discussions } from '@/components/Discussions';
-import { LogOut, MessageSquare, Plus, Search, Shield } from 'lucide-react';
+import { CalendarClock, CalendarDays, Coins, LogOut, Medal, MessageSquare, MessagesSquare, Mic, Newspaper, Plus, ScrollText, Search, Settings, Shield, Trophy, Users } from 'lucide-react';
+import { VoiceModule } from '@/modules/Voice';
+import { SectionCards, fillRows } from '@/pages/family/SectionCards';
+import type { SectionCard } from '@/pages/family/SectionCards';
 import { useState } from 'react';
-import { Button, Card, Field, Input, Loading, Masonry, Modal, PageHeader, Select, StatTile, Tabs, TextArea, money, useAction, useSite, when } from '@/components/kit';
+import { Button, Card, Field, Input, Loading, Masonry, Modal, PageHeader, Select, StatTile, TextArea, money, useAction, useSite, when } from '@/components/kit';
 import { Markdown } from '@/pages/family/Info';
 import { Avatar } from '@/components/ui';
 import { ClanLeagueTab, LeagueAside } from './ClanLeague';
@@ -121,14 +124,16 @@ type Clan = {
     /** Ліга кланів (null — плагін вимкнено або сезону ще немає). */
     league?: ClanLeagueState | null;
 };
-type TabId = 'overview' | 'talk' | 'news' | 'events' | 'members' | 'shifts' | 'treasury' | 'rating' | 'league' | 'rules' | 'settings';
+type TabId = 'overview' | 'chat' | 'voice' | 'talk' | 'news' | 'events' | 'members' | 'shifts' | 'treasury' | 'rating' | 'league' | 'rules' | 'settings';
 
 /** Клан чи гільдія повністю: огляд і MVP, новини, заходи, склад і заявки, зміни, скарбниця, рейтинг, правила, налаштування; вступ і чат. */
 export function ClanPage({ slug }: { slug: string }) {
     const nav = useNav();
     const page = useSite<Clan>(`/clans/${slug}`);
     const { run, busy } = useAction();
-    const [tab, setTab] = useState<TabId>('overview');
+    const [open, setOpen] = useState<TabId | null>(null);
+    const tab: TabId = open ?? 'overview';
+    const setTab = (id: TabId): void => setOpen(id === 'overview' ? null : id);
     const [joining, setJoining] = useState(false);
     if (!page.data) return <Loading error={page.error} />;
     const d = page.data;
@@ -137,19 +142,25 @@ export function ClanPage({ slug }: { slug: string }) {
     const has = (f: string): boolean => c.features.includes(f);
     const reload = page.reload;
     const base = `/clans/${slug}`;
-    const tabs: { id: TabId; label: string; badge?: number; show: boolean }[] = [
-        { id: 'overview', label: 'Огляд', show: true },
-        { id: 'news', label: 'Новини', show: !!d.me && has('news') },
-        { id: 'events', label: 'Заходи', show: !!d.me && has('events') },
-        { id: 'members', label: 'Склад', badge: d.applications.length, show: !!d.me },
-        { id: 'shifts', label: 'Зміни', show: !!d.me && has('shifts') },
-        { id: 'treasury', label: 'Скарбниця', show: !!d.me && has('treasury') },
-        { id: 'rating', label: 'Рейтинг', show: !!d.me && has('rating') },
-        { id: 'league', label: 'Ліга', show: !!d.league },
-        { id: 'talk', label: 'Обговорення', show: true },
-        { id: 'rules', label: 'Правила', show: !!c.rules },
-        { id: 'settings', label: 'Налаштування', show: !!d.settings },
+    const kind = c.type === 'guild' ? 'гільдії' : 'клану';
+    const next = d.events[0];
+    const entry = d.league?.entry;
+    // Розділи — ті самі картки-картинки, що й у сім’ї: розкриваються на місці.
+    const tabs: (SectionCard & { id: TabId; show: boolean })[] = [
+        { id: 'chat', label: 'Чат', icon: MessageSquare, wide: true, show: !!d.me && !!c.conversation_id && has('chat'), note: `Розмова всього ${kind}` },
+        { id: 'voice', label: 'Голос', icon: Mic, wide: true, show: !!d.me && has('voice'), note: `Голосові кімнати ${kind}` },
+        { id: 'news', label: 'Новини', icon: Newspaper, wide: true, show: !!d.me && has('news'), value: d.news.length ? String(d.news.length) : null, note: d.news[0]?.title ?? 'Новин ще немає' },
+        { id: 'events', label: 'Заходи', icon: CalendarDays, wide: true, show: !!d.me && has('events'), value: next ? when(next.starts_at) : null, note: next?.title ?? 'Заходів поки немає', hot: !!next },
+        { id: 'members', label: 'Склад', icon: Users, show: !!d.me, ...(d.applications.length ? { value: String(d.applications.length), note: 'заявок чекають', hot: true } : { value: String(c.members_count), note: 'у складі' }) },
+        { id: 'shifts', label: 'Зміни', icon: CalendarClock, show: !!d.me && has('shifts'), value: String(d.shifts.length), note: 'змін у графіку' },
+        { id: 'treasury', label: 'Скарбниця', icon: Coins, art: 'bank', show: !!d.me && has('treasury'), value: money(c.treasury, c.currency), note: 'у скарбниці' },
+        { id: 'rating', label: 'Рейтинг', icon: Trophy, show: !!d.me && has('rating'), value: d.rating[0] ? '#1' : null, note: d.rating[0] ? (d.rating[0].nickname ?? d.rating[0].user?.name ?? '') : 'Рейтинг учасників' },
+        { id: 'league', label: 'Ліга', icon: Medal, show: !!d.league, value: entry ? `#${entry.place ?? '—'}` : null, note: d.league?.season.title ?? 'Ліга кланів' },
+        { id: 'talk', label: 'Обговорення', icon: MessagesSquare, show: true, note: `Теми й рішення ${kind}` },
+        { id: 'rules', label: 'Правила', icon: ScrollText, art: 'charter', show: !!c.rules, note: 'Правила й устрій' },
+        { id: 'settings', label: 'Налаштування', icon: Settings, show: !!d.settings, note: 'Ранги, функції, бот' },
     ];
+    const cards = fillRows(tabs.filter((t) => t.show));
     return (
         <div className="flex h-full flex-col">
             <PageHeader
@@ -182,9 +193,46 @@ export function ClanPage({ slug }: { slug: string }) {
                     </div>
                 }
             />
-            <Tabs tabs={tabs.filter((t) => t.show)} value={tab} onChange={setTab} />
-            <div className="min-h-0 flex-1 overflow-y-auto p-5">
+            <div className="min-h-0 flex-1 overflow-y-auto p-5 pt-1">
+                <SectionCards
+                    cards={cards}
+                    open={open}
+                    onOpen={(id) => {
+                        // Чат — у месенджері програми, з усією історією.
+                        if (id === 'chat' && c.conversation_id) return nav.go(`/messages/${c.conversation_id}`);
+                        setOpen(id as TabId | null);
+                    }}
+                >
+                    {tab === 'voice' && <VoiceModule owner={{ type: 'clan', id: c.id, title: c.display_name }} />}
+                {tab === 'talk' && <Discussions subject={{ type: 'clan', id: c.id }} />}
+                {tab === 'news' && <ClanNews d={d} base={base} reload={reload} can={can} />}
+                {tab === 'events' && <ClanEvents d={d} base={base} reload={reload} can={can} />}
+                {tab === 'members' && <ClanMembers d={d} base={base} reload={reload} can={can} />}
+                {tab === 'shifts' && <ClanShifts d={d} base={base} reload={reload} can={can} />}
+                {tab === 'treasury' && <ClanTreasury d={d} base={base} reload={reload} can={can} />}
+                {tab === 'rating' && (
+                    <Card title="Рейтинг учасників">
+                        {d.rating.map((m, i) => (
+                            <div key={m.id} className="flex items-center gap-3 border-b border-white/5 py-2 text-sm last:border-0">
+                                <span className={`w-6 ${i < 3 ? 'text-amber-300' : 'text-white/40'}`}>{i + 1}</span>
+                                <Avatar user={m.user} size={28} />
+                                <span className="flex-1">{m.nickname ?? m.user?.name}</span>
+                                <span className="text-white/55">{m.events ?? 0} заходів</span>
+                                <span className="w-32 text-right">{money(m.contributed, c.currency)}</span>
+                            </div>
+                        ))}
+                    </Card>
+                )}
+                {tab === 'league' && d.league && <ClanLeagueTab league={d.league} clanId={c.id} slug={slug} reload={reload} />}
+                {tab === 'rules' && c.rules && (
+                    <Card>
+                        <Markdown text={c.rules} />
+                    </Card>
+                )}
+                {tab === 'settings' && d.settings && <ClanSettings d={d} base={base} reload={reload} />}
+                </SectionCards>
                 {tab === 'overview' && (
+                    <div className="mt-4">
                     <div className="space-y-4">
                         <div className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-3">
                             <StatTile label="Учасників" value={c.members_count} accent />
@@ -301,33 +349,8 @@ export function ClanPage({ slug }: { slug: string }) {
                             </div>
                         </div>
                     </div>
+                )    </div>
                 )}
-                {tab === 'talk' && <Discussions subject={{ type: 'clan', id: c.id }} />}
-                {tab === 'news' && <ClanNews d={d} base={base} reload={reload} can={can} />}
-                {tab === 'events' && <ClanEvents d={d} base={base} reload={reload} can={can} />}
-                {tab === 'members' && <ClanMembers d={d} base={base} reload={reload} can={can} />}
-                {tab === 'shifts' && <ClanShifts d={d} base={base} reload={reload} can={can} />}
-                {tab === 'treasury' && <ClanTreasury d={d} base={base} reload={reload} can={can} />}
-                {tab === 'rating' && (
-                    <Card title="Рейтинг учасників">
-                        {d.rating.map((m, i) => (
-                            <div key={m.id} className="flex items-center gap-3 border-b border-white/5 py-2 text-sm last:border-0">
-                                <span className={`w-6 ${i < 3 ? 'text-amber-300' : 'text-white/40'}`}>{i + 1}</span>
-                                <Avatar user={m.user} size={28} />
-                                <span className="flex-1">{m.nickname ?? m.user?.name}</span>
-                                <span className="text-white/55">{m.events ?? 0} заходів</span>
-                                <span className="w-32 text-right">{money(m.contributed, c.currency)}</span>
-                            </div>
-                        ))}
-                    </Card>
-                )}
-                {tab === 'league' && d.league && <ClanLeagueTab league={d.league} clanId={c.id} slug={slug} reload={reload} />}
-                {tab === 'rules' && c.rules && (
-                    <Card>
-                        <Markdown text={c.rules} />
-                    </Card>
-                )}
-                {tab === 'settings' && d.settings && <ClanSettings d={d} base={base} reload={reload} />}
             </div>
             {joining && (
                 <JoinModal
