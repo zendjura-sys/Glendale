@@ -85,4 +85,20 @@ class NetworkSectionsTest extends TestCase
         $this->actingAs($admin)->post('/admin/modes/goals/reset')->assertSessionHasNoErrors();
         $this->assertCount(7, app(NetworkModes::class)->goals());
     }
+
+    public function test_hidden_section_offers_to_add_it_instead_of_not_found(): void
+    {
+        $this->withoutVite();
+        $user = User::factory()->create();
+        $this->actingAs($user)->putJson('/settings/sections', ['mode' => 'custom', 'goals' => ['family']])->assertOk();
+        $user = $user->fresh();
+
+        $this->actingAs($user)->get('/music')->assertForbidden()
+            ->assertInertia(fn ($page) => $page->component('section-hidden')->where('section.key', 'music'));
+        $this->actingAs($user)->getJson('/music')->assertForbidden()
+            ->assertJsonPath('code', 'section_hidden')->assertJsonPath('section.key', 'music');
+
+        $this->actingAs($user)->postJson('/settings/sections/add', ['key' => 'music'])->assertOk();
+        $this->actingAs($user->fresh())->get('/music')->assertOk();
+    }
 }

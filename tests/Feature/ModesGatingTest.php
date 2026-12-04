@@ -32,7 +32,10 @@ class ModesGatingTest extends TestCase
     {
         $user = $this->classic();
 
-        $this->actingAs($user)->withHeader('X-Inertia-Partial-Component', 'profile/show')->get('/games')->assertNotFound();
+        // Схований режимом розділ — не «не знайдено», а пропозиція додати його.
+        $this->withoutVite();
+        $this->actingAs($user)->get('/games')->assertForbidden()
+            ->assertInertia(fn (Assert $page) => $page->component('section-hidden')->where('section.key', 'games'));
         $this->actingAs($user)->getJson('/ready')->assertNotFound();
         $this->actingAs($user)->get('/events/releases')->assertNotFound();
         $this->actingAs($user)->withHeader('X-Inertia-Partial-Component', 'profile/show')->get('/feed')->assertInertia(fn (Assert $page) => $page

@@ -6,8 +6,12 @@ import 'package:http/http.dart' as http;
 import 'i18n.dart';
 
 class ApiException implements Exception {
-  ApiException(this.message, [this.status]);
+  ApiException(this.message, [this.status, this.hiddenSection]);
   final String message;
+
+  /// Розділ схований режимом людини (сервер: code «section_hidden») — {key, name, description}.
+  /// Екран показує «Додати розділ» замість помилки.
+  final Map<String, dynamic>? hiddenSection;
 
   /// HTTP-статус відповіді сервера (null — немає зв’язку чи помилка до запиту).
   final int? status;
@@ -175,13 +179,21 @@ class Api {
     }
     online.value = true;
     if (response.statusCode >= 400) {
-      throw ApiException(_explain(response.body), response.statusCode);
+      throw ApiException(_explain(response.body), response.statusCode, _hiddenSection(response.body));
     }
     if (response.body.isEmpty) return {};
     final decoded = jsonDecode(response.body);
     if (decoded is Map<String, dynamic>) return decoded;
     if (decoded is Map) return Map<String, dynamic>.from(decoded);
     return {};
+  }
+
+  Map<String, dynamic>? _hiddenSection(String raw) {
+    try {
+      final json = jsonDecode(raw);
+      if (json is Map && json['code'] == 'section_hidden' && json['section'] is Map) return Map<String, dynamic>.from(json['section'] as Map);
+    } catch (_) {}
+    return null;
   }
 
   String _explain(String raw) {

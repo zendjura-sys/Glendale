@@ -1166,6 +1166,10 @@ class _RemoteState extends State<Remote> {
           return const ScreenSkeleton();
         }
         if (snapshot.hasError) {
+          final error = snapshot.error;
+          if (error is ApiException && error.hiddenSection != null) {
+            return Center(child: Padding(padding: const EdgeInsets.all(24), child: HiddenSection(section: error.hiddenSection!, onAdded: _reload)));
+          }
           return Center(
             child: Padding(
               padding: const EdgeInsets.all(24),
@@ -1181,6 +1185,53 @@ class _RemoteState extends State<Remote> {
         }
         return widget.builder(snapshot.data ?? {}, _reload);
       },
+    );
+  }
+}
+
+/// Розділ схований режимом людини (відкрили за посиланням чи зі сповіщення): що це й «Додати» —
+/// розділ стає поверх режиму, екран одразу завантажується.
+class HiddenSection extends StatefulWidget {
+  const HiddenSection({required this.section, required this.onAdded, super.key});
+  final Map<String, dynamic> section;
+  final Future<void> Function() onAdded;
+
+  @override
+  State<HiddenSection> createState() => _HiddenSectionState();
+}
+
+class _HiddenSectionState extends State<HiddenSection> {
+  bool busy = false;
+
+  Future<void> _add() async {
+    final session = AppScope.read(context).session;
+    setState(() => busy = true);
+    final ok = await attempt(context, () => session.api.post(Api.site('/settings/sections/add'), {'key': widget.section['key']}));
+    if (ok) {
+      await session.refreshMe();
+      await widget.onAdded();
+    }
+    if (mounted) setState(() => busy = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final name = tr(text(widget.section['name']) ?? '');
+    final about = text(widget.section['description']);
+    return Glass(
+      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Icon(LucideIcons.eyeOff, color: primary, size: 28),
+        const SizedBox(height: 10),
+        Text(tr('Розділ «{name}» схований вашим режимом', {'name': name}), textAlign: TextAlign.center, style: body(17, weight: FontWeight.w700)),
+        if (about != null && about.isNotEmpty) ...[
+          const SizedBox(height: 6),
+          Text(tr(about), textAlign: TextAlign.center, style: body(13, color: muted)),
+        ],
+        const SizedBox(height: 8),
+        Text(tr('Додайте його — він з’явиться в меню поверх вашого режиму. Прибрати можна будь-коли в налаштуваннях.'), textAlign: TextAlign.center, style: body(12.5, color: faint)),
+        const SizedBox(height: 14),
+        PrimaryButton(label: tr('Додати «{name}»', {'name': name}), icon: LucideIcons.plus, busy: busy, onPressed: busy ? null : _add),
+      ]),
     );
   }
 }

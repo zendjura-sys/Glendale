@@ -7,6 +7,7 @@ use App\Support\Maintenance;
 use App\Support\Modules\ModuleManager;
 use Closure;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\Response;
 
 class EnsureModuleEnabled
@@ -19,7 +20,13 @@ class EnsureModuleEnabled
         if ($this->modules->blockedByCountry($module)) {
             abort(403, CountryRestrictions::MESSAGE);
         }
-        abort_unless($this->modules->enabled($module), 404);
+        if (! $this->modules->enabled($module)) {
+            // Розділ працює на сайті, але схований режимом людини — пропонуємо додати його одним дотиком.
+            if ($request->user() !== null && $this->modules->enabledForSite($module)) {
+                return $this->hidden($request, $module);
+            }
+            abort(404);
+        }
         // Техроботи в розділі: команда (адміністрація й модератори) заходить, решта бачить пояснення.
         $notice = Maintenance::message($module);
         if ($notice !== null && ! $request->user()?->isStaff()) {
@@ -27,5 +34,24 @@ class EnsureModuleEnabled
         }
 
         return $next($request);
+    }
+
+    private function hidden(Request $request, string $module): Response
+    {
+        $definition = $this->modules->all()->get($module);
+        $section = [
+            'key' => $module,
+            'name' => (string) ($definition['name'] ?? $module),
+            'description' => (string) ($definition['description'] ?? ''),
+        ];
+        $message = 'Розділ «'.$section['name'].'» схований вашим режимом. Додайте його — і він з’явиться в меню.';
+        if ($request->is('api/*') || $request->expectsJson()) {
+            return response()->json(['message' => $message, 'code' => 'section_hidden', 'section' => $section], 403);
+        }
+        if (! $request->isMethod('GET')) {
+            abort(403, $message);
+        }
+
+        return Inertia::render('section-hidden', ['section' => $section])->toResponse($request)->setStatusCode(403);
     }
 }
