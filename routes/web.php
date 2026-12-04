@@ -1044,7 +1044,7 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
     // Календар подій: сім’ї, клани, сервери, ігри.
     Route::prefix('events')->name('events.')->middleware('module:events')->group(function () {
         Route::get('/', [EventController::class, 'index'])->name('index');
-        Route::get('releases', [EventController::class, 'releases'])->name('releases');
+        Route::get('releases', [EventController::class, 'releases'])->middleware('module:games')->name('releases');
         Route::put('reminder', [EventController::class, 'reminder'])->name('reminder');
         Route::post('feed/reset', [EventController::class, 'resetFeed'])->name('feed.reset');
         Route::get('{kind}/{id}.ics', [EventController::class, 'calendarFile'])->whereIn('kind', ['family', 'clan', 'server', 'game'])->whereNumber('id')->name('ics');

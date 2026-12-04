@@ -37,7 +37,8 @@ class ModesGatingTest extends TestCase
         $this->actingAs($user)->get('/games')->assertForbidden()
             ->assertInertia(fn (Assert $page) => $page->component('section-hidden')->where('section.key', 'games'));
         $this->actingAs($user)->getJson('/ready')->assertNotFound();
-        $this->actingAs($user)->get('/events/releases')->assertNotFound();
+        $this->actingAs($user)->get('/events/releases')->assertForbidden()
+            ->assertInertia(fn (Assert $page) => $page->component('section-hidden')->where('section.key', 'games'));
         $this->actingAs($user)->withHeader('X-Inertia-Partial-Component', 'profile/show')->get('/feed')->assertInertia(fn (Assert $page) => $page
             ->where('modules', fn ($modules) => ! collect($modules)->contains('games') && collect($modules)->contains('music'))
             ->where('plugins.ready_to_play', false)

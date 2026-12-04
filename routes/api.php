@@ -1042,7 +1042,7 @@ Route::prefix('v1')->group(function () {
             // Календар подій.
             Route::prefix('events')->middleware('module:events')->group(function () {
                 Route::get('/', [EventController::class, 'index']);
-                Route::get('releases', [EventController::class, 'releases']);
+                Route::get('releases', [EventController::class, 'releases'])->middleware('module:games');
                 Route::put('reminder', [EventController::class, 'reminder']);
                 Route::post('server/{server}', [EventController::class, 'storeServer'])->middleware('throttle:20,1');
                 Route::post('server/{event}/rsvp', [EventController::class, 'rsvpServer'])->whereNumber('event');
