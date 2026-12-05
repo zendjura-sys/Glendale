@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Services\Edge\EdgeNode;
 use App\Support\Settings\SiteSettings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -25,7 +26,7 @@ class EdgeCdnFallbackTest extends TestCase
     {
         Http::fake(['edge.gamecon.test/*' => Http::response('', 502)]);
 
-        $this->artisan('edge:check')->assertSuccessful();
+        $this->assertSame(0, Artisan::call('edge:check'));
 
         $edge = app(EdgeNode::class);
         $this->assertFalse($edge->cdn());
@@ -37,7 +38,7 @@ class EdgeCdnFallbackTest extends TestCase
     {
         Http::fake(['edge.gamecon.test/*' => Http::response('ok')]);
 
-        $this->artisan('edge:check')->assertSuccessful();
+        $this->assertSame(0, Artisan::call('edge:check'));
 
         $edge = app(EdgeNode::class);
         $this->assertTrue($edge->cdn());
