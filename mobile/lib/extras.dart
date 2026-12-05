@@ -16,6 +16,7 @@ import 'i18n.dart';
 import 'posts.dart';
 import 'shell.dart';
 import 'state.dart';
+import 'streamer_media.dart';
 import 'theme.dart';
 import 'widgets.dart';
 import 'skeletons.dart';
@@ -125,7 +126,12 @@ class _MomentsScreenState extends State<MomentsScreen> with _SitePage {
           trailing: RoundIcon(icon: LucideIcons.plus, onTap: _add),
         ),
         Segmented(
-          options: [SegmentOption('new', tr('Нові')), SegmentOption('week', tr('Тиждень')), SegmentOption('friends', tr('Друзі'))],
+          options: [
+            SegmentOption('new', tr('Нові')),
+            SegmentOption('week', tr('Тиждень')),
+            SegmentOption('friends', tr('Друзі')),
+            if (AppScope.read(context).session.pluginOn('clip_of_week_games')) SegmentOption('vote', tr('Голосування')),
+          ],
           selected: tab,
           onSelect: (v) {
             setState(() {
@@ -154,9 +160,24 @@ class _MomentsScreenState extends State<MomentsScreen> with _SitePage {
           _ClipOfWeek(data: mapOf(d['clip_of_week'])),
         ],
         const SizedBox(height: 12),
-        if (moments.isEmpty)
+        if (tab == 'vote')
+          GameVoteSection(
+            key: ValueKey('vote-${game ?? ''}'),
+            api: api,
+            board: d['vote'] is Map ? mapOf(d['vote']) : null,
+            onPickGame: (slug) {
+              setState(() {
+                game = slug;
+                data = null;
+              });
+              load();
+            },
+            card: (m) => _MomentCard(moment: m, onLike: () => _like(m)),
+          )
+        else if (moments.isEmpty)
           EmptyState(icon: LucideIcons.clapperboard, title: tr('Моментів поки немає'), text: tr('Поділіться першим кліпом — посиланням на YouTube, Twitch або Medal.'), action: tr('Додати момент'), onAction: _add),
-        for (final m in moments)
+        if (tab != 'vote')
+          for (final m in moments)
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
             child: _MomentCard(moment: m, onLike: () => _like(m), onDelete: m['can_delete'] == true ? () => _delete(m) : null),
@@ -279,6 +300,7 @@ class _MomentCard extends StatelessWidget {
             ]),
           ]),
         ),
+        MomentMediaActions(api: AppScope.read(context).session.api, moment: moment),
       ]),
     );
   }

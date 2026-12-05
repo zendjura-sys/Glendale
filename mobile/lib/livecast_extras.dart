@@ -5,6 +5,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'api.dart';
 import 'i18n.dart';
+import 'state.dart';
+import 'streamer_media.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -494,6 +496,24 @@ class _LiveSummaryBoxState extends State<LiveSummaryBox> {
           ),
           const SizedBox(height: 10),
           LiveGoalBars(goals: maps(s['goals'])),
+          if (s['highlights'] is List) ...[
+            const SizedBox(height: 10),
+            LiveHighlightsBox(api: widget.api, id: widget.id, initial: maps(s['highlights'])),
+          ],
+          if (text(s['cover']) != null) ...[
+            const SizedBox(height: 10),
+            ClipRRect(borderRadius: BorderRadius.circular(12), child: AspectRatio(aspectRatio: 16 / 9, child: NetImage(text(s['cover'])))),
+          ],
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              CoverButton(api: widget.api, target: 'livecast', id: widget.id, onDone: (url) => setState(() => summary = {...s, 'cover': url})),
+              if (AppScope.read(context).session.pluginOn('media_kit'))
+                GhostButton(label: tr('Медіакит'), icon: LucideIcons.briefcaseBusiness, compact: true, expand: false, onPressed: () => context.push('/media-kit')),
+            ],
+          ),
           if (recording.isNotEmpty) GhostButton(label: tr('Запис ефіру'), icon: LucideIcons.film, compact: true, onPressed: () => context.push('/recordings/${intOf(recording['id'])}')),
           const SizedBox(height: 8),
           if (posted != null)

@@ -8,6 +8,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'api.dart';
 import 'i18n.dart';
 import 'state.dart';
+import 'streamer_media.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -36,6 +37,7 @@ class _LobbyBlocksState extends State<LobbyBlocks> {
     'playing': 'friends',
     'requests': 'friends',
     'season': 'quests',
+    'clip-games': 'moments',
   };
 
   @override
@@ -98,7 +100,7 @@ class _LobbyBlocksState extends State<LobbyBlocks> {
     final session = AppScope.of(context).session;
     final modules = session.modules;
     final layout = maps(session.me?['home_layout']);
-    final order = layout.isEmpty ? const ['pulse', 'weekly', 'online', 'playing', 'requests'] : [for (final l in layout) '${l['key']}'];
+    final order = layout.isEmpty ? const ['pulse', 'weekly', 'online', 'playing', 'requests', 'clip-games'] : [for (final l in layout) '${l['key']}'];
     bool allowed(String key) => _modules.containsKey(key) && (_modules[key] == null || modules == null || modules.contains(_modules[key]));
 
     final blocks = <Widget>[
@@ -189,6 +191,15 @@ class _LobbyBlocksState extends State<LobbyBlocks> {
           badge: tr('Сезон'),
           onTap: () => context.push('/season'),
           child: _line(LucideIcons.ticket, tr('Сезонний пропуск'), tr('рівень {v} з {v2}', {'v': season['level'], 'v2': season['max']})),
+        );
+      case 'clip-games':
+        final clips = maps(pulse['clip_games']);
+        if (clips.isEmpty || !AppScope.read(context).session.pluginOn('clip_of_week_games')) return null;
+        return _LobbyCard(
+          badge: tr('Кліп тижня'),
+          tone: _Tone.accent,
+          onTap: () => context.push('/moments'),
+          child: LobbyClipGames(items: clips),
         );
     }
 
