@@ -48,7 +48,7 @@ export function MessengerModule({ header }: { header?: ReactNode }) {
                                 <Avatar user={{ name: c.title, avatar_url: c.avatar_url ?? c.peer?.avatar_url }} size={34} dot={c.peer ? (c.peer.is_online ? 'online' : null) : null} />
                                 <span className="min-w-0 flex-1">
                                     <span className="block truncate text-sm font-semibold">{c.title}</span>
-                                    <span className="block truncate text-xs text-white/45">{c.last_message?.body ?? c.last_message?.preview ?? ''}</span>
+                                    <span data-private className="block truncate text-xs text-white/45">{c.last_message?.body ?? c.last_message?.preview ?? ''}</span>
                                 </span>
                                 {c.unread > 0 && <span className="rounded-full bg-neon-violet px-1.5 text-[11px] font-bold">{c.unread}</span>}
                             </button>

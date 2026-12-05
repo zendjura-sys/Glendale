@@ -263,6 +263,8 @@ class _LiveCastShowScreenState extends State<LiveCastShowScreen> {
       if (mounted) toast(context, e);
     });
     if (host && mounted) {
+      // Режим стримера вмикається сам на час ефіру — підтягуємо прапорець із сервера.
+      unawaited(AppScope.read(context).session.refreshMe().catchError((_) {}));
       final hint = await voice.toggleCamera();
       if (hint != null && mounted) toast(context, hint);
     }
@@ -314,7 +316,10 @@ class _LiveCastShowScreenState extends State<LiveCastShowScreen> {
     try {
       final data = await api.post(Api.site('/livecast/${widget.id}/end'));
       await voice.leave();
-      if (mounted) setState(() => state = data);
+      if (mounted) {
+        unawaited(AppScope.read(context).session.refreshMe().catchError((_) {}));
+        setState(() => state = data);
+      }
     } catch (e) {
       if (mounted) toast(context, e);
     }

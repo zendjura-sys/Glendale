@@ -2207,3 +2207,18 @@ class NeonIcon extends StatelessWidget {
     );
   }
 }
+
+/// Особисте (пошта, номер, тексти листування): у режимі стримера розмите, як `[data-private]` на сайті.
+class Private extends StatelessWidget {
+  const Private({required this.child, super.key});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final scope = context.dependOnInheritedWidgetOfExactType<AppScope>();
+    if (scope == null || !scope.session.streamerMode) return child;
+    return ExcludeSemantics(
+      child: ImageFiltered(imageFilter: ImageFilter.blur(sigmaX: 6, sigmaY: 6), child: child),
+    );
+  }
+}

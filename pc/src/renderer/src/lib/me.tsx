@@ -1,7 +1,7 @@
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useState } from 'react';
 import { api, type User } from './api';
 
-export type Me = User & { modules?: string[]; plugins?: Record<string, boolean> };
+export type Me = User & { modules?: string[]; plugins?: Record<string, boolean>; prefs?: { streamer_mode?: boolean; streamer_mode_active?: boolean } };
 
 const MeContext = createContext<{ me: Me | null; sections: string[] | null; plugins: Record<string, boolean> | null; reload: () => Promise<void> }>({
     me: null,
@@ -17,6 +17,12 @@ export function MeProvider({ children }: { children: ReactNode }) {
         try {
             const r = await api<{ user: Me }>('GET', '/api/v1/me');
             setMe(r.user);
+            // Режим стримера: особисте ([data-private]) розмите, сповіщення без імен (як на сайті й у застосунку).
+            const streamer = r.user.prefs?.streamer_mode_active === true || r.user.prefs?.streamer_mode === true;
+            if (document.documentElement.classList.contains('gc-streamer') !== streamer) {
+                document.documentElement.classList.toggle('gc-streamer', streamer);
+                window.gamecon.sync.emit('streamer', streamer);
+            }
             (window as unknown as { gcMe?: number }).gcMe = r.user.id;
             (window as unknown as { gcUsername?: string }).gcUsername = r.user.username;
         } catch {
@@ -25,10 +31,11 @@ export function MeProvider({ children }: { children: ReactNode }) {
     }, []);
     useEffect(() => {
         void reload();
-        const timer = window.setInterval(() => void reload(), 5 * 60_000);
+        // Раз на хвилину — щоб режим стримера вмикався з початком ефіру й вимикався після.
+        const timer = window.setInterval(() => void reload(), 60_000);
         // Вибір «Мій GameCon» в іншому вікні програми — одразу оновлюємо розділи.
         const off = window.gamecon.sync.on(({ topic }) => {
-            if (topic === 'sections') void reload();
+            if (topic === 'sections' || topic === 'streamer-check') void reload();
         });
         return () => {
             window.clearInterval(timer);

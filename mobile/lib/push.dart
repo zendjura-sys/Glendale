@@ -265,6 +265,9 @@ class CallNotifications {
 }
 
 /// Сповіщення бесід у стилі месенджера: історія останніх реплік, відповідь просто з шторки.
+/// Прапорець режиму стримера для фонових сповіщень (пише `Session` після кожного оновлення акаунта).
+const streamerPrefKey = 'streamer.active';
+
 class ChatNotifications {
   ChatNotifications(this.local, this.prefs);
   final FlutterLocalNotificationsPlugin local;
@@ -305,7 +308,9 @@ class ChatNotifications {
     final history = _history(conversation);
     if (history.isEmpty) return;
     final group = data['group'] == '1' || data['group'] == true;
-    final title = text(data['title']) ?? 'GameCon';
+    // Режим стримера (сам вмикається під час ефіру): на шторці — без імен і текстів.
+    final hide = prefs.getBool(streamerPrefKey) == true;
+    final title = hide ? 'GameCon' : (text(data['title']) ?? 'GameCon');
     final me = Person(name: tr('Ви'), key: 'me');
     final payload = jsonEncode({
       'url': text(data['url']) ?? '/messages/$conversation',
@@ -317,7 +322,7 @@ class ChatNotifications {
     await local.show(
       id: idFor(conversation),
       title: title,
-      body: text(history.last['text']),
+      body: hide ? tr('Нове повідомлення') : text(history.last['text']),
       payload: payload,
       notificationDetails: NotificationDetails(
         android: AndroidNotificationDetails(
@@ -339,9 +344,9 @@ class ChatNotifications {
             messages: [
               for (final line in history)
                 Message(
-                  '${line['text']}',
+                  hide ? tr('Нове повідомлення') : '${line['text']}',
                   DateTime.fromMillisecondsSinceEpoch((line['at'] as num?)?.toInt() ?? 0),
-                  line['me'] == true ? me : Person(name: '${line['author']}', key: '${line['author']}'),
+                  line['me'] == true ? me : (hide ? Person(name: 'GameCon', key: 'hidden') : Person(name: '${line['author']}', key: '${line['author']}')),
                 ),
             ],
           ),

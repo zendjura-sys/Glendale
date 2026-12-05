@@ -38,6 +38,8 @@ const squirrel = handleSquirrel();
 if (!squirrel && !app.requestSingleInstanceLock()) app.quit();
 
 const core = loadCore();
+/** Режим стримера активний — приходить із вікон програми (`sync: streamer`). */
+let streamerActive = false;
 let store: InstanceType<typeof core.Store>;
 let session: Session;
 let windows: WindowManager;
@@ -117,7 +119,11 @@ function registerIpc(): void {
     });
 
     // Синхронізація: подія з одного вікна (нове повідомлення, лайк) — в усі інші.
-    ipcMain.on('sync', (e, topic: string, payload: unknown) => windows.broadcast('sync', { topic, payload }, e.sender));
+    ipcMain.on('sync', (e, topic: string, payload: unknown) => {
+        // Режим стримера (вручну чи сам під час ефіру): сповіщення без імен і текстів.
+        if (topic === 'streamer') streamerActive = payload === true;
+        windows.broadcast('sync', { topic, payload }, e.sender);
+    });
 
     // Сховище студії (сцени, джерела, мікшер, вихід) — у Rust-ядрі, ключі лише з префіксом studio.
     ipcMain.handle('store:get', (_e, key: string) => (String(key).startsWith('studio') ? store.get(String(key)) : null));
@@ -274,7 +280,9 @@ function watchUnread(): void {
         if (focusActive) return;
         windows.main?.flashFrame(true);
         const c = fresh[0];
-        const note = new Notification({ title: c.title, body: c.last_message?.preview ?? c.last_message?.body ?? 'Нове повідомлення', silent: false });
+        const note = streamerActive
+            ? new Notification({ title: 'GameCon', body: 'Нове повідомлення', silent: false })
+            : new Notification({ title: c.title, body: c.last_message?.preview ?? c.last_message?.body ?? 'Нове повідомлення', silent: false });
         note.on('click', () => {
             windows.setMode('unified');
             windows.main?.webContents.send('nav:go', `/messages/${c.id}`);

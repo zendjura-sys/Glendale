@@ -79,7 +79,7 @@ export function MessagesPage({ initial, answer }: { initial?: number; answer?: n
                                             <span className="text-[11px] text-white/35">{c.last_message?.created_at ? when(c.last_message.created_at) : ''}</span>
                                         </span>
                                         <span className="flex items-center gap-2">
-                                            <span className="min-w-0 flex-1 truncate text-[13px] text-white/50">
+                                            <span data-private className="min-w-0 flex-1 truncate text-[13px] text-white/50">
                                                 {c.last_message?.is_own ? 'Ви: ' : ''}
                                                 {c.last_message?.preview ?? c.last_message?.body ?? ''}
                                             </span>

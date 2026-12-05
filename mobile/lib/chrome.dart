@@ -275,7 +275,7 @@ class _UserMenu extends StatelessWidget {
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                 Text(text(me['name']) ?? '', style: body(14, weight: FontWeight.w600)),
-                Text(text(me['email']) ?? '@${text(me['username']) ?? ''}', style: body(12, color: muted)),
+                Private(child: Text(text(me['email']) ?? '@${text(me['username']) ?? ''}', style: body(12, color: muted))),
               ]),
             ),
           ]),

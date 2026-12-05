@@ -69,7 +69,7 @@ class PhoneBadge extends StatelessWidget {
       text(phone['number']) ?? '',
       style: body(size, color: color, weight: FontWeight.w700).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
     );
-    return Tooltip(
+    return Private(child: Tooltip(
       message: tier == 'regular' ? '' : label,
       child: Wrap(
         crossAxisAlignment: WrapCrossAlignment.center,
@@ -94,7 +94,7 @@ class PhoneBadge extends StatelessWidget {
             ),
         ],
       ),
-    );
+    ));
   }
 }
 

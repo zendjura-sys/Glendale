@@ -299,3 +299,9 @@ button:hover > svg:is(.lucide-chevron-left, .lucide-arrow-left) {
         transition: none;
     }
 }
+
+/* Режим стримера: особисте розмите (пошта, номер, тексти листування), як на сайті. */
+.gc-streamer [data-private] {
+    filter: blur(6px);
+    user-select: none;
+}

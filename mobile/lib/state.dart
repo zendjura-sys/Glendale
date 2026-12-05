@@ -328,9 +328,16 @@ class Session extends ChangeNotifier {
     }
   }
 
+  /// Режим стримера зараз: увімкнений вручну або сам — поки йде власний ефір (рахує сервер).
+  bool get streamerMode {
+    final p = me?['prefs'];
+    return p is Map && (p['streamer_mode_active'] == true || p['streamer_mode'] == true);
+  }
+
   void _rememberMe() {
     final value = me;
     if (value == null) return;
+    unawaited(prefs.setBool('streamer.active', streamerMode));
     try {
       unawaited(prefs.setString('me.cache', jsonEncode(value)));
     } catch (_) {}

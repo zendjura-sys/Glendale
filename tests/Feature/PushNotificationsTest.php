@@ -74,6 +74,21 @@ class PushNotificationsTest extends TestCase
             && $job->data['type'] === 'notification');
     }
 
+    public function test_streamer_mode_hides_sender_in_push(): void
+    {
+        $this->configureFcm();
+        Bus::fake([SendPushNotification::class]);
+
+        $sender = User::factory()->create();
+        $receiver = User::factory()->create(['preferences' => ['streamer_mode' => true]]);
+        PushDevice::query()->create(['user_id' => $receiver->id, 'token' => str_repeat('d', 40), 'platform' => 'android']);
+
+        $this->withToken($this->token($sender))->postJson('/api/v1/friends/'.$receiver->username)->assertOk();
+
+        Bus::assertDispatched(SendPushNotification::class, fn (SendPushNotification $job) => $job->userId === $receiver->id
+            && $job->title === 'GameCon' && ! str_contains($job->body, $sender->name));
+    }
+
     public function test_nothing_is_queued_without_firebase_key(): void
     {
         Bus::fake([SendPushNotification::class]);

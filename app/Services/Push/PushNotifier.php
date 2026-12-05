@@ -16,6 +16,7 @@ use App\Services\Auth\AccountSecurity;
 use App\Services\Pc\GameFocus;
 use App\Support\I18n\Locales;
 use App\Support\I18n\Translations;
+use App\Support\LiveCast\StreamerMode;
 use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Str;
 
@@ -68,6 +69,11 @@ class PushNotifier
         }
 
         $alert = str_starts_with((string) ($data['kind'] ?? ''), 'air_alert');
+        // Режим стримера: на шторці без імені того, хто діяв, і без цитати (тривоги — як є).
+        if (! $alert && StreamerMode::active($notifiable)) {
+            $title = 'GameCon';
+            $body = $text;
+        }
         // Тривога в місці людини й «Тиша під час тривоги» — несрочне лише в дзвіночку.
         if (! $alert && ! in_array($data['kind'] ?? null, self::URGENT, true) && app(AlertWatcher::class)->hushed($notifiable)) {
             return;
@@ -131,17 +137,23 @@ class PushNotifier
         $title = $group ? (string) ($conversation->title ?: 'Бесіда') : $author;
         $body = $group ? ($payload['user']['first_name'] ?? $author).': '.$preview : $preview;
 
+        // Режим стримера (вручну чи сам під час ефіру): на екрані не має бути імен і текстів листування.
+        $streamers = array_flip(User::query()->whereIn('id', $recipients)->get()
+            ->filter(fn (User $u) => StreamerMode::active($u))->pluck('id')->all());
+
         foreach ($recipients as $userId) {
+            $hide = isset($streamers[$userId]);
             SendPushNotification::dispatch(
                 (int) $userId,
-                $title,
-                $body,
+                $hide ? 'GameCon' : $title,
+                $hide ? 'Нове повідомлення' : $body,
                 [
                     'type' => 'message',
                     'conversation_id' => (string) $conversation->id,
                     'message_id' => (string) $message->id,
-                    'author' => $author,
-                    'text' => $preview,
+                    'author' => $hide ? 'GameCon' : $author,
+                    'text' => $hide ? 'Нове повідомлення' : $preview,
+                    'streamer' => $hide ? '1' : '0',
                     'group' => $group ? '1' : '0',
                     'url' => '/messages/'.$conversation->id,
                 ],

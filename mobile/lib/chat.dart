@@ -280,11 +280,13 @@ class _ConversationRowState extends State<_ConversationRow> {
                   const SizedBox(height: 3),
                   Row(children: [
                     Expanded(
-                      child: Text.rich(
-                        preview,
-                        maxLines: 2,
-                        overflow: TextOverflow.fade,
-                        style: body(13, color: muted),
+                      child: Private(
+                        child: Text.rich(
+                          preview,
+                          maxLines: 2,
+                          overflow: TextOverflow.fade,
+                          style: body(13, color: muted),
+                        ),
                       ),
                     ),
                     if (unread > 0)
