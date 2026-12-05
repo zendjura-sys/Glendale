@@ -1369,6 +1369,9 @@ Route::prefix('v1')->group(function () {
                     Route::post('ai/report', [Families\FamilyAiController::class, 'report'])->middleware('throttle:20,1');
                     Route::put('settings/charter', [Families\FamilyCharterController::class, 'update']);
                     Route::get('settings/backup', [Families\FamilyBackupController::class, 'download'])->middleware('throttle:5,10');
+                    Route::post('settings/backup', [Families\FamilyBackupController::class, 'restore'])->middleware('throttle:5,10');
+                    Route::post('settings/template', [Families\FamilyTemplateController::class, 'apply'])->middleware('throttle:10,10');
+                    Route::post('settings/template/share', [Families\FamilyTemplateController::class, 'share'])->middleware('throttle:10,1');
                     Route::post('settings/charter/versions/{version}/restore', [Families\FamilyCharterController::class, 'restore'])->whereNumber('version')->withoutScopedBindings()->middleware('throttle:10,1');
                     Route::get('wiki', [Families\FamilyCharterController::class, 'wiki']);
                     Route::get('wiki/{slug}', [Families\FamilyCharterController::class, 'wiki'])->where('slug', '[a-z0-9-]{1,80}');

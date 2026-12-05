@@ -1268,6 +1268,9 @@ class AppSiteParityTest extends TestCase
         $this->withToken($token)->getJson("/api/v1/site/f/{$family->slug}/relations")->assertOk()->assertJsonStructure(['relations', 'candidates']);
         $this->withToken($token)->getJson("/api/v1/site/f/{$family->slug}/bank")->assertOk()->assertJsonCount(8, 'chart');
         $this->withToken($token)->get("/api/v1/site/f/{$family->slug}/bank/export")->assertOk();
+        $this->withToken($token)->postJson("/api/v1/site/f/{$family->slug}/settings/template", ['key' => 'friendly'])->assertSuccessful();
+        $this->withToken($token)->postJson("/api/v1/site/f/{$family->slug}/settings/template/share", ['share' => true])->assertSuccessful();
+        $this->withToken($token)->getJson("/api/v1/site/f/{$family->slug}/settings")->assertOk()->assertJsonPath('templates.shared', true);
         $this->withToken($token)->getJson("/api/v1/site/f/{$family->slug}/history")->assertOk()->assertJsonStructure(['events', 'achievements']);
     }
 

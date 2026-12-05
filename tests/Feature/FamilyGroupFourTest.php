@@ -11,6 +11,7 @@ use App\Models\FamilyMember;
 use App\Models\FamilyPoll;
 use App\Models\FamilyShift;
 use App\Models\FamilyShiftPartner;
+use App\Models\FamilyWikiPage;
 use App\Models\GtaServer;
 use App\Models\User;
 use App\Notifications\EventReminder;
@@ -19,10 +20,12 @@ use App\Services\Families\FamilyAudit;
 use App\Services\Families\FamilyBank;
 use App\Services\Families\FamilyGate;
 use App\Services\Families\FamilyService;
+use App\Services\Families\FamilyTemplates;
 use App\Services\Families\WeeklyGoals;
 use App\Services\Servers\ServerOAuth;
 use App\Services\Shifts\ShiftReminders;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
@@ -415,5 +418,64 @@ class FamilyGroupFourTest extends TestCase
         $this->assertCount(2, $data['members']);
         $this->assertStringNotContainsString('webhooks/secret', $json);
         $this->assertDatabaseHas('family_audit_logs', ['family_id' => $this->family->id, 'action' => 'BACKUP_EXPORT']);
+    }
+
+    public function test_leader_restores_settings_and_missing_pages_from_backup(): void
+    {
+        $slug = $this->family->slug;
+        $mate = $this->mate();
+        FamilyWikiPage::query()->create(['family_id' => $this->family->id, 'slug' => 'pravyla', 'title' => 'Правила', 'body' => 'Текст', 'position' => 1]);
+        $json = $this->actingAs($this->owner)->get("/f/{$slug}/settings/backup")->assertOk()->streamedContent();
+        $titles = (array) $this->family->fresh()->rank_titles;
+
+        // Після копії: сторінку вікі прибрали, ранг перейменували, баланс змінився.
+        FamilyWikiPage::query()->where('family_id', $this->family->id)->delete();
+        $broken = $titles;
+        $first = array_key_first($broken);
+        $broken[$first] = 'Зламано';
+        $this->family->forceFill(['rank_titles' => $broken])->save();
+        $mate->forceFill(['balance' => 777])->save();
+
+        $file = UploadedFile::fake()->createWithContent('backup.json', $json);
+        $this->actingAs($mate->user)->post("/f/{$slug}/settings/backup", ['backup' => $file])->assertForbidden();
+        $bad = UploadedFile::fake()->createWithContent('backup.json', '{"x":1}');
+        $this->actingAs($this->owner)->post("/f/{$slug}/settings/backup", ['backup' => $bad])->assertSessionHasErrors('backup');
+
+        $file = UploadedFile::fake()->createWithContent('backup.json', $json);
+        $this->actingAs($this->owner)->post("/f/{$slug}/settings/backup", ['backup' => $file])->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertSame($titles[$first], $this->family->fresh()->rank_titles[$first]);
+        $this->assertDatabaseHas('family_wiki_pages', ['family_id' => $this->family->id, 'slug' => 'pravyla']);
+        $this->assertSame(777, (int) $mate->fresh()->balance);
+        $this->assertDatabaseHas('family_audit_logs', ['family_id' => $this->family->id, 'action' => 'BACKUP_RESTORE']);
+
+        // Повторне відновлення нічого не дублює.
+        $file = UploadedFile::fake()->createWithContent('backup.json', $json);
+        $this->actingAs($this->owner)->post("/f/{$slug}/settings/backup", ['backup' => $file])->assertRedirect();
+        $this->assertSame(1, FamilyWikiPage::query()->where('family_id', $this->family->id)->count());
+    }
+
+    public function test_leader_applies_builtin_and_server_templates(): void
+    {
+        $slug = $this->family->slug;
+        $mate = $this->mate();
+        $this->actingAs($mate->user)->post("/f/{$slug}/settings/template", ['key' => 'crime'])->assertForbidden();
+        $this->actingAs($this->owner)->post("/f/{$slug}/settings/template", ['key' => 'crime'])->assertRedirect();
+        $family = $this->family->fresh();
+        $this->assertSame('Дон', $family->rankTitle(10));
+        $this->assertSame(700, (int) $family->setting('rates.bizwar_win'));
+        $this->assertSame(48 / 2, (int) $family->setting('reports.deadline_hours'));
+        $this->assertStringContainsString('Слово сім’ї', (string) $family->settings['charter']);
+        $this->assertDatabaseHas('family_audit_logs', ['family_id' => $family->id, 'action' => 'TEMPLATE_APPLY']);
+
+        // Інша сім’я того самого сервера бачить шаблон, лише коли лідер поділився.
+        $other = app(FamilyService::class)->create($otherOwner = User::factory()->create(), ['server_id' => $family->server_id, 'name' => 'Tattaglia', 'tag' => 'TAT', 'rp_nickname' => 'Philip_Tattaglia', 'static_id' => '99']);
+        $family->forceFill(['status' => Family::STATUS_VERIFIED])->save();
+        $keys = fn () => array_column(app(FamilyTemplates::class)->list($other->fresh()), 'key');
+        $this->assertNotContains("family:{$family->id}", $keys());
+        $this->actingAs($this->owner)->post("/f/{$slug}/settings/template/share", ['share' => true])->assertRedirect();
+        $this->assertContains("family:{$family->id}", $keys());
+        $this->actingAs($otherOwner)->post("/f/{$other->slug}/settings/template", ['key' => "family:{$family->id}"])->assertRedirect();
+        $this->assertSame('Дон', $other->fresh()->rankTitle(10));
+        $this->actingAs($otherOwner)->post("/f/{$other->slug}/settings/template", ['key' => 'family:999999'])->assertNotFound();
     }
 }

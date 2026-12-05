@@ -10,6 +10,7 @@ use App\Services\Families\FamilyAudit;
 use App\Services\Families\FamilyBot;
 use App\Services\Families\FamilyChat;
 use App\Services\Families\FamilyNotifier;
+use App\Services\Families\FamilyTemplates;
 use App\Services\Families\WeeklyDigest;
 use App\Services\Families\WeeklyGoals;
 use App\Services\ImageStorage;
@@ -36,6 +37,7 @@ class FamilySettingsController extends FamilyBaseController
             'settings' => $family->resolvedSettings(),
             'onboarding' => ['questions' => $family->applicationQuestions(), 'steps' => $family->onboardingSteps()],
             'goals' => ['list' => app(WeeklyGoals::class)->goals($family), 'types' => WeeklyGoals::TYPES, 'max' => WeeklyGoals::MAX],
+            'templates' => ['list' => app(FamilyTemplates::class)->list($family), 'shared' => app(FamilyTemplates::class)->shares($family)],
             'profile' => [
                 'name' => $family->name,
                 'tag' => $family->tag,

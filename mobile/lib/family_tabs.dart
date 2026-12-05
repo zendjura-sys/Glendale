@@ -1727,6 +1727,33 @@ class _SettingsTabState extends State<SettingsTab> {
             ),
           ],
         ),
+      // Шаблони: готовий стиль або налаштування сім’ї свого сервера одним дотиком (лише лідер).
+      if (ctx.allowed('owner') && ctx.data['templates'] is Map)
+        _card(
+          title: tr('Шаблони сімей'),
+          icon: LucideIcons.layoutTemplate,
+          subtitle: tr('Ранги, ставки, цілі й статут одним кліком — готовий стиль або налаштування сім’ї вашого сервера.'),
+          children: [
+            for (final t in maps(mapOf(ctx.data['templates'])['list']))
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(text(t['name']) ?? '', style: body(14, weight: FontWeight.w600)),
+                subtitle: Text(text(t['note']) ?? '', style: body(12, color: soft)),
+                trailing: const Icon(LucideIcons.chevronRight, size: 18),
+                onTap: () async {
+                  if (!await confirm(context, tr('Застосувати шаблон «{name}»?', {'name': text(t['name']) ?? ''}), text: tr('Зміняться назви рангів, ставки звітів, тижневі цілі й статут (старий статут лишиться в історії версій). Склад і гроші не змінюються.'))) return;
+                  if (!context.mounted) return;
+                  await ctx.act(context, () => ctx.api.post(ctx.path('settings/template'), {'key': t['key']}));
+                },
+              ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              value: mapOf(ctx.data['templates'])['shared'] == true,
+              title: Text(tr('Показувати наші ранги, ставки й статут сім’ям нашого сервера як шаблон'), style: body(14)),
+              onChanged: (v) => ctx.act(context, () => ctx.api.post(ctx.path('settings/template/share'), {'share': v})),
+            ),
+          ],
+        ),
       _card(
         title: tr('Правила й ставки'),
         icon: LucideIcons.listChecks,

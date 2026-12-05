@@ -9,6 +9,7 @@ import {
     FileBarChart,
     ImagePlus,
     LayoutGrid,
+    LayoutTemplate,
     Package,
     PiggyBank,
     Target,
@@ -18,6 +19,7 @@ import {
     SlidersHorizontal,
     Trash2,
     Trophy,
+    Upload,
     UserRound,
     Siren,
 } from 'lucide-react';
@@ -77,6 +79,7 @@ type Props = FamilyShellProps & {
         types: Record<string, string>;
         max: number;
     };
+    templates: { list: FamilyTemplate[]; shared: boolean };
     jar: { url: string | null; note: string | null };
     can_delete: boolean;
     server: {
@@ -257,6 +260,12 @@ export default function FamilySettings(props: Props) {
                     />
                 )}
                 {props.can.owner && (
+                    <TemplatesPanel
+                        action={`${base}/settings/template`}
+                        templates={props.templates}
+                    />
+                )}
+                {props.can.owner && (
                     <Panel
                         title={tr('Резервна копія')}
                         icon={DatabaseBackup}
@@ -264,7 +273,7 @@ export default function FamilySettings(props: Props) {
                     >
                         <p className="mb-3 text-sm text-white/55">
                             {tr(
-                                'Склад, ранги, налаштування, статут з версіями, вікі, події, склад, майно й журнал банку — одним файлом JSON. Без вебхуків і ключів.',
+                                'Склад, ранги, налаштування, статут з версіями, вікі, події, склад, майно й журнал банку — одним файлом JSON. Без вебхуків і ключів. Відновлення повертає налаштування й статут і додає те, чого бракує, — учасників і гроші не чіпає.',
                             )}
                         </p>
                         <a
@@ -275,6 +284,7 @@ export default function FamilySettings(props: Props) {
                             <Download className="size-4" />
                             {tr('Завантажити копію')}
                         </a>
+                        <BackupRestore action={`${base}/settings/backup`} />
                     </Panel>
                 )}
             </SettingsAnchor>
@@ -919,6 +929,149 @@ function ServerPanel({
                     })}
                 </p>
             )}
+        </Panel>
+    );
+}
+
+/** Відновлення з файлу: лише додає й повертає налаштування — людей, баланси й банк файл не змінює. */
+function BackupRestore({ action }: { action: string }) {
+    const input = useRef<HTMLInputElement>(null);
+    const [busy, setBusy] = useState(false);
+    const pick = (file: File | undefined) => {
+        if (!file) return;
+        if (
+            !window.confirm(
+                tr(
+                    'Відновити з копії? Повернуться ранги, права, налаштування й статут, а вікі, склад і заплановані події, яких зараз немає, додадуться. Учасників, баланси й банк копія не змінює.',
+                ),
+            )
+        )
+            return;
+        setBusy(true);
+        router.post(
+            action,
+            { backup: file },
+            {
+                forceFormData: true,
+                preserveScroll: true,
+                onFinish: () => setBusy(false),
+            },
+        );
+    };
+
+    return (
+        <>
+            <input
+                ref={input}
+                type="file"
+                accept="application/json,.json"
+                className="hidden"
+                onChange={(e) => {
+                    pick(e.target.files?.[0]);
+                    e.target.value = '';
+                }}
+            />
+            <button
+                type="button"
+                disabled={busy}
+                onClick={() => input.current?.click()}
+                className={cn(btnGhost, 'ml-2 h-10 px-4 text-sm')}
+            >
+                <Upload className="size-4" />
+                {busy ? tr('Відновлюємо…') : tr('Відновити з копії')}
+            </button>
+        </>
+    );
+}
+
+type FamilyTemplate = {
+    key: string;
+    name: string;
+    note: string;
+    source: 'builtin' | 'server';
+    ranks: string[];
+};
+
+/** Шаблони: готовий стиль або налаштування сім’ї свого сервера одним кліком; поділитися своїм. */
+function TemplatesPanel({
+    action,
+    templates,
+}: {
+    action: string;
+    templates: { list: FamilyTemplate[]; shared: boolean };
+}) {
+    const [busy, setBusy] = useState<string | null>(null);
+    const apply = (t: FamilyTemplate) => {
+        if (
+            !window.confirm(
+                tr(
+                    'Застосувати шаблон «{name}»? Зміняться назви рангів, ставки звітів, тижневі цілі й статут (старий статут лишиться в історії версій). Склад і гроші не змінюються.',
+                    { name: t.name },
+                ),
+            )
+        )
+            return;
+        setBusy(t.key);
+        router.post(
+            action,
+            { key: t.key },
+            { preserveScroll: true, onFinish: () => setBusy(null) },
+        );
+    };
+
+    return (
+        <Panel
+            title={tr('Шаблони сімей')}
+            icon={LayoutTemplate}
+            className="mt-4"
+        >
+            <p className="mb-3 text-sm text-white/55">
+                {tr(
+                    'Ранги, ставки, цілі й статут одним кліком — готовий стиль або налаштування сім’ї вашого сервера.',
+                )}
+            </p>
+            <div className="grid gap-2 sm:grid-cols-2">
+                {templates.list.map((t) => (
+                    <button
+                        key={t.key}
+                        type="button"
+                        disabled={busy !== null}
+                        onClick={() => apply(t)}
+                        className="rounded-2xl border border-white/10 bg-white/[0.03] p-3 text-left transition hover:border-[var(--accent)]/50 hover:bg-white/[0.06] disabled:opacity-60"
+                    >
+                        <span className="flex items-center gap-2 text-sm font-semibold text-white">
+                            {t.name}
+                            {t.source === 'server' && (
+                                <span className="rounded-full bg-white/10 px-2 py-0.5 text-[11px] font-medium text-white/60">
+                                    {tr('ваш сервер')}
+                                </span>
+                            )}
+                        </span>
+                        <span className="mt-1 block text-xs text-white/50">
+                            {t.note}
+                        </span>
+                        <span className="mt-2 block truncate text-[11px] text-white/40">
+                            {t.ranks.slice(0, 5).join(' · ')} …
+                        </span>
+                    </button>
+                ))}
+            </div>
+            <label className="mt-4 flex items-center gap-3 text-sm text-white/70">
+                <Toggle
+                    checked={templates.shared}
+                    onChange={(v) =>
+                        router.post(
+                            `${action}/share`,
+                            { share: v },
+                            { preserveScroll: true },
+                        )
+                    }
+                    label={tr('Поділитися шаблоном')}
+                />
+                {tr(
+                    'Показувати наші ранги, ставки й статут сім’ям нашого сервера як шаблон',
+                )}
+            </label>
         </Panel>
     );
 }

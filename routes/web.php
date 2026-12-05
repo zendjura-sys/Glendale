@@ -1259,6 +1259,9 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
             Route::put('settings/onboarding', [Families\FamilyOnboardingController::class, 'update'])->name('settings.onboarding');
             Route::put('settings/goals', [Families\FamilyGoalsController::class, 'update'])->name('settings.goals');
             Route::get('settings/backup', [Families\FamilyBackupController::class, 'download'])->middleware('throttle:5,10')->name('settings.backup');
+            Route::post('settings/backup', [Families\FamilyBackupController::class, 'restore'])->middleware('throttle:5,10')->name('settings.backup.restore');
+            Route::post('settings/template', [Families\FamilyTemplateController::class, 'apply'])->middleware('throttle:10,10')->name('settings.template');
+            Route::post('settings/template/share', [Families\FamilyTemplateController::class, 'share'])->middleware('throttle:10,1')->name('settings.template.share');
             // Статут (+ тест при вступі) і вікі для учасників.
             // Союзи й війни (лише сім’ї одного сервера) та історія сім’ї.
             Route::get('relations', [Families\FamilyRelationController::class, 'index'])->name('relations');
