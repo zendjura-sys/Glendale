@@ -20,12 +20,22 @@ import {
 } from 'react';
 import { toast } from 'sonner';
 import { UserAvatar } from '@/components/gc/user-avatar';
+import {
+    GoalBars,
+    GoalsEditor,
+    GuestsPanel,
+    PollCard,
+    RaidBanner,
+    RaidButton,
+    StreamSummary,
+    type ExtrasState,
+} from '@/components/livecast/livecast-extras';
 import { StreamAiPanel } from '@/components/shows/stream-ai-panel';
 import { Input } from '@/components/ui/input';
 import { api, ApiError } from '@/lib/api';
 import { tr } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
-import { joinBroadcast, leaveVoice, useVoice } from '@/lib/voice';
+import { joinBroadcast, leaveVoice, toggleMic, useVoice } from '@/lib/voice';
 import type { LiveCastCard, LiveCastDonation } from '@/pages/livecast/index';
 import type { UserCard } from '@/types';
 
@@ -48,7 +58,7 @@ type ChatMsg = {
     user: UserCard | null;
 };
 
-type State = {
+type State = ExtrasState & {
     broadcast: LiveCastCard & { ended_at?: string | null };
     messages: ChatMsg[];
     gifts: StreamGift[];
@@ -170,6 +180,25 @@ export default function LiveCastShow(initial: State) {
             setGiftBusy(null);
         }
     };
+
+    // Гостя покликали в ефір — перепідключаємось із правом на мікрофон і вмикаємо його.
+    const guestOnAir = useRef(false);
+    const onGuestAir = useCallback(
+        (onAir: boolean) => {
+            if (onAir === guestOnAir.current) return;
+            guestOnAir.current = onAir;
+            if (!inStream) return;
+            void (async () => {
+                await leaveVoice();
+                await joinBroadcast({ id: stream.id, title: stream.title });
+                if (onAir) toggleMic();
+            })();
+        },
+        [inStream, stream.id, stream.title],
+    );
+    const applyState = (s: unknown) => setState(s as State);
+    const isHost = !!state.me?.is_host || state.can_manage;
+    const live = stream.status === 'live';
 
     const primary = voice.videos.find((v) => v.screen) ?? voice.videos[0];
 
@@ -326,6 +355,42 @@ export default function LiveCastShow(initial: State) {
                                 </div>
                             )}
 
+                            {(state.goals?.length ?? 0) > 0 && (
+                                <GoalBars goals={state.goals ?? []} />
+                            )}
+                            {live && state.features?.poll && (
+                                <PollCard
+                                    streamId={stream.id}
+                                    poll={state.poll ?? null}
+                                    isHost={isHost}
+                                    onState={applyState}
+                                />
+                            )}
+                            {live && state.features?.guests && state.guests && (
+                                <GuestsPanel
+                                    streamId={stream.id}
+                                    guests={state.guests}
+                                    isHost={isHost}
+                                    signedIn={!!state.me}
+                                    onState={applyState}
+                                    onAirChanged={onGuestAir}
+                                />
+                            )}
+                            {live && isHost && state.goal_kinds && (
+                                <GoalsEditor
+                                    streamId={stream.id}
+                                    goals={state.goals ?? []}
+                                    kinds={state.goal_kinds}
+                                    onState={applyState}
+                                />
+                            )}
+                            {live && isHost && state.features?.raid && (
+                                <RaidButton streamId={stream.id} />
+                            )}
+                            {state.raid && <RaidBanner raid={state.raid} />}
+                            {stream.status === 'ended' && isHost && (
+                                <StreamSummary streamId={stream.id} />
+                            )}
                             {stream.status === 'ended' && (
                                 <p className="text-sm text-white/55">
                                     {tr('Стрім завершено · пік глядачів: {n}', {
@@ -356,6 +421,8 @@ export default function LiveCastShow(initial: State) {
                                         'rounded-xl bg-rose-500/10 px-2 py-1.5',
                                     m.kind === 'donation' &&
                                         'rounded-xl bg-emerald-500/15 px-2 py-1.5',
+                                    m.kind === 'event' &&
+                                        'rounded-xl bg-primary/15 px-2 py-1.5',
                                 )}
                             >
                                 {m.user ? (
@@ -368,7 +435,11 @@ export default function LiveCastShow(initial: State) {
                                     <div className="mt-0.5 size-7 shrink-0 rounded-full bg-white/10" />
                                 )}
                                 <div className="min-w-0">
-                                    {m.kind === 'donation' ? (
+                                    {m.kind === 'event' ? (
+                                        <span className="font-semibold break-words text-white">
+                                            {m.body}
+                                        </span>
+                                    ) : m.kind === 'donation' ? (
                                         <span className="font-semibold break-words text-emerald-200">
                                             {m.body}
                                         </span>

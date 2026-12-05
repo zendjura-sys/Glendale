@@ -3,6 +3,10 @@ import { Smartphone, Users, Video } from 'lucide-react';
 import { useState } from 'react';
 import { UserAvatar } from '@/components/gc/user-avatar';
 import {
+    ScheduleSection,
+    type ScheduleItem,
+} from '@/components/livecast/livecast-extras';
+import {
     LiveTabs,
     RecordingsList,
 } from '@/components/recordings/recordings-list';
@@ -36,10 +40,11 @@ type Props = {
     live: LiveCastCard[];
     pulse: { live: number; viewers: number };
     go_live_on_app?: boolean;
+    upcoming?: ScheduleItem[];
 };
 
 /** LiveCast на сайті — каталог для перегляду. Вихід в ефір лише в застосунку. */
-export default function LiveCastIndex({ live, pulse }: Props) {
+export default function LiveCastIndex({ live, pulse, upcoming }: Props) {
     const recordingsOn = usePlugin('broadcast_recordings');
     const [tab, setTab] = useState<'live' | 'recordings'>('live');
 
@@ -139,6 +144,8 @@ export default function LiveCastIndex({ live, pulse }: Props) {
                                 </div>
                             )}
                         </section>
+
+                        <ScheduleSection upcoming={upcoming ?? []} />
                     </>
                 )}
             </div>

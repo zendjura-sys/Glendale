@@ -57,6 +57,10 @@ export type User = {
     weekly_digest?: boolean;
     data_saver?: boolean;
     streamer_mode?: boolean;
+    /** Увімкнено вручну (без урахування ефіру). */
+    streamer_mode_manual?: boolean;
+    /** Вмикати самому під час власного ефіру (LiveCast / GameCast). */
+    streamer_mode_auto?: boolean;
     notify_sound?: 'off' | 'soft' | 'pixel' | 'arcade' | 'drop';
     created_at: string;
     updated_at: string;
