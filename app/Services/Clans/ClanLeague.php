@@ -285,9 +285,31 @@ class ClanLeague
             'entry' => $entry === null ? null : ['rating' => $entry->rating, 'played' => $entry->played, 'wins' => $entry->wins, 'draws' => $entry->draws, 'losses' => $entry->losses, 'place' => $place],
             'can_manage' => $manage,
             'can_join' => $manage && $entry === null && $season->isOpen() && ($season->game_id === null || $season->game_id === $clan->game_id),
-            'matches' => $entry === null ? [] : $this->matches($season, $clan, 20),
+            'matches' => $entry === null ? [] : $this->withLineups($this->matches($season, $clan, 20), $clan, $user),
+            // Для складу на матч: активні учасники клану (лише тим, хто обирає склад).
+            'members' => $manage && $entry !== null ? array_values(ClanMember::query()->with('user')->where('clan_id', $clan->id)->where('status', ClanMember::STATUS_ACTIVE)
+                ->orderByDesc('rank')->limit(100)->get()->filter(fn (ClanMember $m) => $m->user !== null)
+                ->map(fn (ClanMember $m) => ['id' => $m->user_id, 'name' => $m->nickname ?: $m->user->name, 'avatar_url' => $m->user->avatar_url])->all()) : [],
             'opponents' => $manage && $entry !== null && $season->isLive() ? $this->opponents($season, $clan) : [],
         ];
+    }
+
+    /**
+     * Склад клану на незіграні матчі (основа, заміни, відповіді).
+     *
+     * @param  list<array<string, mixed>>  $matches
+     * @return list<array<string, mixed>>
+     */
+    private function withLineups(array $matches, Clan $clan, ?User $user): array
+    {
+        $open = array_column(array_filter($matches, fn ($m) => in_array($m['status'], [ClanLeagueMatch::CHALLENGED, ClanLeagueMatch::ACCEPTED], true)), 'id');
+        if ($open === []) {
+            return $matches;
+        }
+        $lineups = app(ClanLeagueLineups::class);
+        $models = ClanLeagueMatch::query()->whereKey($open)->get()->keyBy('id');
+
+        return array_map(fn (array $m) => isset($models[$m['id']]) ? [...$m, 'lineup' => $lineups->forMatch($models[$m['id']], $clan, $user)] : $m, $matches);
     }
 
     /**
@@ -317,15 +339,19 @@ class ClanLeague
             return [];
         }
 
-        return array_values(ClanLeagueMatch::query()->with(['home', 'away'])->where('season_id', $season->id)
+        $pending = ClanLeagueMatch::query()->with(['home', 'away'])->where('season_id', $season->id)
             ->whereIn('status', ClanLeagueMatch::PENDING)
             ->where(fn ($q) => $q->whereIn('home_clan_id', $clanIds)->orWhereIn('away_clan_id', $clanIds))
-            ->orderByRaw('scheduled_at is null')->orderBy('scheduled_at')->latest('id')->limit(3)->get()
-            ->map(function (ClanLeagueMatch $m) use ($clanIds, $user) {
+            ->orderByRaw('scheduled_at is null')->orderBy('scheduled_at')->latest('id')->limit(3)->get();
+        $lineup = app(ClanLeagueLineups::class)->statusFor($user, array_values(array_map('intval', $pending->pluck('id')->all())));
+
+        return array_values($pending
+            ->map(function (ClanLeagueMatch $m) use ($clanIds, $user, $lineup) {
                 $mine = in_array($m->home_clan_id, $clanIds, true) ? $m->home : $m->away;
 
                 return [
                     ...$m->toCard(),
+                    'lineup_status' => $lineup[$m->id] ?? null,
                     'my_clan_id' => $mine->id,
                     'can_manage' => $this->canManage($mine, $user),
                     'href' => $this->url($mine),

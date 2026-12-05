@@ -1,4 +1,4 @@
-import { Check, Flag, Medal, Swords, Trophy, X } from 'lucide-react';
+import { Check, Flag, Medal, Swords, Trophy, Users, X } from 'lucide-react';
 import { useState } from 'react';
 import { Button, Card, Field, Input, Masonry, Modal, Select, StatTile, useAction, useSite, when } from '@/components/kit';
 import { useNav } from '@/lib/nav';
@@ -19,7 +19,15 @@ export type LeagueMatch = {
     away_delta: number | null;
     reported_by_clan_id: number | null;
     note: string | null;
+    lineup?: Lineup;
 };
+type Lineup = {
+    players: { user: { id: number; name: string }; role: 'main' | 'sub'; status: 'invited' | 'confirmed' | 'declined'; note: string | null }[];
+    mine: { role: 'main' | 'sub'; status: string } | null;
+    confirmed: number;
+    main: number;
+};
+type Member = { id: number; name: string };
 type Row = { place: number; clan: LeagueClan; rating: number; played: number; wins: number; draws: number; losses: number };
 export type ClanLeagueState = {
     season: Season;
@@ -27,6 +35,7 @@ export type ClanLeagueState = {
     can_manage: boolean;
     can_join: boolean;
     matches: LeagueMatch[];
+    members?: Member[];
     opponents: { id: number; name: string; tag: string; rating: number }[];
 };
 type Prediction = { home: number; away: number; mine: number | null };
@@ -89,7 +98,92 @@ export function LeagueTable({ rows, highlight }: { rows: Row[]; highlight?: numb
 }
 
 /** Рядок матчу; для лідера/офіцера сторони — дії (прийняти, рахунок, підтвердити, оскаржити). */
-function MatchRow({ m, clanId, slug, manage, reload }: { m: LeagueMatch; clanId?: number; slug?: string; manage?: boolean; reload: () => Promise<void> }) {
+const LINEUP: Record<Lineup['players'][number]['status'], [string, string]> = {
+    invited: ['чекаємо', 'text-amber-200'],
+    confirmed: ['буде', 'text-emerald-300'],
+    declined: ['не зможе', 'text-rose-300'],
+};
+
+/** Склад на матч: лідер обирає основу й заміни, гравці відповідають «Буду» / «Не зможу» з приміткою. */
+function LineupBlock({ base, lineup, members, manage, reload }: { base: string; lineup: Lineup; members: Member[]; manage: boolean; reload: () => Promise<void> }) {
+    const { run, busy } = useAction();
+    const [roles, setRoles] = useState<Record<number, 'main' | 'sub'> | null>(null);
+    const [note, setNote] = useState('');
+    if (!manage && lineup.players.length === 0) return null;
+    const cycle = (id: number) =>
+        setRoles((r) => {
+            const next = { ...r };
+            if (next[id] === undefined) next[id] = 'main';
+            else if (next[id] === 'main') next[id] = 'sub';
+            else delete next[id];
+            return next;
+        });
+    const ids = (role: 'main' | 'sub') => Object.entries(roles ?? {}).filter(([, v]) => v === role).map(([k]) => Number(k));
+    const answer = (going: boolean) => void run('POST', `${base}/lineup/respond`, { going, note: note.trim() || null }, going ? 'Участь підтверджено.' : 'Відмову передано лідерам.', async () => (setNote(''), await reload()));
+    return (
+        <div className="mt-2.5 border-t border-white/5 pt-2.5">
+            <div className="mb-1.5 flex items-center gap-2 text-[11px] text-white/45">
+                <Users size={13} />
+                <span className="flex-1">{lineup.main > 0 ? `Склад: підтвердили ${lineup.confirmed} з ${lineup.main} основних` : 'Склад на матч ще не обрано'}</span>
+                {manage && !roles && (
+                    <button type="button" className="font-semibold text-sky-300 hover:underline" onClick={() => setRoles(Object.fromEntries(lineup.players.map((p) => [p.user.id, p.role])))}>
+                        {lineup.players.length ? 'Змінити склад' : 'Обрати склад'}
+                    </button>
+                )}
+            </div>
+            {roles ? (
+                <div className="space-y-2">
+                    <p className="text-[11px] text-white/45">Натискайте на гравця: основа → заміна → прибрати.</p>
+                    <div className="flex flex-wrap gap-1.5">
+                        {members.map((mb) => (
+                            <button
+                                key={mb.id}
+                                type="button"
+                                onClick={() => cycle(mb.id)}
+                                className={`h-8 rounded-lg px-2.5 text-xs font-semibold ${roles[mb.id] === 'main' ? 'bg-sky-500 text-white' : roles[mb.id] === 'sub' ? 'bg-violet-500/70 text-white' : 'bg-white/5 text-white/65 hover:bg-white/10'}`}
+                            >
+                                {mb.name}
+                                {roles[mb.id] && <span className="ml-1 text-[10px] opacity-80">{roles[mb.id] === 'main' ? 'основа' : 'заміна'}</span>}
+                            </button>
+                        ))}
+                    </div>
+                    <div className="flex items-center justify-end gap-2">
+                        <span className="mr-auto text-[11px] text-white/45">Основа: {ids('main').length}</span>
+                        <Button small onClick={() => setRoles(null)}>
+                            Скасувати
+                        </Button>
+                        <Button small tone="primary" disabled={busy} onClick={() => void run('POST', `${base}/lineup`, { main: ids('main'), subs: ids('sub') }, 'Склад збережено — новим гравцям надіслано запрошення.', async () => (setRoles(null), await reload()))}>
+                            <Check size={14} /> Зберегти склад
+                        </Button>
+                    </div>
+                </div>
+            ) : (
+                <ul className="flex flex-wrap gap-x-3 gap-y-1">
+                    {lineup.players.map((p) => (
+                        <li key={p.user.id} className="text-xs text-white/75">
+                            {p.user.name}
+                            {p.role === 'sub' && <span className="text-white/40"> · заміна</span>} <span className={LINEUP[p.status][1]}>{LINEUP[p.status][0]}</span>
+                            {p.note && <span className="text-white/40"> — {p.note}</span>}
+                        </li>
+                    ))}
+                </ul>
+            )}
+            {lineup.mine && !roles && (
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                    <Input maxLength={120} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Коли вільні? Напр. «після 20:00»" className="min-w-40 flex-1" />
+                    <Button small tone="ok" disabled={busy} onClick={() => answer(true)}>
+                        <Check size={14} /> {lineup.mine.status === 'confirmed' ? '✓ Буду' : 'Буду'}
+                    </Button>
+                    <Button small disabled={busy} onClick={() => answer(false)}>
+                        <X size={14} /> Не зможу
+                    </Button>
+                </div>
+            )}
+        </div>
+    );
+}
+
+function MatchRow({ m, clanId, slug, manage, members = [], reload }: { m: LeagueMatch; clanId?: number; slug?: string; manage?: boolean; members?: Member[]; reload: () => Promise<void> }) {
     const { run, busy } = useAction();
     const [score, setScore] = useState<{ h: string; a: string } | null>(null);
     const mine = !!manage && clanId !== undefined && !!slug;
@@ -150,6 +244,7 @@ function MatchRow({ m, clanId, slug, manage, reload }: { m: LeagueMatch; clanId?
                     {m.status === 'disputed' && <span className="text-xs text-white/45">Результат оскаржено — вирішить модератор</span>}
                 </div>
             )}
+            {m.lineup && slug && <LineupBlock base={base} lineup={m.lineup} members={members} manage={!!manage} reload={reload} />}
             {score && (
                 <div className="mt-2 flex items-center justify-center gap-2">
                     <Input type="number" min={0} max={999} value={score.h} onChange={(e) => setScore({ ...score, h: e.target.value })} className="!w-20 text-center" />
@@ -219,7 +314,7 @@ export function ClanLeagueTab({ league, clanId, slug, reload }: { league: ClanLe
                     ) : (
                         <div className="space-y-2">
                             {league.matches.map((m) => (
-                                <MatchRow key={m.id} m={m} clanId={clanId} slug={slug} manage={league.can_manage} reload={refresh} />
+                                <MatchRow key={m.id} m={m} clanId={clanId} slug={slug} manage={league.can_manage} members={league.members} reload={refresh} />
                             ))}
                         </div>
                     )}

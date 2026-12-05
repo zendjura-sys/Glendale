@@ -310,6 +310,8 @@ type NowData = {
         my_clan_id: number;
         can_manage: boolean;
         reported_by_clan_id: number | null;
+        /** Мій статус у складі на матч: запрошено / буду / не зможу. */
+        lineup_status?: 'invited' | 'confirmed' | 'declined' | null;
         href: string;
     }[];
     /** Свіжі досягнення друзів (тиждень). */
@@ -836,19 +838,24 @@ export function useNowBlocks({
             ((match.status === 'challenged' && isAway) ||
                 (match.status === 'reported' &&
                     match.reported_by_clan_id !== match.my_clan_id));
+        const invited = match.lineup_status === 'invited';
         tiles.push({
             key: `league-${match.id}`,
             category: 'clans',
-            sub: 'league',
-            badge:
-                match.status === 'challenged'
-                    ? tr('Виклик')
-                    : match.status === 'reported'
-                      ? tr('Результат')
-                      : match.status === 'disputed'
-                        ? tr('Спір')
-                        : tr('Матч ліги'),
-            tone: myTurn || match.status === 'disputed' ? 'alert' : 'accent',
+            sub: invited ? 'lineup' : 'league',
+            badge: invited
+                ? tr('Склад')
+                : match.status === 'challenged'
+                  ? tr('Виклик')
+                  : match.status === 'reported'
+                    ? tr('Результат')
+                    : match.status === 'disputed'
+                      ? tr('Спір')
+                      : tr('Матч ліги'),
+            tone:
+                myTurn || invited || match.status === 'disputed'
+                    ? 'alert'
+                    : 'accent',
             node: (
                 <Link
                     key={`league-${match.id}`}
@@ -867,11 +874,13 @@ export function useNowBlocks({
                     </span>
                     <span className="gc-now-tile__cta mt-auto">
                         <Swords className="size-4" />
-                        {myTurn
-                            ? match.status === 'challenged'
-                                ? tr('Прийняти виклик')
-                                : tr('Підтвердити результат')
-                            : tr('Відкрити')}
+                        {invited
+                            ? tr('Підтвердити участь')
+                            : myTurn
+                              ? match.status === 'challenged'
+                                  ? tr('Прийняти виклик')
+                                  : tr('Підтвердити результат')
+                              : tr('Відкрити')}
                     </span>
                 </Link>
             ),

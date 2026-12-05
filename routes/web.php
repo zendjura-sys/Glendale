@@ -999,6 +999,8 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
             Route::post('league/join', [ClanLeagueController::class, 'join'])->middleware('throttle:10,1')->name('league.join');
             Route::post('league/challenge', [ClanLeagueController::class, 'challenge'])->middleware('throttle:20,1')->name('league.challenge');
             Route::post('league/matches/{match}/report', [ClanLeagueController::class, 'report'])->whereNumber('match')->middleware('throttle:30,1')->name('league.matches.report');
+            Route::post('league/matches/{match}/lineup', [ClanLeagueController::class, 'lineup'])->whereNumber('match')->middleware('throttle:30,1')->name('league.matches.lineup');
+            Route::post('league/matches/{match}/lineup/respond', [ClanLeagueController::class, 'respond'])->whereNumber('match')->middleware('throttle:30,1')->name('league.matches.respond');
             Route::post('league/matches/{match}/{action}', [ClanLeagueController::class, 'act'])->whereNumber('match')->whereIn('action', ['accept', 'decline', 'cancel', 'confirm', 'dispute'])->middleware('throttle:30,1')->name('league.matches.act');
             Route::post('join', [ClanController::class, 'join'])->middleware('throttle:20,1')->name('join');
             Route::post('invite-link', [InviteLinkController::class, 'clan'])->middleware('throttle:20,1')->name('invite-link');

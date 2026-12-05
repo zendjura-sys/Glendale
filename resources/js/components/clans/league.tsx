@@ -1,5 +1,5 @@
 import { Link, router } from '@inertiajs/react';
-import { Check, Flag, Medal, Swords, Trophy, X } from 'lucide-react';
+import { Check, Flag, Medal, Swords, Trophy, Users, X } from 'lucide-react';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { LOCALE, tr } from '@/lib/i18n';
@@ -40,6 +40,26 @@ export type LeagueMatch = {
     reported_by_clan_id: number | null;
     note: string | null;
     created_at: string;
+    /** Склад вашого клану — лише на незіграні матчі. */
+    lineup?: LeagueLineup;
+};
+
+export type LeagueLineup = {
+    players: {
+        user: { id: number; name: string; avatar_url?: string | null };
+        role: 'main' | 'sub';
+        status: 'invited' | 'confirmed' | 'declined';
+        note: string | null;
+    }[];
+    mine: { role: 'main' | 'sub'; status: string } | null;
+    confirmed: number;
+    main: number;
+};
+
+export type LeagueMember = {
+    id: number;
+    name: string;
+    avatar_url: string | null;
 };
 
 export type LeagueRow = {
@@ -65,6 +85,7 @@ export type ClanLeagueState = {
     can_manage: boolean;
     can_join: boolean;
     matches: LeagueMatch[];
+    members?: LeagueMember[];
     opponents: { id: number; name: string; tag: string; rating: number }[];
 };
 
@@ -677,6 +698,16 @@ export function ClanLeaguePanel({
                                     match={m}
                                     clanId={clan.id}
                                     canManage={league.can_manage}
+                                    footer={
+                                        m.lineup && (
+                                            <LineupBlock
+                                                base={`/clans/${clan.slug}/league/matches/${m.id}`}
+                                                lineup={m.lineup}
+                                                members={league.members ?? []}
+                                                canManage={league.can_manage}
+                                            />
+                                        )
+                                    }
                                 />
                             ))}
                         </div>
@@ -811,5 +842,222 @@ export function PredictorsTable({ rows }: { rows: LeaguePredictor[] }) {
                 </li>
             ))}
         </ol>
+    );
+}
+
+const LINEUP_TONE = {
+    invited: 'text-amber-200',
+    confirmed: 'text-emerald-300',
+    declined: 'text-red-300',
+} as const;
+
+/**
+ * Склад на матч: лідер обирає основу й заміни з учасників клану, гравці відповідають
+ * «Буду» / «Не зможу» з приміткою (коли вільні). Видно, скільки основних підтвердили.
+ */
+export function LineupBlock({
+    base,
+    lineup,
+    members,
+    canManage,
+}: {
+    base: string;
+    lineup: LeagueLineup;
+    members: LeagueMember[];
+    canManage: boolean;
+}) {
+    const [editing, setEditing] = useState(false);
+    const [roles, setRoles] = useState<Record<number, 'main' | 'sub'>>({});
+    const [note, setNote] = useState('');
+    const startEdit = () => {
+        setRoles(
+            Object.fromEntries(lineup.players.map((p) => [p.user.id, p.role])),
+        );
+        setEditing(true);
+    };
+    const cycle = (id: number) =>
+        setRoles((r) => {
+            const next = { ...r };
+            if (r[id] === undefined) next[id] = 'main';
+            else if (r[id] === 'main') next[id] = 'sub';
+            else delete next[id];
+            return next;
+        });
+    const save = () => {
+        const ids = (role: 'main' | 'sub') =>
+            Object.entries(roles)
+                .filter(([, v]) => v === role)
+                .map(([k]) => Number(k));
+        router.post(
+            `${base}/lineup`,
+            { main: ids('main'), subs: ids('sub') },
+            { preserveScroll: true, onSuccess: () => setEditing(false) },
+        );
+    };
+    const answer = (going: boolean) =>
+        router.post(
+            `${base}/lineup/respond`,
+            { going, note: note.trim() || null },
+            { preserveScroll: true, onSuccess: () => setNote('') },
+        );
+    const statusText = (s: LeagueLineup['players'][number]['status']) =>
+        ({
+            invited: tr('чекаємо'),
+            confirmed: tr('буде'),
+            declined: tr('не зможе'),
+        })[s];
+    const mainCount = Object.values(roles).filter((r) => r === 'main').length;
+
+    if (!canManage && lineup.players.length === 0) return null;
+
+    return (
+        <div className="mt-2.5 border-t border-white/5 pt-2.5">
+            <div className="mb-1.5 flex items-center gap-2">
+                <Users className="size-3.5 text-white/45" />
+                <span className="flex-1 text-[11px] text-white/45">
+                    {lineup.main > 0
+                        ? tr(
+                              'Склад: підтвердили {confirmed} з {main} основних',
+                              {
+                                  confirmed: lineup.confirmed,
+                                  main: lineup.main,
+                              },
+                          )
+                        : tr('Склад на матч ще не обрано')}
+                </span>
+                {canManage && !editing && (
+                    <button
+                        type="button"
+                        className="text-[11px] font-semibold text-sky-300 hover:underline"
+                        onClick={startEdit}
+                    >
+                        {lineup.players.length
+                            ? tr('Змінити склад')
+                            : tr('Обрати склад')}
+                    </button>
+                )}
+            </div>
+
+            {editing ? (
+                <div className="space-y-2">
+                    <p className="text-[11px] text-white/45">
+                        {tr(
+                            'Натискайте на гравця: основа → заміна → прибрати.',
+                        )}
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                        {members.map((m) => {
+                            const role = roles[m.id];
+                            return (
+                                <button
+                                    key={m.id}
+                                    type="button"
+                                    aria-pressed={role !== undefined}
+                                    onClick={() => cycle(m.id)}
+                                    className={cn(
+                                        'inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition',
+                                        role === 'main'
+                                            ? 'bg-sky-500 text-white'
+                                            : role === 'sub'
+                                              ? 'bg-violet-500/70 text-white'
+                                              : 'bg-white/5 text-white/65 hover:bg-white/10',
+                                    )}
+                                >
+                                    {m.name}
+                                    {role && (
+                                        <span className="text-[10px] opacity-80">
+                                            {role === 'main'
+                                                ? tr('основа')
+                                                : tr('заміна')}
+                                        </span>
+                                    )}
+                                </button>
+                            );
+                        })}
+                    </div>
+                    <div className="flex flex-wrap items-center justify-end gap-2">
+                        <span className="mr-auto text-[11px] text-white/45 tabular-nums">
+                            {tr('Основа: {count}', { count: mainCount })}
+                        </span>
+                        <button
+                            type="button"
+                            className={leagueGhost}
+                            onClick={() => setEditing(false)}
+                        >
+                            {tr('Скасувати')}
+                        </button>
+                        <button
+                            type="button"
+                            className={leagueBtn}
+                            onClick={save}
+                        >
+                            <Check className="size-4" /> {tr('Зберегти склад')}
+                        </button>
+                    </div>
+                </div>
+            ) : (
+                lineup.players.length > 0 && (
+                    <ul className="flex flex-wrap gap-x-3 gap-y-1">
+                        {lineup.players.map((p) => (
+                            <li
+                                key={p.user.id}
+                                className="text-xs text-white/75"
+                            >
+                                {p.user.name}
+                                {p.role === 'sub' && (
+                                    <span className="text-white/40">
+                                        {' '}
+                                        · {tr('заміна')}
+                                    </span>
+                                )}{' '}
+                                <span className={LINEUP_TONE[p.status]}>
+                                    {statusText(p.status)}
+                                </span>
+                                {p.note && (
+                                    <span className="text-white/40">
+                                        {' '}
+                                        — {p.note}
+                                    </span>
+                                )}
+                            </li>
+                        ))}
+                    </ul>
+                )
+            )}
+
+            {lineup.mine && !editing && (
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                    <input
+                        className={cn(input, 'min-w-40 flex-1')}
+                        maxLength={120}
+                        value={note}
+                        onChange={(e) => setNote(e.target.value)}
+                        placeholder={tr('Коли вільні? Напр. «після 20:00»')}
+                        aria-label={tr('Примітка для лідерів')}
+                    />
+                    <button
+                        type="button"
+                        className={cn(
+                            leagueBtn,
+                            lineup.mine.status === 'confirmed' &&
+                                'ring-2 ring-emerald-400/60',
+                        )}
+                        onClick={() => answer(true)}
+                    >
+                        <Check className="size-4" /> {tr('Буду')}
+                    </button>
+                    <button
+                        type="button"
+                        className={cn(
+                            leagueGhost,
+                            lineup.mine.status === 'declined' && 'text-red-300',
+                        )}
+                        onClick={() => answer(false)}
+                    >
+                        <X className="size-4" /> {tr('Не зможу')}
+                    </button>
+                </div>
+            )}
+        </div>
     );
 }

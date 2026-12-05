@@ -1068,6 +1068,8 @@ Route::prefix('v1')->group(function () {
                     Route::post('league/join', [ClanLeagueController::class, 'join'])->middleware('throttle:10,1');
                     Route::post('league/challenge', [ClanLeagueController::class, 'challenge'])->middleware('throttle:20,1');
                     Route::post('league/matches/{match}/report', [ClanLeagueController::class, 'report'])->whereNumber('match')->middleware('throttle:30,1');
+                    Route::post('league/matches/{match}/lineup', [ClanLeagueController::class, 'lineup'])->whereNumber('match')->middleware('throttle:30,1');
+                    Route::post('league/matches/{match}/lineup/respond', [ClanLeagueController::class, 'respond'])->whereNumber('match')->middleware('throttle:30,1');
                     Route::post('league/matches/{match}/{action}', [ClanLeagueController::class, 'act'])->whereNumber('match')->whereIn('action', ['accept', 'decline', 'cancel', 'confirm', 'dispute'])->middleware('throttle:30,1');
                     Route::post('join', [ClanController::class, 'join'])->middleware('throttle:20,1');
                     Route::post('leave', [ClanController::class, 'leave']);

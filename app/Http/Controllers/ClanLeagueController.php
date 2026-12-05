@@ -8,6 +8,7 @@ use App\Models\ClanLeagueSeason;
 use App\Models\ClanMember;
 use App\Models\User;
 use App\Services\Clans\ClanLeague;
+use App\Services\Clans\ClanLeagueLineups;
 use App\Services\Clans\ClanLeaguePredictions;
 use App\Support\Plugins\Plugins;
 use Closure;
@@ -100,6 +101,25 @@ class ClanLeagueController extends Controller implements HasMiddleware
         $this->league->report($this->match($match), $clan, $this->user($request), (int) $data['home_score'], (int) $data['away_score']);
 
         return $this->done('Результат внесено — його має підтвердити суперник.');
+    }
+
+    public function lineup(Request $request, Clan $clan, int $match, ClanLeagueLineups $lineups): RedirectResponse
+    {
+        $data = $request->validate([
+            'main' => ['present', 'array', 'max:'.ClanLeagueLineups::MAX_MAIN], 'main.*' => ['integer'],
+            'subs' => ['nullable', 'array', 'max:'.ClanLeagueLineups::MAX_SUB], 'subs.*' => ['integer'],
+        ]);
+        $lineups->save($this->match($match), $clan, $this->user($request), array_values($data['main']), array_values($data['subs'] ?? []));
+
+        return $this->done('Склад збережено — новим гравцям надіслано запрошення.');
+    }
+
+    public function respond(Request $request, Clan $clan, int $match, ClanLeagueLineups $lineups): RedirectResponse
+    {
+        $data = $request->validate(['going' => ['required', 'boolean'], 'note' => ['nullable', 'string', 'max:120']]);
+        $lineups->respond($this->match($match), $clan, $this->user($request), (bool) $data['going'], $data['note'] ?? null);
+
+        return $this->done($data['going'] ? 'Участь підтверджено.' : 'Відмову передано лідерам.');
     }
 
     public function act(Request $request, Clan $clan, int $match, string $action): RedirectResponse

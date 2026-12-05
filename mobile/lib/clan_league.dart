@@ -213,8 +213,11 @@ class LeagueTable extends StatelessWidget {
 
 /// Картка матчу з міткою стану у вирізі. З [clanId] і [canManage] — дії сторони матчу.
 class LeagueMatchCard extends StatelessWidget {
-  const LeagueMatchCard({required this.match, this.clanSlug, this.clanId, this.canManage = false, this.onChanged, this.prediction, this.points, super.key});
+  const LeagueMatchCard({required this.match, this.clanSlug, this.clanId, this.canManage = false, this.onChanged, this.prediction, this.points, this.members = const [], super.key});
   final Map<String, dynamic> match;
+
+  /// Учасники клану для вибору складу (лише лідерам).
+  final List<Map<String, dynamic>> members;
 
   /// Прогноз (home, away, mine) — лише на сторінці ліги, коли прогнози ввімкнено.
   final Map<String, dynamic>? prediction;
@@ -311,7 +314,139 @@ class LeagueMatchCard extends StatelessWidget {
         ]),
         if (actions.isNotEmpty) ...[const SizedBox(height: 10), Wrap(spacing: 8, runSpacing: 8, children: actions)],
         if (hint != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(hint, style: body(12, color: muted))),
+        if (match['lineup'] is Map && clanSlug != null)
+          _LineupBlock(base: base, lineup: mapOf(match['lineup']), members: members, canManage: canManage, onChanged: onChanged),
         if (points != null) _PredictionBar(match: match, prediction: prediction ?? const {}, points: points!, onChanged: onChanged),
+      ]),
+    );
+  }
+}
+
+/// Склад на матч: лідер обирає основу й заміни, гравці відповідають «Буду» / «Не зможу» з приміткою.
+class _LineupBlock extends StatelessWidget {
+  const _LineupBlock({required this.base, required this.lineup, required this.members, required this.canManage, this.onChanged});
+  final String base;
+  final Map<String, dynamic> lineup;
+  final List<Map<String, dynamic>> members;
+  final bool canManage;
+  final Future<void> Function()? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final players = maps(lineup['players']);
+    final mine = lineup['mine'] is Map ? mapOf(lineup['mine']) : null;
+    if (!canManage && players.isEmpty) return const SizedBox.shrink();
+    final main = intOf(lineup['main']);
+
+    Future<void> send(String path, Map<String, dynamic> payload) async {
+      final api = AppScope.read(context).session.api;
+      if (await attempt(context, () => api.post(Api.site('$base$path'), payload))) await onChanged?.call();
+    }
+
+    Future<void> edit() async {
+      final roles = <int, String>{for (final p in players) intOf(mapOf(p['user'])['id']): '${p['role']}'};
+      final ok = await showModalBottomSheet<bool>(
+        context: context,
+        showDragHandle: true,
+        isScrollControlled: true,
+        builder: (context) => StatefulBuilder(
+          builder: (context, setState) => SafeArea(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.75),
+              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
+                  child: Text(tr('Склад на матч'), style: display(16)),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                  child: Text(tr('Натискайте на гравця: основа → заміна → прибрати.'), style: body(12, color: muted)),
+                ),
+                Flexible(
+                  child: ListView(shrinkWrap: true, children: [
+                    for (final m in members)
+                      ListTile(
+                        title: Text(text(m['name']) ?? '', style: body(14)),
+                        trailing: Text(
+                          switch (roles[intOf(m['id'])]) { 'main' => tr('основа'), 'sub' => tr('заміна'), _ => '—' },
+                          style: body(12.5, weight: FontWeight.w700, color: roles[intOf(m['id'])] == null ? faint : primary),
+                        ),
+                        onTap: () => setState(() {
+                          final id = intOf(m['id']);
+                          roles[id] = switch (roles[id]) { null => 'main', 'main' => 'sub', _ => '' };
+                          if (roles[id] == '') roles.remove(id);
+                        }),
+                      ),
+                  ]),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+                  child: PrimaryButton(
+                    label: tr('Зберегти склад'),
+                    icon: LucideIcons.check,
+                    onPressed: () => Navigator.pop(context, true),
+                  ),
+                ),
+              ]),
+            ),
+          ),
+        ),
+      );
+      if (ok != true) return;
+      List<int> ids(String role) => [for (final e in roles.entries) if (e.value == role) e.key];
+      await send('/lineup', {'main': ids('main'), 'subs': ids('sub')});
+    }
+
+    Color tone(String s) => switch (s) { 'confirmed' => green, 'declined' => danger, _ => gold };
+    String label(String s) => switch (s) { 'confirmed' => tr('буде'), 'declined' => tr('не зможе'), _ => tr('чекаємо') };
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Icon(LucideIcons.users, size: 14, color: muted),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              main > 0 ? tr('Склад: підтвердили {confirmed} з {main} основних', {'confirmed': intOf(lineup['confirmed']), 'main': main}) : tr('Склад на матч ще не обрано'),
+              style: body(11.5, color: muted),
+            ),
+          ),
+          if (canManage)
+            TextButton(onPressed: edit, child: Text(players.isEmpty ? tr('Обрати склад') : tr('Змінити склад'))),
+        ]),
+        if (players.isNotEmpty)
+          Wrap(spacing: 10, runSpacing: 4, children: [
+            for (final p in players)
+              Text.rich(TextSpan(style: body(12), children: [
+                TextSpan(text: text(mapOf(p['user'])['name']) ?? ''),
+                if (p['role'] == 'sub') TextSpan(text: ' · ${tr('заміна')}', style: body(12, color: muted)),
+                TextSpan(text: ' ${label('${p['status']}')}', style: body(12, color: tone('${p['status']}'))),
+                if (text(p['note']) != null) TextSpan(text: ' — ${p['note']}', style: body(12, color: muted)),
+              ])),
+          ]),
+        if (mine != null) ...[
+          const SizedBox(height: 8),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            PrimaryButton(
+              label: mine['status'] == 'confirmed' ? '✓ ${tr('Буду')}' : tr('Буду'),
+              icon: LucideIcons.check,
+              expand: false,
+              compact: true,
+              onPressed: () => send('/lineup/respond', {'going': true}),
+            ),
+            GhostButton(
+              label: tr('Не зможу'),
+              icon: LucideIcons.x,
+              expand: false,
+              compact: true,
+              onPressed: () async {
+                final note = await askText(context, tr('Примітка для лідерів'), hint: tr('Коли вільні? Напр. «після 20:00»'), action: tr('Надіслати'));
+                if (note != null) await send('/lineup/respond', {'going': false, if (note.trim().isNotEmpty) 'note': note.trim()});
+              },
+            ),
+          ]),
+        ],
       ]),
     );
   }
@@ -499,7 +634,7 @@ class ClanLeaguePanel extends StatelessWidget {
         for (final m in matches)
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
-            child: LeagueMatchCard(match: m, clanSlug: slug, clanId: intOf(clan['id']), canManage: manage, onChanged: onChanged),
+            child: LeagueMatchCard(match: m, clanSlug: slug, clanId: intOf(clan['id']), canManage: manage, members: maps(league['members']), onChanged: onChanged),
           ),
       ],
     ]);

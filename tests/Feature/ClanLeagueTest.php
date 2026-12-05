@@ -6,6 +6,7 @@ use App\Models\Clan;
 use App\Models\ClanLeagueEntry;
 use App\Models\ClanLeagueMatch;
 use App\Models\ClanLeagueSeason;
+use App\Models\ClanMember;
 use App\Models\ClanNews;
 use App\Models\Game;
 use App\Models\User;
@@ -186,6 +187,50 @@ class ClanLeagueTest extends TestCase
         $token = app(ApiTokens::class)->issue($doubter, 'android');
         $this->withToken($token)->getJson('/api/v1/site/clans/league')->assertOk()->assertJsonPath('predictions.points', 10);
         $this->withToken($token)->postJson("/api/v1/site/clans/league/matches/{$match->id}/predict", ['clan_id' => $home->id])->assertStatus(422);
+    }
+
+    public function test_leader_picks_lineup_and_players_confirm(): void
+    {
+        $staff = User::factory()->create(['role' => User::ROLE_MODERATOR]);
+        $homeLeader = User::factory()->create();
+        $awayLeader = User::factory()->create();
+        $home = $this->clan('Natus Vincere', 'navi', $homeLeader);
+        $away = $this->clan('Virtus Pro', 'vp', $awayLeader);
+        [$s1mple, $electronic, $sub, $outsider] = User::factory()->count(4)->create()->all();
+        foreach ([$s1mple, $electronic, $sub] as $u) {
+            ClanMember::query()->create(['clan_id' => $home->id, 'user_id' => $u->id, 'rank' => 1, 'status' => ClanMember::STATUS_ACTIVE, 'joined_at' => now()]);
+        }
+        $this->actingAs($staff)->post(route('clans.league.seasons.store'), $this->seasonData())->assertRedirect();
+        $this->actingAs($homeLeader)->post(route('clans.league.join', $home))->assertRedirect();
+        $this->actingAs($awayLeader)->post(route('clans.league.join', $away))->assertRedirect();
+        $this->actingAs($homeLeader)->post(route('clans.league.challenge', $home), ['opponent_id' => $away->id])->assertRedirect();
+        $match = ClanLeagueMatch::query()->sole();
+        $url = route('clans.league.matches.lineup', [$home, $match->id]);
+
+        // Склад обирає лідер; рядовий — ні; чужих у склад не взяти.
+        $this->actingAs($s1mple)->post($url, ['main' => [$s1mple->id]])->assertForbidden();
+        $this->actingAs($homeLeader)->post($url, ['main' => [$s1mple->id, $outsider->id]])->assertInvalid(['main']);
+        $this->actingAs($homeLeader)->post($url, ['main' => [$homeLeader->id, $s1mple->id, $electronic->id], 'subs' => [$sub->id]])->assertRedirect();
+        $this->assertDatabaseHas('notifications', ['notifiable_id' => $s1mple->id]);
+        $this->actingAs($s1mple)->getJson(route('lobby.now'))->assertOk()->assertJsonPath('league.0.lineup_status', 'invited');
+
+        // Гравці відповідають; хто не в складі — помилка.
+        $respond = route('clans.league.matches.respond', [$home, $match->id]);
+        $this->actingAs($s1mple)->post($respond, ['going' => true])->assertRedirect();
+        $this->actingAs($electronic)->post($respond, ['going' => false, 'note' => 'Вільний після 21:00'])->assertRedirect();
+        $this->actingAs($outsider)->post($respond, ['going' => true])->assertInvalid(['lineup']);
+
+        // Лідер перекроїв склад: відповідь тих, хто лишився, зберігається; виключеного прибрано.
+        $this->actingAs($homeLeader)->post($url, ['main' => [$homeLeader->id, $s1mple->id, $sub->id], 'subs' => []])->assertRedirect();
+        $this->assertDatabaseHas('clan_league_lineups', ['match_id' => $match->id, 'user_id' => $s1mple->id, 'status' => 'confirmed']);
+        $this->assertDatabaseMissing('clan_league_lineups', ['match_id' => $match->id, 'user_id' => $electronic->id]);
+        $this->actingAs($homeLeader)->get(route('clans.show', $home))->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->where('league.matches.0.lineup.main', 3)->where('league.matches.0.lineup.confirmed', 1)->has('league.members', 4));
+
+        // Після результату склад заморожено.
+        $this->actingAs($awayLeader)->post(route('clans.league.matches.act', [$away, $match->id, 'accept']))->assertRedirect();
+        $this->actingAs($homeLeader)->post(route('clans.league.matches.report', [$home, $match->id]), ['home_score' => 1, 'away_score' => 0])->assertRedirect();
+        $this->actingAs($sub)->post($respond, ['going' => true])->assertInvalid(['lineup']);
     }
 
     public function test_league_is_hidden_when_plugin_is_off(): void
