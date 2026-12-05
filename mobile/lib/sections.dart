@@ -1,0 +1,600 @@
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+
+import 'api.dart';
+import 'i18n.dart';
+import 'state.dart';
+import 'theme.dart';
+import 'core/theme/arctic_glass_theme.dart';
+import 'widgets.dart';
+
+/// «Мій GameCon»: готовий режим або свій набір із цілей («Сім’я та RP», «Музика»…), плюс додаткові
+/// функції поверх будь-якого з них. Залежності (сім’я → чати й події) додаються самі. Той самий
+/// вибір, що й на сайті (/api/v1/site/settings/sections) — крок після реєстрації й Налаштування → Вигляд.
+class SectionsPicker extends StatefulWidget {
+  const SectionsPicker({this.onboarding = false, super.key});
+
+  /// Крок після реєстрації: кнопка «Далі» активна й без змін (типовий режим теж вибір).
+  final bool onboarding;
+
+  @override
+  State<SectionsPicker> createState() => _SectionsPickerState();
+}
+
+class _SectionsPickerState extends State<SectionsPicker> {
+  Map<String, dynamic>? data;
+  String mode = '';
+  List<String> goals = [];
+  List<String> extra = [];
+  bool custom = false;
+  bool busy = false;
+  bool showExtra = false;
+  String saved = '';
+
+  static const _icons = {
+    'gamepad-2': LucideIcons.gamepad2,
+    'sparkles': LucideIcons.sparkles,
+    'compass': LucideIcons.compass,
+    'clapperboard': LucideIcons.clapperboard,
+    'feather': LucideIcons.feather,
+    'layers': LucideIcons.layers,
+    'music-2': LucideIcons.music2,
+    'users-round': LucideIcons.usersRound,
+    'swords': LucideIcons.swords,
+    'heart': LucideIcons.heart,
+  };
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _load());
+  }
+
+  String get _signature => '$mode|${goals.join(',')}|${extra.join(',')}';
+
+  Future<void> _load() async {
+    try {
+      final d = await AppScope.read(context).session.api.get(Api.site('/settings/sections'));
+      if (!mounted) return;
+      final choice = mapOf(d['choice']);
+      setState(() {
+        data = d;
+        mode = text(choice['mode']) ?? '';
+        goals = [for (final g in (choice['goals'] as List? ?? const [])) '$g'];
+        extra = [for (final e in (choice['extra'] as List? ?? const [])) '$e'];
+        custom = mode == 'custom';
+        saved = _signature;
+      });
+    } catch (e) {
+      if (mounted) toast(context, e);
+    }
+  }
+
+  Map<String, List<String>> get _depends => {
+        for (final e in mapOf(data?['depends']).entries) e.key: [for (final v in (e.value as List? ?? const [])) '$v'],
+      };
+
+  /// Що вже дає основа (пресет чи цілі) — у «Додаткових» це позначено «вже є».
+  (List<String>, List<String>) get _base {
+    if (mode == 'custom') {
+      final picked = maps(data?['goals']).where((g) => goals.contains(g['id']));
+      final mods = <String>[for (final g in picked) for (final m in (g['modules'] as List? ?? const [])) '$m'];
+      for (var i = 0; i < mods.length; i++) {
+        for (final dep in _depends[mods[i]] ?? const <String>[]) {
+          if (!mods.contains(dep)) mods.add(dep);
+        }
+      }
+      return (mods, [for (final g in picked) for (final f in (g['features'] as List? ?? const [])) '$f']);
+    }
+    final preset = maps(data?['presets']).where((p) => p['id'] == mode).firstOrNull;
+    return ([for (final m in (preset?['modules'] as List? ?? const [])) '$m'], const []);
+  }
+
+  Future<void> _apply() async {
+    final session = AppScope.read(context).session;
+    setState(() => busy = true);
+    final ok = await attempt(context, () => session.api.put(Api.site('/settings/sections'), {'mode': mode, 'goals': goals, 'extra': extra}));
+    if (ok) {
+      saved = _signature;
+      await session.refreshMe();
+      if (mounted && !widget.onboarding) toast(context, tr('Збережено'));
+    }
+    if (mounted) setState(() => busy = false);
+  }
+
+  Widget _tab(String label, bool on, VoidCallback onTap) => Expanded(
+        child: Material(
+          color: on ? primary : Colors.transparent,
+          borderRadius: BorderRadius.circular(99),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(99),
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 9),
+              child: Text(label, textAlign: TextAlign.center, style: body(13.5, weight: FontWeight.w600, color: on ? Colors.white : muted)),
+            ),
+          ),
+        ),
+      );
+
+  Widget _option({required IconData icon, required String title, String? subtitle, required bool on, required VoidCallback onTap, bool check = false}) => Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Material(
+          color: on ? primary.withValues(alpha: palette.isLight ? 0.10 : 0.16) : fg.withValues(alpha: 0.035),
+          borderRadius: BorderRadius.circular(16),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(16),
+            onTap: busy ? null : onTap,
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Row(children: [
+                Icon(icon, color: on ? primary : accent, size: 22),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(title, style: body(14.5, weight: FontWeight.w600)),
+                    if (subtitle != null && subtitle.isNotEmpty) Text(subtitle, style: body(12, color: muted).copyWith(height: 1.35)),
+                  ]),
+                ),
+                const SizedBox(width: 8),
+                Icon(on ? LucideIcons.circleCheck : (check ? LucideIcons.circle : null), color: on ? primary : faint, size: 20),
+              ]),
+            ),
+          ),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final d = data;
+    if (d == null) return const Glass(child: SizedBox(height: 80, child: Center(child: CircularProgressIndicator(strokeWidth: 2))));
+    final names = {for (final e in mapOf(d['module_names']).entries) e.key: '${e.value}'};
+    final featureNames = {for (final e in mapOf(d['feature_names']).entries) e.key: '${e.value}'};
+    final (baseModules, baseFeatures) = _base;
+    final direct = <String>[for (final g in maps(d['goals']).where((g) => goals.contains(g['id']))) for (final m in (g['modules'] as List? ?? const [])) '$m'];
+    final auto = mode == 'custom' ? baseModules.where((m) => !direct.contains(m)).toList() : <String>[];
+    const core = ['profile', 'feed', 'friends'];
+    final options = [
+      for (final e in names.entries)
+        if (!core.contains(e.key)) (e.key, tr(e.value), baseModules.contains(e.key)),
+      for (final e in featureNames.entries) ('feature:${e.key}', tr(e.value), baseFeatures.contains(e.key)),
+    ];
+    final canApply = !busy && (widget.onboarding || _signature != saved) && (mode != 'custom' || goals.isNotEmpty);
+
+    return Glass(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(tr('Мій GameCon'), style: body(16, weight: FontWeight.w600)),
+        const SizedBox(height: 4),
+        Text(tr('Готовий режим або свій набір розділів, плюс додаткові функції поверх. Нічого не видаляється — змініть будь-коли.'), style: body(13, color: muted)),
+        const SizedBox(height: 12),
+        Container(
+          padding: const EdgeInsets.all(4),
+          decoration: BoxDecoration(color: fg.withValues(alpha: 0.06), borderRadius: BorderRadius.circular(99)),
+          child: Row(children: [
+            _tab(tr('Готові режими'), !custom, () => setState(() => custom = false)),
+            _tab(tr('Зібрати свій'), custom, () => setState(() {
+                  custom = true;
+                  if (goals.isNotEmpty) mode = 'custom';
+                })),
+          ]),
+        ),
+        const SizedBox(height: 12),
+        if (!custom)
+          for (final p in maps(d['presets']))
+            _option(
+              icon: _icons[p['icon']] ?? LucideIcons.layers,
+              title: tr(text(p['name']) ?? ''),
+              subtitle: tr(text(p['description']) ?? ''),
+              on: mode == p['id'],
+              onTap: () => setState(() => mode = '${p['id']}'),
+            )
+        else ...[
+          Text(tr('Для чого тобі GameCon? Обери одне чи кілька — потрібне до них додасться саме.'), style: body(13, color: soft)),
+          const SizedBox(height: 10),
+          for (final g in maps(d['goals']))
+            _option(
+              icon: _icons[g['icon']] ?? LucideIcons.layers,
+              title: tr(text(g['name']) ?? ''),
+              subtitle: tr(text(g['description']) ?? ''),
+              on: goals.contains(g['id']),
+              check: true,
+              onTap: () => setState(() {
+                final id = '${g['id']}';
+                goals.contains(id) ? goals.remove(id) : goals.add(id);
+                mode = 'custom';
+              }),
+            ),
+          if (auto.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Row(children: [
+                Icon(LucideIcons.sparkles, size: 14, color: primary),
+                const SizedBox(width: 6),
+                Expanded(child: Text('${tr('Додано автоматично')}: ${auto.map((m) => tr(names[m] ?? m)).join(', ')}', style: body(12, color: muted))),
+              ]),
+            ),
+        ],
+        const SizedBox(height: 4),
+        InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: () => setState(() => showExtra = !showExtra),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Row(children: [
+              Icon(showExtra ? LucideIcons.minus : LucideIcons.plus, size: 18, color: primary),
+              const SizedBox(width: 8),
+              Text(tr('Додаткові функції'), style: body(14, weight: FontWeight.w600)),
+              if (extra.isNotEmpty) Text('  ${extra.length}', style: body(13, weight: FontWeight.w700, color: primary)),
+              const Spacer(),
+              Flexible(child: Text(tr('разом з обраним режимом'), style: body(11.5, color: faint), overflow: TextOverflow.ellipsis)),
+            ]),
+          ),
+        ),
+        if (showExtra)
+          Wrap(spacing: 6, runSpacing: 6, children: [
+            for (final (key, label, included) in options)
+              FilterChip(
+                label: Text(label, style: body(12.5, color: included ? faint : ink)),
+                selected: included || extra.contains(key),
+                showCheckmark: true,
+                onSelected: included || busy ? null : (_) => setState(() => extra.contains(key) ? extra.remove(key) : extra.add(key)),
+              ),
+          ]),
+        const SizedBox(height: 12),
+        PrimaryButton(label: widget.onboarding ? tr('Далі') : tr('Застосувати'), icon: widget.onboarding ? LucideIcons.arrowRight : LucideIcons.check, busy: busy, onPressed: canApply ? _apply : null),
+      ]),
+    );
+  }
+}
+
+/// «Ще в GameCon» у меню: розділи, сховані режимом, — «Додати» вмикає розділ поверх режиму.
+class MoreInGameCon extends StatefulWidget {
+  const MoreInGameCon({super.key});
+
+  @override
+  State<MoreInGameCon> createState() => _MoreInGameConState();
+}
+
+class _MoreInGameConState extends State<MoreInGameCon> {
+  List<Map<String, dynamic>>? items;
+  String? busy;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      try {
+        final d = await AppScope.read(context).session.api.get(Api.site('/settings/sections'));
+        if (mounted) setState(() => items = maps(d['catalog']));
+      } catch (_) {
+        if (mounted) setState(() => items = const []);
+      }
+    });
+  }
+
+  Future<void> _add(String key) async {
+    final session = AppScope.read(context).session;
+    setState(() => busy = key);
+    try {
+      final d = await session.api.post(Api.site('/settings/sections/add'), {'key': key});
+      await session.refreshMe();
+      if (mounted) setState(() => items = maps(d['catalog']));
+    } catch (e) {
+      if (mounted) toast(context, e);
+    }
+    if (mounted) setState(() => busy = null);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final list = items;
+    if (list == null || list.isEmpty) return const SizedBox.shrink();
+    return Glass(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Icon(LucideIcons.sparkles, size: 16, color: primary),
+          const SizedBox(width: 8),
+          Text(tr('Ще в GameCon'), style: body(15, weight: FontWeight.w700)),
+        ]),
+        const SizedBox(height: 8),
+        for (final item in list.take(8))
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Row(children: [
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(tr(text(item['name']) ?? ''), style: body(14, weight: FontWeight.w600)),
+                  if (text(item['description']) != null) Text(tr(text(item['description'])!), style: body(12, color: muted), maxLines: 1, overflow: TextOverflow.ellipsis),
+                ]),
+              ),
+              const SizedBox(width: 8),
+              TextButton(
+                onPressed: busy == null ? () => _add('${item['key']}') : null,
+                child: Text(busy == item['key'] ? '…' : tr('Додати'), style: body(13, weight: FontWeight.w700, color: primary)),
+              ),
+            ]),
+          ),
+      ]),
+    );
+  }
+}
+
+/// Чому зараз саме цей режим (правило, пристрій, ручне перемикання) — як на сайті.
+String? modeSourceLabel(Map<String, dynamic> s) {
+  final until = text(s['until']);
+  if (s['source'] == 'manual' && until != null) {
+    final t = DateTime.tryParse(until)?.toLocal();
+    final hm = t == null ? '' : '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+    return tr('Перемкнуто вручну до {time}', {'time': hm});
+  }
+  if (s['source'] == 'rule') return tr('Діє правило «Режим за обставинами»');
+  if (s['source'] == 'device') return tr('Свій режим цього пристрою');
+  return null;
+}
+
+/// Перемикач режиму (група 1): довге натискання на док. Під кожним режимом — що зміниться.
+Future<void> showModeSwitch(BuildContext context) {
+  final session = AppScope.read(context).session;
+  final s = mapOf(session.me?['mode_switch']);
+  if (maps(s['modes']).length < 2) return Future.value();
+  HapticFeedback.mediumImpact();
+  return showGcSheet<void>(
+    context,
+    title: tr('Режим'),
+    subtitle: modeSourceLabel(s),
+    builder: (sheet) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      if (s['source'] == 'manual')
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            icon: const Icon(LucideIcons.rotateCcw, size: 16),
+            label: Text(tr('За правилами')),
+            onPressed: () async {
+              Navigator.pop(sheet);
+              if (await attempt(context, () => session.api.delete(Api.site('/settings/sections/switch')))) await session.refreshMe();
+            },
+          ),
+        ),
+      for (final m in maps(s['modes']))
+        Builder(builder: (_) {
+          final active = m['id'] == s['current'];
+          final gain = [for (final g in (m['gain'] as List? ?? const [])) tr('$g')];
+          final lose = [for (final g in (m['lose'] as List? ?? const [])) tr('$g')];
+          final look = mapOf(m['look']);
+          final change = [if (gain.isNotEmpty) '+ ${gain.join(', ')}', if (lose.isNotEmpty) '− ${lose.join(', ')}'];
+          final line = [
+            active ? tr('Зараз · розділів: {n}', {'n': '${m['modules']}'}) : (change.isEmpty ? tr('Ті самі розділи') : change.join(' · ')),
+            if (look['theme'] == 'dark') tr('Темна тема'),
+            if (look['theme'] == 'light') tr('Світла тема'),
+            if (look['motion'] == false) tr('без анімацій'),
+          ].join(' · ');
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Material(
+              color: active ? primary.withValues(alpha: palette.isLight ? 0.10 : 0.16) : fg.withValues(alpha: 0.035),
+              borderRadius: BorderRadius.circular(16),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(16),
+                onTap: () async {
+                  Navigator.pop(sheet);
+                  if (active) return;
+                  if (await attempt(context, () => session.api.post(Api.site('/settings/sections/switch'), {'mode': m['id']}))) await session.refreshMe();
+                },
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Row(children: [
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text(tr(text(m['name']) ?? ''), style: body(14.5, weight: FontWeight.w600)),
+                        Text(line, style: body(12, color: muted).copyWith(height: 1.35)),
+                      ]),
+                    ),
+                    if (active) Icon(LucideIcons.circleCheck, color: primary, size: 20),
+                  ]),
+                ),
+              ),
+            ),
+          );
+        }),
+    ]),
+  );
+}
+
+/// Група 1 у «Мій GameCon»: режим за обставинами, свій режим для пристрою, підказка кращого пресета,
+/// «тема й анімації — частина режиму», поділитися набором посиланням. Ті самі /settings/sections/*, що й сайт.
+class ModeContextCard extends StatefulWidget {
+  const ModeContextCard({this.importCode, super.key});
+
+  /// Код із посилання «Поділитися режимом» (gamecon.online/settings/appearance?import=…).
+  final String? importCode;
+
+  @override
+  State<ModeContextCard> createState() => _ModeContextCardState();
+}
+
+class _ModeContextCardState extends State<ModeContextCard> {
+  Map<String, dynamic>? data;
+  List<Map<String, dynamic>> rules = [];
+  bool busy = false;
+  static const _days = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд'];
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _load());
+  }
+
+  void _take(Map<String, dynamic> d) => setState(() {
+        data = d;
+        rules = [for (final r in maps(d['rules'])) Map<String, dynamic>.from(r)];
+      });
+
+  Future<void> _load() async {
+    final code = widget.importCode;
+    try {
+      final d = await AppScope.read(context).session.api.get(Api.site('/settings/sections${code != null ? '?import=${Uri.encodeQueryComponent(code)}' : ''}'));
+      if (mounted) _take(d);
+    } catch (_) {}
+  }
+
+  Future<void> _send(String method, String path, Map<String, dynamic> body) async {
+    final session = AppScope.read(context).session;
+    setState(() => busy = true);
+    try {
+      final d = method == 'PUT' ? await session.api.put(Api.site(path), body) : await session.api.post(Api.site(path), body);
+      if (mounted) _take(d);
+      await session.refreshMe();
+    } catch (e) {
+      if (mounted) toast(context, e);
+    }
+    if (mounted) setState(() => busy = false);
+  }
+
+  List<(String, String)> get _modes => [
+        for (final p in maps(data?['presets'])) ('${p['id']}', tr(text(p['name']) ?? '')),
+        if (mapOf(data?['choice'])['mode'] == 'custom') ('custom', tr('Мій GameCon')),
+      ];
+
+  Widget _select(String value, List<(String, String)> items, ValueChanged<String> onChanged) => DropdownButton<String>(
+        value: items.any((i) => i.$1 == value) ? value : null,
+        isDense: true,
+        underline: const SizedBox.shrink(),
+        style: body(13),
+        items: [for (final (id, name) in items) DropdownMenuItem(value: id, child: Text(name))],
+        onChanged: busy ? null : (v) => v == null ? null : onChanged(v),
+      );
+
+  Future<void> _time(int i, String key) async {
+    final parts = '${rules[i][key]}'.split(':');
+    final picked = await showTimePicker(context: context, initialTime: TimeOfDay(hour: int.tryParse(parts.first) ?? 9, minute: int.tryParse(parts.last) ?? 0));
+    if (picked == null) return;
+    setState(() => rules[i][key] = '${picked.hour.toString().padLeft(2, '0')}:${picked.minute.toString().padLeft(2, '0')}');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final d = data;
+    if (d == null) return const SizedBox.shrink();
+    final modes = _modes;
+    final hint = mapOf(d['hint']);
+    final imported = mapOf(d['import']);
+    final deviceModes = mapOf(d['device_modes']);
+    final dirty = jsonEncode(rules) != jsonEncode(maps(d['rules']));
+    final first = modes.isEmpty ? '' : modes.first.$1;
+    String pick(String id) => modes.any((m) => m.$1 == id) ? id : first;
+
+    return Glass(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        if (imported.isNotEmpty && widget.importCode != null) ...[
+          Text(tr('Вам поділилися режимом: {name}', {'name': tr(text(imported['name']) ?? '')}), style: body(14.5, weight: FontWeight.w600)),
+          Text([for (final m in (imported['modules'] as List? ?? const [])) tr('$m')].join(' · '), style: body(12, color: muted)),
+          const SizedBox(height: 8),
+          PrimaryButton(label: tr('Застосувати цей режим'), icon: LucideIcons.check, busy: busy, onPressed: () => _send('POST', '/settings/sections/import', {'code': widget.importCode})),
+          const SizedBox(height: 16),
+        ],
+        if (hint.isNotEmpty) ...[
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(color: AppColors.badge.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(16)),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Icon(LucideIcons.lightbulb, color: AppColors.badge, size: 20),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(tr('Схоже, вам більше підійде режим «{name}»', {'name': tr(text(hint['name']) ?? '')}), style: body(13.5, weight: FontWeight.w600)),
+                  Text(tr('У ньому вже є: {list}', {'list': [for (final c in (hint['covers'] as List? ?? const [])) tr('$c')].join(', ')}), style: body(12, color: muted)),
+                  TextButton(onPressed: busy ? null : () => _send('POST', '/settings/sections/switch', {'mode': hint['mode']}), child: Text(tr('Перейти на «{name}»', {'name': tr(text(hint['name']) ?? '')}))),
+                ]),
+              ),
+              IconButton(tooltip: tr('Не зараз'), icon: const Icon(LucideIcons.x, size: 18), onPressed: busy ? null : () => _send('POST', '/settings/sections/hint/dismiss', {})),
+            ]),
+          ),
+          const SizedBox(height: 16),
+        ],
+        Text(tr('Режим за обставинами'), style: body(16, weight: FontWeight.w600)),
+        const SizedBox(height: 4),
+        Text(tr('Перше правило, що підходить, вмикає свій режим. Перемкнути вручну з доку можна завжди — на 3 години.'), style: body(12.5, color: muted)),
+        const SizedBox(height: 10),
+        for (var i = 0; i < rules.length; i++)
+          Container(
+            margin: const EdgeInsets.only(bottom: 8),
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(color: fg.withValues(alpha: 0.04), borderRadius: BorderRadius.circular(14)),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                _select('${rules[i]['when']}', [('game', tr('Коли я в грі')), ('time', tr('У години'))], (v) => setState(() => rules[i]['when'] = v)),
+                const SizedBox(width: 8),
+                Text('→', style: body(13, color: muted)),
+                const SizedBox(width: 8),
+                Expanded(child: _select(pick('${rules[i]['mode']}'), modes, (v) => setState(() => rules[i]['mode'] = v))),
+                IconButton(tooltip: tr('Прибрати правило'), icon: const Icon(LucideIcons.trash2, size: 18), onPressed: () => setState(() => rules.removeAt(i))),
+              ]),
+              if (rules[i]['when'] == 'time') ...[
+                Row(children: [
+                  TextButton(onPressed: () => _time(i, 'from'), child: Text('${rules[i]['from']}')),
+                  Text('–', style: body(13, color: muted)),
+                  TextButton(onPressed: () => _time(i, 'to'), child: Text('${rules[i]['to']}')),
+                ]),
+                Wrap(spacing: 4, children: [
+                  for (var k = 0; k < 7; k++)
+                    Builder(builder: (_) {
+                      final days = [for (final x in (rules[i]['days'] as List? ?? const [])) (x as num).toInt()];
+                      final on = days.contains(k + 1);
+                      return ChoiceChip(
+                        label: Text(tr(_days[k]), style: body(11.5)),
+                        selected: on,
+                        visualDensity: VisualDensity.compact,
+                        onSelected: (_) => setState(() => rules[i]['days'] = on ? (days..remove(k + 1)) : ([...days, k + 1]..sort())),
+                      );
+                    }),
+                ]),
+              ],
+            ]),
+          ),
+        Wrap(spacing: 8, children: [
+          if (rules.length < 6) ...[
+            TextButton.icon(icon: const Icon(LucideIcons.plus, size: 16), label: Text(tr('У грі')), onPressed: () => setState(() => rules.add({'when': 'game', 'mode': pick('gamer'), 'days': [1, 2, 3, 4, 5, 6, 7], 'from': '09:00', 'to': '18:00'}))),
+            TextButton.icon(icon: const Icon(LucideIcons.plus, size: 16), label: Text(tr('У години')), onPressed: () => setState(() => rules.add({'when': 'time', 'mode': pick('minimal'), 'days': [1, 2, 3, 4, 5], 'from': '09:00', 'to': '18:00'}))),
+          ],
+        ]),
+        if (dirty) PrimaryButton(label: tr('Зберегти правила'), icon: LucideIcons.check, busy: busy, onPressed: () => _send('PUT', '/settings/sections/rules', {'rules': rules})),
+        const SizedBox(height: 16),
+        Text(tr('Свій режим для пристрою'), style: body(16, weight: FontWeight.w600)),
+        const SizedBox(height: 4),
+        Text(tr('Наприклад, на годиннику — лише чати й пульс. Без вибору — як усюди.'), style: body(12.5, color: muted)),
+        for (final e in mapOf(d['devices']).entries)
+          Row(children: [
+            Expanded(child: Text(tr('${e.value}'), style: body(14))),
+            _select(text(deviceModes[e.key]) ?? '', [('', tr('Як усюди')), ...modes], (v) => _send('PUT', '/settings/sections/devices', {...deviceModes, e.key: v.isEmpty ? null : v})),
+          ]),
+        const SizedBox(height: 12),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          value: mapOf(d['look'])['on'] == true,
+          title: Text(tr('Тема й анімації — частина режиму'), style: body(14)),
+          subtitle: Text(tr('«Кіноман» темніший, «Мінімал» без анімацій.'), style: body(12, color: muted)),
+          onChanged: busy ? null : (v) => _send('PUT', '/settings/sections/look', {'on': v}),
+        ),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            icon: const Icon(LucideIcons.link2, size: 16),
+            label: Text(tr('Поділитися режимом посиланням')),
+            onPressed: () async {
+              try {
+                final r = await AppScope.read(context).session.api.get(Api.site('/settings/sections/share'));
+                await Clipboard.setData(ClipboardData(text: '${r['url']}'));
+                if (context.mounted) toast(context, tr('Посилання скопійовано'));
+              } catch (e) {
+                if (context.mounted) toast(context, e);
+              }
+            },
+          ),
+        ),
+      ]),
+    );
+  }
+}

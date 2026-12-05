@@ -4,13 +4,23 @@ namespace App\Http\Controllers\Families;
 
 use App\Http\Controllers\Controller;
 use App\Models\Family;
+use App\Models\FamilyAsset;
 use App\Models\FamilyCashout;
+use App\Models\FamilyCharterVersion;
+use App\Models\FamilyEvent;
+use App\Models\FamilyItem;
 use App\Models\FamilyItemLog;
 use App\Models\FamilyMember;
+use App\Models\FamilyPoll;
+use App\Models\FamilyPunishment;
+use App\Models\FamilyRelation;
 use App\Models\FamilyReport;
+use App\Models\FamilyShift;
+use App\Models\FamilyWikiPage;
 use App\Services\Families\FamilyGate;
 use App\Support\Money;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -53,11 +63,15 @@ abstract class FamilyBaseController extends Controller
                 'conversation_id' => $family->conversation_id,
                 'owner_id' => $family->owner_id,
                 'rank_titles' => $family->rankTitles(),
+                'shifts_enabled' => $family->sectionEnabled('shifts'),
+                'assets_enabled' => $family->assetsEnabled(),
+                'sections' => $family->sections(),
             ],
             'me' => [...$member->toCard($family), 'balance' => $member->balance],
             'can' => $can,
             'section' => $section,
             'badges' => fn () => $this->badges($family, $member, $can),
+            'pulse' => fn () => $this->pulse($family, $member),
             ...$props,
         ]);
     }
@@ -77,6 +91,42 @@ abstract class FamilyBaseController extends Controller
             'alerts' => $can['warehouse.manage'] ? FamilyItemLog::query()->where('family_id', $family->id)->where('is_suspicious', true)->where('created_at', '>=', now()->subDay())->count() : 0,
             'my_pending' => FamilyReport::query()->where('beneficiary_id', $member->id)->where('status', FamilyReport::STATUS_PENDING)->count(),
         ];
+    }
+
+    /**
+     * Живі дані для карток розділів: що зараз у кожному розділі (лічильники й найближче).
+     *
+     * @return array<string, mixed>
+     */
+    protected function pulse(Family $family, FamilyMember $member): array
+    {
+        return Cache::remember("family:{$family->id}:pulse:{$member->id}", 60, function () use ($family, $member) {
+            $event = FamilyEvent::query()->where('family_id', $family->id)
+                ->where('status', FamilyEvent::STATUS_PLANNED)->where('starts_at', '>=', now())
+                ->orderBy('starts_at')->first(['title', 'starts_at']);
+            $shift = FamilyShift::query()->where('family_id', $family->id)
+                ->where('member_id', $member->id)->where('ends_at', '>=', now())
+                ->orderBy('starts_at')->first(['title', 'starts_at']);
+            $relations = FamilyRelation::query()->where('status', FamilyRelation::ACTIVE)
+                ->where(fn ($q) => $q->where('family_id', $family->id)->orWhere('other_family_id', $family->id))
+                ->get(['type'])->countBy('type');
+
+            return [
+                'event' => $event ? ['title' => $event->title, 'starts_at' => $event->starts_at->toIso8601String()] : null,
+                'shift' => $shift ? ['title' => $shift->title, 'starts_at' => $shift->starts_at->toIso8601String()] : null,
+                'swaps' => FamilyShift::query()->where('family_id', $family->id)->whereNotNull('swap_requested_at')->where('starts_at', '>=', now())->count(),
+                'low_stock' => FamilyItem::query()->where('family_id', $family->id)->where('is_archived', false)
+                    ->whereNotNull('min_stock')->whereColumn('quantity', '<', 'min_stock')->count(),
+                'assets_mine' => FamilyAsset::query()->where('family_id', $family->id)->where('holder_member_id', $member->id)->count(),
+                'warns' => FamilyPunishment::query()->where('family_id', $family->id)->where('member_id', $member->id)
+                    ->whereNull('revoked_at')->where(fn ($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', now()))->count(),
+                'polls' => FamilyPoll::query()->where('family_id', $family->id)->whereNull('closed_at')->where('ends_at', '>', now())->count(),
+                'wiki' => FamilyWikiPage::query()->where('family_id', $family->id)->count(),
+                'charter' => FamilyCharterVersion::query()->where('family_id', $family->id)->count(),
+                'alliances' => (int) ($relations[FamilyRelation::ALLIANCE] ?? 0),
+                'wars' => (int) ($relations[FamilyRelation::WAR] ?? 0),
+            ];
+        });
     }
 
     /**

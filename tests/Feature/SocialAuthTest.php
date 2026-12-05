@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Support\Settings\SiteSettings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -83,9 +84,18 @@ class SocialAuthTest extends TestCase
         $this->assertStringStartsWith('https://discord.com/oauth2/authorize?', $response->headers->get('Location'));
         $state = session('discord_oauth_state');
 
-        $this->get('/auth/discord/callback?code=good&state='.$state)->assertRedirect('/feed');
+        // GC ID: нова людина — спершу «Завершіть реєстрацію», акаунт ще не створено.
+        $this->withoutVite();
+        $this->get('/auth/discord/callback?code=good&state='.$state)->assertRedirect('/register/complete');
+        $this->assertSame(0, User::query()->count());
+        $this->get('/register/complete')->assertInertia(fn (Assert $page) => $page->component('auth/gcid-complete')
+            ->where('profile.username', 'mark_scaletta')->where('profile.first_name', 'Марк')->where('profile.label', 'Discord'));
+        $this->post('/register/complete', $this->gcid(['username' => 'mark_scaletta', 'birthday' => now()->subYears(10)->toDateString()]))->assertSessionHasErrors('birthday');
+        $this->post('/register/complete', $this->gcid(['username' => 'mark_scaletta', 'terms' => '0']))->assertSessionHasErrors('terms');
+        $this->post('/register/complete', $this->gcid(['username' => 'mark_scaletta', 'first_name' => 'Марк', 'last_name' => 'Скалетта']))->assertRedirect('/feed');
 
         $user = User::query()->where('discord_id', '80351110224678912')->firstOrFail();
+        $this->assertSame('2000-05-17', $user->birthday?->toDateString());
         $this->assertAuthenticatedAs($user);
         $this->assertSame('mark@example.com', $user->email);
         $this->assertSame('mark_scaletta', $user->username);
@@ -192,9 +202,11 @@ class SocialAuthTest extends TestCase
 
     public function test_google_firebase_token_registers_and_logs_in(): void
     {
-        $this->post('/auth/firebase', ['id_token' => $this->firebaseToken()])->assertRedirect('/feed');
+        $this->post('/auth/firebase', ['id_token' => $this->firebaseToken()])->assertRedirect('/register/complete');
+        $this->post('/register/complete', $this->gcid(['username' => 'olena', 'first_name' => 'Олена', 'last_name' => 'Мельник', 'password' => 'Str0ng-pass-123!', 'password_confirmation' => 'Str0ng-pass-123!']))->assertRedirect('/feed');
 
         $user = User::query()->where('google_id', '1122334455')->firstOrFail();
+        $this->assertTrue(Hash::check('Str0ng-pass-123!', $user->password), 'Пароль GC ID за бажанням — для входу поштою.');
         $this->assertAuthenticatedAs($user);
         $this->assertSame('olena@gmail.com', $user->google_email);
         $this->assertSame(['Олена', 'Мельник'], [$user->first_name, $user->last_name]);
@@ -264,7 +276,8 @@ class SocialAuthTest extends TestCase
         $this->assertGuest();
         $this->assertSame(0, User::query()->count());
 
-        $this->post('/auth/firebase', ['id_token' => 'ignored', 'google_token' => 'good'])->assertRedirect('/feed');
+        $this->post('/auth/firebase', ['id_token' => 'ignored', 'google_token' => 'good'])->assertRedirect('/register/complete');
+        $this->post('/register/complete', $this->gcid(['username' => 'taras', 'first_name' => 'Тарас', 'last_name' => 'Бойко']))->assertRedirect('/feed');
         $user = User::query()->where('google_id', '108777666555')->firstOrFail();
         $this->assertAuthenticatedAs($user);
         $this->assertSame(['taras@gmail.com', 'Тарас', 'Бойко'], [$user->email, $user->first_name, $user->last_name]);
@@ -346,5 +359,27 @@ class SocialAuthTest extends TestCase
         imagepng($image);
 
         return (string) ob_get_clean();
+    }
+
+    /**
+     * Що людина заповнює на кроці «Завершіть реєстрацію GC ID».
+     *
+     * @param  array<string, string>  $overrides
+     * @return array<string, string>
+     */
+    private function gcid(array $overrides = []): array
+    {
+        return [...['first_name' => 'Тест', 'birthday' => '2000-05-17', 'terms' => '1'], ...$overrides];
+    }
+
+    public function test_app_gets_registration_step_and_completes_it_by_api(): void
+    {
+        $r = $this->postJson('/api/v1/auth/google', ['id_token' => $this->firebaseToken()])->assertOk()->assertJsonPath('registration_required', true);
+        $token = (string) $r->json('token');
+        $this->getJson('/api/v1/auth/social/'.$token)->assertOk()->assertJsonPath('profile.provider', 'google');
+        $this->postJson('/api/v1/auth/social/complete', ['token' => $token, ...$this->gcid(['username' => 'olena_m'])])
+            ->assertCreated()->assertJsonPath('user.username', 'olena_m');
+        $this->postJson('/api/v1/auth/social/complete', ['token' => $token, ...$this->gcid(['username' => 'olena_x'])])->assertUnprocessable();
+        $this->assertSame(1, User::query()->count());
     }
 }

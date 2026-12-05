@@ -1,4 +1,6 @@
-import { InfiniteScroll, router } from '@inertiajs/react';
+import { router } from '@inertiajs/react';
+import { InfiniteScroll } from '@/components/families/section-embed';
+import { ListSkeleton } from '@/components/gc/skeletons';
 import { Lock, ScrollText } from 'lucide-react';
 import { useState } from 'react';
 import { FamilyShell } from '@/components/families/family-shell';
@@ -11,6 +13,8 @@ type Props = FamilyShellProps & {
     logs: Paginated<AuditEntry>;
     actions: Record<string, string>;
     action: string | null;
+    member?: number | null;
+    people?: { id: number; name: string }[];
 };
 
 const formatValue = (value: unknown): string => {
@@ -22,7 +26,20 @@ const formatValue = (value: unknown): string => {
 };
 
 export default function FamilyAudit(props: Props) {
-    const { family, logs, actions, action } = props;
+    const { family, logs, actions, action, member = null, people = [] } = props;
+    const filter = (next: { action?: string | null; member?: number | null }) =>
+        router.get(
+            `/f/${family.slug}/audit`,
+            {
+                action:
+                    (next.action !== undefined ? next.action : action) ||
+                    undefined,
+                member:
+                    (next.member !== undefined ? next.member : member) ||
+                    undefined,
+            },
+            { preserveScroll: true, preserveState: true, replace: true },
+        );
     const [open, setOpen] = useState<number | null>(null);
 
     return (
@@ -31,29 +48,42 @@ export default function FamilyAudit(props: Props) {
                 title={tr('Журнал аудиту')}
                 icon={ScrollText}
                 actions={
-                    <select
-                        value={action ?? ''}
-                        onChange={(e) =>
-                            router.get(
-                                `/f/${family.slug}/audit`,
-                                { action: e.target.value || undefined },
-                                {
-                                    preserveScroll: true,
-                                    preserveState: true,
-                                    replace: true,
-                                    reset: ['logs'],
-                                },
-                            )
-                        }
-                        className={selectClass}
-                    >
-                        <option value="">{tr('Усі дії')}</option>
-                        {Object.entries(actions).map(([k, v]) => (
-                            <option key={k} value={k}>
-                                {v}
-                            </option>
-                        ))}
-                    </select>
+                    <div className="flex flex-wrap gap-2">
+                        {people.length > 0 && (
+                            <select
+                                aria-label={tr('Учасник')}
+                                value={member ?? ''}
+                                onChange={(e) =>
+                                    filter({
+                                        member: Number(e.target.value) || null,
+                                    })
+                                }
+                                className={selectClass}
+                            >
+                                <option value="">{tr('Усі учасники')}</option>
+                                {people.map((p) => (
+                                    <option key={p.id} value={p.id}>
+                                        {p.name}
+                                    </option>
+                                ))}
+                            </select>
+                        )}
+                        <select
+                            aria-label={tr('Дія')}
+                            value={action ?? ''}
+                            onChange={(e) =>
+                                filter({ action: e.target.value || null })
+                            }
+                            className={selectClass}
+                        >
+                            <option value="">{tr('Усі дії')}</option>
+                            {Object.entries(actions).map(([k, v]) => (
+                                <option key={k} value={k}>
+                                    {v}
+                                </option>
+                            ))}
+                        </select>
+                    </div>
                 }
             >
                 <p className="mb-3 flex items-center gap-1.5 text-xs text-white/40">
@@ -65,7 +95,13 @@ export default function FamilyAudit(props: Props) {
                 {logs.data.length === 0 ? (
                     <Empty icon={ScrollText} text={tr('Записів немає')} />
                 ) : (
-                    <InfiniteScroll data="logs" preserveUrl>
+                    <InfiniteScroll
+                        data="logs"
+                        loading={
+                            <ListSkeleton rows={3} avatar="none" card={false} />
+                        }
+                        preserveUrl
+                    >
                         <ul className="divide-y divide-white/[0.05]">
                             {logs.data.map((l) => (
                                 <li key={l.id} className="py-2.5">
@@ -98,7 +134,7 @@ export default function FamilyAudit(props: Props) {
                                         </span>
                                     </button>
                                     {open === l.id && l.details && (
-                                        <dl className="mt-2 ml-27 grid grid-cols-1 gap-x-4 gap-y-1 rounded-xl bg-white/[0.03] p-3 font-mono text-xs sm:grid-cols-[auto_1fr]">
+                                        <dl className="gc-solid-2 mt-2 ml-27 grid grid-cols-1 gap-x-4 gap-y-1 rounded-xl p-3 font-mono text-xs sm:grid-cols-[auto_1fr]">
                                             {Object.entries(l.details).map(
                                                 ([k, v]) => (
                                                     <div

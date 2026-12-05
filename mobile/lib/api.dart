@@ -1,12 +1,20 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show ValueNotifier;
 import 'package:http/http.dart' as http;
 
 import 'i18n.dart';
 
 class ApiException implements Exception {
-  ApiException(this.message);
+  ApiException(this.message, [this.status, this.hiddenSection]);
   final String message;
+
+  /// Розділ схований режимом людини (сервер: code «section_hidden») — {key, name, description}.
+  /// Екран показує «Додати розділ» замість помилки.
+  final Map<String, dynamic>? hiddenSection;
+
+  /// HTTP-статус відповіді сервера (null — немає зв’язку чи помилка до запиту).
+  final int? status;
   @override
   String toString() => message;
 }
@@ -94,9 +102,16 @@ class Api {
   Api(this.token);
   final String? Function() token;
 
-  static const root = 'https://gamecon.online';
+  // Для локальної перевірки збірки: --dart-define=GC_API=http://127.0.0.1:8123 (у релізі — gamecon.online).
+  static const root = String.fromEnvironment('GC_API', defaultValue: 'https://gamecon.online');
 
-  Future<Map<String, dynamic>> get(String path) => _send('GET', path);
+  /// Чи дійшов останній запит до GameCon: false — немає інтернету (музика переходить на завантажене).
+  static final online = ValueNotifier<bool>(true);
+
+  /// Пристрій для «свого режиму» (група 1): phone чи watch — сервер обирає режим цього пристрою.
+  static String device = 'phone';
+
+  Future<Map<String, dynamic>> get(String path, {Map<String, String>? headers}) => _send('GET', path, null, headers);
   Future<Map<String, dynamic>> post(String path, [Map<String, dynamic>? body]) => _send('POST', path, body);
   Future<Map<String, dynamic>> put(String path, Map<String, dynamic> body) => _send('PUT', path, body);
   Future<Map<String, dynamic>> patch(String path, Map<String, dynamic> body) => _send('PATCH', path, body);
@@ -112,6 +127,7 @@ class Api {
     request.headers['Accept'] = 'application/json';
     request.headers['User-Agent'] = 'GameCon/1.0 (Flutter)';
     request.headers['X-Locale'] = I18n.requested;
+    request.headers['X-GameCon-Device'] = device;
     final bearer = token();
     if (bearer != null) request.headers['Authorization'] = 'Bearer $bearer';
     request.fields.addAll(fields);
@@ -139,14 +155,16 @@ class Api {
     return Map<String, dynamic>.from(user);
   }
 
-  Future<Map<String, dynamic>> _send(String method, String path, [Map<String, dynamic>? body]) async {
+  Future<Map<String, dynamic>> _send(String method, String path, [Map<String, dynamic>? body, Map<String, String>? extra]) async {
     final uri = Uri.parse('$root$path');
     final headers = {
       'Accept': 'application/json',
       'User-Agent': 'GameCon/1.0 (Flutter)',
       'X-Locale': I18n.requested,
+      'X-GameCon-Device': device,
       if (body != null) 'Content-Type': 'application/json',
       if (token() != null) 'Authorization': 'Bearer ${token()}',
+      ...?extra,
     };
     final encoded = body == null ? null : jsonEncode(body);
     late http.Response response;
@@ -161,16 +179,26 @@ class Api {
       }.timeout(const Duration(seconds: 40));
     } catch (e) {
       if (e is ApiException) rethrow;
+      online.value = false;
       throw ApiException(tr('Немає зв’язку з GameCon.'));
     }
+    online.value = true;
     if (response.statusCode >= 400) {
-      throw ApiException(_explain(response.body));
+      throw ApiException(_explain(response.body), response.statusCode, _hiddenSection(response.body));
     }
     if (response.body.isEmpty) return {};
     final decoded = jsonDecode(response.body);
     if (decoded is Map<String, dynamic>) return decoded;
     if (decoded is Map) return Map<String, dynamic>.from(decoded);
     return {};
+  }
+
+  Map<String, dynamic>? _hiddenSection(String raw) {
+    try {
+      final json = jsonDecode(raw);
+      if (json is Map && json['code'] == 'section_hidden' && json['section'] is Map) return Map<String, dynamic>.from(json['section'] as Map);
+    } catch (_) {}
+    return null;
   }
 
   String _explain(String raw) {
@@ -192,6 +220,17 @@ class Api {
       }
     } catch (_) {}
     return tr('Щось пішло не так.');
+  }
+
+  /// Закрити чужу сесію, не підміняючи поточний токен (прибрати акаунт зі списку).
+  static Future<void> logoutToken(String token) async {
+    try {
+      await http.post(Uri.parse('$root/api/v1/logout'), headers: {
+        'Accept': 'application/json',
+        'User-Agent': 'GameCon/1.0 (Flutter)',
+        'Authorization': 'Bearer $token',
+      }).timeout(const Duration(seconds: 8));
+    } catch (_) {}
   }
 
   /// Завантаження файлу з авторизацією (докази звітів, вкладення чату).

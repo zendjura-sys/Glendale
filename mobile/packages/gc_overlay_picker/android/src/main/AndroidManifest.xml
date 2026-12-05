@@ -1,0 +1,11 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- Прозора Activity в окремій задачі: відкриває системний вибір фото з оверлею поверх гри. -->
+        <activity
+            android:name="online.gamecon.overlay_picker.PickerActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity="online.gamecon.picker"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+    </application>
+</manifest>

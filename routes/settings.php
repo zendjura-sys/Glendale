@@ -1,10 +1,17 @@
 <?php
 
 use App\Http\Controllers\AppealController;
+use App\Http\Controllers\BioLinksController;
 use App\Http\Controllers\Settings\AccountController;
+use App\Http\Controllers\Settings\AccountTypeController;
 use App\Http\Controllers\Settings\AppearanceController;
+use App\Http\Controllers\Settings\DigestController;
+use App\Http\Controllers\Settings\GameThemeController;
+use App\Http\Controllers\Settings\ListeningController;
 use App\Http\Controllers\Settings\NavigationController;
+use App\Http\Controllers\Settings\ParentalController;
 use App\Http\Controllers\Settings\ProfileController;
+use App\Http\Controllers\Settings\SectionsController;
 use App\Http\Controllers\Settings\SecurityController;
 use App\Http\Controllers\Settings\StreamController;
 use Illuminate\Auth\Middleware\RequirePassword;
@@ -18,9 +25,34 @@ Route::middleware(['auth'])->group(function () {
 
     Route::get('settings/appearance', [AppearanceController::class, 'edit'])->name('appearance.edit');
     Route::put('settings/appearance', [AppearanceController::class, 'update'])->name('appearance.update');
+    Route::put('settings/theme', [AppearanceController::class, 'theme'])->name('appearance.theme');
+    Route::put('settings/density', [AppearanceController::class, 'density'])->middleware('throttle:30,1')->name('appearance.density');
+    // Батьківський контроль (№227).
+    Route::get('settings/parental', [ParentalController::class, 'edit'])->name('parental.edit');
+    Route::post('settings/parental', [ParentalController::class, 'invite'])->middleware('throttle:10,1')->name('parental.invite');
+    Route::post('settings/parental/{link}/accept', [ParentalController::class, 'accept'])->whereNumber('link')->name('parental.accept');
+    Route::put('settings/parental/{link}', [ParentalController::class, 'update'])->whereNumber('link')->name('parental.update');
+    Route::delete('settings/parental/{link}', [ParentalController::class, 'destroy'])->whereNumber('link')->name('parental.destroy');
+    Route::put('settings/simple-ui', [AppearanceController::class, 'simple'])->middleware('throttle:30,1')->name('appearance.simple');
+    Route::put('settings/accent', [AppearanceController::class, 'accent'])->middleware('throttle:30,1')->name('appearance.accent');
+    Route::put('settings/mode', [AppearanceController::class, 'mode'])->name('appearance.mode');
+    // «Мій GameCon»: пресет або свій набір із цілей + додаткові функції; «Ще в GameCon» → додати.
+    Route::get('settings/sections', [SectionsController::class, 'show'])->name('sections.show');
+    Route::put('settings/sections', [SectionsController::class, 'update'])->middleware('throttle:30,1')->name('sections.update');
+    Route::post('settings/sections/add', [SectionsController::class, 'add'])->middleware('throttle:30,1')->name('sections.add');
+    Route::put('settings/sections/rules', [SectionsController::class, 'rules'])->middleware('throttle:30,1')->name('sections.rules');
+    Route::put('settings/sections/devices', [SectionsController::class, 'devices'])->middleware('throttle:30,1')->name('sections.devices');
+    Route::post('settings/sections/switch', [SectionsController::class, 'switch'])->middleware('throttle:60,1')->name('sections.switch');
+    Route::delete('settings/sections/switch', [SectionsController::class, 'resume'])->middleware('throttle:60,1')->name('sections.resume');
+    Route::put('settings/sections/look', [SectionsController::class, 'look'])->middleware('throttle:30,1')->name('sections.look');
+    Route::post('settings/sections/hint/dismiss', [SectionsController::class, 'dismissHint'])->middleware('throttle:30,1')->name('sections.hint.dismiss');
+    Route::get('settings/sections/share', [SectionsController::class, 'share'])->name('sections.share');
+    Route::get('settings/sections/shared/{code}', [SectionsController::class, 'shared'])->where('code', '[A-Za-z0-9_-]{1,1200}')->name('sections.shared');
+    Route::post('settings/sections/import', [SectionsController::class, 'import'])->middleware('throttle:30,1')->name('sections.import');
 
     Route::get('settings/navigation', [NavigationController::class, 'edit'])->name('navigation.edit');
     Route::put('settings/navigation', [NavigationController::class, 'update'])->name('navigation.update');
+    Route::put('settings/navigation/header', [NavigationController::class, 'header'])->name('navigation.header');
 
     Route::get('settings/account', [AccountController::class, 'edit'])->name('account.edit');
     Route::delete('settings/account/sessions/{session}', [AccountController::class, 'revokeSession'])->whereNumber('session')->name('account.sessions.destroy');
@@ -30,8 +62,26 @@ Route::middleware(['auth'])->group(function () {
     Route::delete('settings/stream', [StreamController::class, 'destroy'])->name('stream.destroy');
     Route::post('settings/stream/live', [StreamController::class, 'live'])->middleware('throttle:20,1')->name('stream.live');
     Route::delete('settings/account/connections/{client}', [AccountController::class, 'disconnect'])->whereNumber('client')->name('account.connections.destroy');
+    Route::patch('settings/digest', [DigestController::class, 'update'])->middleware('throttle:30,1')->name('digest.update');
+    Route::put('settings/game-theme', [GameThemeController::class, 'update'])->middleware('throttle:20,1')->name('game-theme.update');
+    Route::patch('settings/notify-sound', [GameThemeController::class, 'sound'])->middleware('throttle:30,1')->name('notify-sound.update');
+    Route::get('settings/links', [BioLinksController::class, 'edit'])->name('bio.edit');
+    Route::put('settings/links', [BioLinksController::class, 'update'])->middleware('throttle:20,1')->name('bio.update');
+    Route::get('settings/account-type', [AccountTypeController::class, 'edit'])->name('account-type.edit');
+    Route::put('settings/account-type', [AccountTypeController::class, 'update'])->middleware('throttle:20,1')->name('account-type.update');
+    Route::post('settings/account-type/roster', [AccountTypeController::class, 'invite'])->middleware('throttle:30,1')->name('account-type.invite');
+    Route::post('settings/account-type/links/{link}', [AccountTypeController::class, 'answer'])->whereNumber('link')->name('account-type.answer');
+    Route::delete('settings/account-type/links/{link}', [AccountTypeController::class, 'remove'])->whereNumber('link')->name('account-type.remove');
+    Route::post('settings/verification', [AccountTypeController::class, 'verify'])->middleware('throttle:5,1')->name('verification.apply');
+    Route::patch('settings/streamer-mode', [GameThemeController::class, 'streamerMode'])->middleware('throttle:30,1')->name('streamer-mode.update');
+    Route::patch('settings/data-saver', [GameThemeController::class, 'dataSaver'])->middleware('throttle:30,1')->name('data-saver.update');
+    Route::patch('settings/listening', [ListeningController::class, 'update'])->middleware('throttle:30,1')->name('listening.update');
     Route::put('settings/account/profanity', [AccountController::class, 'profanity'])->name('account.profanity');
+    Route::put('settings/account/login-alerts', [AccountController::class, 'loginAlerts'])->name('account.login-alerts');
+    Route::put('settings/account/teen-mode', [AccountController::class, 'teenMode'])->name('account.teen-mode');
     Route::get('settings/account/export', [AccountController::class, 'export'])->middleware('throttle:3,60')->name('account.export');
+    Route::post('settings/account/exports', [AccountController::class, 'requestArchive'])->middleware('throttle:3,60')->name('account.exports.store');
+    Route::get('settings/account/exports/{export}', [AccountController::class, 'downloadArchive'])->whereNumber('export')->middleware('throttle:10,1')->name('account.exports.download');
     Route::post('settings/account/freeze', [AccountController::class, 'freeze'])->middleware('throttle:6,1')->name('account.freeze');
     Route::post('settings/account/appeals', [AccountController::class, 'appeal'])->middleware('throttle:5,60')->name('account.appeals.store');
 });

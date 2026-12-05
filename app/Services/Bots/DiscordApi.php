@@ -141,6 +141,21 @@ class DiscordApi
         }
     }
 
+    /**
+     * Слеш-команди бота (глобальні): PUT замінює весь список, тож виклик ідемпотентний.
+     *
+     * @param  list<array<string, mixed>>  $commands
+     */
+    public function registerCommands(array $commands): bool
+    {
+        $clientId = $this->clientId();
+        if ($clientId === null) {
+            return false;
+        }
+
+        return (bool) $this->request('put', "/applications/{$clientId}/commands", $commands)?->successful();
+    }
+
     public function setRole(string $method, string $guild, string $user, string $role): int
     {
         return $this->request($method, "/guilds/{$guild}/members/{$user}/roles/{$role}", null, ['X-Audit-Log-Reason' => 'GameCon'])?->status() ?? 0;
@@ -170,7 +185,7 @@ class DiscordApi
     }
 
     /**
-     * @param  array<string, mixed>|null  $payload
+     * @param  array<string, mixed>|list<array<string, mixed>>|null  $payload  об’єкт або (для bulk-запитів) список
      * @param  array<string, string>  $headers
      */
     private function request(string $method, string $path, ?array $payload = null, array $headers = []): ?Response

@@ -1,3 +1,8 @@
+import { Discussions } from '@/components/discussions/discussions';
+import { CommunityPromoteCard } from '@/components/communities/promote-card';
+import type { Promotion } from '@/components/communities/promote-card';
+import { CommunityWelcomeCard } from '@/components/communities/welcome-card';
+import type { WelcomeCard } from '@/components/communities/welcome-card';
 import { Head, InfiniteScroll, Link, router } from '@inertiajs/react';
 import {
     BookOpen,
@@ -14,12 +19,13 @@ import {
     MapPin,
     Megaphone,
     PenLine,
+    Scale,
     ScrollText,
     Settings,
+    Sticker,
     ShieldCheck,
     Tag,
     Timer,
-    UserPlus,
     UsersRound,
     X,
 } from 'lucide-react';
@@ -28,6 +34,7 @@ import type { DonationJar } from '@/components/gc/donation-jar';
 import { useRef } from 'react';
 import { membersLabel } from '@/components/communities/community-card';
 import { JoinButton } from '@/components/communities/join-button';
+import { CommunityHub } from '@/components/communities/community-hub';
 import { roleLabels } from '@/components/communities/roles';
 import { CommunityAvatar } from '@/components/gc/community-avatar';
 import { InviteLinkButton } from '@/components/gc/invite-link';
@@ -35,10 +42,14 @@ import { PostCard } from '@/components/gc/post-card';
 import { PostComposer } from '@/components/gc/post-composer';
 import { PostSkeleton } from '@/components/gc/post-skeleton';
 import { VoiceRooms } from '@/components/gc/voice-rooms';
+import { ListenRoomButton } from '@/components/music/listen-room-button';
 import { UserAvatar } from '@/components/gc/user-avatar';
 import { VerifiedBadge } from '@/components/gc/verified-badge';
 import { EmptyState, Widget } from '@/components/gc/widget';
 import { compactNumber, formatDate, plural } from '@/lib/format';
+import { LiveBlock } from '@/components/lobby/bento-feed';
+import { SectionTiles } from '@/components/families/section-tiles';
+import type { SectionTab } from '@/components/families/section-tiles';
 import { cn } from '@/lib/utils';
 import type {
     CommunityDetails,
@@ -49,12 +60,15 @@ import type {
     UserCard,
 } from '@/types';
 import { tr } from '@/lib/i18n';
+import { usePlugin } from '@/lib/plugins';
 
 type Props = {
     community: CommunityDetails;
     /** Банка Monobank спільноти (відкладений проп). */
     donation?: DonationJar | null;
     membership: { status: MembershipStatus; role: CommunityRole } | null;
+    welcome_card?: WelcomeCard | null;
+    promotion?: Promotion | null;
     can: {
         view: boolean;
         post: boolean;
@@ -140,6 +154,8 @@ function ImageUpload({
 export default function CommunityShow({
     community,
     membership,
+    welcome_card,
+    promotion,
     can,
     stats,
     members,
@@ -153,7 +169,140 @@ export default function CommunityShow({
     rules,
     donation,
 }: Props) {
+    const channelsOn = usePlugin('community_channels');
     const isPublic = community.type === 'public';
+    const calendarOn = usePlugin('community_calendar');
+    const wikiOn = usePlugin('community_wiki');
+    const stickersOn = usePlugin('community_stickers');
+    const active = membership?.status === 'active';
+    const base = `/c/${community.slug}`;
+    // Розділи спільноти — ті самі картки-картинки, що в сім’ї й клані (перехід на сторінку розділу).
+    const sections: SectionTab<string>[] = [
+        ...(channelsOn && active
+            ? [
+                  {
+                      section: 'channels',
+                      art: 'chat',
+                      label: tr('Канали'),
+                      href: `${base}/channels`,
+                      icon: Hash,
+                      wide: true,
+                      info: {
+                          value: '#',
+                          note: tr('Текстові канали спільноти'),
+                      },
+                  },
+              ]
+            : []),
+        {
+            section: 'members',
+            label: isPublic ? tr('Підписники') : tr('Учасники'),
+            href: `${base}/members${can.manage && stats.requests ? '?tab=requests' : ''}`,
+            icon: UsersRound,
+            badge: can.manage ? stats.requests : undefined,
+            info:
+                can.manage && stats.requests > 0
+                    ? {
+                          value: String(stats.requests),
+                          note: tr('заявок на вступ'),
+                          hot: true,
+                      }
+                    : {
+                          value: compactNumber(stats.members),
+                          note: isPublic ? tr('підписників') : tr('учасників'),
+                      },
+        },
+        ...(calendarOn
+            ? [
+                  {
+                      section: 'calendar',
+                      art: 'events',
+                      label: tr('Календар'),
+                      href: `${base}/calendar`,
+                      icon: CalendarDays,
+                      info: {
+                          value: tr('Події'),
+                          note: tr('Зустрічі й турніри'),
+                      },
+                  },
+              ]
+            : []),
+        {
+            section: 'photos',
+            label: tr('Фото'),
+            href: `${base}/photos`,
+            icon: Camera,
+            info: {
+                value: compactNumber(photos?.count ?? 0),
+                note: tr('фото'),
+            },
+        },
+        ...(wikiOn
+            ? [
+                  {
+                      section: 'wiki',
+                      label: tr('Вікі'),
+                      href: `${base}/wiki`,
+                      icon: BookOpen,
+                      info: {
+                          value: tr('Статті'),
+                          note: tr('Довідник спільноти'),
+                      },
+                  },
+              ]
+            : []),
+        ...(rules.rules
+            ? [
+                  {
+                      section: 'rules',
+                      art: 'charter',
+                      label: tr('Правила'),
+                      href: `${base}/rules`,
+                      icon: Scale,
+                      info: {
+                          value: tr('Прочитати'),
+                          note: tr('Правила спільноти'),
+                      },
+                  },
+              ]
+            : []),
+        ...(stickersOn
+            ? [
+                  {
+                      section: 'stickers',
+                      label: tr('Стікери'),
+                      href: `${base}/stickers`,
+                      icon: Sticker,
+                      info: {
+                          value: tr('Набір'),
+                          note: tr('Стікери спільноти'),
+                      },
+                  },
+              ]
+            : []),
+        ...(can.manage
+            ? [
+                  {
+                      section: 'log',
+                      art: 'audit',
+                      label: tr('Журнал'),
+                      href: `${base}/log`,
+                      icon: ScrollText,
+                      info: { value: tr('Дії'), note: tr('Хто що змінив') },
+                  },
+                  {
+                      section: 'settings',
+                      label: tr('Керування'),
+                      href: `${base}/settings`,
+                      icon: Settings,
+                      info: {
+                          value: tr('Налаштування'),
+                          note: tr('Профіль, ролі, модерація'),
+                      },
+                  },
+              ]
+            : []),
+    ];
     const moderate = (postId: number, approve: boolean) => {
         const url = `/c/${community.slug}/queue/${postId}`;
         const options = { preserveScroll: true };
@@ -168,8 +317,8 @@ export default function CommunityShow({
         <>
             <Head title={community.name} />
 
-            <section className="glass relative overflow-hidden rounded-[28px]">
-                <div className="relative h-48 overflow-hidden sm:h-64">
+            <section className="gc-solid relative overflow-hidden rounded-2xl">
+                <div className="relative isolate h-48 overflow-hidden sm:h-64">
                     {community.cover_url ? (
                         <img
                             decoding="async"
@@ -179,7 +328,7 @@ export default function CommunityShow({
                             className="size-full object-cover"
                         />
                     ) : (
-                        <div className="size-full bg-[radial-gradient(circle_at_15%_30%,#4f8bff_0%,transparent_45%),radial-gradient(circle_at_70%_20%,#a855f7_0%,transparent_45%),radial-gradient(circle_at_95%_100%,#38e1ff_0%,transparent_45%)] opacity-80" />
+                        <div className="size-full bg-[radial-gradient(circle_at_15%_30%,#4f8bff_0%,transparent_45%),radial-gradient(circle_at_70%_20%,#22d3ee_0%,transparent_45%),radial-gradient(circle_at_95%_100%,#38e1ff_0%,transparent_45%)] opacity-80" />
                     )}
                     <div className="scrim absolute inset-0" />
                     <div className="grid-lines absolute inset-0 opacity-40" />
@@ -196,7 +345,7 @@ export default function CommunityShow({
                 </div>
 
                 <div className="relative px-5 pb-5 sm:px-8">
-                    <div className="-mt-16 flex flex-col gap-5 sm:-mt-20 sm:flex-row sm:items-end">
+                    <div className="-mt-16 flex flex-col gap-3.5 sm:-mt-20 sm:flex-row sm:items-end">
                         <div className="group relative w-fit">
                             <CommunityAvatar
                                 community={community}
@@ -207,7 +356,7 @@ export default function CommunityShow({
                                 <ImageUpload
                                     slug={community.slug}
                                     field="avatar"
-                                    className="absolute inset-[3px] flex items-center justify-center rounded-[35px] bg-black/55 text-white opacity-0 backdrop-blur-sm transition group-hover:opacity-100"
+                                    className="absolute inset-[3px] flex items-center justify-center rounded-[17px] bg-black/55 text-white opacity-0 backdrop-blur-sm transition group-hover:opacity-100"
                                 >
                                     <Camera className="size-7" />
                                 </ImageUpload>
@@ -216,7 +365,7 @@ export default function CommunityShow({
 
                         <div className="min-w-0 flex-1 pb-1">
                             <div className="flex flex-wrap items-center gap-2">
-                                <h1 className="font-display text-2xl font-bold tracking-tight text-white sm:text-[30px]">
+                                <h1 className="font-display text-xl font-bold tracking-tight text-white sm:text-2xl sm:text-[30px]">
                                     {community.name}
                                 </h1>
                                 {community.is_verified && (
@@ -262,36 +411,16 @@ export default function CommunityShow({
                                         url={`/c/${community.slug}/invite-link`}
                                         className="inline-flex h-10 items-center gap-2 rounded-xl bg-white/[0.07] px-4 text-sm font-semibold text-white transition hover:bg-white/[0.11]"
                                     />
-                                    <Link
-                                        href={`/c/${community.slug}/members${stats.requests ? '?tab=requests' : ''}`}
-                                        className="relative inline-flex h-10 items-center gap-2 rounded-xl bg-white/[0.07] px-4 text-sm font-semibold text-white transition hover:bg-white/[0.11]"
-                                    >
-                                        <UserPlus className="size-4" />
-                                        {tr('Учасники')}
-                                        {stats.requests > 0 && (
-                                            <span className="rounded-full bg-gradient-brand px-1.5 text-[11px] leading-5">
-                                                {stats.requests}
-                                            </span>
-                                        )}
-                                    </Link>
-                                    <Link
-                                        href={`/c/${community.slug}/settings`}
-                                        className="inline-flex size-10 items-center justify-center rounded-xl bg-white/[0.07] text-white transition hover:bg-white/[0.11]"
-                                        aria-label={tr('Керування')}
-                                        title={tr('Керування')}
-                                    >
-                                        <Settings className="size-4" />
-                                    </Link>
                                 </>
                             )}
                         </div>
                     </div>
 
-                    <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.06] pt-4">
+                    <div className="mt-3.5 flex flex-wrap items-center justify-between gap-3 pt-4">
                         <div className="flex flex-wrap gap-x-5 gap-y-2 text-[13px] text-white/55">
                             {community.city && (
                                 <span className="inline-flex items-center gap-1.5">
-                                    <MapPin className="size-4 text-gc-lilac-400" />
+                                    <MapPin className="size-4 text-sky-400" />
                                     {community.city}
                                 </span>
                             )}
@@ -318,7 +447,7 @@ export default function CommunityShow({
                         <div className="flex">
                             <Link
                                 href={`/c/${community.slug}/members`}
-                                className="flex flex-col items-center rounded-2xl px-4 py-2 transition hover:bg-white/[0.05]"
+                                className="flex flex-col items-center rounded-2xl px-4 py-2 transition hover:bg-[var(--gc-l3)]"
                             >
                                 <span className="font-display text-xl font-bold text-white tabular-nums">
                                     {compactNumber(stats.members)}
@@ -352,7 +481,7 @@ export default function CommunityShow({
                             {photos && (
                                 <Link
                                     href={`/c/${community.slug}/photos`}
-                                    className="flex flex-col items-center rounded-2xl px-4 py-2 transition hover:bg-white/[0.05]"
+                                    className="flex flex-col items-center rounded-2xl px-4 py-2 transition hover:bg-[var(--gc-l3)]"
                                 >
                                     <span className="font-display text-xl font-bold text-white tabular-nums">
                                         {compactNumber(photos.count)}
@@ -368,7 +497,7 @@ export default function CommunityShow({
             </section>
 
             {!can.view ? (
-                <div className="mt-5">
+                <div className="mt-3.5">
                     <EmptyState
                         icon={Lock}
                         title={tr('Це закрита група')}
@@ -378,186 +507,234 @@ export default function CommunityShow({
                     />
                 </div>
             ) : (
-                <div className="mt-5 flex flex-col gap-5 xl:flex-row">
-                    <aside className="w-full shrink-0 space-y-4 xl:sticky xl:top-[76px] xl:order-last xl:h-fit xl:w-[320px]">
+                <div className="mt-3.5 space-y-3.5">
+                    <SectionTiles tabs={sections} active={null} />
+                    {/* Лобі-формат: віджети спільноти — мозаїка живих блоків (мітка у вирізі, порожні не показуються), стіна — під ними. */}
+                    <div className="gc-bento gc-lobby-bento">
                         {membership?.status === 'active' && (
-                            <VoiceRooms
-                                owner={{ type: 'community', id: community.id }}
-                                label={community.name}
-                                href={`/c/${community.slug}`}
-                            />
+                            <LiveBlock badge={tr('Голос')} tone="live">
+                                <VoiceRooms
+                                    owner={{
+                                        type: 'community',
+                                        id: community.id,
+                                    }}
+                                    label={community.name}
+                                    href={`/c/${community.slug}`}
+                                />
+                            </LiveBlock>
                         )}
-                        <DonationJarCard
-                            jar={donation}
-                            title={tr('Підтримати спільноту')}
-                        />
+                        {membership?.status === 'active' && (
+                            <LiveBlock badge={tr('Музика')}>
+                                <ListenRoomButton
+                                    group="community"
+                                    id={community.id}
+                                />
+                            </LiveBlock>
+                        )}
+                        {donation && (
+                            <LiveBlock badge={tr('Збір')} tone="accent">
+                                <DonationJarCard
+                                    jar={donation}
+                                    title={tr('Підтримати спільноту')}
+                                />
+                            </LiveBlock>
+                        )}
+                        {can.view && (
+                            <LiveBlock wide badge={tr('Зараз')} tone="live">
+                                <CommunityHub slug={community.slug} />
+                            </LiveBlock>
+                        )}
                         {(community.description ||
                             rules.rules ||
                             rules.handbook) && (
-                            <Widget title={tr('Інформація')} icon={Info}>
-                                {community.description && (
-                                    <p className="px-1 text-sm leading-relaxed whitespace-pre-line text-white/75">
-                                        {community.description}
-                                    </p>
-                                )}
-                                {(rules.rules || rules.handbook) && (
-                                    <div
-                                        className={cn(
-                                            'flex flex-wrap gap-2 px-1',
-                                            community.description && 'mt-3',
-                                        )}
-                                    >
-                                        {rules.rules && (
-                                            <Link
-                                                href={`/c/${community.slug}/rules`}
-                                                className="inline-flex h-9 items-center gap-2 rounded-xl bg-white/[0.06] px-3 text-sm font-medium text-white transition hover:bg-white/[0.1]"
-                                            >
-                                                <ScrollText className="size-4" />
-                                                {tr('Правила')}
-                                            </Link>
-                                        )}
-                                        {rules.handbook && (
-                                            <Link
-                                                href={`/c/${community.slug}/handbook`}
-                                                className="inline-flex h-9 items-center gap-2 rounded-xl bg-white/[0.06] px-3 text-sm font-medium text-white transition hover:bg-white/[0.1]"
-                                            >
-                                                <BookOpen className="size-4" />
-                                                {tr('Довідник')}
-                                            </Link>
-                                        )}
-                                    </div>
-                                )}
-                            </Widget>
+                            <LiveBlock badge={tr('Про спільноту')}>
+                                <Widget title={tr('Інформація')} icon={Info}>
+                                    {community.description && (
+                                        <p className="px-1 text-sm leading-relaxed whitespace-pre-line text-white/75">
+                                            {community.description}
+                                        </p>
+                                    )}
+                                    {(rules.rules || rules.handbook) && (
+                                        <div
+                                            className={cn(
+                                                'flex flex-wrap gap-2 px-1',
+                                                community.description && 'mt-3',
+                                            )}
+                                        >
+                                            {rules.rules && (
+                                                <Link
+                                                    href={`/c/${community.slug}/rules`}
+                                                    className="gc-solid-2 inline-flex h-9 items-center gap-2 rounded-xl px-3 text-sm font-medium text-white transition hover:bg-white/[0.1]"
+                                                >
+                                                    <ScrollText className="size-4" />
+                                                    {tr('Правила')}
+                                                </Link>
+                                            )}
+                                            {rules.handbook && (
+                                                <Link
+                                                    href={`/c/${community.slug}/handbook`}
+                                                    className="gc-solid-2 inline-flex h-9 items-center gap-2 rounded-xl px-3 text-sm font-medium text-white transition hover:bg-white/[0.1]"
+                                                >
+                                                    <BookOpen className="size-4" />
+                                                    {tr('Довідник')}
+                                                </Link>
+                                            )}
+                                        </div>
+                                    )}
+                                </Widget>
+                            </LiveBlock>
                         )}
 
                         {photos && (photos.count > 0 || photos.can_create) && (
+                            <LiveBlock badge={tr('Фото')}>
+                                <Widget
+                                    title={tr('Фотографії')}
+                                    icon={ImageIcon}
+                                    action={
+                                        <Link
+                                            href={`/c/${community.slug}/photos`}
+                                            className="text-xs text-sky-400 hover:text-white"
+                                        >
+                                            {photos.count > 0
+                                                ? tr('Усі {count}', {
+                                                      count: photos.count,
+                                                  })
+                                                : tr('Створити альбом')}
+                                        </Link>
+                                    }
+                                >
+                                    {photos.items.length > 0 ? (
+                                        <div className="grid grid-cols-3 gap-1.5 overflow-hidden rounded-2xl">
+                                            {photos.items.map((photo) => (
+                                                <Link
+                                                    key={photo.id}
+                                                    href={photo.href}
+                                                    className="group aspect-square overflow-hidden bg-white/5"
+                                                >
+                                                    <img
+                                                        src={photo.url}
+                                                        alt={photo.alt ?? ''}
+                                                        loading="lazy"
+                                                        className={cn(
+                                                            'size-full object-cover transition duration-500',
+                                                            photo.is_sensitive
+                                                                ? 'scale-110 blur-2xl'
+                                                                : 'group-hover:scale-110',
+                                                        )}
+                                                    />
+                                                </Link>
+                                            ))}
+                                        </div>
+                                    ) : (
+                                        <p className="px-1 text-sm text-white/45">
+                                            {tr(
+                                                'Додайте перший альбом спільноти.',
+                                            )}
+                                        </p>
+                                    )}
+                                </Widget>
+                            </LiveBlock>
+                        )}
+
+                        <LiveBlock
+                            badge={isPublic ? tr('Підписники') : tr('Учасники')}
+                        >
                             <Widget
-                                title={tr('Фотографії')}
-                                icon={ImageIcon}
+                                title={
+                                    isPublic ? tr('Підписники') : tr('Учасники')
+                                }
+                                icon={UsersRound}
                                 action={
                                     <Link
-                                        href={`/c/${community.slug}/photos`}
-                                        className="text-xs text-gc-lilac-300 hover:text-white"
+                                        href={`/c/${community.slug}/members`}
+                                        className="text-xs text-sky-400 hover:text-white"
                                     >
-                                        {photos.count > 0
-                                            ? tr('Усі {count}', {
-                                                  count: photos.count,
-                                              })
-                                            : tr('Створити альбом')}
+                                        {membersLabel(stats.members, isPublic)}
                                     </Link>
                                 }
                             >
-                                {photos.items.length > 0 ? (
-                                    <div className="grid grid-cols-3 gap-1.5 overflow-hidden rounded-2xl">
-                                        {photos.items.map((photo) => (
-                                            <Link
-                                                key={photo.id}
-                                                href={photo.href}
-                                                className="group aspect-square overflow-hidden bg-white/5"
-                                            >
-                                                <img
-                                                    src={photo.url}
-                                                    alt={photo.alt ?? ''}
-                                                    loading="lazy"
-                                                    className={cn(
-                                                        'size-full object-cover transition duration-500',
-                                                        photo.is_sensitive
-                                                            ? 'scale-110 blur-2xl'
-                                                            : 'group-hover:scale-110',
-                                                    )}
-                                                />
-                                            </Link>
-                                        ))}
-                                    </div>
-                                ) : (
-                                    <p className="px-1 text-sm text-white/45">
-                                        {tr('Додайте перший альбом спільноти.')}
+                                {stats.friends > 0 && (
+                                    <p className="mb-2 px-1 text-xs text-white/50">
+                                        {stats.friends}{' '}
+                                        {plural(stats.friends, [
+                                            'ваш друг',
+                                            'ваші друзі',
+                                            'ваших друзів',
+                                        ])}{' '}
+                                        {tr('тут')}
                                     </p>
                                 )}
-                            </Widget>
-                        )}
-
-                        <Widget
-                            title={isPublic ? tr('Підписники') : tr('Учасники')}
-                            icon={UsersRound}
-                            action={
-                                <Link
-                                    href={`/c/${community.slug}/members`}
-                                    className="text-xs text-gc-lilac-300 hover:text-white"
-                                >
-                                    {membersLabel(stats.members, isPublic)}
-                                </Link>
-                            }
-                        >
-                            {stats.friends > 0 && (
-                                <p className="mb-2 px-1 text-xs text-white/50">
-                                    {stats.friends}{' '}
-                                    {plural(stats.friends, [
-                                        'ваш друг',
-                                        'ваші друзі',
-                                        'ваших друзів',
-                                    ])}{' '}
-                                    {tr('тут')}
-                                </p>
-                            )}
-                            <div className="grid grid-cols-3 gap-2">
-                                {members.map((member) => (
-                                    <Link
-                                        key={member.id}
-                                        href={`/${member.username}`}
-                                        className="flex flex-col items-center gap-1.5 rounded-2xl p-2 text-center transition hover:bg-white/[0.04]"
-                                    >
-                                        <UserAvatar user={member} size="lg" />
-                                        <span className="w-full truncate text-xs text-white/75">
-                                            {member.first_name}
-                                        </span>
-                                    </Link>
-                                ))}
-                            </div>
-                        </Widget>
-
-                        {managers.length > 0 && (
-                            <Widget title={tr('Керівники')} icon={ShieldCheck}>
-                                <div className="space-y-1">
-                                    {managers.map((manager) => (
+                                <div className="grid grid-cols-3 gap-2">
+                                    {members.map((member) => (
                                         <Link
-                                            key={manager.id}
-                                            href={`/${manager.username}`}
-                                            className="flex items-center gap-3 rounded-xl p-1.5 transition hover:bg-white/[0.04]"
+                                            key={member.id}
+                                            href={`/${member.username}`}
+                                            className="flex flex-col items-center gap-1.5 rounded-2xl p-2 text-center transition hover:bg-[var(--gc-l3)]"
                                         >
                                             <UserAvatar
-                                                user={manager}
-                                                size="sm"
+                                                user={member}
+                                                size="lg"
                                             />
-                                            <span className="min-w-0 flex-1">
-                                                <span className="block truncate text-sm font-medium text-white">
-                                                    {manager.name}
-                                                </span>
-                                                <span className="flex items-center gap-1 text-xs text-white/45">
-                                                    {manager.role ===
-                                                        'owner' && (
-                                                        <Crown className="size-3 text-gc-gold" />
-                                                    )}
-                                                    {roleLabels[manager.role]}
-                                                </span>
+                                            <span className="w-full truncate text-xs text-white/75">
+                                                {member.first_name}
                                             </span>
                                         </Link>
                                     ))}
                                 </div>
                             </Widget>
-                        )}
-                    </aside>
+                        </LiveBlock>
 
-                    <div className="min-w-0 flex-1 space-y-4">
+                        {managers.length > 0 && (
+                            <LiveBlock badge={tr('Команда')}>
+                                <Widget
+                                    title={tr('Керівники')}
+                                    icon={ShieldCheck}
+                                >
+                                    <div className="space-y-1">
+                                        {managers.map((manager) => (
+                                            <Link
+                                                key={manager.id}
+                                                href={`/${manager.username}`}
+                                                className="flex items-center gap-3 rounded-xl p-1.5 transition hover:bg-[var(--gc-l3)]"
+                                            >
+                                                <UserAvatar
+                                                    user={manager}
+                                                    size="sm"
+                                                />
+                                                <span className="min-w-0 flex-1">
+                                                    <span className="block truncate text-sm font-medium text-white">
+                                                        {manager.name}
+                                                    </span>
+                                                    <span className="flex items-center gap-1 text-xs text-white/45">
+                                                        {manager.role ===
+                                                            'owner' && (
+                                                            <Crown className="size-3 text-gc-gold" />
+                                                        )}
+                                                        {
+                                                            roleLabels[
+                                                                manager.role
+                                                            ]
+                                                        }
+                                                    </span>
+                                                </span>
+                                            </Link>
+                                        ))}
+                                    </div>
+                                </Widget>
+                            </LiveBlock>
+                        )}
+                    </div>
+
+                    <div className="mx-auto w-full max-w-3xl min-w-0 space-y-4">
                         {can.moderate && queue.length > 0 && (
                             <section
                                 id="queue"
-                                className="glass space-y-3 rounded-3xl p-4 sm:p-5"
+                                className="gc-solid space-y-3 rounded-2xl p-3.5 sm:p-4"
                             >
                                 <h2 className="flex items-center gap-2 text-sm font-semibold text-white">
                                     <ClipboardCheck className="size-4 text-gc-amber" />
                                     {tr('Черга на перевірку')}
-                                    <span className="rounded-full bg-gc-amber/15 px-2 text-xs leading-5 text-gc-amber">
+                                    <span className="rounded-chip bg-gc-amber/15 px-2 text-xs leading-5 text-gc-amber">
                                         {queue.length}
                                     </span>
                                 </h2>
@@ -570,7 +747,7 @@ export default function CommunityShow({
                                                 onClick={() =>
                                                     moderate(post.id, false)
                                                 }
-                                                className="inline-flex h-9 items-center gap-2 rounded-xl bg-white/[0.06] px-3 text-sm font-medium text-white/80 transition hover:bg-white/[0.1] hover:text-white"
+                                                className="gc-solid-2 inline-flex h-9 items-center gap-2 rounded-xl px-3 text-sm font-medium text-white/80 transition hover:bg-white/[0.1] hover:text-white"
                                             >
                                                 <X className="size-4" />
                                                 {tr('Відхилити')}
@@ -589,6 +766,21 @@ export default function CommunityShow({
                                     </div>
                                 ))}
                             </section>
+                        )}
+
+                        {promotion && (
+                            <CommunityPromoteCard
+                                slug={community.slug}
+                                promotion={promotion}
+                            />
+                        )}
+
+                        {welcome_card && (
+                            <CommunityWelcomeCard
+                                card={welcome_card}
+                                slug={community.slug}
+                                name={community.name}
+                            />
                         )}
 
                         {can.post && (
@@ -656,10 +848,10 @@ export default function CommunityShow({
                                         href={`/c/${community.slug}${item ? `?tag=${encodeURIComponent(item)}` : ''}`}
                                         preserveScroll
                                         className={cn(
-                                            'inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-3 text-xs font-medium transition',
+                                            'inline-flex h-8 shrink-0 items-center gap-1 rounded-control px-3 text-xs font-medium transition',
                                             tag === item
                                                 ? 'bg-gc-indigo text-white'
-                                                : 'bg-white/[0.05] text-white/65 hover:text-white',
+                                                : 'gc-solid-2 text-white/65 hover:text-white',
                                         )}
                                     >
                                         {item ? (
@@ -705,6 +897,11 @@ export default function CommunityShow({
                     </div>
                 </div>
             )}
+            <div className="mx-auto mt-4 w-full max-w-5xl">
+                <Discussions
+                    subject={{ type: 'community', id: community.id }}
+                />
+            </div>
         </>
     );
 }

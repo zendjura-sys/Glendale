@@ -8,12 +8,17 @@ use App\Models\Family;
 use App\Models\FamilyEvent;
 use App\Models\FamilyEventAttendance;
 use App\Models\FamilyMember;
+use App\Models\FamilyReport;
+use App\Models\FamilyShift;
 use App\Models\GtaServer;
+use App\Models\MusicStatus;
 use App\Models\User;
+use App\Services\Bots\BotHub;
 use App\Services\Families\FamilyService;
 use App\Support\Settings\SiteSettings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as ClientRequest;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -165,10 +170,57 @@ class BotsTest extends TestCase
         $send(['type' => 3, 'token' => 'tok', 'member' => ['user' => ['id' => '5']], 'data' => ['custom_id' => "me:f:{$family->id}"]])
             ->assertOk()->assertJsonPath('type', 4)->assertJsonPath('data.flags', 64)->assertJsonPath('data.embeds.0.title', '🔗 Прив’яжіть акаунт GameCon');
 
+        // Слеш-команди: сервер підключено — картка групи лише вам; чужий сервер — підказка.
+        $send(['type' => 2, 'guild_id' => '222222222222222222', 'member' => ['user' => ['id' => '5']], 'data' => ['name' => 'events']])
+            ->assertOk()->assertJsonPath('type', 4)->assertJsonPath('data.flags', 64)->assertJsonPath('data.embeds.0.title', fn ($t) => is_string($t) && $t !== '');
+        $send(['type' => 2, 'guild_id' => '777', 'member' => ['user' => ['id' => '5']], 'data' => ['name' => 'panel']])
+            ->assertOk()->assertJsonPath('data.content', fn ($t) => str_contains((string) $t, 'ще не підключено'));
+        Http::fake(['discord.com/api/v10/applications/*' => Http::response([])]);
+        $this->artisan('bots:discord-commands')->assertSuccessful();
+        Http::assertSent(fn (ClientRequest $r) => $r->method() === 'PUT' && str_ends_with($r->url(), '/applications/111111111111111111/commands') && count($r->data()) === 7);
+
         // Гравець вийшов із сім’ї — роль, яку видав бот, забирається.
         FamilyMember::query()->where('user_id', $player->id)->update(['status' => FamilyMember::STATUS_LEFT]);
         $this->artisan('bots:roles')->assertSuccessful();
         $this->assertSame(1, DiscordRoleGrant::query()->count());
         Http::assertSent(fn (ClientRequest $r) => $r->method() === 'DELETE' && str_contains($r->url(), '/members/100000000000000002/roles/555555555555555555'));
+    }
+
+    public function test_bot_shows_my_reports_and_shifts(): void
+    {
+        [$family, , $player] = $this->family();
+        $member = $family->activeMembers()->where('user_id', $player->id)->sole();
+        FamilyReport::query()->create(['family_id' => $family->id, 'type' => array_key_first(FamilyReport::TYPES), 'submitter_id' => $member->id, 'beneficiary_id' => $member->id, 'event_date' => now()->toDateString(), 'status' => FamilyReport::STATUS_PENDING]);
+        FamilyShift::query()->create(['family_id' => $family->id, 'title' => 'Патруль', 'member_id' => $member->id, 'starts_at' => now()->addHour(), 'ends_at' => now()->addHours(3)]);
+
+        $hub = app(BotHub::class);
+        $reports = $hub->press('discord', "rp:f:{$family->id}", $player)['card'];
+        $this->assertSame('1', $reports['fields'][0][1]);
+        $this->assertStringContainsString('на перевірці', implode("\n", $reports['lines']));
+        $shifts = $hub->press('discord', "sh:f:{$family->id}", $player)['card'];
+        $this->assertStringContainsString('Патруль', implode("\n", $shifts['lines']));
+        // Без прив’язаного акаунта — підказка, як прив’язати.
+        $this->assertSame('🔗 Прив’яжіть акаунт GameCon', $hub->press('discord', "rp:f:{$family->id}", null)['card']['title']);
+    }
+
+    public function test_bot_shows_who_listens_and_announces_listen_rooms(): void
+    {
+        [$family, $leader, $player] = $this->family();
+        $this->telegram();
+        BotLink::query()->create(['platform' => BotLink::TELEGRAM, 'owner_type' => 'family', 'owner_id' => $family->id, 'chat_id' => '-100500', 'title' => 'Чат сім’ї', 'linked_by' => $leader->id]);
+        MusicStatus::query()->create(['user_id' => $player->id, 'source' => 'spotify', 'payload' => ['title' => 'Thunderstruck', 'artist' => 'AC/DC'], 'expires_at' => now()->addMinutes(5)]);
+
+        $card = app(BotHub::class)->press('telegram', "mu:f:{$family->id}", null)['card'];
+        $this->assertStringContainsString('Thunderstruck', implode("\n", $card['lines']));
+
+        // Хто приховав «Зараз слухаю» — не потрапляє в картку.
+        $player->forceFill(['preferences' => [...(array) $player->preferences, 'show_listening' => false]])->save();
+        Cache::flush();
+        $card = app(BotHub::class)->press('telegram', "mu:f:{$family->id}", null)['card'];
+        $this->assertSame(['Зараз ніхто не слухає музику.'], $card['lines']);
+
+        // Відкрили кімнату групи — бот пише в чат.
+        $this->actingAs($leader)->post('/music/rooms', ['group_type' => 'family', 'group_id' => $family->id, 'title' => 'Вечір року'])->assertRedirect();
+        Http::assertSent(fn (ClientRequest $r) => str_contains($r->url(), 'sendMessage') && str_contains((string) json_encode($r->data(), JSON_UNESCAPED_UNICODE), 'Вечір року'));
     }
 }

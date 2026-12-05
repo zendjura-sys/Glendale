@@ -6,8 +6,10 @@ use App\Models\Game;
 use App\Models\GtaServer;
 use App\Models\PlayedPlace;
 use App\Models\User;
+use App\Services\Cards\CardDrops;
 use App\Services\FollowAlerts;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
@@ -24,6 +26,9 @@ class PlayingStatus
     public const SOURCE_STEAM = 'steam';
 
     public const SOURCE_MOBILE = 'mobile';
+
+    /** Програма GameCon для ПК: гра на весь екран на передньому плані (назва вікна). */
+    public const SOURCE_PC = 'pc';
 
     /** Скільки годин можна поставити вручну. */
     public const MANUAL_HOURS = [1, 3, 6, 12, 24];
@@ -62,16 +67,30 @@ class PlayingStatus
             'playing_label' => Str::limit($target['label'], 160, ''),
             'playing_icon' => $target['icon'],
             'playing_url' => $target['url'],
+            'playing_join' => isset($target['join']) && is_string($target['join']) ? Str::limit($target['join'], 300, '') : null,
             'playing_note' => $target['note'] !== null ? Str::limit($target['note'], 60, '') : null,
             'playing_until' => now()->addMinutes($minutes),
             'playing_source' => $source,
+            // Нова гра — відлік з нуля; та сама — лишаємо, коли почали.
+            'playing_since' => $changedTarget || $user->playing_since === null || $user->playing_until?->isPast() ? now() : $user->playing_since,
         ])->save();
 
+        // Гра з автоматичного статусу (Steam/Discord, не вручну) — колекційна картка цієї гри раз на тиждень.
+        if ($target['kind'] === PlayedPlace::GAME && $target['id'] !== null && $source !== self::SOURCE_MANUAL) {
+            app(CardDrops::class)->playing($user, (int) $target['id']);
+        }
         if (in_array($target['kind'], [PlayedPlace::GAME, PlayedPlace::SERVER], true) && $target['id'] !== null) {
             PlayedPlace::query()->firstOrCreate([
                 'user_id' => $user->id,
                 'kind' => $target['kind'],
                 'subject_id' => $target['id'],
+            ]);
+            // День гри — для «Підсумків року» (топ ігор і серверів за кількістю днів).
+            DB::table('play_days')->insertOrIgnore([
+                'user_id' => $user->id,
+                'kind' => $target['kind'],
+                'subject_id' => $target['id'],
+                'day' => now()->toDateString(),
             ]);
         }
 
@@ -84,7 +103,7 @@ class PlayingStatus
     {
         $user->forceFill([
             'playing_kind' => null, 'playing_ref_id' => null, 'playing_label' => null, 'playing_icon' => null,
-            'playing_url' => null, 'playing_note' => null, 'playing_until' => null, 'playing_source' => null,
+            'playing_url' => null, 'playing_join' => null, 'playing_note' => null, 'playing_until' => null, 'playing_source' => null, 'playing_since' => null,
         ])->save();
     }
 
@@ -200,7 +219,46 @@ class PlayingStatus
      */
     private function serverTarget(GtaServer $server): array
     {
-        return ['kind' => 'server', 'id' => $server->id, 'label' => $server->name, 'icon' => $server->icon, 'url' => '/servers/'.$server->slug, 'note' => null];
+        return ['kind' => 'server', 'id' => $server->id, 'label' => $server->name, 'icon' => $server->icon, 'url' => '/servers/'.$server->slug, 'note' => null, 'join' => self::serverJoin($server)];
+    }
+
+    /**
+     * Посилання «Приєднатися» на сервер: FiveM, alt:V і RAGE:MP відкривають гру одразу на сервері;
+     * інші платформи — адреса, яку копіюють (як кнопка підключення на сторінці сервера).
+     */
+    public static function serverJoin(GtaServer $server): ?string
+    {
+        $address = trim((string) $server->connect);
+        if ($address === '' || preg_match('#^[a-z]+://#i', $address) === 1) {
+            return $address !== '' ? $address : null;
+        }
+
+        return match ($server->multiplayer) {
+            'fivem' => 'fivem://connect/'.$address,
+            'altv' => 'altv://connect/'.$address,
+            'ragemp' => 'rage://v/connect?ip='.$address,
+            default => $address,
+        };
+    }
+
+    /**
+     * Посилання Steam на гру друга: публічний сервер (steam://connect) чи лобі (steam://joinlobby).
+     *
+     * @param  array<string, mixed>  $player  запис GetPlayerSummaries
+     */
+    public static function steamJoin(string $appId, array $player): ?string
+    {
+        $server = is_string($player['gameserverip'] ?? null) ? trim($player['gameserverip']) : '';
+        if ($server !== '' && $server !== '0.0.0.0:0' && preg_match('/^[0-9.]+:\d+$/', $server) === 1) {
+            return 'steam://connect/'.$server;
+        }
+        $lobby = is_scalar($player['lobbysteamid'] ?? null) ? (string) $player['lobbysteamid'] : '';
+        $steamId = is_scalar($player['steamid'] ?? null) ? (string) $player['steamid'] : '';
+        if (preg_match('/^\d{17,20}$/', $lobby) === 1 && preg_match('/^\d{17}$/', $steamId) === 1) {
+            return 'steam://joinlobby/'.$appId.'/'.$lobby.'/'.$steamId;
+        }
+
+        return null;
     }
 
     /**
@@ -229,7 +287,7 @@ class PlayingStatus
         return $best !== null ? GtaServer::query()->find($best) : null;
     }
 
-    private function matchGame(string $name): ?Game
+    public function matchGame(string $name): ?Game
     {
         $key = self::normalize($name);
         $id = $key !== '' ? ($this->gameNames()[$key] ?? null) : null;
@@ -276,7 +334,7 @@ class PlayingStatus
      *
      * @return array<string, int>
      */
-    private function steamApps(): array
+    public function steamApps(): array
     {
         /** @var array<string, int> */
         return Cache::remember('presence.steam', now()->addMinutes(30), function () {

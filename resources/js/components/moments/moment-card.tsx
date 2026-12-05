@@ -1,38 +1,86 @@
 import { Link, router } from '@inertiajs/react';
-import { ExternalLink, Heart, Play, Trash2 } from 'lucide-react';
+import {
+    Download,
+    ExternalLink,
+    Heart,
+    ImagePlus,
+    Play,
+    Smartphone,
+    Trash2,
+    Vote,
+} from 'lucide-react';
 import { useState } from 'react';
+import { toast } from 'sonner';
 import { UserAvatar } from '@/components/gc/user-avatar';
-import { api } from '@/lib/api';
+import { api, ApiError } from '@/lib/api';
 import { shortNumber, timeAgo } from '@/lib/format';
 import { tr } from '@/lib/i18n';
+import { usePlugin } from '@/lib/plugins';
 import { cn } from '@/lib/utils';
 import type { UserCard } from '@/types';
 
 export type MomentCardData = {
     id: number;
     title: string;
-    provider: 'youtube' | 'twitch' | 'medal';
+    provider: 'youtube' | 'twitch' | 'medal' | 'upload';
     provider_label: string;
     url: string;
     player: string | null;
+    /** Власний кліп: пряме відео й стан обробки. */
+    video?: string | null;
+    status?: 'ready' | 'processing' | 'failed';
+    duration?: number | null;
     thumbnail: string | null;
     likes: number;
     liked: boolean;
     can_delete: boolean;
     user: UserCard;
-    game: { slug: string; name: string } | null;
+    game: { id?: number; slug: string; name: string } | null;
     server: { slug: string; name: string } | null;
     created_at: string;
+    mine?: boolean;
+    /** Вертикальна версія 9:16 (TikTok, Shorts). */
+    vertical?: string | null;
+    vertical_status?: 'processing' | 'ready' | 'failed' | null;
+    can_vertical?: boolean;
+    can_vote?: boolean;
+    /** У голосуванні «Кліп тижня в грі». */
+    votes?: number;
 };
 
+const failToast = (e: unknown) =>
+    toast.error(
+        e instanceof ApiError
+            ? e.message
+            : tr('Щось пішло не так. Спробуйте ще раз.'),
+    );
+
 const PROVIDER_TONE: Record<string, string> = {
-    youtube: 'bg-rose-500/85',
-    twitch: 'bg-violet-500/85',
+    youtube: 'bg-red-500/85',
+    twitch: 'bg-sky-500/85',
     medal: 'bg-amber-500/85',
+    upload: 'bg-indigo-500/85',
 };
 
 /** Кліп: обкладинка → плеєр по натисканню, автор, гра й «подобається». */
-export function MomentCard({ moment }: { moment: MomentCardData }) {
+export function MomentCard({
+    moment,
+    voted,
+    onVote,
+}: {
+    moment: MomentCardData;
+    /** Голос глядача в цьому голосуванні — за цей кліп. */
+    voted?: boolean;
+    onVote?: () => void;
+}) {
+    const coversOn = usePlugin('stream_covers');
+    const [thumb, setThumb] = useState(moment.thumbnail);
+    const [vertical, setVertical] = useState({
+        url: moment.vertical ?? null,
+        status: moment.vertical_status ?? null,
+    });
+    const [verticalMenu, setVerticalMenu] = useState(false);
+    const [busy, setBusy] = useState(false);
     const [playing, setPlaying] = useState(false);
     const [liked, setLiked] = useState(moment.liked);
     const [likes, setLikes] = useState(moment.likes);
@@ -55,9 +103,30 @@ export function MomentCard({ moment }: { moment: MomentCardData }) {
     };
 
     return (
-        <article className="glass flex min-w-0 flex-col overflow-hidden rounded-3xl">
+        <article className="gc-solid flex min-w-0 flex-col overflow-hidden rounded-2xl">
             <div className="relative aspect-video w-full bg-black/40">
-                {playing && moment.player ? (
+                {moment.status === 'processing' ||
+                moment.status === 'failed' ? (
+                    <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/50 text-center text-sm text-white/80">
+                        {moment.status === 'processing' ? (
+                            <>
+                                <span className="size-6 animate-spin rounded-full border-2 border-white/30 border-t-white motion-reduce:animate-none" />
+                                {tr('Обрізаємо й стискаємо…')}
+                            </>
+                        ) : (
+                            tr('Не вдалося обробити відео')
+                        )}
+                    </div>
+                ) : playing && moment.video ? (
+                    <video
+                        src={moment.video}
+                        poster={thumb ?? undefined}
+                        controls
+                        autoPlay
+                        playsInline
+                        className="absolute inset-0 size-full bg-black object-contain"
+                    />
+                ) : playing && moment.player ? (
                     <iframe
                         src={moment.player}
                         title={moment.title}
@@ -69,7 +138,7 @@ export function MomentCard({ moment }: { moment: MomentCardData }) {
                     <button
                         type="button"
                         onClick={() =>
-                            moment.player
+                            moment.player || moment.video
                                 ? setPlaying(true)
                                 : window.open(moment.url, '_blank', 'noopener')
                         }
@@ -78,9 +147,9 @@ export function MomentCard({ moment }: { moment: MomentCardData }) {
                         })}
                         className="group absolute inset-0 block size-full"
                     >
-                        {moment.thumbnail ? (
+                        {thumb ? (
                             <img
-                                src={moment.thumbnail}
+                                src={thumb}
                                 alt=""
                                 loading="lazy"
                                 className="size-full object-cover transition group-hover:opacity-90"
@@ -90,7 +159,7 @@ export function MomentCard({ moment }: { moment: MomentCardData }) {
                         )}
                         <span className="absolute inset-0 flex items-center justify-center">
                             <span className="flex size-14 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur transition group-hover:scale-105">
-                                {moment.player ? (
+                                {moment.player || moment.video ? (
                                     <Play className="ml-0.5 size-6 fill-white" />
                                 ) : (
                                     <ExternalLink className="size-6" />
@@ -99,12 +168,18 @@ export function MomentCard({ moment }: { moment: MomentCardData }) {
                         </span>
                         <span
                             className={cn(
-                                'absolute top-2.5 left-2.5 rounded-full px-2 py-0.5 text-[11px] font-semibold text-white',
+                                'absolute top-2.5 left-2.5 rounded-chip px-2 py-0.5 text-[11px] font-semibold text-white',
                                 PROVIDER_TONE[moment.provider],
                             )}
                         >
                             {moment.provider_label}
                         </span>
+                        {moment.duration ? (
+                            <span className="absolute right-2.5 bottom-2.5 rounded-md bg-black/65 px-1.5 py-0.5 text-[11px] font-semibold text-white tabular-nums">
+                                {Math.floor(moment.duration / 60)}:
+                                {String(moment.duration % 60).padStart(2, '0')}
+                            </span>
+                        ) : null}
                     </button>
                 )}
             </div>
@@ -116,7 +191,7 @@ export function MomentCard({ moment }: { moment: MomentCardData }) {
                     {moment.game && (
                         <Link
                             href={`/moments?game=${moment.game.slug}`}
-                            className="max-w-full truncate rounded-full bg-white/[0.06] px-2.5 py-0.5 text-white/70 hover:text-white"
+                            className="gc-solid-2 max-w-full truncate rounded-control px-2.5 py-0.5 text-white/70 hover:text-white"
                         >
                             🎮 {moment.game.name}
                         </Link>
@@ -124,12 +199,145 @@ export function MomentCard({ moment }: { moment: MomentCardData }) {
                     {moment.server && (
                         <Link
                             href={`/servers/${moment.server.slug}`}
-                            className="max-w-full truncate rounded-full bg-white/[0.06] px-2.5 py-0.5 text-white/70 hover:text-white"
+                            className="gc-solid-2 max-w-full truncate rounded-control px-2.5 py-0.5 text-white/70 hover:text-white"
                         >
                             {moment.server.name}
                         </Link>
                     )}
                 </div>
+                {(moment.can_vertical ||
+                    (moment.mine && coversOn) ||
+                    vertical.url ||
+                    onVote) && (
+                    <div className="flex flex-wrap gap-1.5 text-xs">
+                        {onVote && moment.can_vote !== false && (
+                            <button
+                                type="button"
+                                onClick={onVote}
+                                aria-pressed={voted}
+                                className={cn(
+                                    'inline-flex h-8 items-center gap-1.5 rounded-control px-2.5 font-semibold',
+                                    voted
+                                        ? 'bg-primary text-primary-foreground'
+                                        : 'gc-solid-2 text-white/80 hover:text-white',
+                                )}
+                            >
+                                <Vote className="size-3.5" />
+                                {voted ? tr('Ваш голос') : tr('Голосувати')}
+                                {moment.votes !== undefined && (
+                                    <span className="tabular-nums opacity-80">
+                                        · {moment.votes}
+                                    </span>
+                                )}
+                            </button>
+                        )}
+                        {vertical.url ? (
+                            <a
+                                href={vertical.url}
+                                download
+                                className="gc-solid-2 inline-flex h-8 items-center gap-1.5 rounded-control px-2.5 font-semibold text-white/80 hover:text-white"
+                            >
+                                <Download className="size-3.5" />
+                                {tr('Вертикально 9:16')}
+                            </a>
+                        ) : null}
+                        {moment.can_vertical &&
+                            (vertical.status === 'processing' ? (
+                                <span className="inline-flex h-8 items-center px-1 text-white/50">
+                                    {tr('Готуємо 9:16…')}
+                                </span>
+                            ) : (
+                                <span className="relative">
+                                    <button
+                                        type="button"
+                                        onClick={() =>
+                                            setVerticalMenu((v) => !v)
+                                        }
+                                        aria-expanded={verticalMenu}
+                                        className="gc-solid-2 inline-flex h-8 items-center gap-1.5 rounded-control px-2.5 font-semibold text-white/80 hover:text-white"
+                                    >
+                                        <Smartphone className="size-3.5" />
+                                        {vertical.url
+                                            ? tr('Переробити 9:16')
+                                            : tr('Для TikTok і Shorts')}
+                                    </button>
+                                    {verticalMenu && (
+                                        <span className="glass-strong absolute top-9 left-0 z-20 flex w-56 flex-col gap-1 rounded-xl p-1.5">
+                                            {(
+                                                [
+                                                    [
+                                                        'crop',
+                                                        tr(
+                                                            'Обрізати по центру',
+                                                        ),
+                                                    ],
+                                                    [
+                                                        'fit',
+                                                        tr(
+                                                            'Увесь кадр на розмитому тлі',
+                                                        ),
+                                                    ],
+                                                ] as const
+                                            ).map(([mode, label]) => (
+                                                <button
+                                                    key={mode}
+                                                    type="button"
+                                                    onClick={() => {
+                                                        setVerticalMenu(false);
+                                                        api<{
+                                                            vertical_status: 'processing';
+                                                        }>(
+                                                            'POST',
+                                                            `/moments/${moment.id}/vertical`,
+                                                            {
+                                                                mode,
+                                                                subtitles: true,
+                                                            },
+                                                        )
+                                                            .then(() => {
+                                                                setVertical({
+                                                                    url: null,
+                                                                    status: 'processing',
+                                                                });
+                                                                toast.success(
+                                                                    tr(
+                                                                        'Готуємо вертикальну версію з субтитрами — оновіть сторінку за хвилину.',
+                                                                    ),
+                                                                );
+                                                            })
+                                                            .catch(failToast);
+                                                    }}
+                                                    className="rounded-lg px-2.5 py-2 text-left text-sm text-white hover:bg-white/10"
+                                                >
+                                                    {label}
+                                                </button>
+                                            ))}
+                                        </span>
+                                    )}
+                                </span>
+                            ))}
+                        {moment.mine && coversOn && (
+                            <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() => {
+                                    setBusy(true);
+                                    api<{ url: string }>('POST', '/covers', {
+                                        target: 'moment',
+                                        id: moment.id,
+                                    })
+                                        .then((r) => setThumb(r.url))
+                                        .catch(failToast)
+                                        .finally(() => setBusy(false));
+                                }}
+                                className="gc-solid-2 inline-flex h-8 items-center gap-1.5 rounded-control px-2.5 font-semibold text-white/80 hover:text-white disabled:opacity-50"
+                            >
+                                <ImagePlus className="size-3.5" />
+                                {busy ? tr('Малюємо…') : tr('ШІ-обкладинка')}
+                            </button>
+                        )}
+                    </div>
+                )}
                 <div className="mt-auto flex items-center gap-2">
                     <Link
                         href={`/${moment.user.username}`}
@@ -162,7 +370,7 @@ export function MomentCard({ moment }: { moment: MomentCardData }) {
                                     });
                                 }
                             }}
-                            className="shrink-0 rounded-lg p-2 text-white/40 transition hover:bg-white/[0.06] hover:text-rose-200"
+                            className="shrink-0 rounded-lg p-2 text-white/40 transition hover:bg-[var(--gc-l3)] hover:text-red-400"
                         >
                             <Trash2 className="size-4" />
                         </button>
@@ -173,16 +381,16 @@ export function MomentCard({ moment }: { moment: MomentCardData }) {
                         aria-pressed={liked}
                         aria-label={tr('Подобається')}
                         className={cn(
-                            'inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm transition',
+                            'inline-flex h-9 shrink-0 items-center gap-1.5 rounded-control px-3 text-sm transition',
                             liked
-                                ? 'bg-rose-500/15 text-rose-200'
-                                : 'bg-white/[0.05] text-white/70 hover:text-white',
+                                ? 'bg-red-500/15 text-red-400'
+                                : 'gc-solid-2 text-white/70 hover:text-white',
                         )}
                     >
                         <Heart
                             className={cn(
                                 'size-4',
-                                liked && 'fill-rose-400 text-rose-400',
+                                liked && 'fill-red-400 text-red-400',
                             )}
                         />
                         <span className="tabular-nums">

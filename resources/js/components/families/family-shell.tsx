@@ -1,23 +1,32 @@
 import { Head, Link, router } from '@inertiajs/react';
 import {
+    Headphones,
+    Mic,
+    CalendarClock,
     AlertTriangle,
     BarChart3,
+    BookOpen,
     CalendarDays,
     ClipboardCheck,
     FilePlus2,
     FileText,
     Gavel,
+    Handshake,
+    History,
     LayoutDashboard,
+    Scale,
     MessagesSquare,
     Package,
     ScrollText,
     Settings,
     ShieldCheck,
     Users,
+    Vote,
+    KeyRound,
     Wallet,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { useRef } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { PlusBadge } from '@/components/gc/plus';
 import { ServerIcon } from '@/components/servers/server-icon';
@@ -28,6 +37,10 @@ import { cn, floatingAboveNav } from '@/lib/utils';
 import type { FamilySection, FamilyShellProps } from '@/types';
 import { FamilyLogo } from './family-logo';
 import { RankBadge } from './ui';
+import { SectionTiles } from './section-tiles';
+import { VoiceRooms } from '@/components/gc/voice-rooms';
+import { ListenRoomButton } from '@/components/music/listen-room-button';
+import { FamilyEmbedContext } from './section-embed';
 import { tr } from '@/lib/i18n';
 
 type Tab = {
@@ -37,6 +50,7 @@ type Tab = {
     icon: LucideIcon;
     badge?: number;
     visible: boolean;
+    content?: ReactNode;
 };
 
 export function FamilyShell({
@@ -45,13 +59,22 @@ export function FamilyShell({
     can,
     section,
     badges,
+    pulse,
     title,
+    hero,
+    chat,
     children,
-}: FamilyShellProps & { title: string; children: ReactNode }) {
+}: FamilyShellProps & {
+    title: string;
+    /** Обкладинка над плитками розділів (огляд). */
+    hero?: ReactNode;
+    /** Останні повідомлення чату сім’ї — вміст картки «Чат». */
+    chat?: ReactNode;
+    children: ReactNode;
+}) {
     const base = `/f/${family.slug}`;
     const playing = usePlayer().current !== null;
     const reload = useRef<ReturnType<typeof setTimeout> | null>(null);
-
     useRealtime(`family.${family.id}`, {
         'family.updated': () => {
             if (reload.current) clearTimeout(reload.current);
@@ -66,6 +89,48 @@ export function FamilyShell({
             href: base,
             icon: LayoutDashboard,
             visible: true,
+        },
+        // Спілкування — першими: чат, голос і музика разом завжди під рукою.
+        {
+            section: 'chat',
+            label: tr('Чат'),
+            href: `${base}?open=chat`,
+            icon: MessagesSquare,
+            visible: !!family.conversation_id,
+            content: (
+                <div className="space-y-3">
+                    {chat}
+                    <a
+                        href={`${base}/chat`}
+                        className="gc-primary-btn h-11 w-full justify-center"
+                    >
+                        <MessagesSquare className="size-4" />
+                        {tr('Відкрити чат')}
+                    </a>
+                </div>
+            ),
+        },
+        {
+            section: 'voice',
+            label: tr('Голос'),
+            href: `${base}?open=voice`,
+            icon: Mic,
+            visible: true,
+            content: (
+                <VoiceRooms
+                    owner={{ type: 'family', id: family.id }}
+                    label={`[${family.tag}] ${family.name}`}
+                    href={base}
+                />
+            ),
+        },
+        {
+            section: 'listen',
+            label: tr('Слухати разом'),
+            href: `${base}?open=listen`,
+            icon: Headphones,
+            visible: true,
+            content: <ListenRoomButton group="family" id={family.id} />,
         },
         {
             section: 'reports',
@@ -96,7 +161,14 @@ export function FamilyShell({
             href: `${base}/warehouse`,
             icon: Package,
             badge: badges?.alerts,
-            visible: true,
+            visible: family.sections?.warehouse !== false,
+        },
+        {
+            section: 'assets',
+            label: tr('Майно'),
+            href: `${base}/assets`,
+            icon: KeyRound,
+            visible: family.assets_enabled === true,
         },
         {
             section: 'members',
@@ -118,13 +190,55 @@ export function FamilyShell({
             label: tr('Події'),
             href: `${base}/events`,
             icon: CalendarDays,
-            visible: true,
+            visible: family.sections?.events !== false,
+        },
+        {
+            section: 'shifts',
+            label: tr('Зміни'),
+            href: `${base}/shifts`,
+            icon: CalendarClock,
+            visible: family.shifts_enabled !== false,
         },
         {
             section: 'rating',
             label: tr('Рейтинг'),
             href: `${base}/rating`,
             icon: BarChart3,
+            visible: family.sections?.rating !== false,
+        },
+        {
+            section: 'charter',
+            label: tr('Статут'),
+            href: `${base}/charter`,
+            icon: Scale,
+            visible: true,
+        },
+        {
+            section: 'wiki',
+            label: tr('Вікі'),
+            href: `${base}/wiki`,
+            icon: BookOpen,
+            visible: true,
+        },
+        {
+            section: 'relations',
+            label: tr('Союзи й війни'),
+            href: `${base}/relations`,
+            icon: Handshake,
+            visible: true,
+        },
+        {
+            section: 'polls',
+            label: tr('Голосування'),
+            href: `${base}/polls`,
+            icon: Vote,
+            visible: true,
+        },
+        {
+            section: 'history',
+            label: tr('Історія'),
+            href: `${base}/history`,
+            icon: History,
             visible: true,
         },
         {
@@ -143,73 +257,81 @@ export function FamilyShell({
         },
     ];
 
-    // На огляді є велика кнопка «Новий звіт» — плаваюча там лише закривала б вміст.
-    const showReportButton = section !== 'reports' && section !== 'overview';
+    const visible = tabs.filter((t) => t.visible);
+    const overview = section === 'overview';
+    const embedded = useContext(FamilyEmbedContext);
+    // Розділ відкривається в картці на огляді; решта параметрів адреси — фільтри розділу.
+    const query =
+        typeof window === 'undefined'
+            ? new URLSearchParams()
+            : new URLSearchParams(window.location.search);
+    const [open, setOpen] = useState<FamilySection | null>(
+        () => (query.get('open') as FamilySection | null) ?? null,
+    );
+    const openHref = (key: FamilySection) => {
+        const rest = new URLSearchParams(query);
+        rest.delete('open');
+        const tail = rest.toString();
+        return `${base}/${key}${tail ? `?${tail}` : ''}`;
+    };
+    const toggle = (key: FamilySection | null) => {
+        setOpen(key);
+        const url = key ? `${base}?open=${key}` : base;
+        window.history.replaceState(window.history.state, '', url);
+    };
+
+    // Окремих сторінок розділів більше немає: стара адреса розділу відкриває його картку на огляді.
+    useEffect(() => {
+        if (embedded || overview) return;
+        const params = new URLSearchParams(window.location.search);
+        params.set('open', section);
+        router.visit(`${base}?${params.toString()}`, { replace: true });
+    }, [embedded, overview, section, base]);
+
+    if (embedded) return <div className="space-y-3">{children}</div>;
+    if (!overview)
+        return <Head title={`${title} · [${family.tag}] ${family.name}`} />;
 
     return (
         <>
             <Head title={`${title} · [${family.tag}] ${family.name}`} />
-            <div
-                className={cn('space-y-4', showReportButton && 'pb-20 lg:pb-0')}
-            >
-                <header className="glass noise relative overflow-hidden rounded-3xl">
-                    <div className="relative h-28 sm:h-36">
-                        {family.cover_url ? (
+            <div className="space-y-3 pb-20 sm:pb-0">
+                <header className="gc-family-head" data-family-head>
+                    {overview && family.cover_url && (
+                        <div className="gc-family-head__cover">
                             <img
                                 decoding="async"
                                 src={family.cover_url}
                                 alt=""
                                 className="size-full object-cover"
                             />
-                        ) : family.plus?.accent ? (
-                            <div
-                                className="size-full opacity-70"
-                                style={{
-                                    backgroundImage: `radial-gradient(120% 120% at 0% 0%, ${family.plus.accent[0]}, transparent 55%), radial-gradient(120% 120% at 100% 0%, ${family.plus.accent[1]}, transparent 60%), linear-gradient(135deg, #0b0f1d, #141a33)`,
-                                }}
-                            />
-                        ) : (
-                            <div className="size-full bg-[radial-gradient(120%_120%_at_0%_0%,#f59e0b55,transparent_55%),radial-gradient(120%_120%_at_100%_0%,#6d5dfc66,transparent_60%),linear-gradient(135deg,#0b0f1d,#141a33)]" />
-                        )}
-                        <div className="scrim absolute inset-0" />
-                        {family.plus?.accent && (
-                            <div
-                                className="absolute inset-x-0 bottom-0 h-[3px]"
-                                style={{
-                                    backgroundImage: `linear-gradient(90deg, ${family.plus.accent.join(', ')})`,
-                                }}
-                            />
-                        )}
-                    </div>
-                    <div className="relative -mt-12 flex flex-wrap items-end gap-4 px-4 pb-4 sm:px-6">
-                        <FamilyLogo
-                            family={family}
-                            size="xl"
-                            className="shadow-[0_10px_40px_-10px_rgb(250_204_21/0.5)] ring-4 ring-[#0a0d18]"
-                        />
+                        </div>
+                    )}
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-3 p-3 sm:p-4">
+                        <Link href={base} className="shrink-0">
+                            <FamilyLogo family={family} size="md" />
+                        </Link>
                         <div className="min-w-0 flex-1">
-                            <div className="flex flex-wrap items-center gap-2">
-                                <h1 className="font-display text-2xl font-bold text-white sm:text-3xl">
-                                    <span className="text-amber-300">
-                                        [{family.tag}]
-                                    </span>{' '}
-                                    {family.name}
-                                </h1>
+                            <h1 className="flex min-w-0 items-center gap-1.5 text-lg leading-tight font-extrabold tracking-[-0.02em] sm:text-xl">
+                                <span className="shrink-0 text-[var(--gc-accent)]">
+                                    [{family.tag}]
+                                </span>
+                                <span className="truncate">{family.name}</span>
                                 {family.status === 'verified' && (
                                     <ShieldCheck
-                                        className="size-5 text-emerald-300"
+                                        className="size-4 shrink-0 text-[var(--gc-live)]"
                                         aria-label={tr('Верифіковано')}
                                     />
                                 )}
                                 {family.plus && (
-                                    <PlusBadge className="size-5 rounded-md" />
+                                    <PlusBadge className="size-4 shrink-0 rounded-md" />
                                 )}
-                            </div>
-                            <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-white/50">
+                            </h1>
+                            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[13px] text-[var(--gc-text-2)]">
                                 {family.server && (
                                     <Link
                                         href={`/servers/${family.server.slug}`}
-                                        className="flex items-center gap-1.5 hover:text-white"
+                                        className="flex items-center gap-1.5 hover:text-[var(--gc-text)]"
                                     >
                                         <ServerIcon
                                             name={family.server.name}
@@ -219,22 +341,24 @@ export function FamilyShell({
                                         {family.server.name}
                                     </Link>
                                 )}
-                                <span className="flex items-center gap-1">
+                                <span className="flex items-center gap-1 tabular-nums">
                                     <Users className="size-3.5" />
-                                    {family.members_count}
+                                    {tr('{n} учасників', {
+                                        n: family.members_count,
+                                    })}
                                 </span>
                                 {can['treasury.manage'] && (
-                                    <span>
+                                    <span className="tabular-nums">
                                         {tr('Скарбниця:')}{' '}
                                         {uah(family.treasury)}
                                     </span>
                                 )}
                             </div>
                         </div>
-                        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-                            <div className="flex min-w-0 flex-1 items-center gap-3 rounded-2xl bg-white/[0.05] px-3.5 py-2 ring-1 ring-white/[0.07] sm:flex-none">
+                        <div className="flex w-full items-center gap-2 sm:w-auto">
+                            <div className="gc-family-me" data-family-me>
                                 <div className="min-w-0">
-                                    <div className="font-mono text-sm font-semibold break-words text-white">
+                                    <div className="truncate text-[13px] font-semibold">
                                         {me.display}
                                     </div>
                                     <RankBadge
@@ -243,16 +367,16 @@ export function FamilyShell({
                                         className="mt-0.5"
                                     />
                                 </div>
-                                <div className="ml-auto border-l border-white/10 pl-3 text-right">
-                                    <div className="text-xs text-white/40">
+                                <div className="ml-auto pl-3 text-right">
+                                    <div className="text-[11px] text-[var(--gc-text-2)]">
                                         {tr('Баланс')}
                                     </div>
                                     <div
                                         className={cn(
-                                            'font-display text-base font-bold whitespace-nowrap',
+                                            'text-[15px] font-bold whitespace-nowrap tabular-nums',
                                             me.balance < 0
-                                                ? 'text-rose-300'
-                                                : 'text-emerald-300',
+                                                ? 'text-red-400'
+                                                : 'text-[var(--gc-live)]',
                                         )}
                                     >
                                         {uah(me.balance)}
@@ -262,82 +386,85 @@ export function FamilyShell({
                             {family.conversation_id && (
                                 <a
                                     href={`${base}/chat`}
-                                    className="glass inline-flex h-12 items-center gap-2 rounded-2xl px-4 text-sm font-medium text-white/80 hover:text-white"
+                                    className="gc-ghost-btn h-11 shrink-0 px-3.5"
+                                    aria-label={tr('Чат')}
                                 >
-                                    <MessagesSquare className="size-4" />{' '}
-                                    {tr('Чат')}
+                                    <MessagesSquare className="size-4" />
+                                    <span className="hidden md:inline">
+                                        {tr('Чат')}
+                                    </span>
                                 </a>
                             )}
+                            <Link
+                                href={`${base}?open=reports&new=1`}
+                                className="gc-primary-btn gc-family-head__report h-11 shrink-0 px-4"
+                            >
+                                <FilePlus2 className="size-4" />
+                                {tr('Звіт')}
+                            </Link>
                         </div>
                     </div>
-                    <nav className="flex [scrollbar-width:none] gap-1 overflow-x-auto border-t border-white/[0.06] px-2 py-1.5 sm:px-4 [&::-webkit-scrollbar]:hidden">
-                        {tabs
-                            .filter((t) => t.visible)
-                            .map((t) => (
-                                <Link
-                                    key={t.section}
-                                    href={t.href}
-                                    preserveScroll
-                                    className={cn(
-                                        'relative inline-flex h-10 shrink-0 items-center gap-2 rounded-xl px-3 text-sm font-medium transition',
-                                        section === t.section
-                                            ? 'bg-white/[0.08] text-white'
-                                            : 'text-white/50 hover:text-white',
-                                    )}
-                                >
-                                    <t.icon className="size-4" />
-                                    {t.label}
-                                    {!!t.badge && (
-                                        <span className="rounded-full bg-rose-500 px-1.5 text-[11px] leading-4 font-semibold text-white">
-                                            {t.badge > 99 ? '99+' : t.badge}
-                                        </span>
-                                    )}
-                                    {section === t.section && (
-                                        <span className="absolute inset-x-3 -bottom-1.5 h-0.5 rounded-full bg-gradient-brand" />
-                                    )}
-                                </Link>
-                            ))}
-                    </nav>
+
+                    {/* ПК: усі розділи видно одразу, групами, без прокрутки — будь-який за один клік. */}
                 </header>
 
                 {family.status !== 'verified' && (
                     <div
                         className={cn(
-                            'flex items-start gap-3 rounded-2xl border px-4 py-3 text-sm',
+                            'flex items-start gap-2.5 rounded-[16px] px-3.5 py-2.5 text-[13px]',
                             family.status === 'suspended'
-                                ? 'border-rose-400/30 bg-rose-500/10 text-rose-100'
-                                : 'border-amber-300/30 bg-amber-300/10 text-amber-100',
+                                ? 'bg-red-500/10 text-red-400'
+                                : 'bg-amber-300/10 text-amber-500 dark:text-amber-300',
                         )}
                     >
                         <AlertTriangle className="mt-0.5 size-4 shrink-0" />
-                        <div>
-                            <div className="font-semibold">
+                        <div className="min-w-0">
+                            <span className="font-semibold">
                                 {family.status === 'suspended'
                                     ? tr(
                                           'Сім’ю призупинено платформою — зміни недоступні',
                                       )
                                     : tr('Сім’я очікує верифікації')}
-                            </div>
-                            <div className="mt-0.5 text-xs opacity-80">
+                            </span>{' '}
+                            <span className="opacity-80">
                                 {family.status === 'suspended'
                                     ? family.status_reason ||
                                       tr('Зверніться до адміністрації GameCon.')
                                     : tr(
                                           'Панель уже працює. Після перевірки адміністрацією з’являться публічна сторінка, набір учасників і чат сім’ї.',
                                       )}
-                            </div>
+                            </span>
                         </div>
                     </div>
+                )}
+
+                {hero}
+
+                {/* Огляд: усі розділи — бенто з живих карток. */}
+                {overview && (
+                    <nav aria-label={tr('Розділи сім’ї')}>
+                        <SectionTiles
+                            tabs={visible.filter(
+                                (t) => t.section !== 'overview',
+                            )}
+                            active={section}
+                            props={{ family, badges, pulse }}
+                            open={open}
+                            onToggle={toggle}
+                            openHref={openHref}
+                        />
+                    </nav>
                 )}
 
                 {children}
             </div>
 
-            {showReportButton && (
+            {/* Телефон: «Звіт» завжди під пальцем (у шапці кнопка лише з sm). */}
+            {open !== 'reports' && (
                 <Link
-                    href={`${base}/reports?new=1`}
+                    href={`${base}?open=reports&new=1`}
                     className={cn(
-                        'btn-glow fixed right-4 z-30 inline-flex h-14 items-center gap-2 rounded-2xl px-5 text-sm font-semibold shadow-2xl lg:hidden',
+                        'gc-primary-btn gc-family-fab fixed right-4 z-30 h-12 px-5 shadow-[0_12px_28px_-12px_rgb(0_0_0/0.7)]',
                         floatingAboveNav(playing),
                     )}
                 >
