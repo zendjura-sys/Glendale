@@ -2,6 +2,8 @@ import { Bug, History, Megaphone, ShieldCheck, ThumbsUp } from 'lucide-react';
 import { useState } from 'react';
 import { Button, Card, Field, Input, Loading, Masonry, Modal, PageHeader, Select, Tabs, TextArea, useAction, useSite, when } from '@/components/kit';
 import { useNav } from '@/lib/nav';
+import { ServerPlayerTools } from './ServerOwner';
+import type { PlayerQuest, WhitelistInfo } from './ServerOwner';
 
 /** Спільнота сервера у ПК-програмі: ті самі маршрути мосту, що й сайт і застосунок. */
 
@@ -11,12 +13,18 @@ type Hub = {
     petitions: { statuses: Record<string, string>; items: { id: number; title: string; body: string; status: string; votes: number; voted: boolean; answer: string | null; author: Person }[] } | null;
     bugs: { statuses: Record<string, string>; counts: { new: number; accepted: number; fixed: number }; items: { id: number; title: string; body: string; coords: string | null; image_url: string | null; status: string; owner_note: string | null; author: Person }[] } | null;
     chronicle: { kinds: Record<string, string>; items: { id: number; kind: string; title: string; body: string | null; happened_on: string; top: { name: string }[]; status: string }[] } | null;
+    played: boolean;
+    whitelist: WhitelistInfo | null;
+    quests: PlayerQuest[] | null;
+    backstory: boolean;
+    characters: { id: number; name: string }[];
     admin_rating: { months: { month: string; avg: number | null; votes: number }[]; mine: { score: number } | null; can_rate: boolean; comments: { name: string; score: number; comment: string }[] } | null;
 };
 
 export function ServerCommunityTab({ slug }: { slug: string }) {
     const base = `/servers/${slug}`;
     const page = useSite<Hub>(`${base}/community`);
+    const nav = useNav();
     const { run, busy } = useAction();
     const [form, setForm] = useState<null | 'petition' | 'bug' | 'chronicle'>(null);
     const [draft, setDraft] = useState({ title: '', body: '', coords: '', kind: 'event', happened_on: new Date().toISOString().slice(0, 10) });
@@ -31,6 +39,12 @@ export function ServerCommunityTab({ slug }: { slug: string }) {
     };
     return (
         <Masonry>
+            {d.can_manage && (
+                <Card title="Кабінет власника">
+                    <Button small tone="primary" onClick={() => nav.go(`${base}/manage`)}>Відкрити кабінет</Button>
+                </Card>
+            )}
+            <ServerPlayerTools slug={slug} whitelist={d.whitelist} quests={d.quests} backstory={d.backstory} characters={d.characters} played={d.played} reload={page.reload} />
             {d.petitions && (
                 <Card title="Петиції власнику" actions={<Button small tone="primary" onClick={() => setForm('petition')}><Megaphone size={14} /> Подати</Button>}>
                     {d.petitions.items.length === 0 && <p className="text-sm text-white/45">Петицій ще немає — запропонуйте першу.</p>}

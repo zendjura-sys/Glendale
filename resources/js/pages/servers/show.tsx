@@ -16,6 +16,7 @@ import {
     Plus,
     Trophy,
     UsersRound,
+    LayoutDashboard,
 } from 'lucide-react';
 import { useState } from 'react';
 import { EventList, ServerEventForm } from '@/components/events/event-card';
@@ -404,6 +405,15 @@ export default function ServerShow({
                 </section>
                 <VerifiedPlayers verified={verified} />
                 {votes && <VotePanel slug={server.slug} votes={votes} />}
+                {analytics && (
+                    <Link
+                        href={`/servers/${server.slug}/manage`}
+                        className="gc-solid flex items-center gap-2 rounded-2xl px-4 py-3 text-sm font-semibold text-white hover:bg-white/5"
+                    >
+                        <LayoutDashboard className="size-4 text-indigo-300" />
+                        {tr('Кабінет власника: заявки, квести, баги, петиції')}
+                    </Link>
+                )}
                 {analytics && <ServerAnalytics data={analytics} />}
                 {promotion && (
                     <ServerPromotion serverId={server.id} data={promotion} />

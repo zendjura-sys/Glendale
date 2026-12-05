@@ -152,6 +152,33 @@ Content-Type: application/json
                         )}
                     </p>
                 </Step>
+
+                <Step title={tr('6. Вайтлист за GC ID')}>
+                    <Code>{`GET ${base}/api/oauth/server/whitelist/42
+Authorization: Basic base64(client_id:client_secret)
+
+{ "user_id": 42, "status": "approved" }`}</Code>
+                    <p className="text-sm text-white/55">
+                        {tr(
+                            'Анкету й заявки ведете в кабінеті власника на GameCon. status — pending, approved, rejected або null, якщо заявки немає. Той самий статус є в userinfo (поле whitelist).',
+                        )}
+                    </p>
+                </Step>
+
+                <Step title={tr('7. Квести й нагороди')}>
+                    <Code>{`POST ${base}/api/oauth/server/quests/7/progress
+{ "user_id": 42, "progress": 10 }   // без progress — +1
+
+GET  ${base}/api/oauth/server/quests/rewards
+{ "rewards": [{ "id": 15, "quest_id": 7, "title": "...", "reward": "$5000", "user_id": 42 }] }
+
+POST ${base}/api/oauth/server/quests/rewards/15/ack`}</Code>
+                    <p className="text-sm text-white/55">
+                        {tr(
+                            'Квести створюєте в кабінеті власника. «Днів поспіль» рахується з server/sync, пасхалки гравці вводять на GameCon. Виконаний квест дає XP GameCon; нагороду видайте в грі й підтвердіть через ack.',
+                        )}
+                    </p>
+                </Step>
             </div>
         </>
     );

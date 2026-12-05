@@ -197,18 +197,29 @@ class _ServerCommunityPanelState extends State<ServerCommunityPanel> {
       if (h['bugs'] is Map) SegmentOption('bugs', tr('Баги'), icon: LucideIcons.bug),
       if (h['chronicle'] is Map) SegmentOption('chronicle', tr('Історія'), icon: LucideIcons.history),
       if (h['admin_rating'] is Map) SegmentOption('admin', tr('Адмінка'), icon: LucideIcons.shieldCheck),
+      if (h['whitelist'] is Map) SegmentOption('whitelist', tr('Вайтлист'), icon: LucideIcons.clipboardCheck),
+      if (h['quests'] is List) SegmentOption('quests', tr('Квести'), icon: LucideIcons.target),
+      if (h['backstory'] == true) SegmentOption('backstory', tr('Квента'), icon: LucideIcons.sparkles),
     ];
     if (tabs.isEmpty) return const SizedBox.shrink();
     final active = tabs.any((t) => t.id == tab) ? tab : tabs.first.id;
 
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       SectionLabel(tr('Спільнота сервера')),
+      if (manage)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: GhostButton(label: tr('Кабінет власника'), icon: LucideIcons.layoutDashboard, compact: true, onPressed: () => context.push('/servers/${widget.slug}/manage')),
+        ),
       Segmented(options: tabs, selected: active, onSelect: (v) => setState(() => tab = v)),
       const SizedBox(height: 10),
       if (active == 'petitions') ..._petitions(mapOf(h['petitions']), manage),
       if (active == 'bugs') ..._bugs(mapOf(h['bugs']), manage),
       if (active == 'chronicle') ..._chronicle(mapOf(h['chronicle']), manage),
       if (active == 'admin') ..._admin(mapOf(h['admin_rating'])),
+      if (active == 'whitelist') ..._whitelist(mapOf(h['whitelist'])),
+      if (active == 'quests') ..._quests(maps(h['quests']), h['played'] == true),
+      if (active == 'backstory') ..._backstory(h),
     ]);
   }
 
@@ -347,6 +358,156 @@ class _ServerCommunityPanelState extends State<ServerCommunityPanel> {
         Text(tr('Оцінити адміністрацію можна, поставивши «граю тут».'), style: body(12, color: muted)),
       for (final c in maps(d['comments']))
         Padding(padding: const EdgeInsets.only(top: 6), child: Text('${'★' * ((c['score'] as num?)?.toInt() ?? 0)} ${c['comment']} — ${c['name']}', style: body(12.5, color: soft))),
+    ];
+  }
+
+  // ───────── Вайтлист, квести, квента ─────────
+
+  List<Widget> _whitelist(Map<String, dynamic> d) {
+    final mine = mapOf(d['mine']);
+    final questions = (d['questions'] as List? ?? const []).map((q) => '$q').toList();
+    final canApply = d['open'] == true && (mine.isEmpty || mine['status'] == 'rejected');
+    final labels = {'pending': tr('На розгляді'), 'approved': tr('Схвалено'), 'rejected': tr('Відхилено')};
+    return [
+      Text(tr('Ваш GC ID — {id}. Сервер перевіряє за ним, чи вас прийнято.', {'id': '${d['gc_id']}'}), style: body(12, color: muted)),
+      const SizedBox(height: 8),
+      if (mine.isNotEmpty)
+        Glass(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(text(mine['character_name']) ?? '', style: body(14, weight: FontWeight.w700)),
+            Text(labels[mine['status']] ?? '', style: body(12.5, weight: FontWeight.w700, color: mine['status'] == 'approved' ? green : mine['status'] == 'rejected' ? danger : gold)),
+            if (text(mine['note']) != null) Text(text(mine['note'])!, style: body(12.5, color: soft)),
+          ]),
+        ),
+      if (d['open'] != true) QuietEmpty(icon: LucideIcons.clipboardCheck, text: tr('Сервер зараз не приймає заявок у вайтлист.')),
+      if (canApply)
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: PrimaryButton(
+            label: tr('Подати заявку'),
+            icon: LucideIcons.clipboardCheck,
+            compact: true,
+            onPressed: () async {
+              final v = await _form(tr('Заявка у вайтлист'), [('character_name', tr('Ім’я персонажа'), 1), for (var i = 0; i < questions.length; i++) ('q$i', questions[i], 3)], action: 'Подати заявку');
+              if (v == null) return;
+              await _post('/whitelist', {'character_name': v['character_name'], 'answers': [for (var i = 0; i < questions.length; i++) v['q$i'] ?? '']}, success: tr('Заявку надіслано.'));
+            },
+          ),
+        ),
+    ];
+  }
+
+  List<Widget> _quests(List<Map<String, dynamic>> quests, bool played) {
+    if (quests.isEmpty) return [QuietEmpty(icon: LucideIcons.target, text: tr('Власник ще не додав квестів.'))];
+    final hints = {'streak': tr('Заходьте в гру щодня — сервер рахує сам.'), 'code': tr('Знайдіть код у грі й введіть тут.'), 'server': tr('Виконання підтверджує сервер.')};
+    return [
+      for (final q in quests)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Glass(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Row(children: [
+                Icon(q['completed'] == true ? LucideIcons.check : LucideIcons.target, size: 16, color: q['completed'] == true ? green : primary),
+                const SizedBox(width: 8),
+                Expanded(child: Text(text(q['title']) ?? '', style: body(14, weight: FontWeight.w700))),
+                Text('${q['progress']}/${q['target']}', style: body(12, color: soft)),
+              ]),
+              if (text(q['description']) != null) Text(text(q['description'])!, style: body(12.5, color: soft)),
+              Text(['+${q['xp']} XP', if (text(q['reward']) != null) tr('нагорода: {r}', {'r': '${q['reward']}'}), hints[q['kind']] ?? ''].join(' · '), style: body(11.5, color: muted)),
+              if (((q['target'] as num?) ?? 1) > 1)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: ClipRRect(borderRadius: BorderRadius.circular(4), child: LinearProgressIndicator(value: (((q['progress'] as num?) ?? 0) / ((q['target'] as num?) ?? 1)).clamp(0, 1).toDouble(), minHeight: 5, color: primary, backgroundColor: fg.withValues(alpha: 0.1))),
+                ),
+              if (q['kind'] == 'code' && q['completed'] != true && played)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    icon: const Icon(LucideIcons.keyRound, size: 16),
+                    label: Text(tr('Ввести код')),
+                    onPressed: () async {
+                      final v = await _form(tr('Код з гри'), [('code', tr('Код з гри'), 1)], action: 'Перевірити');
+                      if (v == null || v['code']!.isEmpty || !mounted) return;
+                      final api = AppScope.read(context).session.api;
+                      try {
+                        final r = mapOf(await api.post(Api.site('$_base/quests/${q['id']}/code'), {'code': v['code']}));
+                        if (!mounted) return;
+                        toast(context, r['ok'] == true ? tr('Квест виконано: +{xp} XP', {'xp': '${q['xp']}'}) : tr('Код не підходить.'));
+                        await _load();
+                      } catch (e) {
+                        if (mounted) toast(context, e);
+                      }
+                    },
+                  ),
+                ),
+            ]),
+          ),
+        ),
+    ];
+  }
+
+  List<Widget> _backstory(Map<String, dynamic> h) {
+    final questions = (mapOf(h['whitelist'])['questions'] as List? ?? const []).map((q) => '$q').toList();
+    final characters = maps(h['characters']);
+    return [
+      Text(tr('ШІ напише чернетку біографії з урахуванням сервера — ви правите й зберігаєте в персонажа.'), style: body(12.5, color: soft)),
+      const SizedBox(height: 8),
+      PrimaryButton(
+        label: tr('Написати квенту'),
+        icon: LucideIcons.sparkles,
+        compact: true,
+        onPressed: () async {
+          final v = await _form(tr('Квента персонажа'), [
+            ('name', tr('Ім’я персонажа'), 1),
+            ('age', tr('Вік'), 1),
+            ('occupation', tr('Заняття'), 1),
+            ('traits', tr('Характер, минуле, мета — кілька слів'), 3),
+            for (var i = 0; i < questions.length; i++) ('q$i', questions[i], 2),
+          ], action: 'Написати квенту');
+          if (v == null || v['name']!.isEmpty || !mounted) return;
+          final api = AppScope.read(context).session.api;
+          Map<String, dynamic> draft;
+          try {
+            draft = mapOf(await api.post(Api.site('$_base/backstory'), {
+              'name': v['name'],
+              'age': int.tryParse(v['age'] ?? ''),
+              'occupation': v['occupation'],
+              'traits': v['traits'],
+              'answers': [for (var i = 0; i < questions.length; i++) v['q$i'] ?? ''],
+            }));
+          } catch (e) {
+            if (mounted) toast(context, e);
+            return;
+          }
+          if (!mounted) return;
+          final bio = TextEditingController(text: text(draft['bio']) ?? '');
+          final story = TextEditingController(text: text(draft['story']) ?? '');
+          var character = characters.isEmpty ? 0 : (characters.first['id'] as num).toInt();
+          final save = await showGcSheet<bool>(
+            context,
+            title: tr('Чернетка квенти'),
+            builder: (sheet) => StatefulBuilder(
+              builder: (context, set) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                GcField(controller: bio, label: tr('Коротко'), maxLines: 2),
+                const SizedBox(height: 8),
+                GcField(controller: story, label: tr('Квента'), maxLines: 12, minLines: 6),
+                const SizedBox(height: 8),
+                if (characters.isEmpty)
+                  Text(tr('Щоб зберегти квенту, спершу створіть персонажа.'), style: body(12, color: muted))
+                else ...[
+                  if (characters.length > 1)
+                    Segmented(options: [for (final c in characters) SegmentOption('${c['id']}', text(c['name']) ?? '')], selected: '$character', onSelect: (id) => set(() => character = int.parse(id))),
+                  const SizedBox(height: 8),
+                  PrimaryButton(label: tr('Зберегти в персонажа'), onPressed: () => Navigator.pop(sheet, true)),
+                ],
+              ]),
+            ),
+          );
+          if (save == true && mounted) {
+            await attempt(context, () => api.post(Api.site('$_base/backstory/save'), {'character_id': character, 'bio': bio.text.trim(), 'story': story.text.trim()}), success: tr('Квенту збережено в персонажа.'));
+          }
+        },
+      ),
     ];
   }
 }

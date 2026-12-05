@@ -78,6 +78,7 @@ import 'season.dart';
 import 'teammates.dart';
 import 'tournaments.dart';
 import 'server_community.dart';
+import 'server_owner.dart';
 import 'servers.dart';
 import 'settings.dart';
 import 'shell.dart';
@@ -407,6 +408,7 @@ Future<void> main() async {
               GoRoute(path: 'compare', builder: (_, state) => ServerCompareScreen(a: state.uri.queryParameters['a'], b: state.uri.queryParameters['b'])),
               GoRoute(path: 'seek', builder: (_, _) => const ServerSeekScreen()),
               GoRoute(path: ':slug', builder: (_, state) => ServerScreen(slug: state.pathParameters['slug']!)),
+              GoRoute(path: ':slug/manage', builder: (_, state) => ServerManageScreen(slug: state.pathParameters['slug']!, tab: state.uri.queryParameters['tab'])),
             ],
           ),
           GoRoute(path: '/party', builder: (_, _) => const PartyBoardScreen()),

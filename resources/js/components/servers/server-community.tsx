@@ -1,10 +1,13 @@
 import {
     Bug,
     Check,
+    ClipboardCheck,
     History,
     Loader2,
     Megaphone,
     ShieldCheck,
+    Sparkles,
+    Target,
     ThumbsUp,
     X,
 } from 'lucide-react';
@@ -14,6 +17,8 @@ import { toast } from 'sonner';
 import { api } from '@/lib/api';
 import { LOCALE, tr } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
+import { BackstoryTab, QuestsTab, WhitelistTab } from './server-player-tools';
+import type { PlayerQuest, WhitelistInfo } from './server-player-tools';
 
 type Person = { name: string; username: string };
 
@@ -73,9 +78,22 @@ type Hub = {
             month: string;
         }[];
     } | null;
+    whitelist: WhitelistInfo | null;
+    quests: PlayerQuest[] | null;
+    backstory: boolean;
+    characters: { id: number; name: string }[];
 };
 
-type Tab = 'petitions' | 'bugs' | 'chronicle' | 'admin';
+const TABS = [
+    'petitions',
+    'bugs',
+    'chronicle',
+    'admin',
+    'whitelist',
+    'quests',
+    'backstory',
+] as const;
+type Tab = (typeof TABS)[number];
 
 const BUG_TONE: Record<string, string> = {
     new: 'bg-sky-500/15 text-sky-200',
@@ -96,11 +114,7 @@ export function ServerCommunityPanel({ slug }: { slug: string }) {
     const [tab, setTab] = useState<Tab>(() => {
         if (typeof window === 'undefined') return 'petitions';
         const q = new URLSearchParams(window.location.search).get('tab');
-        return (
-            (['petitions', 'bugs', 'chronicle', 'admin'] as const).find(
-                (t) => t === q,
-            ) ?? 'petitions'
-        );
+        return TABS.find((t) => t === q) ?? 'petitions';
     });
     const base = `/servers/${slug}`;
     const load = useCallback(() => {
@@ -140,6 +154,9 @@ export function ServerCommunityPanel({ slug }: { slug: string }) {
             ['bugs', tr('Баг-репорти'), Bug, hub.bugs],
             ['chronicle', tr('Історія'), History, hub.chronicle],
             ['admin', tr('Адміністрація'), ShieldCheck, hub.admin_rating],
+            ['whitelist', tr('Вайтлист'), ClipboardCheck, hub.whitelist],
+            ['quests', tr('Квести'), Target, hub.quests],
+            ['backstory', tr('Квента'), Sparkles, hub.backstory || null],
         ] as const
     ).filter((t) => t[3] !== null);
     if (tabs.length === 0) return null;
@@ -187,6 +204,24 @@ export function ServerCommunityPanel({ slug }: { slug: string }) {
             )}
             {active === 'admin' && hub.admin_rating && (
                 <AdminRating hub={hub} send={send} />
+            )}
+            {active === 'whitelist' && hub.whitelist && (
+                <WhitelistTab data={hub.whitelist} send={send} />
+            )}
+            {active === 'quests' && hub.quests && (
+                <QuestsTab
+                    slug={slug}
+                    quests={hub.quests}
+                    played={hub.played}
+                    reload={load}
+                />
+            )}
+            {active === 'backstory' && hub.backstory && (
+                <BackstoryTab
+                    slug={slug}
+                    questions={hub.whitelist?.questions ?? []}
+                    characters={hub.characters}
+                />
             )}
         </section>
     );

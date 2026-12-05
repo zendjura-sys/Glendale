@@ -19,6 +19,7 @@ use App\Services\Clans\ClanLeaguePredictions;
 use App\Services\Moments\ClipOfWeek;
 use App\Services\Quests\DailyQuests;
 use App\Services\Quests\SeasonPass;
+use App\Services\Servers\ServerQuests;
 use App\Services\Servers\ServerVotes;
 use App\Services\Servers\TournamentSpectator;
 use App\Support\Modules\ModuleManager;
@@ -43,6 +44,7 @@ class Achievements
         'referrals' => Referrals::XP,
         'predictions' => ClanLeaguePredictions::POINTS,
         'tournament_mvp' => TournamentSpectator::MVP_XP,
+        'server_quest_xp' => 1,
     ];
 
     /** Назви рівнів: з якого рівня яка. */
@@ -337,6 +339,7 @@ class Achievements
             'referrals' => app(Referrals::class)->active($user),
             'predictions' => app(ClanLeaguePredictions::class)->hits($user),
             'tournament_mvp' => app(TournamentSpectator::class)->mvpWins($user),
+            'server_quest_xp' => app(ServerQuests::class)->totalXp($user),
             'clip_wins' => app(ClipOfWeek::class)->wins($user),
             ...collect(app(SecretAchievements::class)->of($user))->mapWithKeys(fn (string $key) => ["secret_{$key}" => 1])->all(),
         ];

@@ -132,6 +132,7 @@ use App\Http\Controllers\SeasonController;
 use App\Http\Controllers\ServerCommunityController;
 use App\Http\Controllers\ServerController;
 use App\Http\Controllers\ServerFamiliesController;
+use App\Http\Controllers\ServerOwnerController;
 use App\Http\Controllers\Settings\AccountController as SettingsAccountController;
 use App\Http\Controllers\Settings\AccountTypeController;
 use App\Http\Controllers\Settings\AppearanceController;
@@ -247,6 +248,10 @@ Route::prefix('oauth')->group(function () {
     Route::get('userinfo', [OAuthTokenController::class, 'userinfo'])->middleware('throttle:300,1');
     Route::post('server/sync', [OAuthTokenController::class, 'sync'])->middleware('throttle:30,1');
     Route::post('server/assets', [OAuthTokenController::class, 'assets'])->middleware('throttle:30,1');
+    Route::post('server/quests/{quest}/progress', [OAuthTokenController::class, 'questProgress'])->whereNumber('quest')->middleware('throttle:600,1');
+    Route::get('server/quests/rewards', [OAuthTokenController::class, 'questRewards'])->middleware('throttle:60,1');
+    Route::post('server/quests/rewards/{reward}/ack', [OAuthTokenController::class, 'questRewardAck'])->whereNumber('reward')->middleware('throttle:600,1');
+    Route::get('server/whitelist/{user}', [OAuthTokenController::class, 'whitelist'])->whereNumber('user')->middleware('throttle:600,1');
 });
 
 // Заміри швидкості сторінок сайту з браузера (sendBeacon): без сесії, cookie й акаунта.
@@ -1288,6 +1293,15 @@ Route::prefix('v1')->group(function () {
                 Route::post('{server}/chronicle', [ServerCommunityController::class, 'chronicle'])->middleware('throttle:10,1');
                 Route::post('{server}/chronicle/{entry}/decide', [ServerCommunityController::class, 'chronicleDecide'])->whereNumber('entry')->middleware('throttle:60,1');
                 Route::post('{server}/admin-rating', [ServerCommunityController::class, 'rateAdmin'])->middleware('throttle:10,1');
+                Route::get('{server}/manage', [ServerOwnerController::class, 'manage']);
+                Route::post('{server}/whitelist/settings', [ServerOwnerController::class, 'whitelistSettings'])->middleware('throttle:20,1');
+                Route::post('{server}/whitelist', [ServerOwnerController::class, 'whitelistApply'])->middleware('throttle:5,1');
+                Route::post('{server}/whitelist/{app}/decide', [ServerOwnerController::class, 'whitelistDecide'])->whereNumber('app')->middleware('throttle:60,1');
+                Route::post('{server}/quests', [ServerOwnerController::class, 'questStore'])->middleware('throttle:20,1');
+                Route::post('{server}/quests/{quest}/toggle', [ServerOwnerController::class, 'questToggle'])->whereNumber('quest')->middleware('throttle:60,1');
+                Route::post('{server}/quests/{quest}/code', [ServerOwnerController::class, 'questCode'])->whereNumber('quest')->middleware('throttle:20,1');
+                Route::post('{server}/backstory', [ServerOwnerController::class, 'backstory'])->middleware('throttle:10,1');
+                Route::post('{server}/backstory/save', [ServerOwnerController::class, 'backstorySave'])->middleware('throttle:20,1');
                 Route::post('suggest', [ServerController::class, 'suggest'])->middleware('throttle:5,10');
                 Route::get('{server}', [ServerController::class, 'show']);
                 Route::get('{server}/families', [ServerFamiliesController::class, 'index']);

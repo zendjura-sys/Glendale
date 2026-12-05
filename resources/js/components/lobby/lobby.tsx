@@ -331,6 +331,7 @@ type NowData = {
               bugs: number;
               petitions: number;
               chronicle: number;
+              whitelist?: number;
               href: string;
           }
         | { kind: 'seek'; title: string; href: string }
@@ -338,6 +339,22 @@ type NowData = {
               kind: 'answer';
               title: string;
               status: string;
+              server: { name: string; slug: string };
+              href: string;
+          }
+        | {
+              kind: 'whitelist';
+              title: string;
+              status: 'approved' | 'rejected';
+              server: { name: string; slug: string };
+              href: string;
+          }
+        | {
+              kind: 'quest';
+              title: string;
+              progress: number;
+              target: number;
+              xp: number;
               server: { name: string; slug: string };
               href: string;
           }
@@ -1026,17 +1043,23 @@ export function useNowBlocks({
             key,
             category: 'servers',
             sub:
-                item.kind === 'owner'
-                    ? 'owner'
-                    : item.kind === 'seek'
-                      ? 'seek'
-                      : 'petitions',
-            badge:
-                item.kind === 'owner'
-                    ? tr('Мій сервер')
-                    : item.kind === 'seek'
-                      ? tr('Шукають сервер')
-                      : tr('Відповідь'),
+                item.kind === 'answer'
+                    ? 'petitions'
+                    : item.kind === 'whitelist'
+                      ? 'whitelist'
+                      : item.kind === 'quest'
+                        ? 'quests'
+                        : item.kind,
+            badge: {
+                owner: tr('Мій сервер'),
+                seek: tr('Шукають сервер'),
+                answer: tr('Відповідь'),
+                whitelist: tr('Вайтлист'),
+                quest: tr('Квест {p}/{t}', {
+                    p: item.kind === 'quest' ? item.progress : 0,
+                    t: item.kind === 'quest' ? item.target : 0,
+                }),
+            }[item.kind],
             tone: item.kind === 'owner' ? 'live' : 'accent',
             node: (
                 <Link key={key} href={item.href} className="gc-now-tile">
@@ -1056,6 +1079,10 @@ export function useNowBlocks({
                                       tr('{n} правок історії', {
                                           n: item.chronicle,
                                       }),
+                                  (item.whitelist ?? 0) > 0 &&
+                                      tr('{n} заявок у вайтлист', {
+                                          n: item.whitelist,
+                                      }),
                               ]
                                   .filter(Boolean)
                                   .join(' · ')
@@ -1067,7 +1094,15 @@ export function useNowBlocks({
                             ? tr('Відкрити кабінет')
                             : item.kind === 'seek'
                               ? tr('Запропонувати свій сервер')
-                              : tr('Власник відповів на петицію')}
+                              : item.kind === 'whitelist'
+                                ? item.status === 'approved'
+                                    ? tr('Вас прийнято у вайтлист')
+                                    : tr('Заявку відхилено')
+                                : item.kind === 'quest'
+                                  ? tr('+{xp} XP за виконання', {
+                                        xp: item.xp,
+                                    })
+                                  : tr('Власник відповів на петицію')}
                     </span>
                 </Link>
             ),

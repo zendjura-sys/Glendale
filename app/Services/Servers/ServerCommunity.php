@@ -4,11 +4,14 @@ namespace App\Services\Servers;
 
 use App\Models\GtaServer;
 use App\Models\PlayedPlace;
+use App\Models\RpCharacter;
 use App\Models\ServerBugReport;
 use App\Models\ServerChronicleEntry;
 use App\Models\ServerPetition;
+use App\Models\ServerQuest;
 use App\Models\ServerReview;
 use App\Models\ServerSeekPost;
+use App\Models\ServerWhitelistApp;
 use App\Models\User;
 use App\Notifications\ServerCommunityNotice;
 use App\Support\Plugins\Plugins;
@@ -58,6 +61,11 @@ class ServerCommunity
             'chronicle' => $plugins->on('server_chronicle') ? $this->chronicle($server, $viewer, $manage) : null,
             'admin_rating' => $plugins->on('server_admin_rating') ? $this->adminRating($server, $viewer) : null,
             'categories' => $this->categories($server),
+            'whitelist' => $plugins->on('server_whitelist') && ($server->whitelist_open || $manage) ? app(ServerWhitelist::class)->forPlayer($server, $viewer) : null,
+            'quests' => $plugins->on('server_quests') ? app(ServerQuests::class)->forPlayer($server, $viewer) : null,
+            'backstory' => $plugins->on('server_backstory'),
+            'characters' => RpCharacter::query()->where('user_id', $viewer->id)->where('gta_server_id', $server->id)->orderByDesc('is_main')->get(['id', 'name'])
+                ->map(fn (RpCharacter $c) => ['id' => $c->id, 'name' => $c->name])->values()->all(),
         ];
     }
 
@@ -327,8 +335,9 @@ class ServerCommunity
             $bugs = $plugins->on('server_bugs') ? ServerBugReport::query()->where('gta_server_id', $server->id)->where('status', 'new')->count() : 0;
             $petitions = $plugins->on('server_petitions') ? ServerPetition::query()->where('gta_server_id', $server->id)->where('status', 'open')->count() : 0;
             $chronicle = $plugins->on('server_chronicle') ? ServerChronicleEntry::query()->where('gta_server_id', $server->id)->where('status', 'pending')->count() : 0;
-            if ($bugs + $petitions + $chronicle > 0) {
-                $tiles[] = ['kind' => 'owner', 'server' => ['name' => $server->name, 'slug' => $server->slug], 'bugs' => $bugs, 'petitions' => $petitions, 'chronicle' => $chronicle, 'href' => '/servers/'.$server->slug.'/manage'];
+            $whitelist = $plugins->on('server_whitelist') ? ServerWhitelistApp::query()->where('gta_server_id', $server->id)->where('status', 'pending')->count() : 0;
+            if ($bugs + $petitions + $chronicle + $whitelist > 0) {
+                $tiles[] = ['kind' => 'owner', 'server' => ['name' => $server->name, 'slug' => $server->slug], 'bugs' => $bugs, 'petitions' => $petitions, 'chronicle' => $chronicle, 'whitelist' => $whitelist, 'href' => '/servers/'.$server->slug.'/manage'];
             }
         }
         if ($plugins->on('server_seek') && $tiles !== []) {
@@ -341,6 +350,23 @@ class ServerCommunity
             $answered = ServerPetition::query()->with('server')->where('user_id', $user->id)->whereNotNull('answered_at')->where('answered_at', '>', now()->subDays(2))->latest('answered_at')->first();
             if ($answered !== null) {
                 $tiles[] = ['kind' => 'answer', 'title' => $answered->title, 'status' => $answered->status, 'server' => ['name' => $answered->server->name, 'slug' => $answered->server->slug], 'href' => $this->url($answered->server, 'petitions')];
+            }
+        }
+
+        if ($plugins->on('server_whitelist')) {
+            $decided = ServerWhitelistApp::query()->with('server')->where('user_id', $user->id)->whereIn('status', ['approved', 'rejected'])->where('decided_at', '>', now()->subDays(2))->latest('decided_at')->first();
+            if ($decided !== null) {
+                $tiles[] = ['kind' => 'whitelist', 'status' => $decided->status, 'title' => $decided->character_name, 'server' => ['name' => $decided->server->name, 'slug' => $decided->server->slug], 'href' => $this->url($decided->server, 'whitelist')];
+            }
+        }
+        if ($plugins->on('server_quests')) {
+            $serverIds = PlayedPlace::query()->where('user_id', $user->id)->where('kind', PlayedPlace::SERVER)->pluck('subject_id');
+            $done = DB::table('server_quest_progress')->where('user_id', $user->id)->whereNotNull('completed_at')->pluck('quest_id');
+            $quest = ServerQuest::query()->with('server')->whereIn('gta_server_id', $serverIds)->where('active', true)->whereNotIn('id', $done)
+                ->where(fn ($q) => $q->whereNull('ends_at')->orWhere('ends_at', '>', now()))->latest('id')->first();
+            if ($quest !== null) {
+                $progress = (int) DB::table('server_quest_progress')->where('quest_id', $quest->id)->where('user_id', $user->id)->value('progress');
+                $tiles[] = ['kind' => 'quest', 'title' => $quest->title, 'progress' => $progress, 'target' => $quest->target, 'xp' => $quest->xp, 'server' => ['name' => $quest->server->name, 'slug' => $quest->server->slug], 'href' => $this->url($quest->server, 'quests')];
             }
         }
 

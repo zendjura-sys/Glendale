@@ -50,12 +50,14 @@ use Illuminate\Support\Facades\Storage;
  * @property-read string|null $icon
  * @property Carbon|null $verified_at
  * @property Carbon|null $verify_requested_at
+ * @property bool $whitelist_open
+ * @property list<string>|null $whitelist_questions
  */
 #[Fillable([
     'slug', 'name', 'platform', 'multiplayer', 'tagline', 'description', 'website', 'discord_invite', 'telegram',
     'connect', 'icon_url', 'status', 'origin', 'review_note', 'suggested_by', 'is_featured', 'position',
     'discord_guild_id', 'discord_events_at', 'language',
-    'verified_at', 'verified_by', 'verify_token', 'verify_requested_at',
+    'verified_at', 'verified_by', 'verify_token', 'verify_requested_at', 'whitelist_open', 'whitelist_questions',
 ])]
 class GtaServer extends Model
 {
@@ -143,6 +145,8 @@ class GtaServer extends Model
             'verified_at' => 'datetime',
             'verify_requested_at' => 'datetime',
             'tags' => 'array',
+            'whitelist_open' => 'boolean',
+            'whitelist_questions' => 'array',
         ];
     }
 

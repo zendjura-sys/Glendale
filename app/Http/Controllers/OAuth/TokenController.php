@@ -5,6 +5,8 @@ namespace App\Http\Controllers\OAuth;
 use App\Http\Controllers\Controller;
 use App\Services\Families\FamilyAssetSync;
 use App\Services\Servers\ServerOAuth;
+use App\Services\Servers\ServerQuests;
+use App\Services\Servers\ServerWhitelist;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -72,6 +74,40 @@ class TokenController extends Controller
 
         /** @var array{assets?: list<array<string, mixed>>, removed?: list<array{id: string, family: string}>} $data */
         return response()->json($assets->sync($client, $data));
+    }
+
+    /** Квести сервера: прогрес/виконання гравцем (вид «server» чи «streak»). */
+    public function questProgress(Request $request, ServerQuests $quests, int $quest): JsonResponse
+    {
+        [$clientId, $secret] = $this->credentials($request);
+        $client = $this->oauth->client($clientId, $secret);
+        $data = $request->validate(['user_id' => ['required', 'integer'], 'progress' => ['nullable', 'integer', 'min:0', 'max:1000']]);
+
+        return response()->json($quests->serverProgress($client, $quest, (int) $data['user_id'], isset($data['progress']) ? (int) $data['progress'] : null));
+    }
+
+    /** Черга нагород за квести, які сервер має видати в грі. */
+    public function questRewards(Request $request, ServerQuests $quests): JsonResponse
+    {
+        [$clientId, $secret] = $this->credentials($request);
+
+        return response()->json(['rewards' => $quests->rewards($this->oauth->client($clientId, $secret))]);
+    }
+
+    public function questRewardAck(Request $request, ServerQuests $quests, int $reward): JsonResponse
+    {
+        [$clientId, $secret] = $this->credentials($request);
+
+        return response()->json(['ok' => $quests->ack($this->oauth->client($clientId, $secret), $reward)]);
+    }
+
+    /** Статус гравця у вайтлисті за GC ID (без входу гравця). */
+    public function whitelist(Request $request, ServerWhitelist $whitelist, int $user): JsonResponse
+    {
+        [$clientId, $secret] = $this->credentials($request);
+        $client = $this->oauth->client($clientId, $secret);
+
+        return response()->json(['user_id' => $user, 'status' => $whitelist->status($client->server, $user)]);
     }
 
     /**
