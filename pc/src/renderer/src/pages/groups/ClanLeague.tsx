@@ -451,3 +451,100 @@ function Predictions({ page, reload }: { page: LeaguePage; reload: () => Promise
         </div>
     );
 }
+
+type TeamStats = {
+    game: 'cs2' | 'dota';
+    roles: Record<string, string>;
+    players: { member_id: number; user: { name: string }; role: string | null; role_label: string | null; steam: boolean; nickname: string | null; level: number | null; elo: number | null; rank: string | null; games: number; win_rate: number; kd: number }[];
+    maps: { name: string; games: number; win_rate: number; kd: number }[];
+    by_role: { role: string; label: string; players: number; games: number; win_rate: number; kd: number }[];
+    team: { players: number; linked: number; games: number; win_rate: number; kd: number };
+    can_manage: boolean;
+    me: number | null;
+    report_url: string;
+    csv_url: string;
+};
+
+const rateTone = (v: number): string => (v >= 50 ? 'text-emerald-300' : 'text-rose-300');
+
+/** Вкладка «Статистика» кіберкоманди: склад із ролями, мапи (герої), ролі; PDF і CSV для тренера — у браузері. */
+export function ClanTeamStatsTab({ slug }: { slug: string }) {
+    const page = useSite<TeamStats>(`/clans/${slug}/team-stats`);
+    const { run } = useAction();
+    if (!page.data) return <p className="p-6 text-center text-sm text-white/50">{page.error ?? 'Збираємо матчі складу…'}</p>;
+    const d = page.data;
+    const cs = d.game === 'cs2';
+    const kd = cs ? 'K/D' : 'KDA';
+    const rows = (list: { name: string; games: number; win_rate: number; kd: number }[], empty: string) =>
+        list.length === 0 ? (
+            <p className="text-sm text-white/45">{empty}</p>
+        ) : (
+            list.map((r) => (
+                <div key={r.name} className="flex items-center gap-3 border-t border-white/5 py-1.5 text-sm tabular-nums first:border-0">
+                    <span className="flex-1 truncate">{r.name}</span>
+                    <span className="w-14 text-right text-white/55">{r.games}</span>
+                    <span className={`w-14 text-right font-semibold ${rateTone(r.win_rate)}`}>{r.win_rate}%</span>
+                    <span className="w-14 text-right text-white/70">{r.kd.toFixed(2)}</span>
+                </div>
+            ))
+        );
+    return (
+        <Masonry>
+            <Card
+                title={cs ? 'Статистика команди · CS2 (Faceit)' : 'Статистика команди · Dota 2'}
+                actions={
+                    <>
+                        <Button small tone="primary" onClick={() => window.open(d.report_url, '_blank')}>
+                            PDF для тренера
+                        </Button>
+                        <Button small onClick={() => window.open(d.csv_url, '_blank')}>
+                            CSV
+                        </Button>
+                    </>
+                }
+            >
+                <div className="grid grid-cols-2 gap-2">
+                    <StatTile label="гравців з даними" value={`${d.team.linked}/${d.team.players}`} />
+                    <StatTile label="матчів у вибірці" value={d.team.games} />
+                    <StatTile label="перемог" value={`${d.team.win_rate}%`} />
+                    <StatTile label={kd} value={d.team.kd.toFixed(2)} />
+                </div>
+            </Card>
+            <Card title="Склад">
+                {d.players.map((p) => (
+                    <div key={p.member_id} className="flex items-center gap-3 border-t border-white/5 py-2 first:border-0">
+                        <span className="min-w-0 flex-1">
+                            <span className="block truncate text-sm font-medium">{p.user.name}</span>
+                            <span className="block truncate text-[11px] text-white/45">
+                                {!p.steam ? 'Steam не прив’язано' : p.nickname === null ? 'немає даних' : cs ? `${p.nickname} · рівень ${p.level ?? 0} · ${p.elo ?? 0} ELO` : [p.nickname, p.rank].filter(Boolean).join(' · ')}
+                            </span>
+                        </span>
+                        {d.can_manage || d.me === p.member_id ? (
+                            <Select value={p.role ?? ''} onChange={(e) => void run('POST', `/clans/${slug}/team-stats/members/${p.member_id}/role`, { role: e.target.value || null }, 'Роль збережено.', page.reload)} className="!w-32">
+                                <option value="">Без ролі</option>
+                                {Object.entries(d.roles).map(([key, label]) => (
+                                    <option key={key} value={key}>
+                                        {label}
+                                    </option>
+                                ))}
+                            </Select>
+                        ) : (
+                            <span className="text-xs text-white/60">{p.role_label ?? '—'}</span>
+                        )}
+                        <span className="w-24 text-right text-xs tabular-nums text-white/55">
+                            {p.games > 0 ? (
+                                <>
+                                    <span className={rateTone(p.win_rate)}>{p.win_rate}%</span> · {kd} {p.kd.toFixed(2)}
+                                </>
+                            ) : (
+                                '—'
+                            )}
+                        </span>
+                    </div>
+                ))}
+            </Card>
+            <Card title={cs ? 'Мапи' : 'Герої'}>{rows(d.maps, 'Ще немає матчів зі статистикою.')}</Card>
+            <Card title="Ролі">{rows(d.by_role.map((r) => ({ ...r, name: `${r.label} · ${r.players}` })), 'Призначте гравцям ролі — і тут з’явиться порівняння.')}</Card>
+        </Masonry>
+    );
+}

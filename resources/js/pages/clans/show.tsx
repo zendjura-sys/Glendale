@@ -3,11 +3,13 @@ import { LiveBracket } from '@/components/clans/live-bracket';
 import type { BracketData } from '@/components/clans/live-bracket';
 import { ShiftsTab } from '@/components/clans/shifts-tab';
 import { ClanLeaguePanel } from '@/components/clans/league';
+import { ClanTeamStatsPanel } from '@/components/clans/team-stats';
 import type { ClanLeagueState } from '@/components/clans/league';
 import type { ClanShift } from '@/components/clans/shifts-tab';
 import { LiveBlock } from '@/components/lobby/bento-feed';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import {
+    BarChart3,
     BellRing,
     CalendarClock,
     Hand,
@@ -86,6 +88,8 @@ type Props = {
     mvp?: Mvp | null;
     /** Ліга кланів (null — плагін вимкнено або сезону ще немає). */
     league?: ClanLeagueState | null;
+    /** Вкладка «Статистика» кіберкоманди (CS2, Dota 2). */
+    team_stats?: boolean;
     clan: ClanCard & {
         description: string | null;
         rules: string | null;
@@ -392,6 +396,7 @@ export default function ClanShow(props: Props) {
         ['treasury', tr('Внески'), Coins, me && has('treasury')],
         ['rating', tr('Рейтинг'), Trophy, me && has('rating')],
         ['league', tr('Ліга'), Medal, !!props.league],
+        ['stats', tr('Статистика'), BarChart3, !!props.team_stats],
         ['rules', tr('Статут'), ScrollText, has('rules') && clan.rules],
         ['members', tr('Учасники'), Users, !!me],
         ['settings', tr('Налаштування'), Settings, can['settings.manage']],
@@ -723,6 +728,10 @@ export default function ClanShow(props: Props) {
 
             {tab === 'league' && props.league && (
                 <ClanLeaguePanel clan={clan} league={props.league} />
+            )}
+
+            {tab === 'stats' && props.team_stats && (
+                <ClanTeamStatsPanel slug={clan.slug} />
             )}
 
             {tab === 'rules' && (

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'api.dart';
 import 'core/widgets/notched_card.dart';
@@ -651,6 +652,174 @@ class ClanLeaguePanel extends StatelessWidget {
             child: LeagueMatchCard(match: m, clanSlug: slug, clanId: intOf(clan['id']), canManage: manage, members: maps(league['members']), faceit: league['faceit'] == true, onChanged: onChanged),
           ),
       ],
+    ]);
+  }
+}
+
+
+/// Статистика кіберкоманди: склад із ролями, мапи (герої) й ролі, PDF і CSV для тренера.
+class ClanTeamStatsPanel extends StatefulWidget {
+  const ClanTeamStatsPanel({required this.slug, super.key});
+  final String slug;
+
+  @override
+  State<ClanTeamStatsPanel> createState() => _ClanTeamStatsPanelState();
+}
+
+class _ClanTeamStatsPanelState extends State<ClanTeamStatsPanel> {
+  Map<String, dynamic>? data;
+  Object? error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final r = await AppScope.read(context).session.api.get(Api.site('/clans/${widget.slug}/team-stats'));
+      if (mounted) setState(() => data = mapOf(r));
+    } catch (e) {
+      if (mounted) setState(() => error = e);
+    }
+  }
+
+  Future<void> _role(Map<String, dynamic> player, Map<String, dynamic> roles) async {
+    final picked = await showGcSheet<String>(
+      context,
+      title: tr('Роль у команді'),
+      builder: (sheet) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        for (final e in roles.entries)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: player['role'] == e.key
+                ? PrimaryButton(label: '${e.value}', icon: LucideIcons.check, onPressed: () => Navigator.pop(sheet, e.key))
+                : GhostButton(label: '${e.value}', onPressed: () => Navigator.pop(sheet, e.key)),
+          ),
+        GhostButton(label: tr('Без ролі'), onPressed: () => Navigator.pop(sheet, '')),
+      ]),
+    );
+    if (picked == null || !mounted) return;
+    final api = AppScope.read(context).session.api;
+    if (await attempt(context, () => api.post(Api.site('/clans/${widget.slug}/team-stats/members/${player['member_id']}/role'), {'role': picked.isEmpty ? null : picked}))) await _load();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final d = data;
+    if (d == null) {
+      return error != null ? QuietEmpty(icon: LucideIcons.chartColumn, text: tr('Не вдалося зібрати статистику. Спробуйте пізніше.')) : const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator()));
+    }
+    final cs = d['game'] == 'cs2';
+    final kd = cs ? 'K/D' : 'KDA';
+    final team = mapOf(d['team']);
+    final roles = mapOf(d['roles']);
+    final manage = d['can_manage'] == true;
+    Color rate(num v) => v >= 50 ? green : danger;
+
+    Widget kpi(String value, String label) => Expanded(
+          child: Column(children: [
+            Text(value, style: display(18)),
+            Text(label, textAlign: TextAlign.center, style: body(11, color: muted)),
+          ]),
+        );
+
+    Widget table(String title, List<(String, num, num, num)> rows, String empty) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          SectionLabel(title),
+          if (rows.isEmpty)
+            QuietEmpty(icon: LucideIcons.chartColumn, text: empty)
+          else
+            Glass(
+              child: Column(children: [
+                for (final (name, games, win, k) in rows)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 5),
+                    child: Row(children: [
+                      Expanded(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: body(13.5, weight: FontWeight.w600))),
+                      SizedBox(width: 44, child: Text('$games', textAlign: TextAlign.right, style: body(12.5, color: muted))),
+                      SizedBox(width: 52, child: Text('$win%', textAlign: TextAlign.right, style: body(12.5, weight: FontWeight.w700, color: rate(win)))),
+                      SizedBox(width: 52, child: Text(k.toStringAsFixed(2), textAlign: TextAlign.right, style: body(12.5))),
+                    ]),
+                  ),
+              ]),
+            ),
+        ]);
+
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Glass(
+        padding: const EdgeInsets.all(14),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(cs ? tr('Статистика команди · CS2 (Faceit)') : tr('Статистика команди · Dota 2'), style: body(14, weight: FontWeight.w700)),
+          const SizedBox(height: 12),
+          Row(children: [
+            kpi('${team['linked']}/${team['players']}', tr('гравців з даними')),
+            kpi('${team['games']}', tr('матчів у вибірці')),
+            kpi('${team['win_rate']}%', tr('перемог')),
+            kpi(((team['kd'] as num?) ?? 0).toStringAsFixed(2), kd),
+          ]),
+          const SizedBox(height: 12),
+          Row(children: [
+            Expanded(
+              child: PrimaryButton(
+                label: tr('PDF для тренера'),
+                icon: LucideIcons.fileText,
+                compact: true,
+                onPressed: () => launchUrl(Uri.parse('${d['report_url']}'), mode: LaunchMode.externalApplication),
+              ),
+            ),
+            const SizedBox(width: 8),
+            GhostButton(label: 'CSV', icon: LucideIcons.download, compact: true, expand: false, onPressed: () => launchUrl(Uri.parse('${d['csv_url']}'), mode: LaunchMode.externalApplication)),
+          ]),
+        ]),
+      ),
+      SectionLabel(tr('Склад')),
+      for (final p in maps(d['players']))
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Glass(
+            child: Row(children: [
+              Avatar(url: text(mapOf(p['user'])['avatar_url']), name: text(mapOf(p['user'])['name']) ?? '?', size: 34),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(text(mapOf(p['user'])['name']) ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: body(14, weight: FontWeight.w600)),
+                  Text(
+                    p['steam'] != true
+                        ? tr('Steam не прив’язано')
+                        : p['nickname'] == null
+                            ? tr('немає даних')
+                            : cs
+                                ? tr('{nick} · рівень {level} · {elo} ELO', {'nick': '${p['nickname']}', 'level': '${p['level'] ?? 0}', 'elo': '${p['elo'] ?? 0}'})
+                                : [text(p['nickname']), text(p['rank'])].whereType<String>().join(' · '),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: body(11.5, color: muted),
+                  ),
+                ]),
+              ),
+              GestureDetector(
+                onTap: manage || d['me'] == p['member_id'] ? () => _role(p, roles) : null,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(color: fg.withValues(alpha: 0.06), borderRadius: BorderRadius.circular(8)),
+                  child: Text(text(p['role_label']) ?? (manage || d['me'] == p['member_id'] ? tr('Роль') : '—'), style: body(12, weight: FontWeight.w600)),
+                ),
+              ),
+              const SizedBox(width: 8),
+              SizedBox(
+                width: 58,
+                child: Text(
+                  intOf(p['games']) > 0 ? '${p['win_rate']}%\n$kd ${((p['kd'] as num?) ?? 0).toStringAsFixed(2)}' : '—',
+                  textAlign: TextAlign.right,
+                  style: body(11.5, color: intOf(p['games']) > 0 ? rate(intOf(p['win_rate'])) : muted),
+                ),
+              ),
+            ]),
+          ),
+        ),
+      table(cs ? tr('Мапи') : tr('Герої'), [for (final m in maps(d['maps'])) ('${m['name']}', intOf(m['games']), intOf(m['win_rate']), (m['kd'] as num?) ?? 0)], tr('Ще немає матчів зі статистикою.')),
+      table(tr('Ролі'), [for (final r in maps(d['by_role'])) ('${r['label']} · ${r['players']}', intOf(r['games']), intOf(r['win_rate']), (r['kd'] as num?) ?? 0)], tr('Призначте гравцям ролі — і тут з’явиться порівняння.')),
     ]);
   }
 }

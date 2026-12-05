@@ -287,6 +287,44 @@ class ClanLeagueTest extends TestCase
         $this->assertDatabaseHas('notifications', ['notifiable_id' => $awayLeader->id]);
     }
 
+    public function test_team_stats_compare_maps_and_roles_with_coach_report(): void
+    {
+        config(['services.faceit.key' => 'test-key']);
+        $leader = User::factory()->create(['steam_id' => '76561198000000101']);
+        $player = User::factory()->create(['steam_id' => '76561198000000102']);
+        $outsider = User::factory()->create();
+        $clan = $this->clan('Natus Vincere', 'navi', $leader);
+        $member = ClanMember::query()->create(['clan_id' => $clan->id, 'user_id' => $player->id, 'rank' => 1, 'status' => ClanMember::STATUS_ACTIVE, 'joined_at' => now()]);
+        $stat = fn (string $map, string $result, string $kd) => ['stats' => ['Match Id' => uniqid(), 'Result' => $result, 'Map' => $map, 'Score' => '13 / 9', 'Kills' => '20', 'Deaths' => '15', 'Assists' => '4', 'K/D Ratio' => $kd, 'Created At' => now()->toIso8601String()]];
+        Http::fake([
+            'open.faceit.com/data/v4/players?*' => fn ($request) => Http::response(['player_id' => 'p'.$request['game_player_id'], 'nickname' => 'nick'.substr((string) $request['game_player_id'], -3), 'games' => ['cs2' => ['skill_level' => 8, 'faceit_elo' => 1900]]]),
+            'open.faceit.com/data/v4/players/*/stats/cs2' => Http::response(['lifetime' => ['Matches' => '300', 'Win Rate %' => '54', 'Average K/D Ratio' => '1.1']]),
+            'open.faceit.com/data/v4/players/*/games/cs2/stats*' => Http::response(['items' => [$stat('de_mirage', '1', '1.5'), $stat('de_mirage', '0', '0.9'), $stat('de_inferno', '1', '1.2')]]),
+        ]);
+
+        $this->actingAs($outsider)->getJson(route('clans.team-stats', $clan))->assertForbidden();
+        $this->actingAs($player)->postJson(route('clans.team-stats.role', [$clan, $member->id]), ['role' => 'awp'])->assertOk();
+        $leaderMember = ClanMember::query()->where('clan_id', $clan->id)->where('user_id', $leader->id)->sole();
+        $this->actingAs($player)->postJson(route('clans.team-stats.role', [$clan, $leaderMember->id]), ['role' => 'igl'])->assertForbidden();
+        $this->actingAs($leader)->postJson(route('clans.team-stats.role', [$clan, $leaderMember->id]), ['role' => 'carry'])->assertInvalid(['role']);
+        $this->actingAs($leader)->postJson(route('clans.team-stats.role', [$clan, $leaderMember->id]), ['role' => 'igl'])->assertOk();
+
+        $data = $this->actingAs($player)->getJson(route('clans.team-stats', $clan))->assertOk()
+            ->assertJsonPath('game', 'cs2')->assertJsonPath('team.linked', 2)->assertJsonPath('team.games', 6)
+            ->assertJsonPath('maps.0.name', 'de_mirage')->assertJsonPath('maps.0.games', 4)->assertJsonPath('maps.0.win_rate', 50)
+            ->assertJsonCount(2, 'by_role')->json();
+        $this->actingAs($player)->get(route('clans.show', $clan))->assertInertia(fn (Assert $page) => $page->where('team_stats', true));
+
+        // Звіт і CSV — лише за підписаним посиланням (його відкриває й застосунок).
+        $this->get(route('clans.team-stats.report', $clan))->assertForbidden();
+        $this->get($data['report_url'])->assertOk()->assertSee('Natus Vincere')->assertSee('de_mirage')->assertSee('AWP')->assertSee('Зберегти PDF');
+        $csv = $this->get($data['csv_url'])->assertOk()->assertHeader('Content-Type', 'text/csv; charset=UTF-8')->getContent();
+        $this->assertStringContainsString('de_inferno', (string) $csv);
+
+        $token = app(ApiTokens::class)->issue($leader, 'android');
+        $this->withToken($token)->getJson("/api/v1/site/clans/{$clan->slug}/team-stats")->assertOk()->assertJsonPath('can_manage', true);
+    }
+
     private function seasonData(): array
     {
         return ['title' => 'Осінній сезон', 'starts_at' => now()->subHour()->toDateTimeString(), 'ends_at' => now()->addMonth()->toDateTimeString()];

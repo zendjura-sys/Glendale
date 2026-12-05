@@ -67,14 +67,14 @@ class MatchStats
     /**
      * @return array<string, mixed>|null
      */
-    public function cs2(string $steamId): ?array
+    public function cs2(string $steamId, int $limit = 5): ?array
     {
         $key = $this->faceitKey();
         if ($key === null) {
             return null;
         }
 
-        return $this->remember("match.cs2.{$steamId}", function () use ($steamId, $key) {
+        return $this->remember("match.cs2.{$steamId}".($limit === 5 ? '' : ".{$limit}"), function () use ($steamId, $key, $limit) {
             $http = Http::withToken($key)->acceptJson()->timeout(8);
             $player = $http->get(self::FACEIT.'/players', ['game' => 'cs2', 'game_player_id' => $steamId]);
             if (! $player->ok() || ! is_string($player->json('player_id'))) {
@@ -83,7 +83,7 @@ class MatchStats
             $id = (string) $player->json('player_id');
             $nickname = (string) $player->json('nickname');
             $lifetime = (array) $http->get(self::FACEIT."/players/{$id}/stats/cs2")->json('lifetime', []);
-            $recent = (array) $http->get(self::FACEIT."/players/{$id}/games/cs2/stats", ['limit' => 5])->json('items', []);
+            $recent = (array) $http->get(self::FACEIT."/players/{$id}/games/cs2/stats", ['limit' => $limit])->json('items', []);
 
             $matches = [];
             foreach ($recent as $item) {
@@ -124,21 +124,21 @@ class MatchStats
     /**
      * @return array<string, mixed>|null
      */
-    public function dota(string $steamId): ?array
+    public function dota(string $steamId, int $limit = 5): ?array
     {
         if (! ctype_digit($steamId) || strlen($steamId) < 16) {
             return null;
         }
         $account = (string) ((int) $steamId - self::STEAM_BASE);
 
-        return $this->remember("match.dota.{$account}", function () use ($account) {
+        return $this->remember("match.dota.{$account}".($limit === 5 ? '' : ".{$limit}"), function () use ($account, $limit) {
             $http = Http::acceptJson()->timeout(8);
             $player = $http->get(self::OPENDOTA."/players/{$account}");
             if (! $player->ok() || ! is_array($player->json('profile'))) {
                 return null;
             }
             $wl = (array) $http->get(self::OPENDOTA."/players/{$account}/wl")->json();
-            $recent = array_slice(array_filter((array) $http->get(self::OPENDOTA."/players/{$account}/recentMatches")->json(), 'is_array'), 0, 5);
+            $recent = array_slice(array_filter((array) $http->get(self::OPENDOTA."/players/{$account}/recentMatches")->json(), 'is_array'), 0, $limit);
             $heroes = $this->heroes();
             $tier = (int) $player->json('rank_tier', 0);
             $win = (int) ($wl['win'] ?? 0);

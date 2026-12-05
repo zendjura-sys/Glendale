@@ -25,6 +25,7 @@ use App\Http\Controllers\ChatToolsController;
 use App\Http\Controllers\CinemaController;
 use App\Http\Controllers\ClanController;
 use App\Http\Controllers\ClanLeagueController;
+use App\Http\Controllers\ClanTeamStatsController;
 use App\Http\Controllers\CommentController;
 use App\Http\Controllers\CommunityChannelController;
 use App\Http\Controllers\CommunityController;
@@ -217,6 +218,9 @@ Route::get('transparency', TransparencyController::class)->middleware('throttle:
 Route::get('app', AppDownloadController::class)->name('app.download');
 // Турнір за посиланням без реєстрації й віджет сітки для чужих сайтів.
 Route::get('t/{tournament}', [TournamentController::class, 'guest'])->whereNumber('tournament')->middleware(['module:servers', 'throttle:60,1'])->name('tournaments.public');
+// Звіт статистики кіберкоманди за підписаним посиланням (сайт і застосунок відкривають у браузері).
+Route::get('clans/{clan}/team-stats/report', [ClanTeamStatsController::class, 'report'])->middleware(['signed', 'throttle:20,1'])->name('clans.team-stats.report');
+Route::get('clans/{clan}/team-stats/csv', [ClanTeamStatsController::class, 'csv'])->middleware(['signed', 'throttle:20,1'])->name('clans.team-stats.csv');
 Route::get('t/{tournament}/embed', [TournamentController::class, 'embed'])->whereNumber('tournament')->middleware(['module:servers', 'throttle:120,1'])->name('tournaments.embed');
 Route::get('og/u/{username}.png', [OgImageController::class, 'profile'])->where('username', '[A-Za-z0-9_.]{3,32}')->middleware('throttle:120,1')->name('og.profile');
 Route::get('og/c/{slug}.png', [OgImageController::class, 'community'])->where('slug', '[A-Za-z0-9_-]{2,64}')->middleware('throttle:120,1')->name('og.community');
@@ -999,6 +1003,8 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
             Route::post('league/join', [ClanLeagueController::class, 'join'])->middleware('throttle:10,1')->name('league.join');
             Route::post('league/challenge', [ClanLeagueController::class, 'challenge'])->middleware('throttle:20,1')->name('league.challenge');
             Route::post('league/matches/{match}/report', [ClanLeagueController::class, 'report'])->whereNumber('match')->middleware('throttle:30,1')->name('league.matches.report');
+            Route::get('team-stats', [ClanTeamStatsController::class, 'show'])->middleware('throttle:30,1')->name('team-stats');
+            Route::post('team-stats/members/{member}/role', [ClanTeamStatsController::class, 'role'])->whereNumber('member')->middleware('throttle:30,1')->name('team-stats.role');
             Route::post('league/matches/{match}/faceit', [ClanLeagueController::class, 'faceit'])->whereNumber('match')->middleware('throttle:20,1')->name('league.matches.faceit');
             Route::post('league/matches/{match}/lineup', [ClanLeagueController::class, 'lineup'])->whereNumber('match')->middleware('throttle:30,1')->name('league.matches.lineup');
             Route::post('league/matches/{match}/lineup/respond', [ClanLeagueController::class, 'respond'])->whereNumber('match')->middleware('throttle:30,1')->name('league.matches.respond');
