@@ -78,6 +78,10 @@ const api = {
         onProfile: (cb: (p: GameProfile) => void) => on('hud:profile', cb),
     },
     /** Повтор 30 с: вікно /replay віддає шматки запису на запит Main. */
+    /** Скріни з гри цього запуску (Ctrl+Shift+S), найновіші першими. */
+    shots: {
+        recent: () => ipcRenderer.invoke('shots:recent') as Promise<{ name: string; game: string | null; at: number; data: Uint8Array }[]>,
+    },
     replay: {
         save: () => ipcRenderer.invoke('replay:save'),
         onCollect: (cb: (id: number) => void) => on('replay:collect', cb),

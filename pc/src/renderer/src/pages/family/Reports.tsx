@@ -1,5 +1,5 @@
 import { Check, ImagePlus, Plus, X } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Button, Card, Field, Input, Loading, Modal, PrivateImage, Select, TextArea, money, useAction, useSite, when } from '@/components/kit';
 import { Avatar } from '@/components/ui';
 import type { FamilyTabProps } from './FamilyPage';
@@ -26,7 +26,18 @@ type Report = {
     self_review?: boolean;
     history?: { approved: number; rejected: number };
 };
-type Config = { types: Record<string, string>; tiers: Record<string, string>; hours: number[]; deadline_hours: number; contract_limit: number; require_proof: boolean; max_proofs: number; today: string; min_date: string; rates: Record<string, number> };
+type Config = {
+    types: Record<string, string>;
+    tiers: Record<string, string>;
+    hours: number[];
+    deadline_hours: number;
+    contract_limit: number;
+    require_proof: boolean;
+    max_proofs: number;
+    today: string;
+    min_date: string;
+    rates: Record<string, number>;
+};
 type MyReports = { reports: { data: Report[] }; status: string | null; config: Config; roster: Roster };
 
 const STATUS: Record<string, { label: string; cls: string }> = {
@@ -73,7 +84,9 @@ export function FamilyReports({ slug, reloadShell }: FamilyTabProps) {
                         <div className="flex items-start gap-3">
                             <div className="min-w-0 flex-1">
                                 <div className="flex flex-wrap items-center gap-2 text-sm">
-                                    <span className="font-semibold">#{r.id} {r.type_label}</span>
+                                    <span className="font-semibold">
+                                        #{r.id} {r.type_label}
+                                    </span>
                                     <span className={`rounded-full px-2 py-0.5 text-[11px] ${STATUS[r.status]?.cls}`}>{STATUS[r.status]?.label}</span>
                                     <span className="text-white/45">за {when(r.event_date, false)}</span>
                                     {r.for_friend && r.beneficiary && <span className="text-white/45">за {r.beneficiary.display}</span>}
@@ -145,6 +158,12 @@ function NewReport({ slug, config, roster, onClose, onDone }: { slug: string; co
         input.onchange = () => setFiles((f) => [...f, ...Array.from(input.files ?? [])].slice(0, config.max_proofs || 10));
         input.click();
     };
+    // Скріни з гри (Ctrl+Shift+S) цього запуску — додати одним кліком, без пошуку файлу.
+    const [shots, setShots] = useState<File[]>([]);
+    useEffect(() => {
+        void window.gamecon.shots.recent().then((list) => setShots(list.map((x) => new File([new Uint8Array(x.data)], x.name, { type: 'image/jpeg', lastModified: x.at }))));
+    }, []);
+    const addShot = (f: File): void => setFiles((x) => (x.some((y) => y.name === f.name) ? x : [...x, f].slice(0, config.max_proofs || 10)));
     const paste = (e: React.ClipboardEvent): void => {
         const images = Array.from(e.clipboardData.files).filter((f) => f.type.startsWith('image/'));
         if (images.length) setFiles((f) => [...f, ...images].slice(0, config.max_proofs || 10));
@@ -206,7 +225,12 @@ function NewReport({ slug, config, roster, onClose, onDone }: { slug: string; co
                         <Field label="Години бізварів">
                             <div className="flex flex-wrap gap-1.5">
                                 {config.hours.map((h) => (
-                                    <button key={h} type="button" onClick={() => setHours((x) => (x.includes(h) ? x.filter((y) => y !== h) : [...x, h]))} className={`rounded-lg px-2.5 py-1 text-xs ring-1 ${hours.includes(h) ? 'bg-neon-cyan/20 ring-neon-cyan/60' : 'ring-white/10 hover:bg-white/5'}`}>
+                                    <button
+                                        key={h}
+                                        type="button"
+                                        onClick={() => setHours((x) => (x.includes(h) ? x.filter((y) => y !== h) : [...x, h]))}
+                                        className={`rounded-lg px-2.5 py-1 text-xs ring-1 ${hours.includes(h) ? 'bg-neon-cyan/20 ring-neon-cyan/60' : 'ring-white/10 hover:bg-white/5'}`}
+                                    >
                                         {String(h).padStart(2, '0')}:00
                                     </button>
                                 ))}
@@ -243,7 +267,12 @@ function NewReport({ slug, config, roster, onClose, onDone }: { slug: string; co
                         {files.map((f, i) => (
                             <span key={`${f.name}-${i}`} className="relative">
                                 <img src={URL.createObjectURL(f)} alt="" className="h-16 w-24 rounded-lg object-cover" />
-                                <button type="button" onClick={() => setFiles((x) => x.filter((_, j) => j !== i))} aria-label="Прибрати" className="absolute -top-1.5 -right-1.5 grid h-5 w-5 place-items-center rounded-full bg-rose-500">
+                                <button
+                                    type="button"
+                                    onClick={() => setFiles((x) => x.filter((_, j) => j !== i))}
+                                    aria-label="Прибрати"
+                                    className="absolute -top-1.5 -right-1.5 grid h-5 w-5 place-items-center rounded-full bg-rose-500"
+                                >
                                     <X size={11} />
                                 </button>
                             </span>
@@ -252,6 +281,26 @@ function NewReport({ slug, config, roster, onClose, onDone }: { slug: string; co
                             <ImagePlus size={18} />
                         </button>
                     </div>
+                    {shots.some((s) => !files.some((f) => f.name === s.name)) && (
+                        <div className="mt-2">
+                            <div className="mb-1 text-xs text-white/50">Скріни з гри — натисніть, щоб додати</div>
+                            <div className="flex flex-wrap gap-2">
+                                {shots
+                                    .filter((s) => !files.some((f) => f.name === s.name))
+                                    .map((s) => (
+                                        <button
+                                            key={s.name}
+                                            type="button"
+                                            onClick={() => addShot(s)}
+                                            aria-label="Додати скрін з гри"
+                                            className="overflow-hidden rounded-lg ring-1 ring-white/10 hover:ring-white/40"
+                                        >
+                                            <img src={URL.createObjectURL(s)} alt="" className="h-14 w-24 object-cover" />
+                                        </button>
+                                    ))}
+                            </div>
+                        </div>
+                    )}
                 </Field>
                 <div className="flex justify-end gap-2 pt-2">
                     <Button onClick={onClose}>Скасувати</Button>
@@ -299,11 +348,19 @@ export function FamilyQueue({ slug, shell, reloadShell }: FamilyTabProps) {
                         {reports.map((r) => (
                             <div key={r.id} className="rounded-xl bg-white/[0.03] p-3 ring-1 ring-white/5">
                                 <div className="flex items-start gap-3">
-                                    <input type="checkbox" className="mt-1 accent-[#22d3ee]" checked={selected.includes(r.id)} disabled={r.self_review} onChange={(e) => setSelected((s) => (e.target.checked ? [...s, r.id] : s.filter((x) => x !== r.id)))} />
+                                    <input
+                                        type="checkbox"
+                                        className="mt-1 accent-[#22d3ee]"
+                                        checked={selected.includes(r.id)}
+                                        disabled={r.self_review}
+                                        onChange={(e) => setSelected((s) => (e.target.checked ? [...s, r.id] : s.filter((x) => x !== r.id)))}
+                                    />
                                     <Avatar user={{ name: r.submitter?.display, avatar_url: r.submitter?.avatar_url }} size={32} />
                                     <div className="min-w-0 flex-1 text-sm">
                                         <div className="flex flex-wrap gap-2">
-                                            <span className="font-semibold">#{r.id} {r.type_label}</span>
+                                            <span className="font-semibold">
+                                                #{r.id} {r.type_label}
+                                            </span>
                                             <span className="text-white/60">{r.submitter?.display}</span>
                                             {r.for_friend && <span className="text-white/45">за {r.beneficiary?.display}</span>}
                                             <span className="text-white/45">{when(r.event_date, false)}</span>
@@ -311,7 +368,11 @@ export function FamilyQueue({ slug, shell, reloadShell }: FamilyTabProps) {
                                         </div>
                                         <p className="text-white/70">{details(r)}</p>
                                         {r.description && <p className="text-white/55">{r.description}</p>}
-                                        {r.history && <p className="text-[11px] text-white/35">Раніше: схвалено {r.history.approved}, відхилено {r.history.rejected}</p>}
+                                        {r.history && (
+                                            <p className="text-[11px] text-white/35">
+                                                Раніше: схвалено {r.history.approved}, відхилено {r.history.rejected}
+                                            </p>
+                                        )}
                                         {r.flags && Object.keys(r.flags).length > 0 && <p className="text-[11px] text-amber-300">⚠ Схожі звіти — перевірте уважно</p>}
                                     </div>
                                     <div className="flex shrink-0 flex-col gap-1.5">
@@ -403,7 +464,9 @@ function ReviewModal({ slug, report, decision, onClose, onDone }: { slug: string
                     <Button
                         tone={decision === 'approve' ? 'ok' : 'danger'}
                         disabled={busy}
-                        onClick={() => void run('POST', `/f/${slug}/reports/${report.id}/review`, { decision, comment: comment || null, reward: reward === '' ? null : Number(reward) }, undefined, onDone)}
+                        onClick={() =>
+                            void run('POST', `/f/${slug}/reports/${report.id}/review`, { decision, comment: comment || null, reward: reward === '' ? null : Number(reward) }, undefined, onDone)
+                        }
                     >
                         {decision === 'approve' ? 'Схвалити' : 'Відхилити'}
                     </Button>

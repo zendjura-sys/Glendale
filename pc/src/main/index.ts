@@ -44,6 +44,8 @@ let windows: WindowManager;
 let tray: Tray | null = null;
 /** Гра на передньому плані (з ядра) — підпис до скриншота. */
 let currentGame: string | null = null;
+/** Останні скріни з гри цього запуску (до 6) — щоб одним кліком додати їх до звіту чи допису. */
+const recentShots: { name: string; game: string | null; at: number; data: Buffer }[] = [];
 let updateReady = false;
 let updatePath: string | null = null;
 let updateSha: string | null = null;
@@ -150,6 +152,7 @@ function registerIpc(): void {
     // Показники в куті гри й повтор 30 с.
     ipcMain.handle('hud:toggle', () => toggleHud());
     ipcMain.handle('replay:save', () => saveReplay());
+    ipcMain.handle('shots:recent', () => recentShots.map((x) => ({ name: x.name, game: x.game, at: x.at, data: x.data })));
     ipcMain.handle('game:state', () => ({ game: currentGame, focus: focusActive, hud: !!windows.hud, replay: !!windows.replay }));
 
     // Оновлення: стан для шапки й «Перезапустити».
@@ -208,6 +211,8 @@ async function captureGameShot(): Promise<void> {
     }
     const jpeg = source.thumbnail.toJPEG(92);
     const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+    recentShots.unshift({ name: `gamecon-${stamp}.jpg`, game: currentGame, at: Date.now(), data: jpeg });
+    recentShots.splice(6);
     const res = await session.request('POST', '/api/v1/me/game-shots', {
         __form: true,
         fields: { game: currentGame },

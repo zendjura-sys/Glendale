@@ -1630,8 +1630,9 @@ class Sdk {
                 const f = this.family;
                 if (!f)
                     return `<div class="gc-sdk-sub">${tr('Ви ще не в сім’ї чи клані')}</div>`;
+                // Звіт зі скріншотами — на сторінці звітів GameCon (там вибір файлів і вставка з буфера).
                 const manage = f.url
-                    ? `<a class="gc-sdk-btn" href="${esc(f.url)}" target="_blank" rel="noopener">${icon('external')}${tr('Керувати на GameCon: ранги, заявки, події')}</a>`
+                    ? `<a class="gc-sdk-btn" href="${esc(`${f.url.replace(/\/$/, '')}/reports`)}" target="_blank" rel="noopener">${icon('external')}${tr('Здати звіт зі скріншотами')}</a><a class="gc-sdk-btn" href="${esc(f.url)}" target="_blank" rel="noopener">${icon('external')}${tr('Керувати на GameCon: ранги, заявки, події')}</a>`
                     : '';
                 return `${manage}<div class="gc-sdk-stats"><div class="gc-sdk-slot gc-sdk-stat"><span class="gc-sdk-sub">${tr('Казна штабу')}</span><b>${money(f.treasury)}</b></div><div class="gc-sdk-slot gc-sdk-stat"><span class="gc-sdk-sub">${tr('Мій баланс')}</span><b>${money(f.my_balance)}</b></div></div>${f.members
                     .slice(0, 8)
