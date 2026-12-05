@@ -1,11 +1,21 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { ArrowLeft, Flag, Gavel, Plus, Shield, Trophy } from 'lucide-react';
+import {
+    ArrowLeft,
+    Flag,
+    Gavel,
+    Plus,
+    Shield,
+    Target,
+    Trophy,
+} from 'lucide-react';
 import { useState } from 'react';
 import {
     ClanLeaguePanel,
     LeagueCard,
     LeagueTable,
     MatchRow,
+    PredictionBar,
+    PredictorsTable,
     leagueBtn,
     leagueGhost,
     seasonDates,
@@ -13,6 +23,8 @@ import {
 import type {
     ClanLeagueState,
     LeagueMatch,
+    LeaguePrediction,
+    LeaguePredictor,
     LeagueRow,
     LeagueSeason,
 } from '@/components/clans/league';
@@ -30,6 +42,11 @@ type Props = {
     my_clans: (ClanCard & { league: ClanLeagueState | null })[];
     can_moderate: boolean;
     disputes: LeagueMatch[];
+    predictions: {
+        matches: Record<string, LeaguePrediction>;
+        leaders: LeaguePredictor[];
+        points: number;
+    } | null;
 };
 
 const input =
@@ -94,6 +111,7 @@ export default function ClanLeague({
     my_clans,
     can_moderate,
     disputes,
+    predictions,
 }: Props) {
     const [clanId, setClanId] = useState(my_clans[0]?.id ?? null);
     const active = my_clans.find((c) => c.id === clanId) ?? null;
@@ -194,7 +212,25 @@ export default function ClanLeague({
                             ) : (
                                 <div className="space-y-2">
                                     {matches.map((m) => (
-                                        <MatchRow key={m.id} match={m} />
+                                        <MatchRow
+                                            key={m.id}
+                                            match={m}
+                                            footer={
+                                                predictions && (
+                                                    <PredictionBar
+                                                        match={m}
+                                                        prediction={
+                                                            predictions.matches[
+                                                                m.id
+                                                            ]
+                                                        }
+                                                        points={
+                                                            predictions.points
+                                                        }
+                                                    />
+                                                )
+                                            }
+                                        />
                                     ))}
                                 </div>
                             )}
@@ -244,6 +280,15 @@ export default function ClanLeague({
                                 >
                                     {tr('До кланів')}
                                 </Link>
+                            </LeagueCard>
+                        )}
+
+                        {predictions && (
+                            <LeagueCard
+                                title={tr('Прогнозисти сезону')}
+                                icon={Target}
+                            >
+                                <PredictorsTable rows={predictions.leaders} />
                             </LeagueCard>
                         )}
 

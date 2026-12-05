@@ -1062,6 +1062,7 @@ Route::prefix('v1')->group(function () {
                 Route::post('league/seasons', [ClanLeagueController::class, 'storeSeason'])->middleware('throttle:10,1');
                 Route::post('league/seasons/{season}/finish', [ClanLeagueController::class, 'finishSeason'])->whereNumber('season');
                 Route::post('league/matches/{match}/resolve', [ClanLeagueController::class, 'resolve'])->whereNumber('match');
+                Route::post('league/matches/{match}/predict', [ClanLeagueController::class, 'predict'])->whereNumber('match')->middleware('throttle:60,1');
                 Route::prefix('{clan}')->group(function () {
                     Route::get('/', [ClanController::class, 'show']);
                     Route::post('league/join', [ClanLeagueController::class, 'join'])->middleware('throttle:10,1');

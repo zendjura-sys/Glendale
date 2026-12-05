@@ -12,6 +12,7 @@ use App\Models\MessageAttachment;
 use App\Models\User;
 use App\Services\Achievements;
 use App\Services\Clans\ClanLeague;
+use App\Services\Clans\ClanLeaguePredictions;
 use App\Services\Families\FamilyNewbies;
 use App\Services\FriendshipService;
 use App\Services\Messenger;
@@ -46,6 +47,8 @@ class LobbyNowController extends Controller
             'quizzes' => $modules->enabled('communities') && app(Plugins::class)->on('community_quiz') ? $this->quizzes($user) : [],
             // Ліга кланів: незіграні матчі моїх кланів (виклик, звіт, спір).
             'league' => $modules->enabled('clans') && app(Plugins::class)->on('clan_league') ? app(ClanLeague::class)->nowFor($user) : [],
+            // Прогноз на матч ліги чужих кланів: «хто переможе?» за XP.
+            'predict' => $modules->enabled('clans') && app(Plugins::class)->on('clan_league') && app(Plugins::class)->on('league_predictions') ? app(ClanLeaguePredictions::class)->nowFor($user) : null,
         ]);
     }
 

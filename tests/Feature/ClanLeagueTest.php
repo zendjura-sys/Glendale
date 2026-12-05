@@ -9,11 +9,14 @@ use App\Models\ClanLeagueSeason;
 use App\Models\ClanNews;
 use App\Models\Game;
 use App\Models\User;
+use App\Services\Achievements;
+use App\Services\Auth\ApiTokens;
 use App\Services\Clans\ClanLeague;
 use App\Services\Games\GameCatalog;
 use App\Support\Plugins\Plugins;
 use App\Support\Settings\SiteSettings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -140,6 +143,49 @@ class ClanLeagueTest extends TestCase
         $this->actingAs($leader)->post(route('clans.league.join', $home))->assertRedirect();
         ClanLeagueEntry::query()->create(['season_id' => ClanLeagueSeason::query()->value('id'), 'clan_id' => $away->id]);
         $this->actingAs($leader)->post(route('clans.league.challenge', $home), ['opponent_id' => $away->id])->assertInvalid(['season']);
+    }
+
+    public function test_fans_predict_league_matches_for_xp_and_season_table(): void
+    {
+        $staff = User::factory()->create(['role' => User::ROLE_MODERATOR]);
+        $homeLeader = User::factory()->create();
+        $awayLeader = User::factory()->create();
+        $home = $this->clan('Natus Vincere', 'navi', $homeLeader);
+        $away = $this->clan('Virtus Pro', 'vp', $awayLeader);
+        [$fan, $doubter] = User::factory()->count(2)->create()->all();
+        $this->actingAs($staff)->post(route('clans.league.seasons.store'), $this->seasonData())->assertRedirect();
+        $this->actingAs($homeLeader)->post(route('clans.league.join', $home))->assertRedirect();
+        $this->actingAs($awayLeader)->post(route('clans.league.join', $away))->assertRedirect();
+        $this->actingAs($homeLeader)->post(route('clans.league.challenge', $home), ['opponent_id' => $away->id])->assertRedirect();
+        $match = ClanLeagueMatch::query()->sole();
+        $xpBefore = app(Achievements::class)->for($fan)['xp'];
+        // Лобі пропонує уболівальнику прогноз; гравцям матчу — ні.
+        $this->actingAs($fan)->getJson(route('lobby.now'))->assertOk()->assertJsonPath('predict.id', $match->id);
+        $this->actingAs($homeLeader)->getJson(route('lobby.now'))->assertOk()->assertJsonPath('predict', null);
+
+        // Свій клан — без прогнозу; чужий клан не з матчу — помилка; уболівальники — так, і можна передумати.
+        $this->actingAs($homeLeader)->post(route('clans.league.matches.predict', $match->id), ['clan_id' => $home->id])->assertInvalid(['clan_id']);
+        $this->actingAs($fan)->post(route('clans.league.matches.predict', $match->id), ['clan_id' => 999999])->assertInvalid(['clan_id']);
+        $this->actingAs($fan)->post(route('clans.league.matches.predict', $match->id), ['clan_id' => $away->id])->assertRedirect();
+        $this->actingAs($fan)->post(route('clans.league.matches.predict', $match->id), ['clan_id' => $home->id])->assertRedirect();
+        $this->actingAs($doubter)->post(route('clans.league.matches.predict', $match->id), ['clan_id' => $away->id])->assertRedirect();
+        $this->actingAs($fan)->get(route('clans.league'))->assertInertia(fn (Assert $page) => $page
+            ->where("predictions.matches.{$match->id}.home", 1)->where("predictions.matches.{$match->id}.away", 1)
+            ->where("predictions.matches.{$match->id}.mine", $home->id));
+
+        // Матч зіграно 2:0 — прогнози закрито, влучний дає XP і місце в таблиці.
+        $this->actingAs($awayLeader)->post(route('clans.league.matches.act', [$away, $match->id, 'accept']))->assertRedirect();
+        $this->actingAs($homeLeader)->post(route('clans.league.matches.report', [$home, $match->id]), ['home_score' => 2, 'away_score' => 0])->assertRedirect();
+        $this->actingAs($fan)->post(route('clans.league.matches.predict', $match->id), ['clan_id' => $away->id])->assertInvalid(['clan_id']);
+        $this->actingAs($awayLeader)->post(route('clans.league.matches.act', [$away, $match->id, 'confirm']))->assertRedirect();
+        Cache::flush();
+        $this->assertSame($xpBefore + 10, app(Achievements::class)->for($fan)['xp']);
+        $this->actingAs($fan)->get(route('clans.league'))->assertInertia(fn (Assert $page) => $page
+            ->has('predictions.leaders', 1)->where('predictions.leaders.0.user.id', $fan->id)->where('predictions.leaders.0.points', 10));
+        // Застосунок і ПК — через міст: та сама сторінка й той самий маршрут прогнозу.
+        $token = app(ApiTokens::class)->issue($doubter, 'android');
+        $this->withToken($token)->getJson('/api/v1/site/clans/league')->assertOk()->assertJsonPath('predictions.points', 10);
+        $this->withToken($token)->postJson("/api/v1/site/clans/league/matches/{$match->id}/predict", ['clan_id' => $home->id])->assertStatus(422);
     }
 
     public function test_league_is_hidden_when_plugin_is_off(): void

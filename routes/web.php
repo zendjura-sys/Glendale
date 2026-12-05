@@ -991,6 +991,7 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
         Route::post('league/seasons', [ClanLeagueController::class, 'storeSeason'])->middleware('throttle:10,1')->name('league.seasons.store');
         Route::post('league/seasons/{season}/finish', [ClanLeagueController::class, 'finishSeason'])->whereNumber('season')->name('league.seasons.finish');
         Route::post('league/matches/{match}/resolve', [ClanLeagueController::class, 'resolve'])->whereNumber('match')->name('league.matches.resolve');
+        Route::post('league/matches/{match}/predict', [ClanLeagueController::class, 'predict'])->whereNumber('match')->middleware('throttle:60,1')->name('league.matches.predict');
         Route::prefix('{clan}')->group(function () {
             Route::post('league/join', [ClanLeagueController::class, 'join'])->middleware('throttle:10,1')->name('league.join');
             Route::post('league/challenge', [ClanLeagueController::class, 'challenge'])->middleware('throttle:20,1')->name('league.challenge');

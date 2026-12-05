@@ -132,7 +132,37 @@ class _ClanLeagueScreenState extends State<ClanLeagueScreen> {
           const SizedBox(height: 12),
           SectionLabel(tr('Матчі сезону')),
           if (maps(d['matches']).isEmpty) QuietEmpty(icon: LucideIcons.flag, text: tr('Матчів ще не було.')),
-          for (final m in maps(d['matches'])) Padding(padding: const EdgeInsets.only(bottom: 10), child: LeagueMatchCard(match: m)),
+          for (final m in maps(d['matches']))
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: LeagueMatchCard(
+                match: m,
+                onChanged: _load,
+                points: d['predictions'] is Map ? intOf(mapOf(d['predictions'])['points']) : null,
+                prediction: d['predictions'] is Map ? mapOf(mapOf(mapOf(d['predictions'])['matches'])['${m['id']}']) : null,
+              ),
+            ),
+          if (d['predictions'] is Map) ...[
+            const SizedBox(height: 4),
+            NotchedCard(
+              title: _title(LucideIcons.target, tr('Прогнозисти сезону')),
+              child: maps(mapOf(d['predictions'])['leaders']).isEmpty
+                  ? Text(tr('Ще ніхто не вгадав жодного матчу. Зробіть прогноз на найближчий!'), style: body(13.5, color: soft))
+                  : Column(children: [
+                      for (final (i, r) in maps(mapOf(d['predictions'])['leaders']).indexed)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 4),
+                          child: Row(children: [
+                            SizedBox(width: 22, child: Text('${i + 1}', style: body(13, color: muted))),
+                            Expanded(child: Text(text(mapOf(r['user'])['name']) ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: body(14))),
+                            Text('${r['hits']}/${r['made']}', style: body(12, color: muted)),
+                            const SizedBox(width: 10),
+                            Text('${r['points']} XP', style: body(13.5, weight: FontWeight.w700, color: accent)),
+                          ]),
+                        ),
+                    ]),
+            ),
+          ],
         ],
       ],
     );
@@ -183,8 +213,12 @@ class LeagueTable extends StatelessWidget {
 
 /// Картка матчу з міткою стану у вирізі. З [clanId] і [canManage] — дії сторони матчу.
 class LeagueMatchCard extends StatelessWidget {
-  const LeagueMatchCard({required this.match, this.clanSlug, this.clanId, this.canManage = false, this.onChanged, super.key});
+  const LeagueMatchCard({required this.match, this.clanSlug, this.clanId, this.canManage = false, this.onChanged, this.prediction, this.points, super.key});
   final Map<String, dynamic> match;
+
+  /// Прогноз (home, away, mine) — лише на сторінці ліги, коли прогнози ввімкнено.
+  final Map<String, dynamic>? prediction;
+  final int? points;
   final String? clanSlug;
   final int? clanId;
   final bool canManage;
@@ -277,6 +311,61 @@ class LeagueMatchCard extends StatelessWidget {
         ]),
         if (actions.isNotEmpty) ...[const SizedBox(height: 10), Wrap(spacing: 8, runSpacing: 8, children: actions)],
         if (hint != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(hint, style: body(12, color: muted))),
+        if (points != null) _PredictionBar(match: match, prediction: prediction ?? const {}, points: points!, onChanged: onChanged),
+      ]),
+    );
+  }
+}
+
+/// «Хто переможе?» — частки голосів і свій вибір до результату матчу. Без грошей, лише XP.
+class _PredictionBar extends StatelessWidget {
+  const _PredictionBar({required this.match, required this.prediction, required this.points, this.onChanged});
+  final Map<String, dynamic> match;
+  final Map<String, dynamic> prediction;
+  final int points;
+  final Future<void> Function()? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final homeVotes = intOf(prediction['home']);
+    final awayVotes = intOf(prediction['away']);
+    final total = homeVotes + awayVotes;
+    final open = ['challenged', 'accepted'].contains('${match['status']}');
+    if (!open && total == 0) return const SizedBox.shrink();
+    final mine = prediction['mine'] == null ? null : intOf(prediction['mine']);
+    int share(int n) => total == 0 ? 50 : (n * 100 / total).round();
+    Widget side(Map<String, dynamic> clan, int votes) {
+      final picked = mine == intOf(clan['id']);
+      return Expanded(
+        child: Material(
+          color: picked ? accent : Colors.white.withValues(alpha: 0.06),
+          borderRadius: BorderRadius.circular(10),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(10),
+            onTap: !open
+                ? null
+                : () async {
+                    final api = AppScope.read(context).session.api;
+                    if (await attempt(context, () => api.post(Api.site('/clans/league/matches/${match['id']}/predict'), {'clan_id': clan['id']}))) await onChanged?.call();
+                  },
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+              child: Row(children: [
+                Expanded(child: Text('${picked ? '✓ ' : ''}${text(clan['tag']) ?? text(clan['name']) ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: body(12.5, weight: FontWeight.w700, color: picked ? Colors.white : null))),
+                Text('${share(votes)}%', style: body(12, color: picked ? Colors.white : muted)),
+              ]),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(open ? tr('Хто переможе? Влучний прогноз — {points} XP', {'points': points}) : tr('Прогнози: {count}', {'count': total}), textAlign: TextAlign.center, style: body(11.5, color: muted)),
+        const SizedBox(height: 6),
+        Row(children: [side(mapOf(match['home']), homeVotes), const SizedBox(width: 8), side(mapOf(match['away']), awayVotes)]),
       ]),
     );
   }

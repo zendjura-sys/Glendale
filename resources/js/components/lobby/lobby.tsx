@@ -20,6 +20,7 @@ import {
     Award,
     Sparkles,
     Swords,
+    Target,
     Vote,
     KeyRound,
 } from 'lucide-react';
@@ -289,6 +290,16 @@ type NowData = {
         total: number;
         href: string;
     }[];
+    /** Прогноз на відкритий матч ліги чужих кланів (за XP). */
+    predict?: {
+        id: number;
+        home: { id: number; display_name: string; tag: string };
+        away: { id: number; display_name: string; tag: string };
+        scheduled_at: string | null;
+        votes: number;
+        points: number;
+        href: string;
+    } | null;
     /** Ліга кланів: незіграні матчі моїх кланів. */
     league?: {
         id: number;
@@ -861,6 +872,40 @@ export function useNowBlocks({
                                 ? tr('Прийняти виклик')
                                 : tr('Підтвердити результат')
                             : tr('Відкрити')}
+                    </span>
+                </Link>
+            ),
+        });
+    }
+    if (now?.predict) {
+        const match = now.predict;
+        tiles.push({
+            key: `predict-${match.id}`,
+            category: 'clans',
+            sub: 'predictions',
+            badge: tr('Прогноз'),
+            tone: 'accent',
+            node: (
+                <Link
+                    key={`predict-${match.id}`}
+                    href={match.href}
+                    className="gc-now-tile"
+                >
+                    <span className="gc-now-tile__kicker">
+                        {tr('Хто переможе?')} ·{' '}
+                        {tr('{points} XP за влучний', { points: match.points })}
+                    </span>
+                    <span className="gc-now-tile__title line-clamp-2">
+                        [{match.home.tag}] {match.home.display_name} vs [
+                        {match.away.tag}] {match.away.display_name}
+                    </span>
+                    <span className="gc-now-tile__cta mt-auto">
+                        <Target className="size-4" />
+                        {match.votes > 0
+                            ? tr('Зробити прогноз · вже {count}', {
+                                  count: match.votes,
+                              })
+                            : tr('Зробити прогноз першим')}
                     </span>
                 </Link>
             ),

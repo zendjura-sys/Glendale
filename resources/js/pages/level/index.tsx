@@ -53,6 +53,8 @@ function sourceLabel(key: string): string {
             return tr('Сезонний пропуск');
         case 'referrals':
             return tr('Запрошені друзі');
+        case 'predictions':
+            return tr('Влучні прогнози на матчі ліги');
         default:
             return key;
     }

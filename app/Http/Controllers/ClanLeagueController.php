@@ -8,6 +8,7 @@ use App\Models\ClanLeagueSeason;
 use App\Models\ClanMember;
 use App\Models\User;
 use App\Services\Clans\ClanLeague;
+use App\Services\Clans\ClanLeaguePredictions;
 use App\Support\Plugins\Plugins;
 use Closure;
 use Illuminate\Http\RedirectResponse;
@@ -50,6 +51,12 @@ class ClanLeagueController extends Controller implements HasMiddleware
             'table' => $season ? $this->league->table($season) : [],
             'matches' => $season ? $this->league->matches($season) : [],
             'my_clans' => $mine,
+            // Прогнози: голоси за кожен матч, мій вибір і таблиця прогнозистів сезону.
+            'predictions' => $season && app(Plugins::class)->on('league_predictions') ? [
+                'matches' => (object) app(ClanLeaguePredictions::class)->forSeason($season, $user),
+                'leaders' => app(ClanLeaguePredictions::class)->leaders($season),
+                'points' => ClanLeaguePredictions::POINTS,
+            ] : null,
             'can_moderate' => $user->isStaff(),
             'disputes' => $season && $user->isStaff()
                 ? ClanLeagueMatch::query()->with(['home', 'away'])->where('season_id', $season->id)->whereIn('status', [ClanLeagueMatch::DISPUTED, ClanLeagueMatch::REPORTED])->latest('updated_at')->limit(30)->get()->map(fn (ClanLeagueMatch $m) => $m->toCard())->all()
@@ -144,6 +151,15 @@ class ClanLeagueController extends Controller implements HasMiddleware
         $this->league->resolve($user, $this->match($match), (int) $data['home_score'], (int) $data['away_score']);
 
         return $this->done('Результат зараховано.');
+    }
+
+    public function predict(Request $request, int $match, ClanLeaguePredictions $predictions): RedirectResponse
+    {
+        app(Plugins::class)->ensure('league_predictions');
+        $data = $request->validate(['clan_id' => ['required', 'integer']]);
+        $predictions->predict($this->match($match), $this->user($request), (int) $data['clan_id']);
+
+        return $this->done('Прогноз прийнято. Влучний дасть '.ClanLeaguePredictions::POINTS.' XP.');
     }
 
     private function match(int $id): ClanLeagueMatch

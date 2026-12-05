@@ -198,11 +198,13 @@ export function MatchRow({
     clanId,
     canManage = false,
     moderate = false,
+    footer,
 }: {
     match: LeagueMatch;
     clanId?: number;
     canManage?: boolean;
     moderate?: boolean;
+    footer?: ReactNode;
 }) {
     const [score, setScore] = useState<{ h: string; a: string } | null>(null);
     const mine = clanId !== undefined && canManage;
@@ -245,6 +247,7 @@ export function MatchRow({
                 </p>
             )}
 
+            {footer}
             {(mine || moderate) && (
                 <div className="mt-2.5 flex flex-wrap justify-center gap-2">
                     {mine && !isHome && match.status === 'challenged' && (
@@ -681,5 +684,132 @@ export function ClanLeaguePanel({
                 </LeagueCard>
             )}
         </>
+    );
+}
+
+export type LeaguePrediction = {
+    home: number;
+    away: number;
+    mine: number | null;
+};
+
+export type LeaguePredictor = {
+    user: {
+        id: number;
+        name: string;
+        username?: string | null;
+        avatar_url?: string | null;
+    };
+    points: number;
+    hits: number;
+    made: number;
+};
+
+/**
+ * Прогноз на матч ліги: «хто переможе» до результату. Частки голосів видно одразу,
+ * свій вибір можна змінити, поки матч не зіграно. Без грошей — лише XP.
+ */
+export function PredictionBar({
+    match,
+    prediction,
+    points,
+}: {
+    match: LeagueMatch;
+    prediction: LeaguePrediction | undefined;
+    points: number;
+}) {
+    const p = prediction ?? { home: 0, away: 0, mine: null };
+    const total = p.home + p.away;
+    const open = ['challenged', 'accepted'].includes(match.status);
+    if (!open && total === 0) return null;
+    const share = (n: number) =>
+        total === 0 ? 50 : Math.round((n / total) * 100);
+    const pick = (clanId: number) =>
+        router.post(
+            `/clans/league/matches/${match.id}/predict`,
+            { clan_id: clanId },
+            { preserveScroll: true },
+        );
+    const side = (clan: ClanCard, votes: number) => {
+        const mine = p.mine === clan.id;
+        return (
+            <button
+                type="button"
+                disabled={!open}
+                onClick={() => pick(clan.id)}
+                aria-pressed={mine}
+                className={cn(
+                    'flex h-9 flex-1 items-center justify-between gap-2 rounded-lg px-3 text-xs font-semibold transition disabled:cursor-default',
+                    mine
+                        ? 'bg-sky-500 text-white'
+                        : 'bg-white/5 text-white/70 enabled:hover:bg-white/10',
+                )}
+            >
+                <span className="truncate">
+                    {mine ? '✓ ' : ''}
+                    {clan.tag ?? clan.name}
+                </span>
+                <span className="tabular-nums opacity-80">{share(votes)}%</span>
+            </button>
+        );
+    };
+
+    return (
+        <div className="mt-2.5 border-t border-white/5 pt-2.5">
+            <p className="mb-1.5 text-center text-[11px] text-white/45">
+                {open
+                    ? tr('Хто переможе? Влучний прогноз — {points} XP', {
+                          points,
+                      })
+                    : tr('Прогнози: {count}', { count: total })}
+            </p>
+            <div className="flex gap-2">
+                {side(match.home, p.home)}
+                {side(match.away, p.away)}
+            </div>
+        </div>
+    );
+}
+
+/** Таблиця прогнозистів сезону: очки за влучні прогнози. */
+export function PredictorsTable({ rows }: { rows: LeaguePredictor[] }) {
+    if (rows.length === 0) {
+        return (
+            <p className="text-sm text-white/50">
+                {tr(
+                    'Ще ніхто не вгадав жодного матчу. Зробіть прогноз на найближчий!',
+                )}
+            </p>
+        );
+    }
+
+    return (
+        <ol className="space-y-1.5">
+            {rows.map((r, i) => (
+                <li key={r.user.id} className="flex items-center gap-3 text-sm">
+                    <span className="w-5 text-right text-white/40 tabular-nums">
+                        {i + 1}
+                    </span>
+                    {r.user.username ? (
+                        <Link
+                            href={`/${r.user.username}`}
+                            className="flex-1 truncate text-white hover:underline"
+                        >
+                            {r.user.name}
+                        </Link>
+                    ) : (
+                        <span className="flex-1 truncate text-white">
+                            {r.user.name}
+                        </span>
+                    )}
+                    <span className="text-xs text-white/45 tabular-nums">
+                        {r.hits}/{r.made}
+                    </span>
+                    <span className="w-14 text-right font-semibold text-sky-300 tabular-nums">
+                        {r.points} XP
+                    </span>
+                </li>
+            ))}
+        </ol>
     );
 }

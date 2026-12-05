@@ -29,7 +29,14 @@ export type ClanLeagueState = {
     matches: LeagueMatch[];
     opponents: { id: number; name: string; tag: string; rating: number }[];
 };
-type LeaguePage = { season: Season | null; table: Row[]; matches: LeagueMatch[] };
+type Prediction = { home: number; away: number; mine: number | null };
+type Predictor = { user: { id: number; name: string }; points: number; hits: number; made: number };
+type LeaguePage = {
+    season: Season | null;
+    table: Row[];
+    matches: LeagueMatch[];
+    predictions: { matches: Record<string, Prediction>; leaders: Predictor[]; points: number } | null;
+};
 
 const STATUS: Record<LeagueMatch['status'], [string, string]> = {
     challenged: ['Виклик', 'bg-amber-400/15 text-amber-200'],
@@ -270,6 +277,63 @@ export function LeagueAside() {
                 {page.data.season.title} · {dates(page.data.season)}
             </p>
             <LeagueTable rows={page.data.table.slice(0, 5)} />
+            {page.data.predictions && <Predictions page={page.data} reload={page.reload} />}
         </Card>
+    );
+}
+
+/** Прогнози: «хто переможе» на найближчі матчі й топ прогнозистів сезону. Без грошей — лише XP. */
+function Predictions({ page, reload }: { page: LeaguePage; reload: () => Promise<void> }) {
+    const { run, busy } = useAction();
+    const p = page.predictions!;
+    const open = page.matches.filter((m) => ['challenged', 'accepted'].includes(m.status)).slice(0, 3);
+    return (
+        <div className="mt-3 space-y-2 border-t border-white/[0.06] pt-3">
+            <p className="text-xs font-semibold text-white/60">Хто переможе? Влучний прогноз — {p.points} XP</p>
+            {open.length === 0 && <p className="text-xs text-white/45">Відкритих матчів зараз немає.</p>}
+            {open.map((m) => {
+                const v = p.matches[m.id] ?? { home: 0, away: 0, mine: null };
+                const total = v.home + v.away;
+                const share = (n: number) => (total === 0 ? 50 : Math.round((n / total) * 100));
+                return (
+                    <div key={m.id} className="flex gap-1.5">
+                        {[
+                            [m.home, v.home],
+                            [m.away, v.away],
+                        ].map(([clan, votes]) => {
+                            const c = clan as LeagueClan;
+                            const mine = v.mine === c.id;
+                            return (
+                                <button
+                                    key={c.id}
+                                    type="button"
+                                    disabled={busy}
+                                    onClick={() => void run('POST', `/clans/league/matches/${m.id}/predict`, { clan_id: c.id }, 'Прогноз прийнято.', reload)}
+                                    className={`flex h-8 flex-1 items-center justify-between gap-1 rounded-lg px-2.5 text-xs font-semibold ${mine ? 'bg-[var(--accent)] text-white' : 'bg-white/[0.05] text-white/70 hover:bg-white/10'}`}
+                                >
+                                    <span className="truncate">
+                                        {mine ? '✓ ' : ''}
+                                        {c.tag ?? c.display_name}
+                                    </span>
+                                    <span className="tabular-nums opacity-80">{share(votes as number)}%</span>
+                                </button>
+                            );
+                        })}
+                    </div>
+                );
+            })}
+            {p.leaders.length > 0 && (
+                <div className="pt-1">
+                    <p className="mb-1 text-xs font-semibold text-white/60">Прогнозисти сезону</p>
+                    {p.leaders.slice(0, 3).map((r, i) => (
+                        <div key={r.user.id} className="flex items-center gap-2 text-xs">
+                            <span className="w-4 text-white/40">{i + 1}</span>
+                            <span className="flex-1 truncate">{r.user.name}</span>
+                            <span className="font-semibold text-[var(--accent)] tabular-nums">{r.points} XP</span>
+                        </div>
+                    ))}
+                </div>
+            )}
+        </div>
     );
 }
