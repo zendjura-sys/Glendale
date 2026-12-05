@@ -376,11 +376,57 @@ class _PcCheck extends StatelessWidget {
           );
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Text(label, style: body(14, color: color, weight: FontWeight.w600)),
+      if (d['fps'] is Map) _FpsBlock(fps: mapOf(d['fps'])),
       level(tr('Мінімальні'), mapOf(mapOf(d['requirements'])['minimum'])),
       level(tr('Рекомендовані'), mapOf(mapOf(d['requirements'])['recommended'])),
       const SizedBox(height: 10),
       GhostButton(label: d['configured'] == true ? tr('Змінити мій ПК') : tr('Вказати мій ПК'), icon: LucideIcons.monitor, compact: true, onPressed: () => _edit(context)),
     ]);
+  }
+}
+
+/// FPS у гравців GameCon з таким самим залізом (міряє ПК-програма).
+class _FpsBlock extends StatelessWidget {
+  const _FpsBlock({required this.fps});
+  final Map<String, dynamic> fps;
+
+  @override
+  Widget build(BuildContext context) {
+    final same = fps['same'] is Map ? mapOf(fps['same']) : null;
+    final mine = same ?? (fps['similar'] is Map ? mapOf(fps['similar']) : null);
+    final gpus = maps(fps['by_gpu']);
+    final top = gpus.fold<int>(1, (m, g) => (g['fps'] as num? ?? 0).toInt() > m ? (g['fps'] as num).toInt() : m);
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(tr('Виміряний FPS · ПК-програма · {n}', {'n': '${fps['people'] ?? 0}'}), style: body(12.5, color: faint, weight: FontWeight.w700)),
+        const SizedBox(height: 4),
+        if (mine != null)
+          Text.rich(TextSpan(children: [
+            TextSpan(text: '~${mine['fps']} ', style: body(22, weight: FontWeight.w700)),
+            TextSpan(
+              text: '${same != null ? tr('FPS з таким самим залізом, як у вас') : tr('FPS зі схожою відеокартою')}${mine['low'] != null ? ' · ${tr('1% low {n}', {'n': '${mine['low']}'})}' : ''}',
+              style: body(13, color: soft),
+            ),
+          ]))
+        else
+          Text(text(fps['gpu']) != null ? tr('З вашою відеокартою ще ніхто не міряв FPS у цій грі.') : tr('Вкажіть відеокарту — покажемо FPS у людей з таким самим залізом.'), style: body(13, color: muted)),
+        for (final g in gpus)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Row(children: [
+              SizedBox(width: 104, child: Text(text(g['gpu']) ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: body(12, color: g['gpu'] == fps['gpu'] ? fg : soft, weight: g['gpu'] == fps['gpu'] ? FontWeight.w700 : FontWeight.w400))),
+              Expanded(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(4),
+                  child: LinearProgressIndicator(value: (g['fps'] as num? ?? 0) / top, minHeight: 6, backgroundColor: Colors.white10, color: primary),
+                ),
+              ),
+              SizedBox(width: 64, child: Text('${g['fps']} FPS', textAlign: TextAlign.right, style: body(12, color: soft))),
+            ]),
+          ),
+      ]),
+    );
   }
 }
 

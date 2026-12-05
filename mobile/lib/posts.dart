@@ -17,6 +17,7 @@ import 'core/widgets/arctic_glass/arctic_glass.dart';
 import 'player_view.dart';
 import 'plus.dart';
 import 'shell.dart';
+import 'screenshot_editor.dart';
 import 'state.dart';
 import 'theme.dart';
 import 'track_edit.dart';
@@ -1677,7 +1678,25 @@ class _ComposerState extends State<Composer> {
                             alignment: Alignment.center,
                             child: const Icon(LucideIcons.play, color: Colors.white),
                           )
-                        : Image(image: XFileImage(images[i]), width: 76, height: 76, fit: BoxFit.cover),
+                        : Stack(children: [
+                            Image(image: XFileImage(images[i]), width: 76, height: 76, fit: BoxFit.cover),
+                            if (AppScope.read(context).session.pluginOn('screenshot_editor'))
+                              Positioned(
+                                left: 6,
+                                bottom: 6,
+                                child: GestureDetector(
+                                  onTap: () async {
+                                    final edited = await editScreenshot(context, images[i]);
+                                    if (edited != null && mounted) setState(() => images[i] = edited);
+                                  },
+                                  child: Container(
+                                    padding: const EdgeInsets.all(4),
+                                    decoration: const BoxDecoration(color: Colors.black54, shape: BoxShape.circle),
+                                    child: Icon(LucideIcons.penLine, size: 14, color: Colors.white, semanticLabel: tr('Розмити ніки, стрілки, текст')),
+                                  ),
+                                ),
+                              ),
+                          ]),
                   ),
                   () => setState(() => images.removeAt(i)),
                 ),

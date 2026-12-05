@@ -19,6 +19,7 @@ import 'api.dart';
 import 'catch_up.dart';
 import 'chat_extras.dart';
 import 'listen_together.dart';
+import 'screenshot_editor.dart';
 import 'posts.dart';
 import 'push.dart';
 import 'state.dart';
@@ -1501,7 +1502,16 @@ class _ChatScreenState extends State<ChatScreen> {
                   for (var i = 0; i < images.length; i++)
                     _Pending(
                       onRemove: () => setState(() => images.removeAt(i)),
-                      child: ClipRRect(borderRadius: BorderRadius.circular(10), child: Image(image: XFileImage(images[i]), width: 56, height: 56, fit: BoxFit.cover)),
+                      child: GestureDetector(
+                        // Тап по фото — редактор скріншота: розмити ніки, стрілки, текст, обрізка.
+                        onTap: AppScope.read(context).session.pluginOn('screenshot_editor')
+                            ? () async {
+                                final edited = await editScreenshot(context, images[i]);
+                                if (edited != null && mounted) setState(() => images[i] = edited);
+                              }
+                            : null,
+                        child: ClipRRect(borderRadius: BorderRadius.circular(10), child: Image(image: XFileImage(images[i]), width: 56, height: 56, fit: BoxFit.cover)),
+                      ),
                     ),
                   for (var i = 0; i < files.length; i++)
                     _Pending(

@@ -42,6 +42,7 @@ import 'livecast.dart';
 import 'recordings.dart';
 import 'movie_extras.dart';
 import 'game_extras.dart' show MyGameNewsScreen;
+import 'pc_program.dart';
 import 'game_guides.dart';
 import 'game_reviews.dart';
 import 'game_tools.dart';
@@ -306,6 +307,7 @@ Future<void> main() async {
           GoRoute(path: '/moments', builder: (_, _) => const MomentsScreen()),
           GoRoute(path: '/phone', builder: (_, state) => PhoneScreen(key: ValueKey(state.uri.queryParameters['dial']), dial: state.uri.queryParameters['dial'])),
           GoRoute(path: '/quests', builder: (_, _) => const QuestsScreen()),
+          GoRoute(path: '/pc', builder: (_, _) => const PcProgramScreen()),
           GoRoute(path: '/discussions', builder: (_, _) => const DiscussionsScreen()),
           GoRoute(path: '/season', builder: (_, _) => const SeasonScreen()),
           GoRoute(path: '/level', builder: (_, _) => const LevelScreen()),
