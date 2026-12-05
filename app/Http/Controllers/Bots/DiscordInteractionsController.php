@@ -21,6 +21,8 @@ class DiscordInteractionsController extends Controller
         'members' => ['code' => 'mb', 'description' => 'Хто в складі'],
         'me' => ['code' => 'me', 'description' => 'Мій профіль у групі'],
         'music' => ['code' => 'mu', 'description' => 'Що слухають зараз'],
+        'report' => ['code' => 'rp', 'description' => 'Мої звіти в сім’ї й кнопка подати', 'uk' => 'звіт'],
+        'shift' => ['code' => 'sh', 'description' => 'Мої найближчі зміни', 'uk' => 'зміна'],
     ];
 
     private const EPHEMERAL = 64;

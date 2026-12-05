@@ -22,7 +22,8 @@ class BotsDiscordCommands extends Command
         }
         $commands = [];
         foreach (DiscordInteractionsController::COMMANDS as $name => $command) {
-            $commands[] = ['name' => $name, 'description' => $command['description'], 'type' => 1, 'dm_permission' => false];
+            $commands[] = ['name' => $name, 'description' => $command['description'], 'type' => 1, 'dm_permission' => false]
+                + (isset($command['uk']) ? ['name_localizations' => ['uk' => $command['uk']]] : []);
         }
         if (! $discord->registerCommands($commands)) {
             $this->error('Discord не прийняв команди.');

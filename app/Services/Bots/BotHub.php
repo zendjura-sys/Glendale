@@ -279,6 +279,8 @@ class BotHub
             'ps' => ['card' => $owner instanceof Community ? $this->cards->posts($owner) : null, 'toast' => null, 'personal' => true],
             'me' => ['card' => $this->cards->me($owner, $user, $platform), 'toast' => null, 'personal' => true],
             'mu' => ['card' => $this->cards->music($owner), 'toast' => null, 'personal' => true],
+            'rp' => ['card' => $this->cards->reports($owner, $user, $platform), 'toast' => null, 'personal' => true],
+            'sh' => ['card' => $this->cards->shifts($owner, $user, $platform), 'toast' => null, 'personal' => true],
             'e' => $this->showEvent($owner, (int) ($parts[3] ?? 0)),
             'r' => $this->rsvp($owner, (int) ($parts[3] ?? 0), ($parts[4] ?? '1') === '1', $user, $platform),
             default => ['card' => null, 'toast' => null, 'personal' => true],

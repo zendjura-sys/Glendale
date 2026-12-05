@@ -10,6 +10,8 @@ use App\Models\Family;
 use App\Models\FamilyEvent;
 use App\Models\FamilyEventAttendance;
 use App\Models\FamilyMember;
+use App\Models\FamilyReport;
+use App\Models\FamilyShift;
 use App\Models\ListenParty;
 use App\Models\MusicStatus;
 use App\Models\Post;
@@ -25,7 +27,7 @@ use Illuminate\Support\Str;
  * Картки бота — одна розмітка для Telegram і Discord: заголовок, рядки, поля, кнопки.
  * Кнопка — або дія (action, ≤ 64 байт для Telegram), або посилання (url).
  *
- * Дії: home | ev (події) | e (подія) | r (піду/не піду) | mb (склад) | ps (пости) | me (я) | mu (музика).
+ * Дії: home | ev (події) | e (подія) | r (піду/не піду) | mb (склад) | ps (пости) | me (я) | mu (музика) | rp (мої звіти) | sh (мої зміни).
  * Формат: «дія:тип:id[:аргумент[:аргумент]]», тип — f (сім’я), c (клан), m (спільнота).
  */
 class BotCards
@@ -119,7 +121,14 @@ class BotCards
             'fields' => $fields,
             'thumb' => $this->logo($owner),
             'footer' => 'GameCon · натисніть кнопку нижче',
-            'buttons' => [$row, [['label' => '🌐 Відкрити на GameCon', 'url' => self::url($owner)]]],
+            'buttons' => [
+                $row,
+                ...($owner instanceof Family ? [[
+                    ['label' => '📝 Мої звіти', 'action' => self::act($owner, 'rp'), 'style' => 'secondary'],
+                    ...($owner->sectionEnabled('shifts') ? [['label' => '🕒 Мої зміни', 'action' => self::act($owner, 'sh'), 'style' => 'secondary']] : []),
+                ]] : []),
+                [['label' => '🌐 Відкрити на GameCon', 'url' => self::url($owner)]],
+            ],
         ];
     }
 
@@ -350,6 +359,63 @@ class BotCards
             'fields' => $fields,
             'thumb' => $user->avatar_url,
             'buttons' => [[self::back($owner), ['label' => '👤 Мій профіль', 'url' => URL::to('/'.$user->username)]]],
+        ];
+    }
+
+    /**
+     * Мої звіти в сім’ї: скільки подано сьогодні, схвалено за тиждень, що чекає перевірки — і кнопка подати.
+     *
+     * @return array<string, mixed>
+     */
+    public function reports(Family|Clan|Community $owner, ?User $user, string $platform): array
+    {
+        if (! $owner instanceof Family) {
+            return ['title' => '📝 Звіти', 'lines' => ['Звіти є лише в сім’ях.'], 'buttons' => [[self::back($owner)]]];
+        }
+        $member = $user ? $owner->activeMembers()->where('user_id', $user->id)->first() : null;
+        if (! $member instanceof FamilyMember) {
+            return $user === null ? $this->unlinked($platform) : ['title' => '📝 Звіти', 'lines' => ['Ви не в складі цієї сім’ї на GameCon.'], 'buttons' => [[self::back($owner)]]];
+        }
+        $today = Carbon::now(self::TZ)->startOfDay()->utc();
+        $week = Carbon::now(self::TZ)->startOfWeek()->utc();
+        $mine = FamilyReport::query()->where('family_id', $owner->id)->where('beneficiary_id', $member->id);
+        $last = (clone $mine)->latest('id')->first();
+        $status = [FamilyReport::STATUS_PENDING => '⏳ на перевірці', FamilyReport::STATUS_APPROVED => '✅ схвалено', FamilyReport::STATUS_REJECTED => '❌ відхилено'];
+
+        return [
+            'title' => '📝 Мої звіти · '.self::name($owner),
+            'lines' => $last ? ['Останній: **'.(FamilyReport::TYPES[$last->type] ?? 'Звіт').' #'.$last->id.'** — '.($status[$last->status] ?? $last->status)] : ['Ви ще не подавали звітів.'],
+            'fields' => [
+                ['📅 Сьогодні', (string) (clone $mine)->where('created_at', '>=', $today)->count()],
+                ['✅ Схвалено за тиждень', (string) (clone $mine)->where('status', FamilyReport::STATUS_APPROVED)->where('reviewed_at', '>=', $week)->count()],
+                ['⏳ Чекають', (string) (clone $mine)->where('status', FamilyReport::STATUS_PENDING)->count()],
+            ],
+            'buttons' => [[self::back($owner), ['label' => '📝 Подати звіт', 'url' => self::url($owner, '/reports')]]],
+        ];
+    }
+
+    /**
+     * Мої зміни: поточна й найближчі три — і кнопка до графіка.
+     *
+     * @return array<string, mixed>
+     */
+    public function shifts(Family|Clan|Community $owner, ?User $user, string $platform): array
+    {
+        if (! $owner instanceof Family || ! $owner->sectionEnabled('shifts')) {
+            return ['title' => '🕒 Зміни', 'lines' => ['Графік змін тут не ведуть.'], 'buttons' => [[self::back($owner)]]];
+        }
+        $member = $user ? $owner->activeMembers()->where('user_id', $user->id)->first() : null;
+        if (! $member instanceof FamilyMember) {
+            return $user === null ? $this->unlinked($platform) : ['title' => '🕒 Зміни', 'lines' => ['Ви не в складі цієї сім’ї на GameCon.'], 'buttons' => [[self::back($owner)]]];
+        }
+        $shifts = FamilyShift::query()->where('family_id', $owner->id)->where('member_id', $member->id)
+            ->where('ends_at', '>=', now())->orderBy('starts_at')->limit(4)->get();
+        $lines = $shifts->map(fn (FamilyShift $s) => ($s->starts_at->isPast() ? '🟢 Зараз: ' : '🕒 ').'**'.$s->title.'** — '.self::when($s->starts_at).'–'.Carbon::createFromTimestamp($s->ends_at->getTimestamp(), self::TZ)->format('H:i'))->all();
+
+        return [
+            'title' => '🕒 Мої зміни · '.self::name($owner),
+            'lines' => $lines === [] ? ['Найближчих змін немає.'] : $lines,
+            'buttons' => [[self::back($owner), ['label' => '📅 Графік змін', 'url' => self::url($owner, '/shifts')]]],
         ];
     }
 

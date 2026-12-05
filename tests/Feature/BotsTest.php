@@ -8,6 +8,8 @@ use App\Models\Family;
 use App\Models\FamilyEvent;
 use App\Models\FamilyEventAttendance;
 use App\Models\FamilyMember;
+use App\Models\FamilyReport;
+use App\Models\FamilyShift;
 use App\Models\GtaServer;
 use App\Models\MusicStatus;
 use App\Models\User;
@@ -175,13 +177,30 @@ class BotsTest extends TestCase
             ->assertOk()->assertJsonPath('data.content', fn ($t) => str_contains((string) $t, 'ще не підключено'));
         Http::fake(['discord.com/api/v10/applications/*' => Http::response([])]);
         $this->artisan('bots:discord-commands')->assertSuccessful();
-        Http::assertSent(fn (ClientRequest $r) => $r->method() === 'PUT' && str_ends_with($r->url(), '/applications/111111111111111111/commands') && count($r->data()) === 5);
+        Http::assertSent(fn (ClientRequest $r) => $r->method() === 'PUT' && str_ends_with($r->url(), '/applications/111111111111111111/commands') && count($r->data()) === 7);
 
         // Гравець вийшов із сім’ї — роль, яку видав бот, забирається.
         FamilyMember::query()->where('user_id', $player->id)->update(['status' => FamilyMember::STATUS_LEFT]);
         $this->artisan('bots:roles')->assertSuccessful();
         $this->assertSame(1, DiscordRoleGrant::query()->count());
         Http::assertSent(fn (ClientRequest $r) => $r->method() === 'DELETE' && str_contains($r->url(), '/members/100000000000000002/roles/555555555555555555'));
+    }
+
+    public function test_bot_shows_my_reports_and_shifts(): void
+    {
+        [$family, , $player] = $this->family();
+        $member = $family->activeMembers()->where('user_id', $player->id)->sole();
+        FamilyReport::query()->create(['family_id' => $family->id, 'type' => array_key_first(FamilyReport::TYPES), 'submitter_id' => $member->id, 'beneficiary_id' => $member->id, 'event_date' => now()->toDateString(), 'status' => FamilyReport::STATUS_PENDING]);
+        FamilyShift::query()->create(['family_id' => $family->id, 'title' => 'Патруль', 'member_id' => $member->id, 'starts_at' => now()->addHour(), 'ends_at' => now()->addHours(3)]);
+
+        $hub = app(BotHub::class);
+        $reports = $hub->press('discord', "rp:f:{$family->id}", $player)['card'];
+        $this->assertSame('1', $reports['fields'][0][1]);
+        $this->assertStringContainsString('на перевірці', implode("\n", $reports['lines']));
+        $shifts = $hub->press('discord', "sh:f:{$family->id}", $player)['card'];
+        $this->assertStringContainsString('Патруль', implode("\n", $shifts['lines']));
+        // Без прив’язаного акаунта — підказка, як прив’язати.
+        $this->assertSame('🔗 Прив’яжіть акаунт GameCon', $hub->press('discord', "rp:f:{$family->id}", null)['card']['title']);
     }
 
     public function test_bot_shows_who_listens_and_announces_listen_rooms(): void

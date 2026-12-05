@@ -359,7 +359,7 @@ export function BotsCard({
                             </p>
                             <p className="text-xs text-white/45">
                                 {tr(
-                                    'Команди на сервері: /panel, /events, /members, /me, /music — відповідь бачить лише той, хто спитав.',
+                                    'Команди на сервері: /panel, /events, /members, /me, /music, а в сім’ї ще /звіт і /зміна — відповідь бачить лише той, хто спитав.',
                                 )}
                             </p>
                             {!dc.buttons && (
