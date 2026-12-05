@@ -157,6 +157,7 @@ use App\Http\Controllers\StatusPageController;
 use App\Http\Controllers\SteamImportController;
 use App\Http\Controllers\StoryController;
 use App\Http\Controllers\StreamAiController;
+use App\Http\Controllers\StreamerMediaController;
 use App\Http\Controllers\SupportController;
 use App\Http\Controllers\TeammateController;
 use App\Http\Controllers\ThanksController;
@@ -952,6 +953,9 @@ Route::prefix('v1')->group(function () {
                 Route::get('schedule', [LiveCastExtrasController::class, 'schedule']);
                 Route::post('schedule', [LiveCastExtrasController::class, 'storeSchedule'])->middleware('throttle:20,1');
                 Route::delete('schedule/{schedule}', [LiveCastExtrasController::class, 'destroySchedule'])->whereNumber('schedule');
+                Route::get('{livecast}/highlights', [StreamerMediaController::class, 'highlights'])->middleware('throttle:30,1');
+                Route::post('{livecast}/highlights', [StreamerMediaController::class, 'detectHighlights'])->middleware('throttle:6,1');
+                Route::post('{livecast}/highlights/{index}/cut', [StreamerMediaController::class, 'cutHighlight'])->whereNumber('index')->middleware('throttle:20,1');
             });
             // Записи ефірів (VOD) LiveCast і GameCast.
             Route::prefix('recordings')->whereNumber(['recording', 'mark'])->controller(RecordingController::class)->group(function () {
@@ -1394,11 +1398,19 @@ Route::prefix('v1')->group(function () {
                 Route::post('equip', [SeasonController::class, 'equip'])->middleware('throttle:60,1');
             });
 
+            Route::post('covers', [StreamerMediaController::class, 'cover'])->middleware('throttle:10,1');
+            Route::get('media-kit', [StreamerMediaController::class, 'mediaKit']);
+            Route::patch('media-kit', [StreamerMediaController::class, 'shareMediaKit'])->middleware('throttle:20,1');
+
             Route::prefix('moments')->middleware('module:moments')->whereNumber('moment')->group(function () {
                 Route::get('/', [MomentController::class, 'index']);
                 Route::post('/', [MomentController::class, 'store'])->middleware('throttle:10,60');
                 Route::post('upload', [MomentController::class, 'upload'])->middleware('throttle:10,60');
                 Route::post('{moment}/like', [MomentController::class, 'like'])->middleware('throttle:120,1');
+                Route::get('votes', [MomentController::class, 'votes']);
+                Route::post('{moment}/vote', [MomentController::class, 'vote'])->middleware('throttle:60,1');
+                Route::delete('votes/{game:id}', [MomentController::class, 'unvote'])->whereNumber('game');
+                Route::post('{moment}/vertical', [MomentController::class, 'vertical'])->middleware('throttle:10,10');
                 Route::delete('{moment}', [MomentController::class, 'destroy']);
             });
 

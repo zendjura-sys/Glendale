@@ -25,8 +25,10 @@ use Illuminate\Support\Carbon;
  * @property list<array{kind: string, target: int}>|null $goals Цілі ефіру на екрані
  * @property int|null $raid_to_id Куди ведучий повів глядачів після ефіру
  * @property int|null $raid_viewers
+ * @property list<array{at: int, label: string, score: int}>|null $highlights ШІ-таймкоди після ефіру
+ * @property string|null $cover_path Обкладинка ефіру (диск public)
  */
-#[Fillable(['host_id', 'title', 'category', 'donations', 'status', 'viewers', 'peak_viewers', 'likes_count', 'started_at', 'ended_at', 'goals', 'raid_to_id', 'raid_viewers'])]
+#[Fillable(['host_id', 'title', 'category', 'donations', 'status', 'viewers', 'peak_viewers', 'likes_count', 'started_at', 'ended_at', 'goals', 'raid_to_id', 'raid_viewers', 'highlights', 'cover_path'])]
 class Livecast extends Model
 {
     public const LIVE = 'live';
@@ -43,6 +45,7 @@ class Livecast extends Model
             'ended_at' => 'datetime',
             'donations' => 'array',
             'goals' => 'array',
+            'highlights' => 'array',
         ];
     }
 

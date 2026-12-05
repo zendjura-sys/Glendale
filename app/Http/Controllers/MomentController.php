@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Jobs\MakeVerticalMoment;
 use App\Jobs\ProcessMomentClip;
 use App\Models\Game;
 use App\Models\GtaServer;
@@ -29,7 +30,7 @@ class MomentController extends Controller
     public function index(Request $request, FriendshipService $friendships): Response
     {
         $filters = $request->validate([
-            'tab' => ['nullable', Rule::in(['new', 'week', 'friends'])],
+            'tab' => ['nullable', Rule::in(['new', 'week', 'friends', 'vote'])],
             'game' => ['nullable', 'string', 'max:120'],
             'page' => ['nullable', 'integer', 'min:1', 'max:50'],
         ]);
@@ -48,6 +49,7 @@ class MomentController extends Controller
         $items = $query->skip(($page - 1) * 24)->take(25)->get();
 
         return Inertia::render('moments/index', [
+            'vote' => $game !== null && app(Plugins::class)->on('clip_of_week_games') ? $this->board($game, $user, $request, app(ClipOfWeek::class)) : null,
             'clip_of_week' => $page === 1 && $game === null && app(Plugins::class)->on('clip_of_week') ? $this->clipOfWeek($user, $request) : null,
             'moments' => $this->cards($items->take(24), $user, $request),
             'more' => $items->count() > 24,
@@ -157,10 +159,100 @@ class MomentController extends Controller
         if ($moment->video_path !== null) {
             Storage::disk('public')->delete($moment->video_path);
         }
+        if ($moment->vertical_path !== null) {
+            Storage::disk('public')->delete($moment->vertical_path);
+        }
         $moment->delete();
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Момент видалено.']);
 
         return back();
+    }
+
+    /**
+     * «Кліп тижня» в грі: голосування (кандидати з голосами, мій голос, минулий переможець).
+     * Без гри — ігри, де цього тижня є за кого голосувати.
+     */
+    public function votes(Request $request, ClipOfWeek $clips): JsonResponse
+    {
+        app(Plugins::class)->ensure('clip_of_week_games');
+        $data = $request->validate(['game' => ['nullable', 'string', 'max:120']]);
+        $user = $request->user();
+        if (($data['game'] ?? null) === null) {
+            $week = ClipOfWeek::weekStart();
+            $games = Moment::query()->whereNotNull('game_id')->where('status', 'ready')
+                ->where('created_at', '>=', $week->subWeek()->utc())
+                ->groupBy('game_id')->selectRaw('game_id, COUNT(*) as total')->orderByDesc('total')->limit(20)->pluck('total', 'game_id');
+            $names = Game::query()->whereIn('id', $games->keys())->get(['id', 'slug', 'name'])->keyBy('id');
+
+            return response()->json(['games' => array_values($games->map(fn ($total, $id) => $names->has($id)
+                ? ['slug' => $names[$id]->slug, 'name' => $names[$id]->name, 'moments' => (int) $total] : null)->filter()->all())]);
+        }
+        $game = Game::query()->where('slug', $data['game'])->firstOrFail();
+
+        return response()->json($this->board($game, $user, $request, $clips));
+    }
+
+    public function vote(Request $request, Moment $moment, ClipOfWeek $clips): JsonResponse
+    {
+        app(Plugins::class)->ensure('clip_of_week_games');
+        $clips->vote($request->user(), $moment);
+
+        return response()->json($this->board(Game::query()->findOrFail($moment->game_id), $request->user(), $request, $clips));
+    }
+
+    public function unvote(Request $request, Game $game, ClipOfWeek $clips): JsonResponse
+    {
+        app(Plugins::class)->ensure('clip_of_week_games');
+        $clips->unvote($request->user(), $game);
+
+        return response()->json($this->board($game, $request->user(), $request, $clips));
+    }
+
+    /** Вертикальна версія 9:16 (TikTok, Shorts): автообрізка чи весь кадр на розмитому тлі, субтитри й посилання. */
+    public function vertical(Request $request, Moment $moment): JsonResponse
+    {
+        app(Plugins::class)->ensure('moment_vertical');
+        $data = $request->validate(['mode' => ['nullable', Rule::in(['crop', 'fit'])], 'subtitles' => ['nullable', 'boolean']]);
+        abort_unless($moment->user_id === $request->user()->id, 403, 'Вертикальну версію робить автор «Моменту».');
+        abort_unless($moment->provider === 'upload' && $moment->status === 'ready' && $moment->video_path !== null, 422, 'Вертикальна версія — для кліпів, завантажених чи нарізаних у GameCon.');
+        abort_if($moment->vertical_status === 'processing', 422, 'Вертикальна версія вже готується.');
+        $moment->update(['vertical_status' => 'processing']);
+        MakeVerticalMoment::dispatch($moment->id, $data['mode'] ?? 'crop', (bool) ($data['subtitles'] ?? true));
+
+        return response()->json(['vertical_status' => $moment->fresh()?->vertical_status, 'vertical' => $this->verticalUrl($moment->fresh() ?? $moment)]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function board(Game $game, User $user, Request $request, ClipOfWeek $clips): array
+    {
+        $board = $clips->board($game, $user);
+        $ids = array_values(array_filter([...$board['candidates'], $board['winner']['moment_id'] ?? null]));
+        $cards = collect($this->cards(Moment::query()->with(['user', 'game', 'server'])->whereIn('id', $ids)->get(), $user, $request))->keyBy('id');
+        $candidates = [];
+        foreach ($board['candidates'] as $id) {
+            $card = $cards->get($id);
+            if (is_array($card)) {
+                $card['votes'] = $board['votes'][$id] ?? 0;
+                $candidates[] = $card;
+            }
+        }
+
+        return [
+            'game' => ['id' => $game->id, 'slug' => $game->slug, 'name' => $game->name],
+            'week' => $board['week'],
+            'ends_at' => $board['ends_at'],
+            'mine' => $board['mine'],
+            'candidates' => $candidates,
+            'winner' => $board['winner'] && $board['winner']['moment_id'] !== null && $cards->has($board['winner']['moment_id'])
+                ? ['week' => $board['winner']['week'], 'votes' => $board['winner']['votes'], 'moment' => $cards->get($board['winner']['moment_id'])] : null,
+        ];
+    }
+
+    private function verticalUrl(Moment $moment): ?string
+    {
+        return $moment->vertical_status === 'ready' && $moment->vertical_path !== null ? Storage::disk('public')->url($moment->vertical_path) : null;
     }
 
     /**
@@ -229,8 +321,13 @@ class MomentController extends Controller
             'likes' => $m->likes_count,
             'liked' => in_array($m->id, $liked, true),
             'can_delete' => $m->user_id === $viewer->id || $viewer->isStaff(),
+            'mine' => $m->user_id === $viewer->id,
             'user' => $m->user->toCard(),
-            'game' => $m->game ? ['slug' => $m->game->slug, 'name' => $m->game->name] : null,
+            'game' => $m->game ? ['id' => $m->game->id, 'slug' => $m->game->slug, 'name' => $m->game->name] : null,
+            'vertical' => $this->verticalUrl($m),
+            'vertical_status' => $m->vertical_status,
+            'can_vertical' => $m->user_id === $viewer->id && $m->provider === 'upload' && $m->status === 'ready' && app(Plugins::class)->on('moment_vertical'),
+            'can_vote' => $m->game_id !== null && $m->user_id !== $viewer->id && app(Plugins::class)->on('clip_of_week_games'),
             'server' => $m->server ? ['slug' => $m->server->slug, 'name' => $m->server->name] : null,
             'created_at' => $m->created_at->toIso8601String(),
         ])->all());

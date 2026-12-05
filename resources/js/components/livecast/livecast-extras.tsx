@@ -3,7 +3,10 @@ import {
     CalendarClock,
     Check,
     Copy,
+    ImagePlus,
     Mic,
+    Scissors,
+    Sparkles,
     Rocket,
     Target,
     Trash2,
@@ -728,10 +731,181 @@ type Summary = {
     top_chatters: { user: UserCard | null; messages: number }[];
     goals: StreamGoal[];
     recording: { id: number; status: string; url: string } | null;
+    highlights: Highlight[] | null;
+    cover: string | null;
 };
+
+export type Highlight = {
+    index: number;
+    at: number;
+    label: string;
+    score: number;
+    url: string | null;
+    can_cut: boolean;
+};
+
+const stamp = (s: number) =>
+    `${Math.floor(s / 3600) > 0 ? `${Math.floor(s / 3600)}:` : ''}${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+
+/** ШІ-таймкоди ефіру: сплески чату з назвами; «Нарізати» — у «Моменти» з запису. */
+export function StreamHighlights({
+    streamId,
+    initial,
+}: {
+    streamId: number;
+    initial: Highlight[];
+}) {
+    const [items, setItems] = useState(initial);
+    const [busy, setBusy] = useState<number | 'all' | null>(null);
+    const [cut, setCut] = useState<number[]>([]);
+
+    const again = () => {
+        setBusy('all');
+        api<{ highlights: Highlight[] }>(
+            'POST',
+            `/livecast/${streamId}/highlights`,
+        )
+            .then((r) => setItems(r.highlights))
+            .catch(fail)
+            .finally(() => setBusy(null));
+    };
+    const cutOne = (h: Highlight) => {
+        setBusy(h.index);
+        api<{ moment: number | null }>(
+            'POST',
+            `/livecast/${streamId}/highlights/${h.index}/cut`,
+        )
+            .then(() => {
+                setCut((c) => [...c, h.index]);
+                toast.success(
+                    tr('Нарізаємо — за хвилину «Момент» з’явиться в розділі.'),
+                );
+            })
+            .catch(fail)
+            .finally(() => setBusy(null));
+    };
+
+    return (
+        <div className="space-y-2">
+            <div className="flex items-center gap-2">
+                <Sparkles className="size-4 text-primary" />
+                <p className="flex-1 text-sm font-semibold text-white">
+                    {tr('ШІ-таймкоди')}
+                </p>
+                <button
+                    type="button"
+                    disabled={busy !== null}
+                    onClick={again}
+                    className="text-xs text-white/60 hover:text-white disabled:opacity-50"
+                >
+                    {busy === 'all' ? tr('Шукаємо…') : tr('Знайти ще раз')}
+                </button>
+            </div>
+            {items.length === 0 ? (
+                <p className="text-xs text-white/50">
+                    {tr(
+                        'Яскравих сплесків не знайшли: чат і подарунки йшли рівно. Мітки глядачів у записі допоможуть.',
+                    )}
+                </p>
+            ) : (
+                <ul className="space-y-1.5">
+                    {items.map((h) => (
+                        <li
+                            key={h.index}
+                            className="flex items-center gap-2 rounded-xl bg-white/[0.04] px-3 py-2"
+                        >
+                            {h.url ? (
+                                <Link
+                                    href={h.url}
+                                    className="font-mono text-xs text-primary tabular-nums"
+                                >
+                                    {stamp(h.at)}
+                                </Link>
+                            ) : (
+                                <span className="font-mono text-xs text-white/60 tabular-nums">
+                                    {stamp(h.at)}
+                                </span>
+                            )}
+                            <span className="min-w-0 flex-1 truncate text-sm text-white">
+                                {h.label}
+                            </span>
+                            {h.can_cut && (
+                                <button
+                                    type="button"
+                                    disabled={
+                                        busy !== null || cut.includes(h.index)
+                                    }
+                                    onClick={() => cutOne(h)}
+                                    className="inline-flex h-7 items-center gap-1 rounded-lg bg-white/[0.08] px-2 text-xs font-semibold text-white disabled:opacity-50"
+                                >
+                                    {cut.includes(h.index) ? (
+                                        <Check className="size-3.5" />
+                                    ) : (
+                                        <Scissors className="size-3.5" />
+                                    )}
+                                    {cut.includes(h.index)
+                                        ? tr('У «Моментах»')
+                                        : tr('Нарізати')}
+                                </button>
+                            )}
+                        </li>
+                    ))}
+                </ul>
+            )}
+        </div>
+    );
+}
+
+/** ШІ-обкладинка: ефір, допис чи «Момент» у стилі гри з підписом. */
+export function CoverButton({
+    target,
+    id,
+    title,
+    game,
+    onDone,
+    className,
+}: {
+    target: 'livecast' | 'moment' | 'post';
+    id?: number;
+    title?: string;
+    game?: string | null;
+    onDone: (url: string) => void;
+    className?: string;
+}) {
+    const on = usePlugin('stream_covers');
+    const [busy, setBusy] = useState(false);
+    if (!on) return null;
+
+    return (
+        <button
+            type="button"
+            disabled={busy}
+            onClick={() => {
+                setBusy(true);
+                api<{ url: string }>('POST', '/covers', {
+                    target,
+                    id,
+                    title,
+                    game: game ?? undefined,
+                })
+                    .then((r) => onDone(r.url))
+                    .catch(fail)
+                    .finally(() => setBusy(false));
+            }}
+            className={cn(
+                'inline-flex h-9 items-center gap-1.5 rounded-xl bg-white/[0.08] px-3 text-sm font-semibold text-white disabled:opacity-50',
+                className,
+            )}
+        >
+            <ImagePlus className="size-4" />
+            {busy ? tr('Малюємо…') : tr('ШІ-обкладинка')}
+        </button>
+    );
+}
 
 /** Ведучому після ефіру: підсумок і «Опублікувати в стрічці». */
 export function StreamSummary({ streamId }: { streamId: number }) {
+    const mediaKit = usePlugin('media_kit');
     const [summary, setSummary] = useState<Summary | null>(null);
     const [posted, setPosted] = useState<string | null>(null);
 
@@ -788,7 +962,35 @@ export function StreamSummary({ streamId }: { streamId: number }) {
                 </div>
             )}
             <GoalBars goals={summary.goals} />
+            {summary.highlights && (
+                <StreamHighlights
+                    streamId={streamId}
+                    initial={summary.highlights}
+                />
+            )}
+            {summary.cover && (
+                <img
+                    src={summary.cover}
+                    alt={tr('Обкладинка ефіру')}
+                    className="aspect-video w-full rounded-xl object-cover"
+                />
+            )}
             <div className="flex flex-wrap gap-2">
+                <CoverButton
+                    target="livecast"
+                    id={streamId}
+                    onDone={(url) =>
+                        setSummary((s) => (s ? { ...s, cover: url } : s))
+                    }
+                />
+                {mediaKit && (
+                    <Link
+                        href="/media-kit"
+                        className="h-9 rounded-xl bg-white/[0.08] px-3 text-sm leading-9 font-semibold text-white"
+                    >
+                        {tr('Медіакит')}
+                    </Link>
+                )}
                 {summary.recording && (
                     <Link
                         href={summary.recording.url}

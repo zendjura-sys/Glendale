@@ -150,6 +150,7 @@ use App\Http\Controllers\StatusPageController;
 use App\Http\Controllers\SteamImportController;
 use App\Http\Controllers\StoryController;
 use App\Http\Controllers\StreamAiController;
+use App\Http\Controllers\StreamerMediaController;
 use App\Http\Controllers\SupportController;
 use App\Http\Controllers\TeammateController;
 use App\Http\Controllers\ThanksController;
@@ -189,6 +190,7 @@ Route::get('desktop/widget/{kind}', [DesktopWidgetController::class, 'show'])->w
 Route::get('embed/launcher', [Developer\SdkAssetsController::class, 'launcher'])->name('sdk.launcher');
 Route::get('embed/widget', [Developer\SdkAssetsController::class, 'widget'])->name('sdk.widget');
 // Віджет цілей ефіру для студії (OBS / ПК-студія): відкривається без входу, як браузерне джерело.
+Route::get('media-kit/{username}', [StreamerMediaController::class, 'showMediaKit'])->where('username', '[A-Za-z0-9_.]{3,32}')->middleware('throttle:60,1')->name('media-kit.show');
 Route::get('embed/livecast/{livecast}/goals', [LiveCastExtrasController::class, 'goalsWidget'])->whereNumber('livecast')->name('livecast.goals-widget');
 Route::get('embed/livecast/{livecast}/goals.json', [LiveCastExtrasController::class, 'goalsData'])->whereNumber('livecast')->middleware('throttle:30,1')->name('livecast.goals-data');
 Route::get('link/qr.svg', [Developer\SdkAssetsController::class, 'qr'])->middleware('throttle:60,1')->name('oauth.link.qr');
@@ -472,6 +474,9 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
         Route::get('schedule', [LiveCastExtrasController::class, 'schedule'])->name('schedule');
         Route::post('schedule', [LiveCastExtrasController::class, 'storeSchedule'])->middleware('throttle:20,1')->name('schedule.store');
         Route::delete('schedule/{schedule}', [LiveCastExtrasController::class, 'destroySchedule'])->whereNumber('schedule')->name('schedule.destroy');
+        Route::get('{livecast}/highlights', [StreamerMediaController::class, 'highlights'])->middleware('throttle:30,1')->name('highlights');
+        Route::post('{livecast}/highlights', [StreamerMediaController::class, 'detectHighlights'])->middleware('throttle:6,1')->name('highlights.detect');
+        Route::post('{livecast}/highlights/{index}/cut', [StreamerMediaController::class, 'cutHighlight'])->whereNumber('index')->middleware('throttle:20,1')->name('highlights.cut');
     });
     // Записи ефірів (VOD) LiveCast і GameCast.
     Route::prefix('recordings')->name('recordings.')->whereNumber(['recording', 'mark'])->controller(RecordingController::class)->group(function () {
@@ -1249,11 +1254,19 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
         Route::post('equip', [SeasonController::class, 'equip'])->middleware('throttle:60,1')->name('equip');
     });
 
+    Route::post('covers', [StreamerMediaController::class, 'cover'])->middleware('throttle:10,1')->name('covers');
+    Route::get('media-kit', [StreamerMediaController::class, 'mediaKit'])->name('media-kit');
+    Route::patch('media-kit', [StreamerMediaController::class, 'shareMediaKit'])->middleware('throttle:20,1')->name('media-kit.share');
+
     Route::prefix('moments')->name('moments.')->middleware('module:moments')->whereNumber('moment')->group(function () {
         Route::get('/', [MomentController::class, 'index'])->name('index');
         Route::post('/', [MomentController::class, 'store'])->middleware('throttle:10,60')->name('store');
         Route::post('upload', [MomentController::class, 'upload'])->middleware('throttle:10,60')->name('upload');
         Route::post('{moment}/like', [MomentController::class, 'like'])->middleware('throttle:120,1')->name('like');
+        Route::get('votes', [MomentController::class, 'votes'])->name('votes');
+        Route::post('{moment}/vote', [MomentController::class, 'vote'])->middleware('throttle:60,1')->name('vote');
+        Route::delete('votes/{game:id}', [MomentController::class, 'unvote'])->whereNumber('game')->name('unvote');
+        Route::post('{moment}/vertical', [MomentController::class, 'vertical'])->middleware('throttle:10,10')->name('vertical');
         Route::delete('{moment}', [MomentController::class, 'destroy'])->name('destroy');
     });
 

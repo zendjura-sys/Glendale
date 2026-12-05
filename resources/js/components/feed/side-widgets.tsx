@@ -20,6 +20,7 @@ import { tr } from '@/lib/i18n';
 import { playQueue, usePlayer } from '@/lib/player';
 import { cn } from '@/lib/utils';
 import type { UserCard } from '@/types';
+import type { LobbyClip } from '@/components/moments/game-vote';
 import type { RecordingCard } from '@/components/recordings/recordings-list';
 import type { MovieCard } from '@/types/cinema';
 import type { TrackCard } from '@/types/music';
@@ -75,6 +76,8 @@ export type SideWidgetsData = {
     } | null;
     /** Свіжі записи ефірів (VOD) — для живого блоку лобі. */
     recordings?: RecordingCard[] | null;
+    /** Переможці «Кліпу тижня» в іграх — блок лобі для всіх. */
+    clip_games?: LobbyClip[] | null;
 };
 
 let cache: SideWidgetsData | null = null;

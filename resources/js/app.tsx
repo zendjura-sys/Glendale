@@ -211,6 +211,8 @@ const PUBLIC_PAGES = new Set([
     'communities/guest',
     // Турнір за посиланням /t/{id}: сітка й результати без реєстрації.
     'tournaments/show',
+    // Медіакит стримера за посиланням для спонсорів.
+    'media-kit/show',
     'status',
     'transparency',
     'app/index',

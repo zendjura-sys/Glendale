@@ -27,6 +27,7 @@ import {
     Swords,
     Briefcase,
     PenLine,
+    Wand2,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -122,6 +123,8 @@ export function PostComposer({
     const [scheduling, setScheduling] = useState(false);
     const [pickingSticker, setPickingSticker] = useState(false);
     const gifOn = usePlugin('gif_search');
+    const coversOn = usePlugin('stream_covers');
+    const [covering, setCovering] = useState(false);
     const photoEditorOn = usePlugin('photo_editor');
     const markupOn = usePlugin('screenshot_editor');
     const [marking, setMarking] = useState<number | null>(null);
@@ -329,6 +332,40 @@ export function PostComposer({
         setCard(null);
         setPickingCard(true);
     };
+    // ШІ-обкладинка: заголовок — перший рядок допису, гра — з картки гри, якщо додана.
+    const makeCover = () => {
+        const title = form.data.body.split('\n')[0]?.trim().slice(0, 120) ?? '';
+        if (title === '') {
+            window.alert(
+                tr(
+                    'Напишіть заголовок у першому рядку — він буде на обкладинці.',
+                ),
+            );
+            return;
+        }
+        setCovering(true);
+        api<{ url: string }>('POST', '/covers', {
+            target: 'post',
+            title,
+            game: card?.kind === 'game' ? card.title : undefined,
+        })
+            .then(async (r) => {
+                const blob = await (await fetch(r.url)).blob();
+                form.setData(
+                    'images',
+                    [
+                        new File([blob], 'cover.png', { type: 'image/png' }),
+                        ...form.data.images,
+                    ].slice(0, site.max_attachments),
+                );
+            })
+            .catch(() =>
+                window.alert(
+                    tr('Не вдалося намалювати обкладинку. Спробуйте ще раз.'),
+                ),
+            )
+            .finally(() => setCovering(false));
+    };
     const attachments: {
         key: string;
         label: string;
@@ -345,6 +382,19 @@ export function PostComposer({
             active: form.data.images.length > 0,
             onSelect: () => fileRef.current?.click(),
         },
+        ...(coversOn
+            ? [
+                  {
+                      key: 'cover',
+                      label: covering ? tr('Малюємо…') : tr('ШІ-обкладинка'),
+                      icon: Wand2,
+                      tone: 'text-violet-400',
+                      onSelect: () => {
+                          if (!covering) makeCover();
+                      },
+                  },
+              ]
+            : []),
         ...(gifOn
             ? [
                   {

@@ -1419,7 +1419,28 @@ class AppSiteParityTest extends TestCase
         $this->withToken($token)->getJson("/api/v1/site/livecast/{$id}/raid-targets")->assertOk()->assertJsonStructure(['targets']);
         $this->withToken($token)->getJson('/api/v1/site/livecast/schedule')->assertOk()->assertJsonStructure(['mine', 'upcoming']);
         $this->withToken($token)->postJson("/api/v1/site/livecast/{$id}/end")->assertSuccessful();
-        $this->withToken($token)->getJson("/api/v1/site/livecast/{$id}/summary")->assertOk()->assertJsonStructure(['summary' => ['duration_minutes', 'goals']]);
+        $this->withToken($token)->getJson("/api/v1/site/livecast/{$id}/summary")->assertOk()->assertJsonStructure(['summary' => ['duration_minutes', 'goals', 'highlights']]);
+    }
+
+    public function test_app_reaches_streamer_media_like_site(): void
+    {
+        Http::preventStrayRequests();
+        Http::fake(['voice.gamecon.test/*' => Http::response([], 200)]);
+        Storage::fake('public');
+        $settings = app(SiteSettings::class);
+        $settings->put(['livekit_url' => 'wss://voice.gamecon.test', 'livekit_api_key' => 'APIgamecon']);
+        $settings->putSecret('livekit_api_secret', 'test-livekit-secret-0123456789');
+        $host = User::factory()->create();
+        $token = $this->app_token($host);
+        $id = $this->withToken($token)->postJson('/api/v1/site/livecast', ['title' => 'Міст 8B'])->assertCreated()->json('broadcast.id');
+        $this->withToken($token)->postJson("/api/v1/site/livecast/{$id}/end")->assertSuccessful();
+
+        $this->withToken($token)->getJson("/api/v1/site/livecast/{$id}/highlights")->assertOk()->assertJsonStructure(['highlights']);
+        $this->withToken($token)->postJson("/api/v1/site/livecast/{$id}/highlights")->assertOk();
+        $this->withToken($token)->postJson('/api/v1/site/covers', ['target' => 'livecast', 'id' => $id])->assertOk()->assertJsonStructure(['url', 'caption']);
+        $this->withToken($token)->getJson('/api/v1/site/media-kit')->assertOk()->assertJsonStructure(['kit' => ['audience', 'streams', 'url']]);
+        $this->withToken($token)->patchJson('/api/v1/site/media-kit', ['public' => true])->assertOk();
+        $this->withToken($token)->getJson('/api/v1/site/moments/votes')->assertOk()->assertJsonStructure(['games']);
     }
 
     public function test_app_reaches_clan_league(): void

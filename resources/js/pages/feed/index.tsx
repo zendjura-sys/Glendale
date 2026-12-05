@@ -39,6 +39,7 @@ import {
 } from '@/components/lobby/lobby';
 import type { LiveBlockData } from '@/components/lobby/lobby';
 import { BentoCell, LiveBlock } from '@/components/lobby/bento-feed';
+import { LobbyClipGames } from '@/components/moments/game-vote';
 import { LobbyRecordings } from '@/components/recordings/recordings-list';
 import { LiveChips } from '@/components/gc/live-dock';
 import { isMediaPost, MediaPostBlock } from '@/components/lobby/media-blocks';
@@ -431,6 +432,17 @@ export default function Feed({
             node: () =>
                 widgets?.recordings && widgets.recordings.length > 0 ? (
                     <LobbyRecordings items={widgets.recordings} />
+                ) : null,
+        },
+        {
+            key: 'clip-games',
+            category: 'moments',
+            sub: 'game_week',
+            badge: tr('Кліп тижня'),
+            tone: 'accent',
+            node: () =>
+                widgets?.clip_games && widgets.clip_games.length > 0 ? (
+                    <LobbyClipGames items={widgets.clip_games} />
                 ) : null,
         },
         {

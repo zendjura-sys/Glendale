@@ -5,6 +5,7 @@ namespace App\Services\Broadcasts;
 use App\Jobs\CutRecordingClip;
 use App\Models\BroadcastRecording;
 use App\Models\BroadcastRecordingMark;
+use App\Models\Livecast;
 use App\Models\Moment;
 use App\Models\User;
 use App\Services\System\S3Storage;
@@ -123,6 +124,13 @@ class Recordings
             'ended_at' => $recording->ended_at ?? now(),
             'error' => null,
         ]);
+        // ШІ-таймкоди ефіру, знайдені раніше за запис, — мітками в запис.
+        if ($recording->kind === BroadcastRecording::LIVECAST) {
+            $livecast = Livecast::query()->find($recording->source_id);
+            if ($livecast instanceof Livecast && $livecast->highlights !== null) {
+                app(StreamHighlights::class)->syncMarks($livecast, $recording);
+            }
+        }
     }
 
     /** Чи пишеться/запитано запис цього ефіру — для бейджа «REC». */
@@ -291,6 +299,7 @@ class Recordings
             'label' => $mark->label,
             'user' => $mark->user ? ['id' => $mark->user->id, 'name' => $mark->user->name, 'username' => $mark->user->username] : null,
             'host' => $mark->user_id === $recording->user_id,
+            'auto' => $mark->auto,
             'can_delete' => $viewer !== null && ($viewer->id === $mark->user_id || $viewer->id === $recording->user_id),
         ];
     }

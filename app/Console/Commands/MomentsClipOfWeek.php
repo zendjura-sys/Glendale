@@ -21,6 +21,8 @@ class MomentsClipOfWeek extends Command
         }
         $moment = $clips->crown();
         $this->info($moment ? "Кліп тижня: «{$moment->title}»" : 'Переможця немає або вже обрано.');
+        $games = $clips->crownGames();
+        $this->info("Кліп тижня в іграх: {$games}");
 
         return self::SUCCESS;
     }

@@ -96,6 +96,44 @@ class SpeechToText
         return $text;
     }
 
+    /**
+     * Розшифровка файлу з таймінгами фраз — для субтитрів вертикального «Моменту».
+     *
+     * @return list<array{start: float, end: float, text: string}>
+     *
+     * @throws AiException
+     */
+    public function segments(string $path): array
+    {
+        $key = $this->key();
+        if ($key === null) {
+            throw new AiException('Розшифровку ще не підключено: адміністрація не додала ключ.');
+        }
+        try {
+            $response = Http::withToken($key)->timeout(120)
+                ->attach('file', (string) file_get_contents($path), basename($path))
+                ->post($this->base().'/audio/transcriptions', ['model' => $this->model(), 'response_format' => 'verbose_json']);
+        } catch (ConnectionException) {
+            throw new AiException('Сервіс розшифровки зараз недоступний.');
+        }
+        if (! $response->successful()) {
+            throw new AiException('Не вдалося розшифрувати запис.', $response->status());
+        }
+        Cache::increment('stt.requests.'.now()->format('Y-m-d'));
+        $out = [];
+        foreach ((array) $response->json('segments', []) as $segment) {
+            $text = is_array($segment) ? trim((string) ($segment['text'] ?? '')) : '';
+            if ($text !== '') {
+                $out[] = ['start' => (float) $segment['start'], 'end' => (float) $segment['end'], 'text' => $text];
+            }
+        }
+        if ($out === [] && trim((string) $response->json('text', '')) !== '') {
+            $out[] = ['start' => 0.0, 'end' => (float) $response->json('duration', 5), 'text' => trim((string) $response->json('text'))];
+        }
+
+        return $out;
+    }
+
     public function today(): int
     {
         return (int) Cache::get('stt.requests.'.now()->format('Y-m-d'), 0);

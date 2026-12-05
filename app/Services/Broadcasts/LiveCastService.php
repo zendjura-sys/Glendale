@@ -15,6 +15,7 @@ use App\Support\LiveCast\StreamGifts;
 use App\Support\Plugins\Plugins;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * LiveCast — нативна стрім-площадка на LiveKit (окремо від GameCast).
@@ -110,6 +111,16 @@ class LiveCastService
         $this->livekit->deleteRoom($livecast->livekitName());
         $this->forgetCaches();
         StreamerMode::forget($livecast->host_id);
+        // ШІ-таймкоди — після відповіді: ведучий одразу бачить підсумок, а таймкоди дозріють за мить.
+        if (app(Plugins::class)->on('stream_highlights')) {
+            $id = $livecast->id;
+            dispatch(function () use ($id) {
+                $fresh = Livecast::query()->find($id);
+                if ($fresh instanceof Livecast) {
+                    app(StreamHighlights::class)->detect($fresh);
+                }
+            })->afterResponse();
+        }
     }
 
     public function leave(Livecast $livecast, User $user): void
@@ -190,6 +201,7 @@ class LiveCastService
             'peak_viewers' => $livecast->peak_viewers,
             'likes' => (int) $livecast->likes_count,
             'host' => $livecast->host?->toCard(),
+            'cover' => $livecast->cover_path ? Storage::disk('public')->url($livecast->cover_path) : null,
             'recording' => $livecast->isLive() && app(Recordings::class)->isRecording(BroadcastRecording::LIVECAST, $livecast->id),
         ];
     }

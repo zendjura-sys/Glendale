@@ -1,10 +1,21 @@
 import { Link, router } from '@inertiajs/react';
-import { ExternalLink, Heart, Play, Trash2 } from 'lucide-react';
+import {
+    Download,
+    ExternalLink,
+    Heart,
+    ImagePlus,
+    Play,
+    Smartphone,
+    Trash2,
+    Vote,
+} from 'lucide-react';
 import { useState } from 'react';
+import { toast } from 'sonner';
 import { UserAvatar } from '@/components/gc/user-avatar';
-import { api } from '@/lib/api';
+import { api, ApiError } from '@/lib/api';
 import { shortNumber, timeAgo } from '@/lib/format';
 import { tr } from '@/lib/i18n';
+import { usePlugin } from '@/lib/plugins';
 import { cn } from '@/lib/utils';
 import type { UserCard } from '@/types';
 
@@ -24,10 +35,25 @@ export type MomentCardData = {
     liked: boolean;
     can_delete: boolean;
     user: UserCard;
-    game: { slug: string; name: string } | null;
+    game: { id?: number; slug: string; name: string } | null;
     server: { slug: string; name: string } | null;
     created_at: string;
+    mine?: boolean;
+    /** Вертикальна версія 9:16 (TikTok, Shorts). */
+    vertical?: string | null;
+    vertical_status?: 'processing' | 'ready' | 'failed' | null;
+    can_vertical?: boolean;
+    can_vote?: boolean;
+    /** У голосуванні «Кліп тижня в грі». */
+    votes?: number;
 };
+
+const failToast = (e: unknown) =>
+    toast.error(
+        e instanceof ApiError
+            ? e.message
+            : tr('Щось пішло не так. Спробуйте ще раз.'),
+    );
 
 const PROVIDER_TONE: Record<string, string> = {
     youtube: 'bg-red-500/85',
@@ -37,7 +63,24 @@ const PROVIDER_TONE: Record<string, string> = {
 };
 
 /** Кліп: обкладинка → плеєр по натисканню, автор, гра й «подобається». */
-export function MomentCard({ moment }: { moment: MomentCardData }) {
+export function MomentCard({
+    moment,
+    voted,
+    onVote,
+}: {
+    moment: MomentCardData;
+    /** Голос глядача в цьому голосуванні — за цей кліп. */
+    voted?: boolean;
+    onVote?: () => void;
+}) {
+    const coversOn = usePlugin('stream_covers');
+    const [thumb, setThumb] = useState(moment.thumbnail);
+    const [vertical, setVertical] = useState({
+        url: moment.vertical ?? null,
+        status: moment.vertical_status ?? null,
+    });
+    const [verticalMenu, setVerticalMenu] = useState(false);
+    const [busy, setBusy] = useState(false);
     const [playing, setPlaying] = useState(false);
     const [liked, setLiked] = useState(moment.liked);
     const [likes, setLikes] = useState(moment.likes);
@@ -77,7 +120,7 @@ export function MomentCard({ moment }: { moment: MomentCardData }) {
                 ) : playing && moment.video ? (
                     <video
                         src={moment.video}
-                        poster={moment.thumbnail ?? undefined}
+                        poster={thumb ?? undefined}
                         controls
                         autoPlay
                         playsInline
@@ -104,9 +147,9 @@ export function MomentCard({ moment }: { moment: MomentCardData }) {
                         })}
                         className="group absolute inset-0 block size-full"
                     >
-                        {moment.thumbnail ? (
+                        {thumb ? (
                             <img
-                                src={moment.thumbnail}
+                                src={thumb}
                                 alt=""
                                 loading="lazy"
                                 className="size-full object-cover transition group-hover:opacity-90"
@@ -162,6 +205,139 @@ export function MomentCard({ moment }: { moment: MomentCardData }) {
                         </Link>
                     )}
                 </div>
+                {(moment.can_vertical ||
+                    (moment.mine && coversOn) ||
+                    vertical.url ||
+                    onVote) && (
+                    <div className="flex flex-wrap gap-1.5 text-xs">
+                        {onVote && moment.can_vote !== false && (
+                            <button
+                                type="button"
+                                onClick={onVote}
+                                aria-pressed={voted}
+                                className={cn(
+                                    'inline-flex h-8 items-center gap-1.5 rounded-control px-2.5 font-semibold',
+                                    voted
+                                        ? 'bg-primary text-primary-foreground'
+                                        : 'gc-solid-2 text-white/80 hover:text-white',
+                                )}
+                            >
+                                <Vote className="size-3.5" />
+                                {voted ? tr('Ваш голос') : tr('Голосувати')}
+                                {moment.votes !== undefined && (
+                                    <span className="tabular-nums opacity-80">
+                                        · {moment.votes}
+                                    </span>
+                                )}
+                            </button>
+                        )}
+                        {vertical.url ? (
+                            <a
+                                href={vertical.url}
+                                download
+                                className="gc-solid-2 inline-flex h-8 items-center gap-1.5 rounded-control px-2.5 font-semibold text-white/80 hover:text-white"
+                            >
+                                <Download className="size-3.5" />
+                                {tr('Вертикально 9:16')}
+                            </a>
+                        ) : null}
+                        {moment.can_vertical &&
+                            (vertical.status === 'processing' ? (
+                                <span className="inline-flex h-8 items-center px-1 text-white/50">
+                                    {tr('Готуємо 9:16…')}
+                                </span>
+                            ) : (
+                                <span className="relative">
+                                    <button
+                                        type="button"
+                                        onClick={() =>
+                                            setVerticalMenu((v) => !v)
+                                        }
+                                        aria-expanded={verticalMenu}
+                                        className="gc-solid-2 inline-flex h-8 items-center gap-1.5 rounded-control px-2.5 font-semibold text-white/80 hover:text-white"
+                                    >
+                                        <Smartphone className="size-3.5" />
+                                        {vertical.url
+                                            ? tr('Переробити 9:16')
+                                            : tr('Для TikTok і Shorts')}
+                                    </button>
+                                    {verticalMenu && (
+                                        <span className="glass-strong absolute top-9 left-0 z-20 flex w-56 flex-col gap-1 rounded-xl p-1.5">
+                                            {(
+                                                [
+                                                    [
+                                                        'crop',
+                                                        tr(
+                                                            'Обрізати по центру',
+                                                        ),
+                                                    ],
+                                                    [
+                                                        'fit',
+                                                        tr(
+                                                            'Увесь кадр на розмитому тлі',
+                                                        ),
+                                                    ],
+                                                ] as const
+                                            ).map(([mode, label]) => (
+                                                <button
+                                                    key={mode}
+                                                    type="button"
+                                                    onClick={() => {
+                                                        setVerticalMenu(false);
+                                                        api<{
+                                                            vertical_status: 'processing';
+                                                        }>(
+                                                            'POST',
+                                                            `/moments/${moment.id}/vertical`,
+                                                            {
+                                                                mode,
+                                                                subtitles: true,
+                                                            },
+                                                        )
+                                                            .then(() => {
+                                                                setVertical({
+                                                                    url: null,
+                                                                    status: 'processing',
+                                                                });
+                                                                toast.success(
+                                                                    tr(
+                                                                        'Готуємо вертикальну версію з субтитрами — оновіть сторінку за хвилину.',
+                                                                    ),
+                                                                );
+                                                            })
+                                                            .catch(failToast);
+                                                    }}
+                                                    className="rounded-lg px-2.5 py-2 text-left text-sm text-white hover:bg-white/10"
+                                                >
+                                                    {label}
+                                                </button>
+                                            ))}
+                                        </span>
+                                    )}
+                                </span>
+                            ))}
+                        {moment.mine && coversOn && (
+                            <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() => {
+                                    setBusy(true);
+                                    api<{ url: string }>('POST', '/covers', {
+                                        target: 'moment',
+                                        id: moment.id,
+                                    })
+                                        .then((r) => setThumb(r.url))
+                                        .catch(failToast)
+                                        .finally(() => setBusy(false));
+                                }}
+                                className="gc-solid-2 inline-flex h-8 items-center gap-1.5 rounded-control px-2.5 font-semibold text-white/80 hover:text-white disabled:opacity-50"
+                            >
+                                <ImagePlus className="size-3.5" />
+                                {busy ? tr('Малюємо…') : tr('ШІ-обкладинка')}
+                            </button>
+                        )}
+                    </div>
+                )}
                 <div className="mt-auto flex items-center gap-2">
                     <Link
                         href={`/${moment.user.username}`}

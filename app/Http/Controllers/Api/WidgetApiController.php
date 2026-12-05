@@ -5,12 +5,15 @@ namespace App\Http\Controllers\Api;
 use App\Models\User;
 use App\Services\FriendshipService;
 use App\Services\Messenger;
+use App\Services\Moments\ClipOfWeek;
 use App\Services\Quests\DailyQuests;
 use App\Services\Quests\SeasonPass;
 use App\Support\Modules\ModuleManager;
 use App\Support\NotifyPrefs;
+use App\Support\Plugins\Plugins;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * Віджет «Пульс GameCon» на головному екрані Android: непрочитане, друзі онлайн і в що грають,
@@ -44,6 +47,9 @@ class WidgetApiController extends ApiController
             'playing' => $playing,
             'quests' => $quests,
             'season' => $season,
+            // «Кліп тижня в іграх» — блок у лобі застосунку.
+            'clip_games' => $modules->enabled('moments') && app(Plugins::class)->on('clip_of_week_games')
+                ? Cache::remember('widgets:clip-games', 600, fn () => app(ClipOfWeek::class)->lobby()) : [],
         ]);
     }
 }

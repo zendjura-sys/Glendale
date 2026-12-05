@@ -1,5 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
-import { Smartphone, Users, Video } from 'lucide-react';
+import { BriefcaseBusiness, Smartphone, Users, Video } from 'lucide-react';
 import { useState } from 'react';
 import { UserAvatar } from '@/components/gc/user-avatar';
 import {
@@ -34,6 +34,8 @@ export type LiveCastCard = {
     host: UserCard | null;
     /** Ведучий увімкнув «Записувати ефір». */
     recording?: boolean;
+    /** ШІ-обкладинка ефіру. */
+    cover?: string | null;
 };
 
 type Props = {
@@ -46,6 +48,7 @@ type Props = {
 /** LiveCast на сайті — каталог для перегляду. Вихід в ефір лише в застосунку. */
 export default function LiveCastIndex({ live, pulse, upcoming }: Props) {
     const recordingsOn = usePlugin('broadcast_recordings');
+    const mediaKitOn = usePlugin('media_kit');
     const [tab, setTab] = useState<'live' | 'recordings'>('live');
 
     return (
@@ -63,11 +66,20 @@ export default function LiveCastIndex({ live, pulse, upcoming }: Props) {
                             v: pulse.viewers,
                         })}
                     </span>
-                    {recordingsOn && (
-                        <div className="ml-auto">
+                    <div className="ml-auto flex items-center gap-2">
+                        {mediaKitOn && (
+                            <Link
+                                href="/media-kit"
+                                className="gc-solid-2 inline-flex h-9 items-center gap-1.5 rounded-xl px-3 text-sm font-semibold text-white/80 hover:text-white"
+                            >
+                                <BriefcaseBusiness className="size-4" />
+                                {tr('Медіакит')}
+                            </Link>
+                        )}
+                        {recordingsOn && (
                             <LiveTabs value={tab} onChange={setTab} />
-                        </div>
-                    )}
+                        )}
+                    </div>
                 </header>
 
                 {tab === 'recordings' ? (
@@ -106,7 +118,13 @@ export default function LiveCastIndex({ live, pulse, upcoming }: Props) {
                                             href={`/livecast/${b.id}`}
                                             className="gc-solid flex gap-3 rounded-2xl p-3 transition hover:bg-white/[0.04]"
                                         >
-                                            {b.host ? (
+                                            {b.cover ? (
+                                                <img
+                                                    src={b.cover}
+                                                    alt=""
+                                                    className="aspect-video w-28 shrink-0 rounded-xl object-cover"
+                                                />
+                                            ) : b.host ? (
                                                 <UserAvatar
                                                     user={b.host}
                                                     size="md"

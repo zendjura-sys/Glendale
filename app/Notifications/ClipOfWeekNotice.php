@@ -8,7 +8,7 @@ use Illuminate\Notifications\Notification;
 /** Кліп людини став «Кліпом тижня». */
 class ClipOfWeekNotice extends Notification
 {
-    public function __construct(public readonly string $title, public readonly int $likes, public readonly string $url) {}
+    public function __construct(public readonly string $title, public readonly int $likes, public readonly string $url, public readonly ?string $game = null) {}
 
     /**
      * @return list<string>
@@ -26,8 +26,8 @@ class ClipOfWeekNotice extends Notification
         return [
             'kind' => 'clip_of_week',
             'actor_id' => null,
-            'text' => 'Ваш кліп — «Кліп тижня» в GameCon! 🏆',
-            'excerpt' => $this->title.' · '.$this->likes.' ❤',
+            'text' => $this->game !== null ? 'Ваш кліп — «Кліп тижня» в грі '.$this->game.'! 🏆' : 'Ваш кліп — «Кліп тижня» в GameCon! 🏆',
+            'excerpt' => $this->title.' · '.$this->likes.($this->game !== null ? ' 🗳' : ' ❤'),
             'url' => $this->url,
         ];
     }

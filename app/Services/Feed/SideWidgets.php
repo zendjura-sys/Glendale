@@ -15,6 +15,7 @@ use App\Services\Broadcasts\LiveCastService;
 use App\Services\Broadcasts\Recordings;
 use App\Services\Cinema\AiPicks;
 use App\Services\Games\Giveaways;
+use App\Services\Moments\ClipOfWeek;
 use App\Services\Music\MusicCatalog;
 use App\Services\Shows\LiveShows;
 use App\Support\Modules\ModuleManager;
@@ -45,6 +46,8 @@ class SideWidgets
                 ->map(fn (GameGiveaway $g) => $g->toCard())->values()->all()) : null,
             'gamecast' => $plugins->on('live_shows') ? $this->gamecast() : null,
             'livecast' => $plugins->on('livecast') ? $this->livecast() : null,
+            'clip_games' => $modules->enabled('moments') && $plugins->on('clip_of_week_games')
+                ? Cache::remember('widgets:clip-games', 600, fn () => app(ClipOfWeek::class)->lobby()) : null,
             'recordings' => $plugins->on('broadcast_recordings') && ($plugins->on('livecast') || $plugins->on('live_shows'))
                 ? $this->recordings($plugins) : null,
         ];

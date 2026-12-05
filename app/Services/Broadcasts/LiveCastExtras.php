@@ -16,6 +16,7 @@ use App\Services\FriendshipService;
 use App\Support\Plugins\Plugins;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * Група 8 LiveCast: цілі на екрані, «Ставка ефіру», гість в ефірі, рейд, розклад з автоанонсом
@@ -488,6 +489,8 @@ class LiveCastExtras
             'goals' => $this->goals($livecast),
             'raid' => $livecast->raid_to_id ? ['to' => $livecast->raid_to_id, 'viewers' => (int) $livecast->raid_viewers] : null,
             'recording' => $recording ? ['id' => $recording->id, 'status' => $recording->status, 'url' => '/recordings/'.$recording->id] : null,
+            'highlights' => app(Plugins::class)->on('stream_highlights') ? app(StreamHighlights::class)->list($livecast) : null,
+            'cover' => $livecast->cover_path ? Storage::disk('public')->url($livecast->cover_path) : null,
         ];
     }
 

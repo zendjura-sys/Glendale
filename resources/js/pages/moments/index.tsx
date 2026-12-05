@@ -1,11 +1,20 @@
 import { Head, router, useForm } from '@inertiajs/react';
-import { Clapperboard, Flame, Plus, Sparkles, UsersRound } from 'lucide-react';
+import {
+    Clapperboard,
+    Flame,
+    Plus,
+    Sparkles,
+    UsersRound,
+    Vote,
+} from 'lucide-react';
 import { useState } from 'react';
 import { selectClass } from '@/components/gc/admin';
 import { EmptyState } from '@/components/gc/widget';
 import { ClipOfWeekSection } from '@/components/moments/clip-of-week';
 import type { ClipOfWeekData } from '@/components/moments/clip-of-week';
 import { ClipUploader } from '@/components/moments/clip-uploader';
+import { GameVote } from '@/components/moments/game-vote';
+import type { GameVoteData } from '@/components/moments/game-vote';
 import { MomentCard } from '@/components/moments/moment-card';
 import type { MomentCardData } from '@/components/moments/moment-card';
 import {
@@ -15,16 +24,18 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { tr } from '@/lib/i18n';
+import { usePlugin } from '@/lib/plugins';
 import { cn } from '@/lib/utils';
 
 type Option = { slug: string; name: string };
 
 type Props = {
     clip_of_week?: ClipOfWeekData | null;
+    vote?: GameVoteData | null;
     moments: MomentCardData[];
     more: boolean;
     filters: {
-        tab: 'new' | 'week' | 'friends';
+        tab: 'new' | 'week' | 'friends' | 'vote';
         game: string | null;
         page: number;
     };
@@ -38,6 +49,7 @@ const TABS = () =>
         { value: 'new', label: tr('Нові'), icon: Sparkles },
         { value: 'week', label: tr('Найкраще за тиждень'), icon: Flame },
         { value: 'friends', label: tr('Друзі'), icon: UsersRound },
+        { value: 'vote', label: tr('Кліп тижня в іграх'), icon: Vote },
     ] as const;
 
 const fieldClass =
@@ -45,6 +57,7 @@ const fieldClass =
 
 export default function Moments({
     clip_of_week = null,
+    vote = null,
     moments,
     more,
     filters,
@@ -52,6 +65,7 @@ export default function Moments({
     games,
     options,
 }: Props) {
+    const votesOn = usePlugin('clip_of_week_games');
     const [adding, setAdding] = useState(false);
     const [mode, setMode] = useState<'link' | 'upload'>('link');
     const form = useForm({
@@ -112,23 +126,29 @@ export default function Moments({
                     </div>
                     <div className="mt-3.5 flex flex-col gap-2 lg:flex-row lg:items-center">
                         <div className="gc-solid-2 -mx-1 scrollbar-none flex min-w-0 snap-x gap-1 overflow-x-auto rounded-xl p-1">
-                            {TABS().map((tab) => (
-                                <button
-                                    key={tab.value}
-                                    type="button"
-                                    onClick={() => visit({ tab: tab.value })}
-                                    aria-pressed={filters.tab === tab.value}
-                                    className={cn(
-                                        'inline-flex h-9 shrink-0 snap-start items-center gap-2 rounded-lg px-3 text-sm font-medium whitespace-nowrap transition',
-                                        filters.tab === tab.value
-                                            ? 'bg-white/10 text-white'
-                                            : 'text-white/50 hover:text-white',
-                                    )}
-                                >
-                                    <tab.icon className="size-4" />
-                                    {tab.label}
-                                </button>
-                            ))}
+                            {TABS()
+                                .filter(
+                                    (tab) => tab.value !== 'vote' || votesOn,
+                                )
+                                .map((tab) => (
+                                    <button
+                                        key={tab.value}
+                                        type="button"
+                                        onClick={() =>
+                                            visit({ tab: tab.value })
+                                        }
+                                        aria-pressed={filters.tab === tab.value}
+                                        className={cn(
+                                            'inline-flex h-9 shrink-0 snap-start items-center gap-2 rounded-lg px-3 text-sm font-medium whitespace-nowrap transition',
+                                            filters.tab === tab.value
+                                                ? 'bg-white/10 text-white'
+                                                : 'text-white/50 hover:text-white',
+                                        )}
+                                    >
+                                        <tab.icon className="size-4" />
+                                        {tab.label}
+                                    </button>
+                                ))}
                         </div>
                         {games.length > 0 && (
                             <select
@@ -153,9 +173,16 @@ export default function Moments({
                     </div>
                 </section>
 
-                {clip_of_week && <ClipOfWeekSection data={clip_of_week} />}
+                {clip_of_week && filters.tab !== 'vote' && (
+                    <ClipOfWeekSection data={clip_of_week} />
+                )}
 
-                {moments.length === 0 ? (
+                {filters.tab === 'vote' && votesOn ? (
+                    <GameVote
+                        initial={vote}
+                        onPickGame={(slug) => visit({ game: slug })}
+                    />
+                ) : moments.length === 0 ? (
                     <EmptyState
                         icon={Clapperboard}
                         title={
@@ -184,7 +211,7 @@ export default function Moments({
                     </div>
                 )}
 
-                {(more || filters.page > 1) && (
+                {filters.tab !== 'vote' && (more || filters.page > 1) && (
                     <div className="flex justify-center gap-2">
                         {filters.page > 1 && (
                             <button
