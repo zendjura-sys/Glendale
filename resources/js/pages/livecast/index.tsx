@@ -36,6 +36,10 @@ export type LiveCastCard = {
     recording?: boolean;
     /** ШІ-обкладинка ефіру. */
     cover?: string | null;
+    /** Спільний ефір: співведучі, що транслюють разом із ведучим. */
+    cohosts?: UserCard[];
+    /** Рестрім із ПК-студії: де ще йде ефір. */
+    restream?: { key: string; name: string }[];
 };
 
 type Props = {
@@ -151,7 +155,14 @@ export default function LiveCastIndex({ live, pulse, upcoming }: Props) {
                                                     {b.title}
                                                 </p>
                                                 <p className="truncate text-xs text-white/45">
-                                                    {b.host?.name}
+                                                    {[
+                                                        b.host?.name,
+                                                        ...(
+                                                            b.cohosts ?? []
+                                                        ).map((u) => u.name),
+                                                    ]
+                                                        .filter(Boolean)
+                                                        .join(' × ')}
                                                     {b.category
                                                         ? ` · ${b.category}`
                                                         : ''}

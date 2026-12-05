@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Livecast;
 use App\Models\LivecastSchedule;
 use App\Models\User;
+use App\Services\Broadcasts\CoStream;
 use App\Services\Broadcasts\LiveCastExtras;
 use App\Services\Broadcasts\LiveCastService;
 use App\Support\Plugins\Plugins;
@@ -189,5 +190,67 @@ class LiveCastExtrasController extends Controller
         $this->extras->unschedule($schedule, $request->user());
 
         return $this->schedule($request);
+    }
+
+    // ---- Спільний ефір (2–4 стримери) і рестрім ----
+
+    public function costreamCandidates(Request $request, Livecast $livecast, CoStream $co): JsonResponse
+    {
+        app(Plugins::class)->ensure('livecast_costream');
+        abort_unless($livecast->host_id === $request->user()->id, 403, 'Це може лише ведучий ефіру.');
+
+        return response()->json(['friends' => $co->candidates($livecast, $request->user())]);
+    }
+
+    public function costreamInvite(Request $request, Livecast $livecast, int $user, CoStream $co): JsonResponse
+    {
+        app(Plugins::class)->ensure('livecast_costream');
+        $co->invite($livecast, $request->user(), User::query()->findOrFail($user));
+
+        return $this->state($request, $livecast);
+    }
+
+    public function costreamAccept(Request $request, Livecast $livecast, CoStream $co): JsonResponse
+    {
+        app(Plugins::class)->ensure('livecast_costream');
+        $co->accept($livecast, $request->user());
+
+        return $this->state($request, $livecast);
+    }
+
+    /** Без {user} — іду сам (чи відхиляю запрошення); з {user} — ведучий прибирає співведучого. */
+    public function costreamLeave(Request $request, Livecast $livecast, CoStream $co, ?int $user = null): JsonResponse
+    {
+        app(Plugins::class)->ensure('livecast_costream');
+        $co->leave($livecast, $request->user(), $user === null ? $request->user() : User::query()->findOrFail($user));
+
+        return $this->state($request, $livecast);
+    }
+
+    public function costreamLayout(Request $request, Livecast $livecast, CoStream $co): JsonResponse
+    {
+        app(Plugins::class)->ensure('livecast_costream');
+        $data = $request->validate(['layout' => ['required', Rule::in(['grid', 'focus'])], 'focus' => ['nullable', 'integer', 'min:1']]);
+        $co->layout($livecast, $request->user(), $data['layout'], isset($data['focus']) ? (int) $data['focus'] : null);
+
+        return $this->state($request, $livecast);
+    }
+
+    /** Мої запрошення в спільні ефіри, що йдуть зараз. */
+    public function costreamInvites(Request $request, CoStream $co): JsonResponse
+    {
+        app(Plugins::class)->ensure('livecast_costream');
+
+        return response()->json(['invites' => $co->invites($request->user())]);
+    }
+
+    /** ПК-студія повідомляє, куди ще йде рестрім (без адрес і ключів — лише назви платформ). */
+    public function restream(Request $request, Livecast $livecast, CoStream $co): JsonResponse
+    {
+        app(Plugins::class)->ensure('livecast_restream');
+        $data = $request->validate(['platforms' => ['present', 'array', 'max:8'], 'platforms.*' => ['string', Rule::in(array_keys(CoStream::PLATFORMS))]]);
+        $co->restream($livecast, $request->user(), $data['platforms']);
+
+        return $this->state($request, $livecast);
     }
 }

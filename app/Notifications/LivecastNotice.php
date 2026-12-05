@@ -7,7 +7,7 @@ use Illuminate\Notifications\Notification;
 
 /**
  * LiveCast: рейд («вас рейдить N глядачів»), анонс запланованого ефіру, запрошення гостем в ефір.
- * kind: livecast_raid | livecast_soon | livecast_guest.
+ * kind: livecast_raid | livecast_soon | livecast_guest | livecast_costream.
  */
 class LivecastNotice extends Notification
 {

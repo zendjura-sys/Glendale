@@ -27,8 +27,11 @@ use Illuminate\Support\Carbon;
  * @property int|null $raid_viewers
  * @property list<array{at: int, label: string, score: int}>|null $highlights ШІ-таймкоди після ефіру
  * @property string|null $cover_path Обкладинка ефіру (диск public)
+ * @property string $co_layout Спільний ефір: grid | focus
+ * @property int|null $co_focus Хто у фокусі (user id)
+ * @property list<string>|null $restream Платформи рестріму з ПК-студії
  */
-#[Fillable(['host_id', 'title', 'category', 'donations', 'status', 'viewers', 'peak_viewers', 'likes_count', 'started_at', 'ended_at', 'goals', 'raid_to_id', 'raid_viewers', 'highlights', 'cover_path'])]
+#[Fillable(['host_id', 'title', 'category', 'donations', 'status', 'viewers', 'peak_viewers', 'likes_count', 'started_at', 'ended_at', 'goals', 'raid_to_id', 'raid_viewers', 'highlights', 'cover_path', 'co_layout', 'co_focus', 'restream'])]
 class Livecast extends Model
 {
     public const LIVE = 'live';
@@ -46,6 +49,7 @@ class Livecast extends Model
             'donations' => 'array',
             'goals' => 'array',
             'highlights' => 'array',
+            'restream' => 'array',
         ];
     }
 

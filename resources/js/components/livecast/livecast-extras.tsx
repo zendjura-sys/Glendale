@@ -74,6 +74,8 @@ export type ExtrasState = {
         poll: boolean;
         guests: boolean;
         schedule: boolean;
+        costream?: boolean;
+        restream?: boolean;
     };
 };
 

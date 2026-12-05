@@ -4,6 +4,7 @@ namespace App\Services\Broadcasts;
 
 use App\Models\BroadcastRecording;
 use App\Models\Livecast;
+use App\Models\LivecastCohost;
 use App\Models\LivecastIntegration;
 use App\Models\LivecastMessage;
 use App\Models\User;
@@ -68,14 +69,15 @@ class LiveCastService
         abort_unless($this->livekit->configured(), 503, 'Голосовий сервер не налаштовано.');
 
         $host = $livecast->host_id === $user->id;
-        $publish = $host && $canPublish;
+        $cohost = ! $host && app(CoStream::class)->isLive($livecast, $user);
+        $publish = ($host || $cohost) && $canPublish;
         // Гість, якого ведучий покликав в ефір: голос (і камера, якщо просився з нею).
         $guest = $host ? null : app(LiveCastExtras::class)->isGuestOnAir($livecast, $user);
         $guestSources = $guest === null ? null : ($guest->camera ? ['microphone', 'camera'] : ['microphone']);
         $identity = 'u'.$user->id;
         $this->touch($livecast, $user);
         $this->forgetCaches();
-        if ($publish) {
+        if ($publish && $host) {
             app(Recordings::class)->kick(BroadcastRecording::LIVECAST, $livecast->id);
         }
 
@@ -88,7 +90,7 @@ class LiveCastService
                 $publish
                     ? ['canPublishSources' => LiveKit::BROADCAST_SOURCES]
                     : ($guestSources !== null ? ['canPublishSources' => $guestSources] : ['canPublish' => false, 'canPublishSources' => []]),
-                (string) json_encode(['user_id' => $user->id, 'role' => $publish ? 'host' : ($guestSources !== null ? 'guest' : 'viewer')]),
+                (string) json_encode(['user_id' => $user->id, 'role' => $publish ? ($host ? 'host' : 'cohost') : ($guestSources !== null ? 'guest' : 'viewer')]),
             ),
             'identity' => $identity,
             'guest_sources' => $guestSources,
@@ -107,6 +109,7 @@ class LiveCastService
             return;
         }
         $livecast->update(['status' => Livecast::ENDED, 'ended_at' => now(), 'viewers' => 0]);
+        LivecastCohost::query()->where('livecast_id', $livecast->id)->where('status', '!=', LivecastCohost::LEFT)->update(['status' => LivecastCohost::LEFT]);
         app(Recordings::class)->stop(BroadcastRecording::LIVECAST, $livecast->id);
         $this->livekit->deleteRoom($livecast->livekitName());
         $this->forgetCaches();
@@ -203,7 +206,17 @@ class LiveCastService
             'host' => $livecast->host?->toCard(),
             'cover' => $livecast->cover_path ? Storage::disk('public')->url($livecast->cover_path) : null,
             'recording' => $livecast->isLive() && app(Recordings::class)->isRecording(BroadcastRecording::LIVECAST, $livecast->id),
+            // Спільний ефір: хто ще транслює, і куди ще йде рестрім з ПК-студії.
+            'cohosts' => $livecast->isLive() && CoStream::on() ? $this->cohostCards($livecast) : [],
+            'restream' => CoStream::restreamCard($livecast),
         ];
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function cohostCards(Livecast $livecast): array
+    {
+        return array_values(LivecastCohost::query()->with('user')->where('livecast_id', $livecast->id)->where('status', LivecastCohost::LIVE)
+            ->orderBy('updated_at')->get()->map(fn (LivecastCohost $c) => $c->user->toCard())->all());
     }
 
     /** Лайк стріму (ще раз — зняти). Повертає новий стан: чи лайкнуто й скільки всього. */
@@ -262,7 +275,8 @@ class LiveCastService
                 'is_host' => $isHost,
                 'liked' => DB::table('livecast_likes')->where('livecast_id', $livecast->id)->where('user_id', $viewer->id)->exists(),
                 // Публікувати відео можна лише з застосунку.
-                'can_publish' => $isHost && $fromApp && $livecast->isLive(),
+                'can_publish' => ($isHost || app(CoStream::class)->isLive($livecast, $viewer)) && $fromApp && $livecast->isLive(),
+                'is_cohost' => ! $isHost && app(CoStream::class)->isLive($livecast, $viewer),
             ] : null,
             'can_manage' => $viewer !== null && ($isHost || $viewer->isStaff()),
             'go_live_on_app' => true,
@@ -270,6 +284,7 @@ class LiveCastService
             'goal_kinds' => LiveCastExtras::GOALS,
             'poll' => $livecast->isLive() ? $extras->pollCard($livecast, $viewer) : null,
             'guests' => $guests,
+            'costream' => $livecast->isLive() ? app(CoStream::class)->card($livecast, $viewer) : null,
             // Глядачі завершеного ефіру переходять туди, куди повів рейд.
             'raid' => $extras->raidCard($livecast),
             'features' => [
@@ -277,6 +292,8 @@ class LiveCastService
                 'poll' => app(Plugins::class)->on('livecast_poll'),
                 'guests' => app(Plugins::class)->on('livecast_guests'),
                 'schedule' => app(Plugins::class)->on('livecast_schedule'),
+                'costream' => CoStream::on(),
+                'restream' => app(Plugins::class)->on('livecast_restream'),
             ],
             'ai' => [
                 'available' => app(StreamCopilot::class)->available('livecast')

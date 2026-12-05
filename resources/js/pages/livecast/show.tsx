@@ -30,6 +30,13 @@ import {
     StreamSummary,
     type ExtrasState,
 } from '@/components/livecast/livecast-extras';
+import {
+    CoStage,
+    CoStreamPanel,
+    type CoStreamState,
+    RestreamBadges,
+    tilesByStreamer,
+} from '@/components/livecast/costream';
 import { StreamAiPanel } from '@/components/shows/stream-ai-panel';
 import { Input } from '@/components/ui/input';
 import { api, ApiError } from '@/lib/api';
@@ -62,7 +69,13 @@ type State = ExtrasState & {
     broadcast: LiveCastCard & { ended_at?: string | null };
     messages: ChatMsg[];
     gifts: StreamGift[];
-    me: { is_host: boolean; can_publish: boolean; liked?: boolean } | null;
+    me: {
+        is_host: boolean;
+        can_publish: boolean;
+        is_cohost?: boolean;
+        liked?: boolean;
+    } | null;
+    costream?: CoStreamState | null;
     can_manage: boolean;
     go_live_on_app?: boolean;
     ai?: { available: boolean };
@@ -231,7 +244,13 @@ export default function LiveCastShow(initial: State) {
 
                     <div className="gc-solid overflow-hidden rounded-3xl">
                         <div className="relative aspect-video bg-black/70">
-                            {primary ? (
+                            {state.costream &&
+                            tilesByStreamer(voice.videos).length > 1 ? (
+                                <CoStage
+                                    videos={voice.videos}
+                                    costream={state.costream}
+                                />
+                            ) : primary ? (
                                 <VideoMount tile={primary} />
                             ) : (
                                 <div className="absolute inset-0 grid place-items-center text-white/50">
@@ -265,6 +284,17 @@ export default function LiveCastShow(initial: State) {
                                         {stream.category}
                                     </span>
                                 )}
+                                {(stream.cohosts ?? []).map((u) => (
+                                    <Link
+                                        key={u.id}
+                                        href={`/${u.username}`}
+                                        className="inline-flex items-center gap-1.5 text-sm text-white/75 hover:underline"
+                                    >
+                                        <UserAvatar user={u} size="sm" />
+                                        {u.name}
+                                    </Link>
+                                ))}
+                                <RestreamBadges items={stream.restream ?? []} />
                             </div>
 
                             <div className="flex flex-wrap gap-2">
@@ -376,6 +406,16 @@ export default function LiveCastShow(initial: State) {
                                     onAirChanged={onGuestAir}
                                 />
                             )}
+                            {live &&
+                                state.features?.costream &&
+                                state.costream && (
+                                    <CoStreamPanel
+                                        streamId={stream.id}
+                                        costream={state.costream}
+                                        isHost={isHost}
+                                        onState={applyState}
+                                    />
+                                )}
                             {live && isHost && state.goal_kinds && (
                                 <GoalsEditor
                                     streamId={stream.id}

@@ -956,6 +956,14 @@ Route::prefix('v1')->group(function () {
                 Route::get('{livecast}/highlights', [StreamerMediaController::class, 'highlights'])->middleware('throttle:30,1');
                 Route::post('{livecast}/highlights', [StreamerMediaController::class, 'detectHighlights'])->middleware('throttle:6,1');
                 Route::post('{livecast}/highlights/{index}/cut', [StreamerMediaController::class, 'cutHighlight'])->whereNumber('index')->middleware('throttle:20,1');
+                Route::get('{livecast}/costream/friends', [LiveCastExtrasController::class, 'costreamCandidates'])->middleware('throttle:30,1');
+                Route::post('{livecast}/costream/invite/{user}', [LiveCastExtrasController::class, 'costreamInvite'])->whereNumber('user')->middleware('throttle:20,1');
+                Route::post('{livecast}/costream/accept', [LiveCastExtrasController::class, 'costreamAccept'])->middleware('throttle:20,1');
+                Route::delete('{livecast}/costream', [LiveCastExtrasController::class, 'costreamLeave']);
+                Route::delete('{livecast}/costream/{user}', [LiveCastExtrasController::class, 'costreamLeave'])->whereNumber('user');
+                Route::patch('{livecast}/costream/layout', [LiveCastExtrasController::class, 'costreamLayout'])->middleware('throttle:60,1');
+                Route::get('costream/invites', [LiveCastExtrasController::class, 'costreamInvites'])->middleware('throttle:60,1');
+                Route::put('{livecast}/restream', [LiveCastExtrasController::class, 'restream'])->middleware('throttle:20,1');
             });
             // Записи ефірів (VOD) LiveCast і GameCast.
             Route::prefix('recordings')->whereNumber(['recording', 'mark'])->controller(RecordingController::class)->group(function () {

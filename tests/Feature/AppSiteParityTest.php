@@ -1443,6 +1443,30 @@ class AppSiteParityTest extends TestCase
         $this->withToken($token)->getJson('/api/v1/site/moments/votes')->assertOk()->assertJsonStructure(['games']);
     }
 
+    public function test_app_reaches_costream_and_restream_like_site(): void
+    {
+        Http::preventStrayRequests();
+        Http::fake(['voice.gamecon.test/*' => Http::response([], 200)]);
+        $settings = app(SiteSettings::class);
+        $settings->put(['livekit_url' => 'wss://voice.gamecon.test', 'livekit_api_key' => 'APIgamecon']);
+        $settings->putSecret('livekit_api_secret', 'test-livekit-secret-0123456789');
+        $host = User::factory()->create();
+        $friend = User::factory()->create();
+        app(FriendshipService::class)->request($host, $friend);
+        app(FriendshipService::class)->accept($friend, $host);
+        $token = $this->app_token($host);
+        $friendToken = $this->app_token($friend);
+        $id = $this->withToken($token)->postJson('/api/v1/site/livecast', ['title' => 'Міст 8C'])->assertCreated()->json('broadcast.id');
+
+        $this->withToken($token)->getJson("/api/v1/site/livecast/{$id}/costream/friends")->assertOk()->assertJsonStructure(['friends']);
+        $this->withToken($token)->postJson("/api/v1/site/livecast/{$id}/costream/invite/{$friend->id}")->assertOk()->assertJsonStructure(['costream' => ['layout', 'members', 'live', 'max']]);
+        $this->withToken($friendToken)->getJson('/api/v1/site/livecast/costream/invites')->assertOk()->assertJsonCount(1, 'invites');
+        $this->withToken($friendToken)->postJson("/api/v1/site/livecast/{$id}/costream/accept")->assertOk();
+        $this->withToken($token)->patchJson("/api/v1/site/livecast/{$id}/costream/layout", ['layout' => 'grid'])->assertOk();
+        $this->withToken($friendToken)->deleteJson("/api/v1/site/livecast/{$id}/costream")->assertOk();
+        $this->withToken($token)->putJson("/api/v1/site/livecast/{$id}/restream", ['platforms' => ['twitch']])->assertOk()->assertJsonPath('broadcast.restream.0.key', 'twitch');
+    }
+
     public function test_app_reaches_clan_league(): void
     {
         $game = Game::query()->create(['slug' => 'cs2', 'name' => 'CS2', 'letter' => 'C', 'category' => 'pc', 'is_published' => true]);

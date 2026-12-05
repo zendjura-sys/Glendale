@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\BroadcastRecording;
 use App\Models\Livecast;
+use App\Services\Broadcasts\CoStream;
 use App\Services\Broadcasts\LiveCastService;
 use App\Services\Broadcasts\Recordings;
 use App\Support\LiveCast\DonationPresets;
@@ -93,8 +94,10 @@ class LiveCastController extends Controller
         app(Plugins::class)->ensure('livecast');
         $fromApp = $this->fromApp($request);
         $isHost = $livecast->host_id === $request->user()->id;
+        // Співведучий спільного ефіру транслює так само, як ведучий (з застосунку чи ПК-студії).
+        $isCohost = ! $isHost && app(CoStream::class)->isLive($livecast, $request->user());
 
-        return response()->json($this->streams->join($livecast, $request->user(), $fromApp && $isHost));
+        return response()->json($this->streams->join($livecast, $request->user(), $fromApp && ($isHost || $isCohost)));
     }
 
     public function leave(Request $request, Livecast $livecast): JsonResponse

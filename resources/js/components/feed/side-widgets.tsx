@@ -49,6 +49,8 @@ type LiveCastStream = {
     category: string | null;
     viewers: number;
     host: UserCard | null;
+    /** Спільний ефір: хто ще транслює разом із ведучим. */
+    cohosts?: UserCard[];
 };
 
 export type ContinueItem = {
@@ -471,9 +473,16 @@ function LiveCastCard({
                                         {s.title}
                                     </span>
                                     <span className="block truncate text-xs text-white/50">
-                                        {s.category
-                                            ? s.category
-                                            : (s.host?.name ?? tr('Стрім'))}
+                                        {s.cohosts && s.cohosts.length > 0
+                                            ? tr('Спільний ефір: {names}', {
+                                                  names: [s.host, ...s.cohosts]
+                                                      .map((u) => u?.name)
+                                                      .filter(Boolean)
+                                                      .join(' × '),
+                                              })
+                                            : s.category
+                                              ? s.category
+                                              : (s.host?.name ?? tr('Стрім'))}
                                     </span>
                                 </span>
                                 <span className="shrink-0 text-xs text-emerald-300/80 tabular-nums">
