@@ -43,6 +43,7 @@ Schedule::command('listen:sweep')->everyMinute()->withoutOverlapping(5);
 Schedule::command('chat:autopost')->everyMinute()->withoutOverlapping(5);
 Schedule::command('tournaments:tick')->everyFiveMinutes()->withoutOverlapping(10);
 Schedule::command('faceit:results')->everyFiveMinutes()->withoutOverlapping(10);
+Schedule::command('clans:follow-reminders')->everyFiveMinutes()->withoutOverlapping(10);
 // Роздачі ігор (GamerPower) — щогодини; знижки на бажане (CheapShark) — кожні 6 год.
 Schedule::command('communities:weekly-digest')->weeklyOn(1, '10:05')->timezone('Europe/Kyiv')->withoutOverlapping(60);
 Schedule::command('games:giveaways')->hourlyAt(17)->withoutOverlapping(30)->runInBackground();

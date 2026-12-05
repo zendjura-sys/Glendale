@@ -10,6 +10,8 @@ import { LiveBlock } from '@/components/lobby/bento-feed';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import {
     BarChart3,
+    Bell,
+    BellOff,
     BellRing,
     CalendarClock,
     Hand,
@@ -90,6 +92,8 @@ type Props = {
     league?: ClanLeagueState | null;
     /** Вкладка «Статистика» кіберкоманди (CS2, Dota 2). */
     team_stats?: boolean;
+    /** Стежити за командою (null — функцію вимкнено). */
+    follow?: { on: boolean; count: number } | null;
     clan: ClanCard & {
         description: string | null;
         rules: string | null;
@@ -939,6 +943,25 @@ export default function ClanShow(props: Props) {
                         <a href={`${base}/chat`} className={ghost}>
                             <MessageCircle className="size-4" /> {tr('Чат')}
                         </a>
+                    )}
+                    {props.follow && (
+                        <button
+                            type="button"
+                            aria-pressed={props.follow.on}
+                            onClick={() => post(`${base}/follow`)}
+                            className={props.follow.on ? ghost : btn}
+                        >
+                            {props.follow.on ? (
+                                <BellOff className="size-4" />
+                            ) : (
+                                <Bell className="size-4" />
+                            )}
+                            {props.follow.on
+                                ? tr('Ви стежите · {n}', {
+                                      n: props.follow.count,
+                                  })
+                                : tr('Стежити')}
+                        </button>
                     )}
                     {me?.can['members.manage'] && (
                         <InviteLinkButton

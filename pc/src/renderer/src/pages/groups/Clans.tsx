@@ -1,5 +1,5 @@
 import { Discussions } from '@/components/Discussions';
-import { BarChart3, CalendarClock, CalendarDays, Coins, LogOut, Medal, MessageSquare, MessagesSquare, Mic, Newspaper, Plus, ScrollText, Search, Settings, Shield, Trophy, Users } from 'lucide-react';
+import { BarChart3, Bell, BellOff, CalendarClock, CalendarDays, Coins, LogOut, Medal, MessageSquare, MessagesSquare, Mic, Newspaper, Plus, ScrollText, Search, Settings, Shield, Trophy, Users } from 'lucide-react';
 import { VoiceModule } from '@/modules/Voice';
 import { SectionCards, fillRows } from '@/pages/family/SectionCards';
 import type { SectionCard } from '@/pages/family/SectionCards';
@@ -125,6 +125,8 @@ type Clan = {
     league?: ClanLeagueState | null;
     /** Статистика кіберкоманди (CS2, Dota 2) — лише учасникам. */
     team_stats?: boolean;
+    /** Стежити за командою (null — функцію вимкнено). */
+    follow?: { on: boolean; count: number } | null;
 };
 type TabId = 'overview' | 'chat' | 'voice' | 'talk' | 'news' | 'events' | 'members' | 'shifts' | 'treasury' | 'rating' | 'league' | 'stats' | 'rules' | 'settings';
 
@@ -177,6 +179,11 @@ export function ClanPage({ slug }: { slug: string }) {
                 image={c.logo_url ? <Avatar user={{ name: c.name, avatar_url: c.logo_url }} size={42} /> : <span className="grid h-10 w-10 place-items-center rounded-xl bg-neon-cyan/15"><Shield size={18} /></span>}
                 actions={
                     <div className="flex gap-2">
+                        {d.follow && (
+                            <Button tone={d.follow.on ? undefined : 'primary'} onClick={() => void run('POST', `${base}/follow`, {}, d.follow?.on ? 'Більше не стежите за командою.' : 'Ви стежите: розклад, результати й нагадування перед грою.', reload)}>
+                                {d.follow.on ? <BellOff size={15} /> : <Bell size={15} />} {d.follow.on ? `Стежите · ${d.follow.count}` : 'Стежити'}
+                            </Button>
+                        )}
                         {d.me && c.conversation_id && has('chat') && (
                             <Button tone="primary" onClick={() => nav.go(`/messages/${c.conversation_id}`)}>
                                 <MessageSquare size={15} /> Чат

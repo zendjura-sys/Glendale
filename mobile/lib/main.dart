@@ -455,6 +455,7 @@ Future<void> main() async {
             builder: (_, state) => ClansScreen(game: state.uri.queryParameters['game']),
             routes: [
               GoRoute(path: 'create', builder: (_, state) => ClanCreateScreen(game: state.uri.queryParameters['game'])),
+              GoRoute(path: 'following', builder: (_, _) => const ClansFollowingScreen()),
               GoRoute(path: 'league', builder: (_, state) => ClanLeagueScreen(season: int.tryParse(state.uri.queryParameters['season'] ?? ''))),
               GoRoute(path: ':slug', builder: (_, state) => ClanScreen(key: ValueKey(state.pathParameters['slug']), slug: state.pathParameters['slug']!, tab: state.uri.queryParameters['tab'])),
             ],

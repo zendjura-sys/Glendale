@@ -155,6 +155,10 @@ class _ClansScreenState extends State<ClansScreen> {
               const SizedBox(height: 8),
               GhostButton(label: tr('Ліга кланів'), icon: LucideIcons.trophy, iconColor: gold, onPressed: () => context.push('/clans/league')),
             ],
+            if (AppScope.read(context).session.pluginOn('clan_follow')) ...[
+              const SizedBox(height: 8),
+              GhostButton(label: tr('Команди, за якими стежу'), icon: LucideIcons.bell, onPressed: () => context.push('/clans/following')),
+            ],
             const SizedBox(height: 10),
             GcField(
               controller: query,
@@ -495,6 +499,10 @@ class _ClanScreenState extends State<ClanScreen> {
             ]),
             const SizedBox(height: 12),
             Wrap(spacing: 8, runSpacing: 8, children: [
+              if (d['follow'] is Map)
+                mapOf(d['follow'])['on'] == true
+                    ? GhostButton(label: tr('Ви стежите · {n}', {'n': '${mapOf(d['follow'])['count']}'}), icon: LucideIcons.bellOff, expand: false, compact: true, onPressed: () => _act('/follow'))
+                    : PrimaryButton(label: tr('Стежити'), icon: LucideIcons.bell, expand: false, compact: true, onPressed: () => _act('/follow')),
               if (me == null && clan['conversation_id'] != null) GhostButton(label: tr('Чат'), icon: LucideIcons.messageCircle, expand: false, compact: true, onPressed: _chat),
               if (me == null && d['application'] == null && clan['is_recruiting'] == true)
                 PrimaryButton(

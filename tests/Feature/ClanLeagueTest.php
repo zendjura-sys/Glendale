@@ -325,6 +325,53 @@ class ClanLeagueTest extends TestCase
         $this->withToken($token)->getJson("/api/v1/site/clans/{$clan->slug}/team-stats")->assertOk()->assertJsonPath('can_manage', true);
     }
 
+    public function test_fans_follow_team_get_schedule_reminder_result_and_discuss(): void
+    {
+        $staff = User::factory()->create(['role' => User::ROLE_MODERATOR]);
+        $homeLeader = User::factory()->create();
+        $awayLeader = User::factory()->create();
+        $fan = User::factory()->create();
+        $home = $this->clan('Natus Vincere', 'navi', $homeLeader);
+        $away = $this->clan('Virtus Pro', 'vp', $awayLeader);
+        $this->actingAs($staff)->post(route('clans.league.seasons.store'), $this->seasonData())->assertRedirect();
+        $this->actingAs($homeLeader)->post(route('clans.league.join', $home))->assertRedirect();
+        $this->actingAs($awayLeader)->post(route('clans.league.join', $away))->assertRedirect();
+
+        // Стежити — і бачити це на сторінці клану.
+        $this->actingAs($fan)->post(route('clans.follow', $home))->assertRedirect();
+        $this->actingAs($fan)->get(route('clans.show', $home))->assertInertia(fn (Assert $page) => $page->where('follow.on', true)->where('follow.count', 1));
+        $this->actingAs($fan)->get(route('clans.following'))->assertInertia(fn (Assert $page) => $page->component('clans/following')->has('clans', 1)->has('upcoming', 0));
+
+        $this->actingAs($homeLeader)->post(route('clans.league.challenge', $home), ['opponent_id' => $away->id, 'scheduled_at' => now()->addMinutes(40)->toDateTimeString()])->assertRedirect();
+        $match = ClanLeagueMatch::query()->sole();
+        // Обговорення відкривається, коли виклик прийнято.
+        $this->actingAs($fan)->postJson(route('clans.league.matches.comment', $match->id), ['body' => 'Наві виграють'])->assertInvalid(['body']);
+        $this->actingAs($awayLeader)->post(route('clans.league.matches.act', [$away, $match->id, 'accept']))->assertRedirect();
+        $this->assertSame(1, $fan->notifications()->count());
+        $this->actingAs($fan)->get(route('clans.following'))->assertInertia(fn (Assert $page) => $page->has('upcoming', 1));
+
+        // Нагадування за годину до гри — один раз.
+        $this->artisan('clans:follow-reminders')->assertSuccessful();
+        $this->artisan('clans:follow-reminders')->assertSuccessful();
+        $this->assertSame(2, $fan->notifications()->count());
+        $this->assertNotNull($match->fresh()->reminded_at);
+        $this->actingAs($fan)->getJson(route('lobby.now'))->assertOk()->assertJsonPath('clan_follow.0.id', $match->id);
+
+        $this->actingAs($fan)->postJson(route('clans.league.matches.comment', $match->id), ['body' => 'Наві виграють'])->assertOk()->assertJsonPath('comments.0.body', 'Наві виграють');
+        $token = app(ApiTokens::class)->issue($awayLeader, 'android');
+        $this->withToken($token)->getJson("/api/v1/site/clans/league/matches/{$match->id}/comments")->assertOk()->assertJsonCount(1, 'comments');
+
+        // Результат зараховано — підписник дізнається.
+        $this->actingAs($homeLeader)->post(route('clans.league.matches.report', [$home, $match->id]), ['home_score' => 2, 'away_score' => 0])->assertRedirect();
+        $this->actingAs($awayLeader)->post(route('clans.league.matches.act', [$away, $match->id, 'confirm']))->assertRedirect();
+        $this->assertSame(3, $fan->notifications()->count());
+        $this->actingAs($fan)->get(route('clans.following'))->assertInertia(fn (Assert $page) => $page->has('results', 1)->where('results.0.comments', 1));
+
+        // Відписатися.
+        $this->actingAs($fan)->post(route('clans.follow', $home))->assertRedirect();
+        $this->actingAs($fan)->get(route('clans.show', $home))->assertInertia(fn (Assert $page) => $page->where('follow.on', false));
+    }
+
     private function seasonData(): array
     {
         return ['title' => 'Осінній сезон', 'starts_at' => now()->subHour()->toDateTimeString(), 'ends_at' => now()->addMonth()->toDateTimeString()];

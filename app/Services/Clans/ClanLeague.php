@@ -214,6 +214,9 @@ class ClanLeague
             }
             $this->clans->log($clan, $user, 'league', $text);
             $this->notifyManagers([$other], $text, $match, $user->id);
+            if ($action === 'accept') {
+                DB::afterCommit(fn () => app(ClanFollows::class)->scheduled($match));
+            }
 
             return $match;
         });
@@ -481,6 +484,8 @@ class ClanLeague
             $entry->save();
         }
         $match->update(['status' => $status, 'home_delta' => $delta, 'away_delta' => -$delta, 'confirmed_at' => now()]);
+        // Підписникам команд — результат і запрошення обговорити матч (після фіксації транзакції).
+        DB::afterCommit(fn () => app(ClanFollows::class)->result($match));
     }
 
     /**

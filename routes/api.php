@@ -31,6 +31,7 @@ use App\Http\Controllers\ChatExtrasController;
 use App\Http\Controllers\ChatToolsController;
 use App\Http\Controllers\CinemaController;
 use App\Http\Controllers\ClanController;
+use App\Http\Controllers\ClanFollowController;
 use App\Http\Controllers\ClanLeagueController;
 use App\Http\Controllers\ClanTeamStatsController;
 use App\Http\Controllers\CommentController;
@@ -1059,6 +1060,9 @@ Route::prefix('v1')->group(function () {
                 Route::get('/', [ClanController::class, 'index']);
                 Route::get('create', [ClanController::class, 'create']);
                 Route::post('/', [ClanController::class, 'store'])->middleware('throttle:10,1');
+                Route::get('following', [ClanFollowController::class, 'index']);
+                Route::get('league/matches/{match}/comments', [ClanFollowController::class, 'comments'])->whereNumber('match');
+                Route::post('league/matches/{match}/comments', [ClanFollowController::class, 'comment'])->whereNumber('match')->middleware('throttle:20,1');
                 Route::get('league', [ClanLeagueController::class, 'index']);
                 Route::post('league/seasons', [ClanLeagueController::class, 'storeSeason'])->middleware('throttle:10,1');
                 Route::post('league/seasons/{season}/finish', [ClanLeagueController::class, 'finishSeason'])->whereNumber('season');
@@ -1069,6 +1073,7 @@ Route::prefix('v1')->group(function () {
                     Route::post('league/join', [ClanLeagueController::class, 'join'])->middleware('throttle:10,1');
                     Route::post('league/challenge', [ClanLeagueController::class, 'challenge'])->middleware('throttle:20,1');
                     Route::post('league/matches/{match}/report', [ClanLeagueController::class, 'report'])->whereNumber('match')->middleware('throttle:30,1');
+                    Route::post('follow', [ClanFollowController::class, 'toggle'])->middleware('throttle:30,1');
                     Route::get('team-stats', [ClanTeamStatsController::class, 'show'])->middleware('throttle:30,1');
                     Route::post('team-stats/members/{member}/role', [ClanTeamStatsController::class, 'role'])->whereNumber('member')->middleware('throttle:30,1');
                     Route::post('league/matches/{match}/faceit', [ClanLeagueController::class, 'faceit'])->whereNumber('match')->middleware('throttle:20,1');

@@ -1,5 +1,5 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { Plus, Swords, Trophy, Users, X } from 'lucide-react';
+import { Bell, Plus, Swords, Trophy, Users, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Pagination } from '@/components/gc/admin';
 import { EmptyState } from '@/components/gc/widget';
@@ -93,6 +93,7 @@ export function ClanRow({ clan }: { clan: ClanCard }) {
 export default function ClansIndex({ mine, clans, filters, types }: Props) {
     const [q, setQ] = useState(filters.q);
     const league = usePlugin('clan_league');
+    const following = usePlugin('clan_follow');
 
     const visit = (patch: Record<string, string | null>) =>
         router.get(
@@ -124,6 +125,14 @@ export default function ClansIndex({ mine, clans, filters, types }: Props) {
                     <Swords className="size-6 text-sky-400" />{' '}
                     {tr('Клани й гільдії')}
                 </h1>
+                {following && (
+                    <Link
+                        href="/clans/following"
+                        className="gc-solid inline-flex h-10 items-center gap-2 rounded-xl px-3.5 text-sm text-white/75 hover:text-white"
+                    >
+                        <Bell className="size-4 text-sky-300" /> {tr('Стежу')}
+                    </Link>
+                )}
                 {league && (
                     <Link
                         href="/clans/league"

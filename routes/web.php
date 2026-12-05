@@ -24,6 +24,7 @@ use App\Http\Controllers\ChatExtrasController;
 use App\Http\Controllers\ChatToolsController;
 use App\Http\Controllers\CinemaController;
 use App\Http\Controllers\ClanController;
+use App\Http\Controllers\ClanFollowController;
 use App\Http\Controllers\ClanLeagueController;
 use App\Http\Controllers\ClanTeamStatsController;
 use App\Http\Controllers\CommentController;
@@ -994,6 +995,9 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
         Route::get('create', [ClanController::class, 'create'])->name('create');
         Route::post('/', [ClanController::class, 'store'])->middleware('throttle:10,1')->name('store');
         // Ліга кланів: таблиця сезону; сезони й спірні матчі веде персонал.
+        Route::get('following', [ClanFollowController::class, 'index'])->name('following');
+        Route::get('league/matches/{match}/comments', [ClanFollowController::class, 'comments'])->whereNumber('match')->name('league.matches.comments');
+        Route::post('league/matches/{match}/comments', [ClanFollowController::class, 'comment'])->whereNumber('match')->middleware('throttle:20,1')->name('league.matches.comment');
         Route::get('league', [ClanLeagueController::class, 'index'])->name('league');
         Route::post('league/seasons', [ClanLeagueController::class, 'storeSeason'])->middleware('throttle:10,1')->name('league.seasons.store');
         Route::post('league/seasons/{season}/finish', [ClanLeagueController::class, 'finishSeason'])->whereNumber('season')->name('league.seasons.finish');
@@ -1003,6 +1007,7 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
             Route::post('league/join', [ClanLeagueController::class, 'join'])->middleware('throttle:10,1')->name('league.join');
             Route::post('league/challenge', [ClanLeagueController::class, 'challenge'])->middleware('throttle:20,1')->name('league.challenge');
             Route::post('league/matches/{match}/report', [ClanLeagueController::class, 'report'])->whereNumber('match')->middleware('throttle:30,1')->name('league.matches.report');
+            Route::post('follow', [ClanFollowController::class, 'toggle'])->middleware('throttle:30,1')->name('follow');
             Route::get('team-stats', [ClanTeamStatsController::class, 'show'])->middleware('throttle:30,1')->name('team-stats');
             Route::post('team-stats/members/{member}/role', [ClanTeamStatsController::class, 'role'])->whereNumber('member')->middleware('throttle:30,1')->name('team-stats.role');
             Route::post('league/matches/{match}/faceit', [ClanLeagueController::class, 'faceit'])->whereNumber('match')->middleware('throttle:20,1')->name('league.matches.faceit');

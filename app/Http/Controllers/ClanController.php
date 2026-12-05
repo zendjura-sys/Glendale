@@ -16,6 +16,7 @@ use App\Models\User;
 use App\Notifications\ComeBackNudge;
 use App\Services\Ai\AiClient;
 use App\Services\Ai\AiException;
+use App\Services\Clans\ClanFollows;
 use App\Services\Clans\ClanLeague;
 use App\Services\Clans\ClanMvp;
 use App\Services\Clans\ClanService;
@@ -174,6 +175,8 @@ class ClanController extends Controller
             'mvp' => $member && $clan->setting('mvp') && app(Plugins::class)->on('clan_mvp') ? app(ClanMvp::class)->state($clan, $user) : null,
             // Ліга кланів: сезон, місце й матчі клану; лідер і офіцери ведуть справи у вкладці «Ліга».
             'league' => app(Plugins::class)->on('clan_league') ? app(ClanLeague::class)->forClan($clan, $user) : null,
+            // Стежити за кіберкомандою: розклад, результати, нагадування перед грою.
+            'follow' => app(ClanFollows::class)->on() ? app(ClanFollows::class)->state($clan, $user) : null,
             // Статистика кіберкоманди (CS2, Dota 2) — лише учасникам; дані вкладка вантажить окремо.
             'team_stats' => $member && app(ClanTeamStats::class)->available($clan),
             'application' => $application ? ['applied_at' => $application->created_at->toIso8601String()] : null,

@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'api.dart';
+import 'clans.dart' show ClanLogo;
 import 'core/widgets/notched_card.dart';
 import 'i18n.dart';
 import 'skeletons.dart';
@@ -820,6 +821,152 @@ class _ClanTeamStatsPanelState extends State<ClanTeamStatsPanel> {
         ),
       table(cs ? tr('Мапи') : tr('Герої'), [for (final m in maps(d['maps'])) ('${m['name']}', intOf(m['games']), intOf(m['win_rate']), (m['kd'] as num?) ?? 0)], tr('Ще немає матчів зі статистикою.')),
       table(tr('Ролі'), [for (final r in maps(d['by_role'])) ('${r['label']} · ${r['players']}', intOf(r['games']), intOf(r['win_rate']), (r['kd'] as num?) ?? 0)], tr('Призначте гравцям ролі — і тут з’явиться порівняння.')),
+    ]);
+  }
+}
+
+
+/// Команди, за якими стежу: розклад матчів ліги, результати за 30 днів і обговорення.
+class ClansFollowingScreen extends StatelessWidget {
+  const ClansFollowingScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final api = AppScope.of(context).session.api;
+    return Remote(
+      load: () => api.get(Api.site('/clans/following')),
+      builder: (d, reload) {
+        final clans = maps(d['clans']);
+        Widget list(String title, List<Map<String, dynamic>> items, String empty) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              SectionLabel(title),
+              if (items.isEmpty)
+                QuietEmpty(icon: LucideIcons.calendarClock, text: empty)
+              else
+                for (final m in items)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      LeagueMatchCard(match: m),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: TextButton.icon(
+                          onPressed: () => showMatchDiscussion(context, m),
+                          icon: const Icon(LucideIcons.messageSquare, size: 16),
+                          label: Text(intOf(m['comments']) > 0 ? tr('Обговорення · {n}', {'n': '${m['comments']}'}) : tr('Обговорити матч')),
+                        ),
+                      ),
+                    ]),
+                  ),
+            ]);
+        return ScreenScroll(onRefresh: reload, children: [
+          Row(children: [
+            RoundIcon(icon: LucideIcons.arrowLeft, onTap: () => context.canPop() ? context.pop() : context.go('/clans')),
+            const SizedBox(width: 10),
+            Expanded(child: Text(tr('Команди, за якими стежу'), style: display(20))),
+          ]),
+          const SizedBox(height: 12),
+          if (clans.isEmpty)
+            QuietEmpty(icon: LucideIcons.bell, text: tr('Відкрийте клан і натисніть «Стежити» — тут з’являться його матчі, результати й нагадування перед грою.'))
+          else ...[
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              for (final c in clans)
+                ActionChip(avatar: ClanLogo(c, size: 22), label: Text(text(c['display_name']) ?? ''), onPressed: () => context.push('/clans/${c['slug']}')),
+            ]),
+            list(tr('Розклад'), maps(d['upcoming']), tr('Найближчих матчів немає.')),
+            list(tr('Результати за 30 днів'), maps(d['results']), tr('Зіграних матчів ще немає.')),
+          ],
+        ]);
+      },
+    );
+  }
+}
+
+/// Обговорення матчу ліги: репліки й поле «Ваша думка про матч».
+Future<void> showMatchDiscussion(BuildContext context, Map<String, dynamic> match) {
+  return showGcSheet<void>(
+    context,
+    title: '${text(mapOf(match['home'])['display_name']) ?? ''} — ${text(mapOf(match['away'])['display_name']) ?? ''}',
+    builder: (_) => _MatchDiscussion(matchId: intOf(match['id'])),
+  );
+}
+
+class _MatchDiscussion extends StatefulWidget {
+  const _MatchDiscussion({required this.matchId});
+  final int matchId;
+
+  @override
+  State<_MatchDiscussion> createState() => _MatchDiscussionState();
+}
+
+class _MatchDiscussionState extends State<_MatchDiscussion> {
+  List<Map<String, dynamic>>? comments;
+  final input = TextEditingController();
+  bool busy = false;
+
+  String get url => '/clans/league/matches/${widget.matchId}/comments';
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      try {
+        final r = await AppScope.read(context).session.api.get(Api.site(url));
+        if (mounted) setState(() => comments = maps(r['comments']));
+      } catch (e) {
+        if (mounted) toast(context, e, kind: ToastKind.error);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    input.dispose();
+    super.dispose();
+  }
+
+  Future<void> _send() async {
+    final body = input.text.trim();
+    if (body.isEmpty || busy) return;
+    setState(() => busy = true);
+    try {
+      final r = await AppScope.read(context).session.api.post(Api.site(url), {'body': body});
+      if (mounted) setState(() => comments = maps(r['comments']));
+      input.clear();
+    } catch (e) {
+      if (mounted) toast(context, e, kind: ToastKind.error);
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final list = comments;
+    return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      if (list == null)
+        const Center(child: Padding(padding: EdgeInsets.all(16), child: CircularProgressIndicator()))
+      else if (list.isEmpty)
+        Padding(padding: const EdgeInsets.symmetric(vertical: 12), child: Text(tr('Ще ніхто не писав — почніть розмову.'), style: body(13, color: muted)))
+      else
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxHeight: 320),
+          child: ListView(shrinkWrap: true, children: [
+            for (final c in list)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 5),
+                child: Text.rich(TextSpan(children: [
+                  TextSpan(text: '${text(mapOf(c['user'])['name']) ?? ''}  ', style: body(13.5, weight: FontWeight.w700)),
+                  TextSpan(text: text(c['body']) ?? '', style: body(13.5, color: soft)),
+                ])),
+              ),
+          ]),
+        ),
+      const SizedBox(height: 10),
+      Row(children: [
+        Expanded(child: GcField(controller: input, label: tr('Ваша думка про матч'))),
+        const SizedBox(width: 8),
+        RoundIcon(icon: LucideIcons.send, onTap: _send),
+      ]),
     ]);
   }
 }

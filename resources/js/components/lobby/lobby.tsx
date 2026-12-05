@@ -23,6 +23,7 @@ import {
     Target,
     Vote,
     KeyRound,
+    MessageSquare,
 } from 'lucide-react';
 import { LayoutGroup, m, useReducedMotion } from 'motion/react';
 import { useEffect, useState } from 'react';
@@ -41,7 +42,7 @@ import { BADGE_ICONS } from '@/components/gc/achievements';
 import { UserAvatar } from '@/components/gc/user-avatar';
 import type { StreamInfo } from '@/components/streams/stream';
 import { api } from '@/lib/api';
-import { tr } from '@/lib/i18n';
+import { LOCALE, tr } from '@/lib/i18n';
 import { motionOr, SNAP } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 import type { UserCard } from '@/types';
@@ -297,6 +298,18 @@ type NowData = {
         a: { name: string } | null;
         b: { name: string } | null;
         score: string | null;
+        href: string;
+    }[];
+    /** Матчі команд, за якими стежу: скоро гра чи щойно результат. */
+    clan_follow?: {
+        id: number;
+        status: string;
+        home: { display_name: string };
+        away: { display_name: string };
+        home_score: number | null;
+        away_score: number | null;
+        scheduled_at: string | null;
+        comments: number;
         href: string;
     }[];
     /** Прогноз на відкритий матч ліги чужих кланів (за XP). */
@@ -924,6 +937,54 @@ export function useNowBlocks({
                                   count: match.votes,
                               })
                             : tr('Зробити прогноз першим')}
+                    </span>
+                </Link>
+            ),
+        });
+    }
+    for (const match of now?.clan_follow ?? []) {
+        const played = match.home_score !== null && match.away_score !== null;
+        tiles.push({
+            key: `clan-follow-${match.id}`,
+            category: 'clans',
+            sub: 'follow',
+            badge: played ? tr('Результат') : tr('Скоро матч'),
+            tone: played ? 'accent' : 'live',
+            node: (
+                <Link
+                    key={`clan-follow-${match.id}`}
+                    href={match.href}
+                    className="gc-now-tile"
+                >
+                    <span className="gc-now-tile__kicker">
+                        {played
+                            ? tr('Команда, за якою стежите')
+                            : match.scheduled_at
+                              ? new Date(match.scheduled_at).toLocaleString(
+                                    LOCALE,
+                                    {
+                                        day: 'numeric',
+                                        month: 'short',
+                                        hour: '2-digit',
+                                        minute: '2-digit',
+                                    },
+                                )
+                              : tr('Скоро')}
+                    </span>
+                    <span className="gc-now-tile__title line-clamp-2">
+                        {match.home.display_name}{' '}
+                        <span className="tabular-nums">
+                            {played
+                                ? `${match.home_score}:${match.away_score}`
+                                : 'vs'}
+                        </span>{' '}
+                        {match.away.display_name}
+                    </span>
+                    <span className="gc-now-tile__cta mt-auto">
+                        <MessageSquare className="size-4" />
+                        {match.comments > 0
+                            ? tr('Обговорення · {n}', { n: match.comments })
+                            : tr('Обговорити матч')}
                     </span>
                 </Link>
             ),

@@ -11,6 +11,7 @@ use App\Models\FamilyShift;
 use App\Models\MessageAttachment;
 use App\Models\User;
 use App\Services\Achievements;
+use App\Services\Clans\ClanFollows;
 use App\Services\Clans\ClanLeague;
 use App\Services\Clans\ClanLeaguePredictions;
 use App\Services\Families\FamilyNewbies;
@@ -50,6 +51,7 @@ class LobbyNowController extends Controller
             'league' => $modules->enabled('clans') && app(Plugins::class)->on('clan_league') ? app(ClanLeague::class)->nowFor($user) : [],
             // Прогноз на матч ліги чужих кланів: «хто переможе?» за XP.
             // Турніри, де я граю: матчі наживо з поточним рахунком.
+            'clan_follow' => $modules->enabled('clans') && app(Plugins::class)->on('clan_follow') ? app(ClanFollows::class)->nowFor($user) : [],
             'tournament_live' => $modules->enabled('servers') && app(Plugins::class)->on('server_tournaments') && app(Plugins::class)->on('tournament_spectator') ? app(TournamentSpectator::class)->nowFor($user) : [],
             'predict' => $modules->enabled('clans') && app(Plugins::class)->on('clan_league') && app(Plugins::class)->on('league_predictions') ? app(ClanLeaguePredictions::class)->nowFor($user) : null,
         ]);
