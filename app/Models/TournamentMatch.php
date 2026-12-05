@@ -21,6 +21,7 @@ use Illuminate\Support\Carbon;
  * @property bool $done
  * @property Carbon|null $live_at
  * @property string|null $live_score
+ * @property string|null $faceit_match_id
  * @property int $round
  * @property int $slot
  * @property int|null $a_entry_id
@@ -28,7 +29,7 @@ use Illuminate\Support\Carbon;
  * @property int|null $winner_entry_id
  * @property string|null $score
  */
-#[Fillable(['tournament_id', 'stage', 'group_no', 'round', 'slot', 'a_entry_id', 'b_entry_id', 'winner_entry_id', 'score', 'next_match_id', 'next_side', 'loser_match_id', 'loser_side', 'done', 'live_at', 'live_score'])]
+#[Fillable(['tournament_id', 'stage', 'group_no', 'round', 'slot', 'a_entry_id', 'b_entry_id', 'winner_entry_id', 'score', 'next_match_id', 'next_side', 'loser_match_id', 'loser_side', 'done', 'live_at', 'live_score', 'faceit_match_id'])]
 class TournamentMatch extends Model
 {
     public const UPPER = 'upper';

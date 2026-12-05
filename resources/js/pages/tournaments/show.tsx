@@ -35,6 +35,7 @@ import {
     type Mvp,
     type TournamentMoment,
 } from '@/components/tournaments/spectator';
+import { FaceitLink } from '@/components/games/faceit-link';
 import { toast } from 'sonner';
 import type { UserCard } from '@/types';
 
@@ -46,6 +47,7 @@ type Match = {
     /** Режим глядача: матч наживо й поточний рахунок. */
     live?: boolean;
     live_score?: string | null;
+    faceit?: boolean;
     round: number;
     slot: number;
     a: EntryCard | null;
@@ -88,6 +90,7 @@ type Props = {
     groups?: { no: number; table: StageRow[]; matches: Match[] }[];
     standings?: StageRow[];
     spectator?: boolean;
+    faceit?: boolean;
     broadcast?: Broadcast;
     moments?: TournamentMoment[];
     mvp?: Mvp;
@@ -512,11 +515,13 @@ function ReportDialog({
     match,
     onClose,
     spectator = false,
+    faceit = false,
 }: {
     tournamentId: number;
     match: Match | null;
     onClose: () => void;
     spectator?: boolean;
+    faceit?: boolean;
 }) {
     const [score, setScore] = useState('');
     const [busy, setBusy] = useState(false);
@@ -559,6 +564,13 @@ function ReportDialog({
                         match={match}
                         score={score}
                         live={match.live === true}
+                    />
+                )}
+                {faceit && match && !match.done && (
+                    <FaceitLink
+                        url={`/tournaments/${tournamentId}/matches/${match.id}/faceit`}
+                        linked={match.faceit === true}
+                        onDone={onClose}
                     />
                 )}
                 <div className="grid gap-2">
@@ -672,6 +684,7 @@ export default function TournamentShow({
     groups = [],
     standings = [],
     spectator = false,
+    faceit = false,
     broadcast = null,
     moments = [],
     mvp = null,
@@ -1290,6 +1303,7 @@ export default function TournamentShow({
                 match={picked}
                 onClose={() => setPicked(null)}
                 spectator={spectator}
+                faceit={faceit}
             />
         </>
     );

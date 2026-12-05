@@ -7,6 +7,7 @@ use App\Models\Tournament;
 use App\Models\TournamentEntry;
 use App\Models\TournamentMatch;
 use App\Models\TournamentSubmission;
+use App\Services\Servers\TournamentFaceit;
 use App\Services\Servers\TournamentPredictions;
 use App\Services\Servers\Tournaments;
 use App\Services\Servers\TournamentSpectator;
@@ -250,6 +251,18 @@ class TournamentController extends Controller implements HasMiddleware
         $data = $request->validate(['entry_id' => ['required', 'integer']]);
         $spectator->vote($tournament, $request->user(), (int) $data['entry_id']);
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Голос за MVP враховано.']);
+
+        return back();
+    }
+
+    /** Матч Faceit для авторезультату: посилання на кімнату; порожнє — відв’язати. */
+    public function faceit(Request $request, Tournament $tournament, TournamentMatch $match, TournamentFaceit $faceit): RedirectResponse
+    {
+        app(Plugins::class)->ensure('faceit_results');
+        abort_unless($tournament->canManage($request->user()), 403);
+        $data = $request->validate(['url' => ['nullable', 'string', 'max:300']]);
+        $done = $faceit->link($tournament, $match, $data['url'] ?? null);
+        Inertia::flash('toast', ['type' => 'success', 'message' => $done ? 'Результат підтягнуто з Faceit.' : (blank($data['url'] ?? null) ? 'Матч Faceit відв’язано.' : 'Матч Faceit додано — результат з’явиться сам, щойно гра завершиться.')]);
 
         return back();
     }

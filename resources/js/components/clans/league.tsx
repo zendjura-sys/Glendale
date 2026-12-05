@@ -1,7 +1,17 @@
 import { Link, router } from '@inertiajs/react';
-import { Check, Flag, Medal, Swords, Trophy, Users, X } from 'lucide-react';
+import {
+    Check,
+    Flag,
+    Link2,
+    Medal,
+    Swords,
+    Trophy,
+    Users,
+    X,
+} from 'lucide-react';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
+import { FaceitLink } from '@/components/games/faceit-link';
 import { LOCALE, tr } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type { ClanCard } from '@/types';
@@ -39,6 +49,8 @@ export type LeagueMatch = {
     away_delta: number | null;
     reported_by_clan_id: number | null;
     note: string | null;
+    /** Матч прив’язано до кімнати Faceit — результат зарахується сам. */
+    faceit?: boolean;
     created_at: string;
     /** Склад вашого клану — лише на незіграні матчі. */
     lineup?: LeagueLineup;
@@ -83,6 +95,8 @@ export type ClanLeagueState = {
         place: number | null;
     } | null;
     can_manage: boolean;
+    /** Можна прив’язати матч Faceit (ключ є, функція увімкнена). */
+    faceit?: boolean;
     can_join: boolean;
     matches: LeagueMatch[];
     members?: LeagueMember[];
@@ -219,15 +233,18 @@ export function MatchRow({
     clanId,
     canManage = false,
     moderate = false,
+    faceit = false,
     footer,
 }: {
     match: LeagueMatch;
     clanId?: number;
     canManage?: boolean;
     moderate?: boolean;
+    faceit?: boolean;
     footer?: ReactNode;
 }) {
     const [score, setScore] = useState<{ h: string; a: string } | null>(null);
+    const [faceitOpen, setFaceitOpen] = useState(false);
     const mine = clanId !== undefined && canManage;
     const isHome = clanId === match.home.id;
     const base =
@@ -326,6 +343,21 @@ export function MatchRow({
                             </button>
                         )}
                     {mine &&
+                        faceit &&
+                        ['accepted', 'reported'].includes(match.status) &&
+                        !faceitOpen && (
+                            <button
+                                type="button"
+                                className={leagueGhost}
+                                onClick={() => setFaceitOpen(true)}
+                            >
+                                <Link2 className="size-4" />
+                                {match.faceit
+                                    ? tr('Faceit: чекаємо результат')
+                                    : tr('Результат з Faceit')}
+                            </button>
+                        )}
+                    {mine &&
                         match.status === 'reported' &&
                         match.reported_by_clan_id !== clanId && (
                             <>
@@ -358,6 +390,16 @@ export function MatchRow({
                             {tr('Результат оскаржено — вирішить модератор')}
                         </span>
                     )}
+                </div>
+            )}
+
+            {faceitOpen && (
+                <div className="mt-2.5">
+                    <FaceitLink
+                        url={`${base}/faceit`}
+                        linked={match.faceit === true}
+                        onDone={() => setFaceitOpen(false)}
+                    />
                 </div>
             )}
 
@@ -698,6 +740,7 @@ export function ClanLeaguePanel({
                                     match={m}
                                     clanId={clan.id}
                                     canManage={league.can_manage}
+                                    faceit={league.faceit === true}
                                     footer={
                                         m.lineup && (
                                             <LineupBlock

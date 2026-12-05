@@ -213,8 +213,11 @@ class LeagueTable extends StatelessWidget {
 
 /// Картка матчу з міткою стану у вирізі. З [clanId] і [canManage] — дії сторони матчу.
 class LeagueMatchCard extends StatelessWidget {
-  const LeagueMatchCard({required this.match, this.clanSlug, this.clanId, this.canManage = false, this.onChanged, this.prediction, this.points, this.members = const [], super.key});
+  const LeagueMatchCard({required this.match, this.clanSlug, this.clanId, this.canManage = false, this.onChanged, this.prediction, this.points, this.members = const [], this.faceit = false, super.key});
   final Map<String, dynamic> match;
+
+  /// Можна прив’язати матч Faceit — результат зарахується сам.
+  final bool faceit;
 
   /// Учасники клану для вибору складу (лише лідерам).
   final List<Map<String, dynamic>> members;
@@ -280,6 +283,17 @@ class LeagueMatchCard extends StatelessWidget {
           onPressed: () async {
             final score = await askScore(context, text(home['display_name']) ?? '', text(away['display_name']) ?? '');
             if (score != null) act('/report', {'home_score': score.$1, 'away_score': score.$2});
+          },
+        ),
+      if (mine && faceit && (status == 'accepted' || status == 'reported'))
+        GhostButton(
+          label: match['faceit'] == true ? tr('Faceit: чекаємо результат') : tr('Результат з Faceit'),
+          icon: LucideIcons.link2,
+          expand: false,
+          compact: true,
+          onPressed: () async {
+            final url = await askText(context, tr('Матч на Faceit'), hint: tr('Посилання на кімнату Faceit'), action: tr('Прив’язати'));
+            if (url != null && url.trim().isNotEmpty) act('/faceit', {'url': url.trim()});
           },
         ),
       if (mine && status == 'reported' && !reportedByMe) ...[
@@ -634,7 +648,7 @@ class ClanLeaguePanel extends StatelessWidget {
         for (final m in matches)
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
-            child: LeagueMatchCard(match: m, clanSlug: slug, clanId: intOf(clan['id']), canManage: manage, members: maps(league['members']), onChanged: onChanged),
+            child: LeagueMatchCard(match: m, clanSlug: slug, clanId: intOf(clan['id']), canManage: manage, members: maps(league['members']), faceit: league['faceit'] == true, onChanged: onChanged),
           ),
       ],
     ]);

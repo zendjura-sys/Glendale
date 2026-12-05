@@ -27,9 +27,10 @@ use Illuminate\Support\Carbon;
  * @property string|null $note
  * @property int|null $created_by
  * @property Carbon|null $confirmed_at
+ * @property string|null $faceit_match_id
  * @property Carbon $created_at
  */
-#[Fillable(['season_id', 'home_clan_id', 'away_clan_id', 'status', 'scheduled_at', 'home_score', 'away_score', 'reported_by_clan_id', 'reported_by', 'resolved_by', 'home_delta', 'away_delta', 'note', 'created_by', 'confirmed_at'])]
+#[Fillable(['season_id', 'home_clan_id', 'away_clan_id', 'status', 'scheduled_at', 'home_score', 'away_score', 'reported_by_clan_id', 'reported_by', 'resolved_by', 'home_delta', 'away_delta', 'note', 'created_by', 'confirmed_at', 'faceit_match_id'])]
 class ClanLeagueMatch extends Model
 {
     public const CHALLENGED = 'challenged';
@@ -117,6 +118,7 @@ class ClanLeagueMatch extends Model
             'away_delta' => $this->away_delta,
             'reported_by_clan_id' => $this->reported_by_clan_id,
             'note' => $this->note,
+            'faceit' => $this->faceit_match_id !== null,
             'created_at' => $this->created_at->toIso8601String(),
         ];
     }

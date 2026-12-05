@@ -103,6 +103,16 @@ class ClanLeagueController extends Controller implements HasMiddleware
         return $this->done('Результат внесено — його має підтвердити суперник.');
     }
 
+    /** Матч Faceit — результат зарахується сам, без підтвердження суперника. */
+    public function faceit(Request $request, Clan $clan, int $match): RedirectResponse
+    {
+        app(Plugins::class)->ensure('faceit_results');
+        $data = $request->validate(['url' => ['nullable', 'string', 'max:300']]);
+        $done = $this->league->linkFaceit($this->match($match), $clan, $this->user($request), $data['url'] ?? null);
+
+        return $this->done($done ? 'Результат підтягнуто з Faceit.' : (blank($data['url'] ?? null) ? 'Матч Faceit відв’язано.' : 'Матч Faceit додано — результат зарахується сам, щойно гра завершиться.'));
+    }
+
     public function lineup(Request $request, Clan $clan, int $match, ClanLeagueLineups $lineups): RedirectResponse
     {
         $data = $request->validate([

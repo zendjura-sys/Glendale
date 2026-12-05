@@ -248,7 +248,7 @@ class MatchStats
         return $value;
     }
 
-    private function faceitKey(): ?string
+    public function faceitKey(): ?string
     {
         $key = $this->settings->secret('faceit_api_key') ?? config('services.faceit.key');
 

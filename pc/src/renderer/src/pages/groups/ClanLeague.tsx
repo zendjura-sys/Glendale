@@ -1,4 +1,4 @@
-import { Check, Flag, Medal, Swords, Trophy, Users, X } from 'lucide-react';
+import { Check, Flag, Link2, Medal, Swords, Trophy, Users, X } from 'lucide-react';
 import { useState } from 'react';
 import { Button, Card, Field, Input, Masonry, Modal, Select, StatTile, useAction, useSite, when } from '@/components/kit';
 import { useNav } from '@/lib/nav';
@@ -19,6 +19,7 @@ export type LeagueMatch = {
     away_delta: number | null;
     reported_by_clan_id: number | null;
     note: string | null;
+    faceit?: boolean;
     lineup?: Lineup;
 };
 type Lineup = {
@@ -33,6 +34,7 @@ export type ClanLeagueState = {
     season: Season;
     entry: { rating: number; played: number; wins: number; draws: number; losses: number; place: number | null } | null;
     can_manage: boolean;
+    faceit?: boolean;
     can_join: boolean;
     matches: LeagueMatch[];
     members?: Member[];
@@ -183,13 +185,14 @@ function LineupBlock({ base, lineup, members, manage, reload }: { base: string; 
     );
 }
 
-function MatchRow({ m, clanId, slug, manage, members = [], reload }: { m: LeagueMatch; clanId?: number; slug?: string; manage?: boolean; members?: Member[]; reload: () => Promise<void> }) {
+function MatchRow({ m, clanId, slug, manage, members = [], faceit = false, reload }: { m: LeagueMatch; clanId?: number; slug?: string; manage?: boolean; members?: Member[]; faceit?: boolean; reload: () => Promise<void> }) {
     const { run, busy } = useAction();
     const [score, setScore] = useState<{ h: string; a: string } | null>(null);
+    const [room, setRoom] = useState<string | null>(null);
     const mine = !!manage && clanId !== undefined && !!slug;
     const isHome = clanId === m.home.id;
     const base = `/clans/${slug}/league/matches/${m.id}`;
-    const act = (path: string, ok: string, body: Record<string, unknown> = {}) => void run('POST', `${base}${path}`, body, ok, async () => (setScore(null), await reload()));
+    const act = (path: string, ok: string, body: Record<string, unknown> = {}) => void run('POST', `${base}${path}`, body, ok, async () => (setScore(null), setRoom(null), await reload()));
     const [label, tone] = STATUS[m.status];
     return (
         <div className="rounded-xl bg-white/[0.03] p-3 ring-1 ring-white/[0.06]">
@@ -230,6 +233,11 @@ function MatchRow({ m, clanId, slug, manage, members = [], reload }: { m: League
                             <Flag size={14} /> Внести рахунок
                         </Button>
                     )}
+                    {faceit && ['accepted', 'reported'].includes(m.status) && room === null && (
+                        <Button small onClick={() => setRoom('')}>
+                            <Link2 size={14} /> {m.faceit ? 'Faceit: чекаємо результат' : 'Результат з Faceit'}
+                        </Button>
+                    )}
                     {m.status === 'reported' && m.reported_by_clan_id !== clanId && (
                         <>
                             <Button small tone="ok" disabled={busy} onClick={() => act('/confirm', 'Результат зараховано, рейтинг оновлено.')}>
@@ -245,6 +253,17 @@ function MatchRow({ m, clanId, slug, manage, members = [], reload }: { m: League
                 </div>
             )}
             {m.lineup && slug && <LineupBlock base={base} lineup={m.lineup} members={members} manage={!!manage} reload={reload} />}
+            {room !== null && (
+                <div className="mt-2 flex items-center justify-center gap-2">
+                    <Input value={room} maxLength={300} placeholder="faceit.com/…/room/1-…" onChange={(e) => setRoom(e.target.value)} className="!w-72" />
+                    <Button small tone="primary" disabled={busy || room.trim() === ''} onClick={() => act('/faceit', 'Матч Faceit додано — результат зарахується сам.', { url: room.trim() })}>
+                        Прив’язати
+                    </Button>
+                    <Button small onClick={() => setRoom(null)}>
+                        Скасувати
+                    </Button>
+                </div>
+            )}
             {score && (
                 <div className="mt-2 flex items-center justify-center gap-2">
                     <Input type="number" min={0} max={999} value={score.h} onChange={(e) => setScore({ ...score, h: e.target.value })} className="!w-20 text-center" />
@@ -314,7 +333,7 @@ export function ClanLeagueTab({ league, clanId, slug, reload }: { league: ClanLe
                     ) : (
                         <div className="space-y-2">
                             {league.matches.map((m) => (
-                                <MatchRow key={m.id} m={m} clanId={clanId} slug={slug} manage={league.can_manage} members={league.members} reload={refresh} />
+                                <MatchRow key={m.id} m={m} clanId={clanId} slug={slug} manage={league.can_manage} members={league.members} faceit={league.faceit === true} reload={refresh} />
                             ))}
                         </div>
                     )}

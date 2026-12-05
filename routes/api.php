@@ -1068,6 +1068,7 @@ Route::prefix('v1')->group(function () {
                     Route::post('league/join', [ClanLeagueController::class, 'join'])->middleware('throttle:10,1');
                     Route::post('league/challenge', [ClanLeagueController::class, 'challenge'])->middleware('throttle:20,1');
                     Route::post('league/matches/{match}/report', [ClanLeagueController::class, 'report'])->whereNumber('match')->middleware('throttle:30,1');
+                    Route::post('league/matches/{match}/faceit', [ClanLeagueController::class, 'faceit'])->whereNumber('match')->middleware('throttle:20,1');
                     Route::post('league/matches/{match}/lineup', [ClanLeagueController::class, 'lineup'])->whereNumber('match')->middleware('throttle:30,1');
                     Route::post('league/matches/{match}/lineup/respond', [ClanLeagueController::class, 'respond'])->whereNumber('match')->middleware('throttle:30,1');
                     Route::post('league/matches/{match}/{action}', [ClanLeagueController::class, 'act'])->whereNumber('match')->whereIn('action', ['accept', 'decline', 'cancel', 'confirm', 'dispute'])->middleware('throttle:30,1');
@@ -1276,6 +1277,7 @@ Route::prefix('v1')->group(function () {
                 Route::post('{tournament}/finish', [TournamentController::class, 'finish']);
                 Route::post('{tournament}/broadcast', [TournamentController::class, 'broadcast'])->middleware('throttle:20,1');
                 Route::post('{tournament}/matches/{match}/live', [TournamentController::class, 'live'])->middleware('throttle:120,1');
+                Route::post('{tournament}/matches/{match}/faceit', [TournamentController::class, 'faceit'])->middleware('throttle:20,1');
                 Route::post('{tournament}/moments', [TournamentController::class, 'moment'])->middleware('throttle:10,1');
                 Route::get('{tournament}/players/{entry}', [TournamentController::class, 'player']);
                 Route::post('{tournament}/mvp', [TournamentController::class, 'mvp'])->middleware('throttle:20,1');

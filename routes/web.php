@@ -999,6 +999,7 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
             Route::post('league/join', [ClanLeagueController::class, 'join'])->middleware('throttle:10,1')->name('league.join');
             Route::post('league/challenge', [ClanLeagueController::class, 'challenge'])->middleware('throttle:20,1')->name('league.challenge');
             Route::post('league/matches/{match}/report', [ClanLeagueController::class, 'report'])->whereNumber('match')->middleware('throttle:30,1')->name('league.matches.report');
+            Route::post('league/matches/{match}/faceit', [ClanLeagueController::class, 'faceit'])->whereNumber('match')->middleware('throttle:20,1')->name('league.matches.faceit');
             Route::post('league/matches/{match}/lineup', [ClanLeagueController::class, 'lineup'])->whereNumber('match')->middleware('throttle:30,1')->name('league.matches.lineup');
             Route::post('league/matches/{match}/lineup/respond', [ClanLeagueController::class, 'respond'])->whereNumber('match')->middleware('throttle:30,1')->name('league.matches.respond');
             Route::post('league/matches/{match}/{action}', [ClanLeagueController::class, 'act'])->whereNumber('match')->whereIn('action', ['accept', 'decline', 'cancel', 'confirm', 'dispute'])->middleware('throttle:30,1')->name('league.matches.act');
@@ -1120,6 +1121,7 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
         // Режим глядача: ефір, матч наживо, моменти, сторінка гравця й MVP.
         Route::post('{tournament}/broadcast', [TournamentController::class, 'broadcast'])->middleware('throttle:20,1')->name('broadcast');
         Route::post('{tournament}/matches/{match}/live', [TournamentController::class, 'live'])->middleware('throttle:120,1')->name('live');
+        Route::post('{tournament}/matches/{match}/faceit', [TournamentController::class, 'faceit'])->middleware('throttle:20,1')->name('faceit');
         Route::post('{tournament}/moments', [TournamentController::class, 'moment'])->middleware('throttle:10,1')->name('moments');
         Route::get('{tournament}/players/{entry}', [TournamentController::class, 'player'])->name('player');
         Route::post('{tournament}/mvp', [TournamentController::class, 'mvp'])->middleware('throttle:20,1')->name('mvp');

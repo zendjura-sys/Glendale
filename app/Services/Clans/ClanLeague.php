@@ -10,6 +10,8 @@ use App\Models\ClanMember;
 use App\Models\ClanNews;
 use App\Models\User;
 use App\Notifications\ClanLeagueNotice;
+use App\Services\Games\FaceitResults;
+use App\Support\Plugins\Plugins;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -236,6 +238,78 @@ class ClanLeague
         });
     }
 
+    /** Прив’язати матч Faceit до матчу ліги (сторона-учасниця, після прийняття виклику). */
+    public function linkFaceit(ClanLeagueMatch $match, Clan $clan, User $user, ?string $input): bool
+    {
+        $this->ensureManager($clan, $user);
+        abort_unless($match->involves($clan->id), 404);
+        $faceit = app(FaceitResults::class);
+        abort_unless($faceit->configured(), 422, 'Faceit ще не підключено на сайті.');
+        $this->expect(in_array($match->status, [ClanLeagueMatch::ACCEPTED, ClanLeagueMatch::REPORTED], true), 'Матч Faceit можна додати після прийняття виклику.');
+        if (blank($input)) {
+            $match->update(['faceit_match_id' => null]);
+
+            return false;
+        }
+        $id = FaceitResults::parseId((string) $input);
+        $this->expect($id !== null, 'Вставте посилання на кімнату матчу Faceit.');
+        $match->update(['faceit_match_id' => $id]);
+        $this->clans->log($clan, $user, 'league', 'Додано матч Faceit до матчу ліги');
+
+        return $this->syncFaceit($match);
+    }
+
+    /** Результат із Faceit зараховується одразу — підтвердження суперника не потрібне. */
+    public function syncFaceit(ClanLeagueMatch $match): bool
+    {
+        if ($match->faceit_match_id === null || ! in_array($match->status, [ClanLeagueMatch::ACCEPTED, ClanLeagueMatch::REPORTED], true)) {
+            return false;
+        }
+        $faceit = app(FaceitResults::class);
+        $result = $faceit->fetch($match->faceit_match_id);
+        if ($result === null) {
+            return false;
+        }
+        $side = fn (Clan $clan) => [
+            'name' => (string) $clan->display_name,
+            'steam' => FaceitResults::steamIds(User::query()->whereIn('id', ClanMember::query()->where('clan_id', $clan->id)->where('status', ClanMember::STATUS_ACTIVE)->pluck('user_id'))->get()),
+        ];
+        $decided = $faceit->decide($result, $side($match->home), $side($match->away));
+        if ($decided === null) {
+            return false;
+        }
+
+        return DB::transaction(function () use ($match, $decided) {
+            $match = ClanLeagueMatch::query()->lockForUpdate()->findOrFail($match->id);
+            if (! in_array($match->status, [ClanLeagueMatch::ACCEPTED, ClanLeagueMatch::REPORTED], true)) {
+                return false;
+            }
+            $match->update(['home_score' => $decided['a'], 'away_score' => $decided['b'], 'note' => 'Результат з Faceit']);
+            $this->apply($match, ClanLeagueMatch::CONFIRMED);
+            $text = "Результат матчу з Faceit: {$match->home->display_name} {$decided['a']}:{$decided['b']} {$match->away->display_name}.";
+            $this->clans->log($match->home, null, 'league', $text);
+            $this->clans->log($match->away, null, 'league', $text);
+            $this->notifyManagers([$match->home, $match->away], $text, $match, null);
+
+            return true;
+        });
+    }
+
+    /** Фонова перевірка матчів ліги з прив’язаним Faceit. */
+    public function tickFaceit(): int
+    {
+        if (! app(FaceitResults::class)->configured()) {
+            return 0;
+        }
+        $count = 0;
+        foreach (ClanLeagueMatch::query()->with(['home', 'away'])->whereNotNull('faceit_match_id')
+            ->whereIn('status', [ClanLeagueMatch::ACCEPTED, ClanLeagueMatch::REPORTED])->where('updated_at', '>=', now()->subDays(3))->limit(50)->get() as $match) {
+            $count += $this->syncFaceit($match) ? 1 : 0;
+        }
+
+        return $count;
+    }
+
     // ── Показ ─────────────────────────────────────────────────────────────────
 
     /**
@@ -284,6 +358,7 @@ class ClanLeague
             'season' => $season->toCard(),
             'entry' => $entry === null ? null : ['rating' => $entry->rating, 'played' => $entry->played, 'wins' => $entry->wins, 'draws' => $entry->draws, 'losses' => $entry->losses, 'place' => $place],
             'can_manage' => $manage,
+            'faceit' => $manage && app(Plugins::class)->on('faceit_results') && app(FaceitResults::class)->configured(),
             'can_join' => $manage && $entry === null && $season->isOpen() && ($season->game_id === null || $season->game_id === $clan->game_id),
             'matches' => $entry === null ? [] : $this->withLineups($this->matches($season, $clan, 20), $clan, $user),
             // Для складу на матч: активні учасники клану (лише тим, хто обирає склад).

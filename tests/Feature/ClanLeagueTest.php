@@ -18,6 +18,7 @@ use App\Support\Plugins\Plugins;
 use App\Support\Settings\SiteSettings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -248,6 +249,44 @@ class ClanLeagueTest extends TestCase
     /**
      * @return array<string, string>
      */
+    public function test_faceit_room_confirms_league_match_without_opponent(): void
+    {
+        config(['services.faceit.key' => 'test-key']);
+        $staff = User::factory()->create(['role' => User::ROLE_MODERATOR]);
+        $homeLeader = User::factory()->create(['steam_id' => '76561198000000011']);
+        $awayLeader = User::factory()->create(['steam_id' => '76561198000000022']);
+        $home = $this->clan('Natus Vincere', 'navi', $homeLeader);
+        $away = $this->clan('Virtus Pro', 'vp', $awayLeader);
+        $this->actingAs($staff)->post(route('clans.league.seasons.store'), $this->seasonData())->assertRedirect();
+        $this->actingAs($homeLeader)->post(route('clans.league.join', $home))->assertRedirect();
+        $this->actingAs($awayLeader)->post(route('clans.league.join', $away))->assertRedirect();
+        $this->actingAs($homeLeader)->post(route('clans.league.challenge', $home), ['opponent_id' => $away->id])->assertRedirect();
+        $match = ClanLeagueMatch::query()->sole();
+        $room = '1-aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee';
+        Http::fake(['open.faceit.com/*' => Http::response([
+            'status' => 'FINISHED',
+            'results' => ['winner' => 'faction2', 'score' => ['faction1' => 1, 'faction2' => 2]],
+            'teams' => [
+                'faction1' => ['faction_id' => 'x', 'name' => 'team_vp', 'roster' => [['game_player_id' => '76561198000000022']]],
+                'faction2' => ['faction_id' => 'y', 'name' => 'team_navi', 'roster' => [['game_player_id' => '76561198000000011']]],
+            ],
+        ])]);
+
+        // До прийняття виклику — ні; після — результат з Faceit зараховано одразу.
+        $this->actingAs($homeLeader)->post(route('clans.league.matches.faceit', [$home, $match->id]), ['url' => $room])->assertInvalid(['match']);
+        $this->actingAs($awayLeader)->post(route('clans.league.matches.act', [$away, $match->id, 'accept']))->assertRedirect();
+        $this->actingAs(User::factory()->create())->post(route('clans.league.matches.faceit', [$home, $match->id]), ['url' => $room])->assertForbidden();
+        $token = app(ApiTokens::class)->issue($homeLeader, 'android');
+        $this->withToken($token)->postJson("/api/v1/site/clans/{$home->slug}/league/matches/{$match->id}/faceit", ['url' => "https://www.faceit.com/en/cs2/room/{$room}"])->assertSuccessful();
+
+        $match->refresh();
+        $this->assertSame(ClanLeagueMatch::CONFIRMED, $match->status);
+        $this->assertSame([2, 1], [$match->home_score, $match->away_score]);
+        $this->assertSame($room, $match->faceit_match_id);
+        $this->assertGreaterThan(1000, ClanLeagueEntry::query()->where('clan_id', $home->id)->value('rating'));
+        $this->assertDatabaseHas('notifications', ['notifiable_id' => $awayLeader->id]);
+    }
+
     private function seasonData(): array
     {
         return ['title' => 'Осінній сезон', 'starts_at' => now()->subHour()->toDateTimeString(), 'ends_at' => now()->addMonth()->toDateTimeString()];

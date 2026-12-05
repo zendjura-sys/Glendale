@@ -11,6 +11,7 @@ use App\Models\TournamentMatch;
 use App\Models\TournamentSubmission;
 use App\Models\User;
 use App\Notifications\TournamentNotice;
+use App\Services\Games\FaceitResults;
 use App\Services\ImageStorage;
 use App\Support\Plugins\Plugins;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
@@ -315,6 +316,7 @@ class Tournaments
                 // Режим глядача: матч наживо й поточний рахунок.
                 'live' => $m->live_at !== null && ! $m->done,
                 'live_score' => $m->done ? null : $m->live_score,
+                'faceit' => $m->faceit_match_id !== null,
                 // Прогнози (№260): скільки за кожного й мій вибір; null — прогнози вимкнено.
                 'prediction' => $predictionsOn ? ($picks[$m->id] ?? ['a' => 0, 'b' => 0, 'mine' => null]) : null,
             ];
@@ -373,6 +375,7 @@ class Tournaments
             'leaderboard' => $leaderboard,
             // Режим глядача: ефір коментатора, моменти турніру, MVP.
             'spectator' => $spectatorOn = app(TournamentSpectator::class)->on(),
+            'faceit' => app(Plugins::class)->on('faceit_results') && app(FaceitResults::class)->configured(),
             'broadcast' => $spectatorOn ? app(TournamentSpectator::class)->broadcastFor($tournament, request()->getHost()) : null,
             'moments' => $spectatorOn ? app(TournamentSpectator::class)->moments($tournament, request()->getHost()) : [],
             'mvp' => $spectatorOn ? app(TournamentSpectator::class)->mvp($tournament, $viewer) : null,

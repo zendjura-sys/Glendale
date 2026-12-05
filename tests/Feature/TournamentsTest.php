@@ -12,11 +12,13 @@ use App\Models\User;
 use App\Notifications\TournamentNotice;
 use App\Services\Auth\ApiTokens;
 use App\Services\Families\FamilyService;
+use App\Services\Games\FaceitResults;
 use App\Services\Servers\Tournaments;
 use App\Services\Servers\TournamentSpectator;
 use App\Support\Plugins\Plugins;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
@@ -26,6 +28,60 @@ use Tests\TestCase;
 class TournamentsTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_faceit_room_reports_the_result_by_itself(): void
+    {
+        $room = '1-0f4a1b2c-3d4e-4f50-8a6b-7c8d9e0f1a2b';
+        $this->assertSame($room, FaceitResults::parseId("https://www.faceit.com/uk/cs2/room/{$room}/scoreboard"));
+        $this->assertNull(FaceitResults::parseId('https://example.com/room/42'));
+
+        config(['services.faceit.key' => 'test-key']);
+        [$tournament, $owner] = $this->formatTournament('single', 2);
+        $match = TournamentMatch::query()->where('tournament_id', $tournament->id)->sole();
+        $a = TournamentEntry::query()->findOrFail($match->a_entry_id);
+        $b = TournamentEntry::query()->findOrFail($match->b_entry_id);
+        $a->user->forceFill(['steam_id' => '76561198000000001'])->save();
+        $b->user->forceFill(['steam_id' => '76561198000000002'])->save();
+
+        // Гравець A — у faction2, B — у faction1: сторони впізнаються за Steam, не за порядком.
+        $status = 'ONGOING';
+        Http::fake(function ($request) use (&$status, $room) {
+            if (str_ends_with($request->url(), "/matches/{$room}/stats")) {
+                return Http::response(['rounds' => [['teams' => [
+                    ['team_id' => 'f1', 'team_stats' => ['Final Score' => '16']],
+                    ['team_id' => 'f2', 'team_stats' => ['Final Score' => '12']],
+                ]]]]);
+            }
+
+            return Http::response([
+                'status' => $status,
+                'results' => $status === 'FINISHED' ? ['winner' => 'faction1', 'score' => ['faction1' => 1, 'faction2' => 0]] : null,
+                'teams' => [
+                    'faction1' => ['faction_id' => 'f1', 'name' => 'team_b', 'roster' => [['game_player_id' => '76561198000000002']]],
+                    'faction2' => ['faction_id' => 'f2', 'name' => 'team_a', 'roster' => [['game_player_id' => '76561198000000001']]],
+                ],
+            ]);
+        });
+
+        $url = "/tournaments/{$tournament->id}/matches/{$match->id}/faceit";
+        $this->actingAs($a->user)->post($url, ['url' => $room])->assertForbidden();
+        $this->actingAs($owner)->post($url, ['url' => 'не посилання'])->assertInvalid(['faceit']);
+        $this->actingAs($owner)->post($url, ['url' => "https://www.faceit.com/uk/cs2/room/{$room}"])->assertRedirect();
+        $this->assertSame($room, $match->fresh()->faceit_match_id);
+        $this->assertFalse($match->fresh()->done);
+        $this->actingAs($owner)->get("/tournaments/{$tournament->id}")->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('faceit', true)->where('rounds.0.0.faceit', true));
+
+        // Гра завершилась — фонова перевірка зараховує рахунок з погляду сторін сітки (A:B = 12:16).
+        $status = 'FINISHED';
+        Cache::forget("faceit.match.{$room}");
+        $this->artisan('faceit:results')->assertSuccessful();
+        $match->refresh();
+        $this->assertTrue($match->done);
+        $this->assertSame($b->id, $match->winner_entry_id);
+        $this->assertSame('12:16', $match->score);
+        $this->assertSame(Tournament::FINISHED, $tournament->fresh()->status);
+    }
 
     private function server(?User $owner = null): GtaServer
     {

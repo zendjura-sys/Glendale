@@ -542,6 +542,11 @@ class TournamentView extends StatelessWidget {
       builder: (sheet) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
         GcField(controller: score, label: tr('Рахунок, наприклад 2:1 (необов’язково)')),
         const SizedBox(height: 12),
+        // Результат з Faceit (-3): посилання на кімнату, рахунок зарахується сам.
+        if (data['faceit'] == true && match['done'] != true) ...[
+          GhostButton(label: match['faceit'] == true ? tr('Faceit: чекаємо результат') : tr('Результат з Faceit'), icon: LucideIcons.link2, compact: true, onPressed: () => Navigator.pop(sheet, -3)),
+          const SizedBox(height: 12),
+        ],
         // Режим глядача: матч наживо з поточним рахунком (-1 — почати чи оновити, -2 — зняти з ефіру).
         if (spectator) ...[
           Row(children: [
@@ -557,6 +562,12 @@ class TournamentView extends StatelessWidget {
       ]),
     );
     if (winner == null || !context.mounted) return;
+    if (winner == -3) {
+      final url = await askText(context, tr('Матч на Faceit'), hint: tr('Посилання на кімнату Faceit'), action: tr('Прив’язати'));
+      if (url == null || url.trim().isEmpty || !context.mounted) return;
+      await _act(context, () => api.post(Api.site('/tournaments/$id/matches/${match['id']}/faceit'), {'url': url.trim()}));
+      return;
+    }
     if (winner < 0) {
       await _act(context, () => api.post(Api.site('/tournaments/$id/matches/${match['id']}/live'), {'live': winner == -1, 'score': score.text.trim().isEmpty ? null : score.text.trim()}));
       return;
