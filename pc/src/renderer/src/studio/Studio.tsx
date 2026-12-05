@@ -22,6 +22,8 @@ import {
     X,
     AppWindow,
     Mic,
+    Target,
+    Vote,
 } from 'lucide-react';
 import { type PointerEvent as ReactPointerEvent, type ReactNode, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import type { CaptureSource } from '../../../preload';
@@ -38,6 +40,8 @@ const KIND: Record<SourceKind, { label: string; icon: typeof Monitor }> = {
     image: { label: 'Картинка', icon: ImageIcon },
     text: { label: 'Текст', icon: Type },
     color: { label: 'Колір', icon: Palette },
+    goals: { label: 'Цілі ефіру', icon: Target },
+    poll: { label: '«Ставка ефіру»', icon: Vote },
 };
 
 /**
@@ -105,6 +109,7 @@ function Studio({ initial }: { initial: StudioConfig }) {
             y: full ? 0 : kind === 'camera' ? height - 320 : height / 3,
             w: full ? width : kind === 'camera' ? 480 : width / 2,
             h: full ? height : kind === 'camera' ? 270 : kind === 'text' ? 140 : height / 3,
+            ...(kind === 'goals' || kind === 'poll' ? { x: 40, y: kind === 'goals' ? 40 : height - 380, w: 560, h: kind === 'goals' ? 300 : 340 } : {}),
             props: { fit: kind === 'camera' ? 'cover' : 'contain', ...(kind === 'text' ? { text: 'Новий напис', color: '#ffffff', size: 72, bold: true } : {}), ...(kind === 'color' ? { color: '#0f121c' } : {}), ...props },
         };
         // Тло — знизу, решта — зверху.
@@ -248,6 +253,8 @@ function Studio({ initial }: { initial: StudioConfig }) {
                             <AddButton icon={ImageIcon} label="Картинка" onClick={pickImage} />
                             <AddButton icon={Type} label="Текст" onClick={() => addSource('text')} />
                             <AddButton icon={Palette} label="Колір" onClick={() => addSource('color')} />
+                            <AddButton icon={Target} label="Цілі" onClick={() => addSource('goals', { color: '#8fa6ff' })} />
+                            <AddButton icon={Vote} label="Ставка" onClick={() => addSource('poll', { color: '#8fa6ff' })} />
                         </div>
                         <ul className="space-y-0.5">
                             {[...scene.sources].reverse().map((s) => {
@@ -426,7 +433,8 @@ function Properties({ source, onChange }: { source: Source; onChange: () => void
                     {row('Тло', <input type="color" value={p.background ?? '#000000'} onChange={(e) => set({ background: e.target.value })} />)}
                 </>
             )}
-            {(source.kind === 'text' || source.kind === 'color') && row('Колір', <input type="color" value={p.color ?? '#ffffff'} onChange={(e) => set({ color: e.target.value })} />)}
+            {(source.kind === 'goals' || source.kind === 'poll') && <p className="mb-1.5 text-[11px] text-white/45">Живе джерело: оновлюється саме під час ефіру LiveCast.</p>}
+            {(source.kind === 'text' || source.kind === 'color' || source.kind === 'goals' || source.kind === 'poll') && row(source.kind === 'goals' || source.kind === 'poll' ? 'Акцент' : 'Колір', <input type="color" value={p.color ?? '#ffffff'} onChange={(e) => set({ color: e.target.value })} />)}
             {['screen', 'window', 'camera', 'image'].includes(source.kind) &&
                 row(
                     'Масштаб',

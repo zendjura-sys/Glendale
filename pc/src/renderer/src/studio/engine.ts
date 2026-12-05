@@ -1,7 +1,12 @@
 import { Room, Track } from 'livekit-client';
 import { api } from '@/lib/api';
 
-export type SourceKind = 'screen' | 'window' | 'camera' | 'image' | 'text' | 'color';
+export type SourceKind = 'screen' | 'window' | 'camera' | 'image' | 'text' | 'color' | 'goals' | 'poll';
+/** Дані ефіру для живих джерел «Цілі ефіру» й «Ставка ефіру». */
+export type LiveOverlay = {
+    goals: { label: string; value: number; target: number; done: boolean }[];
+    poll: { question: string; options: { label: string; votes: number }[]; total: number; open: boolean; winner: string | null } | null;
+};
 export type Source = {
     id: string;
     kind: SourceKind;
@@ -62,6 +67,9 @@ export class StudioEngine {
     // Виходи.
     private room: Room | null = null;
     broadcastId: number | null = null;
+    /** Живі дані ефіру для джерел «Цілі» й «Ставка» (оновлюються кожні 5 с під час ефіру). */
+    overlay: LiveOverlay = { goals: [], poll: null };
+    private liveTimer = 0;
     private recorder: MediaRecorder | null = null;
     private recordChunks: Blob[] = [];
     private rtmpRecorder: MediaRecorder | null = null;
@@ -85,7 +93,16 @@ export class StudioEngine {
         this.applyAudio();
         void this.startAudio();
         this.loop = this.loop.bind(this);
+        this.liveTimer = window.setInterval(() => void this.pullLive(), 5000);
         this.frame = requestAnimationFrame(this.loop);
+    }
+
+    private async pullLive(): Promise<void> {
+        const id = this.broadcastId;
+        const wanted = this.config.scenes.some((sc) => sc.sources.some((x) => x.kind === 'goals' || x.kind === 'poll'));
+        if (!id || !wanted) return;
+        const st = await api<Partial<LiveOverlay>>('GET', `/api/v1/site/livecast/${id}/state`).catch(() => null);
+        if (st) this.overlay = { goals: st.goals ?? [], poll: st.poll ?? null };
     }
 
     get scene(): Scene {
@@ -189,6 +206,79 @@ export class StudioEngine {
         this.frame = requestAnimationFrame(this.loop);
     }
 
+    private panel(x: number, y: number, w: number, h: number, r: number): void {
+        const ctx = this.ctx;
+        ctx.fillStyle = 'rgba(18,20,26,0.82)';
+        ctx.beginPath();
+        ctx.roundRect(x, y, w, h, r);
+        ctx.fill();
+    }
+
+    /** Живі джерела: прогрес цілей і «Ставка ефіру» (без ефіру — підказка). */
+    private drawLive(s: Source): void {
+        const ctx = this.ctx;
+        const font = s.props.font ?? 'Segoe UI';
+        const accent = s.props.color ?? '#8fa6ff';
+        const rows =
+            s.kind === 'goals'
+                ? this.overlay.goals.map((g) => ({ label: g.label, right: `${g.value} / ${g.target}`, pct: Math.min(1, g.value / Math.max(1, g.target)), done: g.done }))
+                : (this.overlay.poll?.options ?? []).map((o) => {
+                      const total = this.overlay.poll?.total ?? 0;
+                      const pct = total ? o.votes / total : 0;
+                      return { label: o.label, right: `${Math.round(pct * 100)}%`, pct, done: !this.overlay.poll?.open && this.overlay.poll?.winner === o.label };
+                  });
+        const title = s.kind === 'poll' ? this.overlay.poll?.question : null;
+        ctx.save();
+        ctx.textBaseline = 'middle';
+        if (!rows.length) {
+            if (!this.broadcastId) {
+                // У превʼю до ефіру — рамка-підказка, у самому ефірі порожнє джерело не видно.
+                this.panel(s.x, s.y, s.w, Math.min(s.h, 90), 18);
+                ctx.fillStyle = 'rgba(255,255,255,0.6)';
+                ctx.font = `500 26px "${font}", sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.fillText(s.kind === 'goals' ? 'Цілі ефіру з’являться тут' : '«Ставка ефіру» з’явиться тут', s.x + s.w / 2, s.y + Math.min(s.h, 90) / 2, s.w - 24);
+            }
+            ctx.restore();
+            return;
+        }
+        const head = title ? 56 : 0;
+        const gap = 12;
+        const rowH = Math.max(48, Math.min(96, (s.h - head - gap * (rows.length - 1)) / rows.length));
+        const size = Math.round(rowH * 0.32);
+        if (title) {
+            this.panel(s.x, s.y, s.w, head - 8, 14);
+            ctx.fillStyle = '#fff';
+            ctx.font = `700 ${Math.round(head * 0.42)}px "${font}", sans-serif`;
+            ctx.textAlign = 'left';
+            ctx.fillText(title, s.x + 16, s.y + (head - 8) / 2, s.w - 32);
+        }
+        rows.forEach((r, i) => {
+            const y = s.y + head + i * (rowH + gap);
+            this.panel(s.x, y, s.w, rowH, 16);
+            ctx.font = `600 ${size}px "${font}", sans-serif`;
+            ctx.textAlign = 'left';
+            ctx.fillStyle = '#fff';
+            ctx.fillText(r.label, s.x + 18, y + rowH * 0.36, s.w * 0.6);
+            ctx.textAlign = 'right';
+            ctx.fillStyle = r.done ? '#4cc38a' : accent;
+            ctx.fillText(r.right, s.x + s.w - 18, y + rowH * 0.36);
+            const bx = s.x + 18;
+            const bw = s.w - 36;
+            const by = y + rowH * 0.66;
+            const bh = Math.max(6, rowH * 0.12);
+            ctx.fillStyle = 'rgba(255,255,255,0.14)';
+            ctx.beginPath();
+            ctx.roundRect(bx, by, bw, bh, bh / 2);
+            ctx.fill();
+            ctx.fillStyle = r.done ? '#4cc38a' : accent;
+            ctx.beginPath();
+            ctx.roundRect(bx, by, Math.max(bh, bw * r.pct), bh, bh / 2);
+            ctx.fill();
+        });
+        ctx.restore();
+    }
+
     private draw(scene: Scene): void {
         const ctx = this.ctx;
         for (const s of scene.sources) {
@@ -212,6 +302,10 @@ export class StudioEngine {
                 ctx.shadowBlur = size / 6;
                 ctx.fillText(s.props.text ?? '', s.x + s.w / 2, s.y + s.h / 2, s.w);
                 ctx.shadowBlur = 0;
+                continue;
+            }
+            if (s.kind === 'goals' || s.kind === 'poll') {
+                this.drawLive(s);
                 continue;
             }
             const m = this.media.get(s.id);
@@ -323,6 +417,8 @@ export class StudioEngine {
         if (audio) await room.localParticipant.publishTrack(audio, { source: Track.Source.Microphone, name: 'mix', dtx: false, red: true });
         this.room = room;
         this.broadcastId = id;
+        // Режим стримера в усіх вікнах програми вмикається з початком ефіру.
+        window.gamecon.sync.emit('streamer-check');
         this.stats.startedAt = Date.now();
         this.onChange();
     }
@@ -333,6 +429,7 @@ export class StudioEngine {
         this.room = null;
         this.broadcastId = null;
         if (id) await api('POST', `/api/v1/site/livecast/${id}/end`).catch(() => undefined);
+        window.gamecon.sync.emit('streamer-check');
         this.onChange();
     }
 
@@ -385,6 +482,7 @@ export class StudioEngine {
 
     dispose(): void {
         cancelAnimationFrame(this.frame);
+        window.clearInterval(this.liveTimer);
         for (const m of this.media.values()) m.stream?.getTracks().forEach((t) => t.stop());
         this.micStream?.getTracks().forEach((t) => t.stop());
         this.deskStream?.getTracks().forEach((t) => t.stop());
