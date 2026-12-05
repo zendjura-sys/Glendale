@@ -127,6 +127,17 @@ Schedule::command('developers:cms-icons --force')->name('developers:cms-icons:re
 // Edge-вузол: щохвилини перевіряємо, чи живий; два збої поспіль — сайт тимчасово віддає голос і файли сам.
 Schedule::call(fn () => app(EdgeNode::class)->probe())->name('edge:probe')->everyMinute()->withoutOverlapping(5);
 
+// Після деплою (optimize:clear стирає позначку «вузол лежить»): перевірити вузол одразу, без двох хвилин
+// на збірці з мертвого вузла. Дві спроби — як у щохвилинній перевірці.
+Artisan::command('edge:check', function (EdgeNode $edge) {
+    $state = $edge->probe();
+    if ($state === 'fail') {
+        sleep(2);
+        $state = $edge->probe();
+    }
+    $this->line($state === 'fail' ? '⚠ Edge-вузол не відповідає — збірка й фото йдуть з основного сервера' : "Edge-вузол: {$state}");
+})->purpose('Перевірити edge-вузол зараз');
+
 // Автоархів старих записів (за налаштуванням автора): нічого не видаляє, лише ховає в архів.
 Schedule::call(fn () => app(PostArchive::class)->run())->name('posts:auto-archive')->dailyAt('04:10')->timezone('Europe/Kyiv')->withoutOverlapping(30);
 

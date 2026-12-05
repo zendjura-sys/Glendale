@@ -52,6 +52,8 @@ php artisan migrate --force
 php artisan db:seed --force
 php artisan storage:link 2>/dev/null || true
 php artisan optimize
+# Кеш щойно очищено разом із позначкою «вузол лежить» — перевіряємо edge одразу.
+php artisan edge:check || true
 
 fix_perms
 

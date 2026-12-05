@@ -74,6 +74,13 @@ class EdgeNode
     public function apply(): void
     {
         if (! $this->cdn()) {
+            // MEDIA_URL у .env може вести прямо на вузол — коли він лежить, фото віддаємо з самого сайту.
+            $host = $this->host();
+            $url = (string) config('filesystems.disks.public.url');
+            if ($host !== null && str_starts_with($url, $host)) {
+                config(['filesystems.disks.public.url' => rtrim((string) config('app.url'), '/').'/storage']);
+            }
+
             return;
         }
         $host = (string) $this->host();
