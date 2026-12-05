@@ -12,6 +12,7 @@ use App\Services\Engagement\Streaks;
 use App\Services\Moderation\ContentFilter;
 use App\Services\Wrapped\YearInReview;
 use App\Support\Backgrounds;
+use App\Support\LiveCast\StreamerMode;
 use App\Support\Modules\ModuleManager;
 use App\Support\NetworkModes;
 use App\Support\Onboarding;
@@ -67,6 +68,8 @@ class AccountPresenter
             'prefs' => [
                 'notify_sound' => (string) $user->pref('notify_sound', 'soft'),
                 'streamer_mode' => (bool) $user->pref('streamer_mode', false),
+                'streamer_mode_auto' => $user->pref('streamer_mode_auto', true) !== false,
+                'streamer_mode_active' => StreamerMode::active($user),
                 'data_saver' => (bool) $user->pref('data_saver', false),
                 'hide_profanity' => (bool) $user->pref('hide_profanity', false),
             ],

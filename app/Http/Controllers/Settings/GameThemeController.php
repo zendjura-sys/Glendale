@@ -61,8 +61,12 @@ class GameThemeController extends Controller
     public function streamerMode(Request $request): RedirectResponse
     {
         app(Plugins::class)->ensure('streamer_mode');
-        $data = $request->validate(['streamer_mode' => ['required', 'boolean']]);
-        $this->user($request)->mergePref(['streamer_mode' => (bool) $data['streamer_mode']]);
+        $data = $request->validate([
+            'streamer_mode' => ['required_without:streamer_mode_auto', 'boolean'],
+            // «Вмикати під час мого ефіру» (LiveCast / GameCast) — за замовчуванням так.
+            'streamer_mode_auto' => ['required_without:streamer_mode', 'boolean'],
+        ]);
+        $this->user($request)->mergePref(array_map(fn ($v) => (bool) $v, array_intersect_key($data, ['streamer_mode' => 1, 'streamer_mode_auto' => 1])));
 
         return back();
     }

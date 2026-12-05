@@ -85,6 +85,7 @@ use App\Http\Controllers\LevelController;
 use App\Http\Controllers\ListenPartyController;
 use App\Http\Controllers\ListenRoomController;
 use App\Http\Controllers\LiveCastController;
+use App\Http\Controllers\LiveCastExtrasController;
 use App\Http\Controllers\LiveCastIntegrationController;
 use App\Http\Controllers\LiveNowController;
 use App\Http\Controllers\LiveShowController;
@@ -187,6 +188,9 @@ Route::get('desktop/overlay', [AirAlertController::class, 'desktopOverlay'])->mi
 Route::get('desktop/widget/{kind}', [DesktopWidgetController::class, 'show'])->whereIn('kind', array_keys(DesktopWidgetController::KINDS))->middleware('throttle:60,1')->name('desktop.widget');
 Route::get('embed/launcher', [Developer\SdkAssetsController::class, 'launcher'])->name('sdk.launcher');
 Route::get('embed/widget', [Developer\SdkAssetsController::class, 'widget'])->name('sdk.widget');
+// Віджет цілей ефіру для студії (OBS / ПК-студія): відкривається без входу, як браузерне джерело.
+Route::get('embed/livecast/{livecast}/goals', [LiveCastExtrasController::class, 'goalsWidget'])->whereNumber('livecast')->name('livecast.goals-widget');
+Route::get('embed/livecast/{livecast}/goals.json', [LiveCastExtrasController::class, 'goalsData'])->whereNumber('livecast')->middleware('throttle:30,1')->name('livecast.goals-data');
 Route::get('link/qr.svg', [Developer\SdkAssetsController::class, 'qr'])->middleware('throttle:60,1')->name('oauth.link.qr');
 Route::get('embed.js', [Developer\EmbedKitController::class, 'script'])->name('embed.script');
 Route::get('share', [Developer\EmbedKitController::class, 'share'])->middleware('auth')->name('share.intent');
@@ -453,6 +457,21 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
             Route::post('{livecast}/ai/watch', [StreamAiController::class, 'watchLiveCast'])->middleware('throttle:20,1')->name('ai.watch');
             Route::post('{livecast}/ai/promo', [StreamAiController::class, 'promoLiveCast'])->middleware('throttle:20,1')->name('ai.promo');
         });
+        Route::put('{livecast}/goals', [LiveCastExtrasController::class, 'goals'])->middleware('throttle:30,1')->name('goals');
+        Route::post('{livecast}/poll', [LiveCastExtrasController::class, 'openPoll'])->middleware('throttle:20,1')->name('poll.open');
+        Route::post('{livecast}/poll/vote', [LiveCastExtrasController::class, 'vote'])->middleware('throttle:30,1')->name('poll.vote');
+        Route::delete('{livecast}/poll', [LiveCastExtrasController::class, 'closePoll'])->name('poll.close');
+        Route::post('{livecast}/guests', [LiveCastExtrasController::class, 'requestGuest'])->middleware('throttle:10,1')->name('guests.request');
+        Route::delete('{livecast}/guests', [LiveCastExtrasController::class, 'cancelGuest'])->name('guests.cancel');
+        Route::post('{livecast}/guests/{guest}', [LiveCastExtrasController::class, 'invite'])->whereNumber('guest')->middleware('throttle:30,1')->name('guests.invite');
+        Route::delete('{livecast}/guests/{guest}', [LiveCastExtrasController::class, 'dropGuest'])->whereNumber('guest')->name('guests.drop');
+        Route::get('{livecast}/raid-targets', [LiveCastExtrasController::class, 'raidTargets'])->middleware('throttle:30,1')->name('raid.targets');
+        Route::post('{livecast}/raid', [LiveCastExtrasController::class, 'raid'])->middleware('throttle:6,1')->name('raid');
+        Route::get('{livecast}/summary', [LiveCastExtrasController::class, 'summary'])->middleware('throttle:30,1')->name('summary');
+        Route::post('{livecast}/summary/publish', [LiveCastExtrasController::class, 'publishSummary'])->middleware('throttle:5,1')->name('summary.publish');
+        Route::get('schedule', [LiveCastExtrasController::class, 'schedule'])->name('schedule');
+        Route::post('schedule', [LiveCastExtrasController::class, 'storeSchedule'])->middleware('throttle:20,1')->name('schedule.store');
+        Route::delete('schedule/{schedule}', [LiveCastExtrasController::class, 'destroySchedule'])->whereNumber('schedule')->name('schedule.destroy');
     });
     // Записи ефірів (VOD) LiveCast і GameCast.
     Route::prefix('recordings')->name('recordings.')->whereNumber(['recording', 'mark'])->controller(RecordingController::class)->group(function () {

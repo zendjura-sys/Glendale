@@ -6,6 +6,7 @@ use App\Services\Account\DataExporter;
 use App\Services\Analytics\ActivityMetrics;
 use App\Services\Analytics\PageAnalytics;
 use App\Services\Billing\AuthorSubscriptions;
+use App\Services\Broadcasts\LiveCastExtras;
 use App\Services\Edge\EdgeNode;
 use App\Services\Feed\PostArchive;
 use App\Services\Profile\UserRoles;
@@ -29,6 +30,8 @@ Schedule::command('servers:sync --discover --icons')->dailyAt('05:30')->timezone
 Schedule::command('families:tick')->everyFifteenMinutes()->withoutOverlapping(30);
 // Донати Donatik / Donatello через API для живих LiveCast (на додачу до вебхуків).
 Schedule::command('livecast:poll-donations')->everyMinute()->withoutOverlapping(5);
+// Розклад LiveCast: автоанонс у стрічці, Discord/Telegram і друзям за годину до ефіру.
+Schedule::call(fn () => app(LiveCastExtras::class)->announceDue())->name('livecast:announce')->everyFiveMinutes()->withoutOverlapping(5);
 Schedule::command('families:tick --digest')->weeklyOn(0, '23:59')->timezone('Europe/Kyiv')->withoutOverlapping(30);
 // Особиста зведення рахунку в банку сім’ї — у неділю ввечері, поки тиждень ще не закінчився.
 Schedule::command('families:bank-digest')->weeklyOn(0, '20:00')->timezone('Europe/Kyiv')->withoutOverlapping(60);

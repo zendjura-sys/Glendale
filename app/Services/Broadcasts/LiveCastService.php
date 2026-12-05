@@ -10,7 +10,9 @@ use App\Models\User;
 use App\Services\Ai\StreamCopilot;
 use App\Services\Voice\LiveKit;
 use App\Support\LiveCast\DonationPresets;
+use App\Support\LiveCast\StreamerMode;
 use App\Support\LiveCast\StreamGifts;
+use App\Support\Plugins\Plugins;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
@@ -48,6 +50,8 @@ class LiveCastService
             'peak_viewers' => 0,
         ]);
         $this->forgetCaches();
+        StreamerMode::forget($host);
+        app(LiveCastExtras::class)->linkSchedule($stream);
 
         return $stream;
     }
@@ -64,6 +68,9 @@ class LiveCastService
 
         $host = $livecast->host_id === $user->id;
         $publish = $host && $canPublish;
+        // Гість, якого ведучий покликав в ефір: голос (і камера, якщо просився з нею).
+        $guest = $host ? null : app(LiveCastExtras::class)->isGuestOnAir($livecast, $user);
+        $guestSources = $guest === null ? null : ($guest->camera ? ['microphone', 'camera'] : ['microphone']);
         $identity = 'u'.$user->id;
         $this->touch($livecast, $user);
         $this->forgetCaches();
@@ -79,10 +86,11 @@ class LiveCastService
                 $livecast->livekitName(),
                 $publish
                     ? ['canPublishSources' => LiveKit::BROADCAST_SOURCES]
-                    : ['canPublish' => false, 'canPublishSources' => []],
-                (string) json_encode(['user_id' => $user->id, 'role' => $publish ? 'host' : 'viewer']),
+                    : ($guestSources !== null ? ['canPublishSources' => $guestSources] : ['canPublish' => false, 'canPublishSources' => []]),
+                (string) json_encode(['user_id' => $user->id, 'role' => $publish ? 'host' : ($guestSources !== null ? 'guest' : 'viewer')]),
             ),
             'identity' => $identity,
+            'guest_sources' => $guestSources,
             'broadcast' => $this->card($livecast),
         ];
     }
@@ -101,6 +109,7 @@ class LiveCastService
         app(Recordings::class)->stop(BroadcastRecording::LIVECAST, $livecast->id);
         $this->livekit->deleteRoom($livecast->livekitName());
         $this->forgetCaches();
+        StreamerMode::forget($livecast->host_id);
     }
 
     public function leave(Livecast $livecast, User $user): void
@@ -229,6 +238,8 @@ class LiveCastService
             ->map(fn (LivecastMessage $m) => $this->messageCard($m));
 
         $isHost = $viewer !== null && $livecast->host_id === $viewer->id;
+        $extras = app(LiveCastExtras::class);
+        $guests = $livecast->isLive() ? $extras->guests($livecast, $viewer) : null;
 
         return [
             'broadcast' => $this->card($livecast->fresh()),
@@ -243,6 +254,18 @@ class LiveCastService
             ] : null,
             'can_manage' => $viewer !== null && ($isHost || $viewer->isStaff()),
             'go_live_on_app' => true,
+            'goals' => $extras->goals($livecast),
+            'goal_kinds' => LiveCastExtras::GOALS,
+            'poll' => $livecast->isLive() ? $extras->pollCard($livecast, $viewer) : null,
+            'guests' => $guests,
+            // Глядачі завершеного ефіру переходять туди, куди повів рейд.
+            'raid' => $extras->raidCard($livecast),
+            'features' => [
+                'raid' => app(Plugins::class)->on('livecast_raid'),
+                'poll' => app(Plugins::class)->on('livecast_poll'),
+                'guests' => app(Plugins::class)->on('livecast_guests'),
+                'schedule' => app(Plugins::class)->on('livecast_schedule'),
+            ],
             'ai' => [
                 'available' => app(StreamCopilot::class)->available('livecast')
                     && $viewer !== null
@@ -301,7 +324,7 @@ class LiveCastService
     }
 
     /**
-     * @return array{live: list<array<string, mixed>>, pulse: array{live: int, viewers: int}, gifts: list<array<string, mixed>>, donation_presets: list<array<string, mixed>>, go_live_on_app: bool}
+     * @return array{live: list<array<string, mixed>>, pulse: array{live: int, viewers: int}, gifts: list<array<string, mixed>>, donation_presets: list<array<string, mixed>>, go_live_on_app: bool, upcoming: list<array<string, mixed>>}
      */
     public function catalog(): array
     {
@@ -311,6 +334,7 @@ class LiveCastService
             'gifts' => StreamGifts::all(),
             'donation_presets' => DonationPresets::all(),
             'go_live_on_app' => true,
+            'upcoming' => app(LiveCastExtras::class)->upcoming(),
         ];
     }
 

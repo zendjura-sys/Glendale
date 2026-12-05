@@ -80,6 +80,7 @@ class NotifyPrefs
         'clan_league' => 'clans',
         'friend_playing' => 'feature:playing',
         'stream_live' => 'feature:live',
+        'livecast_' => 'feature:live',
         'server_up' => 'servers',
         'server_community' => 'servers',
     ];
@@ -160,7 +161,7 @@ class NotifyPrefs
     /** Чи є розділ виду сповіщення в режимі людини (працює й у черзі, без запиту). */
     public static function inMode(User $user, string $kind): bool
     {
-        $need = self::MODE[$kind] ?? (str_starts_with($kind, 'family_') ? self::MODE['family_'] : null);
+        $need = self::MODE[$kind] ?? (str_starts_with($kind, 'family_') ? self::MODE['family_'] : (str_starts_with($kind, 'livecast_') ? self::MODE['livecast_'] : null));
         if ($need === null) {
             return true;
         }

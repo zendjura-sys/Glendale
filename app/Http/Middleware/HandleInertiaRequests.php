@@ -28,6 +28,7 @@ use App\Services\Wrapped\YearInReview;
 use App\Support\AuthImages;
 use App\Support\Backgrounds;
 use App\Support\I18n\Locales;
+use App\Support\LiveCast\StreamerMode;
 use App\Support\Modules\ModuleManager;
 use App\Support\NetworkModes;
 use App\Support\NotifyPrefs;
@@ -161,8 +162,10 @@ class HandleInertiaRequests extends Middleware
                     'weekly_digest' => $user->pref('weekly_digest', true) !== false,
                     // Економія трафіку: фото по дотику, відео не грає саме.
                     'data_saver' => $user->pref('data_saver') === true,
-                    // Режим стримера: особисте на екрані розмите.
-                    'streamer_mode' => app(Plugins::class)->on('streamer_mode') && $user->pref('streamer_mode') === true,
+                    // Режим стримера: особисте на екрані розмите (вручну або само під час власного ефіру).
+                    'streamer_mode' => StreamerMode::active($user),
+                    'streamer_mode_manual' => $user->pref('streamer_mode') === true,
+                    'streamer_mode_auto' => $user->pref('streamer_mode_auto', true) !== false,
                     // Звук нових повідомлень і сповіщень (Налаштування → Оформлення).
                     'notify_sound' => in_array($sound = $user->pref('notify_sound', 'soft'), GameThemeController::SOUNDS, true) ? $sound : 'soft',
                     // До коли діє GameCon+ (оплата — карткою через monobank, без балансу).

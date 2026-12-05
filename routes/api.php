@@ -88,6 +88,7 @@ use App\Http\Controllers\ListenPartyController;
 use App\Http\Controllers\ListenRoomController;
 use App\Http\Controllers\LiveCastController;
 use App\Http\Controllers\LiveCastDonationWebhookController;
+use App\Http\Controllers\LiveCastExtrasController;
 use App\Http\Controllers\LiveCastIntegrationController;
 use App\Http\Controllers\LiveNowController;
 use App\Http\Controllers\LiveShowController;
@@ -936,6 +937,21 @@ Route::prefix('v1')->group(function () {
                     Route::post('{livecast}/ai/watch', [StreamAiController::class, 'watchLiveCast'])->middleware('throttle:20,1');
                     Route::post('{livecast}/ai/promo', [StreamAiController::class, 'promoLiveCast'])->middleware('throttle:20,1');
                 });
+                Route::put('{livecast}/goals', [LiveCastExtrasController::class, 'goals'])->middleware('throttle:30,1');
+                Route::post('{livecast}/poll', [LiveCastExtrasController::class, 'openPoll'])->middleware('throttle:20,1');
+                Route::post('{livecast}/poll/vote', [LiveCastExtrasController::class, 'vote'])->middleware('throttle:30,1');
+                Route::delete('{livecast}/poll', [LiveCastExtrasController::class, 'closePoll']);
+                Route::post('{livecast}/guests', [LiveCastExtrasController::class, 'requestGuest'])->middleware('throttle:10,1');
+                Route::delete('{livecast}/guests', [LiveCastExtrasController::class, 'cancelGuest']);
+                Route::post('{livecast}/guests/{guest}', [LiveCastExtrasController::class, 'invite'])->whereNumber('guest')->middleware('throttle:30,1');
+                Route::delete('{livecast}/guests/{guest}', [LiveCastExtrasController::class, 'dropGuest'])->whereNumber('guest');
+                Route::get('{livecast}/raid-targets', [LiveCastExtrasController::class, 'raidTargets'])->middleware('throttle:30,1');
+                Route::post('{livecast}/raid', [LiveCastExtrasController::class, 'raid'])->middleware('throttle:6,1');
+                Route::get('{livecast}/summary', [LiveCastExtrasController::class, 'summary'])->middleware('throttle:30,1');
+                Route::post('{livecast}/summary/publish', [LiveCastExtrasController::class, 'publishSummary'])->middleware('throttle:5,1');
+                Route::get('schedule', [LiveCastExtrasController::class, 'schedule']);
+                Route::post('schedule', [LiveCastExtrasController::class, 'storeSchedule'])->middleware('throttle:20,1');
+                Route::delete('schedule/{schedule}', [LiveCastExtrasController::class, 'destroySchedule'])->whereNumber('schedule');
             });
             // Записи ефірів (VOD) LiveCast і GameCast.
             Route::prefix('recordings')->whereNumber(['recording', 'mark'])->controller(RecordingController::class)->group(function () {

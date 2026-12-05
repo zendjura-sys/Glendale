@@ -26,6 +26,9 @@ class LivecastMessage extends Model
 
     public const DONATION = 'donation';
 
+    /** Подія ефіру в чаті: рейд, підсумок «Ставки», гість у студії (user_id — хто це зробив). */
+    public const EVENT = 'event';
+
     protected $table = 'livecast_messages';
 
     /** @return array<string, string> */

@@ -104,6 +104,9 @@ return [
         'live' => ['label' => 'Ефіри', 'subs' => [
             'streams' => 'Стріми друзів', 'livecast' => 'LiveCast', 'gamecast' => 'GameCast',
             'recordings' => ['label' => 'Записи ефірів', 'added' => '2026-11-28'],
+            'schedule' => ['label' => 'Розклад ефірів', 'added' => '2026-12-05'],
+            'raids' => ['label' => 'Рейди й гості в ефірі', 'added' => '2026-12-05'],
+            'polls' => ['label' => '«Ставка ефіру»: голосування', 'added' => '2026-12-05'],
         ]],
         'alerts' => ['label' => 'Тривоги', 'subs' => [
             'air' => 'Повітряні тривоги',

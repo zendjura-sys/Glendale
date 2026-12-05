@@ -1402,6 +1402,26 @@ class AppSiteParityTest extends TestCase
         $this->withToken($token)->deleteJson("/api/v1/site/recordings/{$recording->id}")->assertOk();
     }
 
+    public function test_app_reaches_livecast_extras_like_site(): void
+    {
+        Http::preventStrayRequests();
+        Http::fake(['voice.gamecon.test/*' => Http::response([], 200)]);
+        $settings = app(SiteSettings::class);
+        $settings->put(['livekit_url' => 'wss://voice.gamecon.test', 'livekit_api_key' => 'APIgamecon']);
+        $settings->putSecret('livekit_api_secret', 'test-livekit-secret-0123456789');
+        $host = User::factory()->create();
+        $token = $this->app_token($host);
+        $id = $this->withToken($token)->postJson('/api/v1/site/livecast', ['title' => 'Міст'])->assertCreated()->json('broadcast.id');
+
+        $this->withToken($token)->putJson("/api/v1/site/livecast/{$id}/goals", ['goals' => [['kind' => 'likes', 'target' => 5]]])->assertOk();
+        $this->withToken($token)->postJson("/api/v1/site/livecast/{$id}/poll", ['options' => ['A', 'B']])->assertOk()->assertJsonPath('poll.open', true);
+        $this->withToken($token)->deleteJson("/api/v1/site/livecast/{$id}/poll")->assertOk();
+        $this->withToken($token)->getJson("/api/v1/site/livecast/{$id}/raid-targets")->assertOk()->assertJsonStructure(['targets']);
+        $this->withToken($token)->getJson('/api/v1/site/livecast/schedule')->assertOk()->assertJsonStructure(['mine', 'upcoming']);
+        $this->withToken($token)->postJson("/api/v1/site/livecast/{$id}/end")->assertSuccessful();
+        $this->withToken($token)->getJson("/api/v1/site/livecast/{$id}/summary")->assertOk()->assertJsonStructure(['summary' => ['duration_minutes', 'goals']]);
+    }
+
     public function test_app_reaches_clan_league(): void
     {
         $game = Game::query()->create(['slug' => 'cs2', 'name' => 'CS2', 'letter' => 'C', 'category' => 'pc', 'is_published' => true]);
