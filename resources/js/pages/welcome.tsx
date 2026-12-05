@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { m, useReducedMotion } from 'motion/react';
 import type { ReactNode } from 'react';
+import { HeroAurora } from '@/components/backgrounds/hero-aurora';
 import { SiteBackground } from '@/components/backgrounds/site-background';
 import { Seasonal } from '@/components/gc/seasonal';
 import { SiteFooter } from '@/components/gc/site-footer';
@@ -262,18 +263,17 @@ export default function Welcome({
             <Seasonal />
             <GuestHeader />
 
-            <main id="main-content" className="relative bg-[#0a0a0a]">
+            <main id="main-content" className="gc-home relative">
                 {/* Arena Black hero — Classy Hero / Spotify theater composition */}
                 <section className="relative overflow-hidden px-5 pt-28 pb-20 sm:pt-36">
+                    {/* Organic Silk Aurora: жива шовкова петля праворуч від заголовка (замість обертової плями). */}
+                    <HeroAurora focus={{ x: 0.65, y: 0.42, mobileX: 0.68 }} />
+                    {/* Вуаль під текстом — заголовок читається в будь-якій фазі анімації. */}
                     <div
                         aria-hidden
-                        className="pointer-events-none absolute inset-0"
-                        style={{
-                            background:
-                                'radial-gradient(70% 55% at 50% -10%, rgb(61 139 255 / 0.28) 0%, transparent 60%), radial-gradient(40% 40% at 85% 40%, rgb(30 215 96 / 0.08) 0%, transparent 55%)',
-                        }}
+                        className="gc-hero-veil pointer-events-none absolute inset-0 z-0"
                     />
-                    <div className="relative mx-auto grid max-w-[1240px] grid-cols-1 items-center gap-14 lg:grid-cols-[1.05fr_1fr]">
+                    <div className="relative z-10 mx-auto grid max-w-[1240px] grid-cols-1 items-center gap-14 lg:grid-cols-[1.05fr_1fr]">
                         {/* Заголовок видно з першого кадру (лише легкий зсув): прозорий старт відкладає LCP. */}
                         <m.div
                             initial={reduce ? false : { y: 18 }}
@@ -283,14 +283,14 @@ export default function Welcome({
                             <p className="font-display text-sm font-semibold tracking-[0.22em] text-[#a7a7a7] uppercase">
                                 GameCon
                             </p>
-                            <h1 className="mt-5 font-display text-[clamp(3rem,7.5vw,5.6rem)] leading-[0.95] font-semibold tracking-[-0.045em] text-white">
+                            <h1 className="gc-hero-title mt-5 font-display text-[clamp(3rem,7.5vw,5.6rem)] leading-[0.95] font-semibold tracking-[-0.045em]">
                                 {tr('Твої люди.')}
                                 <br />
-                                <span className="text-[#6b8afd]">
+                                <span className="gc-hero-accent">
                                     {tr('Твоє місце.')}
                                 </span>
                             </h1>
-                            <p className="mt-6 max-w-lg text-[17px] leading-relaxed text-[#a7a7a7]">
+                            <p className="gc-hero-sub mt-6 max-w-lg text-[17px] leading-relaxed">
                                 {tagline ||
                                     tr(
                                         'Друзі, спільноти й сім’ї, живі чати й голосові кімнати, події та ефіри — усе, щоб завжди бути поруч зі своїми.',
@@ -370,7 +370,7 @@ export default function Welcome({
                 </section>
 
                 <section className="mx-auto max-w-[1240px] px-5 pb-10">
-                    <Reveal className="grid grid-cols-3 divide-x divide-white/10 overflow-hidden rounded-[28px] bg-[#121212] py-7 shadow-[0_12px_32px_rgb(0_0_0_/_0.45)] ring-1 ring-white/10">
+                    <Reveal className="gc-glass-stat grid grid-cols-3 divide-x overflow-hidden rounded-[28px] py-7">
                         {[
                             {
                                 value: compactNumber(stats.users),

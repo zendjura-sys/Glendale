@@ -1,4 +1,5 @@
 import { LogOut, X } from 'lucide-react';
+import { GcIdCard } from '@/components/GcId';
 import { ModeContext, MoreInGameCon, MyGameCon } from '@/components/MyGameCon';
 import { availableModules } from '@/modules/registry';
 import { useSettings } from '@/lib/layout';
@@ -24,6 +25,9 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
                     <button type="button" onClick={onClose} aria-label="Закрити" className="grid h-8 w-8 place-items-center rounded-lg text-white/60 hover:bg-white/10">
                         <X size={16} />
                     </button>
+                </div>
+                <div className="mb-5">
+                    <GcIdCard />
                 </div>
                 <h3 className="mb-1 text-sm font-semibold">Мій GameCon</h3>
                 <p className="mb-2.5 text-xs text-white/40">Готовий режим або свій набір розділів, плюс додаткові функції поверх. Той самий вибір, що на сайті й у телефоні.</p>

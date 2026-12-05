@@ -16,6 +16,7 @@ use App\Models\Post;
 use App\Models\User;
 use App\Models\UserSession;
 use App\Services\Auth\AccountSecurity;
+use App\Services\Auth\GcId;
 use App\Services\Bots\TelegramApi;
 use App\Services\FriendshipService;
 use App\Services\Moderation\Strikes;
@@ -48,6 +49,7 @@ class AccountController extends Controller
         $this->security->touch($request, $user);
 
         return Inertia::render('settings/account', [
+            'gcid' => app(GcId::class)->summary($user),
             'connections' => app(ServerOAuth::class)->connections($user),
             'telegram' => [
                 'available' => app(TelegramApi::class)->configured(),

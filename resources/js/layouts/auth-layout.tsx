@@ -1,11 +1,13 @@
 import { usePage } from '@inertiajs/react';
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import type { ReactNode } from 'react';
+import { HeroAurora } from '@/components/backgrounds/hero-aurora';
 import { SiteBackground } from '@/components/backgrounds/site-background';
 import { PaletteSync } from '@/components/gc/palette-sync';
 import { Seasonal } from '@/components/gc/seasonal';
 import { SiteFooter } from '@/components/gc/site-footer';
 import { GuestHeader } from '@/components/guest/guest-header';
+import { GcIdLogo } from '@/components/gc/gc-id';
 import { tr } from '@/lib/i18n';
 import { blurSwap } from '@/lib/motion';
 
@@ -15,7 +17,7 @@ import { blurSwap } from '@/lib/motion';
  * Світла й темна теми — як на всьому сайті. Інші сторінки (пароль, 2FA) — той самий макет.
  */
 
-type Mode = 'login' | 'register' | 'other';
+type Mode = 'login' | 'register' | 'complete' | 'other';
 
 function useMode(): Mode {
     const component = usePage().component;
@@ -24,23 +26,35 @@ function useMode(): Mode {
         ? 'login'
         : component === 'auth/register'
           ? 'register'
-          : 'other';
+          : component === 'auth/gcid-complete'
+            ? 'complete'
+            : 'other';
 }
 
 /** Заголовок лівої половини: що відбувається на цій сторінці. */
 function hero(mode: Mode): { title: string; text: string } {
     if (mode === 'register') {
         return {
-            title: tr('Ще немає акаунта?'),
+            title: tr('Один GC ID — увесь GameCon'),
             text: tr(
-                'Зареєструйтеся — друзі, команда, ваші сервери й сім’ї в одному місці. Це безкоштовно.',
+                'Один акаунт для сайту, застосунку, годинника й ПК-програми. Друзі, команда, сервери й сім’ї — в одному місці. Безкоштовно.',
+            ),
+        };
+    }
+    if (mode === 'complete') {
+        return {
+            title: tr('Ще крок — і ваш GC ID готовий'),
+            text: tr(
+                'Оберіть нік, перевірте ім’я й вкажіть дату народження. Входити зможете і через соцмережу, і поштою.',
             ),
         };
     }
     if (mode === 'login') {
         return {
             title: tr('З поверненням!'),
-            text: tr('Увійдіть — і продовжимо з того місця, де ви зупинилися.'),
+            text: tr(
+                'Увійдіть з GC ID — і продовжимо з того місця, де ви зупинилися.',
+            ),
         };
     }
 
@@ -85,6 +99,12 @@ export default function AuthLayout({
         <div className="relative min-h-dvh">
             <PaletteSync />
             <SiteBackground />
+            {/* Шовкова аврора GC ID — за карткою форми (на телефоні — по центру). */}
+            <HeroAurora
+                className="fixed"
+                focus={{ x: 0.72, y: 0.48, mobileX: 0.5 }}
+                scale={1.05}
+            />
             <Seasonal />
             <GuestHeader />
 
@@ -95,9 +115,7 @@ export default function AuthLayout({
                 <section className="hidden lg:block">
                     <AnimatePresence mode="wait" initial={false}>
                         <m.div key={`hero-${mode}`} {...fade}>
-                            <p className="font-display text-sm font-semibold tracking-[0.22em] text-[#a7a7a7] uppercase">
-                                GameCon
-                            </p>
+                            <GcIdLogo size="lg" className="text-white" />
                             <h2 className="mt-3 font-display text-[clamp(2.4rem,4.2vw,4rem)] leading-[1.02] font-semibold tracking-[-0.045em] text-balance text-white">
                                 {intro.title}
                             </h2>
@@ -116,11 +134,23 @@ export default function AuthLayout({
                     />
                     <AnimatePresence mode="wait" initial={false}>
                         <m.div key={component} {...fade}>
-                            <h1 className="font-display text-[28px] leading-tight font-semibold tracking-[-0.04em] text-white">
-                                {title}
-                            </h1>
+                            {/* Лого GC ID — у лівому куті картки, заголовок — у правому. На вузьких
+                                екранах заголовок акуратно під лого, між ними — тонка напівпрозора лінія. */}
+                            <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+                                <GcIdLogo
+                                    size="sm"
+                                    className="shrink-0 text-white"
+                                />
+                                <span
+                                    aria-hidden
+                                    className="h-px w-full bg-[linear-gradient(90deg,currentColor,transparent)] text-foreground opacity-20 sm:hidden"
+                                />
+                                <h1 className="font-display text-[28px] leading-tight font-semibold tracking-[-0.04em] text-white sm:text-right">
+                                    {title}
+                                </h1>
+                            </div>
                             {description && (
-                                <p className="mt-2 text-[14px] leading-relaxed text-white/55">
+                                <p className="mt-3 text-[14px] leading-relaxed text-white/55">
                                     {description}
                                 </p>
                             )}

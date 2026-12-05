@@ -46,7 +46,7 @@ const items = [
     },
     {
         title: tr('Акаунт'),
-        description: tr('Пристрої, входи, свої дані'),
+        description: tr('GC ID, пристрої, входи, свої дані'),
         href: '/settings/account',
         icon: MonitorSmartphone,
     },

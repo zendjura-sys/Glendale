@@ -34,7 +34,7 @@ class RegistrationTest extends TestCase
             'last_name' => 'Шевченко',
             'email' => 'test@example.com',
             'password' => 'password',
-            'password_confirmation' => 'password',
+            'password_confirmation' => 'password', 'birthday' => '2000-01-01', 'terms' => '1',
         ]);
 
         $this->assertAuthenticated();
@@ -48,7 +48,7 @@ class RegistrationTest extends TestCase
             'last_name' => 'Спамер',
             'email' => 'bot@example.com',
             'password' => 'password',
-            'password_confirmation' => 'password',
+            'password_confirmation' => 'password', 'birthday' => '2000-01-01', 'terms' => '1',
             'website' => 'https://spam.example',
         ])->assertSessionHasErrors('email');
 
@@ -64,7 +64,7 @@ class RegistrationTest extends TestCase
                 'last_name' => 'Номер'.$i,
                 'email' => "player{$i}@example.com",
                 'password' => 'password',
-                'password_confirmation' => 'password',
+                'password_confirmation' => 'password', 'birthday' => '2000-01-01', 'terms' => '1',
             ]);
             auth()->logout();
         }
@@ -74,14 +74,14 @@ class RegistrationTest extends TestCase
             'last_name' => 'Шостий',
             'email' => 'player6@example.com',
             'password' => 'password',
-            'password_confirmation' => 'password',
+            'password_confirmation' => 'password', 'birthday' => '2000-01-01', 'terms' => '1',
         ])->assertSessionHasErrors('email');
         $this->assertDatabaseMissing('users', ['email' => 'player6@example.com']);
     }
 
     public function test_disposable_email_and_instant_submit_are_rejected()
     {
-        $base = ['first_name' => 'Олег', 'last_name' => 'Бот', 'password' => 'password', 'password_confirmation' => 'password'];
+        $base = ['first_name' => 'Олег', 'last_name' => 'Бот', 'password' => 'password', 'password_confirmation' => 'password', 'birthday' => '2000-01-01', 'terms' => '1'];
 
         $this->post(route('register.store'), [...$base, 'email' => 'x@mailinator.com'])->assertSessionHasErrors('email');
         $this->post(route('register.store'), [...$base, 'email' => 'x@sub.yopmail.com'])->assertSessionHasErrors('email');
@@ -102,7 +102,7 @@ class RegistrationTest extends TestCase
         $banned = User::factory()->create(['banned_at' => now()]);
         LoginEvent::query()->create(['user_id' => $banned->id, 'method' => 'password', 'success' => true, 'ip' => '127.0.0.1', 'created_at' => now()->subDay()]);
 
-        $this->post(route('register.store'), ['first_name' => 'Новий', 'last_name' => 'Акаунт', 'email' => 'new@example.com', 'password' => 'password', 'password_confirmation' => 'password']);
+        $this->post(route('register.store'), ['first_name' => 'Новий', 'last_name' => 'Акаунт', 'email' => 'new@example.com', 'password' => 'password', 'password_confirmation' => 'password', 'birthday' => '2000-01-01', 'terms' => '1']);
 
         $this->assertAuthenticated();
         $user = User::query()->where('email', 'new@example.com')->sole();

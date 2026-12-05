@@ -37,7 +37,7 @@ class SocialCoreTest extends TestCase
             'last_name' => 'Коваленко',
             'email' => 'oleksandr@example.com',
             'password' => 'password',
-            'password_confirmation' => 'password',
+            'password_confirmation' => 'password', 'birthday' => '2000-01-01', 'terms' => '1',
         ])->assertRedirect(route('feed', absolute: false));
 
         $user = User::query()->firstOrFail();

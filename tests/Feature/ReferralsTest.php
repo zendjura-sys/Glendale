@@ -38,7 +38,7 @@ class ReferralsTest extends TestCase
             'last_name' => 'Коваль',
             'email' => 'taras@example.com',
             'password' => 'password',
-            'password_confirmation' => 'password',
+            'password_confirmation' => 'password', 'birthday' => '2000-01-01', 'terms' => '1',
         ])->assertRedirect();
         $friend = User::query()->where('email', 'taras@example.com')->sole();
         $this->assertSame($inviter->id, $friend->invited_by);

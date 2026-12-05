@@ -159,7 +159,7 @@ class CommunityAccessTest extends TestCase
 
         $this->post(route('register.store'), [
             'first_name' => 'Тарас', 'last_name' => 'Шевченко', 'email' => 'taras@example.com',
-            'password' => 'password', 'password_confirmation' => 'password',
+            'password' => 'password', 'password_confirmation' => 'password', 'birthday' => '2000-01-01', 'terms' => '1',
         ]);
         $user = User::query()->where('email', 'taras@example.com')->firstOrFail();
         $this->assertTrue($official->membershipFor($user)->isActive());

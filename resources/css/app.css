@@ -10426,3 +10426,84 @@ html:root[data-theme='light'] :is(.gc-pill-primary, .gc-tour__next) {
         animation-duration: 0.01s;
     }
 }
+
+/* ───────── Головна: Organic Silk Aurora + світла й темна теми (data-theme на <html>, як на сторінці входу) ───────── */
+.gc-home {
+    --home-bg: #070a13;
+    --home-title: #ffffff;
+    --home-accent: linear-gradient(
+        135deg,
+        #60a5fa 0%,
+        #6366f1 55%,
+        #818cf8 100%
+    );
+    --home-sub: #94a3b8;
+    --home-veil: #070a13;
+    --home-glass: rgb(15 20 34 / 0.62);
+    --home-glass-solid: #0f1422;
+    --home-glass-border: rgb(255 255 255 / 0.08);
+    --home-glass-shadow: 0 16px 40px rgb(0 0 0 / 0.45);
+    background: var(--home-bg);
+}
+:root[data-theme='light'] .gc-home {
+    --home-bg: linear-gradient(180deg, #f8fafc 0%, #eef4ff 45%, #f1f5f9 100%);
+    --home-title: #0f172a;
+    --home-accent: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
+    --home-sub: #475569;
+    --home-veil: #f4f7fd;
+    --home-glass: rgb(255 255 255 / 0.76);
+    --home-glass-solid: #ffffff;
+    --home-glass-border: rgb(255 255 255 / 0.9);
+    --home-glass-shadow: 0 16px 40px rgb(37 99 235 / 0.07);
+}
+.gc-home .gc-hero-title {
+    color: var(--home-title);
+}
+.gc-home .gc-hero-accent {
+    background: var(--home-accent);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+.gc-home .gc-hero-sub {
+    color: var(--home-sub);
+}
+/* Вуаль під текстом зліва: заголовок читається в будь-якій фазі аврори. */
+.gc-hero-veil {
+    background: radial-gradient(
+        55% 70% at 18% 45%,
+        color-mix(in srgb, var(--home-veil) 72%, transparent) 0%,
+        transparent 70%
+    );
+}
+@media (max-width: 1023px) {
+    .gc-hero-veil {
+        background: radial-gradient(
+            90% 55% at 20% 40%,
+            color-mix(in srgb, var(--home-veil) 70%, transparent) 0%,
+            transparent 75%
+        );
+    }
+}
+.gc-glass-stat {
+    background: var(--home-glass-solid);
+    border: 1px solid var(--home-glass-border);
+    box-shadow: var(--home-glass-shadow);
+    color: var(--home-title);
+}
+.gc-glass-stat > * {
+    border-color: color-mix(in srgb, var(--home-title) 10%, transparent);
+}
+@supports (backdrop-filter: blur(1px)) {
+    .gc-glass-stat {
+        background: var(--home-glass);
+        backdrop-filter: blur(16px) saturate(1.2);
+        -webkit-backdrop-filter: blur(16px) saturate(1.2);
+    }
+}
+.gc-glass-stat .text-white {
+    color: var(--home-title);
+}
+.gc-glass-stat .text-\[\#a7a7a7\] {
+    color: var(--home-sub);
+}

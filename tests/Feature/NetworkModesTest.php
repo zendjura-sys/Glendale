@@ -60,7 +60,7 @@ class NetworkModesTest extends TestCase
             'last_name' => 'Коваль',
             'email' => 'olena@example.com',
             'password' => 'Str0ng-pass-123!',
-            'password_confirmation' => 'Str0ng-pass-123!',
+            'password_confirmation' => 'Str0ng-pass-123!', 'birthday' => '2000-01-01', 'terms' => '1',
         ]);
         $user = User::query()->where('email', 'olena@example.com')->firstOrFail();
 

@@ -1,6 +1,7 @@
 import { RefreshCw, Smartphone } from 'lucide-react';
 import QRCode from 'qrcode';
 import { useEffect, useState } from 'react';
+import { GcIdLogo } from '@/components/GcId';
 import { NotchBadge, NotchedCard } from '@/components/NotchedCard';
 
 type Start = { id: string; secret: string; code: string; qr: string; expires_at: string };
@@ -49,10 +50,11 @@ export function AuthView() {
     }, [start, status]);
 
     return (
-        <div className="grid h-full place-items-center p-8">
+        <div className="flex h-full flex-col items-center justify-center gap-5 p-8">
+            <GcIdLogo size={36} className="text-white" />
             <NotchedCard
                 className="h-[540px] w-[420px]"
-                title="Вхід у GameCon"
+                title="Увійти з GC ID"
                 subtitle="Через застосунок на смартфоні"
                 glow="cyan"
                 badge={<NotchBadge>{start?.code ?? '··'}</NotchBadge>}
@@ -69,6 +71,7 @@ export function AuthView() {
                             <span className="flex items-center gap-2 text-xs text-white/40">
                                 <Smartphone size={14} /> Чекаємо підтвердження…
                             </span>
+                            <p className="max-w-72 text-xs text-white/40">Ще немає GC ID? Створіть його в застосунку чи на gamecon.online — він працює всюди.</p>
                         </>
                     ) : status === 'pending' ? (
                         <span className="text-sm text-white/50">Готуємо код…</span>

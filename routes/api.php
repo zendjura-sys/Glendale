@@ -282,6 +282,9 @@ Route::prefix('v1')->group(function () {
         Route::post('register', [AuthController::class, 'register']);
         Route::post('google', [AuthController::class, 'google']);
         Route::post('discord', [AuthController::class, 'discordStart']);
+        // GC ID: завершення реєстрації через Google чи Discord.
+        Route::get('social/{token}', [AuthController::class, 'pending'])->where('token', '[A-Za-z0-9]{48}');
+        Route::post('social/complete', [AuthController::class, 'completeSocial']);
         Route::post('exchange', [AuthController::class, 'exchange']);
         Route::post('two-factor', [AuthController::class, 'twoFactor']);
         // Програма для ПК: вхід через смартфон (QR + код, підтвердження в застосунку).

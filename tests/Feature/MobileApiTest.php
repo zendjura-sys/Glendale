@@ -62,7 +62,7 @@ class MobileApiTest extends TestCase
             'last_name' => 'Скалетта',
             'email' => 'marco@gamecon.test',
             'password' => 'password-123',
-            'password_confirmation' => 'password-123',
+            'password_confirmation' => 'password-123', 'birthday' => '2000-01-01', 'terms' => '1',
         ])->assertCreated()->assertJsonPath('user.first_name', 'Марко');
 
         app(SiteSettings::class)->put([

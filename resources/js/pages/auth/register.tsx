@@ -1,11 +1,16 @@
 import { Form, Head } from '@inertiajs/react';
 import { useState } from 'react';
-import { Mail, User } from 'lucide-react';
+import { Mail } from 'lucide-react';
 import {
     AuthField,
     AuthSubmit,
     AuthSwitch,
 } from '@/components/auth/auth-field';
+import {
+    GcIdConsent,
+    GcIdNames,
+    GcIdUsername,
+} from '@/components/auth/gcid-fields';
 import { SocialLogin } from '@/components/auth/social-login';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
@@ -46,33 +51,8 @@ export default function Register({ passwordRules }: Props) {
                         {/* Коли відкрили форму: надто швидке надсилання — ознака бота (№229). */}
                         <input type="hidden" name="form_ts" value={startedAt} />
                         <div className="grid gap-4">
-                            <div className="grid grid-cols-2 gap-3">
-                                <div className="grid gap-1.5">
-                                    <AuthField
-                                        icon={User}
-                                        label={tr("Ім'я")}
-                                        id="first_name"
-                                        name="first_name"
-                                        required
-                                        autoFocus
-                                        tabIndex={1}
-                                        autoComplete="given-name"
-                                    />
-                                    <InputError message={errors.first_name} />
-                                </div>
-                                <div className="grid gap-1.5">
-                                    <AuthField
-                                        icon={User}
-                                        label={tr('Прізвище')}
-                                        id="last_name"
-                                        name="last_name"
-                                        required
-                                        tabIndex={2}
-                                        autoComplete="family-name"
-                                    />
-                                    <InputError message={errors.last_name} />
-                                </div>
-                            </div>
+                            <GcIdNames errors={errors} tabIndex={1} />
+                            <GcIdUsername errors={errors} tabIndex={3} />
 
                             <div className="grid gap-1.5">
                                 <AuthField
@@ -81,7 +61,7 @@ export default function Register({ passwordRules }: Props) {
                                     id="email"
                                     type="email"
                                     required
-                                    tabIndex={3}
+                                    tabIndex={4}
                                     autoComplete="email"
                                     name="email"
                                 />
@@ -95,7 +75,7 @@ export default function Register({ passwordRules }: Props) {
                                 <PasswordInput
                                     id="password"
                                     required
-                                    tabIndex={4}
+                                    tabIndex={5}
                                     autoComplete="new-password"
                                     name="password"
                                     placeholder={tr(
@@ -116,7 +96,7 @@ export default function Register({ passwordRules }: Props) {
                                 <PasswordInput
                                     id="password_confirmation"
                                     required
-                                    tabIndex={5}
+                                    tabIndex={6}
                                     autoComplete="new-password"
                                     name="password_confirmation"
                                     placeholder={tr('Повторіть пароль')}
@@ -127,14 +107,16 @@ export default function Register({ passwordRules }: Props) {
                                 />
                             </div>
 
+                            <GcIdConsent errors={errors} tabIndex={7} />
+
                             <div className="mt-3 flex flex-col items-center gap-4">
                                 <AuthSubmit
-                                    tabIndex={6}
+                                    tabIndex={9}
                                     disabled={processing}
                                     data-test="register-user-button"
                                 >
                                     {processing && <Spinner />}
-                                    {tr('Створити акаунт')}
+                                    {tr('Створити GC ID')}
                                 </AuthSubmit>
                                 <AuthSwitch href="/login">
                                     {tr('Уже є акаунт? Увійти')}
@@ -149,8 +131,8 @@ export default function Register({ passwordRules }: Props) {
 }
 
 Register.layout = {
-    title: tr('Реєстрація'),
+    title: tr('Створити GC ID'),
     description: tr(
-        'Створи акаунт за хвилину — і знаходь друзів, команду й сервер',
+        'Один акаунт для сайту, застосунку, годинника й ПК-програми. Хвилина — і ви з друзями.',
     ),
 };

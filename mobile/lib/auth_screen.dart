@@ -10,6 +10,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'account_store.dart';
 import 'accounts.dart';
 import 'api.dart';
+import 'gcid.dart';
 import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -19,8 +20,11 @@ import 'language_picker.dart';
 const googleWebClientId = '142512043248-9aa67rq1ki4lucintlei0fena6hm98iq.apps.googleusercontent.com';
 
 class AuthScreen extends StatefulWidget {
-  const AuthScreen({required this.session, this.previewBackground, super.key});
+  const AuthScreen({required this.session, this.previewBackground, this.previewRegistration, super.key});
   final Session session;
+
+  /// Лише для знімків екрана в тестах: одразу крок «Завершіть реєстрацію» з цим профілем.
+  final Map<String, dynamic>? previewRegistration;
 
   /// Лише для знімків екрана в тестах: фон без мережі.
   final ImageProvider? previewBackground;
@@ -35,7 +39,14 @@ class _AuthScreenState extends State<AuthScreen> {
   final first = TextEditingController();
   final last = TextEditingController();
   final code = TextEditingController();
+  final username = TextEditingController();
   bool register = false;
+
+  /// GC ID: дата народження, згода з правилами і незавершена реєстрація через Google чи Discord.
+  DateTime? birthday;
+  bool terms = false;
+  String? regToken;
+  Map<String, dynamic>? regProfile;
   bool busy = false;
   String? error;
   String? ticket;
@@ -44,6 +55,8 @@ class _AuthScreenState extends State<AuthScreen> {
   void initState() {
     super.initState();
     widget.session.addListener(_onLink);
+    final preview = widget.previewRegistration;
+    if (preview != null) WidgetsBinding.instance.addPostFrameCallback((_) => _startRegistration('preview', preview));
   }
 
   @override
@@ -54,6 +67,7 @@ class _AuthScreenState extends State<AuthScreen> {
     first.dispose();
     last.dispose();
     code.dispose();
+    username.dispose();
     super.dispose();
   }
 
@@ -64,13 +78,47 @@ class _AuthScreenState extends State<AuthScreen> {
     final failure = uri.queryParameters['error'];
     final exchange = uri.queryParameters['code'];
     final pending = uri.queryParameters['ticket'];
+    final registration = uri.queryParameters['register'];
     if (failure != null && failure.isNotEmpty) {
       setState(() => error = Uri.decodeComponent(failure));
     } else if (exchange != null) {
       _run(() => widget.session.api.post('/api/v1/auth/exchange', {'code': exchange, 'device': 'GameCon Flutter'}));
     } else if (pending != null) {
       setState(() => ticket = pending);
+    } else if (registration != null) {
+      _loadRegistration(registration);
     }
+  }
+
+  /// Discord повернув нову людину: показуємо крок «Завершіть реєстрацію» з даними провайдера.
+  Future<void> _loadRegistration(String token) async {
+    try {
+      final d = await widget.session.api.get('/api/v1/auth/social/$token');
+      _startRegistration(token, d['profile'] is Map ? Map<String, dynamic>.from(d['profile'] as Map) : const {});
+    } catch (e) {
+      if (mounted) setState(() => error = '$e');
+    }
+  }
+
+  void _startRegistration(String token, Map<String, dynamic> profile) {
+    if (!mounted) return;
+    setState(() {
+      regToken = token;
+      regProfile = profile;
+      first.text = text(profile['first_name']) ?? '';
+      last.text = text(profile['last_name']) ?? '';
+      username.text = text(profile['username']) ?? '';
+      birthday = null;
+      terms = false;
+      error = null;
+    });
+  }
+
+  /// Дата народження й згода — перевіряємо ще до запиту, щоб не ганяти форму на сервер.
+  String? _consentError() {
+    if (birthday == null) return tr('Вкажіть дату народження.');
+    if (!terms) return tr('Прийміть правила й політику приватності.');
+    return null;
   }
 
   Future<void> _run(Future<Map<String, dynamic>> Function() call) async {
@@ -82,6 +130,10 @@ class _AuthScreenState extends State<AuthScreen> {
       final json = await call();
       if (json['two_factor'] == true && text(json['ticket']) != null) {
         setState(() => ticket = text(json['ticket']));
+        return;
+      }
+      if (json['registration_required'] == true && text(json['token']) != null) {
+        _startRegistration(text(json['token'])!, json['profile'] is Map ? Map<String, dynamic>.from(json['profile'] as Map) : const {});
         return;
       }
       final token = text(json['token']);
@@ -101,9 +153,30 @@ class _AuthScreenState extends State<AuthScreen> {
       _run(() => widget.session.api.post('/api/v1/auth/two-factor', {'ticket': ticket, 'code': code.text.trim()}));
       return;
     }
+    if (regToken != null || register) {
+      final problem = _consentError();
+      if (problem != null) {
+        setState(() => error = problem);
+        return;
+      }
+    }
+    final consent = {'birthday': isoDate(birthday ?? DateTime(1900)), 'terms': true};
+    if (regToken != null) {
+      _run(() => widget.session.api.post('/api/v1/auth/social/complete', {
+            'token': regToken,
+            'username': username.text.trim(),
+            'first_name': first.text.trim(),
+            'last_name': last.text.trim(),
+            ...consent,
+            'device': 'GameCon Flutter',
+          }));
+      return;
+    }
     _run(() {
       if (register) {
         return widget.session.api.post('/api/v1/auth/register', {
+          if (username.text.trim().isNotEmpty) 'username': username.text.trim(),
+          ...consent,
           'first_name': first.text.trim(),
           'last_name': last.text.trim(),
           'email': email.text.trim(),
@@ -180,7 +253,7 @@ class _AuthScreenState extends State<AuthScreen> {
                           const Spacer(),
                           Center(child: LogoMark(size: tablet ? 96 : 84)),
                           const SizedBox(height: 14),
-                          Center(child: Wordmark(size: 28)),
+                          const Center(child: GcIdLogo(size: 34, color: Colors.white)),
                           const Spacer(flex: 2),
                           const SizedBox(height: 24),
                           ..._form(),
@@ -267,13 +340,25 @@ class _AuthScreenState extends State<AuthScreen> {
         ),
         const SizedBox(height: 20),
       ],
-      if (ticket == null && saved.isNotEmpty) ...[
+      if (ticket == null && regToken == null && saved.isNotEmpty) ...[
         Text(tr('Продовжити як'), textAlign: TextAlign.center, style: body(13, color: Colors.white70, weight: FontWeight.w600)),
         const SizedBox(height: 10),
         for (final account in saved) _savedAccount(account),
         const SizedBox(height: 8),
       ],
-      if (ticket == null)
+      if (regToken != null) ...[
+        Text(tr('Завершіть реєстрацію'), textAlign: TextAlign.center, style: display(22, color: Colors.white)),
+        const SizedBox(height: 6),
+        Text(
+          tr('Вхід через {provider} підтверджено. Ще кілька даних — і GC ID готовий.', {'provider': text(regProfile?['label']) ?? text(regProfile?['provider']) ?? ''}),
+          textAlign: TextAlign.center,
+          style: body(13.5, color: Colors.white70),
+        ),
+        if (text(regProfile?['email']) != null) ...[
+          const SizedBox(height: 4),
+          Text(text(regProfile?['email'])!, textAlign: TextAlign.center, style: body(13, color: Colors.white, weight: FontWeight.w600)),
+        ],
+      ] else if (ticket == null)
         Center(
           child: _AuthTabs(
             register: register,
@@ -305,22 +390,33 @@ class _AuthScreenState extends State<AuthScreen> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           if (ticket != null) ...[
             _PillField(controller: code, hint: tr('Код'), icon: LucideIcons.rectangleEllipsis, keyboard: TextInputType.number, autofocus: true, onSubmit: _submit),
+          ] else if (regToken != null) ...[
+            _PillField(controller: username, hint: tr('Нікнейм'), icon: LucideIcons.atSign),
+            gap,
+            _PillField(controller: first, hint: tr('Ім’я'), icon: LucideIcons.userRound),
+            gap,
+            _PillField(controller: last, hint: tr('Прізвище (необов’язково)'), icon: LucideIcons.userRound),
+            gap,
+            _consent(),
           ] else ...[
             if (register) ...[
               _PillField(controller: first, hint: tr('Ім’я'), icon: LucideIcons.userRound),
               gap,
-              _PillField(controller: last, hint: tr('Прізвище'), icon: LucideIcons.userRound),
+              _PillField(controller: last, hint: tr('Прізвище (необов’язково)'), icon: LucideIcons.userRound),
+              gap,
+              _PillField(controller: username, hint: tr('Нікнейм (можна пізніше)'), icon: LucideIcons.atSign),
               gap,
             ],
-            _PillField(controller: email, hint: tr('Пошта'), icon: LucideIcons.atSign, keyboard: TextInputType.emailAddress),
+            _PillField(controller: email, hint: tr('Пошта'), icon: LucideIcons.mail, keyboard: TextInputType.emailAddress),
             gap,
             _PillField(controller: password, hint: tr('Пароль'), icon: LucideIcons.lockKeyhole, obscure: true, onSubmit: _submit),
+            if (register) ...[gap, _consent()],
           ],
         ]),
       ),
       const SizedBox(height: 24),
       _PillButton(
-        label: ticket != null ? tr('Підтвердити') : (register ? tr('Створити акаунт') : tr('Увійти')),
+        label: ticket != null ? tr('Підтвердити') : (register || regToken != null ? tr('Створити GC ID') : tr('Увійти')),
         busy: busy,
         onPressed: _submit,
       ),
@@ -331,20 +427,25 @@ class _AuthScreenState extends State<AuthScreen> {
           padding: const EdgeInsets.only(top: 24),
           child: GestureDetector(
             onTap: () {
-              if (ticket != null) {
-                setState(() => ticket = null);
+              if (ticket != null || regToken != null) {
+                setState(() {
+                  ticket = null;
+                  regToken = null;
+                  regProfile = null;
+                  error = null;
+                });
                 return;
               }
               launchUrl(Uri.parse('${Api.root}${register ? '/help/start' : '/forgot-password'}'), mode: LaunchMode.externalApplication);
             },
             child: Text(
-              ticket != null ? tr('Назад') : (register ? tr('Потрібна допомога?') : tr('Забули пароль?')),
+              ticket != null || regToken != null ? tr('Назад') : (register ? tr('Потрібна допомога?') : tr('Забули пароль?')),
               style: body(14, color: const Color(0xBFFFFFFF), weight: FontWeight.w500),
             ),
           ),
         ),
       ),
-      if (ticket == null) ...[
+      if (ticket == null && regToken == null) ...[
         const SizedBox(height: 24),
         Row(children: [
           Expanded(child: _SocialPill(label: 'Google', icon: Icons.g_mobiledata_rounded, onTap: busy ? null : _google)),
@@ -356,6 +457,14 @@ class _AuthScreenState extends State<AuthScreen> {
       ],
     ];
   }
+
+  Widget _consent() => GcIdConsent(
+        birthday: birthday,
+        onBirthday: (d) => setState(() => birthday = d),
+        terms: terms,
+        onTerms: (v) => setState(() => terms = v),
+        minAge: (regProfile?['min_age'] as num?)?.toInt() ?? 13,
+      );
 
   Future<void> _google() async {
     setState(() {

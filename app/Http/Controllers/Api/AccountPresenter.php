@@ -8,6 +8,7 @@ use App\Http\Controllers\Settings\NavigationController;
 use App\Http\Controllers\StatusPageController;
 use App\Models\User;
 use App\Services\Alerts\AirAlertService;
+use App\Services\Auth\GcId;
 use App\Services\Engagement\Streaks;
 use App\Services\Moderation\ContentFilter;
 use App\Services\Wrapped\YearInReview;
@@ -65,6 +66,8 @@ class AccountPresenter
             'network_chosen' => $user->pref('network_mode') !== null,
             'network' => $modes->choice($user),
             'mode_switch' => $modes->switcher($user),
+            // GC ID: єдиний акаунт — картка в налаштуваннях застосунку, годинника й ПК.
+            'gcid' => app(GcId::class)->summary($user),
             'mode_look' => $modes->lookFor($user),
             // Перемикачі, що діють одразу (сайт і застосунок однаково).
             'prefs' => [

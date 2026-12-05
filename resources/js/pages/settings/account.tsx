@@ -10,6 +10,8 @@ import {
     Snowflake,
 } from 'lucide-react';
 import { SettingsCard, SettingsSwitch } from '@/layouts/settings/layout';
+import { GcIdCard } from '@/components/settings/gcid-card';
+import type { GcIdSummary } from '@/components/settings/gcid-card';
 import { formatDate, timeAgo } from '@/lib/format';
 import { tr } from '@/lib/i18n';
 import { WebPushSettings } from '@/components/gc/web-push-toggle';
@@ -17,6 +19,7 @@ import { SCOPE_LABELS } from '@/components/servers/server-apps';
 import { cn } from '@/lib/utils';
 
 type Props = {
+    gcid?: GcIdSummary;
     telegram: {
         available: boolean;
         username: string | null;
@@ -104,6 +107,7 @@ function statusLabel(status: Props['appeals'][number]['status']): string {
 }
 
 export default function Account({
+    gcid,
     telegram,
     connections,
     sessions,
@@ -130,6 +134,7 @@ export default function Account({
         <>
             <Head title={tr('Акаунт')} />
             <div className="space-y-7">
+                {gcid && <GcIdCard gcid={gcid} />}
                 <SettingsCard
                     title={tr('Сповіщення в браузері')}
                     description={tr('Push-сповіщення сайту на цьому пристрої.')}

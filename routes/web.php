@@ -254,6 +254,12 @@ Route::redirect('dashboard', '/feed')->name('dashboard');
 // Особисте посилання-запрошення: запам’ятовуємо запрошувача й ведемо на реєстрацію.
 Route::get('r/{code}', [ReferralController::class, 'visit'])->where('code', '[a-z0-9]{8}')->middleware('throttle:60,1')->name('referrals.visit');
 
+// GC ID: завершення реєстрації після входу через Google чи Discord (нік, ім’я, дата народження, правила).
+Route::middleware('guest')->group(function () {
+    Route::get('register/complete', [SocialAuthController::class, 'gcidForm'])->name('gcid.register');
+    Route::post('register/complete', [SocialAuthController::class, 'gcidStore'])->middleware('throttle:20,1')->name('gcid.register.store');
+});
+
 Route::prefix('auth')->name('auth.')->group(function () {
     Route::get('discord', [SocialAuthController::class, 'discordRedirect'])->middleware('throttle:20,1')->name('discord');
     Route::get('discord/callback', [SocialAuthController::class, 'discordCallback'])->middleware('throttle:20,1')->name('discord.callback');

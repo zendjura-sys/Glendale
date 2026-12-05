@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'api.dart';
+import 'gcid.dart';
 import 'core/widgets/arctic_glass/arctic_glass.dart';
 import 'state.dart';
 import 'theme.dart';
@@ -20,6 +21,7 @@ class AccountSettings extends StatelessWidget {
     return Remote(
       load: () => session.api.get('/api/v1/me/security'),
       builder: (data, reload) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        if (session.me?['gcid'] is Map) ...[GcIdCard(gcid: Map<String, dynamic>.from(session.me!['gcid'] as Map)), SizedBox(height: 12)],
         _Devices(data: data, reload: reload),
         SizedBox(height: 12),
         _Logins(logins: maps(data['logins'])),
@@ -462,10 +464,11 @@ Future<void> showFeedbackSheet(BuildContext context, {String screen = 'menu'}) a
 
 
 /// Що нового в цій версії застосунку — один раз після оновлення.
-const whatsNewVersion = '1.2612.2.8';
+const whatsNewVersion = '1.2612.2.9';
 
 /// Нове саме в цій версії — зверху, окремим блоком.
 List<String> _whatsNewCurrent() => [
+      tr('GC ID — один акаунт GameCon для сайту, застосунку, годинника й ПК. Реєстрація через Google чи Discord тепер повноцінна: нікнейм, ім’я, дата народження й згода з правилами. Номер GC ID і способи входу — у «Налаштування → Акаунт».'),
       tr('Режим за обставинами: у грі — «Геймер», у робочі години — «Мінімал», увечері — «Кіноман», як налаштуєте. Свій режим для телефона, годинника й ПК, перемикач режиму довгим натисканням на док із підказкою, що зміниться, і «Поділитися режимом» посиланням. «Кіноман» тепер темніший, а «Мінімал» — без анімацій.'),
       tr('Спільний ефір у LiveCast: покличте до трьох друзів — 2–4 стримери в одному ефірі, глядачі бачать усіх сіткою чи одного у фокусі, чат і подарунки — спільні. Рестрім із ПК-студії: один ефір одразу на Twitch, YouTube, Kick та інші RTMP, а всі чати — однією стрічкою в студії.'),
       tr('Для стримерів: ШІ-таймкоди після ефіру з нарізкою в «Моменти», ШІ-обкладинки для ефіру, допису й «Моменту», медіакит для спонсорів посиланням чи PDF, вертикальні «Моменти» 9:16 із субтитрами для TikTok і Shorts та «Кліп тижня» в кожній грі — голосуйте, переможець потрапляє в лобі всіх.'),
