@@ -16,7 +16,7 @@ import 'theme_controller.dart';
 import 'i18n.dart';
 
 class Session extends ChangeNotifier {
-  Session(this.prefs) : api = Api(() => _token) {
+  Session(this.prefs, {this.embedded = false}) : api = Api(() => _token) {
     _token = prefs.getString('token');
     accounts = AccountVault.read(prefs);
     returnAccountId = prefs.getInt(AccountVault.returnKey);
@@ -28,6 +28,10 @@ class Session extends ChangeNotifier {
 
   final SharedPreferences prefs;
   final Api api;
+
+  /// Застосунок у ігровому оверлеї (окремий рушій поруч із головним): вхід і вихід — лише в самому
+  /// GameCon, тож тут збій перевірки сесії не стирає токен, а підписку перевіряє головний застосунок.
+  final bool embedded;
   static String? _token;
 
   /// GameCon+ цього акаунта: статус і покупка через Google Play Billing (див. subscription.dart, play_billing.dart).
@@ -135,9 +139,16 @@ class Session extends ChangeNotifier {
         accounts = await AccountVault.touch(prefs, _token!, me!);
         _syncTheme();
         _startPolling();
-        unawaited(subscription.refreshSubscriptionStatus());
+        if (!embedded) unawaited(subscription.refreshSubscriptionStatus());
       } catch (e) {
         final cached = _cachedMe();
+        if (embedded) {
+          me = cached;
+          if (cached != null) _startPolling();
+          ready = true;
+          notifyListeners();
+          return;
+        }
         if (e is ApiException && e.status == null && cached != null) {
           // Немає інтернету: лишаємося в акаунті (завантажена музика грає офлайн).
           me = cached;
@@ -350,6 +361,13 @@ class Session extends ChangeNotifier {
     } catch (_) {
       // Немає мережі — вибір лишається на телефоні й піде на сервер наступного разу.
     }
+  }
+
+  /// Оверлей згорнуто в краплю — лічильники не опитуємо (крапля має свій легкий пульс).
+  void pausePolling() => _poll?.cancel();
+
+  void resumePolling() {
+    if (me != null) _startPolling();
   }
 
   void _startPolling() {

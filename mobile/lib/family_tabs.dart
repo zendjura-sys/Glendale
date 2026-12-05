@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'core/widgets/arctic_glass/arctic_fit_text.dart';
 import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
-import 'package:image_picker/image_picker.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'alerts.dart' show AlertPlacePickerPage;
@@ -13,6 +12,7 @@ import 'posts.dart';
 import 'theme.dart';
 import 'widgets.dart';
 import 'i18n.dart';
+import 'media_pick.dart';
 
 /// Дані відкритого розділу сім’ї (props сторінки сайту) і спосіб його перезавантажити.
 class FamilyContext {
@@ -200,7 +200,7 @@ class _QueueTabState extends State<QueueTab> {
               label: proof == null ? tr('Скріншот видачі (необов’язково)') : tr('Скріншот додано'),
               icon: LucideIcons.image,
               onPressed: () async {
-                final picked = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 90);
+                final picked = await MediaPick.image(imageQuality: 90);
                 if (picked != null) set(() => proof = picked);
               },
             ),
@@ -668,7 +668,7 @@ class WarehouseTab extends StatelessWidget {
               label: proof == null ? tr('Скріншот (необов’язково)') : tr('Скріншот додано'),
               icon: LucideIcons.image,
               onPressed: () async {
-                final picked = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 90);
+                final picked = await MediaPick.image(imageQuality: 90);
                 if (picked != null) set(() => proof = picked);
               },
             ),
@@ -1676,12 +1676,12 @@ class _SettingsTabState extends State<SettingsTab> {
               logo != null ? ClipRRect(borderRadius: BorderRadius.circular(20), child: Image(image: XFileImage(logo!), width: 84, height: 84, fit: BoxFit.cover)) : FamilyLogo(family: ctx.family, size: 84),
               const SizedBox(height: 8),
               GhostButton(label: tr('Логотип'), icon: LucideIcons.image, compact: true, expand: false, onPressed: () async {
-                final p = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1000, imageQuality: 90);
+                final p = await MediaPick.image(maxWidth: 1000, imageQuality: 90);
                 if (p != null) setState(() => logo = p);
               }),
               const SizedBox(height: 6),
               GhostButton(label: cover == null ? tr('Обкладинка') : tr('Обрано'), icon: LucideIcons.wallpaper, compact: true, expand: false, onPressed: () async {
-                final p = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 2400, imageQuality: 90);
+                final p = await MediaPick.image(maxWidth: 2400, imageQuality: 90);
                 if (p != null) setState(() => cover = p);
               }),
             ]),

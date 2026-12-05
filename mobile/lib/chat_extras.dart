@@ -1,9 +1,7 @@
 import 'dart:async';
 import 'dart:typed_data';
 
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
-import 'package:image_picker/image_picker.dart';
 
 import 'core/widgets/arctic_glass/arctic_fit_text.dart';
 import 'package:http/http.dart' as http;
@@ -15,6 +13,7 @@ import 'posts.dart';
 import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
+import 'media_pick.dart';
 
 /// Чат: гілки в групах, кілька закріплених, особиста нотатка до бесіди, фото «на один перегляд»,
 /// фон чату, боти бесіди й тайм-аут — як на сайті.
@@ -497,7 +496,7 @@ class _ChatSharedPanelState extends State<ChatSharedPanel> {
       }
       final bytes = await AppScope.read(context).session.api.bytes('/api/v1/messages/attachments/$id');
       if (!mounted) return;
-      final saved = await FilePicker.platform.saveFile(fileName: text(item['name']) ?? 'file', bytes: Uint8List.fromList(bytes));
+      final saved = await MediaPick.saveFile(fileName: text(item['name']) ?? 'file', bytes: Uint8List.fromList(bytes));
       if (saved != null && mounted) toast(context, tr('Файл збережено.'));
     } catch (e) {
       if (mounted) toast(context, e);
@@ -968,7 +967,7 @@ class _ChatBackgroundBodyState extends State<_ChatBackgroundBody> {
 
   Future<void> _photo() async {
     if (busy) return;
-    final picked = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 85, maxWidth: 2400);
+    final picked = await MediaPick.image(imageQuality: 85, maxWidth: 2400);
     if (picked == null || !mounted) return;
     setState(() {
       busy = true;

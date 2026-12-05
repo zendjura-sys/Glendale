@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
-import 'package:image_picker/image_picker.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'api.dart';
@@ -9,6 +8,7 @@ import 'i18n.dart';
 import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
+import 'media_pick.dart';
 
 /// Спільнота сервера: петиції власнику, баг-репорти, історія сервера й оцінка адміністрації.
 class ServerCommunityPanel extends StatefulWidget {
@@ -110,7 +110,7 @@ class _ServerCommunityPanelState extends State<ServerCommunityPanel> {
             label: shot == null ? tr('Додати скрін') : tr('Скрін додано'),
             icon: shot == null ? LucideIcons.imagePlus : LucideIcons.check,
             onPressed: () async {
-              final picked = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 85, maxWidth: 1920);
+              final picked = await MediaPick.image(imageQuality: 85, maxWidth: 1920);
               if (picked != null) set(() => shot = picked);
             },
           ),

@@ -8,13 +8,17 @@ import 'package:flutter_overlay_window/flutter_overlay_window.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:go_router/go_router.dart';
+
 import 'api.dart';
-import 'families.dart' show reportSummary;
 import 'i18n.dart';
+import 'media_pick.dart';
+import 'state.dart' show Session;
 import 'voice_room.dart' show VoiceCall;
 
-/// Ігровий оверлей GameCon на Android (#17): крапля поверх гри, натиск — панель з розділами,
-/// які людина обрала (друзі онлайн, чати, «Готовий грати», хто з друзів у грі, завдання).
+/// Ігровий оверлей GameCon на Android (#17): крапля поверх гри, натиск — панель на весь екран,
+/// у якій працює сам застосунок GameCon (усі розділи й дії, як у звичайному вікні), а зверху —
+/// швидкі кнопки до розділів, які людина обрала, «Готовий грати» й керування дзвінком.
 /// Лише якщо людина ввімкнула (і дала дозвіл «Поверх інших застосунків»).
 ///
 /// Режими: «Лише в іграх» — крапля з’являється, коли GameCon іде у фон і на екрані гра
@@ -166,15 +170,45 @@ class GameOverlay {
   }
 }
 
+
+/// Застосунок усередині оверлею: сесія, маршрути й готовий віджет (див. overlayMain у main.dart).
+typedef OverlayApp = ({Session session, GoRouter router, Widget app});
+
 /// Точка входу оверлею (окремий рушій Flutter; назва має бути саме overlayMain — див. main.dart).
 class GameOverlayApp extends StatelessWidget {
-  const GameOverlayApp({super.key});
+  const GameOverlayApp({required this.buildApp, super.key});
+
+  /// Збирає застосунок при першому відкритті панелі; аргумент — як відкрити розділ у самому GameCon.
+  final Future<OverlayApp> Function(void Function(String path) openInApp) buildApp;
 
   @override
   Widget build(BuildContext context) => MaterialApp(
         debugShowCheckedModeBanner: false,
         theme: ThemeData(brightness: Brightness.dark, fontFamily: 'Onest', colorScheme: const ColorScheme.dark(primary: _accent)),
-        home: const Material(type: MaterialType.transparency, child: _OverlayRoot()),
+        home: Material(type: MaterialType.transparency, child: _OverlayRoot(buildApp: buildApp)),
+      );
+}
+
+/// Екран-заглушка в оверлеї для розділів, яким потрібне вікно застосунку (оплата, плеєри кіно):
+/// сам розділ уже відкривається в GameCon.
+class OverlayHandoff extends StatelessWidget {
+  const OverlayHandoff({super.key});
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        backgroundColor: Colors.transparent,
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              const Icon(Icons.open_in_new_rounded, color: Colors.white70, size: 32),
+              const SizedBox(height: 12),
+              Text(tr('Цей розділ відкрився в самому GameCon — плеєру й оплаті потрібне вікно застосунку.'), textAlign: TextAlign.center, style: _text),
+              const SizedBox(height: 16),
+              FilledButton(onPressed: () => context.go('/feed'), child: Text(tr('Назад в оверлей'))),
+            ]),
+          ),
+        ),
       );
 }
 
@@ -183,55 +217,48 @@ const _text = TextStyle(color: Colors.white, fontSize: 13.5);
 const _muted = TextStyle(color: Color(0xA6FFFFFF), fontSize: 12);
 
 class _OverlayRoot extends StatefulWidget {
-  const _OverlayRoot();
+  const _OverlayRoot({required this.buildApp});
+  final Future<OverlayApp> Function(void Function(String path) openInApp) buildApp;
 
   @override
   State<_OverlayRoot> createState() => _OverlayRootState();
 }
 
-/// Панель оверлею: крапля → панель із вкладками, які людина обрала в налаштуваннях (лише з
-/// увімкнених їй розділів). Кожна вкладка — живі дані з тих самих API, що й застосунок, і дії
-/// просто з гри: відповісти в чат, «Готовий грати», забрати нагороду, прочитати сповіщення.
+/// Крапля → панель на весь екран. У панелі — справжній застосунок GameCon (той самий код і ті самі
+/// екрани, що й у звичайному вікні: звіти з фото, чати з вкладеннями, сім'я, клани, налаштування…),
+/// над ним — швидкі кнопки до обраних розділів, «Готовий грати», вхідні дзвінки й розмова.
 class _OverlayRootState extends State<_OverlayRoot> with WidgetsBindingObserver {
   static const base = String.fromEnvironment('GC_API', defaultValue: 'https://gamecon.online');
   static const bubbleSize = 168;
   bool open = false;
   String? token;
-  int? meId;
   List<String> tabs = const [];
-  String tab = 'home';
   Map<String, dynamic> pulse = const {};
-  final data = <String, Object?>{};
   bool ready = false;
   Timer? timer;
-
-  /// Вхідні дзвінки (опитування раз на 30 с і при відкритті панелі).
-  List<Map<String, dynamic>> incoming = const [];
-
-  /// Підвкладка «Сім'ї»: overview | reports | voice | chat.
-  String familySub = 'overview';
-  Map<String, dynamic>? reportsPage;
-  bool reportFormOpen = false;
-  String reportType = 'bizwar';
-  int wins = 0, losses = 0, count = 1;
-  String tier = 'light';
-  final reportHours = <int>{};
-  final amount = TextEditingController();
-  final note = TextEditingController();
-  bool reporting = false;
   String? flash;
+
+  /// Що відкрито під швидкими кнопками: застосунок чи список голосових кімнат.
+  String view = 'app';
+  String? shortcut;
+
+  /// Застосунок усередині оверлею (збирається при першому відкритті панелі).
+  OverlayApp? app;
+  bool building = false;
+
+  /// Перша сім'я людини — для кнопок «Сім'я» і «Звіт».
+  String? familySlug;
+  int? familyId;
+  String? familyName;
+
+  /// Вхідні дзвінки (опитування раз на 6 с).
+  List<Map<String, dynamic>> incoming = const [];
 
   /// Голосові кімнати: [{owner: {type,id,name}, rooms: [...]}].
   List<Map<String, dynamic>> voiceGroups = const [];
 
   late final Api api = Api(() => token);
   final call = VoiceCall.instance;
-
-  // Відкрита бесіда у вкладці «Чати».
-  Map<String, dynamic>? chat;
-  List<Map<String, dynamic>> history = const [];
-  final input = TextEditingController();
-  bool sending = false;
 
   @override
   void initState() {
@@ -245,13 +272,23 @@ class _OverlayRootState extends State<_OverlayRoot> with WidgetsBindingObserver 
     resetSub = FlutterOverlayWindow.overlayListener.listen((data) {
       if (data is Map && data['reset'] == true) _toBubble();
     });
+    // Вибір фото з оверлею: панель ховаємо, щоб системний вибір було видно, потім повертаємо.
+    MediaPick.beforeOverlayPick = () async {
+      FocusManager.instance.primaryFocus?.unfocus();
+      await FlutterOverlayWindow.updateFlag(OverlayFlag.defaultFlag);
+      await FlutterOverlayWindow.resizeOverlay(1, 1, false);
+    };
+    MediaPick.afterOverlayPick = () async {
+      if (!open) return;
+      await _fitPanel();
+      await FlutterOverlayWindow.updateFlag(OverlayFlag.focusPointer);
+    };
+    MediaPick.openApp = () => unawaited(_openInApp(_location ?? '/feed'));
   }
 
   /// Де стояла крапля до відкриття панелі — туди ж повертаємо, коли згортаємо.
   OverlayPosition? bubbleAt;
 
-  /// Розмір екрана в dp (фізичний розмір дисплея — змінюється лише при повороті, а не коли ми
-  /// самі міняємо розмір вікна оверлею).
   /// Коротка й довга сторони екрана (dp) — з головного застосунку (див. [GameOverlay.rememberScreen]).
   double screenShort = 0, screenLong = 0;
 
@@ -296,8 +333,7 @@ class _OverlayRootState extends State<_OverlayRoot> with WidgetsBindingObserver 
   @override
   void didChangeMetrics() {
     // Поворот: ширина вікна (match_parent) змінюється сама; чекаємо кінця повороту (250 мс тиші) і
-    // міняємо висоту раз — лише якщо орієнтація справді інша. Наш же resize висоти ширину не міняє,
-    // тож кола «перемірив → метрики змінились → перемірив» немає.
+    // міняємо висоту раз — лише якщо орієнтація справді інша.
     if (!open) return;
     refit?.cancel();
     refit = Timer(const Duration(milliseconds: 250), () {
@@ -320,6 +356,7 @@ class _OverlayRootState extends State<_OverlayRoot> with WidgetsBindingObserver 
     refit?.cancel();
     fittedHeight = null;
     FocusManager.instance.primaryFocus?.unfocus();
+    app?.session.pausePolling();
     if (mounted) setState(() => open = false);
   }
 
@@ -347,9 +384,9 @@ class _OverlayRootState extends State<_OverlayRoot> with WidgetsBindingObserver 
     resetSub?.cancel();
     call.removeListener(_onCall);
     WidgetsBinding.instance.removeObserver(this);
-    amount.dispose();
-    note.dispose();
-    input.dispose();
+    MediaPick.beforeOverlayPick = null;
+    MediaPick.afterOverlayPick = null;
+    MediaPick.openApp = null;
     super.dispose();
   }
 
@@ -359,8 +396,8 @@ class _OverlayRootState extends State<_OverlayRoot> with WidgetsBindingObserver 
     await _refresh();
   }
 
-  /// Вибір вкладок і токен — з налаштувань застосунку. Перечитуємо при кожному оновленні й відкритті:
-  /// оверлей («Завжди у фоні») живе довго, а людина могла змінити вкладки чи режим у налаштуваннях.
+  /// Вибір кнопок і токен — з налаштувань застосунку. Перечитуємо при кожному оновленні й відкритті:
+  /// оверлей («Завжди у фоні») живе довго, а людина могла змінити їх у налаштуваннях.
   Future<void> _readPrefs() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.reload();
@@ -369,12 +406,11 @@ class _OverlayRootState extends State<_OverlayRoot> with WidgetsBindingObserver 
     token = prefs.getString('token');
     screenShort = prefs.getDouble(GameOverlay.screenShortKey) ?? 0;
     screenLong = prefs.getDouble(GameOverlay.screenLongKey) ?? 0;
-    // Вкладку без свого модуля (вимкнено в режимі людини) не показуємо.
+    // Кнопку без свого модуля (вимкнено в режимі людини) не показуємо.
     tabs = [
       for (final s in GameOverlay.sections.keys)
         if (chosen.contains(s) && (GameOverlay.sections[s] == null || modules == null || modules.contains(GameOverlay.sections[s]))) s,
     ];
-    if (tab != 'home' && !tabs.contains(tab)) tab = 'home';
   }
 
   Map<String, String> get _headers => {'Accept': 'application/json', 'Authorization': 'Bearer $token', 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest'};
@@ -401,7 +437,7 @@ class _OverlayRootState extends State<_OverlayRoot> with WidgetsBindingObserver 
     }
   }
 
-  /// Пульс — завжди (бейдж краплі); дані вкладки — лише відкритої.
+  /// Пульс — завжди (бейдж краплі); стан «Готовий грати» й сім'я — лише при відкритій панелі.
   Future<void> _refresh() async {
     await _readPrefs();
     if (token == null) {
@@ -410,53 +446,35 @@ class _OverlayRootState extends State<_OverlayRoot> with WidgetsBindingObserver 
     }
     final p = await _get('/api/v1/me/pulse-widget');
     if (p != null) pulse = p;
-    if (open) await _loadTab(tab);
-    if (mounted) setState(() {});
-  }
-
-  Future<void> _loadTab(String key) async {
-    switch (key) {
-      case 'home':
-        if (tabs.contains('ready')) ready = (await _get('/api/v1/site/ready'))?['mine'] is Map;
-      case 'friends':
-        data[key] = await _get('/api/v1/friends?tab=online');
-      case 'chats':
-        meId ??= (((await _get('/api/v1/me'))?['user'] as Map?)?['id'] as num?)?.toInt();
-        data[key] = await _get('/api/v1/messages');
-        if (chat != null) await _loadChat();
-      case 'family':
+    if (open) {
+      if (tabs.contains('ready')) ready = (await _get('/api/v1/site/ready'))?['mine'] is Map;
+      if (familySlug == null && tabs.contains('family')) {
         final w = await _get('/api/v1/me/family-widget');
-        final first = (w?['families'] as List?)?.whereType<Map>().firstOrNull;
-        // Сім'я в API — за slug (як на сайті), не за id.
-        final slug = (first?['family'] as Map?)?['slug'];
-        data[key] = {'widget': first, 'details': slug == null ? null : await _get('/api/v1/families/$slug')};
-      case 'voice':
-        await _loadVoice();
-      case 'clans':
-        data[key] = await _get('/api/v1/site/clans');
-      case 'notifications':
-        data[key] = await _get('/api/v1/notifications');
-      case 'quests':
-        data[key] = await _get('/api/v1/site/quests');
+        final fam = (w?['families'] as List?)?.whereType<Map>().firstOrNull?['family'] as Map?;
+        familySlug = fam?['slug'] as String?;
+        familyId = (fam?['id'] as num?)?.toInt();
+        familyName = fam?['name'] as String?;
+      }
+      if (view == 'voice') await _loadVoice();
     }
-  }
-
-  Future<void> _loadChat() async {
-    final id = chat?['id'];
-    final h = await _get('/api/v1/messages/$id');
-    history = [for (final m in (((h?['history'] as Map?)?['messages'] as List?) ?? const [])) if (m is Map) Map<String, dynamic>.from(m)];
-    final last = history.isEmpty ? null : history.last['id'];
-    if (last != null) unawaited(_send('POST', '/api/v1/messages/$id/read', {'message_id': last}));
-  }
-
-  Future<void> _select(String key) async {
-    setState(() {
-      tab = key;
-      chat = null;
-    });
-    await _loadTab(key);
     if (mounted) setState(() {});
   }
+
+  /// Застосунок у панелі: збираємо при першому відкритті (крапля в грі важить мінімум).
+  Future<void> _ensureApp() async {
+    if (app != null || building || token == null) return;
+    building = true;
+    try {
+      app = await widget.buildApp((path) => unawaited(_openInApp(path)));
+    } catch (e) {
+      flash = '$e';
+    }
+    building = false;
+    if (mounted) setState(() {});
+  }
+
+  /// Поточна сторінка застосунку в панелі.
+  String? get _location => app?.router.routerDelegate.currentConfiguration.uri.toString();
 
   Future<void> _toggle() async {
     final next = !open;
@@ -467,10 +485,12 @@ class _OverlayRootState extends State<_OverlayRoot> with WidgetsBindingObserver 
         bubbleAt = null;
       }
       await _fitPanel();
-      // Відкрита панель приймає клавіатуру (відповідь у чат); крапля — ні, щоб не забирати фокус у гри.
+      // Відкрита панель приймає клавіатуру; крапля — ні, щоб не забирати фокус у гри.
       await FlutterOverlayWindow.updateFlag(OverlayFlag.focusPointer);
+      app?.session.resumePolling();
     } else {
       FocusManager.instance.primaryFocus?.unfocus();
+      app?.session.pausePolling();
       await FlutterOverlayWindow.updateFlag(OverlayFlag.defaultFlag);
       refit?.cancel();
       fittedHeight = null;
@@ -479,10 +499,13 @@ class _OverlayRootState extends State<_OverlayRoot> with WidgetsBindingObserver 
       if (at != null) await FlutterOverlayWindow.moveOverlay(at);
     }
     setState(() => open = next);
-    if (next) unawaited(_refresh());
+    if (next) {
+      unawaited(_ensureApp());
+      unawaited(_refresh());
+    }
   }
 
-  /// Відкрити розділ у застосунку (GameCon виходить наперед, крапля ховається).
+  /// Відкрити розділ у самому застосунку (GameCon виходить наперед, крапля ховається).
   Future<void> _openInApp(String path) async {
     await FlutterOverlayWindow.shareData({'open': path});
   }
@@ -492,17 +515,37 @@ class _OverlayRootState extends State<_OverlayRoot> with WidgetsBindingObserver 
     if (ok) setState(() => ready = !ready);
   }
 
-  Future<void> _reply() async {
-    final body = input.text.trim();
-    if (body.isEmpty || chat == null || sending) return;
-    setState(() => sending = true);
-    final ok = await _send('POST', '/api/v1/messages/${chat!['id']}', {'body': body});
-    if (ok) {
-      input.clear();
-      await _loadChat();
+  /// Швидка кнопка: перейти в розділ застосунку (або список голосових кімнат).
+  Future<void> _go(String key) async {
+    if (key == 'ready') return _toggleReady();
+    if (key == 'voice') {
+      setState(() {
+        view = 'voice';
+        shortcut = key;
+      });
+      await _loadVoice();
+      if (mounted) setState(() {});
+      return;
     }
-    if (mounted) setState(() => sending = false);
+    final path = _paths(key);
+    setState(() {
+      view = 'app';
+      shortcut = key;
+    });
+    if (path != null) app?.router.go(path);
   }
+
+  String? _paths(String key) => switch (key) {
+        'home' => '/feed',
+        'friends' || 'playing' => '/friends?tab=online',
+        'chats' => '/messages',
+        'family' => familySlug == null ? '/families' : '/families/$familySlug',
+        'report' => familySlug == null ? '/families' : '/families/$familySlug?tab=reports',
+        'clans' => '/clans',
+        'notifications' => '/notifications',
+        'quests' => '/quests',
+        _ => null,
+      };
 
   int _int(String key) => (pulse[key] as num?)?.toInt() ?? 0;
 
@@ -548,76 +591,90 @@ class _OverlayRootState extends State<_OverlayRoot> with WidgetsBindingObserver 
       );
 
   static const _icons = <String, IconData>{
+    'ready': Icons.sports_esports_rounded,
     'home': Icons.dashboard_rounded,
     'friends': Icons.people_alt_rounded,
+    'playing': Icons.videogame_asset_rounded,
     'chats': Icons.chat_bubble_rounded,
     'family': Icons.family_restroom_rounded,
+    'report': Icons.assignment_turned_in_rounded,
     'voice': Icons.headset_mic_rounded,
     'clans': Icons.shield_rounded,
     'notifications': Icons.notifications_rounded,
     'quests': Icons.flag_rounded,
   };
 
-  /// Вкладки панелі: «Огляд» (готовність, хто в грі, лічильники) + окремі розділи.
-  List<String> get _panelTabs => ['home', for (final t in tabs) if (_icons.containsKey(t) && t != 'home') t];
+  /// Швидкі кнопки: «Головна», обрані розділи; після «Сім'ї» — одразу «Звіт».
+  List<String> get _shortcuts => [
+        'home',
+        for (final t in tabs) ...[
+          if (t != 'playing' || !tabs.contains('friends')) t,
+          if (t == 'family') 'report',
+        ],
+      ];
 
   Widget _panel() {
-    final labels = {...GameOverlay.labels(), 'home': tr('Огляд')};
-    // На весь екран: скло по всій площі, вміст — у безпечній зоні (виріз камери, панелі системи) і
-    // не ширший за 720 dp, щоб у горизонтальному положенні рядки не розтягувались.
+    final labels = {...GameOverlay.labels(), 'home': tr('Головна'), 'report': tr('Звіт'), 'ready': ready ? tr('Готовий ✓') : tr('Готовий грати')};
     return _glass(
       radius: 0,
       child: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 720),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          SizedBox(
+            height: 46,
+            child: Row(children: [
+              Expanded(
+                child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.fromLTRB(10, 6, 4, 6), children: [
+                  for (final t in _shortcuts)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: _Chip(
+                        icon: _icons[t] ?? Icons.circle,
+                        label: labels[t] ?? t,
+                        selected: t == 'ready' ? ready : shortcut == t,
+                        badge: _badge(t),
+                        onTap: () => _go(t),
+                      ),
+                    ),
+                ]),
+              ),
+              IconButton(onPressed: () => _openInApp(_location ?? '/feed'), icon: const Icon(Icons.open_in_new_rounded, color: Colors.white70, size: 19), tooltip: tr('Відкрити в GameCon')),
+              IconButton(onPressed: _toggle, icon: const Icon(Icons.close_fullscreen_rounded, color: Colors.white70, size: 20), tooltip: tr('Згорнути')),
+              // Закрити оверлей зовсім: до наступного виходу з GameCon або вимкнути в налаштуваннях.
+              PopupMenuButton<String>(
+                tooltip: tr('Закрити оверлей'),
+                color: const Color(0xFF22252C),
+                icon: const Icon(Icons.power_settings_new_rounded, color: Colors.white70, size: 20),
+                onSelected: (v) => _shutdown(forever: v == 'off'),
+                itemBuilder: (_) => [
+                  PopupMenuItem(value: 'now', child: Text(tr('Закрити до наступного разу'), style: _text)),
+                  PopupMenuItem(value: 'off', child: Text(tr('Вимкнути оверлей зовсім'), style: _text)),
+                ],
+              ),
+            ]),
+          ),
+          for (final c in incoming) _incomingCall(c),
+          if (call.active) _callBar(),
+          if (flash != null)
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 4, 0),
-              child: Row(children: [
-                const Text('GameCon', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w800)),
-                const Spacer(),
-                IconButton(onPressed: () => _openInApp(tab == 'chats' && chat != null ? '/messages/${chat!['id']}' : _paths[tab] ?? '/feed'), icon: const Icon(Icons.open_in_new_rounded, color: Colors.white70, size: 19), tooltip: tr('Відкрити в GameCon')),
-                IconButton(onPressed: _toggle, icon: const Icon(Icons.close_fullscreen_rounded, color: Colors.white70, size: 20), tooltip: tr('Згорнути')),
-                // Закрити оверлей зовсім: до наступного виходу з GameCon або вимкнути в налаштуваннях.
-                PopupMenuButton<String>(
-                  tooltip: tr('Закрити оверлей'),
-                  color: const Color(0xFF22252C),
-                  icon: const Icon(Icons.power_settings_new_rounded, color: Colors.white70, size: 20),
-                  onSelected: (v) => _shutdown(forever: v == 'off'),
-                  itemBuilder: (_) => [
-                    PopupMenuItem(value: 'now', child: Text(tr('Закрити до наступного разу'), style: _text)),
-                    PopupMenuItem(value: 'off', child: Text(tr('Вимкнути оверлей зовсім'), style: _text)),
-                  ],
-                ),
-              ]),
+              padding: const EdgeInsets.fromLTRB(14, 2, 14, 4),
+              child: GestureDetector(onTap: () => setState(() => flash = null), child: Text(flash!, style: _muted.copyWith(color: const Color(0xFFFF9A9E)))),
             ),
-            for (final c in incoming) _incomingCall(c),
-            if (call.active) _callBar(),
-            SizedBox(
-              height: 40,
-              child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 10), children: [
-                for (final t in _panelTabs)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 6),
-                    child: _Chip(icon: _icons[t]!, label: labels[t] ?? t, selected: tab == t, badge: _badge(t), onTap: () => _select(t)),
-                  ),
-              ]),
-            ),
-            const SizedBox(height: 6),
-            Expanded(
-              child: token == null
-                  ? Padding(padding: const EdgeInsets.all(16), child: Text(tr('Увійдіть у застосунок GameCon, щоб бачити друзів і чати.'), style: _muted))
-                  : _body(),
-            ),
-          ]),
-        ),
-        ),
+          Expanded(child: _content()),
+        ]),
       ),
     );
   }
 
-  static const _paths = {'home': '/feed', 'friends': '/friends', 'chats': '/messages', 'family': '/families', 'clans': '/clans', 'notifications': '/notifications', 'quests': '/quests'};
+  Widget _content() {
+    if (token == null) {
+      return Padding(padding: const EdgeInsets.all(16), child: Text(tr('Увійдіть у застосунок GameCon, щоб бачити друзів і чати.'), style: _muted));
+    }
+    if (view == 'voice') return _voice(voiceGroups);
+    final a = app;
+    if (a == null) return const Center(child: CircularProgressIndicator(strokeWidth: 2));
+    // Сам застосунок: усі розділи й дії. Ключ — щоб після збирання не перебудовувався з нуля.
+    return ClipRect(child: KeyedSubtree(key: const ValueKey('overlay-app'), child: a.app));
+  }
 
   int _badge(String t) => switch (t) {
         'chats' => _int('messages'),
@@ -627,401 +684,23 @@ class _OverlayRootState extends State<_OverlayRoot> with WidgetsBindingObserver 
         _ => 0,
       };
 
-  Widget _body() => switch (tab) {
-        'friends' => _friends(),
-        'chats' => chat == null ? _chats() : _chat(),
-        'family' => _family(),
-        'voice' => _voice(voiceGroups),
-        'clans' => _clans(),
-        'notifications' => _notifications(),
-        'quests' => _quests(),
-        _ => _home(),
-      };
-
   Widget _list(List<Widget> children, {String? empty}) => children.isEmpty
       ? Padding(padding: const EdgeInsets.all(16), child: Text(empty ?? tr('Завантажуємо…'), style: _muted))
       : ListView(padding: const EdgeInsets.fromLTRB(14, 0, 14, 14), children: children);
 
-  Widget _home() {
-    final playing = (pulse['playing'] as List?) ?? const [];
-    final quests = pulse['quests'];
-    return _list([
-      if (tabs.contains('ready'))
-        Padding(
-          padding: const EdgeInsets.only(bottom: 10),
-          child: FilledButton.icon(
-            onPressed: _toggleReady,
-            style: FilledButton.styleFrom(backgroundColor: ready ? const Color(0x33FFFFFF) : _accent, foregroundColor: Colors.white),
-            icon: Icon(ready ? Icons.pause_rounded : Icons.sports_esports_rounded, size: 18),
-            label: Text(ready ? tr('Зняти «Готовий грати»') : tr('Готовий грати')),
-          ),
-        ),
-      if (tabs.contains('friends')) _row(Icons.people_alt_rounded, tr('Друзі онлайн'), '${_int('friends_online')}', onTap: () => _select('friends')),
-      if (tabs.contains('chats')) _row(Icons.chat_bubble_rounded, tr('Непрочитані чати'), '${_int('messages')}', onTap: () => _select('chats')),
-      if (tabs.contains('notifications')) _row(Icons.notifications_rounded, tr('Нові сповіщення'), '${_int('notifications')}', onTap: () => _select('notifications')),
-      if (tabs.contains('quests') && quests is Map) _row(Icons.flag_rounded, tr('Завдання дня'), '${quests['done']}/${quests['total']}', onTap: () => _select('quests')),
-      if (tabs.contains('playing') && playing.isNotEmpty) ...[
-        const SizedBox(height: 8),
-        Text(tr('Друзі в грі'), style: _muted),
-        for (final p in playing.take(6))
-          if (p is Map) Padding(padding: const EdgeInsets.only(top: 6), child: Text('${p['name']} — ${p['label'] ?? ''}', style: _text, maxLines: 1, overflow: TextOverflow.ellipsis)),
-      ],
-    ], empty: tr('Оберіть вкладки оверлею в налаштуваннях GameCon.'));
-  }
-
-  Widget _friends() {
-    final d = data['friends'] as Map?;
-    final users = ((d?['users'] as Map?)?['data'] as List?) ?? const [];
-    final playing = {for (final p in (pulse['playing'] as List? ?? const [])) if (p is Map) p['name']: p['label']};
-    return _list([
-      for (final u in users)
-        if (u is Map)
-          _person(
-            u,
-            subtitle: playing[u['name']]?.toString() ?? tr('У мережі'),
-            onTap: () => _openInApp('/u/${u['username'] ?? u['id']}'),
-            trailing: IconButton(
-              onPressed: () => _callFriend(u),
-              icon: const Icon(Icons.call_rounded, size: 19, color: Color(0xFF34D399)),
-              tooltip: tr('Подзвонити'),
-            ),
-          ),
-    ], empty: d == null ? null : tr('Зараз ніхто з друзів не в мережі.'));
-  }
-
-  Widget _chats() {
-    final d = data['chats'] as Map?;
-    final list = (d?['conversations'] as List?) ?? const [];
-    return _list([
-      for (final c in list.take(30))
-        if (c is Map)
-          _tile(
-            avatar: c['avatar_url'] as String?,
-            name: (c['title'] ?? tr('Бесіда')).toString(),
-            subtitle: ((c['last_message'] as Map?)?['preview'] ?? (c['last_message'] as Map?)?['body'] ?? '').toString(),
-            trailing: ((c['unread'] as num?) ?? 0) > 0 ? _count((c['unread'] as num).toInt()) : null,
-            onTap: () async {
-              setState(() {
-                chat = Map<String, dynamic>.from(c);
-                history = const [];
-              });
-              await _loadChat();
-              if (mounted) setState(() {});
-            },
-          ),
-    ], empty: d == null ? null : tr('Ще немає бесід.'));
-  }
-
-  Widget _chat() => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 6),
-          child: Row(children: [
-            IconButton(onPressed: () => setState(() => chat = null), icon: const Icon(Icons.arrow_back_rounded, size: 19, color: Colors.white70), tooltip: tr('Назад')),
-            Expanded(child: Text((chat!['title'] ?? '').toString(), style: _text.copyWith(fontWeight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis)),
-            IconButton(
-              onPressed: () => _startCall((chat!['id'] as num).toInt(), (chat!['title'] ?? '').toString()),
-              icon: const Icon(Icons.call_rounded, size: 19, color: Color(0xFF34D399)),
-              tooltip: tr('Подзвонити'),
-            ),
-          ]),
-        ),
-        Expanded(
-          child: ListView(reverse: true, padding: const EdgeInsets.symmetric(horizontal: 12), children: [
-            for (final m in history.reversed.take(40))
-              Builder(builder: (_) {
-                final mine = (m['user'] as Map?)?['id'] == meId;
-                return Align(
-                  alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
-                  child: Container(
-                    margin: const EdgeInsets.symmetric(vertical: 3),
-                    padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
-                    constraints: const BoxConstraints(maxWidth: 240),
-                    decoration: BoxDecoration(color: mine ? _accent.withValues(alpha: .85) : Colors.white.withValues(alpha: .09), borderRadius: BorderRadius.circular(14)),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      if (!mine && chat!['type'] != 'direct') Text(((m['user'] as Map?)?['name'] ?? '').toString(), style: _muted.copyWith(fontSize: 11)),
-                      Text((m['body'] ?? m['preview'] ?? '…').toString(), style: _text),
-                    ]),
-                  ),
-                );
-              }),
-          ]),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(12, 6, 8, 12),
-          child: Row(children: [
-            Expanded(
-              child: TextField(
-                controller: input,
-                style: _text,
-                textInputAction: TextInputAction.send,
-                onSubmitted: (_) => _reply(),
-                decoration: InputDecoration(
-                  hintText: tr('Повідомлення'),
-                  hintStyle: _muted,
-                  isDense: true,
-                  filled: true,
-                  fillColor: Colors.white.withValues(alpha: .07),
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(99), borderSide: BorderSide.none),
-                ),
-              ),
-            ),
-            IconButton(onPressed: sending ? null : _reply, icon: const Icon(Icons.send_rounded, color: _accent), tooltip: tr('Надіслати')),
-          ]),
-        ),
-      ]);
-
-  /// «Сім'я» в оверлеї: огляд, звіти (подати просто з гри), голосові кімнати й чат сім'ї.
-  Widget _family() {
-    final d = data['family'] as Map?;
-    final w = d?['widget'] as Map?;
-    if (w == null) return _familyOverview();
-    final chatId = (d?['details'] as Map?)?['chat_id'];
-    final subs = <String, String>{
-      'overview': tr('Огляд'),
-      'reports': tr('Звіти'),
-      'voice': tr('Голос'),
-      if (chatId != null) 'chat': tr('Чат'),
-    };
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      SizedBox(
-        height: 34,
-        child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 14), children: [
-          for (final e in subs.entries)
-            Padding(
-              padding: const EdgeInsets.only(right: 6),
-              child: ChoiceChip(
-                label: Text(e.value, style: TextStyle(color: familySub == e.key ? Colors.white : Colors.white70, fontSize: 12)),
-                selected: familySub == e.key,
-                showCheckmark: false,
-                visualDensity: VisualDensity.compact,
-                backgroundColor: Colors.white.withValues(alpha: .05),
-                selectedColor: _accent.withValues(alpha: .35),
-                side: BorderSide(color: Colors.white.withValues(alpha: .1)),
-                onSelected: (_) => e.key == 'chat' ? _openFamilyChat((chatId as num).toInt(), '${(w['family'] as Map?)?['name'] ?? ''}') : _familySub(e.key),
-              ),
-            ),
-        ]),
-      ),
-      const SizedBox(height: 6),
-      Expanded(
-        child: switch (familySub) {
-          'reports' => _familyReports(),
-          'voice' => _voice([for (final g in voiceGroups) if ((g['owner'] as Map?)?['type'] == 'family') g]),
-          _ => _familyOverview(),
-        },
-      ),
-    ]);
-  }
-
-  String? get _familySlug => ((((data['family'] as Map?)?['widget'] as Map?)?['family']) as Map?)?['slug']?.toString();
-
-  Future<void> _familySub(String sub, {bool form = false}) async {
-    setState(() {
-      familySub = sub;
-      if (form) reportFormOpen = true;
-      flash = null;
-    });
-    if (sub == 'reports') await _loadReports();
-    if (sub == 'voice') await _loadVoice();
-    if (mounted) setState(() {});
-  }
-
-  Future<void> _openFamilyChat(int id, String name) async {
-    setState(() {
-      tab = 'chats';
-      chat = {'id': id, 'title': name, 'type': 'group'};
-      history = const [];
-    });
-    await _loadChat();
-    if (mounted) setState(() {});
-  }
-
-  Future<void> _loadReports() async {
-    final slug = _familySlug;
-    if (slug == null) return;
-    reportsPage = await _get(Api.site('/f/$slug/reports'));
-    final types = ((reportsPage?['config'] as Map?)?['types'] as Map?) ?? const {};
-    if (types.isNotEmpty && !types.containsKey(reportType)) reportType = types.keys.first.toString();
-  }
-
-  Widget _familyReports() {
-    final page = reportsPage;
-    if (page == null) return _list([]);
-    final config = (page['config'] as Map?) ?? const {};
-    final types = (config['types'] as Map?) ?? const {};
-    final reports = ((page['reports'] as Map?)?['data'] as List?) ?? (page['reports'] is List ? page['reports'] as List : const []);
-    final statusLabel = {'pending': tr('Чекає'), 'approved': tr('Схвалено'), 'rejected': tr('Відхилено')};
-    final statusColor = {'pending': const Color(0xFFF5C451), 'approved': const Color(0xFF34D399), 'rejected': const Color(0xFFFF7A7F)};
-    return _list([
-      if (flash != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(flash!, style: _text.copyWith(color: const Color(0xFF8FA6FF)))),
-      if (!reportFormOpen)
-        FilledButton.icon(
-          onPressed: () => setState(() => reportFormOpen = true),
-          style: FilledButton.styleFrom(backgroundColor: _accent, foregroundColor: Colors.white),
-          icon: const Icon(Icons.add_task_rounded, size: 18),
-          label: Text(tr('Здати звіт')),
-        )
-      else
-        _reportForm(config, types),
-      const SizedBox(height: 12),
-      Text(tr('Мої звіти'), style: _muted),
-      for (final r in reports.take(15))
-        if (r is Map)
-          Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: Row(children: [
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('${types[r['type']] ?? r['type_label'] ?? r['type']}', style: _text.copyWith(fontWeight: FontWeight.w600)),
-                  Text(reportSummary(Map<String, dynamic>.from(r)), style: _muted, maxLines: 1, overflow: TextOverflow.ellipsis),
-                ]),
-              ),
-              Text(statusLabel[r['status']] ?? '${r['status']}', style: TextStyle(color: statusColor[r['status']] ?? Colors.white70, fontSize: 12, fontWeight: FontWeight.w700)),
-            ]),
-          ),
-      if (reports.isEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text(tr('Звітів ще немає — подайте перший'), style: _muted)),
-    ]);
-  }
-
-  Widget _stepper(String label, int value, ValueChanged<int> set, {int min = 0, int max = 99}) => Row(children: [
-        Expanded(child: Text(label, style: _text)),
-        IconButton(onPressed: value > min ? () => setState(() => set(value - 1)) : null, icon: const Icon(Icons.remove_rounded, size: 18, color: Colors.white70), tooltip: tr('Менше')),
-        Text('$value', style: _text.copyWith(fontWeight: FontWeight.w800)),
-        IconButton(onPressed: value < max ? () => setState(() => set(value + 1)) : null, icon: const Icon(Icons.add_rounded, size: 18, color: Colors.white70), tooltip: tr('Більше')),
-      ]);
-
-  InputDecoration _field(String hint) => InputDecoration(
-        hintText: hint,
-        hintStyle: _muted,
-        isDense: true,
-        filled: true,
-        fillColor: Colors.white.withValues(alpha: .07),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
-      );
-
-  /// Звіт за себе на сьогодні. Скріншоти-докази додаються в застосунку (у грі немає доступу до галереї).
-  Widget _reportForm(Map config, Map types) {
-    final tiers = (config['tiers'] as Map?) ?? const {};
-    final hours = [for (final h in (config['hours'] as List? ?? const [])) (h as num).toInt()];
-    final needsProof = config['require_proof'] == true;
-    return Container(
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(color: Colors.white.withValues(alpha: .05), borderRadius: BorderRadius.circular(14)),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Wrap(spacing: 6, runSpacing: 6, children: [
-          for (final e in types.entries)
-            ChoiceChip(
-              label: Text('${e.value}', style: TextStyle(color: reportType == e.key ? Colors.white : Colors.white70, fontSize: 12)),
-              selected: reportType == e.key,
-              showCheckmark: false,
-              visualDensity: VisualDensity.compact,
-              backgroundColor: Colors.white.withValues(alpha: .05),
-              selectedColor: _accent.withValues(alpha: .35),
-              onSelected: (_) => setState(() => reportType = '${e.key}'),
-            ),
-        ]),
-        const SizedBox(height: 8),
-        if (reportType == 'bizwar') ...[
-          _stepper(tr('Перемоги'), wins, (v) => wins = v),
-          _stepper(tr('Поразки'), losses, (v) => losses = v),
-          if (hours.isNotEmpty)
-            Wrap(spacing: 4, runSpacing: 4, children: [
-              for (final h in hours)
-                FilterChip(
-                  label: Text('$h:00', style: const TextStyle(fontSize: 11, color: Colors.white)),
-                  selected: reportHours.contains(h),
-                  showCheckmark: false,
-                  visualDensity: VisualDensity.compact,
-                  backgroundColor: Colors.white.withValues(alpha: .05),
-                  selectedColor: _accent.withValues(alpha: .35),
-                  onSelected: (on) => setState(() => on ? reportHours.add(h) : reportHours.remove(h)),
-                ),
-            ]),
-        ],
-        if (reportType == 'contract') ...[
-          Wrap(spacing: 6, children: [
-            for (final e in tiers.entries)
-              ChoiceChip(
-                label: Text('${e.value}', style: TextStyle(color: tier == e.key ? Colors.white : Colors.white70, fontSize: 12)),
-                selected: tier == e.key,
-                showCheckmark: false,
-                visualDensity: VisualDensity.compact,
-                backgroundColor: Colors.white.withValues(alpha: .05),
-                selectedColor: _accent.withValues(alpha: .35),
-                onSelected: (_) => setState(() => tier = '${e.key}'),
-              ),
-          ]),
-          _stepper(tr('Кількість'), count, (v) => count = v, min: 1, max: 20),
-        ],
-        if (reportType == 'investment') TextField(controller: amount, style: _text, keyboardType: TextInputType.number, decoration: _field(tr('Сума'))),
-        const SizedBox(height: 8),
-        TextField(controller: note, style: _text, maxLines: 2, minLines: 1, decoration: _field(tr('Коментар (необов’язково)'))),
-        const SizedBox(height: 10),
-        if (needsProof)
-          OutlinedButton.icon(
-            onPressed: () => _openInApp('/families/$_familySlug?tab=reports'),
-            style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: BorderSide(color: Colors.white.withValues(alpha: .2))),
-            icon: const Icon(Icons.image_rounded, size: 18),
-            label: Text(tr('Потрібен скріншот — подати в застосунку')),
-          )
-        else
-          FilledButton(
-            onPressed: reporting ? null : _submitReport,
-            style: FilledButton.styleFrom(backgroundColor: _accent, foregroundColor: Colors.white),
-            child: Text(reporting ? tr('Надсилаємо…') : tr('Надіслати звіт')),
-          ),
-        TextButton(onPressed: () => setState(() => reportFormOpen = false), child: Text(tr('Скасувати'), style: _muted)),
-      ]),
-    );
-  }
-
-  Future<void> _submitReport() async {
-    final slug = _familySlug;
-    if (slug == null) return;
-    final today = ((reportsPage?['config'] as Map?)?['today'] ?? DateTime.now().toIso8601String().substring(0, 10)).toString();
-    final fields = <String, String>{
-      'type': reportType,
-      'for': 'self',
-      'event_date': today.length >= 10 ? today.substring(0, 10) : today,
-      if (note.text.trim().isNotEmpty) 'description': note.text.trim(),
-      if (reportType == 'bizwar') ...{'wins': '$wins', 'losses': '$losses'},
-      if (reportType == 'contract') ...{'tier': tier, 'count': '$count'},
-      if (reportType == 'investment') 'amount': amount.text.trim().replaceAll(' ', ''),
-    };
-    var i = 0;
-    if (reportType == 'bizwar') {
-      for (final h in reportHours.toList()..sort()) {
-        fields['hours[${i++}]'] = '$h';
-      }
-    }
-    setState(() => reporting = true);
-    try {
-      final res = await api.upload(Api.site('/f/$slug/reports'), fields, const []);
-      flash = (res['message'] ?? tr('Звіт надіслано.')).toString();
-      reportFormOpen = false;
-      wins = losses = 0;
-      count = 1;
-      reportHours.clear();
-      amount.clear();
-      note.clear();
-      await _loadReports();
-    } catch (e) {
-      flash = '$e';
-    }
-    if (mounted) setState(() => reporting = false);
-  }
-
-  /// Голосові кімнати сім'ї та кланів: хто в кімнаті, зайти й говорити просто з гри.
   Future<void> _loadVoice() async {
     final groups = <Map<String, dynamic>>[];
-    final fam = (((data['family'] as Map?)?['widget'] as Map?)?['family'] as Map?) ?? ((await _get('/api/v1/me/family-widget'))?['families'] as List?)?.whereType<Map>().firstOrNull?['family'] as Map?;
-    if (fam != null) {
-      final d = await _get('/api/v1/voice/family/${fam['id']}');
-      if (d != null) groups.add({...d, 'owner': {'type': 'family', 'id': fam['id'], 'name': fam['name']}});
+    if (familyId == null) {
+      final fam = ((await _get('/api/v1/me/family-widget'))?['families'] as List?)?.whereType<Map>().firstOrNull?['family'] as Map?;
+      familyId = (fam?['id'] as num?)?.toInt();
+      familyName = fam?['name'] as String?;
+      familySlug ??= fam?['slug'] as String?;
     }
-    final clans = ((data['clans'] as Map?) ?? await _get('/api/v1/site/clans'))?['mine'] as List? ?? const [];
+    if (familyId != null) {
+      final d = await _get('/api/v1/voice/family/$familyId');
+      if (d != null) groups.add({...d, 'owner': {'type': 'family', 'id': familyId, 'name': familyName}});
+    }
+    final clans = (await _get('/api/v1/site/clans'))?['mine'] as List? ?? const [];
     for (final c in clans.whereType<Map>().where((c) => c['pending'] != true).take(3)) {
       final d = await _get('/api/v1/voice/clan/${c['id']}');
       if (d != null) groups.add({...d, 'owner': {'type': 'clan', 'id': c['id'], 'name': c['display_name'] ?? c['name']}});
@@ -1070,18 +749,6 @@ class _OverlayRootState extends State<_OverlayRoot> with WidgetsBindingObserver 
     await _loadVoice();
     if (mounted) setState(() {});
   }
-
-  /// Дзвінок другу: бесіда з ним (створюється, якщо ще немає) і дзвінок у неї.
-  Future<void> _callFriend(Map u) async {
-    try {
-      final res = await api.post('/api/v1/messages/with/${u['id']}');
-      await _startCall((res['id'] as num).toInt(), '${u['name']}');
-    } catch (e) {
-      setState(() => flash = '$e');
-    }
-  }
-
-  Future<void> _startCall(int conversation, String title) => call.call(api, conversation, title, onError: (e) => setState(() => flash = '$e'));
 
   Widget _incomingCall(Map<String, dynamic> c) {
     final caller = (c['caller'] as Map?) ?? const {};
@@ -1153,206 +820,6 @@ class _OverlayRootState extends State<_OverlayRoot> with WidgetsBindingObserver 
         ]),
       );
 
-  Widget _familyOverview() {
-    final d = data['family'] as Map?;
-    final w = d?['widget'] as Map?;
-    if (d != null && w == null) {
-      return _list([], empty: tr('Ви ще не в сім’ї. Знайдіть свою в розділі «Сім’ї».'));
-    }
-    if (w == null) return _list([]);
-    final f = w['family'] as Map? ?? const {};
-    final member = w['member'] as Map? ?? const {};
-    final rating = w['rating'] as Map? ?? const {};
-    final next = w['next_event'] as Map?;
-    final events = ((d?['details'] as Map?)?['events'] as List?) ?? const [];
-    final warns = (w['warns'] as num?)?.toInt() ?? 0;
-    return _list([
-      _tile(avatar: f['logo_url'] as String?, name: '${f['name']}${f['tag'] != null ? ' [${f['tag']}]' : ''}', subtitle: '${member['rank_title'] ?? ''} · ${member['display'] ?? ''}', onTap: () => _openInApp('/families/${f['slug'] ?? f['id']}')),
-      const SizedBox(height: 6),
-      Wrap(spacing: 8, runSpacing: 8, children: [
-        _stat(tr('Баланс'), '${w['balance'] ?? 0}'),
-        _stat(tr('За тиждень'), '${w['week_earned'] ?? 0}'),
-        _stat(tr('Місце'), rating['place'] == null ? '—' : '${rating['place']}/${rating['of']}'),
-        _stat(tr('Бали'), '${rating['points'] ?? 0}'),
-        _stat(tr('Бізвари'), '${rating['bizwar_wins'] ?? 0}:${rating['bizwar_losses'] ?? 0}'),
-        _stat(tr('Варни'), '$warns/${w['warn_limit'] ?? 3}', alert: warns > 0),
-        if (w['treasury'] != null) _stat(tr('Казна'), '${w['treasury']}'),
-        if (((w['pending_reports'] as num?) ?? 0) > 0) _stat(tr('Звіти чекають'), '${w['pending_reports']}'),
-      ]),
-      const SizedBox(height: 12),
-      Text(tr('Події'), style: _muted),
-      if (events.isEmpty && next != null) _event(next),
-      for (final e in events.take(5)) if (e is Map) _event(e),
-      if (events.isEmpty && next == null) Padding(padding: const EdgeInsets.only(top: 6), child: Text(tr('Найближчих подій немає.'), style: _muted)),
-      const SizedBox(height: 12),
-      OutlinedButton.icon(
-        onPressed: () => _familySub('reports', form: true),
-        style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: BorderSide(color: Colors.white.withValues(alpha: .2))),
-        icon: const Icon(Icons.add_task_rounded, size: 18),
-        label: Text(tr('Здати звіт')),
-      ),
-    ]);
-  }
-
-  Widget _event(Map e) {
-    final at = DateTime.tryParse('${e['starts_at']}')?.toLocal();
-    final when = at == null ? '' : '${at.day.toString().padLeft(2, '0')}.${at.month.toString().padLeft(2, '0')} ${at.hour.toString().padLeft(2, '0')}:${at.minute.toString().padLeft(2, '0')}';
-    return Padding(
-      padding: const EdgeInsets.only(top: 6),
-      child: Row(children: [
-        const Icon(Icons.event_rounded, size: 16, color: Colors.white60),
-        const SizedBox(width: 8),
-        Expanded(child: Text('${e['title']}', style: _text, maxLines: 1, overflow: TextOverflow.ellipsis)),
-        Text(when, style: _muted),
-      ]),
-    );
-  }
-
-  Widget _clans() {
-    final d = data['clans'] as Map?;
-    final mine = (d?['mine'] as List?) ?? const [];
-    return _list([
-      for (final c in mine)
-        if (c is Map)
-          _tile(
-            avatar: c['logo_url'] as String?,
-            name: '${c['display_name'] ?? c['name']}${c['tag'] != null ? ' [${c['tag']}]' : ''}',
-            subtitle: '${c['type_label'] ?? ''} · ${tr('учасників')}: ${c['members_count'] ?? 0}${c['pending'] == true ? ' · ${tr('заявка на розгляді')}' : ''}',
-            onTap: () => _openInApp('/clans/${c['slug'] ?? c['id']}'),
-          ),
-    ], empty: d == null ? null : tr('Ви ще не в клані.'));
-  }
-
-  Widget _notifications() {
-    final d = data['notifications'] as Map?;
-    final list = (d?['notifications'] as List?) ?? const [];
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      if (_int('notifications') > 0)
-        Align(
-          alignment: Alignment.centerRight,
-          child: TextButton(
-            onPressed: () async {
-              if (await _send('POST', '/api/v1/notifications/read')) await _refresh();
-            },
-            child: Text(tr('Прочитати все')),
-          ),
-        ),
-      Expanded(
-        child: _list([
-          for (final n in list.take(30))
-            if (n is Map)
-              _tile(
-                avatar: (n['actor'] as Map?)?['avatar_url'] as String?,
-                name: '${n['text']}',
-                subtitle: (n['excerpt'] ?? '').toString(),
-                dim: n['read_at'] != null,
-                onTap: n['url'] is String ? () => _openInApp(Uri.tryParse(n['url'] as String)?.path ?? '/notifications') : null,
-              ),
-        ], empty: d == null ? null : tr('Поки тихо.')),
-      ),
-    ]);
-  }
-
-  Widget _quests() {
-    final d = data['quests'] as Map?;
-    final list = (d?['quests'] as List?) ?? const [];
-    return _list([
-      for (final q in list)
-        if (q is Map)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 7),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Row(children: [
-                Expanded(child: Text('${q['title']}', style: _text)),
-                if (q['claimed'] == true)
-                  const Icon(Icons.check_circle_rounded, size: 18, color: Color(0xFF34D399))
-                else if (q['done'] == true)
-                  TextButton(
-                    onPressed: () async {
-                      if (await _send('POST', '/api/v1/site/quests/${q['key']}/claim')) await _select('quests');
-                    },
-                    child: Text('+${q['xp']} XP'),
-                  )
-                else
-                  Text('${q['progress']}/${q['target']}', style: _muted),
-              ]),
-              const SizedBox(height: 5),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(99),
-                child: LinearProgressIndicator(
-                  minHeight: 4,
-                  value: ((q['progress'] as num?) ?? 0) / (((q['target'] as num?) ?? 1) == 0 ? 1 : (q['target'] as num)),
-                  backgroundColor: Colors.white.withValues(alpha: .08),
-                  color: q['done'] == true ? const Color(0xFF34D399) : _accent,
-                ),
-              ),
-            ]),
-          ),
-    ], empty: d == null ? null : tr('Завдань на сьогодні немає.'));
-  }
-
-  Widget _person(Map u, {required String subtitle, VoidCallback? onTap, Widget? trailing}) =>
-      _tile(avatar: u['avatar_url'] as String?, name: '${u['name']}', subtitle: subtitle, onTap: onTap, online: true, trailing: trailing);
-
-  Widget _tile({String? avatar, required String name, String subtitle = '', Widget? trailing, VoidCallback? onTap, bool online = false, bool dim = false}) => InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
-          child: Row(children: [
-            Stack(children: [
-              CircleAvatar(
-                radius: 17,
-                backgroundColor: Colors.white.withValues(alpha: .1),
-                backgroundImage: avatar == null || avatar.isEmpty ? null : NetworkImage(avatar.startsWith('http') ? avatar : '$base$avatar'),
-                child: avatar == null || avatar.isEmpty ? Text(name.isEmpty ? '?' : name.characters.first.toUpperCase(), style: _text) : null,
-              ),
-              if (online) Positioned(right: 0, bottom: 0, child: Container(width: 9, height: 9, decoration: BoxDecoration(color: const Color(0xFF34D399), shape: BoxShape.circle, border: Border.all(color: const Color(0xFF12141A), width: 1.5)))),
-            ]),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Opacity(
-                opacity: dim ? .6 : 1,
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(name, style: _text.copyWith(fontWeight: FontWeight.w600), maxLines: 1, overflow: TextOverflow.ellipsis),
-                  if (subtitle.isNotEmpty) Text(subtitle, style: _muted, maxLines: 1, overflow: TextOverflow.ellipsis),
-                ]),
-              ),
-            ),
-            ?trailing,
-          ]),
-        ),
-      );
-
-  Widget _count(int n) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-        decoration: BoxDecoration(color: _accent, borderRadius: BorderRadius.circular(99)),
-        child: Text('$n', style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700)),
-      );
-
-  Widget _stat(String label, String value, {bool alert = false}) => Container(
-        width: 92,
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-        decoration: BoxDecoration(color: Colors.white.withValues(alpha: .06), borderRadius: BorderRadius.circular(12)),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(value, style: TextStyle(color: alert ? const Color(0xFFFF7A7F) : Colors.white, fontSize: 15, fontWeight: FontWeight.w800)),
-          Text(label, style: _muted.copyWith(fontSize: 11), maxLines: 1, overflow: TextOverflow.ellipsis),
-        ]),
-      );
-
-  Widget _row(IconData icon, String label, String value, {VoidCallback? onTap}) => InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(10),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
-          child: Row(children: [
-            Icon(icon, size: 18, color: Colors.white70),
-            const SizedBox(width: 12),
-            Expanded(child: Text(label, style: _text)),
-            Text(value, style: const TextStyle(color: Color(0xFF8FA6FF), fontSize: 14, fontWeight: FontWeight.w800)),
-          ]),
-        ),
-      );
 
   /// Безбарвне матове скло, як у веб-SDK: розмиття й графітова димка, видно гру.
   Widget _glass({required double radius, required Widget child}) => ClipRRect(

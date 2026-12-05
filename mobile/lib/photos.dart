@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
-import 'package:image_picker/image_picker.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'api.dart';
@@ -14,6 +13,7 @@ import 'theme.dart';
 import 'widgets.dart';
 import 'i18n.dart';
 import 'skeletons.dart';
+import 'media_pick.dart';
 
 final albumPrivacy = {
   'public': (LucideIcons.globe, tr('Усім')),
@@ -371,7 +371,7 @@ class _AlbumScreenState extends State<AlbumScreen> {
 
   Future<void> _upload() async {
     final limit = intOf(mapOf(page?['limits'])['upload'], 30);
-    final picked = await ImagePicker().pickMultiImage(imageQuality: 90, limit: limit);
+    final picked = await MediaPick.images(imageQuality: 90, limit: limit);
     if (picked.isEmpty || !mounted) return;
     setState(() => uploading = true);
     try {

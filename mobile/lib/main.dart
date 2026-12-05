@@ -94,6 +94,7 @@ import 'widgets.dart';
 import 'wrapped.dart';
 import 'shake_report.dart';
 import 'game_overlay.dart';
+import 'media_pick.dart';
 import 'discussions.dart';
 
 /// Слухач життєвого циклу для ігрового оверлею (тримаємо посилання, щоб не зібрав GC).
@@ -104,7 +105,29 @@ AppLifecycleListener? _overlayLifecycle;
 @pragma('vm:entry-point')
 void overlayMain() {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(const GameOverlayApp());
+  // Усередині оверлею — той самий застосунок (усі розділи й дії), лише вибір фото й файлів
+  // іде через системний вибір, бо в рушії оверлею немає вікна застосунку.
+  MediaPick.overlay = true;
+  runApp(GameOverlayApp(
+    buildApp: (go) async {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.reload();
+      ThemeController.instance.init(prefs);
+      await I18n.restore(prefs);
+      final session = Session(prefs, embedded: true);
+      final player = TrackPlayer()..session = session;
+      final downloads = Downloads(session: session);
+      Downloads.instance = downloads;
+      TrackPlayer.localFile = downloads.fileFor;
+      try {
+        await downloads.load();
+      } catch (_) {}
+      await session.boot();
+      await loadDockMenuStyle();
+      final router = buildRouter(session: session, player: player, initialLocation: '/feed', overlay: go);
+      return (session: session, router: router, app: GameConApp(router: router, session: session, overlay: true));
+    },
+  ));
 }
 
 Future<void> main() async {
@@ -164,11 +187,52 @@ Future<void> main() async {
   late final GoRouter router;
   // Оверлей у грі просить відкрити розділ — GameCon виходить наперед і переходить туди.
   if (isAndroid) GameOverlay.listen((path) => router.go(path));
-  router = GoRouter(
-    refreshListenable: session,
+  router = buildRouter(
+    session: session,
+    player: player,
     // Без інтернету, але з завантаженою музикою — одразу в розділ музики.
     initialLocation: session.token == null ? '/login' : (!Api.online.value && !downloads.isEmpty ? '/music' : '/feed'),
+  );
+
+  unawaited(refreshLanguage(session.api));
+  // Натиснули картку плеєра в шторці чи на заблокованому екрані — розгортаємо «Зараз грає».
+  AudioService.notificationClicked.listen((clicked) {
+    final context = router.routerDelegate.navigatorKey.currentContext;
+    if (!clicked || context == null || player.current == null || fullPlayerOpen) return;
+    unawaited(showFullPlayer(context, player, session: session));
+  });
+  await GcSoundEngine.instance.init();
+  await loadDockMenuStyle();
+  // Зміна мови перебудовує весь застосунок.
+  runApp(ValueListenableBuilder<int>(
+    valueListenable: I18n.revision,
+    builder: (_, revision, _) => KeyedSubtree(key: ValueKey(revision), child: GameConApp(router: router, session: session)),
+  ));
+  // Після першого кадру: дозвіл на сповіщення й реєстрація пристрою для push.
+  if (isMobile) unawaited(Push(session, router).start());
+}
+
+/// Маршрути, яким потрібне вікно застосунку: оплата через Google Play і плеєри у WebView.
+bool overlayNeedsApp(String location) {
+  if (location.startsWith('/watch/')) return true;
+  // Сторінка тайтлу кіно (плеєр), але не службові розділи кіно.
+  final cinema = RegExp(r'^/cinema/([^/]+)$').firstMatch(location);
+  return cinema != null && !const {'overview', 'schedule', 'my', 'roulette', 'lists', 'reviews', 'import'}.contains(cinema.group(1));
+}
+
+/// Усі маршрути застосунку. Ті самі для звичайного вікна й ігрового оверлею ([overlay] —
+/// як відкрити розділ у самому GameCon, коли оверлею бракує вікна застосунку).
+GoRouter buildRouter({required Session session, required TrackPlayer player, required String initialLocation, void Function(String path)? overlay}) {
+  return GoRouter(
+    refreshListenable: session,
+    initialLocation: initialLocation,
     redirect: (context, state) {
+      // Оверлей у грі: екрани, яким потрібне вікно застосунку (оплата Google Play, плеєри кіно
+      // й спільного перегляду), відкриваємо в самому GameCon.
+      if (overlay != null && overlayNeedsApp(state.matchedLocation)) {
+        overlay(state.uri.toString());
+        return '/overlay-handoff';
+      }
       final logging = state.matchedLocation == '/login';
       if (session.token == null && !logging) return '/login';
       if (session.token != null && logging) return '/feed';
@@ -177,6 +241,7 @@ Future<void> main() async {
     errorBuilder: (context, state) => _Lost(onHome: () => context.go(session.token == null ? '/login' : '/feed')),
     routes: [
       GoRoute(path: '/', redirect: (_, _) => '/feed'),
+      GoRoute(path: '/overlay-handoff', builder: (_, _) => const OverlayHandoff()),
       GoRoute(path: '/login', builder: (_, _) => AuthScreen(session: session)),
       // «Підсумки року» — на весь екран, без шапки й нижнього меню.
       GoRoute(path: '/wrapped', builder: (_, _) => const WrappedScreen()),
@@ -473,22 +538,6 @@ Future<void> main() async {
     ],
   );
 
-  unawaited(refreshLanguage(session.api));
-  // Натиснули картку плеєра в шторці чи на заблокованому екрані — розгортаємо «Зараз грає».
-  AudioService.notificationClicked.listen((clicked) {
-    final context = router.routerDelegate.navigatorKey.currentContext;
-    if (!clicked || context == null || player.current == null || fullPlayerOpen) return;
-    unawaited(showFullPlayer(context, player, session: session));
-  });
-  await GcSoundEngine.instance.init();
-  await loadDockMenuStyle();
-  // Зміна мови перебудовує весь застосунок.
-  runApp(ValueListenableBuilder<int>(
-    valueListenable: I18n.revision,
-    builder: (_, revision, _) => KeyedSubtree(key: ValueKey(revision), child: GameConApp(router: router, session: session)),
-  ));
-  // Після першого кадру: дозвіл на сповіщення й реєстрація пристрою для push.
-  if (isMobile) unawaited(Push(session, router).start());
 }
 
 class _Lost extends StatelessWidget {
@@ -520,9 +569,12 @@ class _Lost extends StatelessWidget {
 }
 
 class GameConApp extends StatelessWidget {
-  const GameConApp({required this.router, required this.session, super.key});
+  const GameConApp({required this.router, required this.session, this.overlay = false, super.key});
   final GoRouter router;
   final Session session;
+
+  /// В ігровому оверлеї: без заставки й «струснути — баг-репорт» (телефон трясеться в грі).
+  final bool overlay;
 
   @override
   Widget build(BuildContext context) {
@@ -534,7 +586,8 @@ class GameConApp extends StatelessWidget {
       routerConfig: router,
       builder: (context, child) {
         // Струснули телефон — баг-репорт зі знімком екрана (№286).
-        final app = BootSplash(child: AppLockGate(child: ShakeToReport(router: router, child: child ?? const SizedBox.shrink())));
+        final page = child ?? const SizedBox.shrink();
+        final app = overlay ? AppLockGate(child: page) : BootSplash(child: AppLockGate(child: ShakeToReport(router: router, child: page)));
         return ListenableBuilder(
           listenable: session,
           builder: (context, _) {

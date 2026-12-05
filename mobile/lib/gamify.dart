@@ -13,6 +13,7 @@ import 'skeletons.dart';
 import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
+import 'media_pick.dart';
 
 // Нові розділи сайту в застосунку (міст /api/v1/site, ті самі контролери):
 // рівень профілю, нагороди за вхід, колекційні картки, подія сезону, «В ефірі», звіт прозорості,
@@ -805,7 +806,7 @@ class _AnimeImportScreenState extends State<AnimeImportScreen> {
       if (source == 'shikimori') {
         result = await api.post(Api.site('/cinema/import/preview'), {'source': 'shikimori', 'nickname': nickname.text.trim()});
       } else {
-        final file = await FilePicker.platform.pickFiles(type: FileType.custom, allowedExtensions: source == 'mal' ? ['xml', 'gz'] : ['csv']);
+        final file = await MediaPick.files(type: FileType.custom, allowedExtensions: source == 'mal' ? ['xml', 'gz'] : ['csv']);
         final path = file?.files.single.path;
         if (path == null) {
           setState(() => busy = false);

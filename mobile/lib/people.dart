@@ -6,7 +6,6 @@ import 'package:flutter/material.dart';
 import 'core/widgets/arctic_glass/arctic_fit_text.dart';
 import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
-import 'package:image_picker/image_picker.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -33,6 +32,7 @@ import 'i18n.dart';
 import 'extras.dart';
 import 'skeletons.dart';
 import 'recordings.dart';
+import 'media_pick.dart';
 
 // ───────────────────────── Дружба ─────────────────────────
 
@@ -592,7 +592,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> _upload(String field) async {
-    final picked = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 90, maxWidth: field == 'cover' ? 2400 : 1200);
+    final picked = await MediaPick.image(imageQuality: 90, maxWidth: field == 'cover' ? 2400 : 1200);
     if (picked == null || !mounted) return;
     final session = AppScope.read(context).session;
     setState(() => uploading = true);

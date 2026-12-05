@@ -9,7 +9,6 @@ import 'core/widgets/arctic_glass/arctic_fit_text.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
-import 'package:image_picker/image_picker.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -30,6 +29,7 @@ import 'voice_room.dart';
 import 'widgets.dart';
 import 'i18n.dart';
 import 'skeletons.dart';
+import 'media_pick.dart';
 
 /// Чернетка незакінченого повідомлення — лише на цьому пристрої (як `gc-draft:chat:{id}` у localStorage сайту).
 /// Порожній текст прибирає запис. Список бесід слухає [changed], щоб показати «Чернетка: …».
@@ -757,7 +757,7 @@ class _ChatScreenState extends State<ChatScreen> {
     if (!mounted || choice == null) return;
     final XFile? file;
     try {
-      file = await ImagePicker().pickVideo(
+      file = await MediaPick.video(
         source: choice == 'camera' ? ImageSource.camera : ImageSource.gallery,
         preferredCameraDevice: CameraDevice.front,
         maxDuration: const Duration(seconds: videoNoteMaxSeconds),
@@ -907,13 +907,13 @@ class _ChatScreenState extends State<ChatScreen> {
     if (!mounted || choice == null) return;
     switch (choice) {
       case 'photo':
-        final picked = await ImagePicker().pickMultiImage(imageQuality: 88);
+        final picked = await MediaPick.images(imageQuality: 88);
         if (picked.isNotEmpty) setState(() => images.addAll(picked.take(10 - images.length - files.length)));
       case 'file':
-        final result = await FilePicker.platform.pickFiles(allowMultiple: true);
+        final result = await MediaPick.files(allowMultiple: true);
         if (result != null) setState(() => files.addAll(result.files.take(10 - images.length - files.length)));
       case 'once':
-        final picked = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 88);
+        final picked = await MediaPick.image(imageQuality: 88);
         if (picked != null) await _sendOnce(picked);
       case 'contact':
         final user = await _pickContact();
@@ -2491,7 +2491,7 @@ class _FileChip extends StatelessWidget {
     final api = AppScope.read(context).session.api;
     try {
       final bytes = await api.bytes('/api/v1/messages/attachments/${file['id']}');
-      final saved = await FilePicker.platform.saveFile(fileName: text(file['name']) ?? 'file', bytes: Uint8List.fromList(bytes));
+      final saved = await MediaPick.saveFile(fileName: text(file['name']) ?? 'file', bytes: Uint8List.fromList(bytes));
       if (saved != null && context.mounted) toast(context, tr('Файл збережено.'));
     } catch (e) {
       if (context.mounted) toast(context, e);
@@ -2829,7 +2829,7 @@ class _GroupInfoState extends State<_GroupInfo> {
   }
 
   Future<void> _photo() async {
-    final picked = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 90, maxWidth: 800);
+    final picked = await MediaPick.image(imageQuality: 90, maxWidth: 800);
     if (picked == null || !mounted) return;
     final file = await http.MultipartFile.fromPath('avatar', picked.path, filename: picked.name);
     if (!mounted) return;

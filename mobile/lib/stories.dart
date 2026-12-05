@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
-import 'package:image_picker/image_picker.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:video_player/video_player.dart';
 
@@ -11,6 +10,7 @@ import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
 import 'i18n.dart';
+import 'media_pick.dart';
 
 /// Плитка «Момент»: квадрат із заокругленням і кільцем — небесне (нове) чи тьмяне (переглянуте).
 class _Ring extends StatelessWidget {
@@ -184,11 +184,10 @@ Future<bool?> showStoryComposer(BuildContext context, Api api) async {
     ]),
   );
   if (kind == null) return false;
-  final picker = ImagePicker();
   final file = switch (kind) {
-    'video' => await picker.pickVideo(source: ImageSource.gallery, maxDuration: const Duration(seconds: 60)),
-    'camera' => await picker.pickImage(source: ImageSource.camera, maxWidth: 1920, imageQuality: 90),
-    _ => await picker.pickImage(source: ImageSource.gallery, maxWidth: 1920, imageQuality: 90),
+    'video' => await MediaPick.video(source: ImageSource.gallery, maxDuration: const Duration(seconds: 60)),
+    'camera' => await MediaPick.image(source: ImageSource.camera, maxWidth: 1920, imageQuality: 90),
+    _ => await MediaPick.image(source: ImageSource.gallery, maxWidth: 1920, imageQuality: 90),
   };
   if (file == null || !context.mounted) return false;
   final video = kind == 'video';

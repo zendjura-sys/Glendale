@@ -6,7 +6,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
-import 'package:image_picker/image_picker.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:video_player/video_player.dart';
@@ -25,6 +24,7 @@ import 'widgets.dart';
 import 'i18n.dart';
 import 'language_picker.dart';
 import 'skeletons.dart';
+import 'media_pick.dart';
 
 final _visibility = {'public': (LucideIcons.globe, tr('Усім')), 'friends': (LucideIcons.usersRound, tr('Друзям')), 'private': (LucideIcons.lock, tr('Тільки мені'))};
 
@@ -1366,7 +1366,7 @@ class _ComposerState extends State<Composer> {
 
   Future<void> _pickImages() async {
     // Фото й відео разом — альбом до 10, як на сайті.
-    final picked = await ImagePicker().pickMultipleMedia(imageQuality: 88);
+    final picked = await MediaPick.media(imageQuality: 88);
     if (picked.isNotEmpty) setState(() => images.addAll(picked.take(10 - images.length)));
   }
 

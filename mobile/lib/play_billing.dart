@@ -7,6 +7,7 @@ import 'package:in_app_purchase_android/in_app_purchase_android.dart';
 
 import 'api.dart';
 import 'i18n.dart';
+import 'media_pick.dart';
 
 // Покупка GameCon+ у застосунку — лише через Google Play Billing.
 //
@@ -162,6 +163,13 @@ class PlayBilling extends ChangeNotifier {
   /// сервер перевіряє покупку й вмикає саме заброньований номер.
   Future<void> buyPhone({required String operator, required String digits, int? giftTo}) async {
     if (busy) return;
+    if (MediaPick.overlay) {
+      // Оплата Google Play потребує вікна застосунку: відкриваємо GameCon, оверлей лишається.
+      error = tr('Оформлення — у самому застосунку GameCon. Відкриваємо його.');
+      notifyListeners();
+      MediaPick.openApp?.call();
+      return;
+    }
     busy = true;
     error = null;
     phoneMessage = null;
@@ -214,6 +222,13 @@ class PlayBilling extends ChangeNotifier {
 
   Future<void> buy(PlayPlan plan) async {
     if (busy) return;
+    if (MediaPick.overlay) {
+      // Оплата Google Play потребує вікна застосунку: відкриваємо GameCon, оверлей лишається.
+      error = tr('Оформлення — у самому застосунку GameCon. Відкриваємо його.');
+      notifyListeners();
+      MediaPick.openApp?.call();
+      return;
+    }
     busy = true;
     error = null;
     notifyListeners();

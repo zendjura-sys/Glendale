@@ -22,6 +22,7 @@ import 'state.dart';
 import 'theme.dart';
 import 'ukraine_outline.dart';
 import 'widgets.dart';
+import 'media_pick.dart';
 
 /// Шари мапи (фільтри): тривоги й окремо кожен тип цілей.
 const alertLayers = ['alerts', 'uav', 'missile', 'ballistic', 'kab', 'mig'];
@@ -68,7 +69,7 @@ class AlertSound {
   static Future<void> setEnabled(SharedPreferences prefs, bool on) => prefs.setBool(_onKey, on);
 
   static Future<String?> pick(SharedPreferences prefs) async {
-    final result = await FilePicker.platform.pickFiles(type: FileType.audio);
+    final result = await MediaPick.files(type: FileType.audio);
     final source = result?.files.single.path;
     if (source == null) return null;
     final dir = await getApplicationSupportDirectory();

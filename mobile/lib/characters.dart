@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'core/widgets/arctic_glass/arctic_fit_text.dart';
 import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
-import 'package:image_picker/image_picker.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'api.dart';
@@ -14,6 +13,7 @@ import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
 import 'skeletons.dart';
+import 'media_pick.dart';
 
 Map<String, String> characterStatuses() => {'active': tr('Грає'), 'retired': tr('На паузі'), 'dead': tr('Загинув')};
 
@@ -102,7 +102,7 @@ class CharacterScreen extends StatelessWidget {
         final photos = (c['photos'] as List? ?? const []).whereType<String>().toList();
         final canEdit = data['can_edit'] == true;
         Future<void> addPhoto() async {
-          final picked = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 88, maxWidth: 1920);
+          final picked = await MediaPick.image(imageQuality: 88, maxWidth: 1920);
           if (picked == null || !context.mounted) return;
           final file = await http.MultipartFile.fromPath('photo', picked.path, filename: picked.name);
           if (!context.mounted) return;
@@ -338,7 +338,7 @@ class _CharacterEditScreenState extends State<CharacterEditScreen> {
             Center(
               child: GestureDetector(
                 onTap: () async {
-                  final picked = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 90, maxWidth: 1440);
+                  final picked = await MediaPick.image(imageQuality: 90, maxWidth: 1440);
                   if (picked != null) setState(() => portrait = picked);
                 },
                 child: ClipRRect(

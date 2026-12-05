@@ -5,7 +5,6 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
-import 'package:image_picker/image_picker.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'api.dart';
@@ -25,6 +24,7 @@ import 'listen_rooms.dart';
 import 'widgets.dart';
 import 'i18n.dart';
 import 'skeletons.dart';
+import 'media_pick.dart';
 
 /// Шлях сторінки сім’ї на мосту сайту: `/api/v1/site/f/{slug}/{section}`.
 String familyPath(String slug, [String section = '']) => Api.site('/f/$slug${section.isEmpty || section == 'overview' ? '' : '/$section'}');
@@ -446,7 +446,7 @@ class _CreateFamilyScreenState extends State<CreateFamilyScreen> {
             Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               GestureDetector(
                 onTap: () async {
-                  final picked = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1000, imageQuality: 90);
+                  final picked = await MediaPick.image(maxWidth: 1000, imageQuality: 90);
                   if (picked != null) setState(() => logo = picked);
                 },
                 child: SizedBox(
@@ -1643,7 +1643,7 @@ class _ReportFormState extends State<_ReportForm> {
             if (proofs.length < maxProofs)
               GestureDetector(
                 onTap: () async {
-                  final picked = await ImagePicker().pickMultiImage(imageQuality: 90);
+                  final picked = await MediaPick.images(imageQuality: 90);
                   if (picked.isNotEmpty) setState(() => proofs.addAll(picked.take(maxProofs - proofs.length)));
                 },
                 child: Container(

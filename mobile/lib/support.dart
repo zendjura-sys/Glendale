@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'core/widgets/arctic_glass/arctic_fit_text.dart';
 import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
-import 'package:image_picker/image_picker.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'ai_helpers.dart';
@@ -15,6 +14,7 @@ import 'shell.dart';
 import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
+import 'media_pick.dart';
 
 // ——— Довідка ———
 // Та сама довідка, що й на сайті (/help): розділи → статті, переклад мовою застосунку робить сервер.
@@ -416,7 +416,7 @@ class _NewTicketState extends State<_NewTicket> {
             expand: false,
             compact: true,
             onPressed: () async {
-              final picked = await ImagePicker().pickMultiImage(imageQuality: 88, maxWidth: 2000);
+              final picked = await MediaPick.images(imageQuality: 88, maxWidth: 2000);
               if (picked.isNotEmpty) setState(() => files.addAll(picked.take(3 - files.length)));
             },
           ),
@@ -513,7 +513,7 @@ class _SupportTicketScreenState extends State<SupportTicketScreen> {
                       expand: false,
                       compact: true,
                       onPressed: () async {
-                        final picked = await ImagePicker().pickMultiImage(imageQuality: 88, maxWidth: 2000);
+                        final picked = await MediaPick.images(imageQuality: 88, maxWidth: 2000);
                         if (picked.isNotEmpty) setState(() => files.addAll(picked.take(3 - files.length)));
                       },
                     ),

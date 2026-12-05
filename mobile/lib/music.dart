@@ -7,7 +7,6 @@ import 'core/widgets/arctic_glass/arctic_fit_text.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
-import 'package:image_picker/image_picker.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -22,6 +21,7 @@ import 'track_edit.dart';
 import 'widgets.dart';
 import 'i18n.dart';
 import 'skeletons.dart';
+import 'media_pick.dart';
 
 /// Грає список треків GameCon і радіостанцій (Spotify-треки відкриваються в Spotify).
 /// [from] — «Грає з…»; без нього — екран, з якого запустили ([playFromHere]).
@@ -433,7 +433,7 @@ class _UploadTrackState extends State<_UploadTrack> {
   }
 
   Future<void> _pick() async {
-    final result = await FilePicker.platform.pickFiles(type: FileType.custom, allowedExtensions: widget.formats);
+    final result = await MediaPick.files(type: FileType.custom, allowedExtensions: widget.formats);
     final file = result?.files.single;
     if (file == null) return;
     setState(() {
@@ -508,7 +508,7 @@ class _UploadTrackState extends State<_UploadTrack> {
         Row(children: [
           GestureDetector(
             onTap: () async {
-              final picked = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1200, imageQuality: 90);
+              final picked = await MediaPick.image(maxWidth: 1200, imageQuality: 90);
               if (picked != null) setState(() => cover = picked);
             },
             child: CoverPreview(image: cover == null ? null : XFileImage(cover!), url: catalogCover),
@@ -901,7 +901,7 @@ class _PlaylistFormState extends State<_PlaylistForm> {
             label: cover == null ? tr('Змінити обкладинку') : tr('Обкладинку обрано'),
             icon: LucideIcons.image,
             onPressed: () async {
-              final picked = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1200, imageQuality: 90);
+              final picked = await MediaPick.image(maxWidth: 1200, imageQuality: 90);
               if (picked != null) setState(() => cover = picked);
             },
           ),

@@ -1103,7 +1103,7 @@ class _GameOverlaySettingsState extends State<_GameOverlaySettings> with Widgets
             ),
           ),
         const SizedBox(height: 8),
-        Text(tr('Вкладки оверлею (лише з увімкнених вам розділів)'), style: body(13, color: muted)),
+        Text(tr('Швидкі кнопки оверлею (у самій панелі — увесь GameCon)'), style: body(13, color: muted)),
         Wrap(spacing: 8, runSpacing: 8, children: [
           for (final key in available)
             SelectPill(

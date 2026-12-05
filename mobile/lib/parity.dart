@@ -7,7 +7,6 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
-import 'package:image_picker/image_picker.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -20,6 +19,7 @@ import 'state.dart';
 import 'theme.dart';
 import 'voice_room.dart';
 import 'widgets.dart';
+import 'media_pick.dart';
 
 // Розділи сайту, яких бракувало застосунку (1:1 з сайтом, той самий міст `/api/v1/site/*`):
 // теми (#тег), статті, знижки й роздачі, беклог ігор, вікі, календар і канали спільнот,
@@ -370,7 +370,7 @@ class _ArticleEditScreenState extends State<ArticleEditScreen> {
 
   /// Завантажити картинку й вставити її Markdown-рядком туди, де стоїть курсор у тексті.
   Future<void> _insertImage() async {
-    final picked = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 88);
+    final picked = await MediaPick.image(imageQuality: 88);
     if (picked == null || !mounted) return;
     final api = AppScope.read(context).session.api;
     String? url;
@@ -407,7 +407,7 @@ class _ArticleEditScreenState extends State<ArticleEditScreen> {
             icon: LucideIcons.image,
             compact: true,
             onPressed: () async {
-              final picked = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 88);
+              final picked = await MediaPick.image(imageQuality: 88);
               if (picked != null) setState(() => cover = picked);
             },
           ),
@@ -1279,7 +1279,7 @@ class _MemeScreenState extends State<MemeScreen> {
             icon: LucideIcons.image,
             compact: true,
             onPressed: () async {
-              final picked = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 90);
+              final picked = await MediaPick.image(imageQuality: 90);
               if (picked != null) setState(() => image = picked);
             },
           ),
