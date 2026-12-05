@@ -79,6 +79,9 @@ return [
     ['key' => 'server_whitelist', 'group' => 'Сервери', 'name' => 'Вайтлист сервера', 'description' => 'Анкета від власника, заявка з GameCon-акаунта, рішення адміністрації; сервер перевіряє статус за GC ID.', 'module' => 'servers'],
     ['key' => 'server_quests', 'group' => 'Сервери', 'name' => 'Квести серверів', 'description' => '«N днів поспіль», пасхалки з кодом і завдання від сервера: XP GameCon і нагорода в грі.', 'module' => 'servers'],
     ['key' => 'server_backstory', 'group' => 'Сервери', 'name' => 'ШІ-квента персонажа', 'description' => 'Біографія RP-персонажа з анкети сервера: ШІ пише чернетку, гравець править і зберігає.', 'module' => 'servers'],
+    ['key' => 'server_uptime', 'group' => 'Сервери', 'name' => 'Аптайм сервера', 'description' => 'Історія падінь і перезапусків, сповіщення підписникам «сервер знову онлайн».', 'module' => 'servers'],
+    ['key' => 'server_ping', 'group' => 'Сервери', 'name' => 'Пінг до сервера', 'description' => 'ПК-програма міряє пінг і втрати до сервера: загальна картина на сторінці й звіт власнику.', 'module' => 'servers'],
+    ['key' => 'server_card', 'group' => 'Сервери', 'name' => 'Публічна картка сервера', 'description' => 'Онлайн, аптайм і черга для сайту сервера та Discord: JSON і віджет.', 'module' => 'servers'],
     ['key' => 'similar_servers', 'group' => 'Сервери', 'name' => 'Схожі сервери', 'description' => 'Сервери з тим самим клієнтом або мовою.'],
 
     ['key' => 'game_collections', 'group' => 'Ігри', 'name' => 'Добірки ігор', 'description' => 'Списки «на двох» і «на вечір».'],

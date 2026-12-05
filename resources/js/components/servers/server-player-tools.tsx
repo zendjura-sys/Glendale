@@ -471,3 +471,216 @@ export function BackstoryTab({
         </div>
     );
 }
+
+export type UptimeInfo = {
+    known: boolean;
+    is_up: boolean | null;
+    since: string | null;
+    percent: number | null;
+    downs_7d: number;
+    events: { up: boolean; at: string; minutes: number }[];
+};
+
+export type PingInfo = {
+    players: number;
+    reports: number;
+    median: number | null;
+    p90: number | null;
+    loss: number | null;
+    mine: { ping: number; loss: number; at: string } | null;
+    daily:
+        | {
+              date: string;
+              ping: number | null;
+              loss: number | null;
+              players: number;
+          }[]
+        | null;
+};
+
+const duration = (minutes: number) =>
+    minutes >= 60
+        ? tr('{h} год {m} хв', { h: Math.floor(minutes / 60), m: minutes % 60 })
+        : tr('{m} хв', { m: minutes });
+
+/** Стан сервера: аптайм і падіння, пінг гравців (міряє ПК-програма), публічна картка. */
+export function StatusTab({
+    uptime,
+    ping,
+    card,
+}: {
+    uptime: UptimeInfo | null;
+    ping: PingInfo | null;
+    card: { json: string; embed: string } | null;
+}) {
+    const fmt = (iso: string) =>
+        new Date(iso).toLocaleString(undefined, {
+            day: 'numeric',
+            month: 'short',
+            hour: '2-digit',
+            minute: '2-digit',
+        });
+    const maxPing = Math.max(1, ...(ping?.daily ?? []).map((d) => d.ping ?? 0));
+    return (
+        <div className="space-y-4">
+            {uptime && (
+                <div className="space-y-2">
+                    <div className="flex flex-wrap items-center gap-3">
+                        <span
+                            className={cn(
+                                'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold',
+                                uptime.is_up === null
+                                    ? 'bg-white/10 text-white/60'
+                                    : uptime.is_up
+                                      ? 'bg-emerald-500/15 text-emerald-100'
+                                      : 'bg-rose-500/15 text-rose-100',
+                            )}
+                        >
+                            <span
+                                className={cn(
+                                    'size-2 rounded-full',
+                                    uptime.is_up === null
+                                        ? 'bg-white/40'
+                                        : uptime.is_up
+                                          ? 'bg-emerald-400'
+                                          : 'bg-rose-400',
+                                )}
+                            />
+                            {uptime.is_up === null
+                                ? tr('Стан ще невідомий')
+                                : uptime.is_up
+                                  ? tr('Працює')
+                                  : tr('Не працює')}
+                        </span>
+                        {uptime.percent !== null && (
+                            <span className="text-sm text-white/75">
+                                {tr('Аптайм 30 днів: {p}%', {
+                                    p: uptime.percent,
+                                })}
+                            </span>
+                        )}
+                        <span className="text-sm text-white/55">
+                            {tr('Падінь за 7 днів: {n}', {
+                                n: uptime.downs_7d,
+                            })}
+                        </span>
+                    </div>
+                    {uptime.events.length > 0 && (
+                        <ul className="space-y-1 text-sm">
+                            {uptime.events.map((e) => (
+                                <li
+                                    key={e.at}
+                                    className="flex items-center gap-2 text-white/70"
+                                >
+                                    <span
+                                        className={cn(
+                                            'size-2 shrink-0 rounded-full',
+                                            e.up
+                                                ? 'bg-emerald-400'
+                                                : 'bg-rose-400',
+                                        )}
+                                    />
+                                    <span className="text-white/50 tabular-nums">
+                                        {fmt(e.at)}
+                                    </span>
+                                    {e.up
+                                        ? tr('піднявся · працював {d}', {
+                                              d: duration(e.minutes),
+                                          })
+                                        : tr('впав · лежав {d}', {
+                                              d: duration(e.minutes),
+                                          })}
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                    <p className="text-xs text-white/45">
+                        {tr(
+                            'Підпишіться на сервер — напишемо, коли він знову запрацює після падіння.',
+                        )}
+                    </p>
+                </div>
+            )}
+            {ping && (
+                <div className="space-y-2">
+                    <h3 className="text-sm font-semibold text-white">
+                        {tr('Пінг гравців за 7 днів')}
+                    </h3>
+                    {ping.reports === 0 ? (
+                        <p className="text-sm text-white/50">
+                            {tr(
+                                'Ще немає замірів. Пінг міряє ПК-програма GameCon: відкрийте цей сервер у ній.',
+                            )}
+                        </p>
+                    ) : (
+                        <p className="text-sm text-white/75">
+                            {tr(
+                                'Медіана {m} мс · у 90% гравців до {p} мс · втрати {l}% · гравців: {n}',
+                                {
+                                    m: ping.median ?? '—',
+                                    p: ping.p90 ?? '—',
+                                    l: ping.loss ?? 0,
+                                    n: ping.players,
+                                },
+                            )}
+                        </p>
+                    )}
+                    {ping.mine && (
+                        <p className="text-xs text-white/55">
+                            {tr('Ваш останній замір: {p} мс, втрати {l}%', {
+                                p: ping.mine.ping,
+                                l: ping.mine.loss,
+                            })}
+                        </p>
+                    )}
+                    {ping.daily && (
+                        <div>
+                            <p className="text-xs text-white/50">
+                                {tr('Звіт власнику: середній пінг по днях')}
+                            </p>
+                            <div
+                                className="mt-1 flex h-20 items-end gap-1"
+                                role="img"
+                                aria-label={tr('Графік пінгу по днях')}
+                            >
+                                {ping.daily.map((d) => (
+                                    <div
+                                        key={d.date}
+                                        title={`${d.date}: ${d.ping ?? '—'} мс, ${d.loss ?? 0}%, ${d.players}`}
+                                        className={cn(
+                                            'flex-1 rounded-t',
+                                            (d.loss ?? 0) > 5
+                                                ? 'bg-rose-400/70'
+                                                : 'bg-indigo-400/70',
+                                        )}
+                                        style={{
+                                            height: `${d.ping ? Math.max(4, (d.ping / maxPing) * 100) : 2}%`,
+                                        }}
+                                    />
+                                ))}
+                            </div>
+                        </div>
+                    )}
+                </div>
+            )}
+            {card && (
+                <div className="space-y-1.5">
+                    <h3 className="text-sm font-semibold text-white">
+                        {tr('Картка для сайту й Discord')}
+                    </h3>
+                    <p className="text-xs text-white/50">
+                        {tr(
+                            'Онлайн, аптайм і черга. JSON — для Discord-бота, віджет — для сайту сервера.',
+                        )}
+                    </p>
+                    <code className="block rounded-lg bg-black/30 px-3 py-2 text-xs break-all text-white/80">
+                        {card.json}
+                    </code>
+                    <code className="block rounded-lg bg-black/30 px-3 py-2 text-xs break-all text-white/80">
+                        {`<iframe src="${card.embed}" width="420" height="96" style="border:0" loading="lazy"></iframe>`}
+                    </code>
+                </div>
+            )}
+        </div>
+    );
+}

@@ -35,3 +35,33 @@ export const deepLink = (argv: string[]): string | null => {
     const path = argv.find((a) => a.startsWith('--open='))?.slice(7);
     return isAppPath(path) ? path : null;
 };
+
+/** Типові порти клієнтів, якщо в адресі сервера порту немає. */
+const DEFAULT_PORTS: Record<string, number> = { ragemp: 22005, fivem: 30120, altv: 7788 };
+
+/**
+ * Адреса RP-сервера для заміру пінгу: «host:port», «host» або «fivem://connect/host:port».
+ * Лише публічні імена й IPv4 — без localhost і приватних мереж (програма не сканує локальну мережу).
+ */
+export function pingTarget(connect: unknown, multiplayer?: string): { host: string; port: number } | null {
+    if (typeof connect !== 'string') return null;
+    const raw = connect.trim().replace(/^[a-z]+:\/\/(connect\/)?/i, '').split(/[/?#\s]/)[0];
+    const m = raw.match(/^([a-z0-9.-]+)(?::(\d{1,5}))?$/i);
+    if (!m) return null;
+    const host = m[1].toLowerCase();
+    const port = m[2] ? Number(m[2]) : (DEFAULT_PORTS[multiplayer ?? ''] ?? 0);
+    if (port < 1 || port > 65535 || !host.includes('.') || host === 'localhost') return null;
+    const ip = host.match(/^(\d+)\.(\d+)\.\d+\.\d+$/);
+    if (ip) {
+        const [a, b] = [Number(ip[1]), Number(ip[2])];
+        if (a === 10 || a === 127 || a === 0 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 169 && b === 254)) return null;
+    }
+    return { host, port };
+}
+
+/** Підсумок серії замірів: медіана успішних і відсоток втрат. */
+export function pingResult(samples: (number | null)[]): { ping_ms: number; loss_pct: number } | null {
+    const ok = samples.filter((s): s is number => s !== null).sort((a, b) => a - b);
+    if (ok.length === 0) return null;
+    return { ping_ms: Math.max(1, Math.round(ok[Math.floor((ok.length - 1) / 2)])), loss_pct: Math.round((100 * (samples.length - ok.length)) / samples.length) };
+}

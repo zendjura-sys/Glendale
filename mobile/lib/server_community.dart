@@ -200,6 +200,7 @@ class _ServerCommunityPanelState extends State<ServerCommunityPanel> {
       if (h['whitelist'] is Map) SegmentOption('whitelist', tr('Вайтлист'), icon: LucideIcons.clipboardCheck),
       if (h['quests'] is List) SegmentOption('quests', tr('Квести'), icon: LucideIcons.target),
       if (h['backstory'] == true) SegmentOption('backstory', tr('Квента'), icon: LucideIcons.sparkles),
+      if (h['uptime'] is Map || h['ping'] is Map) SegmentOption('status', tr('Стан'), icon: LucideIcons.activity),
     ];
     if (tabs.isEmpty) return const SizedBox.shrink();
     final active = tabs.any((t) => t.id == tab) ? tab : tabs.first.id;
@@ -220,6 +221,7 @@ class _ServerCommunityPanelState extends State<ServerCommunityPanel> {
       if (active == 'whitelist') ..._whitelist(mapOf(h['whitelist'])),
       if (active == 'quests') ..._quests(maps(h['quests']), h['played'] == true),
       if (active == 'backstory') ..._backstory(h),
+      if (active == 'status') ..._status(mapOf(h['uptime']), mapOf(h['ping']), mapOf(h['card'])),
     ]);
   }
 
@@ -443,6 +445,74 @@ class _ServerCommunityPanelState extends State<ServerCommunityPanel> {
             ]),
           ),
         ),
+    ];
+  }
+
+  List<Widget> _status(Map<String, dynamic> up, Map<String, dynamic> ping, Map<String, dynamic> card) {
+    String dur(num m) => m >= 60 ? tr('{h} год {m} хв', {'h': '${m ~/ 60}', 'm': '${m.toInt() % 60}'}) : tr('{m} хв', {'m': '$m'});
+    final isUp = up['is_up'];
+    return [
+      if (up.isNotEmpty)
+        Glass(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Icon(LucideIcons.circle, size: 10, color: isUp == null ? muted : isUp == true ? green : danger),
+              const SizedBox(width: 6),
+              Text(isUp == null ? tr('Стан ще невідомий') : isUp == true ? tr('Працює') : tr('Не працює'), style: body(14, weight: FontWeight.w700)),
+            ]),
+            if (up['percent'] != null) Text(tr('Аптайм 30 днів: {p}%', {'p': '${up['percent']}'}), style: body(12.5, color: soft)),
+            Text(tr('Падінь за 7 днів: {n}', {'n': '${up['downs_7d'] ?? 0}'}), style: body(12.5, color: soft)),
+            for (final e in maps(up['events']).take(6))
+              Text(
+                '${ago(e['at'])} · ${e['up'] == true ? tr('піднявся · працював {d}', {'d': dur((e['minutes'] as num?) ?? 0)}) : tr('впав · лежав {d}', {'d': dur((e['minutes'] as num?) ?? 0)})}',
+                style: body(11.5, color: e['up'] == true ? muted : danger),
+              ),
+            const SizedBox(height: 4),
+            Text(tr('Підпишіться на сервер — напишемо, коли він знову запрацює після падіння.'), style: body(11.5, color: muted)),
+          ]),
+        ),
+      if (ping.isNotEmpty) ...[
+        const SizedBox(height: 8),
+        Glass(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(tr('Пінг гравців за 7 днів'), style: body(14, weight: FontWeight.w700)),
+            Text(
+              ping['reports'] == 0
+                  ? tr('Ще немає замірів. Пінг міряє ПК-програма GameCon: відкрийте цей сервер у ній.')
+                  : tr('Медіана {m} мс · у 90% гравців до {p} мс · втрати {l}% · гравців: {n}', {'m': '${ping['median'] ?? '—'}', 'p': '${ping['p90'] ?? '—'}', 'l': '${ping['loss'] ?? 0}', 'n': '${ping['players']}'}),
+              style: body(12.5, color: soft),
+            ),
+            if (ping['daily'] is List) ...[
+              const SizedBox(height: 6),
+              Text(tr('Звіт власнику: середній пінг по днях'), style: body(11.5, color: muted)),
+              SizedBox(
+                height: 60,
+                child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                  for (final d in maps(ping['daily']))
+                    Expanded(
+                      child: Container(
+                        margin: const EdgeInsets.symmetric(horizontal: 1),
+                        height: d['ping'] == null ? 2 : ((d['ping'] as num) / maps(ping['daily']).fold<num>(1, (m, x) => ((x['ping'] as num?) ?? 0) > m ? (x['ping'] as num) : m)) * 56 + 2,
+                        decoration: BoxDecoration(color: (((d['loss'] as num?) ?? 0) > 5 ? danger : primary).withValues(alpha: 0.7), borderRadius: const BorderRadius.vertical(top: Radius.circular(3))),
+                      ),
+                    ),
+                ]),
+              ),
+            ],
+          ]),
+        ),
+      ],
+      if (card.isNotEmpty) ...[
+        const SizedBox(height: 8),
+        Glass(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(tr('Картка для сайту й Discord'), style: body(14, weight: FontWeight.w700)),
+            Text(tr('Онлайн, аптайм і черга. JSON — для Discord-бота, віджет — для сайту сервера.'), style: body(12, color: muted)),
+            SelectableText('${card['json']}', style: body(11.5, color: soft)),
+            SelectableText('${card['embed']}', style: body(11.5, color: soft)),
+          ]),
+        ),
+      ],
     ];
   }
 

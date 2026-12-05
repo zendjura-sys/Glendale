@@ -1,6 +1,6 @@
-import { Check, ClipboardCheck, KeyRound, Plus, Sparkles, Target } from 'lucide-react';
-import { useState } from 'react';
-import { Button, Card, Field, Input, Loading, Masonry, Modal, PageHeader, Select, StatTile, Tabs, TextArea, useAction, useSite, useToast } from '@/components/kit';
+import { Activity, Check, ClipboardCheck, KeyRound, Plus, Sparkles, Target } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Button, Card, Field, Input, Loading, Masonry, Modal, PageHeader, Select, StatTile, Tabs, TextArea, useAction, useSite, useToast, when } from '@/components/kit';
 import { api } from '@/lib/api';
 import { ServerCommunityTab } from './ServerCommunity';
 
@@ -290,5 +290,74 @@ export function ServerManagePage({ slug }: { slug: string }) {
                 </Modal>
             )}
         </div>
+    );
+}
+
+export type UptimeInfo = { is_up: boolean | null; percent: number | null; downs_7d: number; events: { up: boolean; at: string; minutes: number }[] };
+export type PingInfo = { players: number; reports: number; median: number | null; p90: number | null; loss: number | null; mine: { ping: number; loss: number; at: string } | null; daily: { date: string; ping: number | null; loss: number | null }[] | null; connect: string | null; multiplayer: string };
+
+const dur = (m: number) => (m >= 60 ? `${Math.floor(m / 60)} год ${m % 60} хв` : `${m} хв`);
+
+/** Стан сервера в ПК-програмі: аптайм, пінг (міряє сама програма — раз на годину, коли сторінка відкрита) і картка. */
+export function ServerStatusCard({ slug, uptime, ping, card, reload }: { slug: string; uptime: UptimeInfo | null; ping: PingInfo | null; card: { json: string; embed: string } | null; reload: () => unknown }) {
+    const toast = useToast();
+    const [measuring, setMeasuring] = useState(false);
+    const measure = async (manual: boolean) => {
+        if (!ping?.connect) return;
+        setMeasuring(true);
+        try {
+            const r = await window.gamecon.ping(ping.connect, ping.multiplayer);
+            if (!r) {
+                if (manual) toast('Не вдалося виміряти пінг до цієї адреси.', 'error');
+                return;
+            }
+            await api('POST', `/api/v1/site/servers/${slug}/ping`, r);
+            if (manual) toast(`Пінг ${r.ping_ms} мс, втрати ${r.loss_pct}%`);
+            await reload();
+        } catch (e) {
+            if (manual) toast((e as Error).message, 'error');
+        } finally {
+            setMeasuring(false);
+        }
+    };
+    const stale = ping?.connect && (!ping.mine || Date.now() - new Date(ping.mine.at).getTime() > 3600_000);
+    useEffect(() => {
+        if (stale) void measure(false);
+        // Автозамір — один раз при відкритті сторінки, якщо минула година.
+    }, [slug]);
+    const max = Math.max(1, ...(ping?.daily ?? []).map((d) => d.ping ?? 0));
+    return (
+        <Card title="Стан сервера" actions={ping?.connect && <Button small disabled={measuring} onClick={() => void measure(true)}><Activity size={14} /> {measuring ? 'Міряю…' : 'Виміряти пінг'}</Button>}>
+            {uptime && (
+                <>
+                    <p className="text-sm">
+                        <span className={uptime.is_up === null ? 'text-white/55' : uptime.is_up ? 'text-emerald-300' : 'text-rose-300'}>● {uptime.is_up === null ? 'Стан ще невідомий' : uptime.is_up ? 'Працює' : 'Не працює'}</span>
+                        {uptime.percent !== null && <span className="text-white/70"> · аптайм 30 днів {uptime.percent}%</span>}
+                        <span className="text-white/50"> · падінь за 7 днів: {uptime.downs_7d}</span>
+                    </p>
+                    {uptime.events.slice(0, 5).map((e) => (
+                        <p key={e.at} className={`text-xs ${e.up ? 'text-white/50' : 'text-rose-300/80'}`}>{when(e.at)} · {e.up ? `піднявся · працював ${dur(e.minutes)}` : `впав · лежав ${dur(e.minutes)}`}</p>
+                    ))}
+                </>
+            )}
+            {ping && (
+                <div className="mt-2">
+                    <p className="text-sm text-white/75">{ping.reports === 0 ? 'Ще немає замірів пінгу.' : `Пінг гравців: медіана ${ping.median} мс · у 90% до ${ping.p90} мс · втрати ${ping.loss}% · гравців ${ping.players}`}</p>
+                    {ping.mine && <p className="text-xs text-white/50">Ваш пінг: {ping.mine.ping} мс, втрати {ping.mine.loss}%</p>}
+                    {ping.daily && (
+                        <div className="mt-2 flex h-16 items-end gap-1" title="Звіт власнику: середній пінг по днях">
+                            {ping.daily.map((d) => <div key={d.date} title={`${d.date}: ${d.ping ?? '—'} мс, ${d.loss ?? 0}%`} className={`flex-1 rounded-t ${(d.loss ?? 0) > 5 ? 'bg-rose-400/70' : 'bg-neon-violet/70'}`} style={{ height: `${d.ping ? Math.max(4, (d.ping / max) * 100) : 2}%` }} />)}
+                        </div>
+                    )}
+                </div>
+            )}
+            {card && (
+                <div className="mt-2 space-y-1">
+                    <p className="text-xs text-white/50">Картка для сайту й Discord (онлайн, аптайм, черга):</p>
+                    <code className="block rounded bg-black/30 px-2 py-1 text-[11px] break-all">{card.json}</code>
+                    <code className="block rounded bg-black/30 px-2 py-1 text-[11px] break-all">{`<iframe src="${card.embed}" width="420" height="96" style="border:0"></iframe>`}</code>
+                </div>
+            )}
+        </Card>
     );
 }

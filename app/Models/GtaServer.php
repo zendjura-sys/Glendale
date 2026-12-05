@@ -32,6 +32,9 @@ use Illuminate\Support\Facades\Storage;
  * @property int|null $players_online
  * @property int|null $players_max
  * @property int|null $players_peak
+ * @property bool|null $is_up
+ * @property Carbon|null $up_changed_at
+ * @property int|null $players_queue
  * @property int|null $discord_members
  * @property int|null $discord_online
  * @property Carbon|null $stats_updated_at
@@ -146,6 +149,8 @@ class GtaServer extends Model
             'verify_requested_at' => 'datetime',
             'tags' => 'array',
             'whitelist_open' => 'boolean',
+            'is_up' => 'boolean',
+            'up_changed_at' => 'datetime',
             'whitelist_questions' => 'array',
         ];
     }

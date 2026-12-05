@@ -52,6 +52,7 @@ class NotifyPrefs
         'game_night_invite' => 'events',
         'game_night_set' => 'events',
         'broadcast' => 'site',
+        'server_up' => 'playing',
     ];
 
     /**
@@ -79,6 +80,8 @@ class NotifyPrefs
         'clan_league' => 'clans',
         'friend_playing' => 'feature:playing',
         'stream_live' => 'feature:live',
+        'server_up' => 'servers',
+        'server_community' => 'servers',
     ];
 
     /**

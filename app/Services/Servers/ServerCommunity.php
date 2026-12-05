@@ -2,6 +2,7 @@
 
 namespace App\Services\Servers;
 
+use App\Models\Follow;
 use App\Models\GtaServer;
 use App\Models\PlayedPlace;
 use App\Models\RpCharacter;
@@ -64,6 +65,9 @@ class ServerCommunity
             'whitelist' => $plugins->on('server_whitelist') && ($server->whitelist_open || $manage) ? app(ServerWhitelist::class)->forPlayer($server, $viewer) : null,
             'quests' => $plugins->on('server_quests') ? app(ServerQuests::class)->forPlayer($server, $viewer) : null,
             'backstory' => $plugins->on('server_backstory'),
+            'uptime' => $plugins->on('server_uptime') ? app(ServerUptime::class)->history($server) : null,
+            'ping' => $plugins->on('server_ping') ? [...app(ServerPings::class)->summary($server, $viewer), 'daily' => $manage ? app(ServerPings::class)->daily($server) : null, 'connect' => $server->connect, 'multiplayer' => $server->multiplayer] : null,
+            'card' => $plugins->on('server_card') ? ['json' => url('/api/servers/'.$server->slug.'/card'), 'embed' => url('/servers/'.$server->slug.'/card')] : null,
             'characters' => RpCharacter::query()->where('user_id', $viewer->id)->where('gta_server_id', $server->id)->orderByDesc('is_main')->get(['id', 'name'])
                 ->map(fn (RpCharacter $c) => ['id' => $c->id, 'name' => $c->name])->values()->all(),
         ];
@@ -353,6 +357,13 @@ class ServerCommunity
             }
         }
 
+        if ($plugins->on('server_uptime')) {
+            $followed = Follow::query()->where('user_id', $user->id)->where('kind', Follow::SERVER)->pluck('subject_id');
+            $changed = GtaServer::query()->whereIn('id', $followed)->whereNotNull('is_up')->where('up_changed_at', '>', now()->subHours(3))->latest('up_changed_at')->first();
+            if ($changed !== null) {
+                $tiles[] = ['kind' => 'uptime', 'up' => (bool) $changed->is_up, 'title' => $changed->name, 'since' => $changed->up_changed_at?->toIso8601String(), 'server' => ['name' => $changed->name, 'slug' => $changed->slug], 'href' => $this->url($changed, 'status')];
+            }
+        }
         if ($plugins->on('server_whitelist')) {
             $decided = ServerWhitelistApp::query()->with('server')->where('user_id', $user->id)->whereIn('status', ['approved', 'rejected'])->where('decided_at', '>', now()->subDays(2))->latest('decided_at')->first();
             if ($decided !== null) {

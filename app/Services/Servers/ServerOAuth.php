@@ -266,7 +266,7 @@ class ServerOAuth
      * Сервер повідомляє онлайн і хто з гравців GameCon зараз у грі. Оновлюємо лише тих,
      * хто вже входив через цей сервер, — чужих людей сервер «підтвердити» не може.
      *
-     * @param  array{online?: int|null, max?: int|null, players?: list<array{user_id: int|string, nickname?: string|null, online?: bool}>}  $payload
+     * @param  array{online?: int|null, max?: int|null, queue?: int|null, players?: list<array{user_id: int|string, nickname?: string|null, online?: bool}>}  $payload
      * @return array{updated: int, ignored: int, quests: int}
      */
     public function sync(OAuthClient $client, array $payload): array
@@ -278,8 +278,10 @@ class ServerOAuth
                 'players_online' => $online,
                 'players_max' => isset($payload['max']) ? max(0, (int) $payload['max']) : $server->players_max,
                 'players_peak' => max((int) $server->players_peak, $online),
+                'players_queue' => isset($payload['queue']) ? max(0, (int) $payload['queue']) : $server->players_queue,
                 'stats_updated_at' => now(),
             ])->save();
+            app(ServerUptime::class)->mark($server, true, 'sync');
         }
 
         $updated = 0;

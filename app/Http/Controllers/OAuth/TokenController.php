@@ -43,6 +43,7 @@ class TokenController extends Controller
         $data = $request->validate([
             'online' => ['nullable', 'integer', 'min:0', 'max:1000000'],
             'max' => ['nullable', 'integer', 'min:0', 'max:1000000'],
+            'queue' => ['nullable', 'integer', 'min:0', 'max:100000'],
             'players' => ['nullable', 'array', 'max:5000'],
             'players.*.user_id' => ['required', 'integer'],
             'players.*.nickname' => ['nullable', 'string', 'max:60'],

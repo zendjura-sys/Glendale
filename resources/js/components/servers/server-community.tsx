@@ -1,4 +1,5 @@
 import {
+    Activity,
     Bug,
     Check,
     ClipboardCheck,
@@ -17,8 +18,18 @@ import { toast } from 'sonner';
 import { api } from '@/lib/api';
 import { LOCALE, tr } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
-import { BackstoryTab, QuestsTab, WhitelistTab } from './server-player-tools';
-import type { PlayerQuest, WhitelistInfo } from './server-player-tools';
+import {
+    BackstoryTab,
+    QuestsTab,
+    StatusTab,
+    WhitelistTab,
+} from './server-player-tools';
+import type {
+    PingInfo,
+    PlayerQuest,
+    UptimeInfo,
+    WhitelistInfo,
+} from './server-player-tools';
 
 type Person = { name: string; username: string };
 
@@ -82,6 +93,9 @@ type Hub = {
     quests: PlayerQuest[] | null;
     backstory: boolean;
     characters: { id: number; name: string }[];
+    uptime: UptimeInfo | null;
+    ping: PingInfo | null;
+    card: { json: string; embed: string } | null;
 };
 
 const TABS = [
@@ -92,6 +106,7 @@ const TABS = [
     'whitelist',
     'quests',
     'backstory',
+    'status',
 ] as const;
 type Tab = (typeof TABS)[number];
 
@@ -157,6 +172,12 @@ export function ServerCommunityPanel({ slug }: { slug: string }) {
             ['whitelist', tr('Вайтлист'), ClipboardCheck, hub.whitelist],
             ['quests', tr('Квести'), Target, hub.quests],
             ['backstory', tr('Квента'), Sparkles, hub.backstory || null],
+            [
+                'status',
+                tr('Стан'),
+                Activity,
+                hub.uptime ?? hub.ping ?? hub.card,
+            ],
         ] as const
     ).filter((t) => t[3] !== null);
     if (tabs.length === 0) return null;
@@ -214,6 +235,13 @@ export function ServerCommunityPanel({ slug }: { slug: string }) {
                     quests={hub.quests}
                     played={hub.played}
                     reload={load}
+                />
+            )}
+            {active === 'status' && (
+                <StatusTab
+                    uptime={hub.uptime}
+                    ping={hub.ping}
+                    card={hub.card}
                 />
             )}
             {active === 'backstory' && hub.backstory && (

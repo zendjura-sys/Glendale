@@ -4,6 +4,7 @@ import { writeFile } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 import { app, BrowserWindow, desktopCapturer, shell, globalShortcut, ipcMain, Menu, nativeImage, Notification, screen, session as session_, Tray } from 'electron';
 import { loadCore } from './native';
+import { pingServer } from './ping';
 import { deepLink, dotPixels, isApiPath, isAppPath, newer } from './pure';
 import { API_ROOT } from './session';
 import { Session } from './session';
@@ -123,6 +124,7 @@ function registerIpc(): void {
     ipcMain.on('call:state', (_e, state: unknown) => windows.broadcast('call:state', state));
 
     // Оновлення: стан для шапки й «Перезапустити».
+    ipcMain.handle('net:ping', (_e, connect: unknown, multiplayer: unknown) => pingServer(connect, typeof multiplayer === 'string' ? multiplayer : undefined));
     ipcMain.handle('update:state', () => updateState);
     ipcMain.handle('update:install', () => installUpdate());
 

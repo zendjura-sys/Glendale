@@ -136,6 +136,7 @@ use App\Http\Controllers\ServerCommunityController;
 use App\Http\Controllers\ServerController;
 use App\Http\Controllers\ServerFamiliesController;
 use App\Http\Controllers\ServerOwnerController;
+use App\Http\Controllers\ServerStatusController;
 use App\Http\Controllers\Settings\BadgeOrderController;
 use App\Http\Controllers\SetupController;
 use App\Http\Controllers\SiteEventController;
@@ -226,6 +227,7 @@ Route::get('t/{tournament}', [TournamentController::class, 'guest'])->whereNumbe
 Route::get('clans/{clan}/team-stats/report', [ClanTeamStatsController::class, 'report'])->middleware(['signed', 'throttle:20,1'])->name('clans.team-stats.report');
 Route::get('clans/{clan}/team-stats/csv', [ClanTeamStatsController::class, 'csv'])->middleware(['signed', 'throttle:20,1'])->name('clans.team-stats.csv');
 Route::get('t/{tournament}/embed', [TournamentController::class, 'embed'])->whereNumber('tournament')->middleware(['module:servers', 'throttle:120,1'])->name('tournaments.embed');
+Route::get('servers/{server}/card', [ServerStatusController::class, 'embed'])->middleware(['module:servers', 'throttle:120,1'])->name('servers.card');
 Route::get('og/u/{username}.png', [OgImageController::class, 'profile'])->where('username', '[A-Za-z0-9_.]{3,32}')->middleware('throttle:120,1')->name('og.profile');
 Route::get('og/c/{slug}.png', [OgImageController::class, 'community'])->where('slug', '[A-Za-z0-9_-]{2,64}')->middleware('throttle:120,1')->name('og.community');
 Route::get('child-safety', [LegalController::class, 'childSafety'])->name('legal.child-safety');
@@ -1132,6 +1134,7 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
         Route::post('{server}/quests/{quest}/code', [ServerOwnerController::class, 'questCode'])->whereNumber('quest')->middleware('throttle:20,1')->name('quests.code');
         Route::post('{server}/backstory', [ServerOwnerController::class, 'backstory'])->middleware('throttle:10,1')->name('backstory');
         Route::post('{server}/backstory/save', [ServerOwnerController::class, 'backstorySave'])->middleware('throttle:20,1')->name('backstory.save');
+        Route::post('{server}/ping', [ServerStatusController::class, 'ping'])->middleware('throttle:10,1')->name('ping');
         Route::post('suggest', [ServerController::class, 'suggest'])->middleware('throttle:5,10')->name('suggest');
         Route::post('{server}/invite', [ServerController::class, 'invite'])->middleware('throttle:20,1')->name('invite');
         Route::post('{server}/claim', [ServerController::class, 'claim'])->middleware('throttle:10,1')->name('claim');

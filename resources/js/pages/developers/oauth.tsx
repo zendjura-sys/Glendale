@@ -115,6 +115,7 @@ Content-Type: application/json
 {
   "online": 812,
   "max": 1000,
+  "queue": 35,
   "players": [
     { "user_id": 42, "nickname": "Taras_Koval", "online": true }
   ]
@@ -176,6 +177,19 @@ POST ${base}/api/oauth/server/quests/rewards/15/ack`}</Code>
                     <p className="text-sm text-white/55">
                         {tr(
                             'Квести створюєте в кабінеті власника. «Днів поспіль» рахується з server/sync, пасхалки гравці вводять на GameCon. Виконаний квест дає XP GameCon; нагороду видайте в грі й підтвердіть через ack.',
+                        )}
+                    </p>
+                </Step>
+
+                <Step title={tr('8. Публічна картка сервера')}>
+                    <Code>{`GET ${base}/api/servers/{slug}/card
+
+{ "name": "...", "status": "online", "online": 812, "max": 1000, "queue": 35, "uptime_30d": 99.4, "downs_7d": 1 }
+
+<iframe src="${base}/servers/{slug}/card" width="420" height="96" style="border:0"></iframe>`}</Code>
+                    <p className="text-sm text-white/55">
+                        {tr(
+                            'Без ключів і входу, оновлюється раз на хвилину. JSON — для Discord-бота чи сайту, iframe — готовий віджет (?theme=light — світлий). Аптайм рахується з опитувань і server/sync.',
                         )}
                     </p>
                 </Step>

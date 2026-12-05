@@ -51,6 +51,8 @@ const api = {
         onChange: (listener: (settings: Settings) => void) => on('settings', listener),
     },
     onGame: (listener: (title: string | null) => void) => on('game', listener),
+    /** Пінг до RP-сервера (TCP): медіана й втрати, або null, якщо адреса не підходить. */
+    ping: (connect: string, multiplayer?: string) => ipcRenderer.invoke('net:ping', connect, multiplayer) as Promise<{ ping_ms: number; loss_pct: number } | null>,
     /** Автооновлення: прогрес завантаження й «готово до перезапуску». */
     update: {
         state: () => ipcRenderer.invoke('update:state') as Promise<UpdateState>,

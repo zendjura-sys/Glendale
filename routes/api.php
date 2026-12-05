@@ -133,6 +133,7 @@ use App\Http\Controllers\ServerCommunityController;
 use App\Http\Controllers\ServerController;
 use App\Http\Controllers\ServerFamiliesController;
 use App\Http\Controllers\ServerOwnerController;
+use App\Http\Controllers\ServerStatusController;
 use App\Http\Controllers\Settings\AccountController as SettingsAccountController;
 use App\Http\Controllers\Settings\AccountTypeController;
 use App\Http\Controllers\Settings\AppearanceController;
@@ -253,6 +254,9 @@ Route::prefix('oauth')->group(function () {
     Route::post('server/quests/rewards/{reward}/ack', [OAuthTokenController::class, 'questRewardAck'])->whereNumber('reward')->middleware('throttle:600,1');
     Route::get('server/whitelist/{user}', [OAuthTokenController::class, 'whitelist'])->whereNumber('user')->middleware('throttle:600,1');
 });
+
+// Публічна картка сервера (онлайн, аптайм, черга) для сайтів серверів і Discord-ботів.
+Route::get('servers/{server}/card', [ServerStatusController::class, 'card'])->middleware(['module:servers', 'throttle:120,1'])->name('api.servers.card');
 
 // Заміри швидкості сторінок сайту з браузера (sendBeacon): без сесії, cookie й акаунта.
 Route::post('vitals', [VitalsController::class, 'store'])->middleware('throttle:30,1');
@@ -1302,6 +1306,7 @@ Route::prefix('v1')->group(function () {
                 Route::post('{server}/quests/{quest}/code', [ServerOwnerController::class, 'questCode'])->whereNumber('quest')->middleware('throttle:20,1');
                 Route::post('{server}/backstory', [ServerOwnerController::class, 'backstory'])->middleware('throttle:10,1');
                 Route::post('{server}/backstory/save', [ServerOwnerController::class, 'backstorySave'])->middleware('throttle:20,1');
+                Route::post('{server}/ping', [ServerStatusController::class, 'ping'])->middleware('throttle:10,1');
                 Route::post('suggest', [ServerController::class, 'suggest'])->middleware('throttle:5,10');
                 Route::get('{server}', [ServerController::class, 'show']);
                 Route::get('{server}/families', [ServerFamiliesController::class, 'index']);

@@ -350,6 +350,14 @@ type NowData = {
               href: string;
           }
         | {
+              kind: 'uptime';
+              up: boolean;
+              title: string;
+              since: string | null;
+              server: { name: string; slug: string };
+              href: string;
+          }
+        | {
               kind: 'quest';
               title: string;
               progress: number;
@@ -1055,12 +1063,19 @@ export function useNowBlocks({
                 seek: tr('Шукають сервер'),
                 answer: tr('Відповідь'),
                 whitelist: tr('Вайтлист'),
+                uptime:
+                    item.kind === 'uptime' && item.up
+                        ? tr('Знову онлайн')
+                        : tr('Сервер впав'),
                 quest: tr('Квест {p}/{t}', {
                     p: item.kind === 'quest' ? item.progress : 0,
                     t: item.kind === 'quest' ? item.target : 0,
                 }),
             }[item.kind],
-            tone: item.kind === 'owner' ? 'live' : 'accent',
+            tone:
+                item.kind === 'owner' || (item.kind === 'uptime' && item.up)
+                    ? 'live'
+                    : 'accent',
             node: (
                 <Link key={key} href={item.href} className="gc-now-tile">
                     <span className="gc-now-tile__kicker">
@@ -1098,11 +1113,15 @@ export function useNowBlocks({
                                 ? item.status === 'approved'
                                     ? tr('Вас прийнято у вайтлист')
                                     : tr('Заявку відхилено')
-                                : item.kind === 'quest'
-                                  ? tr('+{xp} XP за виконання', {
-                                        xp: item.xp,
-                                    })
-                                  : tr('Власник відповів на петицію')}
+                                : item.kind === 'uptime'
+                                  ? item.up
+                                      ? tr('Можна заходити')
+                                      : tr('Напишемо, коли запрацює')
+                                  : item.kind === 'quest'
+                                    ? tr('+{xp} XP за виконання', {
+                                          xp: item.xp,
+                                      })
+                                    : tr('Власник відповів на петицію')}
                     </span>
                 </Link>
             ),

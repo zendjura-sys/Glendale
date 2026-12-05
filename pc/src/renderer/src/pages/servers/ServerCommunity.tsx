@@ -2,8 +2,8 @@ import { Bug, History, Megaphone, ShieldCheck, ThumbsUp } from 'lucide-react';
 import { useState } from 'react';
 import { Button, Card, Field, Input, Loading, Masonry, Modal, PageHeader, Select, Tabs, TextArea, useAction, useSite, when } from '@/components/kit';
 import { useNav } from '@/lib/nav';
-import { ServerPlayerTools } from './ServerOwner';
-import type { PlayerQuest, WhitelistInfo } from './ServerOwner';
+import { ServerPlayerTools, ServerStatusCard } from './ServerOwner';
+import type { PingInfo, PlayerQuest, UptimeInfo, WhitelistInfo } from './ServerOwner';
 
 /** Спільнота сервера у ПК-програмі: ті самі маршрути мосту, що й сайт і застосунок. */
 
@@ -18,6 +18,9 @@ type Hub = {
     quests: PlayerQuest[] | null;
     backstory: boolean;
     characters: { id: number; name: string }[];
+    uptime: UptimeInfo | null;
+    ping: PingInfo | null;
+    card: { json: string; embed: string } | null;
     admin_rating: { months: { month: string; avg: number | null; votes: number }[]; mine: { score: number } | null; can_rate: boolean; comments: { name: string; score: number; comment: string }[] } | null;
 };
 
@@ -44,6 +47,7 @@ export function ServerCommunityTab({ slug }: { slug: string }) {
                     <Button small tone="primary" onClick={() => nav.go(`${base}/manage`)}>Відкрити кабінет</Button>
                 </Card>
             )}
+            {(d.uptime || d.ping || d.card) && <ServerStatusCard slug={slug} uptime={d.uptime} ping={d.ping} card={d.card} reload={page.reload} />}
             <ServerPlayerTools slug={slug} whitelist={d.whitelist} quests={d.quests} backstory={d.backstory} characters={d.characters} played={d.played} reload={page.reload} />
             {d.petitions && (
                 <Card title="Петиції власнику" actions={<Button small tone="primary" onClick={() => setForm('petition')}><Megaphone size={14} /> Подати</Button>}>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { deepLink, dotPixels, isApiPath, isAppPath, newer } from '../src/main/pure';
+import { deepLink, dotPixels, isApiPath, isAppPath, newer, pingResult, pingTarget } from '../src/main/pure';
 
 describe('newer — порівняння версій оновлення', () => {
     it('числа, а не рядки', () => {
@@ -59,5 +59,25 @@ describe('isAppPath / deepLink — сторінки програми', () => {
         expect(deepLink(['GameCon.exe', '--hidden', '--open=/messages/5'])).toBe('/messages/5');
         expect(deepLink(['GameCon.exe', '--open=https://evil.example'])).toBeNull();
         expect(deepLink(['GameCon.exe'])).toBeNull();
+    });
+});
+
+describe('pingTarget / pingResult — пінг до RP-сервера', () => {
+    it('адреси клієнтів і типові порти', () => {
+        expect(pingTarget('play.nova-rp.com:22005')).toEqual({ host: 'play.nova-rp.com', port: 22005 });
+        expect(pingTarget('fivem://connect/45.12.1.9:30120')).toEqual({ host: '45.12.1.9', port: 30120 });
+        expect(pingTarget('rp.example.com', 'altv')).toEqual({ host: 'rp.example.com', port: 7788 });
+        expect(pingTarget('rp.example.com')).toBeNull();
+    });
+    it('без локальної мережі й сміття', () => {
+        expect(pingTarget('192.168.1.5:22005')).toBeNull();
+        expect(pingTarget('127.0.0.1:30120')).toBeNull();
+        expect(pingTarget('localhost:30120')).toBeNull();
+        expect(pingTarget('evil host:1')).toBeNull();
+        expect(pingTarget(42)).toBeNull();
+    });
+    it('медіана й втрати', () => {
+        expect(pingResult([40, null, 60, 50])).toEqual({ ping_ms: 50, loss_pct: 25 });
+        expect(pingResult([null, null])).toBeNull();
     });
 });
