@@ -5,6 +5,7 @@ import { Button, Card, Cover, Input, Loading, Masonry, PageHeader, StatTile, Tab
 import { Avatar } from '@/components/ui';
 import { type User, useLive } from '@/lib/api';
 import { useNav } from '@/lib/nav';
+import { ServerCommunityTab } from './ServerCommunity';
 
 type Srv = { id: number; slug: string; name: string; platform: string; platform_label: string; multiplayer_label: string; language: string | null; tagline: string | null; icon: string | null; website: string | null; discord: string | null; telegram: string | null; connect: string | null; players_online: number | null; players_max: number | null; players_peak: number | null; discord_members: number | null; discord_online: number | null; is_featured: boolean; is_verified: boolean; families_count: number; votes_month: number; tags?: { mode?: string; region?: string } | string[] | null; description?: string | null; stats_updated_at?: string | null };
 
@@ -38,9 +39,12 @@ export function ServersList() {
                 title="Сервери GTA"
                 subtitle={`${list.length} серверів · ${total.toLocaleString('uk-UA')} гравців онлайн`}
                 actions={
-                    <div className="relative">
-                        <Search size={15} className="absolute top-3 left-3 text-white/40" />
-                        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Назва сервера" className="!w-60 pl-9" />
+                    <div className="flex gap-2">
+                        <Button onClick={() => nav.go('/servers/seek')}>Шукаємо сервер / бізнес</Button>
+                        <div className="relative">
+                            <Search size={15} className="absolute top-3 left-3 text-white/40" />
+                            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Назва сервера" className="!w-60 pl-9" />
+                        </div>
                     </div>
                 }
             />
@@ -83,13 +87,13 @@ type ServerPage = {
     events: { id: number; title: string; type?: string; starts_at: string }[];
     playing_now: User[];
     playing_count: number;
-    reviews: { average: number | null; count: number; can_review: boolean; items: { name: string; username: string; stars: number; body: string }[] };
+    reviews: { average: number | null; count: number; can_review: boolean; categories?: { items: Record<string, { label: string; avg: number | null }>; count: number }; items: { name: string; username: string; stars: number; body: string }[] };
     similar: Srv[];
     votes: { today: number; month: number; total: number; rank: number | null; voted_today: boolean; voted_here: boolean; daily: { date: string; votes: number }[] };
     ownership: { news: { id: number; title: string; body: string; created_at: string }[] } | null;
     tournaments: { list: { id: number; title: string; status: string; starts_at: string; prize?: string | null; entries_count?: number }[] } | null;
 };
-type TabId = 'overview' | 'families' | 'reviews' | 'events' | 'talk';
+type TabId = 'overview' | 'families' | 'reviews' | 'events' | 'talk' | 'community';
 
 /** Сервер повністю: онлайн, підключення, голос дня, графік голосів, сім’ї сервера, хто грає, події й турніри, відгуки, схожі. */
 export function ServerPage({ slug }: { slug: string }) {
@@ -98,7 +102,7 @@ export function ServerPage({ slug }: { slug: string }) {
     const page = useSite<ServerPage>(`/servers/${slug}`);
     const { run } = useAction();
     const [tab, setTab] = useState<TabId>('overview');
-    const [review, setReview] = useState({ stars: 5, body: '' });
+    const [review, setReview] = useState<{ stars: number; body: string; rating_admin: number | null; rating_economy: number | null; rating_optimization: number | null }>({ stars: 5, body: '', rating_admin: null, rating_economy: null, rating_optimization: null });
     if (!page.data) return <Loading error={page.error} />;
     const d = page.data;
     const s = d.server;
@@ -131,6 +135,7 @@ export function ServerPage({ slug }: { slug: string }) {
                     { id: 'overview', label: 'Огляд' },
                     { id: 'families', label: 'Сім’ї', badge: d.families.length },
                     { id: 'events', label: 'Події й турніри' },
+                    { id: 'community', label: 'Петиції, баги, історія' },
                     { id: 'talk', label: 'Обговорення' },
                     { id: 'reviews', label: 'Відгуки', badge: d.reviews.count },
                 ]}
@@ -287,6 +292,7 @@ export function ServerPage({ slug }: { slug: string }) {
                     </Masonry>
                 )}
                 {tab === 'talk' && <Discussions subject={{ type: 'server', id: s.id }} />}
+                {tab === 'community' && <ServerCommunityTab slug={slug} />}
                 {tab === 'reviews' && (
                     <div className="grid grid-cols-[minmax(0,1fr)_340px] gap-5 max-[1000px]:grid-cols-1">
                         <div className="space-y-3">
@@ -303,6 +309,11 @@ export function ServerPage({ slug }: { slug: string }) {
                         </div>
                         <aside className="space-y-4">
                             <StatTile label={`Середня оцінка · ${d.reviews.count}`} value={d.reviews.average ? `★ ${d.reviews.average}` : '—'} accent />
+                            {d.reviews.categories && d.reviews.categories.count > 0 && (
+                                <div className="grid grid-cols-3 gap-2">
+                                    {Object.entries(d.reviews.categories.items).map(([k, c]) => <StatTile key={k} label={c.label} value={c.avg ?? '—'} />)}
+                                </div>
+                            )}
                             {d.reviews.can_review ? (
                                 <Card title="Мій відгук">
                                     <div className="mb-2 flex gap-1">
@@ -310,6 +321,20 @@ export function ServerPage({ slug }: { slug: string }) {
                                             <button key={n} type="button" onClick={() => setReview({ ...review, stars: n })} className={`text-2xl ${n <= review.stars ? 'text-amber-300' : 'text-white/20'}`}>★</button>
                                         ))}
                                     </div>
+                                    {(
+                                        [
+                                            ['rating_admin', 'Адміністрація'],
+                                            ['rating_economy', 'Економіка'],
+                                            ['rating_optimization', 'Оптимізація'],
+                                        ] as const
+                                    ).map(([key, label]) => (
+                                        <div key={key} className="mb-1 flex items-center gap-1 text-xs text-white/60">
+                                            <span className="w-28">{label}</span>
+                                            {[1, 2, 3, 4, 5].map((n) => (
+                                                <button key={n} type="button" onClick={() => setReview({ ...review, [key]: n })} className={`text-base ${n <= (review[key] ?? 0) ? 'text-amber-300' : 'text-white/20'}`}>★</button>
+                                            ))}
+                                        </div>
+                                    ))}
                                     <TextArea value={review.body} maxLength={500} placeholder="Як вам сервер?" onChange={(e) => setReview({ ...review, body: e.target.value })} />
                                     <div className="mt-2"><Button tone="primary" disabled={!review.body.trim()} onClick={() => void run('POST', `/servers/${slug}/reviews`, review, 'Відгук збережено.', page.reload)}>Зберегти</Button></div>
                                 </Card>

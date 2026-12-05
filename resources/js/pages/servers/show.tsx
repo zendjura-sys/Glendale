@@ -32,6 +32,7 @@ import { OnlineMeter, ServerIcon } from '@/components/servers/server-icon';
 import { VotePanel } from '@/components/servers/server-votes';
 import { ServerApps, VerifiedPlayers } from '@/components/servers/server-apps';
 import { ServerAnalytics } from '@/components/servers/server-analytics';
+import { ServerCommunityPanel } from '@/components/servers/server-community';
 import type { ServerAnalyticsData } from '@/components/servers/server-analytics';
 import { ServerPromotion } from '@/components/servers/server-promotion';
 import type { ServerPromotionData } from '@/components/servers/server-promotion';
@@ -76,11 +77,16 @@ type Props = {
         average: number | null;
         count: number;
         can_review: boolean;
+        categories?: {
+            items: Record<string, { label: string; avg: number | null }>;
+            count: number;
+        };
         items: {
             name: string;
             username: string;
             stars: number;
             body: string;
+            ratings?: Record<string, number | null>;
         }[];
     };
     verification?: VerificationData;
@@ -498,15 +504,41 @@ export default function ServerShow({
                             </span>
                         )}
                     </h2>
+                    {reviews.categories && reviews.categories.count > 0 && (
+                        <div className="mt-3 grid grid-cols-3 gap-2">
+                            {Object.entries(reviews.categories.items).map(
+                                ([key, c]) => (
+                                    <div
+                                        key={key}
+                                        className="gc-solid-2 rounded-xl px-3 py-2"
+                                    >
+                                        <span className="block font-display text-lg font-semibold text-amber-200 tabular-nums">
+                                            {c.avg ?? '—'}
+                                        </span>
+                                        <span className="text-[11px] text-white/50">
+                                            {c.label}
+                                        </span>
+                                    </div>
+                                ),
+                            )}
+                        </div>
+                    )}
                     {reviews.can_review && (
                         <form
                             className="mt-3 space-y-2"
                             onSubmit={(event) => {
                                 event.preventDefault();
                                 const form = new FormData(event.currentTarget);
+                                const cat = (key: string) =>
+                                    Number(form.get(key)) || null;
                                 router.post(`/servers/${server.slug}/reviews`, {
                                     stars: Number(form.get('stars')),
                                     body: formText(form, 'body'),
+                                    rating_admin: cat('rating_admin'),
+                                    rating_economy: cat('rating_economy'),
+                                    rating_optimization: cat(
+                                        'rating_optimization',
+                                    ),
                                 });
                             }}
                         >
@@ -521,6 +553,33 @@ export default function ServerShow({
                                     </option>
                                 ))}
                             </select>
+                            <div className="flex flex-wrap gap-2">
+                                {(
+                                    [
+                                        ['rating_admin', tr('Адміністрація')],
+                                        ['rating_economy', tr('Економіка')],
+                                        [
+                                            'rating_optimization',
+                                            tr('Оптимізація'),
+                                        ],
+                                    ] as const
+                                ).map(([name, label]) => (
+                                    <select
+                                        key={name}
+                                        name={name}
+                                        defaultValue=""
+                                        aria-label={label}
+                                        className="h-9 rounded-xl bg-white/10 px-2 text-xs text-white"
+                                    >
+                                        <option value="">{label}: —</option>
+                                        {[5, 4, 3, 2, 1].map((star) => (
+                                            <option key={star} value={star}>
+                                                {label}: {star}
+                                            </option>
+                                        ))}
+                                    </select>
+                                ))}
+                            </div>
                             <textarea
                                 name="body"
                                 required
@@ -558,6 +617,7 @@ export default function ServerShow({
                         ))}
                     </div>
                 </section>
+                <ServerCommunityPanel slug={server.slug} />
                 {familiesOn && (
                     <section className="gc-solid rounded-2xl p-3.5">
                         <header className="mb-4 flex flex-wrap items-center gap-3">

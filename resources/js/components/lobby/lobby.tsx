@@ -24,6 +24,7 @@ import {
     Vote,
     KeyRound,
     MessageSquare,
+    Server,
 } from 'lucide-react';
 import { LayoutGroup, m, useReducedMotion } from 'motion/react';
 import { useEffect, useState } from 'react';
@@ -322,6 +323,25 @@ type NowData = {
         clan: { name: string; slug: string };
         href: string;
     }[];
+    /** Мій сервер: що чекає власника; свіжа відповідь на мою петицію; нове «шукаємо сервер». */
+    server_hub?: (
+        | {
+              kind: 'owner';
+              server: { name: string; slug: string };
+              bugs: number;
+              petitions: number;
+              chronicle: number;
+              href: string;
+          }
+        | { kind: 'seek'; title: string; href: string }
+        | {
+              kind: 'answer';
+              title: string;
+              status: string;
+              server: { name: string; slug: string };
+              href: string;
+          }
+    )[];
     /** Прогноз на відкритий матч ліги чужих кланів (за XP). */
     predict?: {
         id: number;
@@ -995,6 +1015,59 @@ export function useNowBlocks({
                         {match.comments > 0
                             ? tr('Обговорення · {n}', { n: match.comments })
                             : tr('Обговорити матч')}
+                    </span>
+                </Link>
+            ),
+        });
+    }
+    for (const item of now?.server_hub ?? []) {
+        const key = `server-hub-${item.kind}-${item.href}`;
+        tiles.push({
+            key,
+            category: 'servers',
+            sub:
+                item.kind === 'owner'
+                    ? 'owner'
+                    : item.kind === 'seek'
+                      ? 'seek'
+                      : 'petitions',
+            badge:
+                item.kind === 'owner'
+                    ? tr('Мій сервер')
+                    : item.kind === 'seek'
+                      ? tr('Шукають сервер')
+                      : tr('Відповідь'),
+            tone: item.kind === 'owner' ? 'live' : 'accent',
+            node: (
+                <Link key={key} href={item.href} className="gc-now-tile">
+                    <span className="gc-now-tile__kicker">
+                        {item.kind === 'seek'
+                            ? tr('Дошка «Шукаємо»')
+                            : item.server.name}
+                    </span>
+                    <span className="gc-now-tile__title line-clamp-2">
+                        {item.kind === 'owner'
+                            ? [
+                                  item.bugs > 0 &&
+                                      tr('{n} нових багів', { n: item.bugs }),
+                                  item.petitions > 0 &&
+                                      tr('{n} петицій', { n: item.petitions }),
+                                  item.chronicle > 0 &&
+                                      tr('{n} правок історії', {
+                                          n: item.chronicle,
+                                      }),
+                              ]
+                                  .filter(Boolean)
+                                  .join(' · ')
+                            : item.title}
+                    </span>
+                    <span className="gc-now-tile__cta mt-auto">
+                        <Server className="size-4" />
+                        {item.kind === 'owner'
+                            ? tr('Відкрити кабінет')
+                            : item.kind === 'seek'
+                              ? tr('Запропонувати свій сервер')
+                              : tr('Власник відповів на петицію')}
                     </span>
                 </Link>
             ),

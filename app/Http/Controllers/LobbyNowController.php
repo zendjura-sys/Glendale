@@ -19,6 +19,7 @@ use App\Services\Families\FamilyNewbies;
 use App\Services\FriendshipService;
 use App\Services\Messenger;
 use App\Services\MessengerPresenter;
+use App\Services\Servers\ServerCommunity;
 use App\Services\Servers\TournamentSpectator;
 use App\Support\Modules\ModuleManager;
 use App\Support\Plugins\Plugins;
@@ -54,6 +55,8 @@ class LobbyNowController extends Controller
             'clan_follow' => $modules->enabled('clans') && app(Plugins::class)->on('clan_follow') ? app(ClanFollows::class)->nowFor($user) : [],
             // Рейди моїх гільдій найближчі дві доби: вільні слоти й мій запис.
             'guild_raids' => $modules->enabled('clans') ? app(GuildRaids::class)->nowFor($user) : [],
+            // Мій сервер: нові баги, петиції, правки хроніки; свіжа відповідь на мою петицію.
+            'server_hub' => $modules->enabled('servers') ? app(ServerCommunity::class)->nowFor($user) : [],
             // Турніри, де я граю: матчі наживо з поточним рахунком.
             'tournament_live' => $modules->enabled('servers') && app(Plugins::class)->on('server_tournaments') && app(Plugins::class)->on('tournament_spectator') ? app(TournamentSpectator::class)->nowFor($user) : [],
             // Прогноз на матч ліги чужих кланів: «хто переможе?» за XP.

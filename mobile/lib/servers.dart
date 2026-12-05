@@ -10,6 +10,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'api.dart';
 import 'characters.dart';
+import 'server_community.dart';
 import 'tournaments.dart';
 import 'extras.dart';
 import 'state.dart';
@@ -157,6 +158,10 @@ class _ServersScreenState extends State<ServersScreen> {
               const SizedBox(width: 8),
               Expanded(child: GhostButton(label: tr('Порівняти'), icon: LucideIcons.gitCompareArrows, onPressed: () => context.push('/servers/compare'))),
             ]),
+            if (AppScope.of(context).session.pluginOn('server_seek')) ...[
+              const SizedBox(height: 8),
+              GhostButton(label: tr('Шукаємо сервер / бізнес'), icon: LucideIcons.search, onPressed: () => context.push('/servers/seek')),
+            ],
           ],
         ),
         if (mine.isNotEmpty) ...[
@@ -481,6 +486,8 @@ class ServerScreen extends StatelessWidget {
                 ]),
               ),
             ],
+            const SizedBox(height: 12),
+            ServerCommunityPanel(slug: slug),
             if (text(server['telegram']) != null) ...[
               const SizedBox(height: 12),
               GhostButton(label: 'Telegram', icon: LucideIcons.send, onPressed: () => launchUrl(Uri.parse(text(server['telegram'])!), mode: LaunchMode.externalApplication)),

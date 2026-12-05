@@ -129,6 +129,7 @@ use App\Http\Controllers\SavedController;
 use App\Http\Controllers\ScreenshotController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SeasonController;
+use App\Http\Controllers\ServerCommunityController;
 use App\Http\Controllers\ServerController;
 use App\Http\Controllers\ServerFamiliesController;
 use App\Http\Controllers\Settings\AccountController as SettingsAccountController;
@@ -1274,6 +1275,19 @@ Route::prefix('v1')->group(function () {
             Route::prefix('servers')->middleware('module:servers')->group(function () {
                 Route::get('/', [ServerController::class, 'index']);
                 Route::get('compare', [ServerController::class, 'compare']);
+                Route::get('seek', [ServerCommunityController::class, 'seek']);
+                Route::post('seek', [ServerCommunityController::class, 'seekPost'])->middleware('throttle:5,10');
+                Route::post('seek/{post}/reply', [ServerCommunityController::class, 'seekReply'])->whereNumber('post')->middleware('throttle:20,1');
+                Route::post('seek/{post}/close', [ServerCommunityController::class, 'seekClose'])->whereNumber('post');
+                Route::get('{server}/community', [ServerCommunityController::class, 'hub'])->middleware('throttle:60,1');
+                Route::post('{server}/petitions', [ServerCommunityController::class, 'petition'])->middleware('throttle:10,1');
+                Route::post('{server}/petitions/{petition}/vote', [ServerCommunityController::class, 'vote'])->whereNumber('petition')->middleware('throttle:60,1');
+                Route::post('{server}/petitions/{petition}/answer', [ServerCommunityController::class, 'answer'])->whereNumber('petition')->middleware('throttle:30,1');
+                Route::post('{server}/bugs', [ServerCommunityController::class, 'bug'])->middleware('throttle:10,1');
+                Route::post('{server}/bugs/{bug}/status', [ServerCommunityController::class, 'bugStatus'])->whereNumber('bug')->middleware('throttle:60,1');
+                Route::post('{server}/chronicle', [ServerCommunityController::class, 'chronicle'])->middleware('throttle:10,1');
+                Route::post('{server}/chronicle/{entry}/decide', [ServerCommunityController::class, 'chronicleDecide'])->whereNumber('entry')->middleware('throttle:60,1');
+                Route::post('{server}/admin-rating', [ServerCommunityController::class, 'rateAdmin'])->middleware('throttle:10,1');
                 Route::post('suggest', [ServerController::class, 'suggest'])->middleware('throttle:5,10');
                 Route::get('{server}', [ServerController::class, 'show']);
                 Route::get('{server}/families', [ServerFamiliesController::class, 'index']);

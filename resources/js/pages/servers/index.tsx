@@ -5,6 +5,7 @@ import {
     Monitor,
     Plus,
     SearchX,
+    Search,
     Server,
     Smartphone,
     Trophy,
@@ -106,6 +107,7 @@ export default function Servers({
     const tagsOn = usePlugin('server_tags');
     const favoritesOn = usePlugin('server_favorites');
     const tournamentsOn = usePlugin('server_tournaments');
+    const seekOn = usePlugin('server_seek');
     const [suggesting, setSuggesting] = useState(false);
     const myLanguage = LOCALE.split('-')[0];
     const form = useForm({
@@ -192,6 +194,15 @@ export default function Servers({
                                 >
                                     <Trophy className="size-4" />
                                     {tr('Турніри й челенджі')}
+                                </Link>
+                            )}
+                            {seekOn && (
+                                <Link
+                                    href="/servers/seek"
+                                    className="gc-solid-2 mt-3 ml-2 inline-flex h-9 items-center gap-2 rounded-xl px-3 text-sm font-medium text-white transition hover:bg-white/10"
+                                >
+                                    <Search className="size-4" />
+                                    {tr('Шукаємо сервер / бізнес')}
                                 </Link>
                             )}
                         </div>

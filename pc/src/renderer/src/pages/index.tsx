@@ -16,6 +16,7 @@ import { PeoplePage } from './people/People';
 import { LiveCastList, LiveCastView } from './live/LiveCast';
 import { GameCastList, GameCastView } from './live/GameCast';
 import { RecordingView } from './live/Recordings';
+import { ServerSeekPage } from './servers/ServerCommunity';
 import { ServerPage, ServersList } from './servers/Servers';
 import { MusicCollection, MusicPage } from './music/Music';
 import { ClanPage, ClansList } from './groups/Clans';
@@ -39,7 +40,8 @@ export function resolvePage(path: string): ReactNode | null {
     if (p === '/music') return <MusicPage />;
     if (/^\/music\/(album|artist|genre|mix|mood|playlists)\b/.test(p)) return <MusicCollection key={path} path={path} />;
     if (p === '/servers') return <ServersList />;
-    if ((m = p.match(/^\/servers\/([^/]+)$/)) && m[1] !== 'compare') return <ServerPage key={m[1]} slug={m[1]} />;
+    if (p === '/servers/seek') return <ServerSeekPage />;
+    if ((m = p.match(/^\/servers\/([^/]+)$/)) && m[1] !== 'compare' && m[1] !== 'seek') return <ServerPage key={m[1]} slug={m[1]} />;
     if (p === '/shows') return <GameCastList />;
     if ((m = p.match(/^\/shows\/(\d+)$/))) return <GameCastView key={m[1]} id={Number(m[1])} />;
     if (p === '/livecast') return <LiveCastList />;

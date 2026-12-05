@@ -31,6 +31,7 @@ use App\Services\Presence\PlayingStatus;
 use App\Services\SavedItems;
 use App\Services\Servers\DiscordInvites;
 use App\Services\Servers\ServerAnalytics;
+use App\Services\Servers\ServerCommunity;
 use App\Services\Servers\ServerDirectory;
 use App\Services\Servers\ServerIconFetcher;
 use App\Services\Servers\ServerVerification;
@@ -375,10 +376,19 @@ class ServerController extends Controller
         $data = $request->validate([
             'stars' => ['required', 'integer', 'min:1', 'max:5'],
             'body' => ['required', 'string', 'max:500'],
+            // Оцінки за категоріями — необов’язкові, поруч із загальною зіркою.
+            'rating_admin' => ['nullable', 'integer', 'min:1', 'max:5'],
+            'rating_economy' => ['nullable', 'integer', 'min:1', 'max:5'],
+            'rating_optimization' => ['nullable', 'integer', 'min:1', 'max:5'],
         ]);
         ServerReview::query()->updateOrCreate(
             ['user_id' => $user->id, 'gta_server_id' => $server->id],
-            ['stars' => (int) $data['stars'], 'body' => trim($data['body'])],
+            [
+                'stars' => (int) $data['stars'], 'body' => trim($data['body']),
+                'rating_admin' => $data['rating_admin'] ?? null,
+                'rating_economy' => $data['rating_economy'] ?? null,
+                'rating_optimization' => $data['rating_optimization'] ?? null,
+            ],
         );
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Відгук збережено.']);
 
@@ -386,7 +396,7 @@ class ServerController extends Controller
     }
 
     /**
-     * @return array{average: float|null, count: int, can_review: bool, items: list<array{name: string, username: string, stars: int, body: string}>}
+     * @return array{average: float|null, count: int, can_review: bool, categories: array<string, mixed>, items: list<array{name: string, username: string, stars: int, body: string, ratings: array<string, int|null>}>}
      */
     private function reviews(GtaServer $server, User $viewer): array
     {
@@ -396,11 +406,13 @@ class ServerController extends Controller
             'average' => $rows->isEmpty() ? null : round((float) ServerReview::query()->where('gta_server_id', $server->id)->avg('stars'), 1),
             'count' => ServerReview::query()->where('gta_server_id', $server->id)->count(),
             'can_review' => PlayedPlace::query()->where('user_id', $viewer->id)->where('kind', PlayedPlace::SERVER)->where('subject_id', $server->id)->exists(),
+            'categories' => app(ServerCommunity::class)->categories($server),
             'items' => array_values($rows->map(fn (ServerReview $review) => [
                 'name' => $review->user->name,
                 'username' => $review->user->username,
                 'stars' => $review->stars,
                 'body' => $review->body,
+                'ratings' => ['admin' => $review->rating_admin, 'economy' => $review->rating_economy, 'optimization' => $review->rating_optimization],
             ])->all()),
         ];
     }

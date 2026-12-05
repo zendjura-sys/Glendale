@@ -77,6 +77,7 @@ import 'sound_fx.dart';
 import 'season.dart';
 import 'teammates.dart';
 import 'tournaments.dart';
+import 'server_community.dart';
 import 'servers.dart';
 import 'settings.dart';
 import 'shell.dart';
@@ -404,6 +405,7 @@ Future<void> main() async {
             builder: (_, _) => const ServersScreen(),
             routes: [
               GoRoute(path: 'compare', builder: (_, state) => ServerCompareScreen(a: state.uri.queryParameters['a'], b: state.uri.queryParameters['b'])),
+              GoRoute(path: 'seek', builder: (_, _) => const ServerSeekScreen()),
               GoRoute(path: ':slug', builder: (_, state) => ServerScreen(slug: state.pathParameters['slug']!)),
             ],
           ),
