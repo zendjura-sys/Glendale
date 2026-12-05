@@ -104,6 +104,128 @@ class TournamentsTest extends TestCase
         $this->actingAs($owner)->post("/tournaments/{$tournament->id}/matches/{$first->id}", ['winner_id' => $first->b_entry_id])->assertStatus(422);
     }
 
+    /** Зіграти всі доступні матчі (перемагає перший учасник), поки турнір не завершиться. */
+    private function playOut(Tournament $tournament, User $owner, int $limit = 200): int
+    {
+        $played = 0;
+        while ($played < $limit && ($match = TournamentMatch::query()->where('tournament_id', $tournament->id)->where('done', false)
+            ->whereNotNull('a_entry_id')->whereNotNull('b_entry_id')->orderBy('id')->first())) {
+            $this->actingAs($owner)->post("/tournaments/{$tournament->id}/matches/{$match->id}", ['winner_id' => $match->a_entry_id])->assertRedirect();
+            $played++;
+        }
+
+        return $played;
+    }
+
+    private function formatTournament(string $format, int $players): array
+    {
+        Notification::fake();
+        $owner = User::factory()->create();
+        $server = $this->server($owner);
+        $this->actingAs($owner)->post("/servers/{$server->slug}/tournaments", [
+            'title' => 'Кубок '.$format, 'kind' => 'bracket', 'format' => $format, 'size' => 16, 'starts_at' => now()->addDay()->toIso8601String(),
+        ])->assertRedirect();
+        $tournament = Tournament::query()->latest('id')->firstOrFail();
+        $this->assertSame($format, $tournament->format);
+        foreach (User::factory()->count($players)->create() as $player) {
+            $this->actingAs($player)->post("/tournaments/{$tournament->id}/join")->assertRedirect();
+        }
+        $this->actingAs($owner)->post("/tournaments/{$tournament->id}/start")->assertRedirect();
+
+        return [$tournament, $owner];
+    }
+
+    public function test_double_elimination_gives_everyone_a_second_chance(): void
+    {
+        [$tournament, $owner] = $this->formatTournament(Tournament::DOUBLE, 6);
+        $q = fn (string $stage) => TournamentMatch::query()->where('tournament_id', $tournament->id)->where('stage', $stage);
+        // 6 → сітка на 8: верхня 7 матчів, нижня 2·(3−1)=4 раунди (2+2+1+1), гранд-фінал.
+        $this->assertSame(7, $q('upper')->count());
+        $this->assertSame(6, $q('lower')->count());
+        $this->assertSame(1, $q('final')->count());
+
+        // Двоє з вільним проходом не мають переможених — нижній матч закривається сам.
+        $this->playOut($tournament, $owner);
+        $tournament->refresh();
+        $this->assertSame(Tournament::FINISHED, $tournament->status);
+        $final = $q('final')->firstOrFail();
+        $this->assertNotNull($final->a_entry_id);
+        $this->assertNotNull($final->b_entry_id);
+        // Кожен, крім чемпіона, програв рівно двічі або вилетів з нижньої сітки.
+        $losses = [];
+        foreach (TournamentMatch::query()->where('tournament_id', $tournament->id)->get() as $m) {
+            if ($m->loserId() !== null) {
+                $losses[$m->loserId()] = ($losses[$m->loserId()] ?? 0) + 1;
+            }
+        }
+        $this->assertCount(5, $losses);
+        $this->actingAs($owner)->get("/tournaments/{$tournament->id}")->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('tournament.format', 'double')->has('rounds', 3)->has('lower', 4)->whereNot('final', null)->where('winner.id', $final->winner_entry_id));
+        auth()->logout();
+        $this->get("/t/{$tournament->id}/embed")->assertOk()->assertSee('Нижня сітка')->assertSee('Гранд-фінал');
+    }
+
+    public function test_swiss_pairs_by_score_without_rematches(): void
+    {
+        [$tournament, $owner] = $this->formatTournament(Tournament::SWISS, 7);
+        $q = fn () => TournamentMatch::query()->where('tournament_id', $tournament->id)->where('stage', 'swiss');
+        // 7 учасників: 3 пари й вільний прохід у першому раунді.
+        $this->assertSame(4, $q()->where('round', 1)->count());
+        $this->assertSame(1, $q()->where('round', 1)->whereNull('b_entry_id')->where('done', true)->count());
+
+        $this->playOut($tournament, $owner);
+        $this->assertSame(Tournament::FINISHED, $tournament->fresh()->status);
+        $this->assertSame(3, (int) $q()->max('round'));
+        $pairs = $q()->whereNotNull('b_entry_id')->get()->map(fn (TournamentMatch $m) => min($m->a_entry_id, $m->b_entry_id).'-'.max($m->a_entry_id, $m->b_entry_id));
+        $this->assertSame($pairs->count(), $pairs->unique()->count());
+        // Вільний прохід — щоразу інший учасник.
+        $byes = $q()->whereNull('b_entry_id')->pluck('a_entry_id');
+        $this->assertSame($byes->count(), $byes->unique()->count());
+        $this->actingAs($owner)->get("/tournaments/{$tournament->id}")->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->has('rounds', 3)->has('standings', 7)->where('standings.0.wins', 3)->where('tournament.swiss_rounds', 3)->whereNot('winner', null));
+    }
+
+    public function test_group_stage_feeds_playoff(): void
+    {
+        [$tournament, $owner] = $this->formatTournament(Tournament::GROUPS, 8);
+        $q = fn (string $stage) => TournamentMatch::query()->where('tournament_id', $tournament->id)->where('stage', $stage);
+        // Дві групи по 4: по 6 матчів кожен з кожним.
+        $this->assertSame(12, $q('group')->count());
+        $this->assertSame(0, $q('upper')->count());
+
+        $groups = $q('group')->get();
+        $this->playOut($tournament, $owner, 12);
+        // Плей-оф з’являється, коли групи зіграно: 4 учасники — півфінали й фінал.
+        $this->assertSame(3, $q('upper')->count());
+        $semis = $q('upper')->where('round', 1)->get();
+        foreach ($semis as $semi) {
+            $groupOf = fn (int $id) => $groups->first(fn (TournamentMatch $m) => in_array($id, [$m->a_entry_id, $m->b_entry_id], true))?->group_no;
+            $this->assertNotSame($groupOf($semi->a_entry_id), $groupOf($semi->b_entry_id));
+        }
+        // Результат групи вже не змінити.
+        $group = $groups->first();
+        $this->actingAs($owner)->post("/tournaments/{$tournament->id}/matches/{$group->id}", ['winner_id' => $group->b_entry_id])->assertStatus(422);
+
+        $this->playOut($tournament, $owner);
+        $this->assertSame(Tournament::FINISHED, $tournament->fresh()->status);
+        $this->actingAs($owner)->get("/tournaments/{$tournament->id}")->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->has('groups', 2)->has('groups.0.table', 4)->where('groups.0.table.0.wins', 3)->has('rounds', 2)->whereNot('winner', null));
+    }
+
+    public function test_double_elimination_needs_four_entrants(): void
+    {
+        $owner = User::factory()->create();
+        $server = $this->server($owner);
+        $this->actingAs($owner)->post("/servers/{$server->slug}/tournaments", [
+            'title' => 'Малий', 'kind' => 'bracket', 'format' => 'double', 'size' => 4, 'starts_at' => now()->addDay()->toIso8601String(),
+        ])->assertRedirect();
+        $tournament = Tournament::query()->latest('id')->firstOrFail();
+        foreach (User::factory()->count(3)->create() as $player) {
+            $this->actingAs($player)->post("/tournaments/{$tournament->id}/join");
+        }
+        $this->actingAs($owner)->post("/tournaments/{$tournament->id}/start")->assertStatus(422);
+    }
+
     public function test_match_predictions_score_points(): void
     {
         Notification::fake();

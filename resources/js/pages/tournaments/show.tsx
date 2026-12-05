@@ -16,6 +16,7 @@ import { useEffect, useState } from 'react';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import {
     StatusPill,
+    formatLabel,
     type EntryCard,
     type TournamentCard,
 } from '@/components/tournaments/tournament-ui';
@@ -28,6 +29,9 @@ import type { UserCard } from '@/types';
 
 type Match = {
     id: number;
+    stage?: 'upper' | 'lower' | 'final' | 'swiss' | 'group';
+    group?: number | null;
+    done?: boolean;
     round: number;
     slot: number;
     a: EntryCard | null;
@@ -48,14 +52,27 @@ type Submission = {
     created_at: string;
 };
 
+type StageRow = {
+    entry_id: number;
+    entry: EntryCard | null;
+    wins: number;
+    losses: number;
+    buchholz: number;
+};
+
 type Props = {
     tournament: TournamentCard & {
+        swiss_rounds?: number | null;
         description: string | null;
         lower_is_better: boolean;
         organizer: UserCard | null;
     };
     entries: EntryCard[];
     rounds: Match[][];
+    lower?: Match[][];
+    final?: Match | null;
+    groups?: { no: number; table: StageRow[]; matches: Match[] }[];
+    standings?: StageRow[];
     leaderboard: { place: number; entry: EntryCard; value: number }[];
     predictors?: {
         user: UserCard;
@@ -121,6 +138,7 @@ function roundName(index: number, total: number) {
 /** Сітка на вибування: раунди колонками, гортається вбік на телефоні. */
 function Bracket({
     rounds,
+    label = roundName,
     canManage,
     onPick,
     tournamentId,
@@ -128,6 +146,7 @@ function Bracket({
     myEntry,
 }: {
     rounds: Match[][];
+    label?: (index: number, total: number) => string;
     canManage: boolean;
     onPick: (match: Match) => void;
     tournamentId: number;
@@ -140,7 +159,7 @@ function Bracket({
                 {rounds.map((matches, index) => (
                     <div key={index} className="flex w-56 flex-col">
                         <h3 className="mb-2 text-xs font-medium text-white/50">
-                            {roundName(index, rounds.length)}
+                            {label(index, rounds.length)}
                         </h3>
                         <div className="flex flex-1 flex-col justify-around gap-3">
                             {matches.map((match) => {
@@ -182,7 +201,7 @@ function Bracket({
                                             </>
                                         ) : (
                                             <span className="truncate">
-                                                {match.round === 1 ||
+                                                {match.done ||
                                                 (match.winner_id !== null &&
                                                     !ready)
                                                     ? tr('Вільний прохід')
@@ -237,6 +256,102 @@ function Bracket({
                 ))}
             </div>
         </div>
+    );
+}
+
+const byRound = (matches: Match[]) =>
+    Object.values(
+        matches.reduce<Record<number, Match[]>>((acc, m) => {
+            (acc[m.round] ??= []).push(m);
+            return acc;
+        }, {}),
+    );
+
+/** Таблиця етапу: швейцарка або група (перемоги, поразки, Бухгольц). */
+function StageTable({
+    rows,
+    advance = 0,
+    buchholz = false,
+}: {
+    rows: StageRow[];
+    advance?: number;
+    buchholz?: boolean;
+}) {
+    return (
+        <table className="w-full text-sm">
+            <thead>
+                <tr className="text-left text-[11px] text-white/45">
+                    <th className="w-6 pb-1.5 font-medium">#</th>
+                    <th className="pb-1.5 font-medium">{tr('Учасник')}</th>
+                    <th className="w-8 pb-1.5 text-right font-medium">
+                        {tr('В')}
+                    </th>
+                    <th className="w-8 pb-1.5 text-right font-medium">
+                        {tr('П')}
+                    </th>
+                    {buchholz && (
+                        <th
+                            className="w-10 pb-1.5 text-right font-medium"
+                            title={tr(
+                                'Коефіцієнт Бухгольца: сума перемог ваших суперників',
+                            )}
+                        >
+                            {tr('Бух.')}
+                        </th>
+                    )}
+                </tr>
+            </thead>
+            <tbody>
+                {rows.map((row, i) => (
+                    <tr
+                        key={row.entry_id}
+                        className={cn(
+                            'border-t border-white/[0.06]',
+                            i < advance && 'text-white',
+                            i >= advance && advance > 0 && 'text-white/60',
+                        )}
+                    >
+                        <td className="py-1.5 text-white/45 tabular-nums">
+                            {i + 1}
+                        </td>
+                        <td className="py-1.5">
+                            {row.entry ? (
+                                <Link
+                                    href={row.entry.url}
+                                    className="flex items-center gap-2 hover:underline"
+                                >
+                                    <EntryAvatar
+                                        entry={row.entry}
+                                        className="size-5"
+                                    />
+                                    <span className="truncate">
+                                        {row.entry.name}
+                                    </span>
+                                    {i < advance && (
+                                        <span className="rounded-chip bg-primary/15 px-1.5 text-[10px] font-semibold text-primary">
+                                            {tr('плей-оф')}
+                                        </span>
+                                    )}
+                                </Link>
+                            ) : (
+                                '—'
+                            )}
+                        </td>
+                        <td className="py-1.5 text-right font-semibold tabular-nums">
+                            {row.wins}
+                        </td>
+                        <td className="py-1.5 text-right tabular-nums">
+                            {row.losses}
+                        </td>
+                        {buchholz && (
+                            <td className="py-1.5 text-right text-white/55 tabular-nums">
+                                {row.buchholz}
+                            </td>
+                        )}
+                    </tr>
+                ))}
+            </tbody>
+        </table>
     );
 }
 
@@ -513,6 +628,10 @@ export default function TournamentShow({
     tournament,
     entries,
     rounds,
+    lower = [],
+    final = null,
+    groups = [],
+    standings = [],
     leaderboard,
     predictors = [],
     winner,
@@ -556,9 +675,11 @@ export default function TournamentShow({
                         <StatusPill status={tournament.status} />
                         <span>
                             {bracket
-                                ? tournament.entry === 'family'
-                                    ? tr('Сітка сімей')
-                                    : tr('Сітка гравців')
+                                ? `${formatLabel(tournament.format)} · ${
+                                      tournament.entry === 'family'
+                                          ? tr('сім’ї')
+                                          : tr('гравці')
+                                  }`
                                 : tr('Челендж · {metric}', {
                                       metric: tournament.metric ?? '',
                                   })}
@@ -730,26 +851,138 @@ export default function TournamentShow({
                     </section>
                 )}
 
+                {bracket && groups.length > 0 && (
+                    <section className="gc-solid rounded-xl p-4 sm:p-5">
+                        <h2 className="mb-3 font-display text-lg font-semibold text-white">
+                            {tr('Груповий етап')}
+                        </h2>
+                        <div className="grid gap-4 lg:grid-cols-2">
+                            {groups.map((group) => (
+                                <div
+                                    key={group.no}
+                                    className="gc-solid-2 space-y-3 rounded-xl p-3"
+                                >
+                                    <h3 className="text-sm font-semibold text-white">
+                                        {tr('Група {letter}', {
+                                            letter: String.fromCharCode(
+                                                64 + group.no,
+                                            ),
+                                        })}
+                                    </h3>
+                                    <StageTable
+                                        rows={group.table}
+                                        advance={2}
+                                    />
+                                    <Bracket
+                                        rounds={byRound(group.matches)}
+                                        label={(i) =>
+                                            tr('Тур {n}', { n: i + 1 })
+                                        }
+                                        canManage={
+                                            me.can_manage && rounds.length === 0
+                                        }
+                                        onPick={setPicked}
+                                        tournamentId={tournament.id}
+                                        running={running}
+                                        myEntry={me.entry_id}
+                                    />
+                                </div>
+                            ))}
+                        </div>
+                    </section>
+                )}
+
                 {bracket && rounds.length > 0 && (
                     <section className="gc-solid rounded-xl p-4 sm:p-5">
                         <h2 className="mb-3 font-display text-lg font-semibold text-white">
-                            {tr('Сітка')}
+                            {tournament.format === 'swiss'
+                                ? tr('Раунди')
+                                : tournament.format === 'groups'
+                                  ? tr('Плей-оф')
+                                  : tournament.format === 'double'
+                                    ? tr('Верхня сітка')
+                                    : tr('Сітка')}
                         </h2>
                         {me.can_manage && running && (
                             <p className="mb-3 text-xs text-white/50">
-                                {tr(
-                                    'Натисніть на матч, щоб внести переможця. Змінити можна, доки наступний матч не зіграно.',
-                                )}
+                                {tournament.format === 'swiss'
+                                    ? tr(
+                                          'Натисніть на матч, щоб внести переможця. Наступний раунд з’явиться, коли зіграють усі пари.',
+                                      )
+                                    : tr(
+                                          'Натисніть на матч, щоб внести переможця. Змінити можна, доки наступний матч не зіграно.',
+                                      )}
                             </p>
                         )}
+                        {tournament.format === 'swiss' &&
+                            standings.length > 0 && (
+                                <div className="mb-4 max-w-md">
+                                    <StageTable rows={standings} buchholz />
+                                    <p className="mt-1.5 text-[11px] text-white/45">
+                                        {tr('Раунд {n} з {total}', {
+                                            n: rounds.length,
+                                            total:
+                                                tournament.swiss_rounds ??
+                                                rounds.length,
+                                        })}
+                                    </p>
+                                </div>
+                            )}
                         <Bracket
                             rounds={rounds}
+                            label={
+                                tournament.format === 'swiss'
+                                    ? (i) => tr('Раунд {n}', { n: i + 1 })
+                                    : roundName
+                            }
                             canManage={me.can_manage}
                             onPick={setPicked}
                             tournamentId={tournament.id}
                             running={running}
                             myEntry={me.entry_id}
                         />
+                        {lower.length > 0 && (
+                            <>
+                                <h2 className="mt-5 mb-3 font-display text-lg font-semibold text-white">
+                                    {tr('Нижня сітка')}
+                                </h2>
+                                <Bracket
+                                    rounds={lower}
+                                    label={(i, total) =>
+                                        i === total - 1
+                                            ? tr('Фінал нижньої сітки')
+                                            : tr('Нижній раунд {n}', {
+                                                  n: i + 1,
+                                              })
+                                    }
+                                    canManage={me.can_manage}
+                                    onPick={setPicked}
+                                    tournamentId={tournament.id}
+                                    running={running}
+                                    myEntry={me.entry_id}
+                                />
+                            </>
+                        )}
+                        {final && (
+                            <>
+                                <h2 className="mt-5 mb-3 font-display text-lg font-semibold text-white">
+                                    {tr('Гранд-фінал')}
+                                </h2>
+                                <Bracket
+                                    rounds={[[final]]}
+                                    label={() =>
+                                        tr(
+                                            'Переможець верхньої проти переможця нижньої',
+                                        )
+                                    }
+                                    canManage={me.can_manage}
+                                    onPick={setPicked}
+                                    tournamentId={tournament.id}
+                                    running={running}
+                                    myEntry={me.entry_id}
+                                />
+                            </>
+                        )}
                         {predictors.length > 0 && (
                             <Predictors list={predictors} />
                         )}
@@ -939,7 +1172,7 @@ export default function TournamentShow({
                     </section>
                 )}
 
-                {bracket && rounds.length === 0 && (
+                {bracket && rounds.length === 0 && groups.length === 0 && (
                     <section className="gc-solid rounded-xl p-4 sm:p-5">
                         <h2 className="mb-2 font-display text-lg font-semibold text-white">
                             {tr('Учасники')}

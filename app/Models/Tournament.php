@@ -17,6 +17,7 @@ use Illuminate\Support\Carbon;
  * @property string $title
  * @property string|null $description
  * @property string $kind
+ * @property string $format
  * @property string $entry
  * @property int $size
  * @property string|null $metric
@@ -29,10 +30,21 @@ use Illuminate\Support\Carbon;
  * @property-read GtaServer $server
  * @property-read User|null $user
  */
-#[Fillable(['gta_server_id', 'user_id', 'title', 'description', 'kind', 'entry', 'size', 'metric', 'lower_is_better', 'prize', 'status', 'starts_at', 'ends_at'])]
+#[Fillable(['gta_server_id', 'user_id', 'title', 'description', 'kind', 'format', 'entry', 'size', 'metric', 'lower_is_better', 'prize', 'status', 'starts_at', 'ends_at'])]
 class Tournament extends Model
 {
     public const BRACKET = 'bracket';
+
+    /** Формати сітки: одиночне й подвійне вибування, швейцарка, групи + плей-оф. */
+    public const SINGLE = 'single';
+
+    public const DOUBLE = 'double';
+
+    public const SWISS = 'swiss';
+
+    public const GROUPS = 'groups';
+
+    public const FORMATS = [self::SINGLE, self::DOUBLE, self::SWISS, self::GROUPS];
 
     public const CHALLENGE = 'challenge';
 
@@ -47,7 +59,7 @@ class Tournament extends Model
     /** Розміри сітки на вибування. */
     public const SIZES = [4, 8, 16, 32, 64];
 
-    protected $attributes = ['entry' => 'solo', 'size' => 16, 'status' => self::OPEN, 'lower_is_better' => false];
+    protected $attributes = ['format' => self::SINGLE, 'entry' => 'solo', 'size' => 16, 'status' => self::OPEN, 'lower_is_better' => false];
 
     protected function casts(): array
     {

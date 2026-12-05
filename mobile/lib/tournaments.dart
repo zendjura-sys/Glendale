@@ -78,7 +78,7 @@ class TournamentTile extends StatelessWidget {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               FitText(text(tournament['title']) ?? '', style: body(14.5, weight: FontWeight.w600)),
               const SizedBox(height: 2),
-              FitText([if (showServer) text(server['name']), bracket ? tr('Сітка') : tr('Челендж'), _when(tournament['starts_at'])].whereType<String>().join(' · '), style: body(12, color: muted)),
+              FitText([if (showServer) text(server['name']), bracket ? tournamentFormatLabel(text(tournament['format']) ?? 'single') : tr('Челендж'), _when(tournament['starts_at'])].whereType<String>().join(' · '), style: body(12, color: muted)),
             ]),
           ),
           const SizedBox(width: 8),
@@ -164,6 +164,17 @@ class TournamentView extends StatelessWidget {
     if (await attempt(context, action, success: success)) await reload();
   }
 
+  /// Організатор вносить переможця; глядач — дає прогноз.
+  Future<void> _pick(BuildContext context, Map<String, dynamic> match, dynamic id, Map<String, dynamic> me, bool manage, bool running) async {
+    if (manage) return _report(context, id, match);
+    if (match['prediction'] is! Map) return;
+    final mine = me['entry_id'];
+    final a = mapOf(match['a']), b = mapOf(match['b']);
+    final open = running && match['winner_id'] == null && mine != a['id'] && mine != b['id'];
+    await showGcSheet<void>(context, title: tr('Прогноз на матч'), builder: (_) => MatchPrediction(tournamentId: id, match: match, open: open));
+    await reload();
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = mapOf(data['tournament']);
@@ -175,6 +186,12 @@ class TournamentView extends StatelessWidget {
     final winner = data['winner'] is Map ? mapOf(data['winner']) : null;
     final families = maps(me['families']);
     final bracket = t['kind'] == 'bracket';
+    final format = text(t['format']) ?? 'single';
+    List<List<Map<String, dynamic>>> grid(dynamic raw) => raw is List ? [for (final r in raw) maps(r)] : <List<Map<String, dynamic>>>[];
+    final lower = grid(data['lower']);
+    final finalMatch = data['final'] is Map ? mapOf(data['final']) : null;
+    final groups = maps(data['groups']);
+    final standings = maps(data['standings']);
     final status = text(t['status']);
     final open = status == 'open';
     final running = status == 'running';
@@ -194,7 +211,7 @@ class TournamentView extends StatelessWidget {
       Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
         TournamentStatusPill(status: status),
         Text(
-          bracket ? (t['entry'] == 'family' ? tr('Сітка сімей') : tr('Сітка гравців')) : tr('Челендж · {metric}', {'metric': text(t['metric']) ?? ''}),
+          bracket ? '${tournamentFormatLabel(format)} · ${t['entry'] == 'family' ? tr('сім’ї') : tr('гравці')}' : tr('Челендж · {metric}', {'metric': text(t['metric']) ?? ''}),
           style: body(13, color: muted),
         ),
       ]),
@@ -278,27 +295,65 @@ class TournamentView extends StatelessWidget {
           ]),
         ),
       ],
+      if (bracket && groups.isNotEmpty) ...[
+        SectionLabel(tr('Груповий етап')),
+        for (final g in groups) ...[
+          Glass(
+            radius: 12,
+            padding: const EdgeInsets.all(12),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text(tr('Група {letter}', {'letter': String.fromCharCode(64 + intOf(g['no']))}), style: body(14, weight: FontWeight.w700)),
+              const SizedBox(height: 8),
+              StageTable(rows: maps(g['table']), advance: 2),
+              const SizedBox(height: 10),
+              TournamentBracket(
+                rounds: _byRound(maps(g['matches'])),
+                label: (i, _) => tr('Тур {n}', {'n': i + 1}),
+                onPick: manage && rounds.isEmpty ? (match) => _report(context, id, match) : null,
+              ),
+            ]),
+          ),
+          const SizedBox(height: 10),
+        ],
+      ],
       if (bracket && rounds.isNotEmpty) ...[
-        SectionLabel(tr('Сітка')),
+        SectionLabel(switch (format) { 'swiss' => tr('Раунди'), 'groups' => tr('Плей-оф'), 'double' => tr('Верхня сітка'), _ => tr('Сітка') }),
         if (manage && running) Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(tr('Торкніться матчу, щоб внести переможця.'), style: body(12, color: muted))),
         // Прогнози (№260): глядач торкається матчу — хто переможе; лише очки, без грошей.
         if (!manage && rounds.any((r) => r.any((m) => m['prediction'] is Map)))
           Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(tr('Торкніться матчу, щоб дати прогноз.'), style: body(12, color: muted))),
+        if (format == 'swiss' && standings.isNotEmpty) ...[
+          Glass(radius: 12, padding: const EdgeInsets.all(12), child: StageTable(rows: standings, buchholz: true)),
+          Padding(
+            padding: const EdgeInsets.only(top: 6, bottom: 10),
+            child: Text(tr('Раунд {n} з {total}', {'n': rounds.length, 'total': t['swiss_rounds'] ?? rounds.length}), style: body(12, color: muted)),
+          ),
+        ],
         TournamentBracket(
           rounds: rounds,
-          onPick: manage
-              ? (match) => _report(context, id, match)
-              : (match) async {
-                  if (match['prediction'] is! Map) return;
-                  final mine = me['entry_id'];
-                  final a = mapOf(match['a']), b = mapOf(match['b']);
-                  final open = running && match['winner_id'] == null && mine != a['id'] && mine != b['id'];
-                  await showGcSheet<void>(context, title: tr('Прогноз на матч'), builder: (_) => MatchPrediction(tournamentId: id, match: match, open: open));
-                  await reload();
-                },
+          label: format == 'swiss' ? (i, _) => tr('Раунд {n}', {'n': i + 1}) : null,
+          onPick: (match) => _pick(context, match, id, me, manage, running),
         ),
+        if (lower.isNotEmpty) ...[
+          SectionLabel(tr('Нижня сітка')),
+          TournamentBracket(
+            rounds: lower,
+            label: (i, total) => i == total - 1 ? tr('Фінал нижньої сітки') : tr('Нижній раунд {n}', {'n': i + 1}),
+            onPick: (match) => _pick(context, match, id, me, manage, running),
+          ),
+        ],
+        if (finalMatch != null) ...[
+          SectionLabel(tr('Гранд-фінал')),
+          TournamentBracket(
+            rounds: [
+              [finalMatch],
+            ],
+            label: (_, _) => tr('Переможець верхньої проти переможця нижньої'),
+            onPick: (match) => _pick(context, match, id, me, manage, running),
+          ),
+        ],
       ],
-      if (bracket && rounds.isEmpty) ...[
+      if (bracket && rounds.isEmpty && groups.isEmpty) ...[
         SectionLabel(tr('Учасники')),
         if (entries.isEmpty)
           QuietEmpty(icon: LucideIcons.usersRound, text: tr('Поки ніхто не записався — будьте першими.'))
@@ -515,13 +570,71 @@ class _EntryRow extends StatelessWidget {
   }
 }
 
+String tournamentFormatLabel(String format) => switch (format) {
+      'double' => tr('Подвійне вибування'),
+      'swiss' => tr('Швейцарка'),
+      'groups' => tr('Групи + плей-оф'),
+      _ => tr('Вибування'),
+    };
+
+List<List<Map<String, dynamic>>> _byRound(List<Map<String, dynamic>> matches) {
+  final out = <int, List<Map<String, dynamic>>>{};
+  for (final m in matches) {
+    out.putIfAbsent(intOf(m['round']), () => []).add(m);
+  }
+  return [for (final k in out.keys.toList()..sort()) out[k]!];
+}
+
+/// Таблиця етапу: швейцарка або група (перемоги, поразки, Бухгольц).
+class StageTable extends StatelessWidget {
+  const StageTable({required this.rows, this.advance = 0, this.buchholz = false, super.key});
+  final List<Map<String, dynamic>> rows;
+  final int advance;
+  final bool buchholz;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget cell(String v, {double width = 30, Color? color, bool bold = false}) =>
+        SizedBox(width: width, child: Text(v, textAlign: TextAlign.right, style: body(12.5, color: color, weight: bold ? FontWeight.w700 : FontWeight.w500)));
+    return Column(children: [
+      Row(children: [
+        SizedBox(width: 22, child: Text('#', style: body(11, color: muted))),
+        Expanded(child: Text(tr('Учасник'), style: body(11, color: muted))),
+        cell(tr('В'), color: muted),
+        cell(tr('П'), color: muted),
+        if (buchholz) cell(tr('Бух.'), width: 40, color: muted),
+      ]),
+      for (final (i, r) in rows.indexed)
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 5),
+          child: Row(children: [
+            SizedBox(width: 22, child: Text('${i + 1}', style: body(12, color: muted))),
+            Expanded(
+              child: Row(children: [
+                Flexible(child: FitText(text(mapOf(r['entry'])['name']) ?? '—', style: body(13, color: advance > 0 && i >= advance ? muted : ink))),
+                if (i < advance) ...[const SizedBox(width: 6), Text(tr('плей-оф'), style: body(10.5, color: primary, weight: FontWeight.w700))],
+              ]),
+            ),
+            cell('${r['wins']}', bold: true),
+            cell('${r['losses']}'),
+            if (buchholz) cell('${r['buchholz']}', width: 40, color: muted),
+          ]),
+        ),
+    ]);
+  }
+}
+
 /// Сітка на вибування: раунди колонками, гортається вбік.
 class TournamentBracket extends StatelessWidget {
-  const TournamentBracket({required this.rounds, this.onPick, super.key});
+  const TournamentBracket({required this.rounds, this.onPick, this.label, super.key});
   final List<List<Map<String, dynamic>>> rounds;
   final void Function(Map<String, dynamic> match)? onPick;
 
+  /// Назва колонки (раунду); без неї — «Фінал», «Півфінал»…
+  final String Function(int index, int total)? label;
+
   String _name(int index) {
+    if (label != null) return label!(index, rounds.length);
     final left = rounds.length - index;
     if (left == 1) return tr('Фінал');
     if (left == 2) return tr('Півфінал');
@@ -533,7 +646,7 @@ class TournamentBracket extends StatelessWidget {
   Widget build(BuildContext context) {
     const matchHeight = 76.0;
     const gap = 10.0;
-    final first = rounds.isEmpty ? 0 : rounds.first.length;
+    final first = rounds.fold<int>(0, (max, r) => r.length > max ? r.length : max);
     final height = first * matchHeight + (first - 1).clamp(0, 999) * gap + 26;
     return SizedBox(
       height: height,
@@ -586,7 +699,7 @@ class _MatchBox extends StatelessWidget {
               if (won && text(match['score']) != null) Text(text(match['score'])!, style: body(11, color: muted)),
               if (won) ...[const SizedBox(width: 4), Icon(LucideIcons.check, size: 13, color: primary)],
             ] else
-              Expanded(child: Text(intOf(match['round']) == 1 || (winner != null && !ready) ? tr('Вільний прохід') : tr('Очікується'), style: body(12.5, color: muted))),
+              Expanded(child: Text(match['done'] == true || (winner != null && !ready) ? tr('Вільний прохід') : tr('Очікується'), style: body(12.5, color: muted))),
           ]),
         ),
       );

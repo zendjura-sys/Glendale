@@ -15,7 +15,6 @@ use App\Services\ImageStorage;
 use App\Support\Plugins\Plugins;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
@@ -34,7 +33,7 @@ class Tournaments
     /** Скільки результатів «на перевірці» може мати один учасник челенджу. */
     public const PENDING_LIMIT = 3;
 
-    public function __construct(private readonly ImageStorage $images) {}
+    public function __construct(private readonly ImageStorage $images, private readonly TournamentBrackets $brackets) {}
 
     /** Хто може проводити турніри на сервері: власник сервера або персонал. */
     public function canHost(GtaServer $server, User $user): bool
@@ -60,6 +59,7 @@ class Tournaments
             'title' => trim((string) $data['title']),
             'description' => filled($data['description'] ?? null) ? trim((string) $data['description']) : null,
             'kind' => $data['kind'],
+            'format' => $challenge ? Tournament::SINGLE : ($data['format'] ?? Tournament::SINGLE),
             'entry' => $challenge ? 'solo' : ($data['entry'] ?? 'solo'),
             'size' => $challenge ? 0 : (int) ($data['size'] ?? 16),
             'metric' => $challenge ? trim((string) $data['metric']) : null,
@@ -129,8 +129,10 @@ class Tournaments
         DB::transaction(function () use ($tournament) {
             if ($tournament->kind === Tournament::BRACKET) {
                 $entries = $tournament->entries()->get()->shuffle()->values();
-                abort_if($entries->count() < 2, 422, 'Для сітки потрібно щонайменше 2 учасники.');
-                $this->buildBracket($tournament, $entries);
+                $min = TournamentBrackets::minEntries($tournament->format);
+                abort_if($entries->count() < $min, 422, "Для цього формату потрібно щонайменше {$min} учасники.");
+                $entries->each(fn (TournamentEntry $entry, int $i) => $entry->update(['seed' => $i + 1]));
+                $this->brackets->build($tournament, $entries);
             }
             $tournament->update(['status' => Tournament::RUNNING]);
         });
@@ -138,88 +140,23 @@ class Tournaments
         $this->notifyEntrants($tournament, 'Турнір почався — заходьте подивитися сітку.');
     }
 
-    /**
-     * Сітка розміром 2^R: посів за класичним порядком (1–8, 4–5, 2–7, 3–6…), тож «вільні проходи»
-     * дістаються найвищим посівам і ніколи не зустрічаються між собою.
-     *
-     * @param  Collection<int, TournamentEntry>  $entries
-     */
-    private function buildBracket(Tournament $tournament, Collection $entries): void
-    {
-        $rounds = Tournament::roundsFor($entries->count());
-        $size = 2 ** $rounds;
-        $entries->each(fn (TournamentEntry $entry, int $i) => $entry->update(['seed' => $i + 1]));
-        $bySeed = $entries->keyBy('seed');
-
-        $order = [1, 2];
-        while (count($order) < $size) {
-            $next = [];
-            $sum = count($order) * 2 + 1;
-            foreach ($order as $seed) {
-                array_push($next, $seed, $sum - $seed);
-            }
-            $order = $next;
-        }
-
-        for ($round = 1; $round <= $rounds; $round++) {
-            for ($slot = 0; $slot < $size / 2 ** $round; $slot++) {
-                $tournament->matches()->create([
-                    'round' => $round,
-                    'slot' => $slot,
-                    'a_entry_id' => $round === 1 ? $bySeed->get($order[$slot * 2])?->id : null,
-                    'b_entry_id' => $round === 1 ? $bySeed->get($order[$slot * 2 + 1])?->id : null,
-                ]);
-            }
-        }
-
-        // Вільні проходи першого раунду одразу переводять гравця далі.
-        $tournament->matches()->where('round', 1)->get()->each(function (TournamentMatch $match) use ($tournament) {
-            $only = $match->a_entry_id ?? $match->b_entry_id;
-            if ($only !== null && ($match->a_entry_id === null || $match->b_entry_id === null)) {
-                $match->update(['winner_entry_id' => $only]);
-                $this->advance($tournament, $match);
-            }
-        });
-    }
-
-    /** Внести переможця матчу; змінити можна, доки наступний матч не зіграно. */
+    /** Внести переможця матчу; змінити можна, доки матчі, куди пішли учасники, ще не зіграно. */
     public function report(Tournament $tournament, TournamentMatch $match, int $winnerId, ?string $score): void
     {
         abort_unless($match->tournament_id === $tournament->id, 404);
         abort_unless($tournament->status === Tournament::RUNNING || $tournament->status === Tournament::FINISHED, 422, 'Турнір не триває.');
-        abort_unless($match->a_entry_id !== null && $match->b_entry_id !== null, 422, 'У матчі ще немає обох суперників.');
-        abort_unless($winnerId === $match->a_entry_id || $winnerId === $match->b_entry_id, 422, 'Переможцем може бути лише учасник цього матчу.');
 
-        $next = $this->nextMatch($tournament, $match);
-        abort_if($next?->winner_entry_id !== null, 422, 'Наступний матч уже зіграно — результат не змінити.');
+        $finished = DB::transaction(function () use ($tournament, $match, $winnerId, $score) {
+            $this->brackets->report($tournament, $match, $winnerId, $score);
+            $done = $this->brackets->winnerId($tournament) !== null;
+            $tournament->update(['status' => $done ? Tournament::FINISHED : Tournament::RUNNING]);
 
-        DB::transaction(function () use ($tournament, $match, $winnerId, $score, $next) {
-            $match->update(['winner_entry_id' => $winnerId, 'score' => filled($score) ? trim((string) $score) : null]);
-            if ($next) {
-                $this->advance($tournament, $match);
-            } else {
-                $tournament->update(['status' => Tournament::FINISHED]);
-            }
+            return $done;
         });
 
-        if (! $next) {
+        if ($finished && $tournament->wasChanged('status')) {
             $this->notifyEntrants($tournament, 'Турнір завершено — подивіться, хто переміг.');
         }
-    }
-
-    private function nextMatch(Tournament $tournament, TournamentMatch $match): ?TournamentMatch
-    {
-        return TournamentMatch::query()->where('tournament_id', $tournament->id)
-            ->where('round', $match->round + 1)->where('slot', intdiv($match->slot, 2))->first();
-    }
-
-    private function advance(Tournament $tournament, TournamentMatch $match): void
-    {
-        $next = $this->nextMatch($tournament, $match);
-        if (! $next) {
-            return;
-        }
-        $next->update([$match->slot % 2 === 0 ? 'a_entry_id' : 'b_entry_id' => $match->winner_entry_id]);
     }
 
     public function submit(Tournament $tournament, User $user, float $value, ?UploadedFile $proof, ?string $note): TournamentSubmission
@@ -326,6 +263,7 @@ class Tournaments
             'id' => $tournament->id,
             'title' => $tournament->title,
             'kind' => $tournament->kind,
+            'format' => $tournament->format,
             'entry' => $tournament->entry,
             'status' => $tournament->status,
             'size' => $tournament->size,
@@ -353,26 +291,49 @@ class Tournaments
         $cards = $entries->keyBy('id')->map(fn (TournamentEntry $e) => $e->toCard());
 
         $rounds = [];
+        $lower = [];
+        $final = null;
+        $groups = [];
+        $standings = [];
         $winner = null;
         if ($tournament->kind === Tournament::BRACKET) {
             $matches = $tournament->matches()->orderBy('round')->orderBy('slot')->get();
             $predictionsOn = $viewer !== null && app(Plugins::class)->on('tournament_predictions');
             $picks = $predictionsOn ? app(TournamentPredictions::class)->forMatches($tournament, $viewer) : [];
-            foreach ($matches->groupBy('round') as $round => $list) {
-                $rounds[] = array_values($list->map(fn (TournamentMatch $m) => [
-                    'id' => $m->id,
-                    'round' => $m->round,
-                    'slot' => $m->slot,
-                    'a' => $m->a_entry_id ? $cards->get($m->a_entry_id) : null,
-                    'b' => $m->b_entry_id ? $cards->get($m->b_entry_id) : null,
-                    'winner_id' => $m->winner_entry_id,
-                    'score' => $m->score,
-                    // Прогнози (№260): скільки за кожного й мій вибір; null — прогнози вимкнено.
-                    'prediction' => $predictionsOn ? ($picks[$m->id] ?? ['a' => 0, 'b' => 0, 'mine' => null]) : null,
-                ])->all());
+            $card = fn (TournamentMatch $m) => [
+                'id' => $m->id,
+                'stage' => $m->stage,
+                'group' => $m->group_no,
+                'round' => $m->round,
+                'slot' => $m->slot,
+                'a' => $m->a_entry_id ? $cards->get($m->a_entry_id) : null,
+                'b' => $m->b_entry_id ? $cards->get($m->b_entry_id) : null,
+                'winner_id' => $m->winner_entry_id,
+                'score' => $m->score,
+                'done' => $m->done,
+                // Прогнози (№260): скільки за кожного й мій вибір; null — прогнози вимкнено.
+                'prediction' => $predictionsOn ? ($picks[$m->id] ?? ['a' => 0, 'b' => 0, 'mine' => null]) : null,
+            ];
+            $byRound = fn ($list) => array_values($list->groupBy('round')->map(fn ($r) => array_values($r->map($card)->all()))->all());
+            $stage = fn (string $name) => $matches->where('stage', $name);
+            // rounds — основна сітка (плей-оф) або раунди швейцарки: так їх і далі показують застосунок, ПК і віджет.
+            $rounds = $byRound($tournament->format === Tournament::SWISS ? $stage(TournamentMatch::SWISS) : $stage(TournamentMatch::UPPER));
+            $lower = $byRound($stage(TournamentMatch::LOWER));
+            $finalMatch = $stage(TournamentMatch::FINAL)->first();
+            $final = $finalMatch ? $card($finalMatch) : null;
+            $row = fn (array $r) => [...$r, 'entry' => $cards->get($r['entry_id'])];
+            if ($tournament->format === Tournament::SWISS) {
+                $standings = array_map($row, $this->brackets->standings($tournament, TournamentMatch::SWISS));
             }
-            $final = $matches->sortByDesc('round')->first();
-            $winner = $tournament->status === Tournament::FINISHED && $final?->winner_entry_id ? $cards->get($final->winner_entry_id) : null;
+            foreach ($stage(TournamentMatch::GROUP)->groupBy('group_no') as $no => $list) {
+                $groups[] = [
+                    'no' => (int) $no,
+                    'table' => array_map($row, $this->brackets->standings($tournament, TournamentMatch::GROUP, (int) $no)),
+                    'matches' => array_values($list->map($card)->all()),
+                ];
+            }
+            $winnerId = $tournament->status === Tournament::FINISHED ? $this->brackets->winnerId($tournament) : null;
+            $winner = $winnerId ? $cards->get($winnerId) : null;
         }
 
         $leaderboard = $tournament->kind === Tournament::CHALLENGE ? $this->leaderboard($tournament) : [];
@@ -393,12 +354,18 @@ class Tournaments
         return [
             'tournament' => [
                 ...$this->card($tournament),
+                'format' => $tournament->format,
+                'swiss_rounds' => $tournament->format === Tournament::SWISS ? TournamentBrackets::swissRounds(max(2, $entries->count())) : null,
                 'description' => $tournament->description,
                 'lower_is_better' => $tournament->lower_is_better,
                 'organizer' => $tournament->user?->toCard(),
             ],
             'entries' => array_values($cards->all()),
             'rounds' => $rounds,
+            'lower' => $lower,
+            'final' => $final,
+            'groups' => $groups,
+            'standings' => $standings,
             'leaderboard' => $leaderboard,
             'predictors' => $tournament->kind === Tournament::BRACKET && app(Plugins::class)->on('tournament_predictions')
                 ? app(TournamentPredictions::class)->leaders($tournament) : [],

@@ -73,6 +73,7 @@ return [
         'events' => ['label' => 'Події', 'module' => 'events', 'subs' => [
             'soon' => 'Найближчі', 'mine' => 'Мої події', 'tournaments' => 'Турніри',
             'predictions' => ['label' => 'Прогнози на матчі', 'added' => '2026-11-21'],
+            'formats' => ['label' => 'Подвійне вибування, швейцарка й групи', 'added' => '2026-12-05'],
         ]],
         'quests' => ['label' => 'Завдання й сезон', 'module' => 'quests', 'subs' => [
             'daily' => 'Завдання дня', 'weekly' => ['label' => 'Челенджі тижня', 'added' => '2026-11-21'], 'season' => 'Сезонний пропуск', 'rewards' => 'Нагороди',

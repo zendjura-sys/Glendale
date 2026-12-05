@@ -5,6 +5,25 @@
         $left = $total - $i;
         return match ($left) { 1 => 'Фінал', 2 => 'Півфінал', 3 => 'Чвертьфінал', default => 'Раунд '.($i + 1) };
     };
+    $format = $t['format'] ?? 'single';
+    // Дошки сітки: основна (або раунди швейцарки), нижня, гранд-фінал.
+    $boards = [];
+    if ($rounds !== []) {
+        $boards[] = [$format === 'double' ? 'Верхня сітка' : ($format === 'groups' ? 'Плей-оф' : null), $rounds, $format === 'swiss' ? fn (int $i) => 'Раунд '.($i + 1) : $roundName];
+    }
+    if (($lower ?? []) !== []) {
+        $boards[] = ['Нижня сітка', $lower, fn (int $i, int $n) => $i === $n - 1 ? 'Фінал нижньої' : 'Нижній '.($i + 1)];
+    }
+    if (($final ?? null) !== null) {
+        $boards[] = ['Гранд-фінал', [[$final]], fn () => 'Гранд-фінал'];
+    }
+    $tables = [];
+    if (($standings ?? []) !== []) {
+        $tables[] = ['Таблиця', $standings];
+    }
+    foreach ($groups ?? [] as $g) {
+        $tables[] = ['Група '.chr(64 + $g['no']), $g['table']];
+    }
 @endphp
 <!doctype html>
 <html lang="uk">
@@ -27,6 +46,7 @@ h1{margin:0;font-size:18px;font-weight:700}
 .meta{color:var(--soft);font-size:12px}
 .grid{display:flex;gap:12px;overflow-x:auto;padding-bottom:6px}
 .col{min-width:190px;display:flex;flex-direction:column;justify-content:space-around;gap:8px}
+.sub{margin:14px 0 6px;font-size:13px;font-weight:700}
 .col h2{margin:0 0 2px;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--soft)}
 .m{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
 .r{display:flex;justify-content:space-between;gap:8px;padding:6px 10px;white-space:nowrap}
@@ -54,13 +74,23 @@ a{color:var(--accent);text-decoration:none}
         <p class="champ">🏆 Переможець: <strong>{{ $winner['name'] }}</strong></p>
     @endif
     @if($t['kind'] === 'bracket')
-        @if($rounds === [])
+        @if($boards === [] && $tables === [])
             <p class="meta">Сітка з’явиться після старту. Учасників: {{ count($entries) }} з {{ $t['size'] }}.</p>
-        @else
+        @endif
+        @foreach($tables as [$title, $rows])
+            <h2 class="sub">{{ $title }}</h2>
+            <table>
+                @foreach($rows as $i => $row)
+                    <tr><td class="n">{{ $i + 1 }}</td><td>{{ $row['entry']['name'] ?? '—' }}</td><td class="v">{{ $row['wins'] }}–{{ $row['losses'] }}</td></tr>
+                @endforeach
+            </table>
+        @endforeach
+        @foreach($boards as [$title, $board, $namer])
+            @if($title)<h2 class="sub">{{ $title }}</h2>@endif
             <div class="grid">
-                @foreach($rounds as $i => $matches)
+                @foreach($board as $i => $matches)
                     <div class="col">
-                        <h2>{{ $roundName($i, count($rounds)) }}</h2>
+                        <h2>{{ $namer($i, count($board)) }}</h2>
                         @foreach($matches as $m)
                             <div class="m">
                                 @foreach(['a', 'b'] as $side)
@@ -76,7 +106,7 @@ a{color:var(--accent);text-decoration:none}
                     </div>
                 @endforeach
             </div>
-        @endif
+        @endforeach
     @else
         @if($leaderboard === [])
             <p class="meta">Результатів ще немає.</p>

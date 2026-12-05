@@ -99,6 +99,7 @@ class TournamentController extends Controller implements HasMiddleware
             'title' => ['required', 'string', 'min:3', 'max:80'],
             'description' => ['nullable', 'string', 'max:2000'],
             'kind' => ['required', Rule::in([Tournament::BRACKET, Tournament::CHALLENGE])],
+            'format' => ['nullable', Rule::in(Tournament::FORMATS)],
             'entry' => ['nullable', Rule::in(['solo', 'family'])],
             'size' => ['required_if:kind,bracket', 'nullable', 'integer', Rule::in(Tournament::SIZES)],
             'metric' => ['required_if:kind,challenge', 'nullable', 'string', 'max:40'],

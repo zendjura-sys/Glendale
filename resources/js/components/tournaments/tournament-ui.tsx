@@ -8,10 +8,34 @@ import { cn } from '@/lib/utils';
 
 export type TournamentStatus = 'open' | 'running' | 'finished' | 'cancelled';
 
+export type TournamentFormat = 'single' | 'double' | 'swiss' | 'groups';
+
+export const formatLabel = (format: TournamentFormat | undefined) =>
+    ({
+        single: tr('Вибування'),
+        double: tr('Подвійне вибування'),
+        swiss: tr('Швейцарка'),
+        groups: tr('Групи + плей-оф'),
+    })[format ?? 'single'];
+
+const formatHint: Record<TournamentFormat, string> = {
+    single: tr('Програв — вибув. Найшвидший формат.'),
+    double: tr(
+        'Після першої поразки — нижня сітка, вибуває після другої. Від 4 учасників.',
+    ),
+    swiss: tr(
+        'Усі грають кожен раунд із суперником зі схожими очками; переможець — за таблицею.',
+    ),
+    groups: tr(
+        'Групи по 4 «кожен з кожним», двоє найкращих — у плей-оф. Від 4 учасників.',
+    ),
+};
+
 export type TournamentCard = {
     id: number;
     title: string;
     kind: 'bracket' | 'challenge';
+    format?: TournamentFormat;
     entry: 'solo' | 'family';
     status: TournamentStatus;
     size: number;
@@ -95,7 +119,7 @@ export function TournamentRow({
                     {[
                         showServer ? tournament.server.name : null,
                         tournament.kind === 'bracket'
-                            ? tr('Сітка')
+                            ? formatLabel(tournament.format)
                             : tr('Челендж'),
                         `${formatDate(tournament.starts_at, false)}, ${clockTime(tournament.starts_at)}`,
                     ]
@@ -126,6 +150,7 @@ export function CreateTournamentDialog({
 }) {
     const form = useForm({
         kind: 'bracket' as 'bracket' | 'challenge',
+        format: 'single' as TournamentFormat,
         title: '',
         description: '',
         entry: 'solo' as 'solo' | 'family',
@@ -185,7 +210,7 @@ export function CreateTournamentDialog({
                                   'Учасники надсилають результат зі скриншотом, ви перевіряєте. У таблиці — найкращий результат кожного.',
                               )
                             : tr(
-                                  'Гра на вибування: після реєстрації запускаєте турнір, сітка складається сама, ви вносите переможців матчів.',
+                                  'Після реєстрації запускаєте турнір, сітка чи пари складаються самі, ви вносите переможців матчів.',
                               )}
                     </p>
                     <input
@@ -237,38 +262,72 @@ export function CreateTournamentDialog({
                             </select>
                         </div>
                     ) : (
-                        <div className="grid gap-3 sm:grid-cols-2">
-                            <select
-                                value={form.data.entry}
-                                onChange={(e) =>
-                                    form.setData(
-                                        'entry',
-                                        e.target.value as 'solo' | 'family',
-                                    )
-                                }
-                                className={input}
-                                aria-label={tr('Хто грає')}
-                            >
-                                <option value="solo">{tr('Гравці')}</option>
-                                <option value="family">
-                                    {tr('Сім’ї сервера')}
-                                </option>
-                            </select>
-                            <select
-                                value={form.data.size}
-                                onChange={(e) =>
-                                    form.setData('size', Number(e.target.value))
-                                }
-                                className={input}
-                                aria-label={tr('Місць у сітці')}
-                            >
-                                {sizes.map((size) => (
-                                    <option key={size} value={size}>
-                                        {tr('{n} місць', { n: size })}
+                        <>
+                            <label className="text-xs text-white/55">
+                                {tr('Формат')}
+                                <select
+                                    value={form.data.format}
+                                    onChange={(e) =>
+                                        form.setData(
+                                            'format',
+                                            e.target.value as TournamentFormat,
+                                        )
+                                    }
+                                    className={cn(input, 'mt-1')}
+                                >
+                                    {(
+                                        [
+                                            'single',
+                                            'double',
+                                            'swiss',
+                                            'groups',
+                                        ] as const
+                                    ).map((f) => (
+                                        <option key={f} value={f}>
+                                            {formatLabel(f)}
+                                        </option>
+                                    ))}
+                                </select>
+                                <span className="mt-1 block text-white/45">
+                                    {formatHint[form.data.format]}
+                                </span>
+                            </label>
+                            <div className="grid gap-3 sm:grid-cols-2">
+                                <select
+                                    value={form.data.entry}
+                                    onChange={(e) =>
+                                        form.setData(
+                                            'entry',
+                                            e.target.value as 'solo' | 'family',
+                                        )
+                                    }
+                                    className={input}
+                                    aria-label={tr('Хто грає')}
+                                >
+                                    <option value="solo">{tr('Гравці')}</option>
+                                    <option value="family">
+                                        {tr('Сім’ї сервера')}
                                     </option>
-                                ))}
-                            </select>
-                        </div>
+                                </select>
+                                <select
+                                    value={form.data.size}
+                                    onChange={(e) =>
+                                        form.setData(
+                                            'size',
+                                            Number(e.target.value),
+                                        )
+                                    }
+                                    className={input}
+                                    aria-label={tr('Місць у сітці')}
+                                >
+                                    {sizes.map((size) => (
+                                        <option key={size} value={size}>
+                                            {tr('{n} місць', { n: size })}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+                        </>
                     )}
                     <div className="grid gap-3 sm:grid-cols-2">
                         <label className="text-xs text-white/55">
