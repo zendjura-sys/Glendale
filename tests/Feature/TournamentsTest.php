@@ -86,6 +86,19 @@ class TournamentsTest extends TestCase
         $this->actingAs($players[1])->get("/tournaments/{$tournament->id}")->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page->component('tournaments/show')->has('rounds', 3)->whereNot('winner', null));
 
+        // Публічна сторінка без реєстрації й віджет для чужого сайту.
+        auth()->logout();
+        $this->get("/t/{$tournament->id}")->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page->component('tournaments/show')->where('guest', true)->has('rounds', 3)->where('me.entry_id', null)->where('me.can_manage', false));
+        $embed = $this->get("/t/{$tournament->id}/embed")->assertOk()->assertHeader('Content-Security-Policy', 'frame-ancestors *');
+        $embed->assertSee('Кубок Quant')->assertSee('Фінал')->assertSee('Переможець');
+        $this->actingAs($players[1])->get("/t/{$tournament->id}")->assertRedirect("/tournaments/{$tournament->id}");
+        $tournament->server->forceFill(['status' => GtaServer::STATUS_PENDING])->save();
+        auth()->logout();
+        $this->get("/t/{$tournament->id}")->assertNotFound();
+        $this->get("/t/{$tournament->id}/embed")->assertNotFound();
+        $tournament->server->forceFill(['status' => GtaServer::STATUS_PUBLISHED])->save();
+
         // Результат зіграного раунду не змінити, коли наступний уже зіграно.
         $first = TournamentMatch::query()->where('tournament_id', $tournament->id)->where('round', 1)->whereNotNull('b_entry_id')->whereNotNull('a_entry_id')->firstOrFail();
         $this->actingAs($owner)->post("/tournaments/{$tournament->id}/matches/{$first->id}", ['winner_id' => $first->b_entry_id])->assertStatus(422);

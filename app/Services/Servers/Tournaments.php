@@ -343,19 +343,20 @@ class Tournaments
      *
      * @return array<string, mixed>
      */
-    public function present(Tournament $tournament, User $viewer): array
+    public function present(Tournament $tournament, ?User $viewer): array
     {
         $tournament->loadMissing(['server', 'user']);
         $entries = $tournament->entries()->with(['user', 'family'])->orderBy('seed')->orderBy('id')->get();
-        $mine = $entries->firstWhere('user_id', $viewer->id);
-        $manage = $tournament->canManage($viewer);
+        // Гість (публічна сторінка й віджет) бачить сітку й результати без дій і прогнозів.
+        $mine = $viewer ? $entries->firstWhere('user_id', $viewer->id) : null;
+        $manage = $viewer !== null && $tournament->canManage($viewer);
         $cards = $entries->keyBy('id')->map(fn (TournamentEntry $e) => $e->toCard());
 
         $rounds = [];
         $winner = null;
         if ($tournament->kind === Tournament::BRACKET) {
             $matches = $tournament->matches()->orderBy('round')->orderBy('slot')->get();
-            $predictionsOn = app(Plugins::class)->on('tournament_predictions');
+            $predictionsOn = $viewer !== null && app(Plugins::class)->on('tournament_predictions');
             $picks = $predictionsOn ? app(TournamentPredictions::class)->forMatches($tournament, $viewer) : [];
             foreach ($matches->groupBy('round') as $round => $list) {
                 $rounds[] = array_values($list->map(fn (TournamentMatch $m) => [
@@ -405,7 +406,7 @@ class Tournaments
             'me' => [
                 'entry_id' => $mine?->id,
                 'can_manage' => $manage,
-                'families' => array_values($this->hostableFamilies($tournament, $viewer)->map(fn (Family $f) => ['id' => $f->id, 'name' => $f->name])->all()),
+                'families' => $viewer === null ? [] : array_values($this->hostableFamilies($tournament, $viewer)->map(fn (Family $f) => ['id' => $f->id, 'name' => $f->name])->all()),
                 'submissions' => $mine && $tournament->kind === Tournament::CHALLENGE
                     ? array_values(TournamentSubmission::query()->where('tournament_entry_id', $mine->id)->latest('id')->limit(10)->get()->map($submission)->all())
                     : [],

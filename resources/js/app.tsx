@@ -209,6 +209,8 @@ const PUBLIC_PAGES = new Set([
     'games/show',
     'communities/index',
     'communities/guest',
+    // Турнір за посиланням /t/{id}: сітка й результати без реєстрації.
+    'tournaments/show',
     'status',
     'transparency',
     'app/index',

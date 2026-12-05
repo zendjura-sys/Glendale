@@ -13,6 +13,7 @@ use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -66,6 +67,29 @@ class TournamentController extends Controller implements HasMiddleware
         abort_unless($tournament->server->status === GtaServer::STATUS_PUBLISHED || $request->user()->isStaff(), 404);
 
         return Inertia::render('tournaments/show', $this->tournaments->present($tournament, $request->user()));
+    }
+
+    /** Публічна сторінка турніру за посиланням: сітка, розклад і результати без реєстрації. */
+    public function guest(Request $request, Tournament $tournament): Response|RedirectResponse
+    {
+        abort_unless($tournament->server->status === GtaServer::STATUS_PUBLISHED, 404);
+        if ($request->user() !== null) {
+            return redirect('/tournaments/'.$tournament->id);
+        }
+
+        return Inertia::render('tournaments/show', [...$this->tournaments->present($tournament, null), 'guest' => true]);
+    }
+
+    /** Віджет сітки для чужого сайту (iframe): легкий HTML без скриптів, оновлюється сам щохвилини. */
+    public function embed(Request $request, Tournament $tournament): HttpResponse
+    {
+        abort_unless($tournament->server->status === GtaServer::STATUS_PUBLISHED, 404);
+
+        return response()->view('tournaments.embed', [
+            ...$this->tournaments->present($tournament, null),
+            'light' => $request->query('theme') === 'light',
+            'url' => url('/t/'.$tournament->id),
+        ])->header('Content-Security-Policy', 'frame-ancestors *')->header('Cache-Control', 'public, max-age=60');
     }
 
     public function store(Request $request, GtaServer $server): RedirectResponse

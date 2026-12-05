@@ -6,6 +6,7 @@ import {
     Flag,
     Gift,
     Play,
+    Share2,
     Trophy,
     Upload,
     UsersRound,
@@ -517,7 +518,8 @@ export default function TournamentShow({
     winner,
     me,
     pending,
-}: Props) {
+    guest = false,
+}: Props & { guest?: boolean }) {
     const [picked, setPicked] = useState<Match | null>(null);
     const [family, setFamily] = useState<number | null>(
         me.families[0]?.id ?? null,
@@ -527,6 +529,7 @@ export default function TournamentShow({
     const running = tournament.status === 'running';
     const full = bracket && entries.length >= tournament.size;
     const canJoin =
+        !guest &&
         me.entry_id === null &&
         (open || (!bracket && running)) &&
         !full &&
@@ -603,6 +606,16 @@ export default function TournamentShow({
                     )}
 
                     <div className="flex flex-wrap items-center gap-2 pt-1">
+                        {guest && (open || running) && (
+                            <Link
+                                href={`/login?redirect=${encodeURIComponent(`/tournaments/${tournament.id}`)}`}
+                                className="btn-glow inline-flex h-10 items-center gap-2 rounded-control px-4 text-sm font-semibold"
+                            >
+                                <Flag className="size-4" />
+                                {tr('Увійти, щоб узяти участь')}
+                            </Link>
+                        )}
+                        <ShareTournament id={tournament.id} />
                         {canJoin && tournament.entry === 'family' && (
                             <select
                                 value={family ?? ''}
@@ -963,5 +976,84 @@ export default function TournamentShow({
                 onClose={() => setPicked(null)}
             />
         </>
+    );
+}
+
+/** Поділитися турніром: посилання без реєстрації й код віджета сітки для свого сайту. */
+function ShareTournament({ id }: { id: number }) {
+    const [open, setOpen] = useState(false);
+    const [copied, setCopied] = useState<string | null>(null);
+    const origin = typeof window === 'undefined' ? '' : window.location.origin;
+    const link = `${origin}/t/${id}`;
+    const code = `<iframe src="${origin}/t/${id}/embed" width="100%" height="420" style="border:0;border-radius:12px" loading="lazy" title="GameCon"></iframe>`;
+    const copy = (key: string, value: string) => {
+        void navigator.clipboard?.writeText(value);
+        setCopied(key);
+        window.setTimeout(() => setCopied(null), 1600);
+    };
+
+    return (
+        <div className="relative">
+            <button
+                type="button"
+                onClick={() => setOpen((v) => !v)}
+                aria-expanded={open}
+                className="gc-solid inline-flex h-10 items-center gap-2 rounded-control px-4 text-sm font-semibold text-white/80 hover:text-white"
+            >
+                <Share2 className="size-4" />
+                {tr('Поділитися')}
+            </button>
+            {open && (
+                <div className="gc-solid-2 absolute left-0 z-20 mt-2 w-[min(92vw,26rem)] space-y-3 rounded-2xl p-3 shadow-xl">
+                    <div>
+                        <p className="mb-1 text-xs text-white/55">
+                            {tr(
+                                'Посилання — сітку й результати видно без реєстрації',
+                            )}
+                        </p>
+                        <div className="flex gap-2">
+                            <input
+                                readOnly
+                                value={link}
+                                className="input-glass h-9 min-w-0 flex-1 rounded-xl px-3 text-xs text-white"
+                                onFocus={(e) => e.currentTarget.select()}
+                            />
+                            <button
+                                type="button"
+                                onClick={() => copy('link', link)}
+                                className="gc-solid h-9 shrink-0 rounded-xl px-3 text-xs font-semibold text-white"
+                            >
+                                {copied === 'link'
+                                    ? tr('Скопійовано')
+                                    : tr('Копіювати')}
+                            </button>
+                        </div>
+                    </div>
+                    <div>
+                        <p className="mb-1 text-xs text-white/55">
+                            {tr(
+                                'Віджет для свого сайту — сітка оновлюється сама',
+                            )}
+                        </p>
+                        <textarea
+                            readOnly
+                            value={code}
+                            rows={3}
+                            className="input-glass w-full rounded-xl px-3 py-2 font-mono text-[11px] text-white"
+                            onFocus={(e) => e.currentTarget.select()}
+                        />
+                        <button
+                            type="button"
+                            onClick={() => copy('code', code)}
+                            className="gc-solid mt-1 h-9 rounded-xl px-3 text-xs font-semibold text-white"
+                        >
+                            {copied === 'code'
+                                ? tr('Скопійовано')
+                                : tr('Копіювати код')}
+                        </button>
+                    </div>
+                </div>
+            )}
+        </div>
     );
 }

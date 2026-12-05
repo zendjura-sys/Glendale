@@ -215,6 +215,9 @@ Route::get('contacts', [LegalController::class, 'contacts'])->name('legal.contac
 Route::get('status', StatusPageController::class)->middleware('throttle:60,1')->name('status.page');
 Route::get('transparency', TransparencyController::class)->middleware('throttle:60,1')->name('transparency');
 Route::get('app', AppDownloadController::class)->name('app.download');
+// Турнір за посиланням без реєстрації й віджет сітки для чужих сайтів.
+Route::get('t/{tournament}', [TournamentController::class, 'guest'])->whereNumber('tournament')->middleware(['module:servers', 'throttle:60,1'])->name('tournaments.public');
+Route::get('t/{tournament}/embed', [TournamentController::class, 'embed'])->whereNumber('tournament')->middleware(['module:servers', 'throttle:120,1'])->name('tournaments.embed');
 Route::get('og/u/{username}.png', [OgImageController::class, 'profile'])->where('username', '[A-Za-z0-9_.]{3,32}')->middleware('throttle:120,1')->name('og.profile');
 Route::get('og/c/{slug}.png', [OgImageController::class, 'community'])->where('slug', '[A-Za-z0-9_-]{2,64}')->middleware('throttle:120,1')->name('og.community');
 Route::get('child-safety', [LegalController::class, 'childSafety'])->name('legal.child-safety');
