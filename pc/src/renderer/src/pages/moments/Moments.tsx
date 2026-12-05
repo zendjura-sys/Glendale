@@ -4,6 +4,7 @@ import { Button, Card, Cover, Field, Input, Loading, Modal, PageHeader, Select, 
 import { Avatar } from '@/components/ui';
 import { api, type User } from '@/lib/api';
 import { useNav } from '@/lib/nav';
+import { type Board, GameVote, MomentMedia, usePluginOn } from '@/pages/live/StreamerMedia';
 
 type Moment = {
     id: number;
@@ -19,6 +20,10 @@ type Moment = {
     likes: number;
     liked: boolean;
     can_delete: boolean;
+    mine?: boolean;
+    vertical?: string | null;
+    vertical_status?: string | null;
+    can_vertical?: boolean;
     user: User;
     game: { slug: string; name: string } | null;
     server: { slug: string; name: string } | null;
@@ -36,6 +41,7 @@ type Page = {
     filters: { tab: string; game: string | null; page: number };
     games: Game[];
     options: { games: Game[] };
+    vote?: Board<Moment> | null;
 };
 
 const MAX_CLIP = 90;
@@ -69,7 +75,8 @@ function Thumb({ m, onOpen, big }: { m: Moment; onOpen: () => void; big?: boolea
 
 /** «Моменти»: найкращі кліпи гравців — кліп тижня, стрічка, лайки й власні кліпи (посилання чи файл з обрізкою). */
 export function MomentsPage() {
-    const [tab, setTab] = useState<'new' | 'week' | 'friends'>('new');
+    const [tab, setTab] = useState<'new' | 'week' | 'friends' | 'vote'>('new');
+    const voteOn = usePluginOn('clip_of_week_games');
     const [game, setGame] = useState('');
     const [page, setPage] = useState(1);
     const data = useSite<Page>(`/moments?tab=${tab}&page=${page}${game ? `&game=${game}` : ''}`);
@@ -93,6 +100,7 @@ export function MomentsPage() {
                     { id: 'new', label: 'Нові' },
                     { id: 'week', label: 'Топ тижня' },
                     { id: 'friends', label: 'Друзі' },
+                    ...(voteOn ? [{ id: 'vote' as const, label: 'Голосування' }] : []),
                 ]}
                 value={tab}
                 onChange={(t) => (setTab(t), setPage(1))}
@@ -116,7 +124,9 @@ export function MomentsPage() {
                                     ))}
                                 </div>
                             )}
-                            {d.moments.length === 0 ? (
+                            {tab === 'vote' ? (
+                                <GameVote<Moment> board={d.vote ?? null} onPick={(slug) => (setGame(slug), setPage(1))} render={(m) => <Thumb m={m} onOpen={() => setOpen(m)} />} />
+                            ) : d.moments.length === 0 ? (
                                 <div className="grid place-items-center rounded-2xl border border-dashed border-white/10 py-16 text-center">
                                     <Clapperboard size={36} className="mb-3 text-white/25" />
                                     <p className="font-semibold">{tab === 'friends' ? 'Друзі ще не ділилися кліпами' : 'Кліпів поки немає'}</p>
@@ -243,6 +253,7 @@ function Viewer({ m, onClose, onChanged }: { m: Moment; onClose: () => void; onC
                     </Button>
                 )}
             </div>
+            <MomentMedia m={m} onChanged={() => void onChanged()} />
         </Modal>
     );
 }

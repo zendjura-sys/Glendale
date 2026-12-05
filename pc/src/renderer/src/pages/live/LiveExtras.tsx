@@ -4,6 +4,7 @@ import { Button, Card, useToast, when } from '@/components/kit';
 import { Avatar } from '@/components/ui';
 import { api, type User } from '@/lib/api';
 import { useNav } from '@/lib/nav';
+import { CoverButton, type Highlight, Highlights, MediaKitButton } from './StreamerMedia';
 
 /** LiveCast, група 8 у ПК: цілі (+ віджет для OBS/Студії), «Ставка ефіру», гості, рейд, підсумок і розклад. */
 
@@ -328,7 +329,7 @@ export function HostExtras({ id, onRaid }: { id: number; onRaid: (target: number
     );
 }
 
-type Summary = { duration_minutes: number; peak_viewers: number; likes: number; chat: number; gifts: number; subscribers: number; goals: Goal[] };
+type Summary = { duration_minutes: number; peak_viewers: number; likes: number; chat: number; gifts: number; subscribers: number; goals: Goal[]; highlights?: Highlight[] | null; cover?: string | null };
 
 /** Після ефіру: підсумок і «Поділитися в стрічці». */
 export function StreamSummary({ id, onClose }: { id: number; onClose: () => void }): React.JSX.Element | null {
@@ -367,6 +368,12 @@ export function StreamSummary({ id, onClose }: { id: number; onClose: () => void
                 ))}
             </div>
             <GoalBars goals={s.goals} />
+            {s.highlights && <Highlights id={id} initial={s.highlights} />}
+            {s.cover && <img src={s.cover} alt="" className="aspect-video w-full rounded-xl object-cover" />}
+            <div className="flex flex-wrap gap-2">
+                <CoverButton target="livecast" id={id} onDone={(url) => setS({ ...s, cover: url })} />
+                <MediaKitButton />
+            </div>
             <Button
                 tone="primary"
                 disabled={posted}

@@ -6,6 +6,7 @@ import { Avatar } from '@/components/ui';
 import { api, type User } from '@/lib/api';
 import { useNav } from '@/lib/nav';
 import { type Extras, ScheduleCard, ViewerExtras } from './LiveExtras';
+import { MediaKitButton } from './StreamerMedia';
 import { LiveTabs, RecordingsGrid } from './Recordings';
 
 type Broadcast = {
@@ -104,6 +105,7 @@ export function LiveCastList() {
                         </div>
                     </Card>
                     <ScheduleCard />
+                    <MediaKitButton />
                     <Card title="Як стрімити">
                         <ul className="space-y-2 text-sm text-white/60">
                             <li>• Відкрийте Студію й оберіть джерело: гра, екран чи камера.</li>
