@@ -3,6 +3,7 @@ import { LiveBracket } from '@/components/clans/live-bracket';
 import type { BracketData } from '@/components/clans/live-bracket';
 import { ShiftsTab } from '@/components/clans/shifts-tab';
 import { ClanLeaguePanel } from '@/components/clans/league';
+import { GuildRaidsPanel } from '@/components/clans/guild-raids';
 import { ClanTeamStatsPanel } from '@/components/clans/team-stats';
 import type { ClanLeagueState } from '@/components/clans/league';
 import type { ClanShift } from '@/components/clans/shifts-tab';
@@ -92,6 +93,7 @@ type Props = {
     league?: ClanLeagueState | null;
     /** Вкладка «Статистика» кіберкоманди (CS2, Dota 2). */
     team_stats?: boolean;
+    raids?: boolean;
     /** Стежити за командою (null — функцію вимкнено). */
     follow?: { on: boolean; count: number } | null;
     clan: ClanCard & {
@@ -401,6 +403,7 @@ export default function ClanShow(props: Props) {
         ['rating', tr('Рейтинг'), Trophy, me && has('rating')],
         ['league', tr('Ліга'), Medal, !!props.league],
         ['stats', tr('Статистика'), BarChart3, !!props.team_stats],
+        ['raids', tr('Рейди'), Swords, !!props.raids],
         ['rules', tr('Статут'), ScrollText, has('rules') && clan.rules],
         ['members', tr('Учасники'), Users, !!me],
         ['settings', tr('Налаштування'), Settings, can['settings.manage']],
@@ -736,6 +739,10 @@ export default function ClanShow(props: Props) {
 
             {tab === 'stats' && props.team_stats && (
                 <ClanTeamStatsPanel slug={clan.slug} />
+            )}
+
+            {tab === 'raids' && props.raids && (
+                <GuildRaidsPanel slug={clan.slug} />
             )}
 
             {tab === 'rules' && (

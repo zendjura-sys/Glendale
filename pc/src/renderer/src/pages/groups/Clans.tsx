@@ -1,5 +1,5 @@
 import { Discussions } from '@/components/Discussions';
-import { BarChart3, Bell, BellOff, CalendarClock, CalendarDays, Coins, LogOut, Medal, MessageSquare, MessagesSquare, Mic, Newspaper, Plus, ScrollText, Search, Settings, Shield, Trophy, Users } from 'lucide-react';
+import { BarChart3, Bell, BellOff, CalendarClock, CalendarDays, Coins, LogOut, Medal, MessageSquare, MessagesSquare, Mic, Newspaper, Plus, ScrollText, Search, Settings, Shield, Swords, Trophy, Users } from 'lucide-react';
 import { VoiceModule } from '@/modules/Voice';
 import { SectionCards, fillRows } from '@/pages/family/SectionCards';
 import type { SectionCard } from '@/pages/family/SectionCards';
@@ -7,7 +7,7 @@ import { useState } from 'react';
 import { Button, Card, Field, Input, Loading, Masonry, Modal, PageHeader, Select, StatTile, TextArea, money, useAction, useSite, when } from '@/components/kit';
 import { Markdown } from '@/pages/family/Info';
 import { Avatar } from '@/components/ui';
-import { ClanLeagueTab, ClanTeamStatsTab, LeagueAside } from './ClanLeague';
+import { ClanLeagueTab, ClanTeamStatsTab, GuildRaidsTab, LeagueAside } from './ClanLeague';
 import type { ClanLeagueState } from './ClanLeague';
 import type { User } from '@/lib/api';
 import { useNav } from '@/lib/nav';
@@ -125,10 +125,11 @@ type Clan = {
     league?: ClanLeagueState | null;
     /** Статистика кіберкоманди (CS2, Dota 2) — лише учасникам. */
     team_stats?: boolean;
+    raids?: boolean;
     /** Стежити за командою (null — функцію вимкнено). */
     follow?: { on: boolean; count: number } | null;
 };
-type TabId = 'overview' | 'chat' | 'voice' | 'talk' | 'news' | 'events' | 'members' | 'shifts' | 'treasury' | 'rating' | 'league' | 'stats' | 'rules' | 'settings';
+type TabId = 'overview' | 'chat' | 'voice' | 'talk' | 'news' | 'events' | 'members' | 'shifts' | 'treasury' | 'rating' | 'league' | 'stats' | 'raids' | 'rules' | 'settings';
 
 /** Клан чи гільдія повністю: огляд і MVP, новини, заходи, склад і заявки, зміни, скарбниця, рейтинг, правила, налаштування; вступ і чат. */
 export function ClanPage({ slug }: { slug: string }) {
@@ -161,6 +162,7 @@ export function ClanPage({ slug }: { slug: string }) {
         { id: 'rating', label: 'Рейтинг', icon: Trophy, show: !!d.me && has('rating'), value: d.rating[0] ? '#1' : null, note: d.rating[0] ? (d.rating[0].nickname ?? d.rating[0].user?.name ?? '') : 'Рейтинг учасників' },
         { id: 'league', label: 'Ліга', icon: Medal, show: !!d.league, value: entry ? `#${entry.place ?? '—'}` : null, note: d.league?.season.title ?? 'Ліга кланів' },
         { id: 'stats', label: 'Статистика', icon: BarChart3, show: !!d.team_stats, value: 'K/D', note: 'Мапи, ролі, PDF для тренера' },
+        { id: 'raids', label: 'Рейди', icon: Swords, show: !!d.raids, value: 'DKP', note: 'Слоти, запис, здобич' },
         { id: 'talk', label: 'Обговорення', icon: MessagesSquare, show: true, note: `Теми й рішення ${kind}` },
         { id: 'rules', label: 'Правила', icon: ScrollText, art: 'charter', show: !!c.rules, note: 'Правила й устрій' },
         { id: 'settings', label: 'Налаштування', icon: Settings, show: !!d.settings, note: 'Ранги, функції, бот' },
@@ -235,6 +237,7 @@ export function ClanPage({ slug }: { slug: string }) {
                 )}
                 {tab === 'league' && d.league && <ClanLeagueTab league={d.league} clanId={c.id} slug={slug} reload={reload} />}
                 {tab === 'stats' && d.team_stats && <ClanTeamStatsTab slug={slug} />}
+                {tab === 'raids' && d.raids && <GuildRaidsTab slug={slug} />}
                 {tab === 'rules' && c.rules && (
                     <Card>
                         <Markdown text={c.rules} />

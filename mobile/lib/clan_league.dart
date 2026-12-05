@@ -970,3 +970,241 @@ class _MatchDiscussionState extends State<_MatchDiscussion> {
     ]);
   }
 }
+
+/// Рейди гільдії: розклад зі слотами танк/хіл/ДД, запис і запас, DKP за участь і здобич.
+class GuildRaidsPanel extends StatefulWidget {
+  const GuildRaidsPanel({required this.slug, super.key});
+  final String slug;
+
+  @override
+  State<GuildRaidsPanel> createState() => _GuildRaidsPanelState();
+}
+
+class _GuildRaidsPanelState extends State<GuildRaidsPanel> {
+  Map<String, dynamic>? data;
+  Object? error;
+
+  String get _base => '/clans/${widget.slug}/raids';
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final r = await AppScope.read(context).session.api.get(Api.site(_base));
+      if (mounted) setState(() => data = mapOf(r));
+    } catch (e) {
+      if (mounted) setState(() => error = e);
+    }
+  }
+
+  Future<void> _post(String path, Map<String, dynamic> body) async {
+    final api = AppScope.read(context).session.api;
+    if (await attempt(context, () => api.post(Api.site('$_base$path'), body))) await _load();
+  }
+
+  static String _when(String? iso) {
+    final t = DateTime.tryParse(iso ?? '')?.toLocal();
+    if (t == null) return '';
+    String two(int v) => v.toString().padLeft(2, '0');
+    return '${two(t.day)}.${two(t.month)} ${two(t.hour)}:${two(t.minute)}';
+  }
+
+  Future<void> _create() async {
+    final title = TextEditingController();
+    final note = TextEditingController();
+    final counts = {'tanks': TextEditingController(text: '2'), 'healers': TextEditingController(text: '4'), 'dps': TextEditingController(text: '14'), 'dkp': TextEditingController(text: '10')};
+    final now = DateTime.now();
+    final date = await showDatePicker(context: context, initialDate: now, firstDate: now, lastDate: now.add(const Duration(days: 60)));
+    if (date == null || !mounted) return;
+    final time = await showTimePicker(context: context, initialTime: const TimeOfDay(hour: 20, minute: 0));
+    if (time == null || !mounted) return;
+    final starts = DateTime(date.year, date.month, date.day, time.hour, time.minute);
+    final ok = await showGcSheet<bool>(
+      context,
+      title: tr('Рейд на {when}', {'when': _when(starts.toIso8601String())}),
+      builder: (sheet) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        GcField(controller: title, label: tr('Назва рейду')),
+        const SizedBox(height: 8),
+        Row(children: [
+          for (final (key, label) in [('tanks', tr('Танки')), ('healers', tr('Хіли')), ('dps', tr('ДД')), ('dkp', 'DKP')]) ...[
+            Expanded(child: GcField(controller: counts[key]!, label: label, keyboard: TextInputType.number, dense: true)),
+            if (key != 'dkp') const SizedBox(width: 6),
+          ],
+        ]),
+        const SizedBox(height: 8),
+        GcField(controller: note, label: tr('Збір, вимоги, тактика'), maxLines: 3, minLines: 2),
+        const SizedBox(height: 12),
+        PrimaryButton(label: tr('Призначити'), icon: LucideIcons.calendarPlus, onPressed: () => Navigator.pop(sheet, true)),
+      ]),
+    );
+    if (ok != true || !mounted) return;
+    await _post('', {
+      'title': title.text.trim(),
+      'note': note.text.trim(),
+      'starts_at': starts.toUtc().toIso8601String(),
+      for (final e in counts.entries) e.key: int.tryParse(e.value.text) ?? 0,
+    });
+  }
+
+  Future<void> _complete(Map<String, dynamic> raid) async {
+    final signups = maps(raid['signups']);
+    final picked = {for (final s in signups) if (s['slot'] == 'main') mapOf(s['user'])['id'] as int};
+    final ok = await showGcSheet<bool>(
+      context,
+      title: tr('Хто був у рейді'),
+      builder: (sheet) => StatefulBuilder(
+        builder: (context, set) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(tr('Присутнім нарахується {n} DKP.', {'n': '${raid['dkp']}'}), style: body(13, color: muted)),
+          for (final s in signups)
+            CheckboxListTile(
+              contentPadding: EdgeInsets.zero,
+              value: picked.contains(mapOf(s['user'])['id']),
+              title: Text(text(mapOf(s['user'])['name']) ?? '', style: body(14)),
+              onChanged: (v) => set(() => v == true ? picked.add(mapOf(s['user'])['id'] as int) : picked.remove(mapOf(s['user'])['id'])),
+            ),
+          const SizedBox(height: 8),
+          PrimaryButton(label: tr('Завершити й нарахувати DKP'), icon: LucideIcons.check, onPressed: () => Navigator.pop(sheet, true)),
+        ]),
+      ),
+    );
+    if (ok == true && mounted) await _post('/${raid['id']}/complete', {'attended': picked.toList()});
+  }
+
+  Future<void> _loot(Map<String, dynamic> raid, List<Map<String, dynamic>> dkp) async {
+    final item = TextEditingController();
+    final cost = TextEditingController(text: '0');
+    int? who;
+    final ok = await showGcSheet<bool>(
+      context,
+      title: tr('Видати здобич'),
+      builder: (sheet) => StatefulBuilder(
+        builder: (context, set) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Wrap(spacing: 6, runSpacing: 6, children: [
+            for (final s in maps(raid['signups']))
+              ChoiceChip(
+                selected: who == mapOf(s['user'])['id'],
+                label: Text('${text(mapOf(s['user'])['name'])} · ${dkp.firstWhere((d) => mapOf(d['user'])['id'] == mapOf(s['user'])['id'], orElse: () => {'dkp': 0})['dkp']}'),
+                onSelected: (_) => set(() => who = mapOf(s['user'])['id'] as int),
+              ),
+          ]),
+          const SizedBox(height: 8),
+          GcField(controller: item, label: tr('Предмет')),
+          const SizedBox(height: 8),
+          GcField(controller: cost, label: tr('Ціна в DKP'), keyboard: TextInputType.number),
+          const SizedBox(height: 12),
+          PrimaryButton(label: tr('Видати'), icon: LucideIcons.gem, onPressed: () => Navigator.pop(sheet, true)),
+        ]),
+      ),
+    );
+    if (ok == true && who != null && mounted) await _post('/${raid['id']}/loot', {'user_id': who, 'item': item.text.trim(), 'cost': int.tryParse(cost.text) ?? 0});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final d = data;
+    if (d == null) {
+      return error != null ? QuietEmpty(icon: LucideIcons.swords, text: tr('Не вдалося завантажити рейди.')) : const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator()));
+    }
+    final roles = mapOf(d['roles']);
+    final manage = d['can_manage'] == true;
+    final me = d['me'];
+    final raids = maps(d['raids']);
+    final open = raids.where((r) => r['status'] == 'open').toList();
+    final dkp = maps(d['dkp']);
+    const tone = {'tank': Color(0xFF7DD3FC), 'heal': Color(0xFF6EE7B7), 'dps': Color(0xFFFDA4AF)};
+
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Glass(
+        padding: const EdgeInsets.all(14),
+        child: Row(children: [
+          Expanded(child: Text(tr('Мої DKP: {n}', {'n': '${d['my_dkp']}'}), style: body(15, weight: FontWeight.w700, color: gold))),
+          if (manage) PrimaryButton(label: tr('Призначити рейд'), icon: LucideIcons.calendarPlus, compact: true, expand: false, onPressed: _create),
+        ]),
+      ),
+      if (open.isEmpty) QuietEmpty(icon: LucideIcons.swords, text: manage ? tr('Рейдів поки немає — призначте перший.') : tr('Офіцери ще не призначили рейд.')),
+      for (final raid in open) ...[
+        const SizedBox(height: 10),
+        Glass(
+          padding: const EdgeInsets.all(14),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text(text(raid['title']) ?? '', style: body(15, weight: FontWeight.w700)),
+            Text('${_when(text(raid['starts_at']))} · ${tr('{n} DKP за участь', {'n': '${raid['dkp']}'})}', style: body(12, color: muted)),
+            if (text(raid['note']) != null && text(raid['note'])!.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text(text(raid['note'])!, style: body(13, color: soft))),
+            for (final e in roles.entries)
+              if ((mapOf(mapOf(raid['roles'])[e.key])['slots'] as num? ?? 0) > 0) ...[
+                const SizedBox(height: 10),
+                Row(children: [
+                  Expanded(child: Text('${e.value}', style: body(13.5, weight: FontWeight.w700, color: tone[e.key]))),
+                  Text('${mapOf(mapOf(raid['roles'])[e.key])['taken']}/${mapOf(mapOf(raid['roles'])[e.key])['slots']}', style: body(12, color: muted)),
+                ]),
+                Wrap(spacing: 6, runSpacing: 4, children: [
+                  for (final s in maps(raid['signups']).where((s) => s['role'] == e.key))
+                    Text(s['slot'] == 'bench' ? '${text(mapOf(s['user'])['name'])} (${tr('запас')})' : '${text(mapOf(s['user'])['name'])}', style: body(12.5, color: s['slot'] == 'bench' ? muted : fg)),
+                ]),
+                if (mapOf(raid['mine'])['role'] != e.key)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: GhostButton(
+                      label: (mapOf(mapOf(raid['roles'])[e.key])['taken'] as num) < (mapOf(mapOf(raid['roles'])[e.key])['slots'] as num) ? tr('Записатися') : tr('У запас'),
+                      compact: true,
+                      onPressed: () => _post('/${raid['id']}/signup', {'role': e.key}),
+                    ),
+                  ),
+              ],
+            if (raid['mine'] != null) ...[
+              const SizedBox(height: 10),
+              GhostButton(label: tr('Вийти з рейду'), icon: LucideIcons.logOut, compact: true, onPressed: () => _post('/${raid['id']}/leave', {})),
+            ],
+            if (manage) ...[
+              const SizedBox(height: 10),
+              Row(children: [
+                Expanded(child: PrimaryButton(label: tr('Завершити'), icon: LucideIcons.check, compact: true, onPressed: () => _complete(raid))),
+                const SizedBox(width: 6),
+                GhostButton(label: tr('Здобич'), icon: LucideIcons.gem, compact: true, expand: false, onPressed: () => _loot(raid, dkp)),
+                const SizedBox(width: 6),
+                GhostButton(label: tr('Скасувати'), compact: true, expand: false, onPressed: () => _post('/${raid['id']}/cancel', {})),
+              ]),
+            ],
+          ]),
+        ),
+      ],
+      SectionLabel(tr('Таблиця DKP')),
+      if (dkp.isEmpty)
+        QuietEmpty(icon: LucideIcons.coins, text: tr('Поки порожньо.'))
+      else
+        Glass(
+          child: Column(children: [
+            for (final row in dkp)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Row(children: [
+                  Avatar(url: text(mapOf(row['user'])['avatar_url']), name: text(mapOf(row['user'])['name']) ?? '?', size: 26),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text(text(mapOf(row['user'])['name']) ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: body(13.5, weight: mapOf(row['user'])['id'] == me ? FontWeight.w700 : FontWeight.w500))),
+                  Text('${row['dkp']}', style: body(13.5, weight: FontWeight.w700, color: gold)),
+                ]),
+              ),
+          ]),
+        ),
+      if (maps(d['log']).isNotEmpty) ...[
+        SectionLabel(tr('Журнал DKP і здобичі')),
+        Glass(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            for (final row in maps(d['log']))
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 3),
+                child: Text.rich(TextSpan(children: [
+                  TextSpan(text: '${(row['amount'] as num) > 0 ? '+' : ''}${row['amount']}  ', style: body(12.5, weight: FontWeight.w700, color: (row['amount'] as num) >= 0 ? green : danger)),
+                  TextSpan(text: '${row['user']} · ${row['reason']}', style: body(12.5, color: soft)),
+                ])),
+              ),
+          ]),
+        ),
+      ],
+    ]);
+  }
+}

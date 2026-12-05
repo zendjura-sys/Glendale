@@ -312,6 +312,16 @@ type NowData = {
         comments: number;
         href: string;
     }[];
+    /** Рейди моїх гільдій найближчі дві доби. */
+    guild_raids?: {
+        id: number;
+        title: string;
+        starts_at: string;
+        roles: Record<string, { slots: number; taken: number; bench: number }>;
+        mine: { role: string; slot: string } | null;
+        clan: { name: string; slug: string };
+        href: string;
+    }[];
     /** Прогноз на відкритий матч ліги чужих кланів (за XP). */
     predict?: {
         id: number;
@@ -985,6 +995,48 @@ export function useNowBlocks({
                         {match.comments > 0
                             ? tr('Обговорення · {n}', { n: match.comments })
                             : tr('Обговорити матч')}
+                    </span>
+                </Link>
+            ),
+        });
+    }
+    for (const raid of now?.guild_raids ?? []) {
+        const free = Object.values(raid.roles).reduce(
+            (sum, r) => sum + Math.max(0, r.slots - r.taken),
+            0,
+        );
+        tiles.push({
+            key: `guild-raid-${raid.id}`,
+            category: 'clans',
+            sub: 'raids',
+            badge: raid.mine ? tr('Ви в рейді') : tr('Рейд'),
+            tone: raid.mine ? 'accent' : 'live',
+            node: (
+                <Link
+                    key={`guild-raid-${raid.id}`}
+                    href={raid.href}
+                    className="gc-now-tile"
+                >
+                    <span className="gc-now-tile__kicker">
+                        {raid.clan.name} ·{' '}
+                        {new Date(raid.starts_at).toLocaleString(LOCALE, {
+                            weekday: 'short',
+                            hour: '2-digit',
+                            minute: '2-digit',
+                        })}
+                    </span>
+                    <span className="gc-now-tile__title line-clamp-2">
+                        {raid.title}
+                    </span>
+                    <span className="gc-now-tile__cta mt-auto">
+                        <Swords className="size-4" />
+                        {raid.mine
+                            ? raid.mine.slot === 'main'
+                                ? tr('Ви в основі')
+                                : tr('Ви в запасі')
+                            : free > 0
+                              ? tr('Вільних слотів: {n}', { n: free })
+                              : tr('Записатися в запас')}
                     </span>
                 </Link>
             ),

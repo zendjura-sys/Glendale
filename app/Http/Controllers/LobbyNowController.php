@@ -14,6 +14,7 @@ use App\Services\Achievements;
 use App\Services\Clans\ClanFollows;
 use App\Services\Clans\ClanLeague;
 use App\Services\Clans\ClanLeaguePredictions;
+use App\Services\Clans\GuildRaids;
 use App\Services\Families\FamilyNewbies;
 use App\Services\FriendshipService;
 use App\Services\Messenger;
@@ -49,10 +50,13 @@ class LobbyNowController extends Controller
             'quizzes' => $modules->enabled('communities') && app(Plugins::class)->on('community_quiz') ? $this->quizzes($user) : [],
             // Ліга кланів: незіграні матчі моїх кланів (виклик, звіт, спір).
             'league' => $modules->enabled('clans') && app(Plugins::class)->on('clan_league') ? app(ClanLeague::class)->nowFor($user) : [],
-            // Прогноз на матч ліги чужих кланів: «хто переможе?» за XP.
-            // Турніри, де я граю: матчі наживо з поточним рахунком.
+            // Кіберкоманди, за якими стежу: найближчий матч і свіжий результат.
             'clan_follow' => $modules->enabled('clans') && app(Plugins::class)->on('clan_follow') ? app(ClanFollows::class)->nowFor($user) : [],
+            // Рейди моїх гільдій найближчі дві доби: вільні слоти й мій запис.
+            'guild_raids' => $modules->enabled('clans') ? app(GuildRaids::class)->nowFor($user) : [],
+            // Турніри, де я граю: матчі наживо з поточним рахунком.
             'tournament_live' => $modules->enabled('servers') && app(Plugins::class)->on('server_tournaments') && app(Plugins::class)->on('tournament_spectator') ? app(TournamentSpectator::class)->nowFor($user) : [],
+            // Прогноз на матч ліги чужих кланів: «хто переможе?» за XP.
             'predict' => $modules->enabled('clans') && app(Plugins::class)->on('clan_league') && app(Plugins::class)->on('league_predictions') ? app(ClanLeaguePredictions::class)->nowFor($user) : null,
         ]);
     }

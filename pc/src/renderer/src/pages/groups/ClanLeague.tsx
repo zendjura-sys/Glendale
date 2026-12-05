@@ -548,3 +548,217 @@ export function ClanTeamStatsTab({ slug }: { slug: string }) {
         </Masonry>
     );
 }
+
+type RaidPerson = { id: number; name: string; avatar_url: string | null };
+type GuildRaid = {
+    id: number;
+    title: string;
+    note: string | null;
+    starts_at: string;
+    status: 'open' | 'done' | 'cancelled';
+    dkp: number;
+    roles: Record<string, { slots: number; taken: number; bench: number }>;
+    mine: { role: string; slot: 'main' | 'bench' } | null;
+    signups: { user: RaidPerson; role: string; slot: 'main' | 'bench'; note: string | null; attended: boolean | null }[];
+};
+type GuildRaidState = {
+    roles: Record<string, string>;
+    can_manage: boolean;
+    my_dkp: number;
+    raids: GuildRaid[];
+    dkp: { user: RaidPerson; dkp: number; earned: number }[];
+    log: { id: number; user: string; amount: number; reason: string }[];
+};
+
+/** Рейди гільдії: слоти танк/хіл/ДД, запис і запас, DKP за участь і здобич (той самий міст, що й сайт). */
+export function GuildRaidsTab({ slug }: { slug: string }) {
+    const base = `/clans/${slug}/raids`;
+    const page = useSite<GuildRaidState>(base);
+    const { run, busy } = useAction();
+    const [create, setCreate] = useState(false);
+    const [form, setForm] = useState({ title: '', note: '', starts_at: '', tanks: 2, healers: 4, dps: 14, dkp: 10 });
+    const [closing, setClosing] = useState<GuildRaid | null>(null);
+    const [attended, setAttended] = useState<number[]>([]);
+    const [loot, setLoot] = useState<{ raid: GuildRaid; user_id: number; item: string; cost: number } | null>(null);
+    if (!page.data) return <p className="p-6 text-center text-sm text-white/50">{page.error ?? 'Завантаження…'}</p>;
+    const d = page.data;
+    const open = d.raids.filter((r) => r.status === 'open');
+    const post = (path: string, body: unknown, ok: string) => run('POST', `${base}${path}`, body, ok, page.reload);
+    return (
+        <Masonry>
+            <Card
+                title={`Рейди · мої DKP: ${d.my_dkp}`}
+                actions={
+                    d.can_manage && (
+                        <Button small tone="primary" onClick={() => setCreate(true)}>
+                            Призначити рейд
+                        </Button>
+                    )
+                }
+            >
+                {open.length === 0 && <p className="text-sm text-white/45">{d.can_manage ? 'Рейдів поки немає — призначте перший.' : 'Офіцери ще не призначили рейд.'}</p>}
+                {open.map((r) => (
+                    <div key={r.id} className="border-t border-white/5 py-3 first:border-0">
+                        <p className="font-semibold">{r.title}</p>
+                        <p className="text-xs text-white/50">
+                            {when(r.starts_at)} · {r.dkp} DKP за участь
+                        </p>
+                        {r.note && <p className="mt-1 text-sm text-white/65">{r.note}</p>}
+                        {Object.entries(d.roles).map(([role, label]) => {
+                            const s = r.roles[role];
+                            if (!s || s.slots === 0) return null;
+                            return (
+                                <div key={role} className="mt-2 flex items-start gap-2 text-sm">
+                                    <span className="w-14 font-semibold">{label}</span>
+                                    <span className="w-12 tabular-nums text-white/55">
+                                        {s.taken}/{s.slots}
+                                    </span>
+                                    <span className="min-w-0 flex-1 text-white/70">
+                                        {r.signups
+                                            .filter((x) => x.role === role)
+                                            .map((x) => (x.slot === 'bench' ? `${x.user.name} (запас)` : x.user.name))
+                                            .join(', ') || '—'}
+                                    </span>
+                                    {r.mine?.role !== role && (
+                                        <Button small disabled={busy} onClick={() => void post(`/${r.id}/signup`, { role }, s.taken < s.slots ? 'Ви в рейді.' : 'Ви в запасі.')}>
+                                            {s.taken < s.slots ? 'Записатися' : 'У запас'}
+                                        </Button>
+                                    )}
+                                </div>
+                            );
+                        })}
+                        <div className="mt-2 flex flex-wrap gap-2">
+                            {r.mine && (
+                                <Button small onClick={() => void post(`/${r.id}/leave`, {}, 'Ви вийшли з рейду.')}>
+                                    Вийти з рейду
+                                </Button>
+                            )}
+                            {d.can_manage && (
+                                <>
+                                    <Button
+                                        small
+                                        tone="primary"
+                                        onClick={() => {
+                                            setAttended(r.signups.filter((x) => x.slot === 'main').map((x) => x.user.id));
+                                            setClosing(r);
+                                        }}
+                                    >
+                                        Завершити й нарахувати DKP
+                                    </Button>
+                                    <Button small onClick={() => setLoot({ raid: r, user_id: 0, item: '', cost: 0 })}>
+                                        Здобич
+                                    </Button>
+                                    <Button small onClick={() => void post(`/${r.id}/cancel`, {}, 'Рейд скасовано.')}>
+                                        Скасувати
+                                    </Button>
+                                </>
+                            )}
+                        </div>
+                    </div>
+                ))}
+            </Card>
+            <Card title="Таблиця DKP">
+                {d.dkp.length === 0 ? (
+                    <p className="text-sm text-white/45">Поки порожньо.</p>
+                ) : (
+                    d.dkp.map((row, i) => (
+                        <div key={row.user.id} className="flex items-center gap-3 border-t border-white/5 py-1.5 text-sm first:border-0">
+                            <span className="w-5 text-right text-xs text-white/40">{i + 1}</span>
+                            <span className="flex-1 truncate">{row.user.name}</span>
+                            <span className="font-semibold tabular-nums text-amber-200">{row.dkp}</span>
+                        </div>
+                    ))
+                )}
+            </Card>
+            {d.log.length > 0 && (
+                <Card title="Журнал DKP і здобичі">
+                    {d.log.map((row) => (
+                        <div key={row.id} className="flex gap-2 py-0.5 text-sm">
+                            <span className={`w-12 text-right tabular-nums ${row.amount >= 0 ? 'text-emerald-300' : 'text-rose-300'}`}>
+                                {row.amount > 0 ? '+' : ''}
+                                {row.amount}
+                            </span>
+                            <span className="flex-1 truncate text-white/70">
+                                {row.user} · {row.reason}
+                            </span>
+                        </div>
+                    ))}
+                </Card>
+            )}
+            {create && (
+                <Modal title="Новий рейд" onClose={() => setCreate(false)}>
+                    <Field label="Назва">
+                        <Input value={form.title} maxLength={80} onChange={(e) => setForm({ ...form, title: e.target.value })} />
+                    </Field>
+                    <Field label="Початок">
+                        <Input type="datetime-local" value={form.starts_at} onChange={(e) => setForm({ ...form, starts_at: e.target.value })} />
+                    </Field>
+                    <div className="grid grid-cols-4 gap-2">
+                        {(
+                            [
+                                ['tanks', 'Танки'],
+                                ['healers', 'Хіли'],
+                                ['dps', 'ДД'],
+                                ['dkp', 'DKP'],
+                            ] as const
+                        ).map(([key, label]) => (
+                            <Field key={key} label={label}>
+                                <Input type="number" min={0} value={form[key]} onChange={(e) => setForm({ ...form, [key]: Number(e.target.value) })} />
+                            </Field>
+                        ))}
+                    </div>
+                    <Field label="Нотатка">
+                        <Input value={form.note} maxLength={300} onChange={(e) => setForm({ ...form, note: e.target.value })} />
+                    </Field>
+                    <Button
+                        tone="primary"
+                        disabled={busy || !form.title.trim() || !form.starts_at}
+                        onClick={() => void run('POST', base, { ...form, starts_at: new Date(form.starts_at).toISOString() }, 'Рейд призначено.', () => (setCreate(false), page.reload()))}
+                    >
+                        Призначити
+                    </Button>
+                </Modal>
+            )}
+            {closing && (
+                <Modal title="Хто був у рейді" onClose={() => setClosing(null)}>
+                    <div className="flex flex-wrap gap-1.5">
+                        {closing.signups.map((s) => {
+                            const on = attended.includes(s.user.id);
+                            return (
+                                <button key={s.user.id} type="button" onClick={() => setAttended((l) => (on ? l.filter((id) => id !== s.user.id) : [...l, s.user.id]))} className={`rounded-full px-3 py-1 text-xs ${on ? 'bg-indigo-500/30 text-white' : 'bg-white/5 text-white/55'}`}>
+                                    {s.user.name}
+                                </button>
+                            );
+                        })}
+                    </div>
+                    <Button tone="primary" disabled={busy} onClick={() => void run('POST', `${base}/${closing.id}/complete`, { attended }, `Нараховано ${closing.dkp} DKP присутнім.`, () => (setClosing(null), page.reload()))}>
+                        Підтвердити
+                    </Button>
+                </Modal>
+            )}
+            {loot && (
+                <Modal title="Видати здобич" onClose={() => setLoot(null)}>
+                    <Field label="Кому">
+                        <Select value={loot.user_id} onChange={(e) => setLoot({ ...loot, user_id: Number(e.target.value) })}>
+                            <option value={0}>—</option>
+                            {loot.raid.signups.map((s) => (
+                                <option key={s.user.id} value={s.user.id}>
+                                    {s.user.name} ({d.dkp.find((x) => x.user.id === s.user.id)?.dkp ?? 0} DKP)
+                                </option>
+                            ))}
+                        </Select>
+                    </Field>
+                    <Field label="Предмет">
+                        <Input value={loot.item} maxLength={80} onChange={(e) => setLoot({ ...loot, item: e.target.value })} />
+                    </Field>
+                    <Field label="Ціна в DKP">
+                        <Input type="number" min={0} value={loot.cost} onChange={(e) => setLoot({ ...loot, cost: Number(e.target.value) })} />
+                    </Field>
+                    <Button tone="primary" disabled={busy || !loot.user_id || !loot.item.trim()} onClick={() => void run('POST', `${base}/${loot.raid.id}/loot`, { user_id: loot.user_id, item: loot.item, cost: loot.cost }, 'Здобич видано.', () => (setLoot(null), page.reload()))}>
+                        Видати
+                    </Button>
+                </Modal>
+            )}
+        </Masonry>
+    );
+}

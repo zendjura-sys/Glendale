@@ -372,6 +372,55 @@ class ClanLeagueTest extends TestCase
         $this->actingAs($fan)->get(route('clans.show', $home))->assertInertia(fn (Assert $page) => $page->where('follow.on', false));
     }
 
+    public function test_guild_raid_slots_bench_dkp_and_loot(): void
+    {
+        $officer = User::factory()->create();
+        $tank = User::factory()->create();
+        $tank2 = User::factory()->create();
+        $healer = User::factory()->create();
+        $this->actingAs($officer)->post(route('clans.store'), [
+            'type' => 'guild', 'name' => 'Срібна Варта', 'tag' => 'sv', 'game_id' => $this->game->id,
+            'features' => ['events'], 'join_mode' => 'request',
+        ])->assertRedirect();
+        $guild = Clan::query()->where('tag', 'SV')->firstOrFail();
+        foreach ([$tank, $tank2, $healer] as $u) {
+            ClanMember::query()->create(['clan_id' => $guild->id, 'user_id' => $u->id, 'rank' => 1, 'status' => ClanMember::STATUS_ACTIVE, 'joined_at' => now()]);
+        }
+
+        // Рядовий не призначає рейд; офіцер — так, учасники отримують сповіщення.
+        $raid = ['title' => 'Цитадель', 'starts_at' => now()->addMinutes(50)->toIso8601String(), 'tanks' => 1, 'healers' => 1, 'dps' => 0, 'dkp' => 15];
+        $this->actingAs($tank)->postJson(route('clans.raids.store', $guild), $raid)->assertForbidden();
+        $id = $this->actingAs($officer)->postJson(route('clans.raids.store', $guild), $raid)->assertCreated()->json('id');
+        $this->assertSame(1, $tank->notifications()->count());
+
+        // Один слот танка: другий — у запас; вихід першого піднімає запасного.
+        $this->actingAs($tank)->postJson(route('clans.raids.signup', [$guild, $id]), ['role' => 'tank'])->assertJsonPath('slot', 'main');
+        $this->actingAs($tank2)->postJson(route('clans.raids.signup', [$guild, $id]), ['role' => 'tank'])->assertJsonPath('slot', 'bench');
+        $this->actingAs($healer)->postJson(route('clans.raids.signup', [$guild, $id]), ['role' => 'heal'])->assertJsonPath('slot', 'main');
+        $this->actingAs($tank)->postJson(route('clans.raids.leave', [$guild, $id]))->assertOk();
+        $this->actingAs($tank2)->getJson(route('clans.raids', $guild))->assertOk()->assertJsonPath('raids.0.mine.slot', 'main')->assertJsonPath('raids.0.roles.tank.taken', 1);
+        $this->actingAs($tank)->postJson(route('clans.raids.signup', [$guild, $id]), ['role' => 'tank'])->assertJsonPath('slot', 'bench');
+
+        // Нагадування за годину — один раз, лише основі; лобі показує рейд.
+        $this->artisan('guilds:raid-reminders')->assertSuccessful();
+        $this->artisan('guilds:raid-reminders')->assertSuccessful();
+        // Новий рейд + «звільнився слот» + нагадування.
+        $this->assertSame(3, $tank2->notifications()->count());
+        $this->actingAs($healer)->getJson(route('lobby.now'))->assertOk()->assertJsonPath('guild_raids.0.id', $id);
+
+        // Завершити: DKP присутнім; здобич списує DKP, але не в мінус.
+        $this->actingAs($officer)->postJson(route('clans.raids.complete', [$guild, $id]), ['attended' => [$tank2->id, $healer->id]])->assertJsonPath('awarded', 2);
+        $this->actingAs($officer)->postJson(route('clans.raids.loot', [$guild, $id]), ['user_id' => $healer->id, 'item' => 'Посох світла', 'cost' => 20])->assertInvalid(['raid']);
+        $this->actingAs($officer)->postJson(route('clans.raids.loot', [$guild, $id]), ['user_id' => $healer->id, 'item' => 'Посох світла', 'cost' => 12])->assertOk();
+        $token = app(ApiTokens::class)->issue($healer, 'android');
+        $this->withToken($token)->getJson("/api/v1/site/clans/{$guild->slug}/raids")->assertOk()
+            ->assertJsonPath('my_dkp', 3)->assertJsonPath('log.0.item', 'Посох світла')->assertJsonPath('raids.0.status', 'done');
+
+        // У звичайного клану рейдів немає.
+        $clan = $this->clan('Без рейдів', 'br', $officer);
+        $this->actingAs($officer)->getJson(route('clans.raids', $clan))->assertNotFound();
+    }
+
     private function seasonData(): array
     {
         return ['title' => 'Осінній сезон', 'starts_at' => now()->subHour()->toDateTimeString(), 'ends_at' => now()->addMonth()->toDateTimeString()];
