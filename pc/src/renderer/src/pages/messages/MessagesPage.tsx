@@ -1,6 +1,7 @@
-import { BellOff, Check, Phone, Video, CornerUpLeft, Download, FileText, ImagePlus, MessageSquarePlus, Pencil, Pin, Search, SendHorizontal, Smile, Sticker, Trash2, X } from 'lucide-react';
+import { BellOff, Check, Phone, Video, CornerUpLeft, Download, FileText, ImagePlus, MessageSquarePlus, PenLine, Pencil, Pin, Search, SendHorizontal, Smile, Sticker, Trash2, X } from 'lucide-react';
 import { type DragEvent, type KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Button, Input, Loading, Modal, PageHeader, SmartImage, downloadFile, useToast, when } from '@/components/kit';
+import { ScreenshotEditor } from '@/components/ScreenshotEditor';
 import { DirectCall, IncomingCall, useConversationCall } from '@/components/DirectCall';
 import { Avatar } from '@/components/ui';
 import { api, type User } from '@/lib/api';
@@ -109,15 +110,17 @@ export function MessagesPage({ initial, answer }: { initial?: number; answer?: n
 }
 
 function Chat({ id, onChanged, answer }: { id: number; onChanged: () => Promise<void>; answer?: number }) {
-    const { me } = useMe();
+    const { me, plugins } = useMe();
+    const canEdit = plugins?.screenshot_editor !== false;
     const toast = useToast();
     const [detail, setDetail] = useState<Detail | null>(null);
     const [messages, setMessages] = useState<Message[]>([]);
     const [hasMore, setHasMore] = useState(false);
     const [text, setText] = useState('');
     const [files, setFiles] = useState<File[]>([]);
-    const [reply, setReply] = useState<Message | null>(null);
     const [editing, setEditing] = useState<Message | null>(null);
+    const [reply, setReply] = useState<Message | null>(null);
+    const [shotEdit, setShotEdit] = useState<number | null>(null);
     const [stickers, setStickers] = useState<Packs | null>(null);
     const [showStickers, setShowStickers] = useState(false);
     const [zoom, setZoom] = useState<string | null>(null);
@@ -405,9 +408,24 @@ function Chat({ id, onChanged, answer }: { id: number; onChanged: () => Promise<
                                     <button type="button" aria-label="Прибрати" onClick={() => setFiles((x) => x.filter((_, j) => j !== i))} className="absolute top-1 right-1 text-white/50 hover:text-white">
                                         <X size={13} />
                                     </button>
+                                    {canEdit && f.type.startsWith('image/') && (
+                                        <button type="button" aria-label="Редагувати скріншот" title="Розмити, стрілки, текст, обрізка" onClick={() => setShotEdit(i)} className="absolute right-1 bottom-1 text-white/50 hover:text-white">
+                                            <PenLine size={13} />
+                                        </button>
+                                    )}
                                 </span>
                             ))}
                         </div>
+                    )}
+                    {shotEdit !== null && files[shotEdit] && (
+                        <ScreenshotEditor
+                            file={files[shotEdit]}
+                            onClose={() => setShotEdit(null)}
+                            onDone={(edited) => {
+                                setFiles((x) => x.map((f, j) => (j === shotEdit ? edited : f)));
+                                setShotEdit(null);
+                            }}
+                        />
                     )}
                     {showStickers && stickers && (
                         <div className="mb-2 max-h-56 overflow-y-auto rounded-xl bg-white/[0.04] p-2">

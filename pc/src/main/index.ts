@@ -4,8 +4,12 @@ import { writeFile } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 import { app, BrowserWindow, desktopCapturer, shell, globalShortcut, ipcMain, Menu, nativeImage, Notification, screen, session as session_, Tray } from 'electron';
 import { loadCore } from './native';
+import { cpus, totalmem } from 'node:os';
+import { launchGame, scanGames } from './launchers';
+import { MetricsSampler } from './metrics';
 import { pingServer } from './ping';
-import { deepLink, dotPixels, isApiPath, isAppPath, newer } from './pure';
+import { deepLink, dotPixels, FpsSession, type GameProfile, gpuFromRenderer, isApiPath, isAppPath, type LibraryItem, newer, profileFor } from './pure';
+import { ReplayBuffer } from './replay';
 import { API_ROOT } from './session';
 import { Session } from './session';
 import { registerStudio } from './studio';
@@ -45,8 +49,19 @@ let updatePath: string | null = null;
 let updateSha: string | null = null;
 
 /** Налаштування програми: оверлей, автозапуск і модулі, які людина сама обрала (з увімкнених їй розділів). */
-type Settings = { overlay: 'auto' | 'always' | 'off'; launchAtLogin: boolean; modules: ModuleId[]; sizes?: Record<string, 's' | 'm' | 'l'> };
-const defaults: Settings = { overlay: 'auto', launchAtLogin: false, modules: ['feed', 'messenger', 'friends', 'activity'] };
+type Settings = {
+    overlay: 'auto' | 'always' | 'off';
+    launchAtLogin: boolean;
+    modules: ModuleId[];
+    sizes?: Record<string, 's' | 'm' | 'l'>;
+    /** Буфер повтору 30 с: вимкнено, лише в грі чи завжди. */
+    replay: 'off' | 'game' | 'always';
+    /** Легкий режим: поки йде гра, сховане головне вікно закривається, опитування рідше. */
+    lite: boolean;
+    /** Профілі оверлею для ігор (ключ — назва гри, «*» — для всіх). */
+    profiles: Record<string, Partial<GameProfile>>;
+};
+const defaults: Settings = { overlay: 'auto', launchAtLogin: false, modules: ['feed', 'messenger', 'friends', 'activity'], replay: 'off', lite: false, profiles: {} };
 const settings = (): Settings => ({ ...defaults, ...((store.get('settings') as Partial<Settings> | null) ?? {}) });
 
 function registerIpc(): void {
@@ -123,6 +138,20 @@ function registerIpc(): void {
     });
     ipcMain.on('call:state', (_e, state: unknown) => windows.broadcast('call:state', state));
 
+    // Ігри з лаунчерів: список з диска (і синхронізація з GameCon), запуск.
+    ipcMain.handle('games:scan', async () => {
+        const games = await scanGames();
+        void syncLibrary(games);
+        return games;
+    });
+    ipcMain.handle('games:launch', (_e, item: { launcher?: unknown; key?: unknown }) =>
+        typeof item?.launcher === 'string' && typeof item?.key === 'string' ? launchGame({ launcher: item.launcher, key: item.key }) : false,
+    );
+    // Показники в куті гри й повтор 30 с.
+    ipcMain.handle('hud:toggle', () => toggleHud());
+    ipcMain.handle('replay:save', () => saveReplay());
+    ipcMain.handle('game:state', () => ({ game: currentGame, focus: focusActive, hud: !!windows.hud, replay: !!windows.replay }));
+
     // Оновлення: стан для шапки й «Перезапустити».
     ipcMain.handle('net:ping', (_e, connect: unknown, multiplayer: unknown) => pingServer(connect, typeof multiplayer === 'string' ? multiplayer : undefined));
     ipcMain.handle('update:state', () => updateState);
@@ -136,6 +165,7 @@ function registerIpc(): void {
         app.setLoginItemSettings({ openAtLogin: next.launchAtLogin, args: ['--hidden'] });
         if (next.overlay === 'always') windows.setGameOverlay(true);
         if (next.overlay === 'off') windows.setGameOverlay(false);
+        applyGameState(currentGame, true);
         windows.broadcast('settings', next);
         windows.broadcast('state', windows.snapshot());
         return next;
@@ -153,6 +183,7 @@ function watchGames(): void {
         ticks++;
         // Друзям — що за гра (сервер розпізнає гру чи сервер з каталогу); зміна — одразу, інакше раз на ~15 с.
         currentGame = game;
+        if (game !== current) applyGameState(game);
         if (session.signedIn && (game !== current || (game !== null && ticks % 5 === 0))) {
             current = game;
             void session.request('POST', '/api/v1/me/playing/pc', { title: game });
@@ -234,6 +265,8 @@ function watchUnread(): void {
             first = false;
             return;
         }
+        // «Не турбувати» в грі: без спливаючих сповіщень — після гри прийде зведення.
+        if (focusActive) return;
         windows.main?.flashFrame(true);
         const c = fresh[0];
         const note = new Notification({ title: c.title, body: c.last_message?.preview ?? c.last_message?.body ?? 'Нове повідомлення', silent: false });
@@ -243,7 +276,12 @@ function watchUnread(): void {
         });
         note.show();
     };
-    setInterval(() => void tick(), 20_000);
+    let n = 0;
+    // Легкий режим у грі — раз на хвилину замість 20 с.
+    setInterval(() => {
+        n++;
+        if (!(settings().lite && currentGame !== null) || n % 3 === 0) void tick();
+    }, 20_000);
     void tick();
 }
 
@@ -370,6 +408,143 @@ function watchAlerts(): void {
     void tick();
 }
 
+let replay: ReplayBuffer;
+let sampler: MetricsSampler;
+let fpsSession: FpsSession | null = null;
+let focusActive = false;
+/** Ctrl+Shift+F у цій грі: показати/сховати показники всупереч профілю. */
+let hudForced: boolean | null = null;
+let lastGame: string | null = null;
+
+function openPage(path: string): void {
+    windows.setMode('unified');
+    const send = (): void => void windows.main?.webContents.send('nav:go', path);
+    if (windows.main?.webContents.isLoading()) windows.main.webContents.once('did-finish-load', send);
+    else send();
+}
+
+/**
+ * Гра почалась / закінчилась: профіль гри вирішує, що ввімкнути — показники в куті, буфер повтору,
+ * «Не турбувати»; легкий режим звільняє пам’ять. Після гри — FPS у «Чи потягне» і зведення пропущеного.
+ */
+function applyGameState(game: string | null, settingsChanged = false): void {
+    const s = settings();
+    const profile = profileFor(s.profiles, game);
+    if (game !== null) {
+        if (!settingsChanged) {
+            lastGame = game;
+            hudForced = null;
+            fpsSession = new FpsSession();
+            if (s.lite) windows.releaseHiddenMain();
+            if (profile.focus) void setFocus(true, game);
+        }
+        const hud = hudForced ?? profile.hud;
+        if (hud) windows.openHud(profile.corner, profile.opacity);
+        else windows.closeHud();
+        windows.hud?.webContents.send('hud:profile', profile);
+        if (!sampler.running) sampler.start();
+        if (s.replay !== 'off' || profile.replay) windows.openReplay();
+        return;
+    }
+    windows.closeHud();
+    sampler.stop();
+    if (s.replay !== 'always') windows.closeReplay();
+    if (settingsChanged) return;
+    const result = fpsSession?.result();
+    const last = lastGame;
+    fpsSession = null;
+    if (result && last && session.signedIn) void session.request('POST', '/api/v1/site/pc/fps', { title: last, ...result });
+    if (focusActive) void setFocus(false, null);
+}
+/** «Не турбувати» на час гри (на сервері: телефон мовчить, друзі бачать статус); після гри — зведення. */
+async function setFocus(on: boolean, game: string | null): Promise<void> {
+    if (!session.signedIn) return;
+    if (on) {
+        const state = await session.request('GET', '/api/v1/site/pc/focus');
+        const auto = state.ok ? (state.data as { settings?: { focus_auto?: boolean } }).settings?.focus_auto !== false : false;
+        if (!auto) return;
+        const res = await session.request('POST', '/api/v1/site/pc/focus', { on: true, game });
+        focusActive = res.ok;
+        windows.broadcast('focus', focusActive);
+        return;
+    }
+    focusActive = false;
+    windows.broadcast('focus', false);
+    const res = await session.request('POST', '/api/v1/site/pc/focus', { on: false });
+    type Summary = { minutes: number; notifications: number; messages: number; chats: number; people: string[] };
+    const sum = res.ok ? (res.data as { summary?: Summary | null }).summary : null;
+    if (!sum || (sum.notifications === 0 && sum.messages === 0)) return;
+    const parts = [
+        sum.messages ? `${sum.messages} повідомл. у ${sum.chats} бесідах${sum.people.length ? ` (${sum.people.join(', ')})` : ''}` : null,
+        sum.notifications ? `${sum.notifications} сповіщ.` : null,
+    ].filter(Boolean);
+    const note = new Notification({ title: `Поки ви грали ${sum.minutes} хв`, body: parts.join(' · ') });
+    note.on('click', () => openPage(sum.messages ? '/messages' : '/notifications'));
+    note.show();
+}
+
+function toggleHud(): boolean {
+    const profile = profileFor(settings().profiles, currentGame);
+    hudForced = !(windows.hud && !windows.hud.isDestroyed());
+    if (hudForced) {
+        windows.openHud(profile.corner, profile.opacity);
+        windows.hud?.webContents.once('did-finish-load', () => windows.hud?.webContents.send('hud:profile', profile));
+        if (!sampler.running) sampler.start();
+    } else {
+        windows.closeHud();
+        if (currentGame === null) sampler.stop();
+    }
+    return hudForced;
+}
+
+/** Ctrl+Shift+R: останні 30 секунд — кліпом у «Моменти». */
+async function saveReplay(): Promise<void> {
+    if (!session.signedIn) return;
+    if (!windows.replay) {
+        const note = new Notification({ title: 'Повтор вимкнено', body: 'Увімкніть «Повтор 30 секунд» у «Мої ігри» — програма почне тримати буфер гри.' });
+        note.on('click', () => openPage('/pc'));
+        note.show();
+        return;
+    }
+    const clip = await replay.clip();
+    if (!clip) {
+        new Notification({ title: 'GameCon', body: 'Буфер ще порожній — зачекайте кілька секунд після старту гри.' }).show();
+        return;
+    }
+    const game = currentGame ?? lastGame;
+    const stamp = new Date().toISOString().slice(0, 16).replace('T', ' ');
+    const res = await session.request('POST', '/api/v1/site/moments/upload', {
+        __form: true,
+        fields: { title: game ? `Повтор · ${game}`.slice(0, 140) : `Повтор · ${stamp}`, start: clip.start, end: clip.end },
+        files: [{ field: 'video', name: 'gamecon-replay.webm', type: 'video/webm', data: clip.data }],
+    });
+    const note = new Notification({
+        title: res.ok ? 'Повтор збережено' : 'Повтор не збережено',
+        body: res.ok ? 'Останні 30 секунд — у «Моментах» за хвилину.' : res.message,
+        silent: res.ok,
+    });
+    note.on('click', () => openPage('/moments'));
+    note.show();
+}
+
+/** Залізо для «Чи потягне мій ПК»: якщо людина ще не вказала — заповнюємо самі (процесор, відеокарта, пам’ять). */
+async function detectHardware(): Promise<void> {
+    if (!session.signedIn) return;
+    const mine = await session.request('GET', '/api/v1/site/games/pc');
+    const pc = mine.ok ? (mine.data as { pc?: { cpu?: string | null; gpu?: string | null } }).pc : null;
+    if (!mine.ok || pc?.cpu || pc?.gpu) return;
+    const info = (await app.getGPUInfo('complete').catch(() => null)) as { auxAttributes?: { glRenderer?: string } } | null;
+    const gpu = gpuFromRenderer(info?.auxAttributes?.glRenderer);
+    const cpu = cpus()[0]?.model.replace(/\s+/g, ' ').trim() ?? null;
+    await session.request('PUT', '/api/v1/site/games/pc', { cpu, gpu, ram: Math.round(totalmem() / 1024 ** 3) });
+}
+
+/** Бібліотека ігор → GameCon (друзі бачать, у кого гра є; на сайті й у телефоні — той самий список). */
+async function syncLibrary(games: LibraryItem[]): Promise<void> {
+    if (!session.signedIn || process.platform !== 'win32') return;
+    await session.request('PUT', '/api/v1/site/pc/library', { games: games.slice(0, 400) });
+}
+
 function createTray(): void {
     const icon = nativeImage.createFromPath(join(__dirname, '../../resources/icon.png'));
     tray = new Tray(icon.isEmpty() ? nativeImage.createEmpty() : icon.resize({ width: 16, height: 16 }));
@@ -379,6 +554,9 @@ function createTray(): void {
             { label: 'Відкрити GameCon', click: () => windows.setMode('unified') },
             { label: 'Режим віджетів', type: 'checkbox', checked: windows.mode === 'widgets', click: (i) => windows.setMode(i.checked ? 'widgets' : 'unified') },
             { label: 'Скриншот гри (Ctrl+Shift+S)', click: () => void captureGameShot() },
+            { label: 'Повтор 30 секунд (Ctrl+Shift+R)', click: () => void saveReplay() },
+            { label: 'Показники в грі (Ctrl+Shift+F)', click: () => toggleHud() },
+            { label: 'Мої ігри', click: () => openPage('/pc') },
             { type: 'separator' },
             { label: 'Оверлей у грі: авто', type: 'radio', checked: settings().overlay === 'auto', click: () => store.set('settings', { ...settings(), overlay: 'auto' }) },
             { label: 'Оверлей завжди поверх', type: 'radio', checked: settings().overlay === 'always', click: () => store.set('settings', { ...settings(), overlay: 'always' }) },
@@ -398,6 +576,8 @@ function registerHotkeys(): void {
     // Мікрофон у голосовій кімнаті — і просто з гри.
     globalShortcut.register('CommandOrControl+Shift+M', () => windows.call?.webContents.send('call:toggle-mute'));
     globalShortcut.register('CommandOrControl+Shift+S', () => void captureGameShot());
+    globalShortcut.register('CommandOrControl+Shift+R', () => void saveReplay());
+    globalShortcut.register('CommandOrControl+Shift+F', () => toggleHud());
     globalShortcut.register('CommandOrControl+Shift+O', () => windows.setMode(windows.mode === 'widgets' ? 'unified' : 'widgets'));
 }
 
@@ -432,6 +612,15 @@ app.whenReady().then(() => {
     watchUnread();
     watchAlerts();
     watchUpdates();
+    replay = new ReplayBuffer(() => windows.replay?.webContents ?? null);
+    sampler = new MetricsSampler((m) => {
+        windows.hud?.webContents.send('hud:metrics', m);
+        if (m.fps !== null && m.low !== null) fpsSession?.add({ fps: m.fps, low: m.low });
+    });
+    if (settings().replay === 'always') windows.openReplay();
+    setTimeout(() => void detectHardware(), 15_000);
+    setTimeout(() => void scanGames().then(syncLibrary), 30_000);
+    setInterval(() => void scanGames().then(syncLibrary), 6 * 60 * 60 * 1000);
     const hidden = process.argv.includes('--hidden');
     if (windows.mode === 'widgets') windows.setMode('widgets');
     else if (!hidden) windows.showMain();

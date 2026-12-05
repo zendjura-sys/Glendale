@@ -4,11 +4,12 @@ import { Avatar } from '@/components/ui';
 import { api, type User } from '@/lib/api';
 import { useNav } from '@/lib/nav';
 
-type Incoming = { id: number; conversation_id: number; group: boolean; title: string | null; caller: User | null };
+type Incoming = { id: number; conversation_id: number; group: boolean; title: string | null; caller: User | null; close?: boolean };
 
 /**
  * Вхідний дзвінок поверх будь-якого розділу програми: опитує сервер (у ПК немає push),
  * показує системне сповіщення й картку «Прийняти / Відхилити».
+ * Під час гри («Не турбувати» в повноекранній грі) проходять лише дзвінки близьких.
  */
 export function IncomingCalls() {
     const nav = useNav();
@@ -18,10 +19,11 @@ export function IncomingCalls() {
     useEffect(() => {
         let stop = false;
         const tick = async (): Promise<void> => {
-            const r = await api<{ calls: Incoming[] }>('GET', '/api/v1/calls/incoming').catch(() => null);
+            const r = await api<{ calls: Incoming[]; focus?: boolean }>('GET', '/api/v1/calls/incoming').catch(() => null);
             if (!r || stop) return;
-            setCalls(r.calls);
-            for (const c of r.calls) {
+            const list = r.focus ? r.calls.filter((c) => c.close) : r.calls;
+            setCalls(list);
+            for (const c of list) {
                 if (notified.current.has(c.id)) continue;
                 notified.current.add(c.id);
                 try {

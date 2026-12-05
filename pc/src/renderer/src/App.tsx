@@ -7,6 +7,8 @@ import { UnifiedView } from './views/Unified';
 import { WidgetView } from './views/Widget';
 import { StudioView } from './studio/Studio';
 import { CallView } from './views/Call';
+import { HudView } from './views/Hud';
+import { ReplayView } from './views/Replay';
 
 /** Кожне вікно знає свою роль з адреси: «/» — єдине вікно, «/widget/<id>» — віджет, «/dock» — пігулка. */
 export default function App() {
@@ -16,6 +18,9 @@ export default function App() {
         return window.gamecon.session.onChange(setSignedIn);
     }, []);
     const route = window.location.hash.replace(/^#/, '') || '/';
+    // Показники в грі й буфер повтору працюють локально — без входу й без оболонки.
+    if (route === '/hud') return <HudView />;
+    if (route === '/replay') return <ReplayView />;
     if (signedIn === null) return null;
     if (route === '/dock') return <DockView />;
     if (!signedIn) {

@@ -1,5 +1,28 @@
 import { describe, expect, it } from 'vitest';
-import { deepLink, dotPixels, isApiPath, isAppPath, newer, pingResult, pingTarget } from '../src/main/pure';
+import {
+    FpsSession,
+    battlenetGames,
+    cpuPercent,
+    deepLink,
+    dotPixels,
+    epicManifest,
+    fpsStats,
+    gpuFromRenderer,
+    isApiPath,
+    isAppPath,
+    launchUri,
+    newer,
+    nvidiaSmi,
+    pingResult,
+    pingTarget,
+    presentMonColumn,
+    profileFor,
+    replayPlan,
+    riotGames,
+    steamLibraries,
+    steamManifest,
+    titleKey,
+} from '../src/main/pure';
 
 describe('newer — порівняння версій оновлення', () => {
     it('числа, а не рядки', () => {
@@ -79,5 +102,72 @@ describe('pingTarget / pingResult — пінг до RP-сервера', () => {
     it('медіана й втрати', () => {
         expect(pingResult([40, null, 60, 50])).toEqual({ ping_ms: 50, loss_pct: 25 });
         expect(pingResult([null, null])).toBeNull();
+    });
+});
+
+describe('бібліотека ігор ПК', () => {
+    it('Steam: теки бібліотек і маніфест', () => {
+        const vdf = `"libraryfolders"\n{\n\t"0"\n\t{\n\t\t"path"\t\t"C:\\\\Program Files (x86)\\\\Steam"\n\t}\n\t"1"\n\t{\n\t\t"path"\t\t"D:\\\\SteamLibrary"\n\t}\n}`;
+        expect(steamLibraries(vdf)).toEqual(['C:\\Program Files (x86)\\Steam', 'D:\\SteamLibrary']);
+        const acf = '"AppState"\n{\n\t"appid"\t\t"730"\n\t"name"\t\t"Counter-Strike 2"\n\t"LastPlayed"\t\t"1700000000"\n}';
+        expect(steamManifest(acf)).toEqual({ launcher: 'steam', key: '730', title: 'Counter-Strike 2', last_played_at: new Date(1700000000000).toISOString() });
+        expect(steamManifest('"AppState" { "appid" "228980" "name" "Steamworks Common Redistributables" }')).toBeNull();
+    });
+    it('Epic, Riot, Battle.net', () => {
+        expect(epicManifest(JSON.stringify({ AppName: 'Fortnite', DisplayName: 'Fortnite', LaunchExecutable: 'x.exe' }))).toEqual({ launcher: 'epic', key: 'Fortnite', title: 'Fortnite' });
+        expect(epicManifest(JSON.stringify({ AppName: 'X', DisplayName: 'X', LaunchExecutable: 'x', bIsIncompleteInstall: true }))).toBeNull();
+        expect(epicManifest('не json')).toBeNull();
+        expect(riotGames(['valorant.live', 'league_of_legends.live', 'riot_client.live'])).toHaveLength(2);
+        const reg = 'HKEY_LOCAL_MACHINE\\...\\Overwatch\n    DisplayName    REG_SZ    Overwatch\n    Publisher    REG_SZ    Blizzard Entertainment\nHKEY_LOCAL_MACHINE\\...\\Other\n    DisplayName    REG_SZ    Overwatch Fan Tool\n    Publisher    REG_SZ    Someone';
+        expect(battlenetGames(reg)).toEqual([{ launcher: 'battlenet', key: 'Pro', title: 'Overwatch 2' }]);
+    });
+    it('запуск і порівняння назв', () => {
+        expect(launchUri({ launcher: 'steam', key: '730' })).toBe('steam://rungameid/730');
+        expect(launchUri({ launcher: 'steam', key: '730; rm' })).toBeNull();
+        expect(launchUri({ launcher: 'battlenet', key: 'Pro' })).toBe('battlenet://Pro');
+        expect(launchUri({ launcher: 'riot', key: 'valorant' })).toBeNull();
+        expect(titleKey('Tom Clancy’s Rainbow Six® Siege')).toBe(titleKey('tom clancy s rainbow six siege'));
+    });
+});
+
+describe('показники оверлею', () => {
+    it('CPU, nvidia-smi, PresentMon', () => {
+        expect(cpuPercent({ idle: 100, total: 200 }, { idle: 150, total: 400 })).toBe(75);
+        expect(cpuPercent({ idle: 1, total: 1 }, { idle: 1, total: 1 })).toBe(0);
+        expect(nvidiaSmi('87, 71\n')).toEqual({ gpu: 87, temp: 71 });
+        expect(nvidiaSmi('')).toBeNull();
+        expect(presentMonColumn('Application,ProcessID,MsBetweenPresents')).toBe(2);
+        expect(presentMonColumn('Application,FrameTime')).toBe(1);
+        expect(presentMonColumn('a,b')).toBe(-1);
+    });
+    it('FPS і 1% low', () => {
+        const frames = [...Array(99).fill(10), 50];
+        expect(fpsStats(frames)).toEqual({ fps: Math.round(1000 / 10.4), low: 20 });
+        expect(fpsStats([10, 10])).toBeNull();
+        const s = new FpsSession();
+        for (let i = 0; i < 299; i++) s.add({ fps: 120, low: 80 });
+        expect(s.result()).toBeNull();
+        s.add({ fps: 120, low: 80 });
+        expect(s.result()).toEqual({ avg_fps: 120, low_fps: 80, minutes: 5 });
+    });
+    it('відеокарта з рядка рендерера', () => {
+        expect(gpuFromRenderer('ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 (0x00002504) Direct3D11 vs_5_0 ps_5_0, D3D11)')).toBe('NVIDIA GeForce RTX 3060');
+        expect(gpuFromRenderer('ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero)), SwiftShader driver)')).toBeNull();
+        expect(gpuFromRenderer(null)).toBeNull();
+    });
+});
+
+describe('повтор і профілі', () => {
+    it('останні 30 секунд із шматків по 10 с', () => {
+        const segs = [0, 1, 2, 3].map((k) => ({ start: k * 10000, end: (k + 1) * 10000 + 0 }));
+        expect(replayPlan(segs)).toEqual({ use: [1, 2, 3], skip: 0, duration: 30 });
+        expect(replayPlan([{ start: 0, end: 12000 }, { start: 12000, end: 24000 }, { start: 24000, end: 36000 }])).toEqual({ use: [0, 1, 2], skip: 6, duration: 30 });
+        expect(replayPlan([])).toBeNull();
+    });
+    it('профіль гри поверх типового', () => {
+        const p = profileFor({ '*': { hud: true }, 'Counter-Strike 2': { corner: 'bl' } }, 'COUNTER-STRIKE 2');
+        expect(p.hud).toBe(true);
+        expect(p.corner).toBe('bl');
+        expect(profileFor(undefined, null).hud).toBe(false);
     });
 });

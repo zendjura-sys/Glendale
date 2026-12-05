@@ -1,5 +1,5 @@
 import { Discussions } from '@/components/Discussions';
-import { ExternalLink, Gamepad2, Search, Star } from 'lucide-react';
+import { ExternalLink, Gamepad2, Monitor, Search, Star } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Button, Card, Cover, Field, Input, Loading, Masonry, PageHeader, Select, StatTile, Tabs, TextArea, money, useAction, useSite, when } from '@/components/kit';
 import { Avatar } from '@/components/ui';
@@ -24,7 +24,15 @@ export function GamesList() {
     }, [params.toString()]);
     return (
         <div className="flex h-full flex-col">
-            <PageHeader title="Ігри" subtitle={data ? `${data.games.total} ігор у каталозі` : 'Каталог ігор'} />
+            <PageHeader
+                title="Ігри"
+                subtitle={data ? `${data.games.total} ігор у каталозі` : 'Каталог ігор'}
+                actions={
+                    <Button small tone="primary" onClick={() => nav.go('/pc')}>
+                        <Monitor size={14} /> Мої ігри на ПК
+                    </Button>
+                }
+            />
             <form onSubmit={(e) => (e.preventDefault(), setF({ ...f, q: q.trim(), page: 1 }))} className="flex flex-wrap gap-2 px-5 pb-3">
                 <div className="relative min-w-60 flex-1">
                     <Search size={15} className="absolute top-3 left-3 text-white/40" />
@@ -387,7 +395,9 @@ function Prices({ slug }: { slug: string }) {
     );
 }
 
-type PcPage = { requirements: { minimum: { label: string; value: string }[]; recommended: { label: string; value: string }[] }; pc: { cpu: string | null; gpu: string | null; ram: number | null }; configured: boolean; minimum: boolean | null; recommended: boolean | null; summary: string | null };
+type PcPage = { requirements: { minimum: { label: string; value: string }[]; recommended: { label: string; value: string }[] }; pc: { cpu: string | null; gpu: string | null; ram: number | null }; configured: boolean; minimum: boolean | null; recommended: boolean | null; summary: string | null; fps?: Fps | null };
+type FpsAvg = { fps: number; low: number | null; people: number };
+type Fps = { gpu: string | null; same: FpsAvg | null; similar: FpsAvg | null; by_gpu: { gpu: string; fps: number; people: number }[]; people: number };
 function PcCheck({ slug }: { slug: string }) {
     const page = useSite<PcPage>(`/games/${slug}/pc-check`);
     if (!page.data) return <Loading error={page.error} />;
@@ -401,6 +411,7 @@ function PcCheck({ slug }: { slug: string }) {
                 <StatTile label="Мій ПК" value={d.configured ? `${d.pc.gpu ?? ''}` : 'Не вказано'} hint={d.configured ? `${d.pc.cpu ?? ''} · ${d.pc.ram ?? '?'} ГБ` : 'Вкажіть сетап у профілі'} />
             </div>
             {d.summary && <Card><p className="text-sm text-white/75">{d.summary}</p></Card>}
+            {d.fps && <FpsBlock fps={d.fps} />}
             <Masonry min={360}>
                 {(['minimum', 'recommended'] as const).map((k) => (
                     <Card key={k} title={k === 'minimum' ? 'Мінімальні вимоги' : 'Рекомендовані вимоги'}>
@@ -415,6 +426,35 @@ function PcCheck({ slug }: { slug: string }) {
                 ))}
             </Masonry>
         </div>
+    );
+}
+
+/** «Скільки FPS у гравців»: середнє з ПК-програми в людей з таким самим і схожим залізом. */
+function FpsBlock({ fps }: { fps: Fps }) {
+    if (fps.people === 0) {
+        return <Card title="Виміряний FPS · ПК-програма"><p className="text-sm text-white/55">Ще ніхто не грав у цю гру з ПК-програмою GameCon. Пограйте з нею — і тут зʼявиться ваш середній FPS.</p></Card>;
+    }
+    const tile = (label: string, a: FpsAvg | null, hint: string) => (
+        <StatTile label={label} value={a ? `${a.fps} FPS` : '—'} hint={a ? `${a.low ? `1% low ${a.low} · ` : ''}${a.people} гравц.` : hint} />
+    );
+    return (
+        <Card title={`Виміряний FPS · ПК-програма · ${fps.people}`}>
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(170px,1fr))] gap-3">
+                {tile('Таке саме залізо', fps.same, 'Нікого з вашою відеокартою')}
+                {tile('Схожа відеокарта', fps.similar, fps.gpu ? 'Мало даних' : 'Вкажіть відеокарту')}
+            </div>
+            {fps.by_gpu.length > 0 && (
+                <div className="mt-3 space-y-1 text-sm">
+                    {fps.by_gpu.map((g) => (
+                        <div key={g.gpu} className="flex gap-3">
+                            <span className="flex-1 truncate text-white/70">{g.gpu}</span>
+                            <span className="font-semibold">{g.fps} FPS</span>
+                            <span className="w-16 text-right text-white/40">{g.people} гр.</span>
+                        </div>
+                    ))}
+                </div>
+            )}
+        </Card>
     );
 }
 

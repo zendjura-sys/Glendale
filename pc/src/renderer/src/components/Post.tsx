@@ -1,4 +1,5 @@
-import { Bookmark, Heart, ImagePlus, MessageCircle, Send, Trash2, X } from 'lucide-react';
+import { Bookmark, Heart, ImagePlus, MessageCircle, PenLine, Send, Trash2, X } from 'lucide-react';
+import { ScreenshotEditor } from '@/components/ScreenshotEditor';
 import { useState } from 'react';
 import { Button, Select, SmartImage, TextArea, useToast, when } from '@/components/kit';
 import { Avatar } from '@/components/ui';
@@ -181,10 +182,12 @@ export function PostCard({ post, onDeleted }: { post: Post; onDeleted?: () => vo
 
 /** Новий запис: текст, фото й відео (перетягнути чи Ctrl+V), хто бачить, спойлер; на чужій стіні — wall. */
 export function Composer({ wall, community, asCommunity, onPosted, placeholder = 'Що нового?' }: { wall?: string; community?: string; asCommunity?: boolean; onPosted: () => void; placeholder?: string }) {
-    const { me } = useMe();
+    const { me, plugins } = useMe();
     const toast = useToast();
     const [text, setText] = useState('');
     const [files, setFiles] = useState<File[]>([]);
+    const [editing, setEditing] = useState<number | null>(null);
+    const canEdit = plugins?.screenshot_editor !== false;
     const [visibility, setVisibility] = useState('public');
     const [spoiler, setSpoiler] = useState(false);
     const [busy, setBusy] = useState(false);
@@ -233,9 +236,24 @@ export function Composer({ wall, community, asCommunity, onPosted, placeholder =
                             <button type="button" aria-label="Прибрати" onClick={() => setFiles((x) => x.filter((_, j) => j !== i))} className="absolute -top-1.5 -right-1.5 grid h-5 w-5 place-items-center rounded-full bg-rose-500">
                                 <X size={11} />
                             </button>
+                            {canEdit && f.type.startsWith('image/') && (
+                                <button type="button" aria-label="Редагувати скріншот" title="Розмити, стрілки, текст, обрізка" onClick={() => setEditing(i)} className="absolute bottom-1 left-1 grid h-6 w-6 place-items-center rounded-md bg-black/70 text-white hover:bg-black">
+                                    <PenLine size={12} />
+                                </button>
+                            )}
                         </span>
                     ))}
                 </div>
+            )}
+            {editing !== null && files[editing] && (
+                <ScreenshotEditor
+                    file={files[editing]}
+                    onClose={() => setEditing(null)}
+                    onDone={(edited) => {
+                        setFiles((x) => x.map((f, j) => (j === editing ? edited : f)));
+                        setEditing(null);
+                    }}
+                />
             )}
             <div className="mt-3 flex items-center gap-2 pl-[52px]">
                 <Button small onClick={pick}>

@@ -5,7 +5,7 @@ import type { Core, CoreStore, Rect, WindowState } from './native';
 /** Модуль = розділ GameCon (feed, messenger, families, …); які показувати — обирає людина. */
 export type ModuleId = string;
 export type Mode = 'unified' | 'widgets';
-export const isModuleId = (id: unknown): id is ModuleId => typeof id === 'string' && /^[a-z_]{2,24}$/.test(id) && !['main', 'dock', 'studio', 'call'].includes(id);
+export const isModuleId = (id: unknown): id is ModuleId => typeof id === 'string' && /^[a-z_]{2,24}$/.test(id) && !['main', 'dock', 'studio', 'call', 'hud', 'replay'].includes(id);
 
 const WIDGET_SIZE: Record<string, { width: number; height: number }> = {
     feed: { width: 380, height: 520 },
@@ -168,6 +168,72 @@ export class WindowManager {
             this.studio = null;
         });
         this.studio = win;
+    }
+
+    hud: BrowserWindow | null = null;
+
+    /** Показники в куті гри: маленьке прозоре вікно, крізь яке проходять кліки, поверх гри. */
+    openHud(corner: 'tl' | 'tr' | 'bl' | 'br', opacity: number): void {
+        const area = screen.getPrimaryDisplay().bounds;
+        const width = 230;
+        const height = 120;
+        const x = corner.endsWith('l') ? area.x + 12 : area.x + area.width - width - 12;
+        const y = corner.startsWith('t') ? area.y + 12 : area.y + area.height - height - 12;
+        if (this.hud && !this.hud.isDestroyed()) {
+            this.hud.setBounds({ x, y, width, height });
+            this.hud.setOpacity(Math.max(0.3, Math.min(1, opacity)));
+            this.hud.showInactive();
+            return;
+        }
+        const win = this.create({ x, y, width, height, focusable: false, skipTaskbar: true, resizable: false, hasShadow: false, alwaysOnTop: true }, '/hud');
+        win.setIgnoreMouseEvents(true);
+        win.setAlwaysOnTop(true, 'screen-saver');
+        win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+        win.setOpacity(Math.max(0.3, Math.min(1, opacity)));
+        win.once('ready-to-show', () => win.showInactive());
+        win.on('closed', () => {
+            this.hud = null;
+        });
+        this.hud = win;
+    }
+
+    closeHud(): void {
+        if (this.hud && !this.hud.isDestroyed()) this.hud.destroy();
+        this.hud = null;
+    }
+
+    replay: BrowserWindow | null = null;
+
+    /** Буфер повтору: невидиме вікно, що безперервно пише екран (без фонового гальмування таймерів). */
+    openReplay(): void {
+        if (this.replay && !this.replay.isDestroyed()) return;
+        const win = new BrowserWindow({
+            show: false,
+            width: 320,
+            height: 200,
+            skipTaskbar: true,
+            webPreferences: { preload: this.preload, contextIsolation: true, nodeIntegration: false, sandbox: false, backgroundThrottling: false },
+        });
+        this.load(win, '/replay');
+        win.on('closed', () => {
+            this.replay = null;
+        });
+        this.replay = win;
+    }
+
+    closeReplay(): void {
+        if (this.replay && !this.replay.isDestroyed()) this.replay.destroy();
+        this.replay = null;
+    }
+
+    /** Легкий режим під час гри: сховане головне вікно закриваємо зовсім (звільняємо пам’ять), відкриється знову за потреби. */
+    releaseHiddenMain(): boolean {
+        if (this.main && !this.main.isDestroyed() && !this.main.isVisible()) {
+            this.main.destroy();
+            this.main = null;
+            return true;
+        }
+        return false;
     }
 
     call: BrowserWindow | null = null;

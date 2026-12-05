@@ -9,7 +9,20 @@ export type CaptureSource = { id: string; name: string; kind: 'screen' | 'window
 export type CallRoom = { id: number; name: string; owner: { type: string; id: number; title: string } };
 /** Що зараз у дзвінку (для модуля й пігулки): кімната, мікрофон, хто говорить. */
 export type CallState = { room: CallRoom; muted: boolean; deafened: boolean; speaking: number[]; count: number };
-export type Settings = { overlay: 'auto' | 'always' | 'off'; launchAtLogin: boolean; modules: ModuleId[]; sizes?: Record<string, 's' | 'm' | 'l'> };
+export type HudMetric = 'fps' | 'ping' | 'cpu' | 'gpu' | 'ram';
+export type GameProfile = { hud: boolean; corner: 'tl' | 'tr' | 'bl' | 'br'; opacity: number; metrics: HudMetric[]; replay: boolean; focus: boolean };
+export type Settings = {
+    overlay: 'auto' | 'always' | 'off';
+    launchAtLogin: boolean;
+    modules: ModuleId[];
+    sizes?: Record<string, 's' | 'm' | 'l'>;
+    replay: 'off' | 'game' | 'always';
+    lite: boolean;
+    profiles: Record<string, Partial<GameProfile>>;
+};
+export type LibraryItem = { launcher: 'steam' | 'epic' | 'battlenet' | 'riot'; key: string; title: string; last_played_at?: string | null };
+export type Metrics = { fps: number | null; low: number | null; ping: number | null; cpu: number; gpu: number | null; gpuTemp: number | null; ram: number; at: number };
+export type ReplaySegment = { start: number; end: number; data: ArrayBuffer };
 
 function on<T>(channel: string, listener: (payload: T) => void): () => void {
     const handler = (_e: IpcRendererEvent, payload: T): void => listener(payload);
@@ -51,6 +64,25 @@ const api = {
         onChange: (listener: (settings: Settings) => void) => on('settings', listener),
     },
     onGame: (listener: (title: string | null) => void) => on('game', listener),
+    /** Ігри з лаунчерів (Steam, Epic, Battle.net, Riot) і запуск. */
+    games: {
+        scan: () => ipcRenderer.invoke('games:scan') as Promise<LibraryItem[]>,
+        launch: (item: { launcher: string; key: string }) => ipcRenderer.invoke('games:launch', item) as Promise<boolean>,
+        state: () => ipcRenderer.invoke('game:state') as Promise<{ game: string | null; focus: boolean; hud: boolean; replay: boolean }>,
+        onFocus: (cb: (on: boolean) => void) => on('focus', cb),
+    },
+    /** Показники в куті гри (вікно /hud). */
+    hud: {
+        toggle: () => ipcRenderer.invoke('hud:toggle') as Promise<boolean>,
+        onMetrics: (cb: (m: Metrics) => void) => on('hud:metrics', cb),
+        onProfile: (cb: (p: GameProfile) => void) => on('hud:profile', cb),
+    },
+    /** Повтор 30 с: вікно /replay віддає шматки запису на запит Main. */
+    replay: {
+        save: () => ipcRenderer.invoke('replay:save'),
+        onCollect: (cb: (id: number) => void) => on('replay:collect', cb),
+        segments: (id: number, segments: ReplaySegment[]) => ipcRenderer.send('replay:segments', id, { segments }),
+    },
     /** Пінг до RP-сервера (TCP): медіана й втрати, або null, якщо адреса не підходить. */
     ping: (connect: string, multiplayer?: string) => ipcRenderer.invoke('net:ping', connect, multiplayer) as Promise<{ ping_ms: number; loss_pct: number } | null>,
     /** Автооновлення: прогрес завантаження й «готово до перезапуску». */
