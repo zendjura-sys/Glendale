@@ -344,8 +344,25 @@ class _LiveCastShowScreenState extends State<LiveCastShowScreen> {
     }();
   }
 
+  // Спільний ефір: прийняв запрошення — перепідключаємось уже як стример; вийшов — як глядач.
+  Future<void> _rejoin({required bool publish}) async {
+    if (voice.kind == 'broadcast' && voice.roomId == widget.id && voice.active) await voice.leave();
+    await _load(silent: true);
+    if (!mounted) return;
+    await _join(host: publish);
+  }
+
+  Future<void> _leaveCostream() async {
+    try {
+      await api.delete(Api.site('/livecast/${widget.id}/costream'));
+    } catch (_) {}
+    await voice.leave();
+    if (mounted) await _load(silent: true);
+  }
+
   List<Widget> _extras(Map<String, dynamic> data, {required bool live, required bool host}) {
     final features = mapOf(data['features']);
+    final costream = mapOf(data['costream']);
     final poll = mapOf(data['poll']);
     final guests = mapOf(data['guests']);
     final raid = mapOf(data['raid']);
@@ -362,6 +379,16 @@ class _LiveCastShowScreenState extends State<LiveCastShowScreen> {
             GhostButton(label: tr('«Ставка ефіру»'), icon: LucideIcons.vote, compact: true, expand: false, onPressed: () => openLivePoll(context, api, widget.id, _apply)),
           if (features['raid'] == true) GhostButton(label: tr('Рейд'), icon: LucideIcons.rocket, compact: true, expand: false, onPressed: () => startLiveRaid(context, api, widget.id)),
         ])),
+      if (live && features['costream'] == true && costream.isNotEmpty && (host || text(costream['mine']) != null || intOf(costream['live']) > 1))
+        gap(LiveCoStreamBox(
+          api: api,
+          id: widget.id,
+          costream: costream,
+          isHost: host,
+          onState: _apply,
+          onJoined: () => _rejoin(publish: true),
+          onLeft: () => voice.leave(),
+        )),
       if (raid.isNotEmpty) gap(LiveRaidBanner(raid: raid)),
       if (!live && host) gap(LiveSummaryBox(api: api, id: widget.id)),
     ];
@@ -378,7 +405,11 @@ class _LiveCastShowScreenState extends State<LiveCastShowScreen> {
     final donations = maps(stream['donations']);
     final live = text(stream['status']) == 'live';
     final host = me['is_host'] == true;
-    final canPublish = me['can_publish'] == true;
+    final cohost = me['is_cohost'] == true;
+    // Ведучий і співведучі спільного ефіру транслюють однаково (камера, екран, мікрофон).
+    final canPublish = me['can_publish'] == true && (host || cohost);
+    final streamers = [text(mapOf(stream['host'])['name']), ...maps(stream['cohosts']).map((c) => text(c['name']))].whereType<String>().toList();
+    final restream = maps(stream['restream']);
     final inStream = voice.kind == 'broadcast' && voice.roomId == widget.id && voice.active;
 
     return ScreenScroll(
@@ -386,15 +417,19 @@ class _LiveCastShowScreenState extends State<LiveCastShowScreen> {
       children: [
         PageTitle(
           text(stream['title']) ?? 'LiveCast',
-          subtitle: live ? tr('{n} дивляться', {'n': '${intOf(stream['viewers'])}'}) : tr('Стрім завершено'),
+          subtitle: [
+            if (streamers.length > 1) streamers.join(' × '),
+            live ? tr('{n} дивляться', {'n': '${intOf(stream['viewers'])}'}) : tr('Стрім завершено'),
+          ].join(' · '),
         ),
+        if (live && restream.isNotEmpty) Padding(padding: const EdgeInsets.only(bottom: 8), child: LiveRestreamBadges(items: restream)),
         if (!inStream && live)
           PrimaryButton(
-            label: host && canPublish ? tr('Вийти в ефір') : tr('Дивитись'),
+            label: canPublish ? tr('Вийти в ефір') : tr('Дивитись'),
             icon: LucideIcons.radio,
-            onPressed: () => _join(host: host && canPublish),
+            onPressed: () => _join(host: canPublish),
           ),
-        if (inStream && host && canPublish) ...[
+        if (inStream && canPublish) ...[
           const SizedBox(height: 8),
           Wrap(
             spacing: 8,
@@ -419,11 +454,14 @@ class _LiveCastShowScreenState extends State<LiveCastShowScreen> {
                   if (hint != null && context.mounted) toast(context, hint);
                 },
               ),
-              GhostButton(label: tr('Завершити'), icon: LucideIcons.logOut, compact: true, onPressed: _end),
+              if (host)
+                GhostButton(label: tr('Завершити'), icon: LucideIcons.logOut, compact: true, onPressed: _end)
+              else
+                GhostButton(label: tr('Вийти зі спільного ефіру'), icon: LucideIcons.logOut, compact: true, onPressed: _leaveCostream),
             ],
           ),
         ],
-        if (inStream && !(host && canPublish))
+        if (inStream && !canPublish)
           Padding(
             padding: const EdgeInsets.only(top: 8),
             child: GhostButton(label: tr('Вийти'), icon: LucideIcons.logOut, onPressed: () => voice.leave()),

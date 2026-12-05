@@ -660,3 +660,176 @@ class _LiveScheduleBoxState extends State<LiveScheduleBox> {
     );
   }
 }
+
+/// Група 8C: спільний ефір 2–4 стримерів. Ведучий кличе друзів, ставить когось у фокус чи сітку;
+/// запрошений приймає й виходить у той самий ефір зі своєю камерою чи екраном.
+class LiveCoStreamBox extends StatelessWidget {
+  const LiveCoStreamBox({required this.api, required this.id, required this.costream, required this.isHost, required this.onState, required this.onJoined, required this.onLeft, super.key});
+  final Api api;
+  final int id;
+  final Map<String, dynamic> costream;
+  final bool isHost;
+  final StateCb onState;
+  /// Співведучий прийняв — перепідключитися з правом транслювати.
+  final VoidCallback onJoined;
+  final VoidCallback onLeft;
+
+  Future<void> _invite(BuildContext context) async {
+    List<Map<String, dynamic>> friends;
+    try {
+      friends = maps((await api.get(Api.site('/livecast/$id/costream/friends')))['friends']);
+    } catch (e) {
+      if (context.mounted) toast(context, e);
+      return;
+    }
+    if (!context.mounted) return;
+    final pick = await showGcSheet<int>(
+      context,
+      title: tr('Покликати в спільний ефір'),
+      subtitle: tr('До 4 стримерів в одному ефірі: чат і подарунки — спільні.'),
+      builder: (sheet) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (friends.isEmpty) Text(tr('Немає друзів, яких можна покликати.'), style: body(13, color: muted)),
+          for (final f in friends)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Glass(
+                radius: 14,
+                padding: const EdgeInsets.all(10),
+                onTap: () => Navigator.of(sheet).pop(intOf(f['id'])),
+                child: Row(
+                  children: [
+                    Avatar(url: text(f['avatar_url']), name: text(f['name']) ?? '?', size: 36),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        [text(f['name']), if (f['streaming'] == true) tr('в ефірі')].whereType<String>().join(' · '),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: body(14, weight: FontWeight.w600),
+                      ),
+                    ),
+                    Icon(LucideIcons.userPlus, size: 18, color: accent),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+    if (pick == null || !context.mounted) return;
+    await _run(context, () => api.post(Api.site('/livecast/$id/costream/invite/$pick')), onState);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final members = maps(costream['members']);
+    final mine = text(costream['mine']);
+    final layout = text(costream['layout']) ?? 'grid';
+    final focus = intOf(costream['focus']);
+    final max = intOf(costream['max']);
+    return Glass(
+      radius: 16,
+      padding: const EdgeInsets.all(12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Icon(LucideIcons.handshake, size: 16, color: accent),
+              const SizedBox(width: 8),
+              Expanded(child: Text(tr('Спільний ефір · {n}/{max}', {'n': '${intOf(costream['live'])}', 'max': '$max'}), style: body(14, weight: FontWeight.w700))),
+              if (isHost)
+                TextButton(
+                  onPressed: () => _run(context, () => api.patch(Api.site('/livecast/$id/costream/layout'), {'layout': 'grid'}), onState),
+                  child: Text(tr('Сітка'), style: body(12, color: layout == 'grid' ? accent : muted, weight: FontWeight.w600)),
+                ),
+            ],
+          ),
+          for (final m in members)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Row(
+                children: [
+                  Avatar(url: text(mapOf(m['user'])['avatar_url']), name: text(mapOf(m['user'])['name']) ?? '?', size: 30),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      [text(mapOf(m['user'])['name']), if (m['host'] == true) tr('ведучий'), if (text(m['status']) == 'invited') tr('чекаємо')].whereType<String>().join(' · '),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: body(13, color: text(m['status']) == 'live' ? null : muted),
+                    ),
+                  ),
+                  if (isHost && text(m['status']) == 'live')
+                    TextButton(
+                      onPressed: () => _run(context, () => api.patch(Api.site('/livecast/$id/costream/layout'), {'layout': 'focus', 'focus': intOf(mapOf(m['user'])['id'])}), onState),
+                      child: Text(tr('У фокус'), style: body(12, color: layout == 'focus' && focus == intOf(mapOf(m['user'])['id']) ? accent : muted, weight: FontWeight.w600)),
+                    ),
+                  if (isHost && m['host'] != true)
+                    IconButton(
+                      icon: const Icon(LucideIcons.x, size: 16),
+                      tooltip: tr('Прибрати зі спільного ефіру'),
+                      onPressed: () => _run(context, () => api.delete(Api.site('/livecast/$id/costream/${intOf(mapOf(m['user'])['id'])}')), onState),
+                    ),
+                ],
+              ),
+            ),
+          const SizedBox(height: 8),
+          if (isHost && members.length < max)
+            GhostButton(label: tr('Покликати друга в ефір'), icon: LucideIcons.userPlus, compact: true, onPressed: () => _invite(context))
+          else if (mine == 'invited')
+            Row(
+              children: [
+                Expanded(
+                  child: PrimaryButton(
+                    label: tr('Приєднатися до ефіру'),
+                    icon: LucideIcons.radio,
+                    onPressed: () async {
+                      await _run(context, () => api.post(Api.site('/livecast/$id/costream/accept')), onState);
+                      onJoined();
+                    },
+                  ),
+                ),
+                const SizedBox(width: 8),
+                GhostButton(label: tr('Відхилити'), compact: true, expand: false, onPressed: () => _run(context, () => api.delete(Api.site('/livecast/$id/costream')), onState)),
+              ],
+            )
+          else if (mine == 'live')
+            GhostButton(
+              label: tr('Вийти зі спільного ефіру'),
+              icon: LucideIcons.logOut,
+              compact: true,
+              onPressed: () async {
+                await _run(context, () => api.delete(Api.site('/livecast/$id/costream')), onState);
+                onLeft();
+              },
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Де ще йде ефір (рестрім із ПК-студії).
+class LiveRestreamBadges extends StatelessWidget {
+  const LiveRestreamBadges({required this.items, super.key});
+  final List<Map<String, dynamic>> items;
+
+  @override
+  Widget build(BuildContext context) => Wrap(
+        spacing: 6,
+        runSpacing: 6,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Text(tr('Також на'), style: body(12, color: muted)),
+          for (final r in items)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(color: accent.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(8)),
+              child: Text(text(r['name']) ?? '', style: body(12, weight: FontWeight.w700)),
+            ),
+        ],
+      );
+}
