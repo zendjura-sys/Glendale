@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 import { type PointerEvent as ReactPointerEvent, type ReactNode, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import type { CaptureSource } from '../../../preload';
+import { HostExtras, StreamSummary } from '@/pages/live/LiveExtras';
 import { NotchBadge, NotchedCard } from '@/components/NotchedCard';
 import { IconButton } from '@/components/ui';
 import { api } from '@/lib/api';
@@ -292,7 +293,7 @@ function Studio({ initial }: { initial: StudioConfig }) {
                             <Properties source={source} onChange={commit} />
                         </div>
                     )}
-                    {engine.broadcastId && <LiveChat id={engine.broadcastId} />}
+                    {engine.broadcastId && <LivePanel id={engine.broadcastId} onRaid={() => void engine.endLive()} />}
                 </div>
             </div>
 
@@ -466,6 +467,7 @@ function Outputs({ engine, onChange, run }: { engine: StudioEngine; onChange: ()
     const [recordVod, setRecordVod] = useState(false);
     const [saved, setSaved] = useState<string | null>(null);
     const [viewers, setViewers] = useState<number | null>(null);
+    const [ended, setEnded] = useState<number | null>(null);
     const out = engine.config.output;
     const rtmp = engine.config.rtmp;
     useEffect(() => {
@@ -484,10 +486,18 @@ function Outputs({ engine, onChange, run }: { engine: StudioEngine; onChange: ()
                 {engine.live ? (
                     <>
                         <p className="text-sm">{viewers === null ? 'У прямому ефірі' : `Дивляться: ${viewers}`}</p>
-                        <button type="button" onClick={() => void run(() => engine.endLive())} className="rounded-lg bg-rose-500/80 py-1.5 text-sm font-semibold hover:bg-rose-500">
+                        <button type="button" onClick={() =>
+                                void run(async () => {
+                                    const id = engine.broadcastId;
+                                    await engine.endLive();
+                                    setEnded(id);
+                                })
+                            } className="rounded-lg bg-rose-500/80 py-1.5 text-sm font-semibold hover:bg-rose-500">
                             Завершити ефір
                         </button>
                     </>
+                ) : ended ? (
+                    <StreamSummary id={ended} onClose={() => setEnded(null)} />
                 ) : (
                     <>
                         <input className={input} placeholder="Назва ефіру" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={80} />
@@ -584,6 +594,27 @@ function CapturePicker({ kind, onPick, onClose }: { kind: 'screen' | 'window'; o
 }
 
 type ChatMsg = { id: number; body: string | null; gift: { emoji: string; label: string } | null; user: { id: number; name: string } | null };
+
+/** Права колонка під час ефіру: чат або керування (цілі, «Ставка», гості, рейд). */
+function LivePanel({ id, onRaid }: { id: number; onRaid: () => void }) {
+    const [tab, setTab] = useState<'chat' | 'control'>('chat');
+    const tabs = [
+        ['chat', 'Чат'],
+        ['control', 'Керування ефіром'],
+    ] as const;
+    return (
+        <div className="flex min-h-0 flex-col gap-1.5">
+            <div className="flex gap-1 text-xs">
+                {tabs.map(([k, label]) => (
+                    <button key={k} type="button" onClick={() => setTab(k)} className={`rounded-lg px-2.5 py-1 ${tab === k ? 'bg-neon-violet/20 text-white ring-1 ring-neon-violet/40' : 'text-white/55 hover:bg-white/5'}`}>
+                        {label}
+                    </button>
+                ))}
+            </div>
+            {tab === 'chat' ? <LiveChat id={id} /> : <HostExtras id={id} onRaid={onRaid} />}
+        </div>
+    );
+}
 
 /** Чат ефіру просто в Студії: повідомлення й подарунки глядачів, відповідь стрімера, лічильники. */
 function LiveChat({ id }: { id: number }) {

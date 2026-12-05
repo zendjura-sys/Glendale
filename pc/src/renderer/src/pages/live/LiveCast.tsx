@@ -5,6 +5,7 @@ import { Button, Card, Loading, PageHeader, StatTile, useSite, useToast, when } 
 import { Avatar } from '@/components/ui';
 import { api, type User } from '@/lib/api';
 import { useNav } from '@/lib/nav';
+import { type Extras, ScheduleCard, ViewerExtras } from './LiveExtras';
 import { LiveTabs, RecordingsGrid } from './Recordings';
 
 type Broadcast = {
@@ -22,7 +23,7 @@ type Broadcast = {
 };
 type Gift = { key: string; emoji: string; label: string };
 type Msg = { id: number; kind: string; gift_key: string | null; gift: Gift | null; body: string | null; created_at: string; user: User | null };
-type State = { broadcast: Broadcast; messages: Msg[]; gifts: Gift[]; me: { is_host: boolean; liked: boolean } | null; can_manage: boolean };
+type State = Extras & { broadcast: Broadcast; messages: Msg[]; gifts: Gift[]; me: { is_host: boolean; liked: boolean } | null; can_manage: boolean };
 
 /** LiveCast: хто в ефірі зараз, пульс і запуск власного стріму зі Студії. */
 export function LiveCastList() {
@@ -102,6 +103,7 @@ export function LiveCastList() {
                             ))}
                         </div>
                     </Card>
+                    <ScheduleCard />
                     <Card title="Як стрімити">
                         <ul className="space-y-2 text-sm text-white/60">
                             <li>• Відкрийте Студію й оберіть джерело: гра, екран чи камера.</li>
@@ -256,16 +258,17 @@ export function LiveCastView({ id }: { id: number }) {
                             </a>
                         ))}
                     </div>
+                    <ViewerExtras id={id} state={state} onState={(s) => setState(s as State)} />
                 </div>
                 <div className="flex min-h-0 flex-col overflow-hidden rounded-2xl bg-white/[0.03] ring-1 ring-white/10">
                     <p className="border-b border-white/10 px-4 py-3 text-sm font-semibold">Чат ефіру</p>
                     <div ref={chat} className="min-h-0 flex-1 space-y-2 overflow-y-auto p-3">
                         {state.messages.length === 0 && <p className="py-6 text-center text-sm text-white/40">Привітайте стрімера першим 👋</p>}
                         {state.messages.map((m) => (
-                            <div key={m.id} className={`flex gap-2 text-sm ${m.gift ? 'rounded-lg bg-neon-violet/10 p-1.5' : ''}`}>
+                            <div key={m.id} className={`flex gap-2 text-sm ${m.gift ? 'rounded-lg bg-neon-violet/10 p-1.5' : ''} ${m.kind === 'event' ? 'rounded-lg bg-neon-cyan/10 p-1.5 font-semibold' : ''}`}>
                                 {m.user && <Avatar user={m.user} size={22} />}
                                 <p className="min-w-0 break-words text-white/80">
-                                    <b className="text-white">{m.user?.name}</b> {m.gift ? `${m.gift.emoji} подарував(ла) «${m.gift.label}»` : m.body}
+                                    {m.kind !== 'event' && <b className="text-white">{m.user?.name}</b>} {m.gift ? `${m.gift.emoji} подарував(ла) «${m.gift.label}»` : m.body}
                                 </p>
                             </div>
                         ))}
