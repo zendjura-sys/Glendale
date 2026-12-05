@@ -1,10 +1,11 @@
 import { Clapperboard, Eye, Heart, Radio, Send, Volume2, VolumeX } from 'lucide-react';
-import { Room, RoomEvent, Track, type RemoteTrack } from 'livekit-client';
+import { type RemoteParticipant, Room, RoomEvent, Track, type RemoteTrack } from 'livekit-client';
 import { useEffect, useRef, useState } from 'react';
 import { Button, Card, Loading, PageHeader, StatTile, useSite, useToast, when } from '@/components/kit';
 import { Avatar } from '@/components/ui';
 import { api, type User } from '@/lib/api';
 import { useNav } from '@/lib/nav';
+import { applyCoLayout, RestreamBadges, type RestreamItem } from './CoStream';
 import { type Extras, ScheduleCard, ViewerExtras } from './LiveExtras';
 import { MediaKitButton } from './StreamerMedia';
 import { LiveTabs, RecordingsGrid } from './Recordings';
@@ -21,6 +22,8 @@ type Broadcast = {
     host: User | null;
     donations: { provider: string; url: string }[];
     recording?: boolean;
+    cohosts?: User[];
+    restream?: RestreamItem[];
 };
 type Gift = { key: string; emoji: string; label: string };
 type Msg = { id: number; kind: string; gift_key: string | null; gift: Gift | null; body: string | null; created_at: string; user: User | null };
@@ -81,7 +84,7 @@ export function LiveCastList() {
                                 <div className="p-3">
                                     <p className="truncate font-semibold">{b.title}</p>
                                     <p className="truncate text-xs text-white/50">
-                                        {b.host?.name}
+                                        {[b.host?.name, ...(b.cohosts ?? []).map((c) => c.name)].filter(Boolean).join(' × ')}
                                         {b.category ? ` · ${b.category}` : ''}
                                     </p>
                                 </div>
@@ -126,7 +129,10 @@ export function LiveCastView({ id }: { id: number }) {
     const [body, setBody] = useState('');
     const [muted, setMuted] = useState(false);
     const [hasVideo, setHasVideo] = useState(false);
+    const [streamers, setStreamers] = useState<string[]>([]);
+    const [pick, setPick] = useState<string | null>(null);
     const video = useRef<HTMLDivElement>(null);
+    const wrappers = useRef(new Map<string, HTMLDivElement>());
     const room = useRef<Room | null>(null);
     const chat = useRef<HTMLDivElement>(null);
     const toast = useToast();
@@ -136,15 +142,44 @@ export function LiveCastView({ id }: { id: number }) {
         let alive = true;
         const r = new Room({ adaptiveStream: true });
         room.current = r;
-        r.on(RoomEvent.TrackSubscribed, (track: RemoteTrack) => {
+        // Спільний ефір: у кожного стримера своя обгортка (сітка чи фокус — applyCoLayout).
+        const sync = (): void => {
+            setStreamers([...wrappers.current.keys()]);
+            setHasVideo(wrappers.current.size > 0);
+        };
+        r.on(RoomEvent.TrackSubscribed, (track: RemoteTrack, _pub, participant: RemoteParticipant) => {
             const el = track.attach();
-            el.className = track.kind === Track.Kind.Video ? 'h-full w-full object-contain' : 'hidden';
-            video.current?.appendChild(el);
-            if (track.kind === Track.Kind.Video) setHasVideo(true);
+            if (track.kind !== Track.Kind.Video) {
+                el.className = 'hidden';
+                video.current?.appendChild(el);
+                return;
+            }
+            el.className = 'h-full w-full object-contain';
+            const key = participant.identity;
+            let w = wrappers.current.get(key);
+            if (!w) {
+                w = document.createElement('div');
+                w.onclick = () => setPick((p) => (p === key ? null : key));
+                const label = document.createElement('span');
+                label.className = 'pointer-events-none absolute bottom-2 left-2 z-10 rounded-md bg-black/60 px-1.5 py-0.5 text-[11px] text-white';
+                label.textContent = participant.name || '';
+                w.appendChild(label);
+                wrappers.current.set(key, w);
+                video.current?.appendChild(w);
+            }
+            // Екран стримера важливіший за камеру — показуємо одне відео на людину.
+            w.querySelector('video')?.remove();
+            w.prepend(el);
+            sync();
         });
-        r.on(RoomEvent.TrackUnsubscribed, (track: RemoteTrack) => {
+        r.on(RoomEvent.TrackUnsubscribed, (track: RemoteTrack, _pub, participant: RemoteParticipant) => {
             track.detach().forEach((el) => el.remove());
-            if (track.kind === Track.Kind.Video) setHasVideo(false);
+            const w = wrappers.current.get(participant.identity);
+            if (track.kind === Track.Kind.Video && w && !w.querySelector('video')) {
+                w.remove();
+                wrappers.current.delete(participant.identity);
+            }
+            sync();
         });
         void (async () => {
             try {
@@ -185,7 +220,12 @@ export function LiveCastView({ id }: { id: number }) {
 
     useEffect(() => {
         video.current?.querySelectorAll('audio,video').forEach((el) => ((el as HTMLMediaElement).muted = muted));
-    }, [muted, hasVideo]);
+    }, [muted, hasVideo, streamers.length]);
+
+    const costream = state?.costream;
+    useEffect(() => {
+        if (video.current) applyCoLayout(video.current, wrappers.current, costream, pick);
+    }, [streamers, costream, pick]);
 
     if (!state) return <Loading error={error} />;
     const b = state.broadcast;
@@ -200,7 +240,7 @@ export function LiveCastView({ id }: { id: number }) {
         <div className="flex h-full flex-col">
             <PageHeader
                 title={b.title}
-                subtitle={`${b.host?.name ?? ''}${b.category ? ` · ${b.category}` : ''} · ${b.status === 'live' ? `в ефірі з ${when(b.started_at)}` : 'ефір завершено'}`}
+                subtitle={`${[b.host?.name, ...(b.cohosts ?? []).map((c) => c.name)].filter(Boolean).join(' × ')}${b.category ? ` · ${b.category}` : ''} · ${b.status === 'live' ? `в ефірі з ${when(b.started_at)}` : 'ефір завершено'}`}
                 image={b.host ? <Avatar user={b.host} size={44} /> : undefined}
             />
             <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_360px] gap-4 p-4 max-[1100px]:grid-cols-1">
@@ -232,6 +272,12 @@ export function LiveCastView({ id }: { id: number }) {
                         <span className="flex items-center gap-1 text-sm text-white/60">
                             <Eye size={14} /> {b.viewers} дивляться
                         </span>
+                        <RestreamBadges items={b.restream} />
+                        {pick && streamers.length > 1 && (
+                            <Button small tone="ghost" onClick={() => setPick(null)}>
+                                Усі стримери
+                            </Button>
+                        )}
                         <Button small tone={state.me?.liked ? 'primary' : 'ghost'} onClick={() => void post('like')}>
                             <Heart size={14} fill={state.me?.liked ? 'currentColor' : 'none'} /> {b.likes}
                         </Button>

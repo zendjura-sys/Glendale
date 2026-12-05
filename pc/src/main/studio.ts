@@ -2,6 +2,8 @@ import { type ChildProcessWithoutNullStreams, spawn } from 'node:child_process';
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { app, BrowserWindow, desktopCapturer, dialog, ipcMain, session } from 'electron';
+import { registerChatHub } from './restream';
+import { outputArgs } from './restream-pure';
 
 /**
  * Студія LiveCast (як OBS): захоплення екранів і вікон, запис у файл і трансляція по RTMP
@@ -41,9 +43,11 @@ export function registerStudio(openStudio: () => void): void {
         const bin = (require('ffmpeg-static') as string | null) ?? 'ffmpeg';
         return app.isPackaged ? bin.replace('app.asar', 'app.asar.unpacked') : bin;
     };
-    ipcMain.handle('rtmp:start', (e, url: string, bitrate: number, fps: number) => {
+    // Одна адреса чи кілька (рестрім: Twitch, YouTube, Kick… одночасно через tee-муксер).
+    ipcMain.handle('rtmp:start', (e, urls: string | string[], bitrate: number, fps: number) => {
         if (ffmpeg) return { ok: false, message: 'Трансляція вже йде.' };
-        if (!/^rtmps?:\/\//.test(url)) return { ok: false, message: 'Адреса сервера має починатися з rtmp:// або rtmps://.' };
+        const targets = (Array.isArray(urls) ? urls : [urls]).filter((u) => typeof u === 'string').slice(0, 8);
+        if (targets.length === 0 || targets.some((u) => !/^rtmps?:\/\//.test(u))) return { ok: false, message: 'Адреса сервера має починатися з rtmp:// або rtmps://.' };
         const kbps = Math.max(1000, Math.min(12000, Math.round(bitrate)));
         ffmpeg = spawn(ffmpegPath(), [
             '-hide_banner', '-loglevel', 'error',
@@ -51,7 +55,7 @@ export function registerStudio(openStudio: () => void): void {
             '-c:v', 'libx264', '-preset', 'veryfast', '-tune', 'zerolatency', '-pix_fmt', 'yuv420p',
             '-b:v', `${kbps}k`, '-maxrate', `${kbps}k`, '-bufsize', `${kbps * 2}k`, '-g', String(fps * 2), '-r', String(fps),
             '-c:a', 'aac', '-b:a', '160k', '-ar', '48000',
-            '-f', 'flv', url,
+            ...outputArgs(targets),
         ]);
         const sender = e.sender;
         ffmpeg.stderr.on('data', (chunk: Buffer) => {
@@ -70,4 +74,6 @@ export function registerStudio(openStudio: () => void): void {
         ffmpeg?.stdin.end();
         ffmpeg = null;
     });
+
+    registerChatHub();
 }

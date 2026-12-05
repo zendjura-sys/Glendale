@@ -1,5 +1,6 @@
-import { Room, Track } from 'livekit-client';
+import { Room, RoomEvent, Track } from 'livekit-client';
 import { api } from '@/lib/api';
+import { type Destination, rtmpTarget } from '../../../main/restream-pure';
 
 export type SourceKind = 'screen' | 'window' | 'camera' | 'image' | 'text' | 'color' | 'goals' | 'poll';
 /** Дані ефіру для живих джерел «Цілі ефіру» й «Ставка ефіру». */
@@ -23,7 +24,7 @@ export type Source = {
 export type Scene = { id: string; name: string; sources: Source[] };
 export type Output = { width: number; height: number; fps: number; bitrate: number };
 export type Channel = { deviceId?: string; gain: number; muted: boolean; enabled: boolean };
-export type StudioConfig = { scenes: Scene[]; active: string; output: Output; mic: Channel; desktop: Channel; rtmp: { url: string; key: string }; transition: number };
+export type StudioConfig = { scenes: Scene[]; active: string; output: Output; mic: Channel; desktop: Channel; rtmp: { url: string; key: string }; restream: Destination[]; transition: number };
 
 export const uid = (): string => Math.random().toString(36).slice(2, 10);
 
@@ -36,8 +37,19 @@ export function defaultConfig(): StudioConfig {
         mic: { gain: 1, muted: false, enabled: true },
         desktop: { gain: 1, muted: false, enabled: true },
         rtmp: { url: '', key: '' },
+        restream: [],
         transition: 300,
     };
+}
+
+/** Старий один RTMP (url + key) → список адрес рестріму. */
+export function migrateRestream(config: StudioConfig): StudioConfig {
+    if (!Array.isArray(config.restream)) config.restream = [];
+    if (config.restream.length === 0 && config.rtmp?.url) {
+        const platform = /twitch/.test(config.rtmp.url) ? 'twitch' : /youtube/.test(config.rtmp.url) ? 'youtube' : 'custom';
+        config.restream.push({ id: uid(), platform, server: config.rtmp.url, key: config.rtmp.key, enabled: true, chat: '' });
+    }
+    return config;
 }
 
 type Media = { el: HTMLVideoElement | HTMLImageElement; stream?: MediaStream; key: string };
@@ -67,6 +79,8 @@ export class StudioEngine {
     // Виходи.
     private room: Room | null = null;
     broadcastId: number | null = null;
+    /** Спільний ефір: id ефіру друга, куди студія транслює як співведучий. */
+    cohostOf: number | null = null;
     /** Живі дані ефіру для джерел «Цілі» й «Ставка» (оновлюються кожні 5 с під час ефіру). */
     overlay: LiveOverlay = { goals: [], poll: null };
     private liveTimer = 0;
@@ -401,7 +415,24 @@ export class StudioEngine {
     /** record — «Записувати»: сервер пише ефір у сховище (LiveKit Egress), запис з’явиться у вкладці «Записи». */
     async goLive(title: string, category: string | null, record = false): Promise<void> {
         const created = await api<{ broadcast: { id: number } }>('POST', '/api/v1/site/livecast', { title, category, record });
-        const id = created.broadcast.id;
+        await this.publish(created.broadcast.id);
+        await this.reportRestream();
+    }
+
+    /** Спільний ефір: прийняти запрошення друга й транслювати полотно студії в його ефір. */
+    async joinCostream(id: number): Promise<void> {
+        await api('POST', `/api/v1/site/livecast/${id}/costream/accept`);
+        this.cohostOf = id;
+        try {
+            await this.publish(id);
+        } catch (e) {
+            this.cohostOf = null;
+            await api('DELETE', `/api/v1/site/livecast/${id}/costream`).catch(() => undefined);
+            throw e;
+        }
+    }
+
+    private async publish(id: number): Promise<void> {
         const join = await api<{ url: string; token: string }>('POST', `/api/v1/site/livecast/${id}/join`);
         const room = new Room({ adaptiveStream: false, dynacast: false });
         await room.connect(join.url, join.token);
@@ -415,6 +446,10 @@ export class StudioEngine {
             videoEncoding: { maxBitrate: this.config.output.bitrate * 1000, maxFramerate: this.config.output.fps },
         });
         if (audio) await room.localParticipant.publishTrack(audio, { source: Track.Source.Microphone, name: 'mix', dtx: false, red: true });
+        // Ведучий завершив ефір — співведучий виходить сам.
+        room.on(RoomEvent.Disconnected, () => {
+            if (this.room === room) void this.endLive();
+        });
         this.room = room;
         this.broadcastId = id;
         // Режим стримера в усіх вікнах програми вмикається з початком ефіру.
@@ -423,12 +458,17 @@ export class StudioEngine {
         this.onChange();
     }
 
+    /** Ведучий завершує ефір для всіх; співведучий лише виходить зі спільного ефіру. */
     async endLive(): Promise<void> {
         const id = this.broadcastId;
-        await this.room?.disconnect();
+        const cohost = this.cohostOf;
+        const room = this.room;
         this.room = null;
         this.broadcastId = null;
-        if (id) await api('POST', `/api/v1/site/livecast/${id}/end`).catch(() => undefined);
+        this.cohostOf = null;
+        await room?.disconnect();
+        if (id && cohost) await api('DELETE', `/api/v1/site/livecast/${id}/costream`).catch(() => undefined);
+        else if (id) await api('POST', `/api/v1/site/livecast/${id}/end`).catch(() => undefined);
         window.gamecon.sync.emit('streamer-check');
         this.onChange();
     }
@@ -457,11 +497,19 @@ export class StudioEngine {
         return window.gamecon.studio.save(await blob.arrayBuffer(), name);
     }
 
-    /** RTMP (Twitch, YouTube, свій сервер): шматки webm ідуть у ffmpeg у Main. */
+    /** Увімкнені адреси рестріму. */
+    get destinations(): Destination[] {
+        return this.config.restream.filter((d) => d.enabled && rtmpTarget(d));
+    }
+
+    /**
+     * Рестрім (Twitch, YouTube, Kick, Facebook, свій сервер) — один ефір на всі увімкнені адреси:
+     * шматки webm ідуть у ffmpeg у Main, той розсилає їх tee-муксером.
+     */
     async startRtmp(): Promise<void> {
-        const { url, key } = this.config.rtmp;
-        const target = key ? `${url.replace(/\/$/, '')}/${key}` : url;
-        const res = await window.gamecon.studio.rtmpStart(target, this.config.output.bitrate, this.config.output.fps);
+        const targets = this.destinations.map((d) => rtmpTarget(d)!);
+        if (targets.length === 0) throw new Error('Додайте хоча б одну адресу трансляції.');
+        const res = await window.gamecon.studio.rtmpStart(targets, this.config.output.bitrate, this.config.output.fps);
         if (!res.ok) throw new Error(res.message ?? 'Не вдалося почати трансляцію.');
         const recorder = new MediaRecorder(this.output(), { mimeType: 'video/webm;codecs=h264,opus', videoBitsPerSecond: this.config.output.bitrate * 1000 });
         recorder.ondataavailable = async (e) => {
@@ -470,6 +518,7 @@ export class StudioEngine {
         recorder.start(500);
         this.rtmpRecorder = recorder;
         if (!this.stats.startedAt) this.stats.startedAt = Date.now();
+        await this.reportRestream();
         this.onChange();
     }
 
@@ -477,7 +526,15 @@ export class StudioEngine {
         this.rtmpRecorder?.stop();
         this.rtmpRecorder = null;
         await window.gamecon.studio.rtmpStop();
+        await this.reportRestream();
         this.onChange();
+    }
+
+    /** Глядачам GameCon показуємо, де ще йде ефір (лише назви платформ, без адрес і ключів). */
+    private async reportRestream(): Promise<void> {
+        if (!this.broadcastId || this.cohostOf) return;
+        const platforms = this.rtmpRecorder ? [...new Set(this.destinations.map((d) => d.platform))] : [];
+        await api('PUT', `/api/v1/site/livecast/${this.broadcastId}/restream`, { platforms }).catch(() => undefined);
     }
 
     dispose(): void {

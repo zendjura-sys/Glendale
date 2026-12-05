@@ -26,12 +26,14 @@ import {
     Vote,
 } from 'lucide-react';
 import { type PointerEvent as ReactPointerEvent, type ReactNode, useEffect, useMemo, useReducer, useRef, useState } from 'react';
-import type { CaptureSource } from '../../../preload';
+import type { CaptureSource, ChatLine, ChatStatus } from '../../../preload';
+import { DEFAULT_SERVERS, type Destination, type Platform, PLATFORM_NAMES } from '../../../main/restream-pure';
+import { CostreamInvites, PLATFORM_COLORS } from '@/pages/live/CoStream';
 import { HostExtras, StreamSummary } from '@/pages/live/LiveExtras';
 import { NotchBadge, NotchedCard } from '@/components/NotchedCard';
 import { IconButton } from '@/components/ui';
 import { api } from '@/lib/api';
-import { defaultConfig, type Source, type SourceKind, type StudioConfig, StudioEngine, uid } from './engine';
+import { defaultConfig, migrateRestream, type Source, type SourceKind, type StudioConfig, StudioEngine, uid } from './engine';
 
 const KIND: Record<SourceKind, { label: string; icon: typeof Monitor }> = {
     screen: { label: 'Екран', icon: Monitor },
@@ -52,7 +54,7 @@ const KIND: Record<SourceKind, { label: string; icon: typeof Monitor }> = {
 export function StudioView() {
     const [config, setConfig] = useState<StudioConfig | null>(null);
     useEffect(() => {
-        void window.gamecon.studio.load<StudioConfig>('studio').then((saved) => setConfig(saved?.scenes?.length ? { ...defaultConfig(), ...saved } : defaultConfig()));
+        void window.gamecon.studio.load<StudioConfig>('studio').then((saved) => setConfig(migrateRestream(saved?.scenes?.length ? { ...defaultConfig(), ...saved } : defaultConfig())));
     }, []);
     return config ? <Studio initial={config} /> : null;
 }
@@ -157,6 +159,15 @@ function Studio({ initial }: { initial: StudioConfig }) {
         rerender();
     };
 
+    // Спільний чат рестріму: поки йде RTMP, читаємо чати платформ, де вказано канал.
+    const chatKey = engine.rtmp ? JSON.stringify(engine.destinations.filter((d) => d.chat.trim()).map((d) => [d.platform, d.chat.trim()])) : '';
+    useEffect(() => {
+        if (!chatKey) return;
+        const sources = (JSON.parse(chatKey) as [Platform, string][]).map(([platform, channel]) => ({ platform, channel }));
+        void window.gamecon.studio.chatStart(sources);
+        return () => void window.gamecon.studio.chatStop();
+    }, [chatKey]);
+
     const elapsed = engine.stats.startedAt && (engine.live || engine.rtmp) ? Math.floor((Date.now() - engine.stats.startedAt) / 1000) : 0;
     const clock = `${String(Math.floor(elapsed / 3600)).padStart(2, '0')}:${String(Math.floor(elapsed / 60) % 60).padStart(2, '0')}:${String(elapsed % 60).padStart(2, '0')}`;
 
@@ -244,7 +255,7 @@ function Studio({ initial }: { initial: StudioConfig }) {
                 <Preview engine={engine} selected={selected} onSelect={setSelected} onChange={commit} />
 
                 {/* Джерела й властивості. */}
-                <div className={`grid min-h-0 gap-3 ${engine.broadcastId ? 'grid-rows-[minmax(0,1fr)_auto_minmax(220px,1fr)]' : 'grid-rows-[1fr_auto]'}`}>
+                <div className={`grid min-h-0 gap-3 ${engine.broadcastId || engine.rtmp ? 'grid-rows-[minmax(0,1fr)_auto_minmax(220px,1fr)]' : 'grid-rows-[1fr_auto]'}`}>
                     <NotchedCard title="Джерела" subtitle={scene.name} glow="violet" badge={<NotchBadge tone="violet">{scene.sources.length}</NotchBadge>} badgeWidth={40}>
                         <div className="mb-2 grid grid-cols-3 gap-1">
                             <AddButton icon={Monitor} label="Екран" onClick={() => setPicker('screen')} />
@@ -300,7 +311,7 @@ function Studio({ initial }: { initial: StudioConfig }) {
                             <Properties source={source} onChange={commit} />
                         </div>
                     )}
-                    {engine.broadcastId && <LivePanel id={engine.broadcastId} onRaid={() => void engine.endLive()} />}
+                    {(engine.broadcastId || engine.rtmp) && <LivePanel id={engine.broadcastId} host={!engine.cohostOf} onRaid={() => void engine.endLive()} />}
                 </div>
             </div>
 
@@ -477,7 +488,8 @@ function Outputs({ engine, onChange, run }: { engine: StudioEngine; onChange: ()
     const [viewers, setViewers] = useState<number | null>(null);
     const [ended, setEnded] = useState<number | null>(null);
     const out = engine.config.output;
-    const rtmp = engine.config.rtmp;
+    const [restream, setRestream] = useState(false);
+    const dests = engine.config.restream;
     useEffect(() => {
         if (!engine.broadcastId) return;
         const id = engine.broadcastId;
@@ -491,7 +503,14 @@ function Outputs({ engine, onChange, run }: { engine: StudioEngine; onChange: ()
         <div className="grid grid-cols-3 gap-3 rounded-2xl bg-obsidian p-3 ring-1 ring-white/10">
             <div className="flex flex-col gap-1.5">
                 <div className="text-xs font-semibold tracking-wide text-white/50 uppercase">Ефір LiveCast</div>
-                {engine.live ? (
+                {engine.cohostOf ? (
+                    <>
+                        <p className="text-sm">Ви у спільному ефірі{viewers === null ? '' : ` · дивляться: ${viewers}`}</p>
+                        <button type="button" onClick={() => void run(() => engine.endLive())} className="rounded-lg bg-rose-500/80 py-1.5 text-sm font-semibold hover:bg-rose-500">
+                            Вийти зі спільного ефіру
+                        </button>
+                    </>
+                ) : engine.live ? (
                     <>
                         <p className="text-sm">{viewers === null ? 'У прямому ефірі' : `Дивляться: ${viewers}`}</p>
                         <button type="button" onClick={() =>
@@ -517,16 +536,40 @@ function Outputs({ engine, onChange, run }: { engine: StudioEngine; onChange: ()
                         <button type="button" disabled={title.trim().length < 3} onClick={() => void run(() => engine.goLive(title.trim(), category.trim() || null, recordVod))} className="rounded-lg bg-gradient-to-r from-neon-cyan to-neon-violet py-1.5 text-sm font-semibold text-obsidian-solid disabled:opacity-40">
                             Вийти в ефір
                         </button>
+                        <CostreamInvites onJoin={(id) => void run(() => engine.joinCostream(id))} />
                     </>
                 )}
             </div>
             <div className="flex flex-col gap-1.5">
-                <div className="text-xs font-semibold tracking-wide text-white/50 uppercase">RTMP · Twitch / YouTube</div>
-                <input className={input} placeholder="rtmp://live.twitch.tv/app" value={rtmp.url} onChange={(e) => ((rtmp.url = e.target.value), onChange())} disabled={engine.rtmp} />
-                <input className={input} type="password" placeholder="Ключ трансляції" value={rtmp.key} onChange={(e) => ((rtmp.key = e.target.value), onChange())} disabled={engine.rtmp} />
-                <button type="button" disabled={!rtmp.url} onClick={() => void run(() => (engine.rtmp ? engine.stopRtmp() : engine.startRtmp()))} className={`rounded-lg py-1.5 text-sm font-semibold ring-1 disabled:opacity-40 ${engine.rtmp ? 'bg-rose-500/80 ring-rose-400' : 'bg-neon-violet/20 ring-neon-violet/50 hover:bg-neon-violet/30'}`}>
-                    {engine.rtmp ? 'Зупинити RTMP' : 'Почати RTMP'}
+                <div className="text-xs font-semibold tracking-wide text-white/50 uppercase">Рестрім · Twitch, YouTube, Kick…</div>
+                <div className="flex min-h-[30px] flex-wrap items-center gap-1">
+                    {dests.length === 0 && <span className="text-xs text-white/40">Адрес ще немає.</span>}
+                    {dests.map((d) => (
+                        <button
+                            key={d.id}
+                            type="button"
+                            disabled={engine.rtmp}
+                            title={d.enabled ? 'Вимкнути' : 'Увімкнути'}
+                            onClick={() => ((d.enabled = !d.enabled), onChange())}
+                            className={`rounded-md px-1.5 py-0.5 text-[11px] font-semibold ring-1 ring-white/10 ${d.enabled ? 'text-white' : 'text-white/35 line-through'}`}
+                            style={{ background: d.enabled ? `${PLATFORM_COLORS[d.platform]}40` : undefined }}
+                        >
+                            {PLATFORM_NAMES[d.platform]}
+                        </button>
+                    ))}
+                    <button type="button" onClick={() => setRestream(true)} disabled={engine.rtmp} className="ml-auto text-xs text-neon-cyan disabled:opacity-40">
+                        Налаштувати
+                    </button>
+                </div>
+                <button
+                    type="button"
+                    disabled={!engine.rtmp && engine.destinations.length === 0}
+                    onClick={() => void run(() => (engine.rtmp ? engine.stopRtmp() : engine.startRtmp()))}
+                    className={`rounded-lg py-1.5 text-sm font-semibold ring-1 disabled:opacity-40 ${engine.rtmp ? 'bg-rose-500/80 ring-rose-400' : 'bg-neon-violet/20 ring-neon-violet/50 hover:bg-neon-violet/30'}`}
+                >
+                    {engine.rtmp ? 'Зупинити рестрім' : engine.destinations.length > 1 ? `Почати рестрім (${engine.destinations.length})` : 'Почати рестрім'}
                 </button>
+                {restream && <RestreamDialog dests={dests} onChange={onChange} onClose={() => setRestream(false)} />}
             </div>
             <div className="flex flex-col gap-1.5">
                 <div className="text-xs font-semibold tracking-wide text-white/50 uppercase">Запис і якість</div>
@@ -603,39 +646,68 @@ function CapturePicker({ kind, onPick, onClose }: { kind: 'screen' | 'window'; o
 
 type ChatMsg = { id: number; body: string | null; gift: { emoji: string; label: string } | null; user: { id: number; name: string } | null };
 
-/** Права колонка під час ефіру: чат або керування (цілі, «Ставка», гості, рейд). */
-function LivePanel({ id, onRaid }: { id: number; onRaid: () => void }) {
+/** Права колонка під час ефіру: спільний чат або керування (цілі, «Ставка», гості, спільний ефір, рейд). */
+function LivePanel({ id, host, onRaid }: { id: number | null; host: boolean; onRaid: () => void }) {
     const [tab, setTab] = useState<'chat' | 'control'>('chat');
     const tabs = [
         ['chat', 'Чат'],
         ['control', 'Керування ефіром'],
     ] as const;
+    const control = id !== null && host;
     return (
         <div className="flex min-h-0 flex-col gap-1.5">
-            <div className="flex gap-1 text-xs">
-                {tabs.map(([k, label]) => (
-                    <button key={k} type="button" onClick={() => setTab(k)} className={`rounded-lg px-2.5 py-1 ${tab === k ? 'bg-neon-violet/20 text-white ring-1 ring-neon-violet/40' : 'text-white/55 hover:bg-white/5'}`}>
-                        {label}
-                    </button>
-                ))}
-            </div>
-            {tab === 'chat' ? <LiveChat id={id} /> : <HostExtras id={id} onRaid={onRaid} />}
+            {control && (
+                <div className="flex gap-1 text-xs">
+                    {tabs.map(([k, label]) => (
+                        <button key={k} type="button" onClick={() => setTab(k)} className={`rounded-lg px-2.5 py-1 ${tab === k ? 'bg-neon-violet/20 text-white ring-1 ring-neon-violet/40' : 'text-white/55 hover:bg-white/5'}`}>
+                            {label}
+                        </button>
+                    ))}
+                </div>
+            )}
+            {control && tab === 'control' ? <HostExtras id={id} onRaid={onRaid} /> : <LiveChat id={id} />}
         </div>
     );
 }
 
-/** Чат ефіру просто в Студії: повідомлення й подарунки глядачів, відповідь стрімера, лічильники. */
-function LiveChat({ id }: { id: number }) {
-    const [msgs, setMsgs] = useState<ChatMsg[]>([]);
+type Line = { key: string; platform: 'gamecon' | Platform; author: string; color: string | null; text: string; gift: boolean };
+const SHORT: Record<Line['platform'], string> = { gamecon: 'GC', twitch: 'TW', youtube: 'YT', kick: 'K', facebook: 'FB', custom: 'RT' };
+
+/**
+ * Спільний чат просто в Студії: глядачі GameCon (з подарунками) і чати Twitch, YouTube, Kick
+ * з рестріму — однією стрічкою з позначкою платформи. Відповідь іде в чат GameCon.
+ */
+function LiveChat({ id }: { id: number | null }) {
+    const [lines, setLines] = useState<Line[]>([]);
+    const [statuses, setStatuses] = useState<Record<string, ChatStatus>>({});
     const [stats, setStats] = useState({ viewers: 0, likes: 0 });
     const [body, setBody] = useState('');
     const box = useRef<HTMLDivElement>(null);
+    const seen = useRef(new Set<number>());
+    const push = (add: Line[]): void => {
+        if (add.length) setLines((l) => [...l, ...add].slice(-300));
+    };
+    const absorb = (msgs: ChatMsg[]): void =>
+        push(
+            msgs
+                .filter((m) => !seen.current.has(m.id) && seen.current.add(m.id))
+                .map((m) => ({ key: `gc${m.id}`, platform: 'gamecon', author: m.user?.name ?? '', color: null, text: m.gift ? `${m.gift.emoji} «${m.gift.label}»` : (m.body ?? ''), gift: m.gift !== null })),
+        );
     useEffect(() => {
+        const offMsg = window.gamecon.studio.onChatMessage((m: ChatLine) => push([{ key: `${m.platform}${m.id}`, platform: m.platform, author: m.author, color: m.color, text: m.text, gift: m.text.startsWith('💰') }]));
+        const offStatus = window.gamecon.studio.onChatStatus((st: ChatStatus) => setStatuses((x) => ({ ...x, [st.platform]: st })));
+        return () => {
+            offMsg();
+            offStatus();
+        };
+    }, []);
+    useEffect(() => {
+        if (id === null) return;
         let stop = false;
         const tick = async (): Promise<void> => {
             const s = await api<{ messages: ChatMsg[]; broadcast: { viewers: number; likes: number } }>('GET', `/api/v1/site/livecast/${id}/state`).catch(() => null);
             if (!s || stop) return;
-            setMsgs(s.messages);
+            absorb(s.messages);
             setStats({ viewers: s.broadcast.viewers, likes: s.broadcast.likes });
         };
         void tick();
@@ -645,37 +717,117 @@ function LiveChat({ id }: { id: number }) {
             window.clearInterval(t);
         };
     }, [id]);
-    useEffect(() => box.current?.scrollTo({ top: box.current.scrollHeight }), [msgs.length]);
+    useEffect(() => box.current?.scrollTo({ top: box.current.scrollHeight }), [lines.length]);
     const send = async (): Promise<void> => {
-        if (!body.trim()) return;
+        if (!body.trim() || id === null) return;
         const s = await api<{ messages: ChatMsg[] }>('POST', `/api/v1/site/livecast/${id}/messages`, { body: body.trim() }).catch(() => null);
-        if (s) setMsgs(s.messages);
+        if (s) absorb(s.messages);
         setBody('');
     };
     return (
         <div className="flex min-h-0 flex-col rounded-2xl bg-obsidian ring-1 ring-white/10">
-            <div className="flex items-center gap-2 px-3 pt-2.5 pb-2 text-xs">
-                <span className="font-semibold tracking-wide text-white/50 uppercase">Чат ефіру</span>
-                <span className="ml-auto text-white/50">👁 {stats.viewers} · ♥ {stats.likes}</span>
+            <div className="flex flex-wrap items-center gap-1.5 px-3 pt-2.5 pb-2 text-xs">
+                <span className="font-semibold tracking-wide text-white/50 uppercase">Спільний чат</span>
+                {Object.values(statuses).map((st) => (
+                    <span key={st.platform} title={st.message ?? (st.state === 'live' ? 'Чат підключено' : 'Підключаємо…')} className={`rounded px-1 text-[10px] font-bold ${st.state === 'error' ? 'text-rose-300 line-through' : st.state === 'live' ? 'text-white' : 'text-white/40'}`} style={{ background: `${PLATFORM_COLORS[st.platform]}33` }}>
+                        {PLATFORM_NAMES[st.platform]}
+                    </span>
+                ))}
+                {id !== null && <span className="ml-auto text-white/50">👁 {stats.viewers} · ♥ {stats.likes}</span>}
             </div>
             <div ref={box} className="min-h-0 flex-1 space-y-1.5 overflow-y-auto px-3 text-[13px]">
-                {msgs.length === 0 && <p className="py-4 text-center text-xs text-white/35">Глядачі напишуть тут.</p>}
-                {msgs.map((m) => (
-                    <p key={m.id} className={`break-words ${m.gift ? 'rounded-md bg-neon-violet/15 px-1.5 py-0.5' : ''}`}>
-                        <b className="text-neon-cyan">{m.user?.name}</b> <span className="text-white/80">{m.gift ? `${m.gift.emoji} «${m.gift.label}»` : m.body}</span>
+                {lines.length === 0 && <p className="py-4 text-center text-xs text-white/35">Глядачі всіх платформ напишуть тут.</p>}
+                {lines.map((m) => (
+                    <p key={m.key} className={`break-words ${m.gift ? 'rounded-md bg-neon-violet/15 px-1.5 py-0.5' : ''}`}>
+                        <span className="mr-1 rounded px-1 align-[1px] text-[9px] font-bold text-white" style={{ background: PLATFORM_COLORS[m.platform] }} title={m.platform === 'gamecon' ? 'GameCon' : PLATFORM_NAMES[m.platform]}>
+                            {SHORT[m.platform]}
+                        </span>
+                        <b style={{ color: m.color ?? '#22d3ee' }}>{m.author}</b> <span className="text-white/80">{m.text}</span>
                     </p>
                 ))}
             </div>
-            <form
-                className="flex gap-1.5 p-2"
-                onSubmit={(e) => {
-                    e.preventDefault();
-                    void send();
-                }}
-            >
-                <input value={body} maxLength={280} onChange={(e) => setBody(e.target.value)} placeholder="Відповісти глядачам…" className="min-w-0 flex-1 rounded-lg bg-white/5 px-2 py-1.5 text-sm outline-none ring-1 ring-white/10 focus:ring-neon-cyan/50" />
-                <button type="submit" className="rounded-lg bg-neon-cyan/20 px-2.5 text-sm ring-1 ring-neon-cyan/40 hover:bg-neon-cyan/30">→</button>
-            </form>
+            {id !== null && (
+                <form
+                    className="flex gap-1.5 p-2"
+                    onSubmit={(e) => {
+                        e.preventDefault();
+                        void send();
+                    }}
+                >
+                    <input value={body} maxLength={280} onChange={(e) => setBody(e.target.value)} placeholder="Відповісти глядачам GameCon…" className="min-w-0 flex-1 rounded-lg bg-white/5 px-2 py-1.5 text-sm outline-none ring-1 ring-white/10 focus:ring-neon-cyan/50" />
+                    <button type="submit" className="rounded-lg bg-neon-cyan/20 px-2.5 text-sm ring-1 ring-neon-cyan/40 hover:bg-neon-cyan/30">→</button>
+                </form>
+            )}
+        </div>
+    );
+}
+
+const CHAT_HINT: Partial<Record<Platform, string>> = { twitch: 'Канал Twitch для чату', youtube: '@канал чи посилання на ефір', kick: 'Канал Kick для чату' };
+
+/** Адреси рестріму: платформа, сервер (підставляється сам), ключ і звідки читати чат. */
+function RestreamDialog({ dests, onChange, onClose }: { dests: Destination[]; onChange: () => void; onClose: () => void }) {
+    const input = 'min-w-0 rounded-lg bg-white/5 px-2 py-1.5 text-sm text-white outline-none ring-1 ring-white/10 focus:ring-neon-cyan/50';
+    const add = (platform: Platform): void => {
+        dests.push({ id: uid(), platform, server: DEFAULT_SERVERS[platform], key: '', enabled: true, chat: '' });
+        onChange();
+    };
+    return (
+        <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 backdrop-blur-sm" onClick={onClose}>
+            <div className="w-[720px] max-w-[94%] rounded-2xl bg-obsidian-solid/95 p-4 ring-1 ring-white/10" onClick={(e) => e.stopPropagation()}>
+                <div className="mb-1 flex items-center">
+                    <h2 className="flex-1 font-semibold">Рестрім</h2>
+                    <IconButton label="Закрити" onClick={onClose}>
+                        <X size={16} />
+                    </IconButton>
+                </div>
+                <p className="mb-3 text-xs text-white/50">Один ефір іде одразу на всі увімкнені адреси. Ключі зберігаються лише на цьому ПК; глядачі GameCon бачать тільки назви платформ.</p>
+                <div className="max-h-[55vh] space-y-2 overflow-y-auto">
+                    {dests.map((d) => (
+                        <div key={d.id} className="grid grid-cols-[110px_1fr_1fr_auto] items-center gap-1.5 rounded-xl bg-white/[0.03] p-2 ring-1 ring-white/[0.06]">
+                            <select
+                                className={input}
+                                value={d.platform}
+                                onChange={(e) => {
+                                    const p = e.target.value as Platform;
+                                    if (!d.server || d.server === DEFAULT_SERVERS[d.platform]) d.server = DEFAULT_SERVERS[p];
+                                    d.platform = p;
+                                    onChange();
+                                }}
+                            >
+                                {(Object.keys(PLATFORM_NAMES) as Platform[]).map((p) => (
+                                    <option key={p} value={p}>
+                                        {PLATFORM_NAMES[p]}
+                                    </option>
+                                ))}
+                            </select>
+                            <input className={input} placeholder="rtmp://сервер/app" value={d.server} onChange={(e) => ((d.server = e.target.value), onChange())} />
+                            <input className={input} type="password" placeholder="Ключ трансляції" value={d.key} onChange={(e) => ((d.key = e.target.value), onChange())} />
+                            <div className="flex items-center gap-1">
+                                <label className="flex items-center gap-1 text-xs text-white/60">
+                                    <input type="checkbox" checked={d.enabled} onChange={(e) => ((d.enabled = e.target.checked), onChange())} /> Увімк.
+                                </label>
+                                <IconButton
+                                    label="Видалити адресу"
+                                    onClick={() => {
+                                        dests.splice(dests.indexOf(d), 1);
+                                        onChange();
+                                    }}
+                                >
+                                    <Trash2 size={13} />
+                                </IconButton>
+                            </div>
+                            {CHAT_HINT[d.platform] && <input className={`${input} col-span-3 col-start-2`} placeholder={CHAT_HINT[d.platform]} value={d.chat} onChange={(e) => ((d.chat = e.target.value), onChange())} />}
+                        </div>
+                    ))}
+                </div>
+                <div className="mt-3 flex flex-wrap gap-1.5">
+                    {(['twitch', 'youtube', 'kick', 'facebook', 'custom'] as Platform[]).map((p) => (
+                        <button key={p} type="button" onClick={() => add(p)} className="flex items-center gap-1 rounded-lg px-2.5 py-1 text-sm ring-1 ring-white/15 hover:bg-white/5">
+                            <Plus size={13} /> {PLATFORM_NAMES[p]}
+                        </button>
+                    ))}
+                </div>
+            </div>
         </div>
     );
 }

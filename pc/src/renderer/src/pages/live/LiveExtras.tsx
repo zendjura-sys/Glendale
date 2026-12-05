@@ -4,6 +4,7 @@ import { Button, Card, useToast, when } from '@/components/kit';
 import { Avatar } from '@/components/ui';
 import { api, type User } from '@/lib/api';
 import { useNav } from '@/lib/nav';
+import { CoStreamBox, type CoStreamState } from './CoStream';
 import { CoverButton, type Highlight, Highlights, MediaKitButton } from './StreamerMedia';
 
 /** LiveCast, група 8 у ПК: цілі (+ віджет для OBS/Студії), «Ставка ефіру», гості, рейд, підсумок і розклад. */
@@ -17,7 +18,8 @@ export type Extras = {
     poll?: Poll | null;
     guests?: Guests | null;
     raid?: { id: number; title: string; host: User | null } | null;
-    features?: { raid: boolean; poll: boolean; guests: boolean; schedule: boolean };
+    features?: { raid: boolean; poll: boolean; guests: boolean; schedule: boolean; costream?: boolean; restream?: boolean };
+    costream?: CoStreamState | null;
 };
 
 const base = (id: number): string => `/api/v1/site/livecast/${id}`;
@@ -279,6 +281,8 @@ export function HostExtras({ id, onRaid }: { id: number; onRaid: (target: number
                     ))}
                 </>
             )}
+
+            {state.features?.costream && state.costream && <CoStreamBox id={id} costream={state.costream} onState={(s) => setState(s as Extras)} />}
 
             {state.features?.raid && (
                 <>

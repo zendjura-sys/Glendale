@@ -22,6 +22,10 @@ export type Settings = {
 };
 export type LibraryItem = { launcher: 'steam' | 'epic' | 'battlenet' | 'riot'; key: string; title: string; last_played_at?: string | null };
 export type Metrics = { fps: number | null; low: number | null; ping: number | null; cpu: number; gpu: number | null; gpuTemp: number | null; ram: number; at: number };
+export type ChatPlatform = 'twitch' | 'youtube' | 'kick' | 'facebook' | 'custom';
+export type ChatSource = { platform: ChatPlatform; channel: string };
+export type ChatLine = { platform: ChatPlatform; id: string; author: string; color: string | null; text: string; at: number };
+export type ChatStatus = { platform: ChatPlatform; state: 'connecting' | 'live' | 'error'; message?: string };
 export type ReplaySegment = { start: number; end: number; data: ArrayBuffer };
 
 function on<T>(channel: string, listener: (payload: T) => void): () => void {
@@ -118,11 +122,16 @@ const api = {
         persist: (key: string, value: unknown) => ipcRenderer.invoke('store:set', key, value),
         sources: () => ipcRenderer.invoke('capture:sources') as Promise<CaptureSource[]>,
         save: (bytes: ArrayBuffer, name: string) => ipcRenderer.invoke('studio:save', bytes, name) as Promise<string | null>,
-        rtmpStart: (url: string, bitrate: number, fps: number) => ipcRenderer.invoke('rtmp:start', url, bitrate, fps) as Promise<{ ok: boolean; message?: string }>,
+        rtmpStart: (url: string | string[], bitrate: number, fps: number) => ipcRenderer.invoke('rtmp:start', url, bitrate, fps) as Promise<{ ok: boolean; message?: string }>,
         rtmpChunk: (bytes: ArrayBuffer) => ipcRenderer.send('rtmp:chunk', bytes),
         rtmpStop: () => ipcRenderer.invoke('rtmp:stop'),
         onRtmpClosed: (listener: (code: number | null) => void) => on('rtmp:closed', listener),
         onRtmpLog: (listener: (line: string) => void) => on('rtmp:log', listener),
+        /** Спільний чат рестріму: Twitch, YouTube і Kick однією стрічкою. */
+        chatStart: (sources: ChatSource[]) => ipcRenderer.invoke('chat:start', sources),
+        chatStop: () => ipcRenderer.invoke('chat:stop'),
+        onChatMessage: (listener: (line: ChatLine) => void) => on('chat:message', listener),
+        onChatStatus: (listener: (status: ChatStatus) => void) => on('chat:status', listener),
     },
 };
 
