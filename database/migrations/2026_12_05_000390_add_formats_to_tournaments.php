@@ -14,25 +14,42 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('tournaments', function (Blueprint $table) {
-            $table->string('format', 8)->default('single')->after('kind');
-        });
+        // Повторний запуск безпечний: на MariaDB зміни структури не відкочуються, тож після збою
+        // частина колонок могла вже з’явитися.
+        if (! Schema::hasColumn('tournaments', 'format')) {
+            Schema::table('tournaments', function (Blueprint $table) {
+                $table->string('format', 8)->default('single')->after('kind');
+            });
+        }
 
-        Schema::table('tournament_matches', function (Blueprint $table) {
+        $columns = [
             // upper — основна сітка (і плей-оф); lower — нижня сітка; final — гранд-фінал; swiss; group.
-            $table->string('stage', 6)->default('upper')->after('tournament_id');
-            $table->unsignedTinyInteger('group_no')->nullable()->after('stage');
-            $table->unsignedBigInteger('next_match_id')->nullable();
-            $table->char('next_side', 1)->nullable();
-            $table->unsignedBigInteger('loser_match_id')->nullable();
-            $table->char('loser_side', 1)->nullable();
-            $table->boolean('done')->default(false);
-        });
+            'stage' => fn (Blueprint $t) => $t->string('stage', 6)->default('upper')->after('tournament_id'),
+            'group_no' => fn (Blueprint $t) => $t->unsignedTinyInteger('group_no')->nullable()->after('stage'),
+            'next_match_id' => fn (Blueprint $t) => $t->unsignedBigInteger('next_match_id')->nullable(),
+            'next_side' => fn (Blueprint $t) => $t->char('next_side', 1)->nullable(),
+            'loser_match_id' => fn (Blueprint $t) => $t->unsignedBigInteger('loser_match_id')->nullable(),
+            'loser_side' => fn (Blueprint $t) => $t->char('loser_side', 1)->nullable(),
+            'done' => fn (Blueprint $t) => $t->boolean('done')->default(false),
+        ];
+        foreach ($columns as $name => $add) {
+            if (! Schema::hasColumn('tournament_matches', $name)) {
+                Schema::table('tournament_matches', fn (Blueprint $table) => $add($table));
+            }
+        }
 
-        Schema::table('tournament_matches', function (Blueprint $table) {
-            $table->dropUnique(['tournament_id', 'round', 'slot']);
-            $table->unique(['tournament_id', 'stage', 'round', 'slot']);
-        });
+        // Спершу новий унікальний індекс, потім прибираємо старий: на MariaDB/MySQL старий тримає
+        // зовнішній ключ tournament_id, і без заміни його не видалити (помилка 1553).
+        if (! Schema::hasIndex('tournament_matches', ['tournament_id', 'stage', 'round', 'slot'], 'unique')) {
+            Schema::table('tournament_matches', function (Blueprint $table) {
+                $table->unique(['tournament_id', 'stage', 'round', 'slot']);
+            });
+        }
+        if (Schema::hasIndex('tournament_matches', ['tournament_id', 'round', 'slot'], 'unique')) {
+            Schema::table('tournament_matches', function (Blueprint $table) {
+                $table->dropUnique(['tournament_id', 'round', 'slot']);
+            });
+        }
 
         $matches = DB::table('tournament_matches')->orderBy('id')->get(['id', 'tournament_id', 'round', 'slot', 'a_entry_id', 'b_entry_id', 'winner_entry_id']);
         $index = [];
@@ -52,9 +69,11 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('tournament_matches', function (Blueprint $table) {
+            $table->unique(['tournament_id', 'round', 'slot']);
+        });
+        Schema::table('tournament_matches', function (Blueprint $table) {
             $table->dropUnique(['tournament_id', 'stage', 'round', 'slot']);
             $table->dropColumn(['stage', 'group_no', 'next_match_id', 'next_side', 'loser_match_id', 'loser_side', 'done']);
-            $table->unique(['tournament_id', 'round', 'slot']);
         });
         Schema::table('tournaments', fn (Blueprint $table) => $table->dropColumn('format'));
     }
