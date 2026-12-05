@@ -107,6 +107,7 @@ use App\Http\Controllers\NowPlayingController;
 use App\Http\Controllers\OAuth;
 use App\Http\Controllers\OgImageController;
 use App\Http\Controllers\PartyController;
+use App\Http\Controllers\PcController;
 use App\Http\Controllers\PeopleController;
 use App\Http\Controllers\PhoneController;
 use App\Http\Controllers\PhotoAlbumController;
@@ -949,6 +950,17 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
         Route::get('{article}/edit', [ArticleController::class, 'edit'])->name('edit');
         Route::post('{article}', [ArticleController::class, 'update'])->middleware('throttle:20,1')->name('update');
         Route::delete('{article}', [ArticleController::class, 'destroy'])->name('destroy');
+    });
+
+    // ПК-програма: бібліотека ігор з лаунчерів, FPS за залізом, «Не турбувати» на час гри.
+    Route::prefix('pc')->name('pc.')->group(function () {
+        Route::get('/', [PcController::class, 'index'])->name('index');
+        Route::get('library', [PcController::class, 'library'])->middleware('module:games')->name('library');
+        Route::put('library', [PcController::class, 'syncLibrary'])->middleware(['module:games', 'throttle:20,1'])->name('library.sync');
+        Route::post('fps', [PcController::class, 'fps'])->middleware(['module:games', 'throttle:30,1'])->name('fps');
+        Route::get('focus', [PcController::class, 'focus'])->name('focus');
+        Route::post('focus', [PcController::class, 'setFocus'])->middleware('throttle:30,1')->name('focus.set');
+        Route::put('focus/settings', [PcController::class, 'focusSettings'])->middleware('throttle:30,1')->name('focus.settings');
     });
 
     // Каталог мультиплеєрних ігор.

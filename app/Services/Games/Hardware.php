@@ -100,6 +100,14 @@ class Hardware
     /** Бал відеокарти або null, якщо модель не впізнали. */
     public static function gpu(string $text): ?int
     {
+        $name = self::gpuName($text);
+
+        return $name !== null ? self::GPUS[$name] : null;
+    }
+
+    /** Назва відеокарти з довідника («NVIDIA GeForce RTX 3060 Laptop GPU» → «RTX 3060») або null. */
+    public static function gpuName(string $text): ?string
+    {
         $text = self::normalize($text);
         // Довші назви першими: «gtx 1660 super» раніше за «gtx 1660».
         $names = array_keys(self::GPUS);
@@ -107,7 +115,7 @@ class Hardware
         foreach ($names as $name) {
             $pattern = '/(?<![a-z0-9])'.str_replace(' ', '\s*', preg_quote(strtolower($name), '/')).'(?![a-z0-9])/';
             if (preg_match($pattern, $text) === 1) {
-                return self::GPUS[$name];
+                return $name;
             }
         }
 

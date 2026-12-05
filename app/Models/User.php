@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Pc\GameFocus;
 use App\Services\Profile\Affiliations;
 use App\Services\Profile\UserRoles;
 use App\Services\Quests\SeasonPass;
@@ -554,7 +555,8 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
         if ($chosen === 'invisible' || $this->last_seen_at === null || $this->last_seen_at->lt(now()->subMinutes(15))) {
             return 'offline';
         }
-        if ($chosen === 'dnd') {
+        // «Не турбувати» вручну або поки людина в повноекранній грі (ПК-програма).
+        if ($chosen === 'dnd' || app(GameFocus::class)->active($this)) {
             return 'dnd';
         }
 
@@ -564,7 +566,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     /** «Не турбувати»: пуш-сповіщення не надсилаються (у самому сайті й застосунку все видно). */
     public function doNotDisturb(): bool
     {
-        return $this->pref('presence') === 'dnd';
+        return $this->pref('presence') === 'dnd' || app(GameFocus::class)->mutesPhone($this);
     }
 
     public function pref(string $key, mixed $default = null): mixed

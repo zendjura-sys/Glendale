@@ -287,7 +287,7 @@ class PlayingStatus
         return $best !== null ? GtaServer::query()->find($best) : null;
     }
 
-    private function matchGame(string $name): ?Game
+    public function matchGame(string $name): ?Game
     {
         $key = self::normalize($name);
         $id = $key !== '' ? ($this->gameNames()[$key] ?? null) : null;

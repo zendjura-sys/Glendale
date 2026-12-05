@@ -76,6 +76,8 @@ return [
             'guides' => ['label' => 'Корисні гіди', 'added' => '2026-11-21'],
             'matches' => ['label' => 'Матчі CS2 і Dota 2', 'added' => '2026-11-28'],
             'inventory' => ['label' => 'Інвентар CS2', 'added' => '2026-11-28'],
+            'pc_library' => ['label' => 'Мої ігри на ПК і хто з друзів у грі', 'added' => '2026-12-05'],
+            'pc_fps' => ['label' => 'FPS за залізом', 'added' => '2026-12-05'],
         ]],
         'party' => ['label' => 'Пошук паті', 'module' => 'party', 'subs' => [
             'ready' => 'Готові грати', 'board' => 'Дошка паті', 'teammates' => 'Підбір тімейтів',
@@ -91,6 +93,7 @@ return [
         ]],
         'moments' => ['label' => 'Моменти', 'module' => 'moments', 'subs' => [
             'stories' => 'Історії друзів', 'clips' => 'Кліпи', 'week' => 'Найкраще за тиждень',
+            'replays' => ['label' => 'Повтори з ПК (30 секунд)', 'added' => '2026-12-05'],
         ]],
         'articles' => ['label' => 'Статті', 'module' => 'articles', 'subs' => [
             'new' => 'Нові статті', 'drafts' => 'Мої чернетки',

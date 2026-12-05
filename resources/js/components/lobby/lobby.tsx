@@ -4,6 +4,7 @@ import {
     ArrowUp,
     CalendarClock,
     Eye,
+    Gamepad2,
     EyeOff,
     Headphones,
     LayoutGrid,
@@ -321,6 +322,15 @@ type NowData = {
         roles: Record<string, { slots: number; taken: number; bench: number }>;
         mine: { role: string; slot: string } | null;
         clan: { name: string; slug: string };
+        href: string;
+    }[];
+    /** Мої ігри з ПК, у які друзі грають просто зараз. */
+    pc_library?: {
+        kind: 'pc_library';
+        title: string;
+        cover: string | null;
+        launcher: string;
+        friends: { id: number; name: string }[];
         href: string;
     }[];
     /** Мій сервер: що чекає власника; свіжа відповідь на мою петицію; нове «шукаємо сервер». */
@@ -1122,6 +1132,39 @@ export function useNowBlocks({
                                           xp: item.xp,
                                       })
                                     : tr('Власник відповів на петицію')}
+                    </span>
+                </Link>
+            ),
+        });
+    }
+    for (const game of now?.pc_library ?? []) {
+        tiles.push({
+            key: `pc-library-${game.title}`,
+            category: 'games',
+            sub: 'pc_library',
+            badge: tr('Грають'),
+            tone: 'live',
+            node: (
+                <Link
+                    key={`pc-library-${game.title}`}
+                    href={game.href}
+                    className="gc-now-tile"
+                >
+                    <span className="gc-now-tile__kicker">
+                        {tr('Є у вас на ПК')}
+                    </span>
+                    <span className="gc-now-tile__title line-clamp-2">
+                        {game.title}
+                    </span>
+                    <span className="gc-now-tile__cta mt-auto">
+                        <Gamepad2 className="size-4" />
+                        {game.friends.length === 1
+                            ? tr('{name} зараз у грі', {
+                                  name: game.friends[0].name,
+                              })
+                            : tr('Друзів у грі: {n}', {
+                                  n: game.friends.length,
+                              })}
                     </span>
                 </Link>
             ),

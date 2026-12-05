@@ -26,6 +26,7 @@ import {
     Send,
     Swords,
     Briefcase,
+    PenLine,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -46,6 +47,7 @@ import { StickerPicker, stickerEmoji } from './stickers';
 import { EmojiPanel } from './emoji-panel';
 import { GifPicker } from './gif-picker';
 import { PhotoEditor } from './photo-editor';
+import { ScreenshotEditor } from './screenshot-editor';
 import type { GifItem } from './gif-picker';
 import { UserAvatar } from './user-avatar';
 import { tr } from '@/lib/i18n';
@@ -121,6 +123,8 @@ export function PostComposer({
     const [pickingSticker, setPickingSticker] = useState(false);
     const gifOn = usePlugin('gif_search');
     const photoEditorOn = usePlugin('photo_editor');
+    const markupOn = usePlugin('screenshot_editor');
+    const [marking, setMarking] = useState<number | null>(null);
     const openPollsOn = usePlugin('open_polls');
     const authorSubsOn = usePlugin('author_subscriptions');
     const [editing, setEditing] = useState<number | null>(null);
@@ -625,6 +629,23 @@ export function PostComposer({
                                         <SlidersHorizontal className="size-3.5" />
                                     </button>
                                 )}
+                            {markupOn &&
+                                form.data.images[index]?.type.startsWith(
+                                    'image/',
+                                ) &&
+                                form.data.images[index]?.type !==
+                                    'image/gif' && (
+                                    <button
+                                        type="button"
+                                        onClick={() => setMarking(index)}
+                                        className="absolute bottom-1.5 left-1.5 rounded-full bg-black/60 p-1 text-white opacity-0 backdrop-blur transition group-hover:opacity-100 [@media(hover:none)]:opacity-100"
+                                        aria-label={tr(
+                                            'Розмити ніки, стрілки, текст',
+                                        )}
+                                    >
+                                        <PenLine className="size-3.5" />
+                                    </button>
+                                )}
                             <button
                                 type="button"
                                 onClick={() =>
@@ -805,6 +826,21 @@ export function PostComposer({
                 </div>
             )}
 
+            {marking !== null && form.data.images[marking] && (
+                <ScreenshotEditor
+                    file={form.data.images[marking]}
+                    onClose={() => setMarking(null)}
+                    onDone={(edited) => {
+                        form.setData(
+                            'images',
+                            form.data.images.map((f, i) =>
+                                i === marking ? edited : f,
+                            ),
+                        );
+                        setMarking(null);
+                    }}
+                />
+            )}
             {editing !== null && form.data.images[editing] && (
                 <PhotoEditor
                     file={form.data.images[editing]}

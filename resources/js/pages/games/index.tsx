@@ -196,6 +196,7 @@ export default function GamesIndex({
     const trailersOn = usePlugin('game_trailers');
     const awardsOn = usePlugin('game_awards');
     const journalOn = usePlugin('game_journal');
+    const pcLibraryOn = usePlugin('pc_library');
     const signedIn = !!usePage().props.auth.user;
 
     const visit = (patch: Partial<Props['filters']>) =>
@@ -222,6 +223,12 @@ export default function GamesIndex({
             label: tr('Новини моїх ігор'),
             icon: Newspaper,
         },
+        pcLibraryOn &&
+            signedIn && {
+                href: '/pc',
+                label: tr('Мої ігри на ПК'),
+                icon: Monitor,
+            },
         (giveawaysOn || dealsOn) && {
             href: '/games/deals',
             label: tr('Роздачі й знижки'),

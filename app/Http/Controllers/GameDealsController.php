@@ -11,6 +11,7 @@ use App\Services\Games\GamePrices;
 use App\Services\Games\Giveaways;
 use App\Services\Games\Hardware;
 use App\Services\Games\SteamStore;
+use App\Services\Pc\PcFps;
 use App\Support\Plugins\Plugins;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -129,6 +130,8 @@ class GameDealsController extends Controller
             'configured' => $configured,
             'minimum' => $minimum,
             'recommended' => $recommended,
+            // Живі дані з ПК-програми: FPS у людей з таким самим залізом.
+            'fps' => $this->plugins->on('pc_fps') ? app(PcFps::class)->forGame($game, $pc) : null,
             'summary' => match (true) {
                 ! $configured || ($req['minimum'] === [] && $req['recommended'] === []) => null,
                 ($recommended['verdict'] ?? null) === 'ok' => 'recommended',

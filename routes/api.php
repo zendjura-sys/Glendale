@@ -106,6 +106,7 @@ use App\Http\Controllers\NicknameController;
 use App\Http\Controllers\NowPlayingController;
 use App\Http\Controllers\OAuth\TokenController as OAuthTokenController;
 use App\Http\Controllers\PartyController;
+use App\Http\Controllers\PcController;
 use App\Http\Controllers\PeopleController;
 use App\Http\Controllers\PhoneController;
 use App\Http\Controllers\PhotoAlbumController;
@@ -763,6 +764,14 @@ Route::prefix('v1')->group(function () {
             Route::post('start', [StartController::class, 'store']);
             Route::post('start/skip', [StartController::class, 'skip']);
             Route::post('start/phone', [StartController::class, 'phoneDone']);
+            // ПК-програма: бібліотека ігор, FPS за залізом, «Не турбувати» в грі (ті самі дії, що на сайті).
+            Route::get('pc', [PcController::class, 'index']);
+            Route::get('pc/library', [PcController::class, 'library'])->middleware('module:games');
+            Route::put('pc/library', [PcController::class, 'syncLibrary'])->middleware(['module:games', 'throttle:20,1']);
+            Route::post('pc/fps', [PcController::class, 'fps'])->middleware(['module:games', 'throttle:30,1']);
+            Route::get('pc/focus', [PcController::class, 'focus']);
+            Route::post('pc/focus', [PcController::class, 'setFocus'])->middleware('throttle:30,1');
+            Route::put('pc/focus/settings', [PcController::class, 'focusSettings'])->middleware('throttle:30,1');
             // Мій ПК для «чи потягне» і повна сторінка гри (ті самі дані, що й сайт).
             Route::get('games/pc', [GameDealsController::class, 'pcShow'])->middleware('module:games');
             Route::put('games/pc', [GameDealsController::class, 'pcSave'])->middleware(['module:games', 'throttle:30,1']);

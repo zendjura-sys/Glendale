@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Models\WebPushSubscription;
 use App\Services\Alerts\AlertWatcher;
 use App\Services\Auth\AccountSecurity;
+use App\Services\Pc\GameFocus;
 use App\Support\I18n\Locales;
 use App\Support\I18n\Translations;
 use Illuminate\Notifications\DatabaseNotification;
@@ -114,7 +115,8 @@ class PushNotifier
             ->all();
         // «Не турбувати» — без пушів.
         $recipients = User::query()->whereIn('id', $recipients)->get(['id', 'preferences'])
-            ->reject(fn (User $u) => $u->doNotDisturb())->pluck('id')->all();
+            // Гра на ПК: близькі друзі проходять крізь «Не турбувати».
+            ->reject(fn (User $u) => $u->doNotDisturb() && ! ($u->pref('presence') !== 'dnd' && app(GameFocus::class)->isClose($u, $message->user_id)))->pluck('id')->all();
         $recipients = array_values(array_unique([
             ...($this->fcm->configured() ? PushDevice::query()->whereIn('user_id', $recipients)->distinct()->pluck('user_id')->all() : []),
             ...WebPushSubscription::query()->whereIn('user_id', $recipients)->distinct()->pluck('user_id')->all(),

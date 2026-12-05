@@ -19,6 +19,7 @@ import {
     Trash2,
     UserRound,
     X,
+    PenLine,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FlyingSendIcon } from '@/components/gc/animated-icons';
@@ -38,6 +39,7 @@ import { VideoNoteRecorder } from './video-note';
 import { useDraft, writeDraft } from '@/lib/drafts';
 import { LOCALE, tr } from '@/lib/i18n';
 import { usePlugin } from '@/lib/plugins';
+import { ScreenshotEditor } from '@/components/gc/screenshot-editor';
 
 const MAX_ATTACHMENTS = 10;
 const MAX_LENGTH = 4096;
@@ -108,6 +110,8 @@ export function Composer({
     const cardScope = cardWords.join(', ');
     const vanishOn = usePlugin('disappearing_messages');
     const scheduleOn = usePlugin('scheduled_messages');
+    const markupOn = usePlugin('screenshot_editor');
+    const [marking, setMarking] = useState<number | null>(null);
     const videoNotesPlugin = usePlugin('video_notes');
     const [body, setBody] = useState(draft ?? '');
     // Лічильник відправок — літачок на кнопці «відлітає» з кожним повідомленням.
@@ -586,8 +590,35 @@ export function Composer({
                             >
                                 <X className="size-3.5" />
                             </button>
+                            {markupOn &&
+                                images[index]?.type !== 'image/gif' && (
+                                    <button
+                                        type="button"
+                                        onClick={() => setMarking(index)}
+                                        className="absolute top-1 left-1 rounded-full bg-black/60 p-0.5 text-white hover:bg-black/80"
+                                        aria-label={tr(
+                                            'Розмити ніки, стрілки, текст',
+                                        )}
+                                    >
+                                        <PenLine className="size-3.5" />
+                                    </button>
+                                )}
                         </div>
                     ))}
+                    {marking !== null && images[marking] && (
+                        <ScreenshotEditor
+                            file={images[marking]}
+                            onClose={() => setMarking(null)}
+                            onDone={(edited) => {
+                                setImages((current) =>
+                                    current.map((f, i) =>
+                                        i === marking ? edited : f,
+                                    ),
+                                );
+                                setMarking(null);
+                            }}
+                        />
+                    )}
                     {docs.map((file, index) => (
                         <div
                             key={`${file.name}-${index}`}

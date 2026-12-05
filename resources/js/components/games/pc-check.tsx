@@ -26,7 +26,92 @@ type Check = {
     minimum: Compare;
     recommended: Compare;
     summary: 'recommended' | 'minimum' | 'below' | 'unknown' | null;
+    fps?: Fps | null;
 };
+
+type FpsAvg = { fps: number; low: number | null; people: number };
+type Fps = {
+    gpu: string | null;
+    same: FpsAvg | null;
+    similar: FpsAvg | null;
+    by_gpu: ({ gpu: string } & FpsAvg)[];
+    people: number;
+};
+
+/** FPS у грі за залізом людей (міряє ПК-програма GameCon). */
+function FpsBlock({ fps }: { fps: Fps }) {
+    const mine = fps.same ?? fps.similar;
+    const top = Math.max(1, ...fps.by_gpu.map((g) => g.fps));
+    return (
+        <div className="gc-solid-2 space-y-3 rounded-2xl p-3">
+            <div className="flex items-baseline justify-between gap-2">
+                <p className="text-xs font-semibold text-white/50">
+                    {tr('Виміряний FPS · ПК-програма')}
+                </p>
+                <p className="text-xs text-white/40">
+                    {tr('{n} гравців з ПК-програми', { n: fps.people })}
+                </p>
+            </div>
+            {mine ? (
+                <p className="text-sm">
+                    <span className="text-2xl font-semibold tabular-nums">
+                        ~{mine.fps}
+                    </span>{' '}
+                    <span className="text-white/60">
+                        {fps.same
+                            ? tr('FPS з таким самим залізом, як у вас')
+                            : tr('FPS зі схожою відеокартою')}
+                        {mine.low
+                            ? ' · ' + tr('1% low {n}', { n: mine.low })
+                            : ''}
+                        {' · '}
+                        {tr('{n} гравців', { n: mine.people })}
+                    </span>
+                </p>
+            ) : (
+                <p className="text-sm text-white/55">
+                    {fps.gpu
+                        ? tr(
+                              'З вашою відеокартою ще ніхто не міряв FPS у цій грі.',
+                          )
+                        : tr(
+                              'Вкажіть відеокарту — покажемо FPS у людей з таким самим залізом.',
+                          )}
+                </p>
+            )}
+            {fps.by_gpu.length > 0 && (
+                <ul className="space-y-1.5">
+                    {fps.by_gpu.map((g) => (
+                        <li
+                            key={g.gpu}
+                            className="flex items-center gap-2 text-xs"
+                        >
+                            <span
+                                className={cn(
+                                    'w-28 shrink-0 truncate',
+                                    g.gpu === fps.gpu
+                                        ? 'font-semibold text-white'
+                                        : 'text-white/60',
+                                )}
+                            >
+                                {g.gpu}
+                            </span>
+                            <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/8">
+                                <span
+                                    className="block h-full rounded-full bg-[var(--gc-accent,#6b8afd)]"
+                                    style={{ width: `${(g.fps / top) * 100}%` }}
+                                />
+                            </span>
+                            <span className="w-14 text-right text-white/70 tabular-nums">
+                                {g.fps} FPS
+                            </span>
+                        </li>
+                    ))}
+                </ul>
+            )}
+        </div>
+    );
+}
 
 const ROWS: { key: string; label: string; compare?: 'cpu' | 'gpu' | 'ram' }[] =
     [
@@ -108,6 +193,7 @@ export function PcCheck({
                     {SUMMARY[data.summary].text}
                 </p>
             )}
+            {data.fps && <FpsBlock fps={data.fps} />}
             <div className="flex flex-wrap items-center gap-2">
                 <p className="min-w-0 flex-1 text-sm break-words text-white/60">
                     {data.configured
