@@ -10,6 +10,7 @@ import 'core/widgets/arctic_glass/arctic_glass.dart';
 import 'i18n.dart';
 import 'state.dart';
 import 'theme.dart';
+import 'livecast_extras.dart';
 import 'recordings.dart';
 import 'voice_room.dart';
 import 'widgets.dart';
@@ -156,7 +157,12 @@ class _LiveCastScreenState extends State<LiveCastScreen> {
         if (recordingsOn(context)) LiveRecordingsTabs(value: tab, onChange: (v) => setState(() => tab = v)),
         if (tab == 'recordings')
           const RecordingsList(kind: 'livecast')
-        else if (live.isEmpty)
+        else ...[
+          if (AppScope.read(context).session.pluginOn('livecast_schedule')) ...[
+            LiveScheduleBox(api: api, upcoming: maps(data['upcoming'])),
+            const SizedBox(height: 12),
+          ],
+          if (live.isEmpty)
           EmptyState(icon: LucideIcons.video, title: tr('Поки ніхто не стрімить'), text: tr('Почніть свій ефір — камера або екран.'))
         else
           for (final b in live)
@@ -204,6 +210,7 @@ class _LiveCastScreenState extends State<LiveCastScreen> {
                 ),
               ),
             ),
+        ],
       ],
     );
   }
@@ -313,6 +320,48 @@ class _LiveCastShowScreenState extends State<LiveCastShowScreen> {
     }
   }
 
+  void _apply(Map<String, dynamic> next) {
+    if (mounted) setState(() => state = next);
+  }
+
+  // Гостя покликали — перепідключаємось із правом на мікрофон.
+  bool _guestOnAir = false;
+  void _syncGuest(Map<String, dynamic> data) {
+    final onAir = text(mapOf(data['guests'])['mine']) == 'on_air';
+    if (onAir == _guestOnAir) return;
+    _guestOnAir = onAir;
+    final inStream = voice.kind == 'broadcast' && voice.roomId == widget.id && voice.active;
+    if (!inStream) return;
+    () async {
+      await voice.leave();
+      await _join(host: false);
+      if (onAir && !voice.micOn) voice.toggleMic();
+    }();
+  }
+
+  List<Widget> _extras(Map<String, dynamic> data, {required bool live, required bool host}) {
+    final features = mapOf(data['features']);
+    final poll = mapOf(data['poll']);
+    final guests = mapOf(data['guests']);
+    final raid = mapOf(data['raid']);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _syncGuest(data));
+    Widget gap(Widget w) => Padding(padding: const EdgeInsets.only(top: 10), child: w);
+    return [
+      if (maps(data['goals']).isNotEmpty) gap(LiveGoalBars(goals: maps(data['goals']))),
+      if (live && features['poll'] == true && poll.isNotEmpty) gap(LivePollBox(api: api, id: widget.id, poll: poll, isHost: host, onState: _apply)),
+      if (live && features['guests'] == true && guests.isNotEmpty) gap(LiveGuestsBox(api: api, id: widget.id, guests: guests, isHost: host, onState: _apply)),
+      if (live && host)
+        gap(Wrap(spacing: 8, runSpacing: 8, children: [
+          GhostButton(label: tr('Цілі ефіру'), icon: LucideIcons.target, compact: true, expand: false, onPressed: () => editLiveGoals(context, api, widget.id, data, _apply)),
+          if (features['poll'] == true && poll['open'] != true)
+            GhostButton(label: tr('«Ставка ефіру»'), icon: LucideIcons.vote, compact: true, expand: false, onPressed: () => openLivePoll(context, api, widget.id, _apply)),
+          if (features['raid'] == true) GhostButton(label: tr('Рейд'), icon: LucideIcons.rocket, compact: true, expand: false, onPressed: () => startLiveRaid(context, api, widget.id)),
+        ])),
+      if (raid.isNotEmpty) gap(LiveRaidBanner(raid: raid)),
+      if (!live && host) gap(LiveSummaryBox(api: api, id: widget.id)),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final data = state;
@@ -384,6 +433,7 @@ class _LiveCastShowScreenState extends State<LiveCastShowScreen> {
             onPressed: _like,
           ),
         ),
+        ..._extras(data, live: live, host: host || data['can_manage'] == true),
         if (donations.isNotEmpty) ...[
           const SizedBox(height: 14),
           SectionLabel(tr('Підтримати стрім')),
@@ -410,10 +460,12 @@ class _LiveCastShowScreenState extends State<LiveCastShowScreen> {
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: Container(
-              padding: (text(m['kind']) == 'gift' || text(m['kind']) == 'donation')
+              padding: (text(m['kind']) == 'gift' || text(m['kind']) == 'donation' || text(m['kind']) == 'event')
                   ? const EdgeInsets.symmetric(horizontal: 8, vertical: 6)
                   : EdgeInsets.zero,
-              decoration: text(m['kind']) == 'gift'
+              decoration: text(m['kind']) == 'event'
+                  ? BoxDecoration(color: accent.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(12))
+                  : text(m['kind']) == 'gift'
                   ? BoxDecoration(color: danger.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12))
                   : text(m['kind']) == 'donation'
                       ? BoxDecoration(color: const Color(0xFF34D399).withValues(alpha: 0.14), borderRadius: BorderRadius.circular(12))
@@ -424,7 +476,9 @@ class _LiveCastShowScreenState extends State<LiveCastShowScreen> {
                   Avatar(url: text(mapOf(m['user'])['avatar_url']), name: text(mapOf(m['user'])['name']) ?? '?', size: 28),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: text(m['kind']) == 'donation'
+                    child: text(m['kind']) == 'event'
+                        ? Text(text(m['body']) ?? '', style: body(13, weight: FontWeight.w700))
+                        : text(m['kind']) == 'donation'
                         ? Text(text(m['body']) ?? '', style: body(13, color: const Color(0xFF34D399), weight: FontWeight.w700))
                         : Text.rich(
                             TextSpan(children: [

@@ -252,6 +252,7 @@ class _NotifyPrefsScreenState extends State<NotifyPrefsScreen> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           CardTitle(tr('Режими'), icon: LucideIcons.sparkles),
           toggle(tr('Режим стрімера'), prefs['streamer_mode'] == true, (v) => _instant('/settings/streamer-mode', {'streamer_mode': v}), subtitle: tr('Ховає пошту, номер і особисте під час трансляції.')),
+          toggle(tr('Вмикати під час мого ефіру'), prefs['streamer_mode_auto'] != false, (v) => _instant('/settings/streamer-mode', {'streamer_mode_auto': v}), subtitle: tr('Поки йде ваш LiveCast чи GameCast, режим стримера вмикається сам.')),
           toggle(tr('Економія трафіку'), prefs['data_saver'] == true, (v) => _instant('/settings/data-saver', {'data_saver': v}), subtitle: tr('Легші картинки й без автовідтворення.')),
           if (d.containsKey('show_visitors')) toggle(tr('Показувати гостей профілю'), showVisitors, (v) => setState(() => showVisitors = v)),
         ]),
