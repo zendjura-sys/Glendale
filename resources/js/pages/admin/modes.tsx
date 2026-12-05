@@ -414,6 +414,65 @@ export default function AdminModes({
 
                         <section>
                             <h3 className="text-sm font-semibold text-white">
+                                {tr('Вигляд режиму')}
+                            </h3>
+                            <p className="mt-0.5 text-xs text-white/45">
+                                {tr(
+                                    'Тема й анімації — частина режиму. Людина може вимкнути це в «Мій GameCon».',
+                                )}
+                            </p>
+                            <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                                <label className="flex min-h-11 items-center gap-3 rounded-xl bg-black/20 px-3 py-2 text-sm text-white">
+                                    {tr('Тема')}
+                                    <select
+                                        className="ml-auto rounded-lg bg-black/30 px-2 py-1 text-sm"
+                                        value={mode.look?.theme ?? 'auto'}
+                                        onChange={(e) =>
+                                            patch({
+                                                look: {
+                                                    motion:
+                                                        mode.look?.motion ??
+                                                        true,
+                                                    theme: e.target
+                                                        .value as 'auto',
+                                                },
+                                            })
+                                        }
+                                    >
+                                        <option value="auto">
+                                            {tr('Як у людини')}
+                                        </option>
+                                        <option value="dark">
+                                            {tr('Темна')}
+                                        </option>
+                                        <option value="light">
+                                            {tr('Світла')}
+                                        </option>
+                                    </select>
+                                </label>
+                                <label className="flex min-h-11 items-center gap-3 rounded-xl bg-black/20 px-3 py-2 text-sm text-white">
+                                    <input
+                                        type="checkbox"
+                                        className="gc-switch"
+                                        checked={mode.look?.motion !== false}
+                                        onChange={(e) =>
+                                            patch({
+                                                look: {
+                                                    theme:
+                                                        mode.look?.theme ??
+                                                        'auto',
+                                                    motion: e.target.checked,
+                                                },
+                                            })
+                                        }
+                                    />
+                                    {tr('Анімації')}
+                                </label>
+                            </div>
+                        </section>
+
+                        <section>
+                            <h3 className="text-sm font-semibold text-white">
                                 {tr('Функції')}
                             </h3>
                             <p className="mt-0.5 text-xs text-white/45">

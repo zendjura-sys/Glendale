@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Cache;
  * для всього сайту лишається вимкненим у будь-якому режимі. Набір режимів налаштовується
  * в Адмінка → Режими й зберігається в налаштуваннях сайту (network_modes).
  *
- * @phpstan-type Mode array{id: string, name: string, description: string, icon: string, enabled: bool, builtin: bool, modules: list<string>, plugins_off: list<string>, features: array<string, bool>}
+ * @phpstan-type Mode array{id: string, name: string, description: string, icon: string, enabled: bool, builtin: bool, modules: list<string>, plugins_off: list<string>, features: array<string, bool>, look: array{theme: string, motion: bool}}
  */
 class NetworkModes
 {
@@ -45,6 +45,11 @@ class NetworkModes
         'discussions' => ['communities'],
     ];
 
+    /** Вигляд режиму: тема (auto, dark, light) і чи є анімації. «Кіноман» темніший, «Мінімал» без анімацій. */
+    public const LOOKS = ['cinema' => ['theme' => 'dark', 'motion' => true], 'minimal' => ['theme' => 'auto', 'motion' => false]];
+
+    public const THEMES = ['auto', 'dark', 'light'];
+
     /** Модулі, додані після появи режимів: у збережених раніше режимах їх ще не було. */
     private const ADDED_LATER = ['phone'];
 
@@ -52,6 +57,7 @@ class NetworkModes
         private readonly SiteSettings $settings,
         private readonly ModuleManager $modules,
         private readonly Plugins $plugins,
+        private readonly ModeRules $rules,
     ) {}
 
     /**
@@ -144,7 +150,8 @@ class NetworkModes
     public function for(?User $user): array
     {
         $config = $this->config();
-        $id = $user?->pref('network_mode');
+        // Режим за обставинами (ручне перемикання, правила, пристрій) — поверх вибору людини.
+        $id = $user === null ? null : ($this->rules->resolve($user)['id'] ?? $user->pref('network_mode'));
         if ($user !== null && $id === self::CUSTOM && (array) $user->pref('network_goals', []) !== []) {
             return $this->withExtras($this->customMode($user), $user);
         }
@@ -337,14 +344,26 @@ class NetworkModes
      * Що обирають люди: режими, цілі «Зібрати свій» і розділи, додані поверх режиму. Для адмінки → Режими —
      * щоб пресети відповідали тому, як GameCon використовують насправді. Кешується на 10 хвилин.
      *
-     * @return array{total: int, chosen: int, custom: int, with_extra: int, modes: array<string, int>, goals: array<string, int>, extra: array<string, int>}
+     * @return array{total: int, chosen: int, custom: int, with_extra: int, modes: array<string, int>, goals: array<string, int>, extra: array<string, int>, extra_by_mode: array<string, array<string, int>>, misses: array<string, int>, rules: int, devices: int}
      */
     public function stats(): array
     {
-        return Cache::remember('network-modes:stats', 600, function (): array {
-            $out = ['total' => 0, 'chosen' => 0, 'custom' => 0, 'with_extra' => 0, 'modes' => [], 'goals' => [], 'extra' => []];
+        return Cache::remember('network-modes:stats:v2', 600, function (): array {
+            $out = ['total' => 0, 'chosen' => 0, 'custom' => 0, 'with_extra' => 0, 'modes' => [], 'goals' => [], 'extra' => [], 'extra_by_mode' => [], 'misses' => [], 'rules' => 0, 'devices' => 0];
             User::query()->select(['id', 'preferences'])->lazyById(1000)->each(function (User $user) use (&$out): void {
                 $out['total']++;
+                // У що люди впираються (сховані режимом розділи) і хто налаштував режим за обставинами.
+                foreach ((array) $user->pref('mode_misses', []) as $key => $n) {
+                    if (is_string($key)) {
+                        $out['misses'][$key] = ($out['misses'][$key] ?? 0) + 1;
+                    }
+                }
+                if ((array) $user->pref('mode_rules', []) !== []) {
+                    $out['rules']++;
+                }
+                if ((array) $user->pref('device_modes', []) !== []) {
+                    $out['devices']++;
+                }
                 $mode = $user->pref('network_mode');
                 if (! is_string($mode)) {
                     return;
@@ -365,9 +384,10 @@ class NetworkModes
                 }
                 foreach ($extra as $key) {
                     $out['extra'][$key] = ($out['extra'][$key] ?? 0) + 1;
+                    $out['extra_by_mode'][$mode][$key] = ($out['extra_by_mode'][$mode][$key] ?? 0) + 1;
                 }
             });
-            foreach (['modes', 'goals', 'extra'] as $key) {
+            foreach (['modes', 'goals', 'extra', 'misses'] as $key) {
                 arsort($out[$key]);
             }
 
@@ -424,6 +444,7 @@ class NetworkModes
             'modules' => array_values(array_unique($modules)),
             'plugins_off' => [],
             'features' => $features,
+            'look' => ['theme' => 'auto', 'motion' => true],
         ];
     }
 
@@ -494,6 +515,108 @@ class NetworkModes
             'modules' => array_values(array_intersect($modules, array_filter((array) ($mode['modules'] ?? []), 'is_string'))),
             'plugins_off' => array_values(array_intersect($plugins, array_filter((array) ($mode['plugins_off'] ?? []), 'is_string'))),
             'features' => array_combine(self::FEATURES, array_map(fn (string $key) => (bool) ($features[$key] ?? true), self::FEATURES)),
+            'look' => $this->look($mode),
         ];
+    }
+
+    /**
+     * @param  array<mixed>  $mode
+     * @return array{theme: string, motion: bool}
+     */
+    private function look(array $mode): array
+    {
+        $default = self::LOOKS[$mode['id']] ?? ['theme' => 'auto', 'motion' => true];
+        $look = is_array($mode['look'] ?? null) ? $mode['look'] : [];
+
+        return [
+            'theme' => is_string($look['theme'] ?? null) && in_array($look['theme'], self::THEMES, true) ? $look['theme'] : $default['theme'],
+            'motion' => array_key_exists('motion', $look) ? (bool) $look['motion'] : $default['motion'],
+        ];
+    }
+
+    /**
+     * Вигляд, який зараз діє для людини (або null, якщо вона вимкнула «тема — частина режиму»).
+     *
+     * @return array{theme: string, motion: bool}|null
+     */
+    public function lookFor(User $user): ?array
+    {
+        return $user->pref('mode_look', true) === false ? null : $this->for($user)['look'];
+    }
+
+    /**
+     * Для перемикача в доці: доступні режими (з тим, що в них є) і чому зараз діє поточний.
+     *
+     * @return array{current: string, source: string, until: string|null, modes: list<array{id: string, name: string, icon: string, modules: int, look: array{theme: string, motion: bool}, gain: list<string>, lose: list<string>}>}
+     */
+    public function switcher(User $user): array
+    {
+        $r = $this->rules->resolve($user);
+        $current = $this->modulesFor($user);
+        $site = $this->modules->enabledKeys();
+        $names = $this->moduleNames();
+        $all = $this->available();
+        if ((array) $user->pref('network_goals', []) !== []) {
+            $all[] = $this->customMode($user);
+        }
+        // «Що зміниться»: які розділи з’являться й зникнуть (з урахуванням доданих людиною).
+        $modes = array_map(function (array $m) use ($user, $current, $site, $names): array {
+            $next = array_values(array_filter($site, fn (string $k) => in_array($k, $this->withExtras($m, $user)['modules'], true) || $this->isCore($k)));
+            $label = fn (array $keys): array => array_values(array_map(fn (string $k) => (string) ($names[$k] ?? $k), array_slice($keys, 0, 4)));
+
+            return [
+                'id' => $m['id'],
+                'name' => $m['name'],
+                'icon' => $m['icon'],
+                'modules' => count($next),
+                'look' => $m['look'],
+                'gain' => $label(array_values(array_diff($next, $current))),
+                'lose' => $label(array_values(array_diff($current, $next))),
+            ];
+        }, $all);
+
+        return ['current' => $this->for($user)['id'], 'source' => $r['source'], 'until' => $r['until'], 'modes' => $modes];
+    }
+
+    /**
+     * Перемикач у доці: якщо режим зараз вирішують правила чи пристрій — тимчасово (на кілька годин),
+     * інакше — це й є новий вибір людини.
+     */
+    public function quickSwitch(User $user, string $mode): void
+    {
+        if ($this->rules->automatic($user)) {
+            $user->mergePref(['mode_override' => ['mode' => $mode, 'until' => now()->addHours(ModeRules::OVERRIDE_HOURS)->toIso8601String()]]);
+        } else {
+            $user->mergePref(['network_mode' => $mode, 'mode_override' => null]);
+        }
+        $this->modules->flush();
+    }
+
+    /**
+     * Адміну: які пресети варто перекроїти — розділ, який додає собі помітна частка людей цього режиму.
+     *
+     * @return list<array{mode: string, name: string, module: string, module_name: string, users: int, share: int}>
+     */
+    public function suggestions(): array
+    {
+        $stats = $this->stats();
+        $names = $this->moduleNames();
+        $modes = array_column($this->config()['modes'], null, 'id');
+        $out = [];
+        foreach ($stats['extra_by_mode'] as $mode => $extras) {
+            $total = $stats['modes'][$mode] ?? 0;
+            if ($total < 3 || ! isset($modes[$mode])) {
+                continue;
+            }
+            foreach ($extras as $module => $count) {
+                $share = (int) round($count / $total * 100);
+                if ($count >= 3 && $share >= 20 && ! in_array($module, $modes[$mode]['modules'], true)) {
+                    $out[] = ['mode' => $mode, 'name' => $modes[$mode]['name'], 'module' => $module, 'module_name' => (string) ($names[$module] ?? $module), 'users' => $count, 'share' => $share];
+                }
+            }
+        }
+        usort($out, fn (array $a, array $b) => $b['share'] <=> $a['share']);
+
+        return array_slice($out, 0, 10);
     }
 }

@@ -4,6 +4,7 @@ import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { MenuHub } from '@/components/gc/menu-hub';
+import { ModeSwitchPanel } from '@/components/gc/mode-switch';
 import { PostComposer } from '@/components/gc/post-composer';
 import { ModuleIcon } from '@/components/gc/module-icon';
 import { useRail } from '@/components/gc/rail-widgets';
@@ -312,6 +313,35 @@ export function LiveDock({
         };
     }, [open, close]);
 
+    // Перемикач режиму одним жестом: довге натискання на док (телефон) чи правий клік (ПК).
+    const [modeOpen, setModeOpen] = useState(false);
+    const canSwitch = (auth.user?.mode_switch?.modes.length ?? 0) > 1;
+    const pressTimer = useRef<number | null>(null);
+    const cancelPress = () => {
+        if (pressTimer.current) window.clearTimeout(pressTimer.current);
+        pressTimer.current = null;
+    };
+    const modeGesture = canSwitch
+        ? {
+              onContextMenu: (e: React.MouseEvent) => {
+                  e.preventDefault();
+                  setModeOpen(true);
+              },
+              onPointerDown: (e: React.PointerEvent) => {
+                  if (e.pointerType === 'mouse') return;
+                  cancelPress();
+                  pressTimer.current = window.setTimeout(() => {
+                      navigator.vibrate?.(12);
+                      setModeOpen(true);
+                  }, 550);
+              },
+              onPointerUp: cancelPress,
+              onPointerLeave: cancelPress,
+              onPointerCancel: cancelPress,
+              title: tr('Утримайте — змінити режим'),
+          }
+        : {};
+
     return (
         <>
             <AnimatePresence>
@@ -352,9 +382,46 @@ export function LiveDock({
                     </>
                 )}
             </AnimatePresence>
+            <AnimatePresence>
+                {modeOpen && (
+                    <>
+                        <m.button
+                            type="button"
+                            aria-label={tr('Закрити')}
+                            onClick={() => setModeOpen(false)}
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            exit={{ opacity: 0 }}
+                            transition={{ duration: reduce ? 0 : 0.18 }}
+                            className="fixed inset-0 z-[54] bg-black/50"
+                        />
+                        <m.div
+                            role="dialog"
+                            aria-label={tr('Режим')}
+                            initial={reduce ? false : { y: 24, opacity: 0 }}
+                            animate={{ y: 0, opacity: 1 }}
+                            exit={
+                                reduce ? { opacity: 0 } : { y: 24, opacity: 0 }
+                            }
+                            transition={motionOr(reduce, SNAP)}
+                            className={cn(
+                                'gc-dock-sheet',
+                                header && 'gc-dock-sheet--top',
+                            )}
+                        >
+                            <div className="gc-solid rounded-2xl p-3">
+                                <ModeSwitchPanel
+                                    onDone={() => setModeOpen(false)}
+                                />
+                            </div>
+                        </m.div>
+                    </>
+                )}
+            </AnimatePresence>
             <nav
                 aria-label={tr('Розділи')}
                 className={header ? 'gc-header-nav' : 'gc-live-dock'}
+                {...modeGesture}
             >
                 <AnimatePresence initial={false}>
                     {slots.length > 0 && (

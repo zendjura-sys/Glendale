@@ -23,6 +23,8 @@ export type NetworkMode = {
     modules: string[];
     plugins_off: string[];
     features: Record<string, boolean>;
+    /** Вигляд режиму: тема й анімації («Кіноман» темніший, «Мінімал» без анімацій). */
+    look?: { theme: 'auto' | 'dark' | 'light'; motion: boolean };
 };
 
 export const MODE_ICONS: Record<string, typeof Layers> = {

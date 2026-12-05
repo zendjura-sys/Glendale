@@ -22,7 +22,17 @@ export function PaletteSync() {
     const user = usePage().props.auth.user;
     const palette = user?.palette ?? 'aurora';
     const skin = user?.skin ?? 'gamecon';
-    const theme = user ? (user.theme ?? 'system') : readGuestTheme();
+    // Тема — частина режиму (група 1): «Кіноман» темний, якщо людина не вимкнула це.
+    const look = user?.mode_look ?? null;
+    const theme = user
+        ? look && look.theme !== 'auto'
+            ? look.theme
+            : (user.theme ?? 'system')
+        : readGuestTheme();
+    const calm = look?.motion === false;
+    useEffect(() => {
+        document.documentElement.classList.toggle('gc-calm', calm);
+    }, [calm]);
 
     useEffect(() => {
         document.documentElement.dataset.palette = palette;

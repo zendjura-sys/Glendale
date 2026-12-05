@@ -1,3 +1,4 @@
+import { ModeSwitchPanel } from '@/components/gc/mode-switch';
 import { uahShort } from '@/lib/money';
 import { RpDossier } from '@/components/gc/rp-dossier';
 import { GameCastTile } from '@/components/gc/gamecast-button';
@@ -314,6 +315,12 @@ export function MenuHub({ onClose }: { onClose: () => void }) {
                 </div>
             </section>
 
+            {/* Режим одним дотиком (група 1): що зміниться — під кожним режимом. */}
+            {user.mode_switch && user.mode_switch.modes.length > 1 && (
+                <section className={block}>
+                    <ModeSwitchPanel onDone={onClose} />
+                </section>
+            )}
             {/* 2. Інформер тривог (лише для України) */}
             {airAlerts && (
                 <Link

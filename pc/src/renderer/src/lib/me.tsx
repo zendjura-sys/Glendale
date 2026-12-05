@@ -1,7 +1,7 @@
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useState } from 'react';
 import { api, type User } from './api';
 
-export type Me = User & { modules?: string[]; plugins?: Record<string, boolean>; prefs?: { streamer_mode?: boolean; streamer_mode_active?: boolean } };
+export type Me = User & { modules?: string[]; plugins?: Record<string, boolean>; prefs?: { streamer_mode?: boolean; streamer_mode_active?: boolean }; mode_look?: { theme: string; motion: boolean } | null };
 
 const MeContext = createContext<{ me: Me | null; sections: string[] | null; plugins: Record<string, boolean> | null; reload: () => Promise<void> }>({
     me: null,
@@ -23,6 +23,8 @@ export function MeProvider({ children }: { children: ReactNode }) {
                 document.documentElement.classList.toggle('gc-streamer', streamer);
                 window.gamecon.sync.emit('streamer', streamer);
             }
+            // Вигляд режиму (група 1): «Мінімал» — без анімацій.
+            document.documentElement.classList.toggle('gc-calm', r.user.mode_look?.motion === false);
             (window as unknown as { gcMe?: number }).gcMe = r.user.id;
             (window as unknown as { gcUsername?: string }).gcUsername = r.user.username;
         } catch {

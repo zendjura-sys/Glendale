@@ -1507,6 +1507,16 @@ class AppSiteParityTest extends TestCase
         $this->withToken($token)->getJson('/api/v1/site/settings/sections')->assertOk()->assertJsonStructure(['presets', 'goals', 'choice', 'catalog']);
         $this->withToken($token)->putJson('/api/v1/site/settings/sections', ['mode' => 'custom', 'goals' => ['family']])->assertOk()->assertJsonPath('choice.goals', ['family']);
         $this->withToken($token)->postJson('/api/v1/site/settings/sections/add', ['key' => 'music'])->assertOk();
+        // Група 1: режим за обставинами, на пристрій, перемикач, вигляд, підказка, поділитися.
+        $this->withToken($token)->putJson('/api/v1/site/settings/sections/rules', ['rules' => [['when' => 'game', 'mode' => 'gamer']]])->assertOk()->assertJsonPath('rules.0.when', 'game');
+        $this->withToken($token)->putJson('/api/v1/site/settings/sections/devices', ['watch' => 'minimal'])->assertOk()->assertJsonPath('device_modes.watch', 'minimal');
+        $this->withToken($token)->putJson('/api/v1/site/settings/sections/look', ['on' => false])->assertOk()->assertJsonPath('look.on', false);
+        $this->withToken($token)->postJson('/api/v1/site/settings/sections/hint/dismiss')->assertOk();
+        $this->withToken($token)->postJson('/api/v1/site/settings/sections/switch', ['mode' => 'minimal'])->assertOk();
+        $this->withToken($token)->deleteJson('/api/v1/site/settings/sections/switch')->assertOk();
+        $code = $this->withToken($token)->getJson('/api/v1/site/settings/sections/share')->assertOk()->json('code');
+        $this->withToken($token)->getJson('/api/v1/site/settings/sections/shared/'.$code)->assertOk();
+        $this->withToken($token)->postJson('/api/v1/site/settings/sections/import', ['code' => $code])->assertOk();
     }
 
     /**

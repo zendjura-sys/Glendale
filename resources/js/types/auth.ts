@@ -40,6 +40,9 @@ export type User = {
     theme_schedule?: { from: string; to: string };
     /** Режим соцмережі (id), див. NetworkModes на сервері. */
     network_mode?: string;
+    /** Група 1: перемикач режиму в доці й вигляд режиму. */
+    mode_switch?: ModeSwitch;
+    mode_look?: { theme: 'auto' | 'dark' | 'light'; motion: boolean } | null;
     /** Стиль інтерфейсу: flat (основний), hero, material, flex. */
     skin?: string;
     theme?: 'system' | 'dark' | 'light';
@@ -142,4 +145,21 @@ export type PhoneCard = {
     number: string;
     tier: PhoneTier;
     kind: 'random' | 'purchased';
+};
+
+export type ModeSwitch = {
+    current: string;
+    /** choice — звичайний вибір; manual — перемкнуто з доку; rule — за правилом; device — режим пристрою. */
+    source: 'choice' | 'manual' | 'rule' | 'device';
+    until: string | null;
+    modes: {
+        id: string;
+        name: string;
+        icon: string;
+        modules: number;
+        look: { theme: 'auto' | 'dark' | 'light'; motion: boolean };
+        /** Що зміниться: розділи, які з’являться й зникнуть. */
+        gain: string[];
+        lose: string[];
+    }[];
 };

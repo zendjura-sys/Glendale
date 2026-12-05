@@ -354,8 +354,11 @@ class Session extends ChangeNotifier {
 
   /// Тема з акаунта (та сама, що на сайті).
   void _syncTheme() {
-    final theme = me?['theme'];
-    if (theme is String && theme != ThemeController.instance.pref) ThemeController.instance.setPref(theme);
+    // Тема — частина режиму (група 1): «Кіноман» темний, поки діє режим; власний вибір не перезаписуємо.
+    final look = me?['mode_look'];
+    final forced = look is Map && (look['theme'] == 'dark' || look['theme'] == 'light') ? look['theme'] as String : null;
+    final theme = forced ?? me?['theme'];
+    if (theme is String && theme != ThemeController.instance.pref) ThemeController.instance.setPref(theme, save: forced == null);
   }
 
   /// Змінити тему: одразу тут і в акаунті (сайт підхопить при наступному відкритті).

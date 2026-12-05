@@ -274,7 +274,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: switch (tab) {
             'security' => _security(),
             'account' => [AccountSettings()],
-            'appearance' => [ThemePicker(selected: theme, onSelect: _pickTheme), const SizedBox(height: 12), const BackgroundPicker(), const SizedBox(height: 12), const SectionsPicker()],
+            'appearance' => [ThemePicker(selected: theme, onSelect: _pickTheme), const SizedBox(height: 12), const BackgroundPicker(), const SizedBox(height: 12), const SectionsPicker(), const SizedBox(height: 12), const ModeContextCard()],
             'app' => const [NavEditor(), SizedBox(height: 12), FamilyWidgetSettings()],
             _ => _profile(),
           }),

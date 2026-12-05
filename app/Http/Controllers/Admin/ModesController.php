@@ -35,7 +35,8 @@ class ModesController extends Controller
             'features' => NetworkModes::FEATURES,
             'icons' => NetworkModes::ICONS,
             'goals' => $this->modes->goals(),
-            'stats' => Inertia::defer(fn () => $this->modes->stats()),
+            'stats' => Inertia::defer(fn () => [...$this->modes->stats(), 'suggestions' => $this->modes->suggestions()]),
+            'themes' => NetworkModes::THEMES,
         ]);
     }
 
@@ -85,6 +86,9 @@ class ModesController extends Controller
             'modes.*.plugins_off' => ['present', 'array'],
             'modes.*.plugins_off.*' => ['string'],
             'modes.*.features' => ['present', 'array'],
+            'modes.*.look' => ['sometimes', 'array'],
+            'modes.*.look.theme' => ['sometimes', 'string', 'in:'.implode(',', NetworkModes::THEMES)],
+            'modes.*.look.motion' => ['sometimes', 'boolean'],
         ]);
         $enabled = array_column(array_filter($data['modes'], fn (array $mode) => (bool) $mode['enabled']), 'id');
         if ($enabled === []) {

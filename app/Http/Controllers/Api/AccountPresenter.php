@@ -64,6 +64,8 @@ class AccountPresenter
             // Чи людина вже обрала, що бачити (інакше застосунок покаже крок «Для чого тобі GameCon?»).
             'network_chosen' => $user->pref('network_mode') !== null,
             'network' => $modes->choice($user),
+            'mode_switch' => $modes->switcher($user),
+            'mode_look' => $modes->lookFor($user),
             // Перемикачі, що діють одразу (сайт і застосунок однаково).
             'prefs' => [
                 'notify_sound' => (string) $user->pref('notify_sound', 'soft'),

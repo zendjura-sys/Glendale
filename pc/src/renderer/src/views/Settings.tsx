@@ -1,5 +1,5 @@
 import { LogOut, X } from 'lucide-react';
-import { MoreInGameCon, MyGameCon } from '@/components/MyGameCon';
+import { ModeContext, MoreInGameCon, MyGameCon } from '@/components/MyGameCon';
 import { availableModules } from '@/modules/registry';
 import { useSettings } from '@/lib/layout';
 import { useMe } from '@/lib/me';
@@ -32,6 +32,9 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
                 </div>
                 <div className="mb-5">
                     <MoreInGameCon />
+                </div>
+                <div className="mb-5">
+                    <ModeContext />
                 </div>
                 <h3 className="mb-2 text-xs font-semibold tracking-wide text-white/50 uppercase">Модулі</h3>
                 <p className="mb-2 text-xs text-white/40">Лише розділи, увімкнені вам на GameCon. Обрані — у вікні й у режимі віджетів.</p>

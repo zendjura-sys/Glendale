@@ -108,6 +108,9 @@ class Api {
   /// Чи дійшов останній запит до GameCon: false — немає інтернету (музика переходить на завантажене).
   static final online = ValueNotifier<bool>(true);
 
+  /// Пристрій для «свого режиму» (група 1): phone чи watch — сервер обирає режим цього пристрою.
+  static String device = 'phone';
+
   Future<Map<String, dynamic>> get(String path, {Map<String, String>? headers}) => _send('GET', path, null, headers);
   Future<Map<String, dynamic>> post(String path, [Map<String, dynamic>? body]) => _send('POST', path, body);
   Future<Map<String, dynamic>> put(String path, Map<String, dynamic> body) => _send('PUT', path, body);
@@ -124,6 +127,7 @@ class Api {
     request.headers['Accept'] = 'application/json';
     request.headers['User-Agent'] = 'GameCon/1.0 (Flutter)';
     request.headers['X-Locale'] = I18n.requested;
+    request.headers['X-GameCon-Device'] = device;
     final bearer = token();
     if (bearer != null) request.headers['Authorization'] = 'Bearer $bearer';
     request.fields.addAll(fields);
@@ -157,6 +161,7 @@ class Api {
       'Accept': 'application/json',
       'User-Agent': 'GameCon/1.0 (Flutter)',
       'X-Locale': I18n.requested,
+      'X-GameCon-Device': device,
       if (body != null) 'Content-Type': 'application/json',
       if (token() != null) 'Authorization': 'Bearer ${token()}',
       ...?extra,

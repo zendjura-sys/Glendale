@@ -247,6 +247,7 @@ class _AppShellState extends State<AppShell> {
   Widget build(BuildContext context) {
     // Wear OS / малий круглий екран — компаньйон замість повної оболонки.
     if (isWearFormFactor(context)) {
+      Api.device = 'watch';
       return AppScope(
         session: widget.session,
         player: widget.player,

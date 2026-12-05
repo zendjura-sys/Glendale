@@ -877,6 +877,15 @@ Route::prefix('v1')->group(function () {
             Route::get('settings/sections', [SectionsController::class, 'show']);
             Route::put('settings/sections', [SectionsController::class, 'update'])->middleware('throttle:30,1');
             Route::post('settings/sections/add', [SectionsController::class, 'add'])->middleware('throttle:30,1');
+            Route::put('settings/sections/rules', [SectionsController::class, 'rules'])->middleware('throttle:30,1');
+            Route::put('settings/sections/devices', [SectionsController::class, 'devices'])->middleware('throttle:30,1');
+            Route::post('settings/sections/switch', [SectionsController::class, 'switch'])->middleware('throttle:60,1');
+            Route::delete('settings/sections/switch', [SectionsController::class, 'resume'])->middleware('throttle:60,1');
+            Route::put('settings/sections/look', [SectionsController::class, 'look'])->middleware('throttle:30,1');
+            Route::post('settings/sections/hint/dismiss', [SectionsController::class, 'dismissHint'])->middleware('throttle:30,1');
+            Route::get('settings/sections/share', [SectionsController::class, 'share']);
+            Route::get('settings/sections/shared/{code}', [SectionsController::class, 'shared'])->where('code', '[A-Za-z0-9_-]{1,1200}');
+            Route::post('settings/sections/import', [SectionsController::class, 'import'])->middleware('throttle:30,1');
             // Свій канал Twitch/YouTube і позначка LIVE у профілі.
             Route::put('settings/stream', [StreamController::class, 'update'])->middleware('throttle:10,1');
             Route::delete('settings/stream', [StreamController::class, 'destroy']);

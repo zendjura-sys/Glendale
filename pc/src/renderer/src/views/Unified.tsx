@@ -10,7 +10,7 @@ import { HomeCarousels } from '@/components/HomeCarousels';
 import { useLayout, useSettings } from '@/lib/layout';
 import { useNav } from '@/lib/nav';
 import { resolvePage } from '@/pages';
-import { MoreInGameCon } from '@/components/MyGameCon';
+import { ModeSwitchPanel, MoreInGameCon } from '@/components/MyGameCon';
 import { useMe } from '@/lib/me';
 import { availableModules, defaultSize } from '@/modules/registry';
 import { SettingsPanel } from './Settings';
@@ -24,6 +24,7 @@ export function UnifiedView() {
     const [settings, saveSettings] = useSettings();
     const { me, sections, plugins } = useMe();
     const [panel, setPanel] = useState(false);
+    const [modeOpen, setModeOpen] = useState(false);
     const modules = availableModules(sections, plugins).filter((m) => settings?.modules.includes(m.id));
     const nav = useNav();
     const page = nav.path ? resolvePage(nav.path) : null;
@@ -31,8 +32,22 @@ export function UnifiedView() {
     return (
         <div className="relative flex h-full overflow-hidden rounded-[22px] bg-[radial-gradient(120%_120%_at_0%_0%,rgba(34,211,238,0.10),transparent_45%),radial-gradient(120%_120%_at_100%_100%,rgba(168,85,247,0.14),transparent_50%)] bg-obsidian-solid/80 ring-1 ring-white/10 backdrop-blur-2xl">
             {/* Док-рейл: великі кнопки з підписом-підказкою праворуч і позначкою активного розділу. */}
-            <nav className="drag flex w-[76px] shrink-0 flex-col items-center gap-1.5 border-r border-white/5 py-4">
-                <div className="mb-2 grid h-11 w-11 place-items-center rounded-2xl bg-gradient-to-br from-neon-cyan to-neon-violet text-base font-black text-obsidian-solid">G</div>
+            {/* Група 1: правий клік по рейлу чи клік по «G» — перемикач режиму. */}
+            <nav
+                className="drag flex w-[76px] shrink-0 flex-col items-center gap-1.5 border-r border-white/5 py-4"
+                onContextMenu={(e) => {
+                    e.preventDefault();
+                    setModeOpen(true);
+                }}
+            >
+                <button
+                    type="button"
+                    title="Перемкнути режим"
+                    onClick={() => setModeOpen(true)}
+                    className="no-drag mb-2 grid h-11 w-11 place-items-center rounded-2xl bg-gradient-to-br from-neon-cyan to-neon-violet text-base font-black text-obsidian-solid"
+                >
+                    G
+                </button>
                 <RailButton label="Головна" active={!nav.path} onClick={nav.close}>
                     <House size={21} strokeWidth={1.6} />
                 </RailButton>
@@ -140,6 +155,13 @@ export function UnifiedView() {
             </div>
             <IncomingCalls />
             {panel && <SettingsPanel onClose={() => setPanel(false)} />}
+            {modeOpen && (
+                <div className="absolute inset-0 z-50 grid place-items-center bg-black/50 backdrop-blur-sm" onClick={() => setModeOpen(false)}>
+                    <div className="no-drag max-h-[85%] w-[420px] max-w-[92%] overflow-y-auto rounded-2xl bg-obsidian-solid/95 p-4 ring-1 ring-white/10" onClick={(e) => e.stopPropagation()}>
+                        <ModeSwitchPanel onDone={() => setModeOpen(false)} />
+                    </div>
+                </div>
+            )}
         </div>
     );
 }

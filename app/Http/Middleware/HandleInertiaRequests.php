@@ -140,6 +140,9 @@ class HandleInertiaRequests extends Middleware
                     // Розділи шапки на ПК і планшеті (порожньо — автоматично).
                     'header_tabs' => array_values(array_intersect(NavigationController::headerTabs($user), app(NetworkModes::class)->modulesFor($user))),
                     'network_mode' => app(NetworkModes::class)->for($user)['id'],
+                    // Група 1: перемикач режиму в доці (режими й чому діє поточний) і вигляд режиму.
+                    'mode_switch' => app(NetworkModes::class)->switcher($user),
+                    'mode_look' => app(NetworkModes::class)->lookFor($user),
                     'palette' => $user->palette(),
                     // Компактна стрічка (№297).
                     'feed_compact' => (bool) $user->pref('feed_compact'),

@@ -716,6 +716,8 @@ class _IslandNavState extends State<IslandNav> {
                       child: GestureDetector(
                         onVerticalDragUpdate: _onDragUpdate,
                         onVerticalDragEnd: _onDragEnd,
+                        // Група 1: довге натискання на док — перемикач режиму.
+                        onLongPress: () => showModeSwitch(context),
                         child: island,
                       ),
                     ),

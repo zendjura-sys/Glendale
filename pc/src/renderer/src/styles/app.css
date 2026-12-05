@@ -305,3 +305,11 @@ button:hover > svg:is(.lucide-chevron-left, .lucide-arrow-left) {
     filter: blur(6px);
     user-select: none;
 }
+
+/* Вигляд режиму (група 1): «Мінімал» — без анімацій. */
+.gc-calm *,
+.gc-calm *::before,
+.gc-calm *::after {
+    animation-duration: 0s !important;
+    transition-duration: 0s !important;
+}

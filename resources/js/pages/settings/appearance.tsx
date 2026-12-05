@@ -29,6 +29,7 @@ import type { GameThemeValue } from '@/components/settings/game-theme-picker';
 import { NotifySoundPicker } from '@/components/settings/notify-sound-picker';
 import { UserAvatar } from '@/components/gc/user-avatar';
 import { SectionsPicker } from '@/components/modes/sections-picker';
+import { ModeContextSettings } from '@/components/settings/mode-context';
 import type {
     NetworkGoal,
     SectionsChoice,
@@ -571,6 +572,15 @@ export default function Appearance({
                         }
                         onSaved={(mode) => form.setData('network_mode', mode)}
                     />
+                </SettingsCard>
+
+                <SettingsCard
+                    title={tr('Розумний режим')}
+                    description={tr(
+                        'Режим сам підлаштовується: у грі, в години, на годиннику чи ПК. Поділіться своїм набором посиланням.',
+                    )}
+                >
+                    <ModeContextSettings />
                 </SettingsCard>
 
                 <SettingsCard

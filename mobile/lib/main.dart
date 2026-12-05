@@ -596,9 +596,11 @@ class GameConApp extends StatelessWidget {
             final mq = MediaQuery.of(context);
             // Режим «Простий» (№280, той самий, що на сайті): крупніший текст і без анімацій.
             final simple = session.me?['simple_ui'] == true;
+            // Вигляд режиму (група 1): «Мінімал» без анімацій.
+            final still = (session.me?['mode_look'] as Map?)?['motion'] == false;
             return MediaQuery(
               // Захист від гігантського системного шрифту Android + щільніша типографіка.
-              data: mq.copyWith(textScaler: TextScaler.linear(simple ? 1.0 : 0.88), disableAnimations: simple || mq.disableAnimations),
+              data: mq.copyWith(textScaler: TextScaler.linear(simple ? 1.0 : 0.88), disableAnimations: simple || still || mq.disableAnimations),
               child: app,
             );
           },

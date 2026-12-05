@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Services\Geo\CountryRestrictions;
 use App\Support\Maintenance;
+use App\Support\ModeRules;
 use App\Support\Modules\ModuleManager;
 use Closure;
 use Illuminate\Http\Request;
@@ -23,6 +24,9 @@ class EnsureModuleEnabled
         if (! $this->modules->enabled($module)) {
             // Розділ працює на сайті, але схований режимом людини — пропонуємо додати його одним дотиком.
             if ($request->user() !== null && $this->modules->enabledForSite($module)) {
+                // Запамʼятовуємо: часто впирається в цей розділ — підкажемо інший режим.
+                app(ModeRules::class)->miss($request->user(), $module);
+
                 return $this->hidden($request, $module);
             }
             abort(404);

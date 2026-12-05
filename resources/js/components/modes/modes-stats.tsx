@@ -8,6 +8,17 @@ export type ModesStats = {
     modes: Record<string, number>;
     goals: Record<string, number>;
     extra: Record<string, number>;
+    misses?: Record<string, number>;
+    rules?: number;
+    devices?: number;
+    suggestions?: {
+        mode: string;
+        name: string;
+        module: string;
+        module_name: string;
+        users: number;
+        share: number;
+    }[];
 };
 
 /**
@@ -77,7 +88,44 @@ export function ModesStatsCard({
                     of={stats.chosen}
                     label={label}
                 />
+                <Bars
+                    title={tr('Впираються в схований розділ')}
+                    rows={stats.misses ?? {}}
+                    of={stats.total}
+                    label={label}
+                />
             </div>
+            <p className="mt-3 text-xs text-white/45">
+                {tr(
+                    'Режим за обставинами налаштували: {rules} · свій режим для пристрою: {devices}',
+                    { rules: stats.rules ?? 0, devices: stats.devices ?? 0 },
+                )}
+            </p>
+            {(stats.suggestions ?? []).length > 0 && (
+                <div className="mt-4">
+                    <h3 className="mb-2 text-xs font-semibold text-white/60">
+                        {tr('Варто перекроїти пресети')}
+                    </h3>
+                    <ul className="space-y-1.5 text-sm text-white/80">
+                        {stats.suggestions!.map((s) => (
+                            <li
+                                key={`${s.mode}-${s.module}`}
+                                className="rounded-xl bg-white/[0.04] px-3 py-2"
+                            >
+                                {tr(
+                                    '«{module}» у режимі «{mode}»: додають собі {share}% ({n})',
+                                    {
+                                        module: s.module_name,
+                                        mode: s.name,
+                                        share: s.share,
+                                        n: s.users,
+                                    },
+                                )}
+                            </li>
+                        ))}
+                    </ul>
+                </div>
+            )}
         </section>
     );
 }

@@ -69,6 +69,7 @@ export class Session {
                     Accept: 'application/json',
                     ...(isUpload(body) ? {} : { 'Content-Type': 'application/json' }),
                     'X-Locale': 'uk',
+                    'X-GameCon-Device': 'pc',
                     'User-Agent': 'GameCon-PC/1.2611',
                     ...(this.token ? { Authorization: `Bearer ${this.token}` } : {}),
                 },

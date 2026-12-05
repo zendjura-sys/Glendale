@@ -40,6 +40,15 @@ Route::middleware(['auth'])->group(function () {
     Route::get('settings/sections', [SectionsController::class, 'show'])->name('sections.show');
     Route::put('settings/sections', [SectionsController::class, 'update'])->middleware('throttle:30,1')->name('sections.update');
     Route::post('settings/sections/add', [SectionsController::class, 'add'])->middleware('throttle:30,1')->name('sections.add');
+    Route::put('settings/sections/rules', [SectionsController::class, 'rules'])->middleware('throttle:30,1')->name('sections.rules');
+    Route::put('settings/sections/devices', [SectionsController::class, 'devices'])->middleware('throttle:30,1')->name('sections.devices');
+    Route::post('settings/sections/switch', [SectionsController::class, 'switch'])->middleware('throttle:60,1')->name('sections.switch');
+    Route::delete('settings/sections/switch', [SectionsController::class, 'resume'])->middleware('throttle:60,1')->name('sections.resume');
+    Route::put('settings/sections/look', [SectionsController::class, 'look'])->middleware('throttle:30,1')->name('sections.look');
+    Route::post('settings/sections/hint/dismiss', [SectionsController::class, 'dismissHint'])->middleware('throttle:30,1')->name('sections.hint.dismiss');
+    Route::get('settings/sections/share', [SectionsController::class, 'share'])->name('sections.share');
+    Route::get('settings/sections/shared/{code}', [SectionsController::class, 'shared'])->where('code', '[A-Za-z0-9_-]{1,1200}')->name('sections.shared');
+    Route::post('settings/sections/import', [SectionsController::class, 'import'])->middleware('throttle:30,1')->name('sections.import');
 
     Route::get('settings/navigation', [NavigationController::class, 'edit'])->name('navigation.edit');
     Route::put('settings/navigation', [NavigationController::class, 'update'])->name('navigation.update');

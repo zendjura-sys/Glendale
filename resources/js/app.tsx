@@ -292,6 +292,7 @@ void createInertiaApp({
                             username?: string;
                             data_saver?: boolean;
                             simple_ui?: boolean;
+                            mode_look?: { motion: boolean } | null;
                         } | null;
                     };
                 }
@@ -302,7 +303,12 @@ void createInertiaApp({
             <LazyMotion features={motionFeatures} strict>
                 {/* Режим «Простий» (№280) — без анімацій, як за системним «менше руху». */}
                 <MotionConfig
-                    reducedMotion={authUser?.simple_ui ? 'always' : 'user'}
+                    reducedMotion={
+                        authUser?.simple_ui ||
+                        authUser?.mode_look?.motion === false
+                            ? 'always'
+                            : 'user'
+                    }
                 >
                     <TooltipProvider delayDuration={0}>
                         <SplashDone
