@@ -290,6 +290,15 @@ type NowData = {
         total: number;
         href: string;
     }[];
+    /** Турніри, де я граю: матчі наживо з поточним рахунком. */
+    tournament_live?: {
+        id: number;
+        tournament: { id: number; title: string };
+        a: { name: string } | null;
+        b: { name: string } | null;
+        score: string | null;
+        href: string;
+    }[];
     /** Прогноз на відкритий матч ліги чужих кланів (за XP). */
     predict?: {
         id: number;
@@ -915,6 +924,37 @@ export function useNowBlocks({
                                   count: match.votes,
                               })
                             : tr('Зробити прогноз першим')}
+                    </span>
+                </Link>
+            ),
+        });
+    }
+    for (const match of now?.tournament_live ?? []) {
+        tiles.push({
+            key: `tournament-live-${match.id}`,
+            category: 'events',
+            sub: 'live',
+            badge: tr('Наживо'),
+            tone: 'live',
+            node: (
+                <Link
+                    key={`tournament-live-${match.id}`}
+                    href={match.href}
+                    className="gc-now-tile"
+                >
+                    <span className="gc-now-tile__kicker">
+                        {match.tournament.title}
+                    </span>
+                    <span className="gc-now-tile__title line-clamp-2">
+                        {match.a?.name ?? '—'}{' '}
+                        <span className="tabular-nums">
+                            {match.score ?? 'vs'}
+                        </span>{' '}
+                        {match.b?.name ?? '—'}
+                    </span>
+                    <span className="gc-now-tile__cta mt-auto">
+                        <Eye className="size-4" />
+                        {tr('Дивитися матч')}
                     </span>
                 </Link>
             ),

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import 'core/widgets/arctic_glass/arctic_fit_text.dart';
@@ -5,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'api.dart';
 import 'i18n.dart';
@@ -164,6 +167,35 @@ class TournamentView extends StatelessWidget {
     if (await attempt(context, action, success: success)) await reload();
   }
 
+  /// Ефір турніру: коментатор (нік GameCon) і посилання на Twitch чи YouTube.
+  Future<void> _broadcast(BuildContext context, dynamic id, Map<String, dynamic>? broadcast) async {
+    final commentator = TextEditingController(text: text(mapOf(broadcast?['commentator'])['username']) ?? '');
+    final stream = TextEditingController(text: text(broadcast?['stream_url']) ?? '');
+    final ok = await showGcSheet<bool>(
+      context,
+      title: tr('Ефір турніру'),
+      builder: (sheet) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+        GcField(controller: commentator, label: tr('Коментатор — нік на GameCon')),
+        const SizedBox(height: 10),
+        GcField(controller: stream, label: tr('Трансляція — посилання на Twitch чи YouTube')),
+        const SizedBox(height: 14),
+        PrimaryButton(label: tr('Зберегти'), onPressed: () => Navigator.pop(sheet, true)),
+      ]),
+    );
+    if (ok != true || !context.mounted) return;
+    await _act(context, () => api.post(Api.site('/tournaments/$id/broadcast'), {
+      'commentator': commentator.text.trim().isEmpty ? null : commentator.text.trim(),
+      'stream_url': stream.text.trim().isEmpty ? null : stream.text.trim(),
+    }));
+  }
+
+  /// Кліп глядача в «Моменти» турніру.
+  Future<void> _addMoment(BuildContext context, dynamic id) async {
+    final url = await askText(context, tr('Кліп турніру'), hint: tr('Посилання на кліп: Twitch, YouTube, Medal…'), action: tr('Додати'));
+    if (url == null || url.trim().isEmpty || !context.mounted) return;
+    await _act(context, () => api.post(Api.site('/tournaments/$id/moments'), {'url': url.trim()}), success: tr('Момент додано в стрічку турніру.'));
+  }
+
   /// Організатор вносить переможця; глядач — дає прогноз.
   Future<void> _pick(BuildContext context, Map<String, dynamic> match, dynamic id, Map<String, dynamic> me, bool manage, bool running) async {
     if (manage) return _report(context, id, match);
@@ -192,6 +224,15 @@ class TournamentView extends StatelessWidget {
     final finalMatch = data['final'] is Map ? mapOf(data['final']) : null;
     final groups = maps(data['groups']);
     final standings = maps(data['standings']);
+    final spectator = data['spectator'] == true;
+    final broadcast = data['broadcast'] is Map ? mapOf(data['broadcast']) : null;
+    final moments = maps(data['moments']);
+    final mvp = data['mvp'] is Map ? mapOf(data['mvp']) : null;
+    final liveMatches = [
+      for (final r in [...rounds, ...lower]) ...r,
+      ?finalMatch,
+      for (final g in groups) ...maps(g['matches']),
+    ].where((m) => m['live'] == true).toList();
     final status = text(t['status']);
     final open = status == 'open';
     final running = status == 'running';
@@ -202,6 +243,7 @@ class TournamentView extends StatelessWidget {
     final server = mapOf(t['server']);
 
     return ScreenScroll(onRefresh: reload, children: [
+      if (spectator && running) _LiveTicker(reload: reload),
       Row(children: [
         RoundIcon(icon: LucideIcons.arrowLeft, onTap: () => context.canPop() ? context.pop() : context.go('/servers/${server['slug']}')),
         const SizedBox(width: 8),
@@ -275,6 +317,14 @@ class TournamentView extends StatelessWidget {
             },
           ),
         ]),
+      ],
+      if (spectator && manage && bracket) ...[
+        const SizedBox(height: 8),
+        GhostButton(label: tr('Ефір турніру'), icon: LucideIcons.settings2, compact: true, onPressed: () => _broadcast(context, id, broadcast)),
+      ],
+      if (spectator && (broadcast != null || liveMatches.isNotEmpty)) ...[
+        SectionLabel(tr('Наживо')),
+        _BroadcastCard(broadcast: broadcast, live: liveMatches),
       ],
       if (winner != null) ...[
         const SizedBox(height: 16),
@@ -353,6 +403,17 @@ class TournamentView extends StatelessWidget {
           ),
         ],
       ],
+      if (spectator && mvp != null) ...[
+        SectionLabel(tr('MVP турніру')),
+        _MvpCard(tournamentId: id, mvp: mvp, entries: entries, myEntry: me['entry_id'], onChanged: reload),
+      ],
+      if (spectator && bracket && !open) ...[
+        SectionLabel(tr('Моменти турніру'), trailing: tr('Додати кліп'), onTrailing: () => _addMoment(context, id)),
+        if (moments.isEmpty)
+          QuietEmpty(icon: LucideIcons.clapperboard, text: tr('Тут з’являться найкращі моменти матчів — додайте перший кліп.'))
+        else
+          for (final m in moments) _MomentRow(moment: m),
+      ],
       if (bracket && rounds.isEmpty && groups.isEmpty) ...[
         SectionLabel(tr('Учасники')),
         if (entries.isEmpty)
@@ -361,7 +422,13 @@ class TournamentView extends StatelessWidget {
           Glass(
             radius: 12,
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            child: Column(children: [for (final e in entries) _EntryRow(entry: e)]),
+            child: Column(children: [
+              for (final e in entries)
+                GestureDetector(
+                  onTap: spectator ? () => context.push('/tournaments/$id/players/${e['id']}') : null,
+                  child: _EntryRow(entry: e),
+                ),
+            ]),
           ),
       ],
       if (!bracket) ...[
@@ -466,13 +533,23 @@ class TournamentView extends StatelessWidget {
     final a = match['a'] is Map ? mapOf(match['a']) : null;
     final b = match['b'] is Map ? mapOf(match['b']) : null;
     if (a == null || b == null) return;
-    final score = TextEditingController(text: text(match['score']) ?? '');
+    final score = TextEditingController(text: text(match['score']) ?? text(match['live_score']) ?? '');
+    final spectator = data['spectator'] == true && match['done'] != true;
+    final live = match['live'] == true;
     final winner = await showGcSheet<int>(
       context,
       title: tr('Хто переміг?'),
       builder: (sheet) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
         GcField(controller: score, label: tr('Рахунок, наприклад 2:1 (необов’язково)')),
         const SizedBox(height: 12),
+        // Режим глядача: матч наживо з поточним рахунком (-1 — почати чи оновити, -2 — зняти з ефіру).
+        if (spectator) ...[
+          Row(children: [
+            Expanded(child: PrimaryButton(label: live ? tr('Оновити рахунок наживо') : tr('Почати наживо'), icon: LucideIcons.radio, compact: true, onPressed: () => Navigator.pop(sheet, -1))),
+            if (live) ...[const SizedBox(width: 8), GhostButton(label: tr('Зняти з ефіру'), compact: true, expand: false, onPressed: () => Navigator.pop(sheet, -2))],
+          ]),
+          const SizedBox(height: 12),
+        ],
         for (final e in [a, b]) ...[
           GhostButton(label: text(e['name']) ?? '', icon: LucideIcons.crown, onPressed: () => Navigator.pop(sheet, intOf(e['id']))),
           const SizedBox(height: 8),
@@ -480,6 +557,10 @@ class TournamentView extends StatelessWidget {
       ]),
     );
     if (winner == null || !context.mounted) return;
+    if (winner < 0) {
+      await _act(context, () => api.post(Api.site('/tournaments/$id/matches/${match['id']}/live'), {'live': winner == -1, 'score': score.text.trim().isEmpty ? null : score.text.trim()}));
+      return;
+    }
     await _act(context, () => api.post(Api.site('/tournaments/$id/matches/${match['id']}'), {'winner_id': winner, 'score': score.text.trim().isEmpty ? null : score.text.trim()}));
   }
 
@@ -705,17 +786,30 @@ class _MatchBox extends StatelessWidget {
       );
     }
 
+    final live = match['live'] == true && winner == null;
     return GestureDetector(
       onTap: ready ? onTap : null,
-      child: Container(
-        height: height,
-        decoration: BoxDecoration(
-          color: fg.withValues(alpha: 0.04),
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: ready && winner == null ? primary.withValues(alpha: 0.35) : fg.withValues(alpha: 0.07)),
+      child: Stack(clipBehavior: Clip.none, children: [
+        Container(
+          height: height,
+          decoration: BoxDecoration(
+            color: fg.withValues(alpha: 0.04),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: live ? danger.withValues(alpha: 0.7) : ready && winner == null ? primary.withValues(alpha: 0.35) : fg.withValues(alpha: 0.07)),
+          ),
+          child: Column(children: [side(a), Divider(height: 1, color: fg.withValues(alpha: 0.06)), Expanded(child: side(b))]),
         ),
-        child: Column(children: [side(a), Divider(height: 1, color: fg.withValues(alpha: 0.06)), Expanded(child: side(b))]),
-      ),
+        if (live)
+          Positioned(
+            top: -8,
+            right: 8,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              decoration: BoxDecoration(color: danger, borderRadius: BorderRadius.circular(6)),
+              child: Text(['LIVE', ?text(match['live_score'])].join(' · '), style: body(10, weight: FontWeight.w800, color: Colors.white)),
+            ),
+          ),
+      ]),
     );
   }
 }
@@ -807,6 +901,306 @@ class _PredictionBar extends StatelessWidget {
           ]),
         ),
       ),
+    );
+  }
+}
+
+
+/// Поки турнір триває й відкритий режим глядача — тихо оновлює сторінку кожні 20 секунд.
+class _LiveTicker extends StatefulWidget {
+  const _LiveTicker({required this.reload});
+  final Future<void> Function() reload;
+
+  @override
+  State<_LiveTicker> createState() => _LiveTickerState();
+}
+
+class _LiveTickerState extends State<_LiveTicker> {
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(seconds: 20), (_) => widget.reload());
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => const SizedBox.shrink();
+}
+
+/// Ефір: коментатор, трансляція й матчі, що йдуть просто зараз.
+class _BroadcastCard extends StatelessWidget {
+  const _BroadcastCard({required this.broadcast, required this.live});
+  final Map<String, dynamic>? broadcast;
+  final List<Map<String, dynamic>> live;
+
+  @override
+  Widget build(BuildContext context) {
+    final commentator = broadcast?['commentator'] is Map ? mapOf(broadcast!['commentator']) : null;
+    final stream = text(broadcast?['stream_url']);
+    final livecast = broadcast?['livecast_id'];
+    return Glass(
+      padding: const EdgeInsets.all(14),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        if (commentator != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Row(children: [
+              Avatar(url: text(commentator['avatar']), name: text(commentator['name']) ?? '?', size: 32),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(tr('Коментатор'), style: body(11.5, color: muted)),
+                  FitText(text(commentator['name']) ?? '', style: body(14, weight: FontWeight.w700)),
+                ]),
+              ),
+              if (livecast != null) GhostButton(label: tr('Слухати'), icon: LucideIcons.radio, compact: true, expand: false, onPressed: () => context.push('/livecast/$livecast')),
+            ]),
+          ),
+        if (stream != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: PrimaryButton(label: tr('Дивитися трансляцію'), icon: LucideIcons.tv, compact: true, onPressed: () => launchUrl(Uri.parse(stream), mode: LaunchMode.externalApplication)),
+          ),
+        for (final m in live)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 5),
+            child: Row(children: [
+              Container(width: 8, height: 8, decoration: BoxDecoration(color: danger, shape: BoxShape.circle)),
+              const SizedBox(width: 8),
+              Expanded(child: FitText('${text(mapOf(m['a'])['name']) ?? '?'} — ${text(mapOf(m['b'])['name']) ?? '?'}', style: body(13.5, weight: FontWeight.w600))),
+              if (text(m['live_score']) != null) Text(text(m['live_score'])!, style: body(14, weight: FontWeight.w800)),
+            ]),
+          ),
+      ]),
+    );
+  }
+}
+
+/// Момент турніру — кліп глядача; відкривається в застосунку платформи.
+class _MomentRow extends StatelessWidget {
+  const _MomentRow({required this.moment});
+  final Map<String, dynamic> moment;
+
+  @override
+  Widget build(BuildContext context) {
+    final user = mapOf(moment['user']);
+    final url = text(moment['url']);
+    final thumb = text(moment['thumbnail']);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Glass(
+        onTap: url == null ? null : () => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication),
+        child: Row(children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: SizedBox(
+              width: 88,
+              height: 50,
+              child: thumb != null ? Image.network(thumb, fit: BoxFit.cover, errorBuilder: (_, _, _) => const ColoredBox(color: Colors.black26)) : const ColoredBox(color: Colors.black26, child: Icon(LucideIcons.play, size: 18)),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              FitText(text(moment['title']) ?? tr('Момент матчу'), style: body(13.5, weight: FontWeight.w600)),
+              Text([text(user['name']), text(moment['provider'])].whereType<String>().join(' · '), style: body(11.5, color: muted)),
+            ]),
+          ),
+          Icon(LucideIcons.externalLink, size: 16, color: muted),
+        ]),
+      ),
+    );
+  }
+}
+
+/// MVP турніру: тиждень після фіналу глядачі голосують, потім — звання й бейдж.
+class _MvpCard extends StatelessWidget {
+  const _MvpCard({required this.tournamentId, required this.mvp, required this.entries, required this.myEntry, required this.onChanged});
+  final dynamic tournamentId;
+  final Map<String, dynamic> mvp;
+  final List<Map<String, dynamic>> entries;
+  final dynamic myEntry;
+  final Future<void> Function() onChanged;
+
+  Future<void> _vote(BuildContext context, dynamic entryId) async {
+    final api = AppScope.read(context).session.api;
+    if (await attempt(context, () => api.post(Api.site('/tournaments/$tournamentId/mvp'), {'entry_id': entryId}), success: tr('Голос за MVP враховано.'))) await onChanged();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final open = mvp['open'] == true;
+    final votes = {for (final l in maps(mvp['leaders'])) l['entry_id']: l['votes']};
+    final champion = entries.where((e) => e['id'] == mvp['mvp_id']).firstOrNull;
+    final list = open ? entries : entries.where((e) => votes.containsKey(e['id'])).toList()
+      ..sort((x, y) => ((votes[y['id']] ?? 0) as num).compareTo((votes[x['id']] ?? 0) as num));
+    return Glass(
+      padding: const EdgeInsets.all(14),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        if (champion != null) ...[
+          Row(children: [
+            Icon(LucideIcons.crown, size: 20, color: gold),
+            const SizedBox(width: 8),
+            Expanded(child: FitText(tr('MVP турніру: {name}', {'name': text(champion['name']) ?? ''}), style: body(15, weight: FontWeight.w800))),
+          ]),
+          const SizedBox(height: 8),
+        ],
+        Text(
+          open ? tr('Голосування за MVP триває тиждень після фіналу · голосів: {n}', {'n': '${mvp['total'] ?? 0}'}) : tr('Голосів за MVP: {n}', {'n': '${mvp['total'] ?? 0}'}),
+          style: body(12.5, color: muted),
+        ),
+        const SizedBox(height: 6),
+        for (final e in list.take(open ? 32 : 5))
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Row(children: [
+              Avatar(url: text(e['avatar']), name: text(e['name']) ?? '?', size: 28, square: e['family'] == true),
+              const SizedBox(width: 10),
+              Expanded(child: FitText(text(e['name']) ?? '', style: body(13.5, weight: FontWeight.w600))),
+              if (votes[e['id']] != null) Text('${votes[e['id']]}', style: body(13, weight: FontWeight.w700, color: muted)),
+              if (open && e['id'] != myEntry) ...[
+                const SizedBox(width: 8),
+                mvp['mine'] == e['id']
+                    ? Icon(LucideIcons.check, size: 18, color: primary)
+                    : GhostButton(label: tr('Голос'), compact: true, expand: false, onPressed: () => _vote(context, e['id'])),
+              ],
+            ]),
+          ),
+      ]),
+    );
+  }
+}
+
+/// Сторінка гравця турніру: матчі, перемоги й поразки, MVP і його моменти.
+class TournamentPlayerScreen extends StatelessWidget {
+  const TournamentPlayerScreen({required this.tournamentId, required this.entryId, super.key});
+  final int tournamentId;
+  final int entryId;
+
+  static String _stage(Map<String, dynamic> m) => switch (m['stage']) {
+    'lower' => tr('Нижня сітка · раунд {n}', {'n': '${m['round']}'}),
+    'final' => tr('Гранд-фінал'),
+    'swiss' => tr('Швейцарка · раунд {n}', {'n': '${m['round']}'}),
+    'group' => tr('Група {letter} · тур {n}', {'letter': String.fromCharCode(64 + ((m['group'] as num?)?.toInt() ?? 1)), 'n': '${m['round']}'}),
+    _ => tr('Сітка · раунд {n}', {'n': '${m['round']}'}),
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final api = AppScope.of(context).session.api;
+    return Remote(
+      load: () => api.get(Api.site('/tournaments/$tournamentId/players/$entryId')),
+      builder: (data, reload) {
+        final t = mapOf(data['tournament']);
+        final entry = mapOf(data['entry']);
+        final stats = mapOf(data['stats']);
+        final mvp = data['mvp'] is Map ? mapOf(data['mvp']) : null;
+        final matches = maps(data['matches']);
+        final moments = maps(data['moments']);
+        return ScreenScroll(onRefresh: reload, children: [
+          Row(children: [
+            RoundIcon(icon: LucideIcons.arrowLeft, onTap: () => context.canPop() ? context.pop() : context.go('/tournaments/$tournamentId')),
+            const SizedBox(width: 10),
+            Expanded(child: FitText(text(t['title']) ?? '', style: body(14, color: muted))),
+          ]),
+          const SizedBox(height: 14),
+          Glass(
+            padding: const EdgeInsets.all(16),
+            child: Column(children: [
+              Avatar(url: text(entry['avatar']), name: text(entry['name']) ?? '?', size: 64, square: entry['family'] == true),
+              const SizedBox(height: 10),
+              FitText(text(entry['name']) ?? '', style: display(22)),
+              const SizedBox(height: 6),
+              Wrap(spacing: 6, alignment: WrapAlignment.center, children: [
+                if (stats['champion'] == true) Chip(avatar: Icon(LucideIcons.trophy, size: 14, color: primary), label: Text(tr('Переможець турніру'))),
+                if (mvp?['is_mvp'] == true) Chip(avatar: Icon(LucideIcons.crown, size: 14, color: gold), label: const Text('MVP')),
+              ]),
+              const SizedBox(height: 10),
+              Row(children: [
+                for (final (label, value) in [(tr('Матчів'), stats['played']), (tr('Перемог'), stats['wins']), (tr('Поразок'), stats['losses'])])
+                  Expanded(
+                    child: Column(children: [
+                      Text('${value ?? 0}', style: display(20)),
+                      Text(label, style: body(11.5, color: muted)),
+                    ]),
+                  ),
+              ]),
+            ]),
+          ),
+          if (mvp != null) ...[
+            const SizedBox(height: 10),
+            Glass(
+              padding: const EdgeInsets.all(14),
+              child: Row(children: [
+                Icon(LucideIcons.crown, size: 18, color: gold),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    mvp['open'] == true ? tr('Голосування за MVP триває · голосів: {n}', {'n': '${mvp['votes']}'}) : tr('Голосів за MVP: {n}', {'n': '${mvp['votes']}'}),
+                    style: body(13),
+                  ),
+                ),
+                if (mvp['can_vote'] == true)
+                  mvp['mine'] == true
+                      ? Text(tr('Ваш MVP'), style: body(13, weight: FontWeight.w700, color: primary))
+                      : GhostButton(
+                          label: tr('Голосувати за MVP'),
+                          compact: true,
+                          expand: false,
+                          onPressed: () async {
+                            if (await attempt(context, () => api.post(Api.site('/tournaments/$tournamentId/mvp'), {'entry_id': entryId}), success: tr('Голос за MVP враховано.'))) await reload();
+                          },
+                        ),
+              ]),
+            ),
+          ],
+          SectionLabel(tr('Матчі')),
+          if (matches.isEmpty)
+            QuietEmpty(icon: LucideIcons.swords, text: tr('Матчі з’являться, коли турнір почнеться.'))
+          else
+            for (final m in matches)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Glass(
+                  child: Row(children: [
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text(_stage(m), style: body(11.5, color: muted)),
+                        FitText(m['opponent'] is Map ? tr('проти {name}', {'name': text(mapOf(m['opponent'])['name']) ?? ''}) : tr('без суперника'), style: body(14, weight: FontWeight.w600)),
+                      ]),
+                    ),
+                    if (text(m['score']) != null) Padding(padding: const EdgeInsets.only(right: 8), child: Text(text(m['score'])!, style: body(14, weight: FontWeight.w800))),
+                    Text(
+                      switch (m['result']) {
+                        'win' => tr('Перемога'),
+                        'loss' => tr('Поразка'),
+                        'bye' => tr('Вільний прохід'),
+                        'live' => tr('Наживо'),
+                        _ => tr('Попереду'),
+                      },
+                      style: body(12, weight: FontWeight.w700, color: switch (m['result']) {
+                        'win' => green,
+                        'loss' => danger,
+                        'live' => danger,
+                        _ => muted,
+                      }),
+                    ),
+                  ]),
+                ),
+              ),
+          if (moments.isNotEmpty) ...[
+            SectionLabel(tr('Моменти турніру')),
+            for (final m in moments) _MomentRow(moment: m),
+          ],
+        ]);
+      },
     );
   }
 }

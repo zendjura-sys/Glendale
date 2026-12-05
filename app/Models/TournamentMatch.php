@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 
 /**
  * Матч турніру: етап (upper / lower / final / swiss / group), раунд від 1, слот — місце в раунді.
@@ -18,6 +19,8 @@ use Illuminate\Database\Eloquent\Model;
  * @property int|null $loser_match_id
  * @property string|null $loser_side
  * @property bool $done
+ * @property Carbon|null $live_at
+ * @property string|null $live_score
  * @property int $round
  * @property int $slot
  * @property int|null $a_entry_id
@@ -25,7 +28,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property int|null $winner_entry_id
  * @property string|null $score
  */
-#[Fillable(['tournament_id', 'stage', 'group_no', 'round', 'slot', 'a_entry_id', 'b_entry_id', 'winner_entry_id', 'score', 'next_match_id', 'next_side', 'loser_match_id', 'loser_side', 'done'])]
+#[Fillable(['tournament_id', 'stage', 'group_no', 'round', 'slot', 'a_entry_id', 'b_entry_id', 'winner_entry_id', 'score', 'next_match_id', 'next_side', 'loser_match_id', 'loser_side', 'done', 'live_at', 'live_score'])]
 class TournamentMatch extends Model
 {
     public const UPPER = 'upper';
@@ -42,7 +45,7 @@ class TournamentMatch extends Model
 
     protected function casts(): array
     {
-        return ['round' => 'integer', 'slot' => 'integer', 'group_no' => 'integer', 'done' => 'boolean'];
+        return ['round' => 'integer', 'slot' => 'integer', 'group_no' => 'integer', 'done' => 'boolean', 'live_at' => 'datetime'];
     }
 
     /** Переможений у зіграному матчі. */

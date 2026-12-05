@@ -1106,7 +1106,7 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
 
     // Турніри й челенджі серверів (плагін server_tournaments).
     Route::post('servers/{server}/tournaments', [TournamentController::class, 'store'])->middleware(['module:servers', 'throttle:10,10'])->name('servers.tournaments.store');
-    Route::prefix('tournaments')->name('tournaments.')->middleware('module:servers')->whereNumber(['tournament', 'match', 'submission'])->group(function () {
+    Route::prefix('tournaments')->name('tournaments.')->middleware('module:servers')->whereNumber(['tournament', 'match', 'submission', 'entry'])->group(function () {
         Route::get('/', [TournamentController::class, 'index'])->name('index');
         Route::get('{tournament}', [TournamentController::class, 'show'])->name('show');
         Route::post('{tournament}/join', [TournamentController::class, 'join'])->middleware('throttle:20,1')->name('join');
@@ -1117,6 +1117,12 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
         Route::post('{tournament}/submissions', [TournamentController::class, 'submit'])->middleware('throttle:10,1')->name('submit');
         Route::post('{tournament}/submissions/{submission}', [TournamentController::class, 'review'])->middleware('throttle:120,1')->name('review');
         Route::post('{tournament}/finish', [TournamentController::class, 'finish'])->name('finish');
+        // Режим глядача: ефір, матч наживо, моменти, сторінка гравця й MVP.
+        Route::post('{tournament}/broadcast', [TournamentController::class, 'broadcast'])->middleware('throttle:20,1')->name('broadcast');
+        Route::post('{tournament}/matches/{match}/live', [TournamentController::class, 'live'])->middleware('throttle:120,1')->name('live');
+        Route::post('{tournament}/moments', [TournamentController::class, 'moment'])->middleware('throttle:10,1')->name('moments');
+        Route::get('{tournament}/players/{entry}', [TournamentController::class, 'player'])->name('player');
+        Route::post('{tournament}/mvp', [TournamentController::class, 'mvp'])->middleware('throttle:20,1')->name('mvp');
         Route::delete('{tournament}', [TournamentController::class, 'destroy'])->name('destroy');
     });
 

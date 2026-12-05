@@ -24,6 +24,17 @@ import { clockTime, formatDate, initials } from '@/lib/format';
 import { tr } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { api } from '@/lib/api';
+import {
+    BroadcastEditor,
+    BroadcastPanel,
+    LiveControls,
+    MvpVote,
+    TournamentMoments,
+    useLiveRefresh,
+    type Broadcast,
+    type Mvp,
+    type TournamentMoment,
+} from '@/components/tournaments/spectator';
 import { toast } from 'sonner';
 import type { UserCard } from '@/types';
 
@@ -32,6 +43,9 @@ type Match = {
     stage?: 'upper' | 'lower' | 'final' | 'swiss' | 'group';
     group?: number | null;
     done?: boolean;
+    /** Режим глядача: матч наживо й поточний рахунок. */
+    live?: boolean;
+    live_score?: string | null;
     round: number;
     slot: number;
     a: EntryCard | null;
@@ -73,6 +87,10 @@ type Props = {
     final?: Match | null;
     groups?: { no: number; table: StageRow[]; matches: Match[] }[];
     standings?: StageRow[];
+    spectator?: boolean;
+    broadcast?: Broadcast;
+    moments?: TournamentMoment[];
+    mvp?: Mvp;
     leaderboard: { place: number; entry: EntryCard; value: number }[];
     predictors?: {
         user: UserCard;
@@ -213,6 +231,17 @@ function Bracket({
 
                                 return (
                                     <div key={match.id} className="space-y-1">
+                                        {match.live && (
+                                            <span className="flex items-center gap-1.5 text-[11px] font-semibold text-red-300">
+                                                <span className="size-1.5 animate-pulse rounded-full bg-red-400 motion-reduce:animate-none" />
+                                                {tr('Наживо')}
+                                                {match.live_score && (
+                                                    <span className="text-white tabular-nums">
+                                                        {match.live_score}
+                                                    </span>
+                                                )}
+                                            </span>
+                                        )}
                                         <button
                                             type="button"
                                             disabled={!clickable}
@@ -482,14 +511,16 @@ function ReportDialog({
     tournamentId,
     match,
     onClose,
+    spectator = false,
 }: {
     tournamentId: number;
     match: Match | null;
     onClose: () => void;
+    spectator?: boolean;
 }) {
     const [score, setScore] = useState('');
     const [busy, setBusy] = useState(false);
-    useEffect(() => setScore(match?.score ?? ''), [match]);
+    useEffect(() => setScore(match?.score ?? match?.live_score ?? ''), [match]);
     const report = (winner: EntryCard) => {
         if (!match) return;
         setBusy(true);
@@ -522,6 +553,14 @@ function ReportDialog({
                     placeholder={tr('Рахунок, наприклад 2:1 (необов’язково)')}
                     className="input-glass h-10 w-full rounded-control px-3 text-sm text-white placeholder:text-white/30 focus:outline-none"
                 />
+                {spectator && match && !match.done && (
+                    <LiveControls
+                        tournamentId={tournamentId}
+                        match={match}
+                        score={score}
+                        live={match.live === true}
+                    />
+                )}
                 <div className="grid gap-2">
                     {[match?.a, match?.b].map(
                         (entry) =>
@@ -632,6 +671,10 @@ export default function TournamentShow({
     final = null,
     groups = [],
     standings = [],
+    spectator = false,
+    broadcast = null,
+    moments = [],
+    mvp = null,
     leaderboard,
     predictors = [],
     winner,
@@ -653,6 +696,13 @@ export default function TournamentShow({
         (open || (!bracket && running)) &&
         !full &&
         (tournament.entry === 'solo' || me.families.length > 0);
+    useLiveRefresh(spectator && running);
+    const liveMatches = [
+        ...rounds.flat(),
+        ...lower.flat(),
+        ...(final ? [final] : []),
+        ...groups.flatMap((g) => g.matches),
+    ].filter((m) => m.live);
     const post = (
         url: string,
         data: Record<string, string | number | boolean | null> = {},
@@ -808,6 +858,12 @@ export default function TournamentShow({
                                 {tr('Завершити челендж')}
                             </button>
                         )}
+                        {me.can_manage && spectator && bracket && (
+                            <BroadcastEditor
+                                tournamentId={tournament.id}
+                                broadcast={broadcast}
+                            />
+                        )}
                         {me.can_manage && (open || running) && (
                             <button
                                 type="button"
@@ -832,6 +888,10 @@ export default function TournamentShow({
                         )}
                     </div>
                 </header>
+
+                {spectator && (
+                    <BroadcastPanel broadcast={broadcast} live={liveMatches} />
+                )}
 
                 {winner && (
                     <section className="flex items-center gap-4 rounded-xl bg-primary/10 px-4 py-4 ring-primary/25">
@@ -987,6 +1047,24 @@ export default function TournamentShow({
                             <Predictors list={predictors} />
                         )}
                     </section>
+                )}
+
+                {spectator && mvp && (
+                    <MvpVote
+                        tournamentId={tournament.id}
+                        mvp={mvp}
+                        entries={entries}
+                        myEntry={me.entry_id}
+                        canVote={!guest}
+                    />
+                )}
+
+                {spectator && bracket && !open && (
+                    <TournamentMoments
+                        tournamentId={tournament.id}
+                        moments={moments}
+                        canAdd={!guest}
+                    />
                 )}
 
                 {!bracket && (
@@ -1188,7 +1266,11 @@ export default function TournamentShow({
                                 {entries.map((entry) => (
                                     <li key={entry.id}>
                                         <Link
-                                            href={entry.url}
+                                            href={
+                                                spectator && !guest
+                                                    ? `/tournaments/${tournament.id}/players/${entry.id}`
+                                                    : entry.url
+                                            }
                                             className="flex items-center gap-2.5 rounded-control px-2 py-2 text-sm text-white hover:bg-[var(--gc-l3)]"
                                         >
                                             <EntryAvatar entry={entry} />
@@ -1207,6 +1289,7 @@ export default function TournamentShow({
                 tournamentId={tournament.id}
                 match={picked}
                 onClose={() => setPicked(null)}
+                spectator={spectator}
             />
         </>
     );

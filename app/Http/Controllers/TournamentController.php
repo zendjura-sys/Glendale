@@ -4,10 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Models\GtaServer;
 use App\Models\Tournament;
+use App\Models\TournamentEntry;
 use App\Models\TournamentMatch;
 use App\Models\TournamentSubmission;
 use App\Services\Servers\TournamentPredictions;
 use App\Services\Servers\Tournaments;
+use App\Services\Servers\TournamentSpectator;
 use App\Support\Plugins\Plugins;
 use Closure;
 use Illuminate\Http\JsonResponse;
@@ -191,6 +193,63 @@ class TournamentController extends Controller implements HasMiddleware
         abort_unless($tournament->canManage($request->user()), 403);
         $this->tournaments->cancel($tournament);
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Турнір скасовано.']);
+
+        return back();
+    }
+
+    /** Ефір турніру: коментатор (нік GameCon) і посилання на Twitch чи YouTube. */
+    public function broadcast(Request $request, Tournament $tournament, TournamentSpectator $spectator): RedirectResponse
+    {
+        app(Plugins::class)->ensure('tournament_spectator');
+        abort_unless($tournament->canManage($request->user()), 403);
+        $data = $request->validate([
+            'commentator' => ['nullable', 'string', 'max:40'],
+            'stream_url' => ['nullable', 'string', 'max:500'],
+        ]);
+        $spectator->broadcast($tournament, $data['commentator'] ?? null, $data['stream_url'] ?? null);
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Ефір турніру збережено.']);
+
+        return back();
+    }
+
+    /** Матч наживо: позначка й поточний рахунок для глядачів. */
+    public function live(Request $request, Tournament $tournament, TournamentMatch $match, TournamentSpectator $spectator): RedirectResponse
+    {
+        app(Plugins::class)->ensure('tournament_spectator');
+        abort_unless($tournament->canManage($request->user()), 403);
+        $data = $request->validate(['live' => ['required', 'boolean'], 'score' => ['nullable', 'string', 'max:20']]);
+        $spectator->live($tournament, $match, (bool) $data['live'], $data['score'] ?? null);
+
+        return back();
+    }
+
+    /** Кліп глядача в «Моменти» турніру. */
+    public function moment(Request $request, Tournament $tournament, TournamentSpectator $spectator): RedirectResponse
+    {
+        app(Plugins::class)->ensure('tournament_spectator');
+        $data = $request->validate(['url' => ['required', 'string', 'max:500'], 'title' => ['nullable', 'string', 'max:140']]);
+        $spectator->addMoment($tournament, $request->user(), $data['url'], $data['title'] ?? null);
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Момент додано в стрічку турніру.']);
+
+        return back();
+    }
+
+    /** Сторінка гравця турніру: матчі, статистика, голоси MVP і моменти. */
+    public function player(Request $request, Tournament $tournament, TournamentEntry $entry, TournamentSpectator $spectator): Response
+    {
+        app(Plugins::class)->ensure('tournament_spectator');
+        abort_unless($tournament->server->status === GtaServer::STATUS_PUBLISHED || $request->user()->isStaff(), 404);
+
+        return Inertia::render('tournaments/player', $spectator->player($tournament, $entry, $request->user(), $request->getHost()));
+    }
+
+    /** Голос глядача за MVP турніру. */
+    public function mvp(Request $request, Tournament $tournament, TournamentSpectator $spectator): RedirectResponse
+    {
+        app(Plugins::class)->ensure('tournament_spectator');
+        $data = $request->validate(['entry_id' => ['required', 'integer']]);
+        $spectator->vote($tournament, $request->user(), (int) $data['entry_id']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Голос за MVP враховано.']);
 
         return back();
     }

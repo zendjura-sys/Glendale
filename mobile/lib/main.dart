@@ -317,6 +317,7 @@ Future<void> main() async {
           GoRoute(path: '/cinema/import', builder: (_, _) => const AnimeImportScreen()),
           GoRoute(path: '/tournaments', builder: (_, _) => const TournamentsScreen()),
           GoRoute(path: '/tournaments/:id', builder: (_, state) => TournamentScreen(id: int.tryParse(state.pathParameters['id']!) ?? 0)),
+          GoRoute(path: '/tournaments/:id/players/:entry', builder: (_, state) => TournamentPlayerScreen(tournamentId: int.tryParse(state.pathParameters['id']!) ?? 0, entryId: int.tryParse(state.pathParameters['entry']!) ?? 0)),
           GoRoute(path: '/saved', builder: (_, _) => const SavedScreen()),
           GoRoute(path: '/later', builder: (_, _) => const ReadLaterScreen()),
           GoRoute(path: '/archive', builder: (_, _) => const PostArchiveScreen()),

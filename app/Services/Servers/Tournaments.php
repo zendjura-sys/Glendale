@@ -150,6 +150,7 @@ class Tournaments
             $this->brackets->report($tournament, $match, $winnerId, $score);
             $done = $this->brackets->winnerId($tournament) !== null;
             $tournament->update(['status' => $done ? Tournament::FINISHED : Tournament::RUNNING]);
+            $tournament->forceFill(['finished_at' => $done ? ($tournament->finished_at ?? now()) : null])->save();
 
             return $done;
         });
@@ -311,6 +312,9 @@ class Tournaments
                 'winner_id' => $m->winner_entry_id,
                 'score' => $m->score,
                 'done' => $m->done,
+                // Режим глядача: матч наживо й поточний рахунок.
+                'live' => $m->live_at !== null && ! $m->done,
+                'live_score' => $m->done ? null : $m->live_score,
                 // Прогнози (№260): скільки за кожного й мій вибір; null — прогнози вимкнено.
                 'prediction' => $predictionsOn ? ($picks[$m->id] ?? ['a' => 0, 'b' => 0, 'mine' => null]) : null,
             ];
@@ -367,6 +371,11 @@ class Tournaments
             'groups' => $groups,
             'standings' => $standings,
             'leaderboard' => $leaderboard,
+            // Режим глядача: ефір коментатора, моменти турніру, MVP.
+            'spectator' => $spectatorOn = app(TournamentSpectator::class)->on(),
+            'broadcast' => $spectatorOn ? app(TournamentSpectator::class)->broadcastFor($tournament, request()->getHost()) : null,
+            'moments' => $spectatorOn ? app(TournamentSpectator::class)->moments($tournament, request()->getHost()) : [],
+            'mvp' => $spectatorOn ? app(TournamentSpectator::class)->mvp($tournament, $viewer) : null,
             'predictors' => $tournament->kind === Tournament::BRACKET && app(Plugins::class)->on('tournament_predictions')
                 ? app(TournamentPredictions::class)->leaders($tournament) : [],
             'winner' => $winner,

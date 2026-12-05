@@ -13,9 +13,11 @@ use App\Notifications\TournamentNotice;
 use App\Services\Auth\ApiTokens;
 use App\Services\Families\FamilyService;
 use App\Services\Servers\Tournaments;
+use App\Services\Servers\TournamentSpectator;
 use App\Support\Plugins\Plugins;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia;
@@ -224,6 +226,66 @@ class TournamentsTest extends TestCase
             $this->actingAs($player)->post("/tournaments/{$tournament->id}/join");
         }
         $this->actingAs($owner)->post("/tournaments/{$tournament->id}/start")->assertStatus(422);
+    }
+
+    public function test_spectator_mode_live_score_moments_player_page_and_mvp(): void
+    {
+        Notification::fake();
+        Http::fake(['www.youtube.com/*' => Http::response(['title' => 'Ейс у фіналі'])]);
+        $owner = User::factory()->create();
+        $commentator = User::factory()->create(['username' => 'caster']);
+        $tournament = $this->bracket($this->server($owner), $owner, 4);
+        $players = User::factory()->count(4)->create();
+        foreach ($players as $player) {
+            $this->actingAs($player)->post("/tournaments/{$tournament->id}/join")->assertRedirect();
+        }
+        $this->actingAs($owner)->post("/tournaments/{$tournament->id}/start")->assertRedirect();
+        $fan = User::factory()->create();
+
+        // Ефір: коментатор за ніком і трансляція Twitch; чужий — без прав.
+        $this->actingAs($fan)->post("/tournaments/{$tournament->id}/broadcast", ['commentator' => 'caster'])->assertForbidden();
+        $this->actingAs($owner)->post("/tournaments/{$tournament->id}/broadcast", ['commentator' => '@nobody'])->assertInvalid(['commentator']);
+        $this->actingAs($owner)->post("/tournaments/{$tournament->id}/broadcast", ['stream_url' => 'https://example.com/live'])->assertInvalid(['stream_url']);
+        $this->actingAs($owner)->post("/tournaments/{$tournament->id}/broadcast", ['commentator' => '@caster', 'stream_url' => 'https://twitch.tv/gamecon_ua'])->assertRedirect();
+
+        // Матч наживо з рахунком — глядачі бачать, гравці бачать у «Зараз» лобі.
+        $match = TournamentMatch::query()->where('tournament_id', $tournament->id)->where('round', 1)->orderBy('slot')->firstOrFail();
+        $this->actingAs($owner)->post("/tournaments/{$tournament->id}/matches/{$match->id}/live", ['live' => true, 'score' => '1:0'])->assertRedirect();
+        $this->actingAs($fan)->get("/tournaments/{$tournament->id}")->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('spectator', true)->where('broadcast.commentator.id', $commentator->id)
+            ->where('broadcast.player', fn ($url) => str_contains((string) $url, 'channel=gamecon_ua'))
+            ->where('rounds.0.0.live', true)->where('rounds.0.0.live_score', '1:0'));
+        $player = TournamentEntry::query()->findOrFail($match->a_entry_id)->user;
+        $this->actingAs($player)->getJson(route('lobby.now'))->assertOk()->assertJsonPath('tournament_live.0.score', '1:0');
+
+        // Момент глядача — у стрічці турніру й у загальних «Моментах».
+        $this->actingAs($fan)->post("/tournaments/{$tournament->id}/moments", ['url' => 'https://example.com/clip'])->assertStatus(422);
+        $this->actingAs($fan)->post("/tournaments/{$tournament->id}/moments", ['url' => 'https://youtu.be/dQw4w9WgXcQ'])->assertRedirect();
+        $this->assertDatabaseHas('moments', ['tournament_id' => $tournament->id, 'title' => 'Ейс у фіналі', 'user_id' => $fan->id]);
+
+        // Результат знімає «наживо».
+        $this->actingAs($owner)->post("/tournaments/{$tournament->id}/matches/{$match->id}", ['winner_id' => $match->a_entry_id, 'score' => '2:0'])->assertRedirect();
+        $this->assertNull($match->fresh()->live_at);
+        // MVP — лише після фіналу.
+        $this->actingAs($fan)->post("/tournaments/{$tournament->id}/mvp", ['entry_id' => $match->a_entry_id])->assertStatus(422);
+        $this->playOut($tournament, $owner);
+        $tournament->refresh();
+        $this->assertSame(Tournament::FINISHED, $tournament->status);
+        $this->assertNotNull($tournament->finished_at);
+
+        $this->actingAs($fan)->post("/tournaments/{$tournament->id}/mvp", ['entry_id' => $match->a_entry_id])->assertRedirect();
+        $this->actingAs($player)->post("/tournaments/{$tournament->id}/mvp", ['entry_id' => $match->a_entry_id])->assertStatus(422);
+        $this->actingAs($owner)->post("/tournaments/{$tournament->id}/mvp", ['entry_id' => $match->a_entry_id])->assertRedirect();
+        $this->actingAs($fan)->get("/tournaments/{$tournament->id}/players/{$match->a_entry_id}")->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('tournaments/player')->where('stats.wins', fn ($w) => $w >= 1)->where('mvp.votes', 2)->where('mvp.mine', true)->where('mvp.open', true));
+        $this->withToken(app(ApiTokens::class)->issue($fan, 'android'))->getJson("/api/v1/site/tournaments/{$tournament->id}/players/{$match->a_entry_id}")->assertOk();
+
+        // Через тиждень голосування закрито, звання MVP і досягнення — переможцю голосування.
+        $this->travel(TournamentSpectator::MVP_DAYS + 1)->days();
+        $this->actingAs($fan)->post("/tournaments/{$tournament->id}/mvp", ['entry_id' => $match->a_entry_id])->assertStatus(422);
+        $this->actingAs($fan)->get("/tournaments/{$tournament->id}")->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('mvp.open', false)->where('mvp.mvp_id', $match->a_entry_id));
+        $this->assertSame(1, app(TournamentSpectator::class)->mvpWins($player));
     }
 
     public function test_match_predictions_score_points(): void

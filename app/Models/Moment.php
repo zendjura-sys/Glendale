@@ -15,6 +15,7 @@ use Illuminate\Support\Carbon;
  * @property int $user_id
  * @property int|null $game_id
  * @property int|null $gta_server_id
+ * @property int|null $tournament_id
  * @property string $provider youtube | twitch | medal | upload
  * @property string|null $video_path Власний кліп (диск public)
  * @property int|null $duration_ms
@@ -30,7 +31,7 @@ use Illuminate\Support\Carbon;
  * @property-read Game|null $game
  * @property-read GtaServer|null $server
  */
-#[Fillable(['user_id', 'game_id', 'gta_server_id', 'provider', 'external_id', 'url', 'embed_url', 'title', 'thumbnail', 'likes_count', 'video_path', 'duration_ms', 'status'])]
+#[Fillable(['user_id', 'game_id', 'gta_server_id', 'tournament_id', 'provider', 'external_id', 'url', 'embed_url', 'title', 'thumbnail', 'likes_count', 'video_path', 'duration_ms', 'status'])]
 class Moment extends Model
 {
     public const PROVIDERS = ['youtube' => 'YouTube', 'twitch' => 'Twitch', 'medal' => 'Medal', 'upload' => 'GameCon'];

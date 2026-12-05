@@ -1263,7 +1263,7 @@ Route::prefix('v1')->group(function () {
             });
 
             Route::post('servers/{server}/tournaments', [TournamentController::class, 'store'])->middleware(['module:servers', 'throttle:10,10']);
-            Route::prefix('tournaments')->middleware('module:servers')->whereNumber(['tournament', 'match', 'submission'])->group(function () {
+            Route::prefix('tournaments')->middleware('module:servers')->whereNumber(['tournament', 'match', 'submission', 'entry'])->group(function () {
                 Route::get('/', [TournamentController::class, 'index']);
                 Route::get('{tournament}', [TournamentController::class, 'show']);
                 Route::post('{tournament}/join', [TournamentController::class, 'join'])->middleware('throttle:20,1');
@@ -1274,6 +1274,11 @@ Route::prefix('v1')->group(function () {
                 Route::post('{tournament}/submissions', [TournamentController::class, 'submit'])->middleware('throttle:10,1');
                 Route::post('{tournament}/submissions/{submission}', [TournamentController::class, 'review'])->middleware('throttle:120,1');
                 Route::post('{tournament}/finish', [TournamentController::class, 'finish']);
+                Route::post('{tournament}/broadcast', [TournamentController::class, 'broadcast'])->middleware('throttle:20,1');
+                Route::post('{tournament}/matches/{match}/live', [TournamentController::class, 'live'])->middleware('throttle:120,1');
+                Route::post('{tournament}/moments', [TournamentController::class, 'moment'])->middleware('throttle:10,1');
+                Route::get('{tournament}/players/{entry}', [TournamentController::class, 'player']);
+                Route::post('{tournament}/mvp', [TournamentController::class, 'mvp'])->middleware('throttle:20,1');
                 Route::delete('{tournament}', [TournamentController::class, 'destroy']);
             });
 

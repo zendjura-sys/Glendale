@@ -20,6 +20,7 @@ use App\Services\Moments\ClipOfWeek;
 use App\Services\Quests\DailyQuests;
 use App\Services\Quests\SeasonPass;
 use App\Services\Servers\ServerVotes;
+use App\Services\Servers\TournamentSpectator;
 use App\Support\Modules\ModuleManager;
 use App\Support\Plugins\Plugins;
 use Illuminate\Support\Carbon;
@@ -41,6 +42,7 @@ class Achievements
         'pass_xp' => 1,
         'referrals' => Referrals::XP,
         'predictions' => ClanLeaguePredictions::POINTS,
+        'tournament_mvp' => TournamentSpectator::MVP_XP,
     ];
 
     /** Назви рівнів: з якого рівня яка. */
@@ -79,6 +81,7 @@ class Achievements
         ['key' => 'invite_5', 'stat' => 'referrals', 'target' => 5, 'title' => 'Збирач команди', 'text' => 'Запросити 5 друзів.', 'icon' => 'users-round'],
         ['key' => 'invite_25', 'stat' => 'referrals', 'target' => 25, 'title' => 'Амбасадор GameCon', 'text' => 'Запросити 25 друзів.', 'icon' => 'megaphone'],
         ['key' => 'prophet_5', 'stat' => 'predictions', 'target' => 5, 'title' => 'Провидець', 'text' => 'Вгадати 5 матчів ліги кланів.', 'icon' => 'target'],
+        ['key' => 'tournament_mvp', 'stat' => 'tournament_mvp', 'target' => 1, 'title' => 'MVP турніру', 'text' => 'Стати MVP турніру за голосами глядачів.', 'icon' => 'trophy'],
         ['key' => 'prophet_25', 'stat' => 'predictions', 'target' => 25, 'title' => 'Оракул ліги', 'text' => 'Вгадати 25 матчів ліги кланів.', 'icon' => 'trophy'],
         ['key' => 'clip_of_week', 'stat' => 'clip_wins', 'target' => 1, 'title' => 'Кліп тижня', 'text' => 'Ваш кліп переміг у «Кліпі тижня».', 'icon' => 'trophy', 'module' => 'moments'],
         ['key' => 'pioneer', 'stat' => 'pioneer', 'target' => 1, 'title' => 'Перші 100', 'text' => 'Бути серед перших ста користувачів.', 'icon' => 'rocket'],
@@ -333,6 +336,7 @@ class Achievements
             'quests' => app(DailyQuests::class)->completed($user),
             'referrals' => app(Referrals::class)->active($user),
             'predictions' => app(ClanLeaguePredictions::class)->hits($user),
+            'tournament_mvp' => app(TournamentSpectator::class)->mvpWins($user),
             'clip_wins' => app(ClipOfWeek::class)->wins($user),
             ...collect(app(SecretAchievements::class)->of($user))->mapWithKeys(fn (string $key) => ["secret_{$key}" => 1])->all(),
         ];

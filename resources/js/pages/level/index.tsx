@@ -55,6 +55,8 @@ function sourceLabel(key: string): string {
             return tr('Запрошені друзі');
         case 'predictions':
             return tr('Влучні прогнози на матчі ліги');
+        case 'tournament_mvp':
+            return tr('MVP турнірів');
         default:
             return key;
     }

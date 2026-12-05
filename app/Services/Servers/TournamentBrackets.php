@@ -62,7 +62,7 @@ class TournamentBrackets
         abort_unless($winnerId === $match->a_entry_id || $winnerId === $match->b_entry_id, 422, 'Переможцем може бути лише учасник цього матчу.');
         abort_unless($this->editable($tournament, $match), 422, 'Наступний матч уже зіграно — результат не змінити.');
 
-        $match->update(['winner_entry_id' => $winnerId, 'score' => filled($score) ? trim((string) $score) : null, 'done' => true]);
+        $match->update(['winner_entry_id' => $winnerId, 'score' => filled($score) ? trim((string) $score) : null, 'done' => true, 'live_at' => null, 'live_score' => null]);
         $this->put($match->next_match_id, $match->next_side, $winnerId);
         $this->put($match->loser_match_id, $match->loser_side, $match->loserId());
         $this->settle($tournament);
