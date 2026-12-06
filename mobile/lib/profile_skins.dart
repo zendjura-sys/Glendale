@@ -25,6 +25,7 @@ class ProfileSkinPicker extends StatefulWidget {
 
 class _ProfileSkinPickerState extends State<ProfileSkinPicker> {
   Map<String, dynamic>? data;
+  bool failed = false;
 
   Api get api => AppScope.read(context).session.api;
 
@@ -37,8 +38,15 @@ class _ProfileSkinPickerState extends State<ProfileSkinPicker> {
   Future<void> _load() async {
     try {
       final d = await api.get(Api.site('/settings/profile-skin'));
-      if (mounted) setState(() => data = mapOf(d));
-    } catch (_) {}
+      if (mounted) {
+        setState(() {
+          data = mapOf(d);
+          failed = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => failed = true);
+    }
   }
 
   Future<void> _pick(String? id) async {
@@ -52,7 +60,12 @@ class _ProfileSkinPickerState extends State<ProfileSkinPicker> {
   @override
   Widget build(BuildContext context) {
     final d = data;
-    if (d == null) return const SizedBox.shrink();
+    // Не мовчимо: якщо каталог не завантажився — видно, що сталось, і можна повторити.
+    if (d == null) {
+      return failed
+          ? ListTile(contentPadding: EdgeInsets.zero, title: Text(tr('Скін профілю'), style: body(14, weight: FontWeight.w600)), subtitle: Text(tr('Не вдалося завантажити скіни. Натисніть, щоб повторити.'), style: body(12.5, color: muted)), onTap: _load)
+          : const SizedBox.shrink();
+    }
     final skins = [for (final s in (d['skins'] as List? ?? const [])) mapOf(s)];
     final selected = text(d['selected']);
 

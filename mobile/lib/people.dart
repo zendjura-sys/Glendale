@@ -676,7 +676,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
           padding: EdgeInsets.zero,
           radius: 26,
           overlay: headerFx == 'rim' ? PlusHeaderGlow(effect: 'rim', colors: headerColors) : null,
-          child: Column(
+          child: Stack(children: [
+            // Картинка скіна — фоном усієї картки (як на сайті), поверх — м'який перехід у колір картки.
+            if (absolute(profile['skin_image']) != null)
+              Positioned.fill(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(26),
+                  child: Stack(fit: StackFit.expand, children: [
+                    Opacity(opacity: 0.6, child: NetImage(absolute(profile['skin_image']))),
+                    const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x1A000000), Color(0x66000000), Color(0xE6151A22)]))),
+                  ]),
+                ),
+              ),
+            Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               SizedBox(
@@ -688,8 +700,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       bottom: 70,
                       child: ClipRRect(
                         borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
-                        child: text(profile['cover_url']) != null
-                            ? NetImage(text(profile['cover_url']))
+                        child: (text(profile['cover_url']) ?? absolute(profile['skin_image'])) != null
+                            ? NetImage(text(profile['cover_url']) ?? absolute(profile['skin_image']))
                             : Container(
                                 decoration: const BoxDecoration(
                                   gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF26306B), Color(0xFF4B2A7E), Color(0xFF151A30)]),
@@ -830,6 +842,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
             ],
           ),
+          ]),
         ),
         if (open) StreamSchedulePanel(username: name, isSelf: self),
         if (open && recordingsOn(context) && intOf(profile['id']) > 0) ...[
