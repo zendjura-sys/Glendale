@@ -54,7 +54,7 @@ export function AuthView() {
             <GcIdLogo size={36} className="text-white" />
             <NotchedCard
                 className="h-[540px] w-[420px]"
-                title="Увійти з GC ID"
+                title="Вхід"
                 subtitle="Через застосунок на смартфоні"
                 glow="cyan"
                 badge={<NotchBadge>{start?.code ?? '··'}</NotchBadge>}

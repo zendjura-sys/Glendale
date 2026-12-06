@@ -132,7 +132,7 @@ export default function Login({ status, canResetPassword }: Props) {
 }
 
 Login.layout = {
-    title: tr('Увійти з GC ID'),
+    title: tr('Вхід'),
     description: tr(
         'Той самий акаунт — на сайті, у застосунку, на годиннику й у ПК-програмі.',
     ),

@@ -223,7 +223,7 @@ class _AuthScreenState extends State<AuthScreen> {
     final bg = background;
     final formWidth = tablet ? 420.0 : math.min(size.width * 0.88, 400.0);
     return Scaffold(
-      backgroundColor: const Color(0xFF070B14),
+      backgroundColor: const Color(0xFF131313),
       resizeToAvoidBottomInset: false,
       body: Stack(fit: StackFit.expand, children: [
         // Фон з адмінки на весь екран; без нього — темний фірмовий градієнт.
@@ -249,13 +249,17 @@ class _AuthScreenState extends State<AuthScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          // Логотип — у верхній третині, форма — в нижній половині.
+                          // «G × щит GC ID» — посередині між верхом екрана й першим полем форми.
                           const Spacer(),
-                          Center(child: LogoMark(size: tablet ? 96 : 84)),
-                          const SizedBox(height: 14),
-                          const Center(child: GcIdLogo(size: 34, color: Colors.white)),
-                          const Spacer(flex: 2),
-                          const SizedBox(height: 24),
+                                                    Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                            LogoMark(size: tablet ? 88 : 76),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 16),
+                              child: Text('×', style: body(26, color: Colors.white54, weight: FontWeight.w300)),
+                            ),
+                            GcIdShield(size: tablet ? 96 : 84),
+                          ]),
+                          const Spacer(),
                           ..._form(),
                           const SizedBox(height: 24),
                         ],
@@ -532,18 +536,19 @@ class _AuthScreenState extends State<AuthScreen> {
   }
 }
 
-/// Тло входу без фото з адмінки: глибокий синій із сапфіровим сяйвом.
+/// Тло входу без фото з адмінки: графіт проєкту з м’яким сяйвом акценту.
 class _AuthFallback extends StatelessWidget {
   const _AuthFallback();
 
   @override
   Widget build(BuildContext context) => const DecoratedBox(
+        // Палітра проєкту: графіт #131313 / #22252c і м’яке сяйво акценту #6b8afd.
         decoration: BoxDecoration(
           gradient: RadialGradient(
-            center: Alignment(-0.6, 0.8),
-            radius: 1.3,
-            colors: [Color(0xFF0A3A8C), Color(0xFF071226), Color(0xFF05070D)],
-            stops: [0, 0.55, 1],
+            center: Alignment(0, -0.55),
+            radius: 1.1,
+            colors: [Color(0xFF2E3448), Color(0xFF22252C), Color(0xFF131313)],
+            stops: [0, 0.45, 1],
           ),
         ),
       );

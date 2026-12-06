@@ -101,6 +101,7 @@ dev_dependencies:
 flutter:
   assets:
     - assets/brand/logo-mark.png
+    - assets/gcid/
     - assets/seasons/
     - assets/geo/
     - assets/desktop/

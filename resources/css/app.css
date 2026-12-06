@@ -10507,3 +10507,82 @@ html:root[data-theme='light'] :is(.gc-pill-primary, .gc-tour__next) {
 .gc-glass-stat .text-\[\#a7a7a7\] {
     color: var(--home-sub);
 }
+
+/* GC ID: напис лого під тему (темно-синій на світлій, білий на темній). */
+.gcid-for-light {
+    display: none;
+}
+:root[data-theme='light'] .gcid-for-light {
+    display: block;
+}
+:root[data-theme='light'] .gcid-for-dark {
+    display: none;
+}
+
+/*
+ * GC ID: вхід і реєстрація в палітрі проєкту. Темна — #131313 / #22252c / #2e333d, акцент #6b8afd;
+ * світла — #f9fafc / білий / #7678ed. Другорядні кнопки — під тему (світлі на світлій, темні на темній).
+ */
+.auth-card {
+    background: #22252c;
+    border: 1px solid rgb(255 255 255 / 0.07);
+    box-shadow: 0 30px 70px -36px rgb(0 0 0 / 0.8);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+}
+:root[data-theme='light'] .auth-card {
+    background: #ffffff;
+    border-color: #e7e9f0;
+    box-shadow: 0 30px 70px -40px rgb(32 32 34 / 0.28);
+}
+.auth-tile {
+    background: #2e333d;
+    border: 1px solid rgb(255 255 255 / 0.06);
+    color: #fff;
+    box-shadow: none;
+}
+.auth-tile:hover {
+    background: #363c48;
+    border-color: rgb(255 255 255 / 0.12);
+}
+:root[data-theme='light'] .auth-tile {
+    background: #f4f5f9;
+    border-color: #e3e5ec;
+    color: #202022;
+}
+:root[data-theme='light'] .auth-tile:hover {
+    background: #eceef4;
+    border-color: #d6d9e3;
+}
+.auth-form .sheen-pill--primary {
+    background: #6b8afd;
+    box-shadow: 0 10px 26px -10px rgb(107 138 253 / 0.7);
+}
+:root[data-theme='light'] .auth-form .sheen-pill--primary {
+    background: #7678ed;
+    box-shadow: 0 10px 26px -12px rgb(118 120 237 / 0.7);
+}
+.auth-form [data-slot='input'] {
+    background: #131313 !important;
+    border: 1px solid rgb(255 255 255 / 0.07) !important;
+    box-shadow: none !important;
+}
+:root[data-theme='light'] .auth-form [data-slot='input'] {
+    background: #f9fafc !important;
+    border-color: #e3e5ec !important;
+    color: #202022;
+}
+.auth-form [data-slot='input']:focus,
+.auth-form [data-slot='input']:focus-visible {
+    border-color: #6b8afd !important;
+    box-shadow: 0 0 0 3px rgb(107 138 253 / 0.22) !important;
+}
+:root[data-theme='light'] .auth-form [data-slot='input']:focus,
+:root[data-theme='light'] .auth-form [data-slot='input']:focus-visible {
+    border-color: #7678ed !important;
+    box-shadow: 0 0 0 3px rgb(118 120 237 / 0.2) !important;
+}
+.auth-form .sheen-pill--primary,
+:root[data-theme='light'] .auth-form .sheen-pill--primary {
+    color: #fff !important;
+}

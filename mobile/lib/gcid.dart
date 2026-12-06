@@ -7,81 +7,39 @@ import 'i18n.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-/// Лого GC ID без зайвого тексту: синє градієнтне «GC», «ID» кольору тексту і значок «GC + відбиток».
-/// Той самий малюнок, що на сайті й у ПК-програмі.
+/// Лого GC ID — готовий значок (щит із «GC» і доріжками плати) та напис «GC ID», як на сайті й у ПК.
+/// На світлій темі напис темно-синій, на темній — білий.
 class GcIdLogo extends StatelessWidget {
   const GcIdLogo({this.size = 28, this.color, super.key});
+
+  /// Приблизна висота літер; картинка — у 1,5 раза вища.
   final double size;
 
-  /// Колір «ID» і значка; без нього — колір тексту теми.
+  /// Колір фону під лого задає варіант: темний колір напису — для світлого фону, і навпаки.
   final Color? color;
 
   @override
   Widget build(BuildContext context) {
-    final c = color ?? ink;
-    final style = TextStyle(fontFamily: 'Onest', fontSize: size, fontWeight: FontWeight.w800, letterSpacing: -size * 0.04, height: 1);
+    final light = color == null ? palette.isLight : color!.computeLuminance() < 0.5;
     return Semantics(
       label: 'GC ID',
       excludeSemantics: true,
-      child: Padding(
-        padding: EdgeInsets.only(top: size * 0.32, right: size * 0.5),
-        child: Stack(clipBehavior: Clip.none, children: [
-          Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
-            ShaderMask(
-              blendMode: BlendMode.srcIn,
-              shaderCallback: (r) => const LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [Color(0xFF3B82F6), Color(0xFF4F63E8), Color(0xFF6366F1)],
-                stops: [0, 0.55, 1],
-              ).createShader(r),
-              child: Text('GC', style: style.copyWith(color: Colors.white)),
-            ),
-            SizedBox(width: size * 0.18),
-            Text('ID', style: style.copyWith(color: c)),
-          ]),
-          Positioned(
-            top: -size * 0.32,
-            right: -size * 0.5,
-            child: CustomPaint(size: Size(size * 0.7, size * 0.42), painter: _BadgePainter(primary)),
-          ),
-        ]),
-      ),
+      child: Image.asset(light ? 'assets/gcid/gcid-logo.png' : 'assets/gcid/gcid-logo-dark.png', height: size * 1.5, filterQuality: FilterQuality.medium),
     );
   }
 }
 
-/// Значок «GC + відбиток» у кутку слова ID.
-class _BadgePainter extends CustomPainter {
-  _BadgePainter(this.color);
-  final Color color;
+/// Лише щит GC ID — для тісних місць (вхід на смартфоні: «щит × Вхід»).
+class GcIdShield extends StatelessWidget {
+  const GcIdShield({this.size = 40, super.key});
+  final double size;
 
   @override
-  void paint(Canvas canvas, Size size) {
-    final k = size.width / 30;
-    canvas.scale(k, k);
-    final stroke = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.2
-      ..color = color.withValues(alpha: 0.55);
-    canvas.drawRRect(RRect.fromLTRBR(0.75, 0.75, 29.25, 17.25, const Radius.circular(4)), stroke);
-    final tp = TextPainter(
-      text: TextSpan(text: 'GC', style: TextStyle(fontFamily: 'Onest', fontSize: 7, fontWeight: FontWeight.w700, color: color.withValues(alpha: 0.8))),
-      textDirection: TextDirection.ltr,
-    )..layout();
-    tp.paint(canvas, Offset(4, 9 - tp.height / 2));
-    final arc = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1
-      ..strokeCap = StrokeCap.round
-      ..color = color.withValues(alpha: 0.75);
-    for (final r in [1.3, 3.0, 4.6]) {
-      canvas.drawArc(Rect.fromCircle(center: const Offset(21, 10.6), radius: r), 3.4, 3.0, false, arc);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_BadgePainter old) => old.color != color;
+  Widget build(BuildContext context) => Semantics(
+        label: 'GC ID',
+        excludeSemantics: true,
+        child: Image.asset('assets/gcid/gcid-shield.png', height: size, filterQuality: FilterQuality.medium),
+      );
 }
 
 /// Найпізніша дата народження для мінімального віку.

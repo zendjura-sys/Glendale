@@ -52,6 +52,13 @@ void main() {
       home: RepaintBoundary(key: key, child: child),
     ));
     await tester.pump(const Duration(milliseconds: 400));
+    // Картинки (щит і лого GC ID) декодуються поза фейковим часом тесту.
+    await tester.runAsync(() async {
+      for (final e in find.byType(Image).evaluate()) {
+        await precacheImage((e.widget as Image).image, e);
+      }
+    });
+    await tester.pump();
     return key;
   }
 

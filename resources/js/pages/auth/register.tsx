@@ -131,7 +131,7 @@ export default function Register({ passwordRules }: Props) {
 }
 
 Register.layout = {
-    title: tr('Створити GC ID'),
+    title: tr('Реєстрація'),
     description: tr(
         'Один акаунт для сайту, застосунку, годинника й ПК-програми. Хвилина — і ви з друзями.',
     ),

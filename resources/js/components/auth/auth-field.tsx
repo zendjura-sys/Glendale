@@ -24,7 +24,7 @@ export function AuthField({
             />
             <Icon
                 aria-hidden
-                className="pointer-events-none absolute top-1/2 left-4 size-[17px] -translate-y-1/2 text-white/45"
+                className="pointer-events-none absolute top-1/2 left-4 size-[17px] -translate-y-1/2 text-foreground/45"
             />
         </label>
     );

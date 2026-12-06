@@ -207,7 +207,7 @@ export function AppLoginButton() {
             <button
                 type="button"
                 onClick={start}
-                className="flex h-12 w-full items-center justify-center gap-2.5 rounded-control border border-white/10 bg-white/[0.04] px-4 text-sm font-semibold text-white transition-colors hover:border-white/20 hover:bg-white/[0.08] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                className="auth-tile flex h-12 w-full items-center justify-center gap-2.5 rounded-full border px-4 text-sm font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                 data-test="app-login"
             >
                 <LogoMark className="size-6" />
