@@ -72,6 +72,15 @@ describe('Ctrl+K — дії й знахідки відкривають стор�
         expect(pcPath({ kind: 'game', href: '/games/cs2' })).toBe('/games/cs2');
     });
 
+    it('відповідь ШІ-помічника: посилання [Назва](/шлях) стають переходами', async () => {
+        const { answerParts } = await import('@/components/CommandPalette');
+        expect(answerParts('Є паті — [Знайти паті](/party). **Удачі**')).toEqual([
+            { text: 'Є паті — ' },
+            { label: 'Знайти паті', href: '/party' },
+            { text: '. Удачі' },
+        ]);
+    });
+
     it.each(['/party', '/families/create', '/livecast', '/cinema', '/messages'])('дія %s має сторінку в програмі', (href) => {
         expect(hasPage(href)).toBe(true);
     });

@@ -30,6 +30,7 @@ return [
             'invisible_except' => ['label' => '«Невидимка» з винятками для близьких і сім’ї', 'added' => '2026-12-06'],
             'data_saver_auto' => ['label' => 'Економія трафіку сама в мобільній мережі', 'added' => '2026-12-06'],
             'command_search' => ['label' => 'Командний пошук Ctrl+K з діями режиму', 'added' => '2026-12-06'],
+            'ai_helper' => ['label' => 'ШІ-помічник GameCon: друзі, паті, як зробити', 'added' => '2026-12-06'],
         ]],
         'discussions' => ['label' => 'Обговорення', 'module' => 'discussions', 'added' => '2026-11-27', 'subs' => [
             'hot' => ['label' => 'Гарячі теми', 'added' => '2026-11-27'],

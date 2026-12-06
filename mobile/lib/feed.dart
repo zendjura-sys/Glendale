@@ -7,6 +7,7 @@ import 'core/widgets/arctic_glass/arctic_fit_text.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'ai_helpers.dart';
 import 'api.dart';
 import 'data_saver.dart';
 import 'home_carousels.dart';
@@ -409,6 +410,8 @@ class _SearchScreenState extends State<SearchScreen> {
   List<String> popular = [];
   // Дії режиму («Почати ефір», «Знайти паті»…) — той самий список, що в Ctrl+K на сайті й ПК.
   List<Map<String, dynamic>> actions = [];
+  // Питання ШІ-помічнику з поля пошуку («що нового в друзів?», «знайди паті в CS2 на вечір»).
+  String? aiQuestion;
 
   @override
   void initState() {
@@ -518,7 +521,7 @@ class _SearchScreenState extends State<SearchScreen> {
                 onChanged: (_) {
                   debounce?.cancel();
                   debounce = Timer(const Duration(milliseconds: 300), _search);
-                  setState(() {});
+                  setState(() => aiQuestion = null);
                 },
                 onSubmit: () {
                   _search();
@@ -530,6 +533,19 @@ class _SearchScreenState extends State<SearchScreen> {
         ),
         const SizedBox(height: 14),
         if (actions.isNotEmpty) ...[SearchActions(actions: actions), const SizedBox(height: 12)],
+        if (aiQuestion != null) ...[SiteAssistantCard(key: ValueKey(aiQuestion), initial: aiQuestion), const SizedBox(height: 12)]
+        else if (q.length >= 2) ...[
+          Glass(
+            padding: EdgeInsets.zero,
+            child: ListTile(
+              leading: Icon(LucideIcons.bot, color: primary),
+              title: Text(tr('Спитати ШІ-помічника'), style: body(14, weight: FontWeight.w600)),
+              subtitle: Text(q, maxLines: 1, overflow: TextOverflow.ellipsis, style: body(12.5, color: muted)),
+              onTap: () => setState(() => aiQuestion = q),
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
         if (loading && users.isEmpty && communities.isEmpty)
           const ListSkeleton(rows: 5)
         else if (q.length < 2 && (recent.isNotEmpty || popular.isNotEmpty))

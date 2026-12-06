@@ -97,9 +97,12 @@ class _TodayScreenState extends State<TodayScreen> {
   }
 }
 
-/// Помічник по сайту в довідці: питання словами — відповідь за статтями з посиланнями.
+/// ШІ-помічник GameCon (довідка, пошук): питання словами — відповідь за статтями довідки й живими
+/// даними («що нового в друзів?», «знайди паті в CS2 на вечір») з кнопками в потрібний розділ.
+/// [initial] — питання з пошуку: ставиться одразу.
 class SiteAssistantCard extends StatefulWidget {
-  const SiteAssistantCard({super.key});
+  const SiteAssistantCard({this.initial, super.key});
+  final String? initial;
 
   @override
   State<SiteAssistantCard> createState() => _SiteAssistantCardState();
@@ -109,6 +112,16 @@ class _SiteAssistantCardState extends State<SiteAssistantCard> {
   final _question = TextEditingController();
   final List<Map<String, dynamic>> _turns = [];
   bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final first = widget.initial?.trim() ?? '';
+    if (first.length >= 2) {
+      _question.text = first;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _ask());
+    }
+  }
 
   @override
   void dispose() {
@@ -128,7 +141,7 @@ class _SiteAssistantCardState extends State<SiteAssistantCard> {
     try {
       final res = await AppScope.read(context).session.api.post(Api.site('/help-assistant'), {'question': q, 'history': history});
       if (!mounted) return;
-      setState(() => _turns.add({'role': 'assistant', 'content': text(res['answer']) ?? '', 'sources': maps(res['sources'])}));
+      setState(() => _turns.add({'role': 'assistant', 'content': text(res['answer']) ?? '', 'sources': maps(res['sources']), 'actions': maps(res['actions'])}));
     } catch (e) {
       if (!mounted) return;
       setState(() => _turns.add({'role': 'assistant', 'content': e is ApiException ? e.message : tr('Не вдалося отримати відповідь. Спробуйте ще раз.')}));
@@ -144,8 +157,8 @@ class _SiteAssistantCardState extends State<SiteAssistantCard> {
   Widget build(BuildContext context) {
     return Glass(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        CardTitle(tr('Помічник по сайту'), icon: LucideIcons.messageCircleQuestion),
-        Text(tr('Запитайте словами, як щось зробити, — помічник відповість за статтями довідки.'), style: body(12.5, color: muted)),
+        CardTitle(tr('ШІ-помічник GameCon'), icon: LucideIcons.messageCircleQuestion),
+        Text(tr('Запитайте словами: як щось зробити, що нового в друзів, де знайти паті.'), style: body(12.5, color: muted)),
         const SizedBox(height: 10),
         for (final t in _turns)
           Padding(
@@ -161,6 +174,17 @@ class _SiteAssistantCardState extends State<SiteAssistantCard> {
                   )
                 : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(_plain('${t['content']}'), style: body(14, color: fg.withValues(alpha: 0.86)).copyWith(height: 1.45)),
+                    if (maps(t['actions']).isNotEmpty) ...[
+                      const SizedBox(height: 6),
+                      Wrap(spacing: 6, runSpacing: 6, children: [
+                        for (final a in maps(t['actions']))
+                          ActionChip(
+                            avatar: Icon(LucideIcons.zap, size: 14, color: primary),
+                            label: Text(tr(text(a['label']) ?? ''), style: body(12.5, weight: FontWeight.w600)),
+                            onPressed: () => context.push(appPathFor(text(a['href']))),
+                          ),
+                      ]),
+                    ],
                     if (maps(t['sources']).isNotEmpty) ...[
                       const SizedBox(height: 6),
                       Wrap(spacing: 6, runSpacing: 6, children: [
@@ -177,10 +201,10 @@ class _SiteAssistantCardState extends State<SiteAssistantCard> {
         if (_busy)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
-            child: Text(tr('Шукаю в довідці…'), style: body(13, color: muted)),
+            child: Text(tr('Думаю…'), style: body(13, color: muted)),
           ),
         Row(children: [
-          Expanded(child: GcField(controller: _question, label: tr('Напр.: як взяти зміну в сім’ї?'), onSubmit: _ask, dense: true)),
+          Expanded(child: GcField(controller: _question, label: tr('Напр.: що нового в друзів?'), onSubmit: _ask, dense: true)),
           const SizedBox(width: 8),
           RoundIcon(icon: LucideIcons.send, filled: true, tooltip: tr('Запитати'), onTap: _busy ? null : _ask),
         ]),

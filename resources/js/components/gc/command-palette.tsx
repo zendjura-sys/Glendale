@@ -2,6 +2,7 @@ import { router, usePage } from '@inertiajs/react';
 import {
     Bell,
     Bookmark,
+    Bot,
     CalendarDays,
     Camera,
     CornerDownLeft,
@@ -25,6 +26,7 @@ import {
 import type { LucideIcon } from 'lucide-react';
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { SiteAssistant } from '@/components/ai/site-assistant';
 import { ModuleIcon } from '@/components/gc/module-icon';
 import { api } from '@/lib/api';
 import { tr } from '@/lib/i18n';
@@ -83,6 +85,8 @@ export function CommandPalette() {
     const [active, setActive] = useState(0);
     const [hits, setHits] = useState<Hit[]>([]);
     const [actions, setActions] = useState<Action[]>([]);
+    // Питання ШІ-помічнику: палітра показує його відповідь замість списку.
+    const [askAi, setAskAi] = useState<string | null>(null);
     const input = useRef<HTMLInputElement>(null);
 
     useEffect(() => {
@@ -111,6 +115,7 @@ export function CommandPalette() {
             setQuery('');
             setActive(0);
             setHits([]);
+            setAskAi(null);
             requestAnimationFrame(() => input.current?.focus());
             // Дії режиму («Почати ефір», «Знайти паті»…) — з сервера, той самий список у ПК й застосунку.
             api<{ actions?: Action[] }>('GET', '/search/quick?q=')
@@ -228,6 +233,18 @@ export function CommandPalette() {
         : commands;
     const items: Command[] = [
         ...matched,
+        // «Що нового в друзів?», «знайди паті в CS2 на вечір» — спитати ШІ-помічника.
+        ...(q.length >= 2 && auth.user
+            ? [
+                  {
+                      id: 'ask-ai',
+                      label: tr('Спитати ШІ-помічника'),
+                      hint: query.trim(),
+                      icon: Bot,
+                      run: () => setAskAi(query.trim()),
+                  },
+              ]
+            : []),
         ...hits.map((hit, i) => ({
             id: `hit-${i}`,
             label: hit.title,
@@ -276,7 +293,11 @@ export function CommandPalette() {
             setActive((i) => Math.max(0, i - 1));
         } else if (event.key === 'Enter') {
             event.preventDefault();
-            items[active]?.run();
+            if (askAi !== null && query.trim().length >= 2) {
+                setAskAi(query.trim());
+            } else {
+                items[active]?.run();
+            }
         } else if (event.key === 'Escape') {
             setOpen(false);
         }
@@ -320,59 +341,72 @@ export function CommandPalette() {
                                 Esc
                             </kbd>
                         </div>
-                        <ul
-                            className="max-h-[50vh] overflow-y-auto p-1.5"
-                            role="listbox"
-                        >
-                            {items.length === 0 && (
-                                <li className="px-3 py-6 text-center text-sm text-white/45">
-                                    {tr('Нічого не знайдено')}
-                                </li>
-                            )}
-                            {items.map((item, i) => {
-                                const Icon = item.icon;
-
-                                return (
-                                    <li
-                                        key={item.id}
-                                        role="option"
-                                        aria-selected={i === active}
-                                    >
-                                        <button
-                                            type="button"
-                                            onMouseEnter={() => setActive(i)}
-                                            onClick={item.run}
-                                            className={cn(
-                                                'flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm',
-                                                i === active
-                                                    ? 'bg-primary/20 text-white'
-                                                    : 'text-white/80',
-                                            )}
-                                        >
-                                            {Icon ? (
-                                                <Icon className="size-4 shrink-0 text-white/55" />
-                                            ) : (
-                                                <ModuleIcon
-                                                    name={item.module ?? ''}
-                                                    className="size-4 shrink-0 text-white/55"
-                                                />
-                                            )}
-                                            <span className="min-w-0 flex-1 truncate">
-                                                {item.label}
-                                            </span>
-                                            {item.hint && (
-                                                <span className="truncate text-xs text-white/40">
-                                                    {item.hint}
-                                                </span>
-                                            )}
-                                            {i === active && (
-                                                <CornerDownLeft className="size-3.5 shrink-0 text-white/40" />
-                                            )}
-                                        </button>
+                        {askAi !== null ? (
+                            <div className="max-h-[60vh] overflow-y-auto">
+                                <SiteAssistant
+                                    key={askAi}
+                                    initial={askAi}
+                                    compact
+                                    onNavigate={() => setOpen(false)}
+                                />
+                            </div>
+                        ) : (
+                            <ul
+                                className="max-h-[50vh] overflow-y-auto p-1.5"
+                                role="listbox"
+                            >
+                                {items.length === 0 && (
+                                    <li className="px-3 py-6 text-center text-sm text-white/45">
+                                        {tr('Нічого не знайдено')}
                                     </li>
-                                );
-                            })}
-                        </ul>
+                                )}
+                                {items.map((item, i) => {
+                                    const Icon = item.icon;
+
+                                    return (
+                                        <li
+                                            key={item.id}
+                                            role="option"
+                                            aria-selected={i === active}
+                                        >
+                                            <button
+                                                type="button"
+                                                onMouseEnter={() =>
+                                                    setActive(i)
+                                                }
+                                                onClick={item.run}
+                                                className={cn(
+                                                    'flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm',
+                                                    i === active
+                                                        ? 'bg-primary/20 text-white'
+                                                        : 'text-white/80',
+                                                )}
+                                            >
+                                                {Icon ? (
+                                                    <Icon className="size-4 shrink-0 text-white/55" />
+                                                ) : (
+                                                    <ModuleIcon
+                                                        name={item.module ?? ''}
+                                                        className="size-4 shrink-0 text-white/55"
+                                                    />
+                                                )}
+                                                <span className="min-w-0 flex-1 truncate">
+                                                    {item.label}
+                                                </span>
+                                                {item.hint && (
+                                                    <span className="truncate text-xs text-white/40">
+                                                        {item.hint}
+                                                    </span>
+                                                )}
+                                                {i === active && (
+                                                    <CornerDownLeft className="size-3.5 shrink-0 text-white/40" />
+                                                )}
+                                            </button>
+                                        </li>
+                                    );
+                                })}
+                            </ul>
+                        )}
                     </m.div>
                 </m.div>
             )}
