@@ -1,3 +1,4 @@
+import { GcIdShield } from '@/components/gc/gc-id';
 import { Link, usePage } from '@inertiajs/react';
 import {
     BarChart3,
@@ -178,6 +179,21 @@ export function SiteFooter({
                 </nav>
 
                 <div className="mt-5 border-t border-white/[0.07] pt-4">
+                    {/* Знак захисту: усі входи — через GC ID (2FA, ключі доступу, перевірка входів). */}
+                    <Link
+                        href="/settings/account"
+                        className="mx-auto mb-4 flex w-fit items-center gap-2.5 rounded-full bg-white/[0.04] py-1.5 pr-4 pl-2 transition hover:bg-white/[0.08] [html[data-theme=light]_&]:bg-black/[0.04]"
+                    >
+                        <GcIdShield className="h-8" />
+                        <span className="leading-tight">
+                            <span className="block text-[12px] font-semibold text-white/85 [html[data-theme=light]_&]:text-slate-800">
+                                {tr('Захищено GC ID')}
+                            </span>
+                            <span className="block text-[11px] text-white/45 [html[data-theme=light]_&]:text-slate-500">
+                                {tr('Один акаунт · 2FA · ключі доступу')}
+                            </span>
+                        </span>
+                    </Link>
                     <PaymentBadges className="justify-center gap-1.5 [&>li]:h-7 [&>li]:min-w-10 [&>li]:px-2" />
                     <p className="mt-3 text-center text-xs text-white/40">
                         © {footer.year} {name || 'GameCon'}. {t.rights}
