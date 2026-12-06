@@ -153,8 +153,9 @@ class ProfileController extends Controller
 
         // Важкі блоки (Steam HTTP, досягнення, «разом», картки) — лише після першого кадру.
         // Коли умову не виконано — []/null, а не Inertia::defer: інакше фронт чекає deferred-ключ вічно.
-        $deferIf = fn (bool $ok, callable $load) => $ok ? Inertia::defer($load) : null;
-        $deferList = fn (bool $ok, callable $load) => $ok ? Inertia::defer($load) : [];
+        // Блоки, що ходять у Steam/Spotify, — окремими запитами: повільна відповідь сервісу не тримає решту профілю.
+        $deferIf = fn (bool $ok, callable $load, string $group = 'default') => $ok ? Inertia::defer($load, $group) : null;
+        $deferList = fn (bool $ok, callable $load, string $group = 'default') => $ok ? Inertia::defer($load, $group) : [];
 
         return Inertia::render('profile/show', [
             'compatibility' => $deferIf(
@@ -232,6 +233,7 @@ class ProfileController extends Controller
             'steamLibrary' => $deferList(
                 $canSeeContent && $modules->enabled('games'),
                 fn () => app(SteamPresence::class)->library($user),
+                'steam',
             ),
             'together' => $deferList(
                 $canSeeContent && ($modules->enabled('games') || $modules->enabled('servers')),
@@ -307,6 +309,7 @@ class ProfileController extends Controller
             'tieredBadges' => $deferList(
                 $canSeeContent,
                 fn () => app(TieredBadges::class)->for($user),
+                'steam',
             ),
             'questPoints' => $deferIf(
                 $canSeeContent && $modules->enabled('quests'),
@@ -324,7 +327,7 @@ class ProfileController extends Controller
                 'href' => '/music/u/'.$user->username,
                 'tracks' => $user->library()->count(),
             ] : null,
-            'nowPlaying' => $modules->enabled('music') && $canSeeContent ? Inertia::defer(fn () => app(MusicService::class)->currentFor($user, $viewer)) : null,
+            'nowPlaying' => $modules->enabled('music') && $canSeeContent ? Inertia::defer(fn () => app(MusicService::class)->currentFor($user, $viewer), 'music') : null,
             'posts' => Inertia::scroll(fn () => $posts->setCollection(collect($items))),
         ])->withViewData(PageSeo::profile($user, $canSeeContent));
     }

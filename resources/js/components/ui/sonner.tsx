@@ -2,6 +2,7 @@ import { Check, CircleAlert, Info, LoaderCircle, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Toaster as Sonner, type ToasterProps } from 'sonner';
 import { useFlashToast } from '@/hooks/use-flash-toast';
+import { useHttpErrorToast } from '@/hooks/use-http-error-toast';
 import { tr } from '@/lib/i18n';
 
 /** Скільки тост лишається на екрані (стільки ж іде смужка внизу тосту). */
@@ -31,6 +32,7 @@ function useWide(): boolean {
  */
 function Toaster({ ...props }: ToasterProps) {
     useFlashToast();
+    useHttpErrorToast();
     const wide = useWide();
 
     return (
