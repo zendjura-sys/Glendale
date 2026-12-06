@@ -5,6 +5,10 @@ namespace Tests\Feature;
 use App\Models\User;
 use App\Services\Plus\Plus;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
+use Inertia\Testing\AssertableInertia;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -76,5 +80,57 @@ class ProfileSkinsTest extends TestCase
 
         app(Plus::class)->grant($user, 30, 'admin');
         $this->actingAs($user->fresh())->putJson('/settings/profile-skin', ['skin' => 'void'])->assertOk();
+    }
+
+    public function test_admin_uploads_skin_track_and_guests_hear_it_with_autoplay(): void
+    {
+        Storage::fake('public');
+        $log = Log::spy();
+        $admin = User::factory()->create(['role' => 'admin']);
+        $owner = User::factory()->create();
+        $guest = User::factory()->create();
+
+        $this->actingAs($owner)->get('/admin/profile-skins')->assertForbidden();
+        $this->actingAs($admin)->get('/admin/profile-skins')->assertOk();
+        $this->actingAs($admin)->post('/admin/profile-skins/ocean/track', [
+            'file' => UploadedFile::fake()->create('ocean.mp3', 300, 'audio/mpeg'),
+            'title' => 'Хвилі',
+        ])->assertRedirect();
+        $this->assertDatabaseHas('profile_skin_tracks', ['skin' => 'ocean', 'title' => 'Хвилі']);
+        $log->shouldHaveReceived('info')->withArgs(fn ($msg) => $msg === 'admin: profile_skin_track.upload')->once();
+
+        // Каталог показує, що в скіна є трек.
+        $this->actingAs($owner)->getJson('/settings/profile-skin')->assertJsonPath('music', false)
+            ->assertJsonFragment(['id' => 'ocean', 'track' => 'Хвилі']);
+
+        // Скін є, але власник музику не вмикав — тихо.
+        $this->actingAs($owner)->putJson('/settings/profile-skin', ['skin' => 'ocean'])->assertOk();
+        $this->profile($guest, $owner)->where('profile.skin_track', null);
+
+        // Власник увімкнув — гість чує з автоплеєм.
+        $this->actingAs($owner)->putJson('/settings/profile-skin', ['music' => true])->assertOk();
+        $this->assertSame('ocean', $owner->fresh()->pref('profile_skin'));
+        $this->profile($guest, $owner)->where('profile.skin_track.title', 'Хвилі')->where('profile.skin_track.autoplay', true);
+
+        // Гість вимкнув автоплей — трек є, але сам не грає; вимкнув музику скінів — тихо.
+        $this->actingAs($guest)->putJson('/settings/profile-skin', ['autoplay' => false])->assertOk();
+        $this->profile($guest, $owner)->where('profile.skin_track.autoplay', false);
+        $this->actingAs($guest)->putJson('/settings/profile-skin', ['listen' => false])->assertOk();
+        $this->profile($guest, $owner)->where('profile.skin_track', null);
+
+        $this->actingAs($admin)->delete('/admin/profile-skins/ocean/track')->assertRedirect();
+        $this->assertDatabaseMissing('profile_skin_tracks', ['skin' => 'ocean']);
+        $this->actingAs($admin)->post('/admin/profile-skins/nope/track', ['file' => UploadedFile::fake()->create('x.mp3', 10, 'audio/mpeg')])->assertNotFound();
+    }
+
+    private function profile(User $viewer, User $owner): AssertableInertia
+    {
+        $page = null;
+        $this->actingAs($viewer)->withHeader('X-Inertia-Partial-Component', 'profile/show')->get(route('profile.show', $owner->fresh()))
+            ->assertInertia(function (Assert $p) use (&$page) {
+                $page = $p;
+            });
+
+        return $page;
     }
 }

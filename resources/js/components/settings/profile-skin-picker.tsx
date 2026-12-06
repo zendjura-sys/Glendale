@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { Check, Crown, Lock, Palette } from 'lucide-react';
+import { Check, Crown, Lock, Music2, Palette } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import { tr } from '@/lib/i18n';
@@ -10,6 +10,7 @@ type Skin = {
     name: string;
     image: string | null;
     thumb: string | null;
+    track: string | null;
     colors: string[];
     pattern: string;
     header: string | null;
@@ -18,7 +19,16 @@ type Skin = {
     locked: boolean;
 };
 
-type Catalog = { skins: Skin[]; selected: string | null; level: number };
+type Catalog = {
+    skins: Skin[];
+    selected: string | null;
+    level: number;
+    music: boolean;
+    listen: boolean;
+    autoplay: boolean;
+};
+
+type MusicKey = 'music' | 'listen' | 'autoplay';
 
 /** Як відкрити закритий скін. */
 export function skinLockHint(skin: Skin): string {
@@ -53,6 +63,14 @@ export function ProfileSkinPicker() {
             );
         });
     };
+
+    const setMusic = (key: MusicKey, value: boolean) => {
+        setData({ ...data, [key]: value });
+        api('PUT', '/settings/profile-skin', { [key]: value }).catch(() =>
+            setData((d) => (d ? { ...d, [key]: !value } : d)),
+        );
+    };
+    const anyTrack = data.skins.some((s) => s.track !== null);
 
     return (
         <div className="gc-row py-3" data-profile-skins>
@@ -133,6 +151,12 @@ export function ProfileSkinPicker() {
                             <span className="relative flex items-center gap-1 drop-shadow">
                                 {on && <Check className="size-3.5" />}
                                 {skin.name}
+                                {skin.track !== null && (
+                                    <Music2
+                                        className="size-3 opacity-80"
+                                        aria-label={tr('Є саундтрек')}
+                                    />
+                                )}
                             </span>
                             {skin.locked ? (
                                 <span className="relative mt-0.5 flex items-center gap-1 text-[11px] text-white/80">
@@ -154,6 +178,37 @@ export function ProfileSkinPicker() {
                     );
                 })}
             </div>
+            {anyTrack && (
+                <div
+                    className="mt-3 space-y-2 pl-[34px]"
+                    data-skin-music-settings
+                >
+                    <MusicToggle
+                        checked={data.music}
+                        onChange={(v) => setMusic('music', v)}
+                        label={tr('Музика скіна на моїй сторінці')}
+                        hint={tr(
+                            'Гості чують саундтрек вашого скіна (якщо в нього є трек).',
+                        )}
+                    />
+                    <MusicToggle
+                        checked={data.listen}
+                        onChange={(v) => setMusic('listen', v)}
+                        label={tr('Слухати музику скінів інших')}
+                        hint={tr('Вимкніть — і на чужих сторінках буде тихо.')}
+                    />
+                    {data.listen && (
+                        <MusicToggle
+                            checked={data.autoplay}
+                            onChange={(v) => setMusic('autoplay', v)}
+                            label={tr('Автоплей')}
+                            hint={tr(
+                                'Музика вмикається сама, щойно відкрито сторінку; інакше — кнопкою ▶.',
+                            )}
+                        />
+                    )}
+                </div>
+            )}
             {error && (
                 <p
                     role="alert"
@@ -168,5 +223,32 @@ export function ProfileSkinPicker() {
                 </p>
             )}
         </div>
+    );
+}
+
+function MusicToggle({
+    checked,
+    onChange,
+    label,
+    hint,
+}: {
+    checked: boolean;
+    onChange: (value: boolean) => void;
+    label: string;
+    hint: string;
+}) {
+    return (
+        <label className="flex cursor-pointer items-start gap-3">
+            <input
+                type="checkbox"
+                checked={checked}
+                onChange={(e) => onChange(e.target.checked)}
+                className="mt-1 size-4 accent-[var(--primary)]"
+            />
+            <span>
+                <span className="block text-sm text-white">{label}</span>
+                <span className="block text-xs text-white/50">{hint}</span>
+            </span>
+        </label>
     );
 }

@@ -220,6 +220,11 @@ function groups(): { title: string; items: Item[] }[] {
                     icon: PartyPopper,
                 },
                 {
+                    label: tr('Музика скінів'),
+                    href: '/admin/profile-skins',
+                    icon: Music2,
+                },
+                {
                     label: tr('Картки персонажів'),
                     href: '/admin/card-characters',
                     icon: Layers,

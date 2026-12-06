@@ -1,3 +1,5 @@
+import { SkinMusic } from '@/components/profile/skin-music';
+import type { SkinTrack } from '@/components/profile/skin-music';
 import { SupportAuthorButton } from '@/components/billing/support-author';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
@@ -160,6 +162,7 @@ type Profile = UserCard & {
     last_name: string;
     cover_url: string | null;
     skin_image?: string | null;
+    skin_track?: SkinTrack | null;
     cover_video_url?: string | null;
     has_tiers?: boolean;
     /** GameCon+: кольори сторінки. */
@@ -677,6 +680,12 @@ export default function ProfileShow({
                                     )}
                                 </button>
                             )}
+                        {/* Саундтрек скіна: автоплей (як дозволить браузер) і пауза. */}
+                        {profile.skin_track && (
+                            <div className="mt-1.5">
+                                <SkinMusic track={profile.skin_track} />
+                            </div>
+                        )}
                         {isSelf && statusOn && (
                             <StatusDialog
                                 user={profile}

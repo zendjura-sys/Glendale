@@ -29,6 +29,7 @@ import 'game_stats.dart';
 import 'site_parity.dart';
 import 'widgets.dart';
 import 'i18n.dart';
+import 'profile_skins.dart';
 import 'extras.dart';
 import 'skeletons.dart';
 import 'recordings.dart';
@@ -756,6 +757,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       SeasonBadge(user: profile, size: 20),
                     ]),
                     if (text(profile['status']) != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text(text(profile['status'])!, style: body(14, color: soft))),
+                    // Саундтрек скіна власника (автоплей, якщо гість не вимкнув).
+                    if (profile['skin_track'] is Map) Padding(padding: const EdgeInsets.only(top: 8), child: SkinMusicChip(key: ValueKey(profile['skin_track']['url']), track: mapOf(profile['skin_track']))),
                     // Внутрішній номер, як на сайті: торкнутися — набрати його в «Телефоні».
                     if (profile['phone'] is Map)
                       Padding(

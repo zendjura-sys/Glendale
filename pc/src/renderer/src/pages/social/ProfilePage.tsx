@@ -3,6 +3,7 @@ import { Button, Card, Loading, StatTile, useSite, useToast, when } from '@/comp
 import { Cs2InventoryCard, MatchStatsCard } from '@/components/GameStats';
 import { Composer, type Post, PostCard } from '@/components/Post';
 import { Avatar } from '@/components/ui';
+import { SkinMusic, type SkinTrack } from '@/components/SkinMusic';
 import { api, type User } from '@/lib/api';
 import { useMe } from '@/lib/me';
 import { useNav } from '@/lib/nav';
@@ -11,6 +12,8 @@ import { ArrowLeft, X } from 'lucide-react';
 type Profile = {
     profile: User & {
         cover_url?: string | null;
+        skin_image?: string | null;
+        skin_track?: SkinTrack | null;
         status?: string | null;
         title?: string | null;
         playing?: { label?: string; join?: string | null } | null;
@@ -68,7 +71,7 @@ export function ProfilePage({ username }: { username: string }) {
         <div className="h-full overflow-y-auto">
             {/* Обкладинка з кнопками навігації поверх. */}
             <div className="relative h-52 bg-gradient-to-br from-neon-blue/30 via-neon-violet/25 to-neon-cyan/20">
-                {u.cover_url && <img src={u.cover_url} alt="" className="h-full w-full object-cover" />}
+                {(u.cover_url || u.skin_image) && <img src={u.cover_url || u.skin_image || ''} alt="" className="h-full w-full object-cover" />}
                 <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#0c0f17] to-transparent" />
                 <div className="absolute top-4 left-5 flex gap-2">
                     <button
@@ -101,6 +104,7 @@ export function ProfilePage({ username }: { username: string }) {
                             {u.status ? ` · ${u.status}` : ''}
                             {u.playing?.label ? ` · 🎮 ${u.playing.label}` : ''}
                         </p>
+                        {u.skin_track && <SkinMusic track={u.skin_track} />}
                     </div>
                     {!mine && (
                         <div className="flex gap-2 pb-2">

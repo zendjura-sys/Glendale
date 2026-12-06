@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:just_audio/just_audio.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'api.dart';
@@ -111,6 +114,87 @@ class _ProfileSkinPickerState extends State<ProfileSkinPicker> {
             onTap: s['locked'] == true ? () => toast(context, skinLockHint(s)) : () => _pick(text(s['id'])),
           ),
       ]),
+      if (skins.any((s) => s['track'] != null)) ...[
+          const SizedBox(height: 8),
+          _musicSwitch(tr('Музика скіна на моїй сторінці'), tr('Гості чують саундтрек вашого скіна (якщо в нього є трек).'), 'music', d['music'] == true),
+          _musicSwitch(tr('Слухати музику скінів інших'), tr('Вимкніть — і на чужих сторінках буде тихо.'), 'listen', d['listen'] != false),
+          if (d['listen'] != false) _musicSwitch(tr('Автоплей'), tr('Музика вмикається сама, щойно відкрито сторінку; інакше — кнопкою ▶.'), 'autoplay', d['autoplay'] != false),
+      ],
     ]);
+  }
+
+  Widget _musicSwitch(String title, String subtitle, String key, bool value) => SwitchListTile(
+        contentPadding: EdgeInsets.zero,
+        value: value,
+        title: Text(title, style: body(14.5, weight: FontWeight.w600)),
+        subtitle: Text(subtitle, style: body(12.5, color: muted)),
+        onChanged: (v) async {
+          setState(() => data![key] = v);
+          if (!await attempt(context, () => api.put(Api.site('/settings/profile-skin'), {key: v})) && mounted) setState(() => data![key] = !v);
+        },
+      );
+}
+
+/// Саундтрек скіна на сторінці людини: тихо по колу, з автоплеєм (якщо гість його не вимкнув).
+/// Іде з екрана — музика зупиняється.
+class SkinMusicChip extends StatefulWidget {
+  const SkinMusicChip({required this.track, super.key});
+  final Map<String, dynamic> track;
+
+  @override
+  State<SkinMusicChip> createState() => _SkinMusicChipState();
+}
+
+class _SkinMusicChipState extends State<SkinMusicChip> {
+  final player = AudioPlayer();
+  bool playing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    player.playingStream.listen((v) {
+      if (mounted) setState(() => playing = v);
+    });
+    _start();
+  }
+
+  Future<void> _start() async {
+    final url = absolute(widget.track['url']);
+    if (url == null) return;
+    try {
+      await player.setUrl(url);
+      await player.setLoopMode(LoopMode.one);
+      await player.setVolume(0.35);
+      if (widget.track['autoplay'] != false && mounted) unawaited(player.play());
+    } catch (_) {}
+  }
+
+  @override
+  void dispose() {
+    player.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final title = text(widget.track['title']) ?? tr('Музика скіна');
+    return Semantics(
+      button: true,
+      label: playing ? tr('Пауза: музика скіна') : tr('Грати музику скіна'),
+      child: GestureDetector(
+        onTap: () => playing ? player.pause() : player.play(),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(4, 4, 12, 4),
+          decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.35), borderRadius: BorderRadius.circular(99), border: Border.all(color: Colors.white.withValues(alpha: 0.15))),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            CircleAvatar(radius: 12, backgroundColor: Colors.white.withValues(alpha: 0.15), child: Icon(playing ? LucideIcons.pause : LucideIcons.play, size: 13, color: Colors.white)),
+            const SizedBox(width: 8),
+            const Icon(LucideIcons.music2, size: 13, color: Colors.white),
+            const SizedBox(width: 6),
+            ConstrainedBox(constraints: const BoxConstraints(maxWidth: 180), child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: body(12, color: Colors.white))),
+          ]),
+        ),
+      ),
+    );
   }
 }

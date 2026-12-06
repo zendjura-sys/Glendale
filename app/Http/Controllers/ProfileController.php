@@ -202,6 +202,8 @@ class ProfileController extends Controller
                 'pattern' => ($user->isPlus() ? (PlusStyle::theme($user->plus_style)['pattern'] ?? null) : null) ?? ProfileSkins::for($user)['pattern'] ?? null,
                 // Картинка скіна профілю — фоном картки профілю.
                 'skin_image' => ProfileSkins::for($user)['image'] ?? null,
+                // Саундтрек скіна (власник увімкнув «Музика скіна», гість не вимкнув музику скінів).
+                'skin_track' => ProfileSkins::trackFor($user, $request->user()),
                 // Ефект шапки: з GameCon+ або вдягнутий із сезонного пропуску.
                 'header_fx' => ($user->isPlus() ? PlusStyle::header($user->plus_style) : null) ?? SeasonPass::header($user->cosmetics) ?? ProfileSkins::for($user)['header'] ?? null,
                 // GameCon+: власний відеофон власника видно й гостям його сторінки.

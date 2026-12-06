@@ -1353,6 +1353,9 @@ class AppSiteParityTest extends TestCase
         $token = $this->app_token(User::factory()->create());
         $this->withToken($token)->getJson('/api/v1/site/settings/profile-skin')->assertOk()->assertJsonStructure(['skins' => [['id', 'name', 'colors', 'locked']], 'selected', 'level']);
         $this->withToken($token)->putJson('/api/v1/site/settings/profile-skin', ['skin' => 'forest'])->assertOk()->assertJsonPath('selected', 'forest');
+        // Музика скіна: увімкнути на своїй сторінці й вимкнути автоплей чужих.
+        $this->withToken($token)->putJson('/api/v1/site/settings/profile-skin', ['music' => true, 'autoplay' => false])->assertOk();
+        $this->withToken($token)->getJson('/api/v1/site/settings/profile-skin')->assertJsonPath('music', true)->assertJsonPath('autoplay', false);
     }
 
     public function test_app_reaches_today_brief_help_assistant_and_ai_teammates_through_bridge(): void

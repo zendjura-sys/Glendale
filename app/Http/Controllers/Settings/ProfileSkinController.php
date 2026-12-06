@@ -20,13 +20,33 @@ class ProfileSkinController extends Controller
             'selected' => ProfileSkins::selected($user),
             'level' => ProfileSkins::level($user),
             'plus' => $user->isPlus(),
+            // Музика скіна: music — грати гостям моєї сторінки; listen/autoplay — як я слухаю чужі.
+            'music' => ProfileSkins::musicOn($user),
+            'listen' => $user->pref('skin_music_listen') !== false,
+            'autoplay' => $user->pref('skin_music_autoplay') !== false,
         ]);
     }
 
     public function update(Request $request): JsonResponse
     {
         $user = $request->user();
-        $data = $request->validate(['skin' => ['present', 'nullable', 'string', 'max:40']]);
+        $data = $request->validate([
+            'skin' => ['sometimes', 'nullable', 'string', 'max:40'],
+            'music' => ['sometimes', 'boolean'],
+            'listen' => ['sometimes', 'boolean'],
+            'autoplay' => ['sometimes', 'boolean'],
+        ]);
+        $music = array_filter([
+            'skin_music' => $data['music'] ?? null,
+            'skin_music_listen' => $data['listen'] ?? null,
+            'skin_music_autoplay' => $data['autoplay'] ?? null,
+        ], fn ($v) => $v !== null);
+        if ($music !== []) {
+            $user->mergePref($music);
+        }
+        if (! array_key_exists('skin', $data)) {
+            return response()->json(['selected' => ProfileSkins::selected($user), ...$music]);
+        }
         $id = $data['skin'];
         if ($id !== null) {
             $skin = config("profile_skins.skins.{$id}");

@@ -1647,6 +1647,10 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
         Route::post('card-characters/ai-themes', [Admin\CardCharacterController::class, 'aiThemes'])->middleware('throttle:5,1')->name('card-characters.ai-themes');
         Route::post('card-characters/{character}/rank', [Admin\CardCharacterController::class, 'rank'])->whereNumber('character')->name('card-characters.rank');
         Route::post('card-characters/{character}/toggle', [Admin\CardCharacterController::class, 'toggle'])->whereNumber('character')->name('card-characters.toggle');
+        Route::get('profile-skins', [Admin\ProfileSkinTrackController::class, 'index'])->name('profile-skins.index');
+        Route::post('profile-skins/{skin}/track', [Admin\ProfileSkinTrackController::class, 'store'])->where('skin', '[a-z0-9_]+')->name('profile-skins.track.store');
+        Route::put('profile-skins/{skin}/track', [Admin\ProfileSkinTrackController::class, 'update'])->where('skin', '[a-z0-9_]+')->name('profile-skins.track.update');
+        Route::delete('profile-skins/{skin}/track', [Admin\ProfileSkinTrackController::class, 'destroy'])->where('skin', '[a-z0-9_]+')->name('profile-skins.track.destroy');
         Route::get('site-events', [Admin\SiteEventController::class, 'index'])->name('site-events.index');
         Route::post('site-events', [Admin\SiteEventController::class, 'store'])->name('site-events.store');
         Route::put('site-events/{event}', [Admin\SiteEventController::class, 'update'])->whereNumber('event')->name('site-events.update');
