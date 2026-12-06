@@ -30,12 +30,20 @@ class ProfileSkinsTest extends TestCase
         $this->assertFalse($locked['ocean']);
         $this->assertTrue($locked['neon']);
         $this->assertTrue($locked['royal']);
+        $this->assertFalse($locked['gta6']);
+        // У кожного скіна є картинка й мініатюра для кнопки вибору — і файли справді лежать у public.
+        foreach ($catalog as $skin) {
+            $this->assertNotNull($skin['thumb'], $skin['id']);
+            $this->assertFileExists(public_path('images/skins/'.$skin['id'].'.webp'));
+            $this->assertFileExists(public_path('images/skins/'.$skin['id'].'-thumb.webp'));
+        }
 
         $this->actingAs($user)->putJson('/settings/profile-skin', ['skin' => 'ocean'])->assertOk()->assertJsonPath('selected', 'ocean');
         $this->actingAs($viewer)->withHeader('X-Inertia-Partial-Component', 'profile/show')->get(route('profile.show', $user))
             ->assertInertia(fn (Assert $page) => $page
                 ->where('profile.accent', config('profile_skins.skins.ocean.colors'))
-                ->where('profile.pattern', 'waves'));
+                ->where('profile.pattern', 'waves')
+                ->where('profile.skin_image', asset('images/skins/ocean.webp')));
 
         $this->actingAs($user)->putJson('/settings/profile-skin', ['skin' => null])->assertOk();
         $this->assertNull($user->fresh()->pref('profile_skin'));

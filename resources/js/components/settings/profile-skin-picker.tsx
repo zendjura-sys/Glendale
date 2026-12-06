@@ -8,6 +8,8 @@ import { cn } from '@/lib/utils';
 type Skin = {
     id: string;
     name: string;
+    image: string | null;
+    thumb: string | null;
     colors: string[];
     pattern: string;
     header: string | null;
@@ -81,7 +83,7 @@ export function ProfileSkinPicker() {
                     aria-checked={data.selected === null}
                     onClick={() => pick(null)}
                     className={cn(
-                        'flex h-20 flex-col justify-end rounded-xl bg-white/[0.05] p-2.5 text-left text-xs text-white/75 ring-1',
+                        'flex h-24 flex-col justify-end rounded-xl bg-white/[0.05] p-2.5 text-left text-xs text-white/75 ring-1',
                         data.selected === null
                             ? 'ring-primary'
                             : 'ring-white/[0.06] hover:ring-white/20',
@@ -102,7 +104,7 @@ export function ProfileSkinPicker() {
                             title={skin.locked ? skinLockHint(skin) : undefined}
                             onClick={() => !skin.locked && pick(skin.id)}
                             className={cn(
-                                'relative flex h-20 flex-col justify-end overflow-hidden rounded-xl p-2.5 text-left text-xs font-medium text-white ring-1',
+                                'relative flex h-24 flex-col justify-end overflow-hidden rounded-xl p-2.5 text-left text-xs font-medium text-white ring-1',
                                 on
                                     ? 'ring-2 ring-primary'
                                     : 'ring-white/[0.06] hover:ring-white/20',
@@ -112,9 +114,18 @@ export function ProfileSkinPicker() {
                                 backgroundImage: `linear-gradient(135deg, ${skin.colors.join(', ')})`,
                             }}
                         >
+                            {/* Частина картинки скіна — щоб було видно, яким стане профіль. */}
+                            {skin.thumb && (
+                                <img
+                                    src={skin.thumb}
+                                    alt=""
+                                    loading="lazy"
+                                    className="absolute inset-0 size-full object-cover"
+                                />
+                            )}
                             <span
                                 aria-hidden
-                                className={`profile-pattern profile-pattern-${skin.pattern}`}
+                                className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent"
                             />
                             {skin.locked && (
                                 <span className="absolute inset-0 bg-black/45" />

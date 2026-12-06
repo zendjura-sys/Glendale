@@ -53,7 +53,7 @@ class _ProfileSkinPickerState extends State<ProfileSkinPicker> {
     final skins = [for (final s in (d['skins'] as List? ?? const [])) mapOf(s)];
     final selected = text(d['selected']);
 
-    Widget tile({required String label, String? hint, required bool on, required bool locked, List<Color>? colors, VoidCallback? onTap, IconData? lockIcon}) {
+    Widget tile({required String label, String? hint, required bool on, required bool locked, List<Color>? colors, String? image, VoidCallback? onTap, IconData? lockIcon}) {
       return Semantics(
         button: true,
         selected: on,
@@ -63,12 +63,14 @@ class _ProfileSkinPickerState extends State<ProfileSkinPicker> {
           onTap: onTap,
           child: Container(
             width: 104,
-            height: 66,
+            height: 78,
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(12),
               color: colors == null ? Colors.white.withValues(alpha: 0.05) : null,
               gradient: colors == null ? null : LinearGradient(colors: colors, begin: Alignment.topLeft, end: Alignment.bottomRight),
+              // Частина картинки скіна — видно, яким стане профіль.
+              image: image == null ? null : DecorationImage(image: NetworkImage(image), fit: BoxFit.cover, colorFilter: ColorFilter.mode(Colors.black.withValues(alpha: 0.22), BlendMode.darken)),
               border: Border.all(color: on ? accent : Colors.white.withValues(alpha: 0.08), width: on ? 2 : 1),
             ),
             foregroundDecoration: locked ? BoxDecoration(borderRadius: BorderRadius.circular(12), color: Colors.black.withValues(alpha: 0.4)) : null,
@@ -105,6 +107,7 @@ class _ProfileSkinPickerState extends State<ProfileSkinPicker> {
             locked: s['locked'] == true,
             lockIcon: s['locked'] == true ? (s['unlock'] == 'plus' ? LucideIcons.crown : LucideIcons.lock) : null,
             colors: [for (final c in (s['colors'] as List? ?? const [])) hexColor(c, accent)],
+            image: absolute(s['thumb']),
             onTap: s['locked'] == true ? () => toast(context, skinLockHint(s)) : () => _pick(text(s['id'])),
           ),
       ]),

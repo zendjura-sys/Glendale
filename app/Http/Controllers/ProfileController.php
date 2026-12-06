@@ -200,6 +200,8 @@ class ProfileController extends Controller
                 'accent' => ($user->isPlus() ? (PlusStyle::theme($user->plus_style)['colors'] ?? Palette::colors((string) ($user->plus_style['accent'] ?? ''))) : null) ?? ProfileSkins::for($user)['colors'] ?? GameTheme::colors($user),
                 // GameCon+: ексклюзивна тема — тонкий візерунок на обкладинці.
                 'pattern' => ($user->isPlus() ? (PlusStyle::theme($user->plus_style)['pattern'] ?? null) : null) ?? ProfileSkins::for($user)['pattern'] ?? null,
+                // Картинка скіна профілю — фоном картки профілю.
+                'skin_image' => ProfileSkins::for($user)['image'] ?? null,
                 // Ефект шапки: з GameCon+ або вдягнутий із сезонного пропуску.
                 'header_fx' => ($user->isPlus() ? PlusStyle::header($user->plus_style) : null) ?? SeasonPass::header($user->cosmetics) ?? ProfileSkins::for($user)['header'] ?? null,
                 // GameCon+: власний відеофон власника видно й гостям його сторінки.

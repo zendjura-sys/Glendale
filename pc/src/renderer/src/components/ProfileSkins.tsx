@@ -5,6 +5,8 @@ import { api } from '@/lib/api';
 export type ProfileSkin = {
     id: string;
     name: string;
+    image: string | null;
+    thumb: string | null;
     colors: string[];
     pattern: string;
     header: string | null;
@@ -42,7 +44,7 @@ export function ProfileSkinPicker() {
                     role="radio"
                     aria-checked={data.selected === null}
                     onClick={() => pick(null)}
-                    className={`h-16 rounded-xl px-2.5 py-2 text-left text-xs ring-1 ${data.selected === null ? 'bg-[#6b8afd]/20 ring-[#6b8afd]/40' : 'text-white/65 ring-white/5 hover:bg-white/5'}`}
+                    className={`h-20 rounded-xl px-2.5 py-2 text-left text-xs ring-1 ${data.selected === null ? 'bg-[#6b8afd]/20 ring-[#6b8afd]/40' : 'text-white/65 ring-white/5 hover:bg-white/5'}`}
                 >
                     Без скіна
                 </button>
@@ -56,9 +58,11 @@ export function ProfileSkinPicker() {
                         title={s.locked ? skinLockHint(s) : undefined}
                         onClick={() => !s.locked && pick(s.id)}
                         style={{ backgroundImage: `linear-gradient(135deg, ${s.colors.join(', ')})` }}
-                        className={`relative flex h-16 flex-col justify-end overflow-hidden rounded-xl px-2.5 py-2 text-left text-xs font-medium ring-1 ${data.selected === s.id ? 'ring-2 ring-white' : 'ring-white/5'} ${s.locked ? 'cursor-not-allowed' : ''}`}
+                        className={`relative flex h-20 flex-col justify-end overflow-hidden rounded-xl px-2.5 py-2 text-left text-xs font-medium ring-1 ${data.selected === s.id ? 'ring-2 ring-white' : 'ring-white/5'} ${s.locked ? 'cursor-not-allowed' : ''}`}
                     >
-                        {s.locked && <span className="absolute inset-0 bg-black/50" />}
+                        {s.thumb && <img src={s.thumb} alt="" loading="lazy" draggable={false} className="absolute inset-0 h-full w-full object-cover" />}
+                        <span className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
+                        {s.locked && <span className="absolute inset-0 bg-black/45" />}
                         <span className="relative drop-shadow">{s.name}</span>
                         {s.locked && <span className="relative text-[10px] text-white/80">{skinLockHint(s)}</span>}
                     </button>

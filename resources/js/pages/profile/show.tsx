@@ -159,6 +159,7 @@ function blockSequence(order: string[]): string[] {
 type Profile = UserCard & {
     last_name: string;
     cover_url: string | null;
+    skin_image?: string | null;
     cover_video_url?: string | null;
     has_tiers?: boolean;
     /** GameCon+: кольори сторінки. */
@@ -535,6 +536,20 @@ export default function ProfileShow({
 
             {/* Bento-картка профілю: без обкладинки/банера, компактна ієрархія. */}
             <section className="gc-solid relative isolate overflow-hidden rounded-2xl">
+                {/* Картинка скіна профілю: фон картки, знизу плавно йде в колір картки. */}
+                {profile.skin_image && (
+                    <div
+                        aria-hidden
+                        className="pointer-events-none absolute inset-0 -z-20"
+                    >
+                        <img
+                            src={profile.skin_image}
+                            alt=""
+                            className="size-full object-cover opacity-60"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-b from-black/10 via-black/40 to-[var(--gc-surface-card)]" />
+                    </div>
+                )}
                 {profile.accent && (
                     <div
                         aria-hidden
