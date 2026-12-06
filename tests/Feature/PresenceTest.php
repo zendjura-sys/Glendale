@@ -23,6 +23,9 @@ class PresenceTest extends TestCase
 
         $this->actingAs($user)->putJson('/me/presence', ['presence' => 'invisible'])->assertOk();
         $user->refresh();
+        // Сам себе людина бачить завжди; інші — «не в мережі».
+        $this->assertSame('online', $user->toCard()['presence']);
+        $this->actingAs(User::factory()->create());
         $this->assertSame('offline', $user->toCard()['presence']);
         $this->assertFalse($user->toCard()['is_online']);
 
