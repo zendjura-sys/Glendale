@@ -361,7 +361,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     protected function isOnline(): Attribute
     {
         // «Невидимий» — для інших не в мережі.
-        return Attribute::get(fn () => $this->pref('presence') !== 'invisible' && $this->last_seen_at !== null && $this->last_seen_at->gt(now()->subMinutes(5)));
+        return Attribute::get(fn () => $this->hiddenFrom(auth()->user()) === false && $this->last_seen_at !== null && $this->last_seen_at->gt(now()->subMinutes(5)));
     }
 
     /**
@@ -519,6 +519,52 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     /** Мережевий статус, який обирає людина (як у Discord). */
     public const PRESENCES = ['online', 'idle', 'dnd', 'invisible'];
 
+    /** Кому «Невидимий» однаково показує онлайн: нікому, близьким друзям, сім’ї чи обом. */
+    public const INVISIBLE_EXCEPT = ['nobody', 'close', 'family', 'close_family'];
+
+    /** @var array<string, bool> хто бачить цю людину крізь «Невидимку» (кеш на час запиту) */
+    private array $seesThrough = [];
+
+    /**
+     * «Невидимий» ховає людину від усіх, крім винятків: близьких друзів (список зі сторіз) і/або
+     * учасників спільної сім’ї. Сам себе людина бачить завжди.
+     */
+    public function hiddenFrom(?User $viewer): bool
+    {
+        if ($this->pref('presence') !== 'invisible') {
+            return false;
+        }
+        if ($viewer === null) {
+            return true;
+        }
+        if ($viewer->id === $this->id) {
+            return false;
+        }
+        $except = (string) $this->pref('invisible_except', 'nobody');
+        if ($except === 'nobody') {
+            return true;
+        }
+        $key = "{$viewer->id}:{$except}";
+
+        return ! ($this->seesThrough[$key] ??= $this->invisibleExceptionFor($viewer, $except));
+    }
+
+    private function invisibleExceptionFor(User $viewer, string $except): bool
+    {
+        if (in_array($except, ['close', 'close_family'], true)
+            && in_array($viewer->id, array_map('intval', (array) $this->pref('close_friends', [])), true)) {
+            return true;
+        }
+        if (in_array($except, ['family', 'close_family'], true)) {
+            return FamilyMember::query()->where('status', FamilyMember::STATUS_ACTIVE)
+                ->whereIn('user_id', [$this->id, $viewer->id])
+                ->select('family_id')->groupBy('family_id')
+                ->havingRaw('COUNT(DISTINCT user_id) = 2')->exists();
+        }
+
+        return false;
+    }
+
     /** Хто може дзвонити: усі, кому можна писати, лише друзі чи ніхто. */
     public const CALL_PRIVACY = ['everyone', 'friends', 'nobody'];
 
@@ -549,10 +595,10 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
      * Що бачать інші: online, idle («Неактивний» — сам після 10 хв без дій), dnd («Не турбувати») чи offline
      * («Невидимий» або давно не заходив).
      */
-    public function presence(): string
+    public function presence(?User $viewer = null): string
     {
         $chosen = $this->pref('presence', 'online');
-        if ($chosen === 'invisible' || $this->last_seen_at === null || $this->last_seen_at->lt(now()->subMinutes(15))) {
+        if ($this->hiddenFrom($viewer ?? auth()->user()) || $this->last_seen_at === null || $this->last_seen_at->lt(now()->subMinutes(15))) {
             return 'offline';
         }
         // «Не турбувати» вручну або поки людина в повноекранній грі (ПК-програма).

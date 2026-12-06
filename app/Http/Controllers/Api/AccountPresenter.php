@@ -43,6 +43,9 @@ class AccountPresenter
             'avatar_url' => $user->avatar_url,
             'cover_url' => $user->cover_url,
             'is_online' => $user->is_online,
+            // Свій мережевий статус і кому «Невидимий» однаково показує онлайн.
+            'presence_choice' => $user->pref('presence', 'online'),
+            'invisible_except' => $user->pref('invisible_except', 'nobody'),
             'is_verified' => $user->is_verified,
             'status' => $user->statusExpired() ? null : $user->status,
             'status_emoji' => $user->statusExpired() ? null : $user->status_emoji,

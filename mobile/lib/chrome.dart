@@ -19,6 +19,7 @@ import 'nav_items.dart';
 import 'plus.dart';
 import 'shell.dart';
 import 'state.dart';
+import 'presence.dart';
 import 'status_emoji.dart';
 import 'subscription.dart';
 import 'theme.dart';
@@ -283,6 +284,7 @@ class _UserMenu extends StatelessWidget {
         PopupMenuDivider(height: 1),
         item('profile', LucideIcons.userRound, tr('Моя сторінка')),
         if (session.pluginOn('status_emoji')) item('status', LucideIcons.smile, tr('Статус')),
+        item('presence', LucideIcons.circleDot, tr('Мережевий статус')),
         item('saved', LucideIcons.bookmark, tr('Збережене')),
         item('settings', LucideIcons.settings, tr('Налаштування')),
         if (session.isAdmin) item('admin', LucideIcons.layoutDashboard, tr('Адмін-панель')),
@@ -317,6 +319,8 @@ class _UserMenu extends StatelessWidget {
         context.go('/profile');
       case 'status':
         showStatusEmojiSheet(context);
+      case 'presence':
+        showPresenceSheet(context);
       case 'saved':
         context.go('/saved');
       case 'settings':

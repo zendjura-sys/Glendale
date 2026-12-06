@@ -132,6 +132,7 @@ class HandleInertiaRequests extends Middleware
                     'role' => $user->role,
                     // Свій вибір мережевого статусу (інші бачать «Невидимий» як offline).
                     'presence_choice' => $user->pref('presence', 'online'),
+                    'invisible_except' => $user->pref('invisible_except', 'nobody'),
                     'wishlist_visibility' => $user->pref('wishlist_visibility', 'friends'),
                     'steam_linked' => $user->steam_id !== null,
                     'is_admin' => $user->isAdmin(),

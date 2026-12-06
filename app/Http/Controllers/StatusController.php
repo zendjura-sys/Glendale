@@ -43,11 +43,14 @@ class StatusController extends Controller
     /** Мережевий статус: «В мережі», «Неактивний», «Не турбувати» чи «Невидимий». */
     public function presence(Request $request): JsonResponse
     {
-        $data = $request->validate(['presence' => ['required', Rule::in(User::PRESENCES)]]);
+        $data = $request->validate([
+            'presence' => ['required', Rule::in(User::PRESENCES)],
+            'invisible_except' => ['sometimes', Rule::in(User::INVISIBLE_EXCEPT)],
+        ]);
         $user = $this->user($request);
-        $user->mergePref(['presence' => $data['presence']]);
+        $user->mergePref($data);
 
-        return response()->json(['presence' => $data['presence']]);
+        return response()->json(['presence' => $data['presence'], 'invisible_except' => $user->pref('invisible_except', 'nobody')]);
     }
 
     public function destroy(Request $request): JsonResponse

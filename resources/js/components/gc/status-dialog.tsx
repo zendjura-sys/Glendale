@@ -276,41 +276,96 @@ const PRESENCES = (): {
     },
 ];
 
+const INVISIBLE_EXCEPT = () => [
+    { key: 'nobody', label: tr('Нікому') },
+    { key: 'close', label: tr('Близьким друзям') },
+    { key: 'family', label: tr('Сім’ї') },
+    { key: 'close_family', label: tr('Близьким і сім’ї') },
+];
+
 function PresencePicker({ current }: { current: string }) {
     // Свій статус «Невидимий» інші бачать як offline, тож поточний вибір беремо з налаштувань.
-    const own = usePage().props.auth.user?.presence_choice;
+    const user = usePage().props.auth.user;
+    const own = user?.presence_choice;
     const [value, setValue] = useState<string>(
         typeof own === 'string' ? own : current,
     );
-    const pick = (key: string) => {
-        setValue(key);
-        api('PUT', '/me/presence', { presence: key })
+    const [except, setExcept] = useState<string>(
+        user?.invisible_except ?? 'nobody',
+    );
+    const save = (presence: string, invisibleExcept: string) => {
+        setValue(presence);
+        setExcept(invisibleExcept);
+        api('PUT', '/me/presence', {
+            presence,
+            invisible_except: invisibleExcept,
+        })
             .then(() => router.reload())
             .catch(() => toast.error(tr('Не вдалося змінити статус.')));
     };
 
     return (
-        <div className="grid grid-cols-2 gap-1.5">
-            {PRESENCES().map((p) => (
-                <button
-                    key={p.key}
-                    type="button"
-                    onClick={() => pick(p.key)}
-                    aria-pressed={value === p.key}
-                    title={p.hint}
-                    className={cn(
-                        'flex items-center gap-2 rounded-xl px-3 py-2 text-left text-sm transition',
-                        value === p.key
-                            ? 'bg-sky-500/20 text-white'
-                            : 'gc-solid-2 text-white/70 hover:text-white',
-                    )}
+        <div className="space-y-2">
+            <div className="grid grid-cols-2 gap-1.5">
+                {PRESENCES().map((p) => (
+                    <button
+                        key={p.key}
+                        type="button"
+                        onClick={() => save(p.key, except)}
+                        aria-pressed={value === p.key}
+                        title={p.hint}
+                        className={cn(
+                            'flex items-center gap-2 rounded-xl px-3 py-2 text-left text-sm transition',
+                            value === p.key
+                                ? 'bg-sky-500/20 text-white'
+                                : 'gc-solid-2 text-white/70 hover:text-white',
+                        )}
+                    >
+                        <span
+                            className={cn(
+                                'size-2.5 shrink-0 rounded-full',
+                                p.dot,
+                            )}
+                        />
+                        {p.label}
+                    </button>
+                ))}
+            </div>
+            {value === 'invisible' && (
+                <div
+                    role="radiogroup"
+                    aria-label={tr('Однаково бачать онлайн')}
+                    className="gc-solid-2 rounded-xl p-2.5"
                 >
-                    <span
-                        className={cn('size-2.5 shrink-0 rounded-full', p.dot)}
-                    />
-                    {p.label}
-                </button>
-            ))}
+                    <p className="mb-1.5 text-xs font-medium text-white/60">
+                        {tr('Однаково бачать онлайн')}
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                        {INVISIBLE_EXCEPT().map((o) => (
+                            <button
+                                key={o.key}
+                                type="button"
+                                role="radio"
+                                aria-checked={except === o.key}
+                                onClick={() => save(value, o.key)}
+                                className={cn(
+                                    'rounded-full px-3 py-1 text-xs transition',
+                                    except === o.key
+                                        ? 'bg-sky-500/25 text-white'
+                                        : 'text-white/65 hover:text-white',
+                                )}
+                            >
+                                {o.label}
+                            </button>
+                        ))}
+                    </div>
+                    <p className="mt-1.5 text-[11px] text-white/45">
+                        {tr(
+                            'Для всіх інших ви не в мережі. Близьких друзів обирають у сторіз.',
+                        )}
+                    </p>
+                </div>
+            )}
         </div>
     );
 }

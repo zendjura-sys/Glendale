@@ -66,6 +66,16 @@ class AppSiteParityTest extends TestCase
         return app(ApiTokens::class)->issue($user, 'android');
     }
 
+    public function test_app_sets_invisible_exceptions(): void
+    {
+        $user = User::factory()->create();
+        $token = $this->app_token($user);
+        $this->withToken($token)->putJson('/api/v1/site/me/presence', ['presence' => 'invisible', 'invisible_except' => 'family'])
+            ->assertOk()->assertJsonPath('invisible_except', 'family');
+        $this->withToken($token)->getJson('/api/v1/me')
+            ->assertJsonPath('user.presence_choice', 'invisible')->assertJsonPath('user.invisible_except', 'family');
+    }
+
     public function test_app_saves_lobby_layout(): void
     {
         $user = User::factory()->create();
