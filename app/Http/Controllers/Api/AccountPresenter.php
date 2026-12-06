@@ -79,6 +79,7 @@ class AccountPresenter
                 'streamer_mode_auto' => $user->pref('streamer_mode_auto', true) !== false,
                 'streamer_mode_active' => StreamerMode::active($user),
                 'data_saver' => (bool) $user->pref('data_saver', false),
+                'data_saver_auto' => (bool) $user->pref('data_saver_auto', true),
                 'hide_profanity' => (bool) $user->pref('hide_profanity', false),
             ],
             // Перші кроки новачка, як на сайті: 'phone' | 'mode' | 'interests' | null.

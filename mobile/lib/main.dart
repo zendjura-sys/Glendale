@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:app_links/app_links.dart';
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter/material.dart';
+
+import 'data_saver.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:home_widget/home_widget.dart';
@@ -204,6 +206,8 @@ Future<void> main() async {
   });
   await GcSoundEngine.instance.init();
   await loadDockMenuStyle();
+  // Економія трафіку сама вмикається в мобільній мережі.
+  unawaited(DataSaver.watch());
   // Зміна мови перебудовує весь застосунок.
   runApp(ValueListenableBuilder<int>(
     valueListenable: I18n.revision,

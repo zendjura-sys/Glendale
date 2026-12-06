@@ -60,6 +60,7 @@ export type User = {
     morning_digest?: boolean;
     weekly_digest?: boolean;
     data_saver?: boolean;
+    data_saver_auto?: boolean;
     streamer_mode?: boolean;
     /** Увімкнено вручну (без урахування ефіру). */
     streamer_mode_manual?: boolean;

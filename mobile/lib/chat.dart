@@ -15,6 +15,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'ai_tools.dart';
 import 'api.dart';
+import 'data_saver.dart';
 import 'catch_up.dart';
 import 'chat_extras.dart';
 import 'listen_together.dart';
@@ -713,7 +714,7 @@ class _ChatScreenState extends State<ChatScreen> {
     drag = Offset.zero;
     final player = AppScope.read(context).player;
     if (player.engine.playing) unawaited(player.engine.pause());
-    final ok = await recorder.start();
+    final ok = await recorder.start(bitRate: DataSaver.voiceBitrate(AppScope.read(context).session.me?['prefs']));
     if (!mounted) return;
     if (!ok) {
       toast(context, tr('Дозвольте доступ до мікрофона в налаштуваннях, щоб записувати голосові.'));

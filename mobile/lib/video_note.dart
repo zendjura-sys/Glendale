@@ -7,6 +7,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:video_player/video_player.dart';
 
 import 'api.dart';
+import 'data_saver.dart';
 import 'state.dart';
 import 'widgets.dart';
 import 'i18n.dart';
@@ -79,8 +80,7 @@ class _VideoNotePlayerState extends State<VideoNotePlayer> {
   double progress = 0;
 
   bool get _saver {
-    final prefs = AppScope.read(context).session.me?['prefs'];
-    return prefs is Map && prefs['data_saver'] == true;
+    return DataSaver.on(AppScope.read(context).session.me?['prefs']);
   }
 
   @override

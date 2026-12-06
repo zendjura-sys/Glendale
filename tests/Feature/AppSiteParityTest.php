@@ -76,6 +76,19 @@ class AppSiteParityTest extends TestCase
             ->assertJsonPath('user.presence_choice', 'invisible')->assertJsonPath('user.invisible_except', 'family');
     }
 
+    public function test_data_saver_turns_on_by_itself_on_mobile_network_unless_disabled(): void
+    {
+        $user = User::factory()->create();
+        $token = $this->app_token($user);
+        $this->withToken($token)->getJson('/api/v1/me')->assertJsonPath('user.prefs.data_saver_auto', true);
+        $this->withToken($token)->patchJson('/api/v1/site/settings/data-saver', ['data_saver_auto' => false])->assertSuccessful();
+        $this->withToken($token)->getJson('/api/v1/me')
+            ->assertJsonPath('user.prefs.data_saver_auto', false)->assertJsonPath('user.prefs.data_saver', false);
+        $this->actingAs($user->refresh())->patch('/settings/data-saver', ['data_saver' => true])->assertRedirect();
+        $this->assertTrue($user->refresh()->pref('data_saver'));
+        $this->assertFalse($user->pref('data_saver_auto'));
+    }
+
     public function test_app_saves_lobby_layout(): void
     {
         $user = User::factory()->create();

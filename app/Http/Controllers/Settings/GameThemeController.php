@@ -51,8 +51,12 @@ class GameThemeController extends Controller
 
     public function dataSaver(Request $request): RedirectResponse
     {
-        $data = $request->validate(['data_saver' => ['required', 'boolean']]);
-        $this->user($request)->mergePref(['data_saver' => (bool) $data['data_saver']]);
+        // data_saver — завжди; data_saver_auto — сама вмикається в мобільній мережі (типово так).
+        $data = $request->validate([
+            'data_saver' => ['required_without:data_saver_auto', 'boolean'],
+            'data_saver_auto' => ['required_without:data_saver', 'boolean'],
+        ]);
+        $this->user($request)->mergePref(array_map(fn ($v) => (bool) $v, array_intersect_key($data, ['data_saver' => 1, 'data_saver_auto' => 1])));
 
         return back();
     }
