@@ -46,7 +46,7 @@ Widget _screen() {
   return ListView(padding: const EdgeInsets.all(14), children: [
     NotchedCard(
       title: const NotchTitle('Таблиця', icon: LucideIcons.trophy),
-      badge: const NotchBadge('Триває', dot: green),
+      badge: NotchBadge('Триває', dot: green),
       child: LeagueTable(highlight: 1, rows: [
         {'place': 1, 'clan': navi, 'rating': 1031, 'played': 3, 'wins': 2, 'draws': 1, 'losses': 0},
         {'place': 2, 'clan': ast, 'rating': 1002, 'played': 2, 'wins': 1, 'draws': 0, 'losses': 1},

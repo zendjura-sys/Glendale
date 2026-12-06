@@ -232,7 +232,14 @@ export function ModeContextSettings() {
                                                                     : [
                                                                           ...rule.days,
                                                                           k + 1,
-                                                                      ].sort(),
+                                                                      ].sort(
+                                                                          (
+                                                                              a,
+                                                                              b,
+                                                                          ) =>
+                                                                              a -
+                                                                              b,
+                                                                      ),
                                                             })
                                                         }
                                                         className={cn(
