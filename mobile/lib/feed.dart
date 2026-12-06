@@ -348,6 +348,47 @@ class PostScreen extends StatelessWidget {
 // ───────────────────────── Пошук ─────────────────────────
 
 /// Пошук людей і спільнот із шапки (як випадаючий пошук сайту).
+/// Дії командного пошуку: лише з розділів поточного режиму (сервер, `QuickActions`).
+class SearchActions extends StatelessWidget {
+  const SearchActions({required this.actions, super.key});
+  final List<Map<String, dynamic>> actions;
+
+  static IconData iconFor(String? name) => switch (name) {
+        'pen' => LucideIcons.squarePen,
+        'radio' => LucideIcons.radio,
+        'swords' => LucideIcons.swords,
+        'users' => LucideIcons.usersRound,
+        'message' => LucideIcons.messageCircle,
+        'shield' => LucideIcons.shield,
+        'calendar' => LucideIcons.calendarDays,
+        'camera' => LucideIcons.camera,
+        'film' => LucideIcons.clapperboard,
+        'music' => LucideIcons.music,
+        'server' => LucideIcons.server,
+        'settings' => LucideIcons.settings,
+        _ => LucideIcons.zap,
+      };
+
+  @override
+  Widget build(BuildContext context) {
+    return Glass(
+      padding: const EdgeInsets.fromLTRB(12, 14, 12, 10),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Padding(padding: const EdgeInsets.only(left: 4), child: CardTitle(tr('Дії'), icon: LucideIcons.zap)),
+        const SizedBox(height: 6),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          for (final a in actions)
+            ActionChip(
+              avatar: Icon(iconFor(text(a['icon'])), size: 16, color: primary),
+              label: Text(tr(text(a['label']) ?? ''), style: body(13, weight: FontWeight.w600)),
+              onPressed: () => context.push(appPathFor(text(a['href']))),
+            ),
+        ]),
+      ]),
+    );
+  }
+}
+
 class SearchScreen extends StatefulWidget {
   const SearchScreen({this.initial = '', super.key});
   final String initial;
@@ -366,6 +407,8 @@ class _SearchScreenState extends State<SearchScreen> {
   // Історія й популярні запити — як на сайті (/search/quick без запиту).
   List<String> recent = [];
   List<String> popular = [];
+  // Дії режиму («Почати ефір», «Знайти паті»…) — той самий список, що в Ctrl+K на сайті й ПК.
+  List<Map<String, dynamic>> actions = [];
 
   @override
   void initState() {
@@ -384,7 +427,13 @@ class _SearchScreenState extends State<SearchScreen> {
   Future<void> _history() async {
     try {
       final r = await AppScope.read(context).session.api.get(Api.site('/search/quick?q='));
-      if (mounted) setState(() => (recent = _words(r['recent']), popular = _words(r['trending']).isNotEmpty ? _words(r['trending']) : _words(r['popular'])));
+      if (mounted) {
+        setState(() {
+          recent = _words(r['recent']);
+          popular = _words(r['trending']).isNotEmpty ? _words(r['trending']) : _words(r['popular']);
+          actions = maps(r['actions']);
+        });
+      }
     } catch (_) {}
   }
 
@@ -441,6 +490,7 @@ class _SearchScreenState extends State<SearchScreen> {
         communities = Listing.parse(results[1]['communities']).items.take(6).toList();
         // Кіно, музика, ігри, сервери, клани, сім'ї — з того самого пошуку, що й на сайті.
         hits = maps(results[2]['hits']).where((h) => h['kind'] != 'user' && h['kind'] != 'community').toList();
+        actions = maps(results[2]['actions']);
       });
     } catch (e) {
       if (mounted) toast(context, e);
@@ -479,6 +529,7 @@ class _SearchScreenState extends State<SearchScreen> {
           ],
         ),
         const SizedBox(height: 14),
+        if (actions.isNotEmpty) ...[SearchActions(actions: actions), const SizedBox(height: 12)],
         if (loading && users.isEmpty && communities.isEmpty)
           const ListSkeleton(rows: 5)
         else if (q.length < 2 && (recent.isNotEmpty || popular.isNotEmpty))

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Game;
 use App\Models\User;
 use App\Services\Achievements;
+use App\Services\Auth\ApiTokens;
 use App\Services\MorningDigest;
 use App\Services\PostCards;
 use App\Support\NotifyPrefs;
@@ -51,6 +52,26 @@ class ModesGatingTest extends TestCase
         // Той самий сайт у режимі «Усе включено» — усе на місці.
         $all = User::factory()->create();
         $this->actingAs($all)->withHeader('X-Inertia-Partial-Component', 'profile/show')->get('/feed')->assertInertia(fn (Assert $page) => $page->where('plugins.ready_to_play', true));
+    }
+
+    public function test_command_palette_actions_follow_the_mode_on_site_and_bridge(): void
+    {
+        $all = User::factory()->create();
+        $ids = collect($this->actingAs($all)->getJson('/search/quick?q=')->assertOk()->json('actions'))->pluck('id');
+        $this->assertTrue($ids->contains('party'));
+        $this->assertTrue($ids->contains('family'));
+
+        // «Класика» без ігрових розділів — і без дій «Знайти паті» чи «Створити сім’ю».
+        $user = $this->classic();
+        $token = app(ApiTokens::class)->issue($user, 'android');
+        $ids = collect($this->withToken($token)->getJson('/api/v1/site/search/quick?q=')->assertOk()->json('actions'))->pluck('id');
+        $this->assertFalse($ids->contains('party'));
+        $this->assertFalse($ids->contains('family'));
+        $this->assertTrue($ids->contains('settings'));
+
+        // Запит фільтрує дії: «паті» — лише дії розділу «Пошук паті».
+        $found = collect($this->actingAs($all)->getJson('/search/quick?q=паті')->json('actions'))->pluck('id');
+        $this->assertSame(['party', 'teammates'], $found->all());
     }
 
     public function test_profile_blocks_badges_and_cards_follow_the_viewer_mode(): void

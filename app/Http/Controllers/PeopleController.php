@@ -7,6 +7,7 @@ use App\Models\Follow;
 use App\Models\Game;
 use App\Models\User;
 use App\Services\FriendshipService;
+use App\Services\Search\QuickActions;
 use App\Services\Search\SiteSearch;
 use App\Support\Modules\ModuleManager;
 use App\Support\Plugins\Plugins;
@@ -88,6 +89,8 @@ class PeopleController extends Controller
                 'recent' => $recent,
                 'popular' => app(SiteSearch::class)->popular(),
                 'trending' => RecentSearches::trending(),
+                // Дії для Ctrl+K — лише з розділів поточного режиму.
+                'actions' => app(QuickActions::class)->for(),
             ]);
         }
 
@@ -103,6 +106,7 @@ class PeopleController extends Controller
             'fixed' => $found['fixed'],
             'recent' => $recent,
             'suggest' => RecentSearches::trending($q, 4),
+            'actions' => app(QuickActions::class)->for($q),
         ]);
     }
 

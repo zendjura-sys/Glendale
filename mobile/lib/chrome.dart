@@ -186,9 +186,14 @@ class _SearchFieldState extends State<_SearchField> {
     final active = focused || onSearch;
     final light = palette.isLight;
     final still = MediaQuery.disableAnimationsOf(context);
-    return ArcticGlassContainer(
-      radius: 20,
-      height: 40,
+    // Свайп униз по полю пошуку — командний пошук (як Ctrl+K на сайті й ПК).
+    return GestureDetector(
+      onVerticalDragEnd: (d) {
+        if ((d.primaryVelocity ?? 0) > 250 && !onSearch) _open();
+      },
+      child: ArcticGlassContainer(
+        radius: 20,
+        height: 40,
       blur: AppBlur.control,
       glowing: active,
       shadows: const [],
@@ -206,6 +211,7 @@ class _SearchFieldState extends State<_SearchField> {
           // Коротка підказка — уміщується цілою навіть на вузькому телефоні.
           Expanded(child: Text(tr('Пошук'), maxLines: 1, style: body(13.5, color: muted))),
         ],
+      ),
       ),
     );
   }

@@ -2,15 +2,25 @@ import { router, usePage } from '@inertiajs/react';
 import {
     Bell,
     Bookmark,
+    CalendarDays,
+    Camera,
     CornerDownLeft,
+    Film,
     Keyboard,
     MessageCircle,
+    Music,
     PanelRight,
     PenSquare,
+    Radio,
     Search,
+    Server,
     Settings,
+    Shield,
     Sparkles,
+    Swords,
     User,
+    Users,
+    Zap,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
@@ -31,6 +41,34 @@ type Command = {
 
 type Hit = { kind: string; title: string; hint: string; href: string };
 
+/** Дія з сервера (QuickActions) — лише з розділів поточного режиму. */
+type Action = {
+    id: string;
+    label: string;
+    hint: string;
+    href: string;
+    icon: string;
+};
+
+const ACTION_ICONS: Record<string, LucideIcon> = {
+    pen: PenSquare,
+    radio: Radio,
+    swords: Swords,
+    users: Users,
+    message: MessageCircle,
+    shield: Shield,
+    calendar: CalendarDays,
+    camera: Camera,
+    film: Film,
+    music: Music,
+    server: Server,
+    sparkles: Sparkles,
+    settings: Settings,
+};
+
+/** Ці дії палітра вже має сама — з сервера їх не дублюємо. */
+const LOCAL_ACTIONS = new Set(['post', 'message', 'settings']);
+
 /** Подія, якою інші частини сайту відкривають палітру (напр. кнопка в шапці). */
 export const PALETTE_EVENT = 'gc:palette';
 
@@ -44,6 +82,7 @@ export function CommandPalette() {
     const [query, setQuery] = useState('');
     const [active, setActive] = useState(0);
     const [hits, setHits] = useState<Hit[]>([]);
+    const [actions, setActions] = useState<Action[]>([]);
     const input = useRef<HTMLInputElement>(null);
 
     useEffect(() => {
@@ -73,6 +112,10 @@ export function CommandPalette() {
             setActive(0);
             setHits([]);
             requestAnimationFrame(() => input.current?.focus());
+            // Дії режиму («Почати ефір», «Знайти паті»…) — з сервера, той самий список у ПК й застосунку.
+            api<{ actions?: Action[] }>('GET', '/search/quick?q=')
+                .then((r) => setActions(r.actions ?? []))
+                .catch(() => setActions([]));
         }
     }, [open]);
 
@@ -131,6 +174,15 @@ export function CommandPalette() {
                 icon: Sparkles,
                 run: go('/today'),
             },
+            ...actions
+                .filter((a) => !LOCAL_ACTIONS.has(a.id))
+                .map((a) => ({
+                    id: `action-${a.id}`,
+                    label: tr(a.label),
+                    hint: tr(a.hint),
+                    icon: ACTION_ICONS[a.icon] ?? Zap,
+                    run: go(a.href),
+                })),
             ...(nav ?? []).map((item) => ({
                 id: `nav-${item.key}`,
                 label: item.label,
@@ -166,11 +218,13 @@ export function CommandPalette() {
             },
         ];
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [nav, auth.user?.username]);
+    }, [nav, auth.user?.username, actions]);
 
     const q = query.trim().toLowerCase();
     const matched = q
-        ? commands.filter((c) => c.label.toLowerCase().includes(q))
+        ? commands.filter((c) =>
+              `${c.label} ${c.hint ?? ''}`.toLowerCase().includes(q),
+          )
         : commands;
     const items: Command[] = [
         ...matched,

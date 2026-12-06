@@ -64,3 +64,15 @@ describe('kit — допоміжні функції', () => {
         expect(ago(new Date(Date.now() - 3 * 3600_000).toISOString())).toBe('3 год тому');
     });
 });
+
+describe('Ctrl+K — дії й знахідки відкривають сторінки програми', () => {
+    it('людина з пошуку сайту («/нік») відкривається профілем програми', async () => {
+        const { pcPath } = await import('@/components/CommandPalette');
+        expect(pcPath({ kind: 'user', href: '/vasya' })).toBe('/u/vasya');
+        expect(pcPath({ kind: 'game', href: '/games/cs2' })).toBe('/games/cs2');
+    });
+
+    it.each(['/party', '/families/create', '/livecast', '/cinema', '/messages'])('дія %s має сторінку в програмі', (href) => {
+        expect(hasPage(href)).toBe(true);
+    });
+});
