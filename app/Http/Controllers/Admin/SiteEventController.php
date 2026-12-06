@@ -36,11 +36,12 @@ class SiteEventController extends Controller
                 'goal_metric' => $e->goal_metric,
                 'goal_target' => $e->goal_target,
                 'reward' => $e->reward,
+                'badge_days' => $e->badge_days,
                 'active' => $e->isActive(),
                 'claimers' => DB::table('site_event_claims')->where('site_event_id', $e->id)->count(),
             ]),
             'metrics' => array_keys(SiteEvents::METRICS),
-            'themes' => ['none', 'newyear', 'valentine', 'easter', 'independence', 'halloween'],
+            'themes' => ['none', 'newyear', 'valentine', 'easter', 'independence', 'halloween', 'anniversary'],
             'catalog' => array_intersect_key($catalog, array_flip(SiteEvents::REWARD_TYPES)),
         ]);
     }
@@ -81,7 +82,7 @@ class SiteEventController extends Controller
             'title' => ['required', 'string', 'min:3', 'max:80'],
             'slug' => ['nullable', 'string', 'max:60', 'regex:/^[a-z0-9-]+$/', Rule::unique('site_events', 'slug')->ignore($event?->id)],
             'description' => ['nullable', 'string', 'max:500'],
-            'theme' => ['required', Rule::in(['none', 'newyear', 'valentine', 'easter', 'independence', 'halloween'])],
+            'theme' => ['required', Rule::in(['none', 'newyear', 'valentine', 'easter', 'independence', 'halloween', 'anniversary'])],
             'starts_at' => ['required', 'date'],
             'ends_at' => ['required', 'date', 'after:starts_at'],
             'tasks' => ['required', 'array', 'min:1', 'max:5'],
@@ -92,6 +93,7 @@ class SiteEventController extends Controller
             'reward' => ['required', 'array', 'min:1', 'max:3'],
             'reward.*.type' => ['required', Rule::in(SiteEvents::REWARD_TYPES)],
             'reward.*.value' => ['required', 'string', 'max:40'],
+            'badge_days' => ['nullable', 'integer', 'min:1', 'max:365'],
         ]);
         foreach ($data['reward'] as $i => $r) {
             if (! is_array(config("season_pass.cosmetics.{$r['type']}.{$r['value']}"))) {
@@ -106,6 +108,7 @@ class SiteEventController extends Controller
             'reward' => array_values(array_map(fn ($r) => ['type' => $r['type'], 'value' => $r['value']], $data['reward'])),
             'goal_metric' => $data['goal_metric'] ?? null,
             'goal_target' => isset($data['goal_metric']) ? ($data['goal_target'] ?? null) : null,
+            'badge_days' => $data['badge_days'] ?? null,
         ];
     }
 

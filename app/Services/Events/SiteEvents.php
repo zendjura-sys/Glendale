@@ -95,6 +95,8 @@ class SiteEvents
             'reward' => array_values(array_filter(array_map(fn (array $r) => app(SeasonPass::class)->reward($r), $event->reward))),
             'complete' => $complete,
             'claimed' => $claimed,
+            // Тимчасовий бейдж: до якої дати діє (null — назавжди).
+            'badge_until' => $event->badge_days ? $event->ends_at->copy()->addDays($event->badge_days)->toIso8601String() : null,
             'claimers' => DB::table('site_event_claims')->where('site_event_id', $event->id)->count(),
         ];
     }
@@ -112,8 +114,14 @@ class SiteEvents
             if ($inserted === 0) {
                 return;
             }
+            // Бейдж свята — тимчасовий: діє ще badge_days після кінця події (у інвентарі лишається).
+            $until = $event->badge_days ? $event->ends_at->copy()->addDays($event->badge_days) : null;
             foreach ($event->reward as $r) {
-                UserCosmetic::query()->firstOrCreate(['user_id' => $user->id, 'type' => $r['type'], 'value' => $r['value']], ['source' => 'event:'.$event->slug]);
+                $item = UserCosmetic::query()->firstOrCreate(['user_id' => $user->id, 'type' => $r['type'], 'value' => $r['value']], ['source' => 'event:'.$event->slug, 'expires_at' => $r['type'] === 'badge' ? $until : null]);
+                // Знову виграний тимчасовий бейдж подовжується; постійний таким і лишається.
+                if (! $item->wasRecentlyCreated && $item->expires_at !== null && $r['type'] === 'badge' && $until !== null && $until->gt($item->expires_at)) {
+                    $item->forceFill(['expires_at' => $until])->save();
+                }
             }
         });
         Log::info('site_event: reward claimed', ['event' => $event->id, 'user' => $user->id]);

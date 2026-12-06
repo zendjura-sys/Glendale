@@ -8,7 +8,8 @@ import type { CSSProperties, ReactNode } from 'react';
  *  valentine    — серця, що повільно спливають;
  *  easter       — писанки в кутах і пелюстки;
  *  independence — синьо-жовта стрічка під шапкою;
- *  halloween    — гарбузи в кутах, кажани й осіннє листя.
+ *  halloween    — гарбузи в кутах, кажани й осіннє листя;
+ *  anniversary  — різнобарвне конфеті на річницю GameCon.
  * Фон теж «святкує»: шар .season-bg підфарбовує будь-який фон під сезон.
  * Лише CSS і SVG; не перехоплюють натискання; за «зменшити рух» стоять нерухомо.
  */
@@ -196,6 +197,13 @@ export function Seasonal() {
                     </>
                 )}
                 {season === 'independence' && <div className="season-ribbon" />}
+                {season === 'anniversary' && (
+                    <Particles
+                        count={26}
+                        seed={61}
+                        className="season-confetti"
+                    />
+                )}
                 {season === 'halloween' && (
                     <>
                         <Particles

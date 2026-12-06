@@ -2661,6 +2661,41 @@ html[data-text='xl'] {
     background: rgb(255 255 255 / 0.75);
     opacity: 0.8;
 }
+.season-confetti {
+    position: absolute;
+    top: -40px;
+    width: calc(var(--size) * 7px);
+    height: calc(var(--size) * 11px);
+    border-radius: 2px;
+    background: #6b8afd;
+    opacity: 0.75;
+    animation-name: season-fall;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+    will-change: transform;
+}
+.season-confetti:nth-child(4n + 1) {
+    background: #ec4899;
+}
+.season-confetti:nth-child(4n + 2) {
+    background: #facc15;
+}
+.season-confetti:nth-child(4n + 3) {
+    background: #2dd4bf;
+}
+.season-bg--anniversary::after {
+    background:
+        radial-gradient(
+            70% 30% at 20% 105%,
+            rgb(107 138 253 / 0.22),
+            transparent 70%
+        ),
+        radial-gradient(
+            60% 28% at 85% 105%,
+            rgb(236 72 153 / 0.18),
+            transparent 70%
+        );
+}
 .season-petal {
     width: calc(var(--size) * 10px);
     height: calc(var(--size) * 7px);
@@ -2794,7 +2829,8 @@ html[data-text='xl'] {
     }
     .season-snow,
     .season-petal,
-    .season-leaf {
+    .season-leaf,
+    .season-confetti {
         top: calc(var(--size) * 40vh);
     }
     .season-heart,

@@ -2,6 +2,7 @@ import { CalendarDays, Camera, MessagesSquare, Moon, PenLine, Swords } from 'luc
 import { useCallback, useEffect, useState } from 'react';
 import { Button, Card, Loading, PageHeader, Tabs } from '@/components/kit';
 import { Composer, type Post, PostCard } from '@/components/Post';
+import { SiteEventCard } from '@/components/SiteEvent';
 import { Avatar } from '@/components/ui';
 import { api, type User } from '@/lib/api';
 import { useMe } from '@/lib/me';
@@ -48,6 +49,7 @@ export function FeedPage() {
                 <div className={`mx-auto grid max-w-[1180px] grid-cols-[minmax(0,1fr)_300px] gap-5 max-[1100px]:grid-cols-1 ${side?.night ? 'brightness-[0.86] sepia-[0.08]' : ''}`}>
                     <div className="space-y-4">
                         {side?.night && <NightFeedCard onOff={() => void load(1)} />}
+                        <SiteEventCard />
                         <Composer onPosted={() => void load(1)} />
                         {posts === null && <Loading />}
                         {posts?.length === 0 && <p className="py-10 text-center text-sm text-white/45">Тут поки тихо. Додайте друзів чи підпишіться на спільноти.</p>}

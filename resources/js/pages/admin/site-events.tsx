@@ -24,6 +24,7 @@ type Row = {
     goal_metric: string | null;
     goal_target: number | null;
     reward: RawReward[];
+    badge_days: number | null;
     active: boolean;
     claimers: number;
 };
@@ -45,6 +46,7 @@ const themeLabel = (t: string): string =>
         easter: tr('Великдень'),
         independence: tr('День Незалежності'),
         halloween: tr('Хелловін'),
+        anniversary: tr('Річниця GameCon'),
     })[t] ?? t;
 
 function blank(): Draft {
@@ -63,6 +65,7 @@ function blank(): Draft {
         goal_metric: null,
         goal_target: null,
         reward: [],
+        badge_days: null,
     };
 }
 
@@ -232,6 +235,23 @@ export default function AdminSiteEvents({
                             </div>
                         </div>
                     </div>
+
+                    <label className="flex items-center gap-3 text-sm text-white/80">
+                        {tr('Бейдж тимчасовий: ще днів після кінця')}
+                        <Input
+                            type="number"
+                            min={1}
+                            max={365}
+                            className="w-24"
+                            placeholder={tr('назавжди')}
+                            value={draft.badge_days ?? ''}
+                            onChange={(e) =>
+                                set({
+                                    badge_days: Number(e.target.value) || null,
+                                })
+                            }
+                        />
+                    </label>
 
                     <div className="space-y-2">
                         <div className="text-sm font-semibold text-white">

@@ -72,6 +72,7 @@ return [
             'pass_gem' => ['name' => 'Самоцвіт', 'icon' => 'gem', 'color' => '#a78bfa'],
             'ev_snow' => ['name' => 'Сніжинка фесту', 'icon' => 'snowflake', 'color' => '#7dd3fc'],
             'ev_ghost' => ['name' => 'Привид', 'icon' => 'ghost', 'color' => '#c084fc'],
+            'ev_cake' => ['name' => 'Річниця GameCon', 'icon' => 'cake', 'color' => '#f472b6'],
             'ev_swords' => ['name' => 'Учасник рейду', 'icon' => 'swords', 'color' => '#f59e0b'],
             'lvl_myth' => ['name' => 'Міф GameCon', 'icon' => 'crown', 'color' => '#f472b6'],
             'shop_star' => ['name' => 'Бірюзова зірка', 'icon' => 'star', 'color' => '#2dd4bf'],

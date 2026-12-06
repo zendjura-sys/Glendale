@@ -104,7 +104,7 @@ class SkinsAndSeasonsTest extends TestCase
         $this->actingAs($admin)->post('/admin/design/seasonal', ['seasonal' => 'newyear'])->assertSessionHasNoErrors();
         $this->assertSame('newyear', app(SiteSettings::class)->get(Seasons::SETTING));
         $this->actingAs($member)->get('/feed')->assertInertia(fn (Assert $page) => $page->where('season', 'newyear'));
-        $this->actingAs($admin)->get('/admin/design')->assertInertia(fn (Assert $page) => $page->where('seasonal', 'newyear')->has('seasons', 5));
+        $this->actingAs($admin)->get('/admin/design')->assertInertia(fn (Assert $page) => $page->where('seasonal', 'newyear')->has('seasons', 6));
 
         $this->actingAs($member)->put('/settings/appearance', $this->appearance(['seasonal' => false]))->assertSessionHasNoErrors();
         $this->actingAs($member)->get('/feed')->assertInertia(fn (Assert $page) => $page->where('season', null));

@@ -66,6 +66,7 @@ class _TintPainter extends CustomPainter {
       'easter' => (const [Color(0xFF7DD3FC), Color(0xFF86EFAC)], 0.16),
       'independence' => (const [Color(0xFF0057B7), Color(0xFFFFD700)], 0.16),
       'halloween' => (const [Color(0xFF4C1D95), Color(0xFFC2410C)], 0.26),
+      'anniversary' => (const [Color(0xFF6B8AFD), Color(0xFFEC4899)], 0.14),
       _ => (const [Color(0x00000000), Color(0x00000000)], 0.0),
     };
     final k = light ? 0.5 : 1.0;
@@ -215,6 +216,14 @@ class _ParticlesPainter extends CustomPainter {
         _bats(canvas, size, seconds);
       case 'valentine':
         _rise(canvas, size, seconds);
+      // Річниця GameCon: різнобарвне конфеті.
+      case 'anniversary':
+        var n = 0;
+        _fall(canvas, size, seconds, count: 14, seed: 61, draw: (c, s, rot) {
+          c.rotate(rot);
+          const colors = [Color(0xCC6B8AFD), Color(0xCCEC4899), Color(0xCCFACC15), Color(0xCC2DD4BF)];
+          c.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: Offset.zero, width: s * 7, height: s * 11), const Radius.circular(2)), Paint()..color = colors[n++ % 4]);
+        });
     }
   }
 

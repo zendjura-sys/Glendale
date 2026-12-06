@@ -1,4 +1,5 @@
 import {
+    Cake,
     Crown,
     Flame,
     Gem,
@@ -24,6 +25,7 @@ export const BADGE_ICONS = {
     snowflake: Snowflake,
     ghost: Ghost,
     swords: Swords,
+    cake: Cake,
 } as const;
 
 /** Колір ніку з пропуску (лише якщо немає оформлення GameCon+). */

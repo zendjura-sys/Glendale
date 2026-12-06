@@ -8,6 +8,7 @@ export const EVENT_THEMES: Record<string, string[]> = {
     easter: ['#4d7c0f', '#facc15'],
     independence: ['#0057b7', '#ffd700'],
     halloween: ['#431407', '#f97316', '#7e22ce'],
+    anniversary: ['#6b8afd', '#ec4899', '#facc15'],
 };
 
 export function eventColors(theme: string): string[] {

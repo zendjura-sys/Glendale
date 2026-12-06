@@ -269,8 +269,12 @@ class SeasonPass
         if (! in_array($type, self::EQUIPPABLE, true)) {
             throw ValidationException::withMessages(['type' => 'Це не можна вдягнути.']);
         }
-        if ($value !== null && ! UserCosmetic::query()->where('user_id', $user->id)->where('type', $type)->where('value', $value)->exists()) {
+        $item = $value !== null ? UserCosmetic::query()->where('user_id', $user->id)->where('type', $type)->where('value', $value)->first() : null;
+        if ($value !== null && $item === null) {
             throw ValidationException::withMessages(['value' => 'Цього немає у вашому інвентарі.']);
+        }
+        if ($item?->expired()) {
+            throw ValidationException::withMessages(['value' => 'Час цього тимчасового бейджа минув.']);
         }
         $equipped = is_array($user->cosmetics) ? $user->cosmetics : [];
         if ($value === null) {
@@ -298,6 +302,9 @@ class SeasonPass
                     'equippable' => in_array($item->type, self::EQUIPPABLE, true),
                     'equipped' => ($equipped[$item->type] ?? null) === $item->value,
                     'source' => $item->source,
+                    // Тимчасовий бейдж події: до коли діє (минув — не вдягається).
+                    'expires_at' => $item->expires_at?->toIso8601String(),
+                    'expired' => $item->expired(),
                 ];
             }
         }

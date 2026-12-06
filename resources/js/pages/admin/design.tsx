@@ -509,6 +509,7 @@ const SEASON_LABELS = (): Record<string, string> => ({
     valentine: tr('День закоханих'),
     easter: tr('Великдень'),
     independence: tr('День Незалежності'),
+    anniversary: tr('Річниця GameCon'),
     halloween: tr('Хелловін'),
 });
 

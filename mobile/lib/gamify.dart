@@ -572,6 +572,9 @@ class _SiteEventScreenState extends _SiteScreenState<SiteEventScreen> {
                 Icon(LucideIcons.gift, size: 16, color: primary),
                 const SizedBox(width: 8),
                 Expanded(child: Text(text(r['name']) ?? '', style: body(13.5, weight: FontWeight.w600))),
+                // Бейдж свята — тимчасовий: діє ще кілька тижнів після події.
+                if (r['type'] == 'badge' && text(e['badge_until']) != null)
+                  Text(tr('до {date}', {'date': _shortDate(text(e['badge_until'])!)}), style: body(12, color: muted)),
               ]),
             ),
           const SizedBox(height: 8),
@@ -886,4 +889,10 @@ class _AnimeImportScreenState extends State<AnimeImportScreen> {
       ],
     ]);
   }
+}
+
+/// «12.01» з ISO-дати — коротко для тимчасового бейджа.
+String _shortDate(String iso) {
+  final d = DateTime.tryParse(iso)?.toLocal();
+  return d == null ? '' : '${d.day.toString().padLeft(2, '0')}.${d.month.toString().padLeft(2, '0')}';
 }

@@ -26,6 +26,7 @@ Schedule::command('cinema:sync')->everyFifteenMinutes()->withoutOverlapping(60)-
 
 Schedule::command('servers:sync')->everyTenMinutes()->withoutOverlapping(30)->runInBackground();
 Schedule::command('servers:sync --discover --icons')->dailyAt('05:30')->timezone('Europe/Kyiv')->withoutOverlapping(60)->runInBackground();
+Schedule::command('site-events:calendar')->dailyAt('00:20')->timezone('Europe/Kyiv')->withoutOverlapping(30);
 
 Schedule::command('families:tick')->everyFifteenMinutes()->withoutOverlapping(30);
 // Донати Donatik / Donatello через API для живих LiveCast (на додачу до вебхуків).

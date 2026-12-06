@@ -32,6 +32,7 @@ type EventCard = {
     complete: boolean;
     claimed: boolean;
     claimers: number;
+    badge_until?: string | null;
 };
 
 type Props = {
@@ -216,6 +217,9 @@ export default function SiteEventPage({ event, past, next }: Props) {
                                             </div>
                                             <div className="text-xs text-white/45">
                                                 {rewardKind(r.type)}
+                                                {r.type === 'badge' &&
+                                                    event.badge_until &&
+                                                    ` · ${tr('тимчасовий, до {date}', { date: new Date(event.badge_until).toLocaleDateString('uk-UA', { day: 'numeric', month: 'long' }) })}`}
                                             </div>
                                         </div>
                                     </li>

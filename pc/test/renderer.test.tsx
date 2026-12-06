@@ -94,3 +94,14 @@ describe('Режим для дальтоників', () => {
         expect(normalizeColorVision(undefined)).toBe('none');
     });
 });
+
+describe('Сезонні події на ПК', () => {
+    it('днів до кінця свята й назви завдань', async () => {
+        const { daysLeft, metricName, EVENT_THEMES } = await import('@/components/SiteEvent');
+        const now = Date.parse('2026-12-20T10:00:00Z');
+        expect(daysLeft('2026-12-22T09:00:00Z', now)).toBe(2);
+        expect(daysLeft('2026-12-01T00:00:00Z', now)).toBe(0);
+        expect(metricName('photos')).toBe('Фото');
+        expect(EVENT_THEMES.anniversary).toHaveLength(3);
+    });
+});
