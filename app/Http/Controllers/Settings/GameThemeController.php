@@ -61,6 +61,15 @@ class GameThemeController extends Controller
         return back();
     }
 
+    /** Нічний режим стрічки (23:00–06:00): лише друзі й сім’я, без автоплею, темніше. Типово ввімкнено. */
+    public function nightFeed(Request $request): RedirectResponse
+    {
+        $data = $request->validate(['night_feed' => ['required', 'boolean']]);
+        $this->user($request)->mergePref(['night_feed' => (bool) $data['night_feed']]);
+
+        return back();
+    }
+
     /** Режим стримера: на екрані розмито пошту, номер, тексти листування й сповіщень. */
     public function streamerMode(Request $request): RedirectResponse
     {

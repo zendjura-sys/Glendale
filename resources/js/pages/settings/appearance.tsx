@@ -17,7 +17,10 @@ import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { update as updateAppearance } from '@/routes/appearance';
 import { Character } from '@/components/character/character';
 import { PlusBadge } from '@/components/gc/plus';
-import { DataSaverSwitch } from '@/components/settings/data-saver-switch';
+import {
+    DataSaverSwitch,
+    NightFeedSwitch,
+} from '@/components/settings/data-saver-switch';
 import { SimpleModeSwitch } from '@/components/settings/simple-mode-switch';
 import { StreamerModeSwitch } from '@/components/settings/streamer-mode-switch';
 import {
@@ -860,6 +863,7 @@ export default function Appearance({
                     <DigestSwitch />
                     <WeeklyDigestSwitch />
                     <DataSaverSwitch />
+                    <NightFeedSwitch />
                     <SimpleModeSwitch />
                     <StreamerModeSwitch />
                 </SettingsCard>

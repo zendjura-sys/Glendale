@@ -75,6 +75,7 @@ Route::middleware(['auth'])->group(function () {
     Route::post('settings/verification', [AccountTypeController::class, 'verify'])->middleware('throttle:5,1')->name('verification.apply');
     Route::patch('settings/streamer-mode', [GameThemeController::class, 'streamerMode'])->middleware('throttle:30,1')->name('streamer-mode.update');
     Route::patch('settings/data-saver', [GameThemeController::class, 'dataSaver'])->middleware('throttle:30,1')->name('data-saver.update');
+    Route::patch('settings/night-feed', [GameThemeController::class, 'nightFeed'])->middleware('throttle:30,1')->name('night-feed.update');
     Route::patch('settings/listening', [ListeningController::class, 'update'])->middleware('throttle:30,1')->name('listening.update');
     Route::put('settings/account/profanity', [AccountController::class, 'profanity'])->name('account.profanity');
     Route::put('settings/account/login-alerts', [AccountController::class, 'loginAlerts'])->name('account.login-alerts');

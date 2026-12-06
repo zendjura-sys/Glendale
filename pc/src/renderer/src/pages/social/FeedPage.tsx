@@ -1,4 +1,4 @@
-import { CalendarDays, Camera, MessagesSquare, PenLine, Swords } from 'lucide-react';
+import { CalendarDays, Camera, MessagesSquare, Moon, PenLine, Swords } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Button, Card, Loading, PageHeader, Tabs } from '@/components/kit';
 import { Composer, type Post, PostCard } from '@/components/Post';
@@ -7,7 +7,7 @@ import { api, type User } from '@/lib/api';
 import { useMe } from '@/lib/me';
 import { useNav } from '@/lib/nav';
 
-type Feed = { tab: string; posts: { data: Post[]; current_page?: number; last_page?: number; next_page_url?: string | null }; suggestions?: (User & { mutual?: number })[]; online_friends?: User[] };
+type Feed = { tab: string; night?: boolean; posts: { data: Post[]; current_page?: number; last_page?: number; next_page_url?: string | null }; suggestions?: (User & { mutual?: number })[]; online_friends?: User[] };
 
 /** «Новини»: стрічка друзів / цікаве / країна, новий запис із фото, вподобайки й коментарі; збоку — хто онлайн і кого додати. */
 export function FeedPage() {
@@ -19,7 +19,7 @@ export function FeedPage() {
     const [side, setSide] = useState<Feed | null>(null);
     const load = useCallback(
         async (p = 1) => {
-            const d = await api<Feed>('GET', `/api/v1/feed?tab=${tab}&page=${p}`).catch(() => null);
+            const d = await api<Feed>('GET', `/api/v1/feed?tab=${tab}&page=${p}&hour=${new Date().getHours()}`).catch(() => null);
             if (!d) return;
             setPosts((x) => (p === 1 ? d.posts.data : [...(x ?? []), ...d.posts.data]));
             setMore(!!d.posts.next_page_url || (d.posts.last_page ?? 0) > p);
@@ -45,8 +45,9 @@ export function FeedPage() {
                 onChange={setTab}
             />
             <div className="min-h-0 flex-1 overflow-y-auto p-5">
-                <div className="mx-auto grid max-w-[1180px] grid-cols-[minmax(0,1fr)_300px] gap-5 max-[1100px]:grid-cols-1">
+                <div className={`mx-auto grid max-w-[1180px] grid-cols-[minmax(0,1fr)_300px] gap-5 max-[1100px]:grid-cols-1 ${side?.night ? 'brightness-[0.86] sepia-[0.08]' : ''}`}>
                     <div className="space-y-4">
+                        {side?.night && <NightFeedCard onOff={() => void load(1)} />}
                         <Composer onPosted={() => void load(1)} />
                         {posts === null && <Loading />}
                         {posts?.length === 0 && <p className="py-10 text-center text-sm text-white/45">Тут поки тихо. Додайте друзів чи підпишіться на спільноти.</p>}
@@ -219,5 +220,27 @@ function HotTopics() {
                 ))}
             </div>
         </Card>
+    );
+}
+
+/** Нічна стрічка (23:00–06:00): лише друзі й сім’я, без автоплею, темніше й порада відпочити. */
+function NightFeedCard({ onOff }: { onOff: () => void }) {
+    return (
+        <div className="flex items-start gap-3 rounded-2xl bg-white/[0.04] p-4 ring-1 ring-white/10">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#6b8afd]/15 text-[#6b8afd]">
+                <Moon size={20} />
+            </span>
+            <div className="min-w-0 flex-1">
+                <p className="font-semibold">Нічна стрічка</p>
+                <p className="mt-0.5 text-sm text-white/60">Уже пізно — лишили тільки друзів і сім’ю, відео самі не грають. Завтра тут буде все. Може, час відпочити?</p>
+                <button
+                    type="button"
+                    onClick={() => void api('PATCH', '/api/v1/site/settings/night-feed', { night_feed: false }).then(onOff)}
+                    className="mt-2 text-xs text-white/45 hover:text-white hover:underline"
+                >
+                    Вимкнути нічний режим
+                </button>
+            </div>
+        </div>
     );
 }

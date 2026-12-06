@@ -80,3 +80,38 @@ export function useDataSaver(): boolean {
 
     return on;
 }
+
+/** Нічний режим стрічки: поки відкрита нічна стрічка — нічого не грає саме. */
+const nightListeners = new Set<() => void>();
+let nightOn = false;
+
+export function setNightFeed(on: boolean): void {
+    if (nightOn === on) return;
+    nightOn = on;
+    if (typeof document !== 'undefined') {
+        if (on) {
+            document.documentElement.dataset.night = '1';
+        } else {
+            delete document.documentElement.dataset.night;
+        }
+    }
+    nightListeners.forEach((l) => l());
+}
+
+function subscribeNight(l: () => void): () => void {
+    nightListeners.add(l);
+
+    return () => nightListeners.delete(l);
+}
+
+/** Без автоплею: економія трафіку або нічна стрічка. */
+export function useNoAutoplay(): boolean {
+    const saver = useDataSaver();
+    const night = useSyncExternalStore(
+        subscribeNight,
+        () => nightOn,
+        () => false,
+    );
+
+    return saver || night;
+}

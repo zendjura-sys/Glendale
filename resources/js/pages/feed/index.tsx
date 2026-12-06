@@ -52,6 +52,7 @@ import {
     SideWidgets,
     useSideWidgets,
 } from '@/components/feed/side-widgets';
+import { NightFeedBanner } from '@/components/feed/night-feed';
 import { WhileAway } from '@/components/feed/while-away';
 import type { WhileAwayData } from '@/components/feed/while-away';
 import { EmptyState, Widget, WidgetSkeleton } from '@/components/gc/widget';
@@ -61,6 +62,7 @@ import type { StreamInfo } from '@/components/streams/stream';
 import { WeeklyChallenges } from '@/components/quests/quest-list';
 import type { Quest } from '@/components/quests/quest-list';
 import { tr } from '@/lib/i18n';
+import { cn } from '@/lib/utils';
 import { useFeature, usePlugin } from '@/lib/plugins';
 import {
     LobbyInventory,
@@ -75,6 +77,7 @@ type Props = {
     tab: 'friends' | 'activity' | 'discover' | 'country' | 'topics';
     topics?: string[] | null;
     onlyFriends?: boolean;
+    night?: boolean;
     lang: string | null;
     languages: string[];
     tomorrow?: TomorrowEvent[];
@@ -99,6 +102,7 @@ type Props = {
 
 export default function Feed({
     whileAway = null,
+    night = false,
     tab,
     tomorrow,
     streaming,
@@ -618,6 +622,11 @@ export default function Feed({
                     />
                 </div>
             </LiveBlock>
+            {night && (
+                <LiveBlock wide badge={tr('Ніч')} tone="accent">
+                    <NightFeedBanner night={night} />
+                </LiveBlock>
+            )}
             {shownIn(selected, 'feed', 'while_away') && (
                 <LiveBlock wide badge={tr('Поки тебе не було')} tone="accent">
                     <WhileAway data={whileAway} />
@@ -646,7 +655,12 @@ export default function Feed({
     return (
         <>
             <Head title={tr('Лобі')} />
-            <div className="gc-lobby-wide space-y-4">
+            <div
+                className={cn(
+                    'gc-lobby-wide space-y-4',
+                    night && 'gc-night-feed',
+                )}
+            >
                 {postsOn && tab !== 'activity' && posts.data.length > 0 ? (
                     <InfiniteScroll
                         data="posts"

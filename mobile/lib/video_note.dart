@@ -80,7 +80,7 @@ class _VideoNotePlayerState extends State<VideoNotePlayer> {
   double progress = 0;
 
   bool get _saver {
-    return DataSaver.on(AppScope.read(context).session.me?['prefs']);
+    return DataSaver.noAutoplay(AppScope.read(context).session.me?['prefs']);
   }
 
   @override

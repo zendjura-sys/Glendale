@@ -254,6 +254,7 @@ class _NotifyPrefsScreenState extends State<NotifyPrefsScreen> {
           toggle(tr('Режим стрімера'), prefs['streamer_mode'] == true, (v) => _instant('/settings/streamer-mode', {'streamer_mode': v}), subtitle: tr('Ховає пошту, номер і особисте під час трансляції.')),
           toggle(tr('Вмикати під час мого ефіру'), prefs['streamer_mode_auto'] != false, (v) => _instant('/settings/streamer-mode', {'streamer_mode_auto': v}), subtitle: tr('Поки йде ваш LiveCast чи GameCast, режим стримера вмикається сам.')),
           toggle(tr('Економія трафіку'), prefs['data_saver'] == true, (v) => _instant('/settings/data-saver', {'data_saver': v}), subtitle: tr('Без автовідтворення, голосові — у нижчій якості.')),
+          toggle(tr('Нічна стрічка'), prefs['night_feed'] != false, (v) => _instant('/settings/night-feed', {'night_feed': v}), subtitle: tr('З 23:00 до 06:00 — лише друзі й сім’я, відео не грають самі, екран темніший.')),
           toggle(tr('Сама в мобільній мережі'), prefs['data_saver_auto'] != false, (v) => _instant('/settings/data-saver', {'data_saver_auto': v}), subtitle: tr('Економія вмикається, коли телефон на мобільному інтернеті.')),
           if (d.containsKey('show_visitors')) toggle(tr('Показувати гостей профілю'), showVisitors, (v) => setState(() => showVisitors = v)),
         ]),

@@ -20,6 +20,7 @@ return [
         ]],
         'feed' => ['label' => 'Новини', 'module' => 'feed', 'subs' => [
             'posts' => 'Стрічка', 'topics' => 'Мої теми', 'while_away' => 'Поки тебе не було',
+            'night' => ['label' => 'Нічна стрічка: лише друзі й сім’я після 23:00', 'added' => '2026-12-06'],
         ]],
         'profile' => ['label' => 'Моя сторінка', 'module' => 'profile', 'subs' => [
             'visitors' => 'Гості профілю', 'streak' => 'Серія днів', 'badges' => 'Значки й досягнення', 'memories' => 'Спогади',

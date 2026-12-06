@@ -167,6 +167,7 @@ class HandleInertiaRequests extends Middleware
                     // Економія трафіку: фото по дотику, відео не грає саме.
                     'data_saver' => $user->pref('data_saver') === true,
                     'data_saver_auto' => $user->pref('data_saver_auto', true) !== false,
+                    'night_feed' => $user->pref('night_feed', true) !== false,
                     // Режим стримера: особисте на екрані розмите (вручну або само під час власного ефіру).
                     'streamer_mode' => StreamerMode::active($user),
                     'streamer_mode_manual' => $user->pref('streamer_mode') === true,

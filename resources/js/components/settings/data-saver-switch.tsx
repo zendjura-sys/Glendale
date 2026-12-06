@@ -1,5 +1,5 @@
 import { router, usePage } from '@inertiajs/react';
-import { Gauge, Signal } from 'lucide-react';
+import { Gauge, Moon, Signal } from 'lucide-react';
 import { useState } from 'react';
 import { SettingsSwitch } from '@/layouts/settings/layout';
 import { syncDataSaverFlag } from '@/lib/data-saver';
@@ -47,5 +47,34 @@ export function DataSaverSwitch() {
                 }}
             />
         </>
+    );
+}
+
+/** «Нічна стрічка»: з 23:00 до 06:00 — лише друзі й сім’я, без автоплею, темніше й порада відпочити. */
+export function NightFeedSwitch() {
+    const saved = usePage().props.auth.user?.night_feed !== false;
+    const [pending, setPending] = useState<boolean | null>(null);
+
+    return (
+        <SettingsSwitch
+            icon={<Moon />}
+            label={tr('Нічна стрічка')}
+            hint={tr(
+                'З 23:00 до 06:00 — лише друзі й сім’я, відео не грають самі, екран темніший',
+            )}
+            checked={pending ?? saved}
+            onChange={(on) => {
+                setPending(on);
+                router.patch(
+                    '/settings/night-feed',
+                    { night_feed: on },
+                    {
+                        preserveScroll: true,
+                        preserveState: true,
+                        onFinish: () => setPending(null),
+                    },
+                );
+            }}
+        />
     );
 }

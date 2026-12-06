@@ -9,7 +9,7 @@ import {
     useIsPhone,
     videoSource,
 } from '@/lib/backgrounds';
-import { useDataSaver } from '@/lib/data-saver';
+import { useNoAutoplay } from '@/lib/data-saver';
 import { cn } from '@/lib/utils';
 import type { SiteBackgroundPreset, VideoBackground } from '@/types';
 
@@ -328,7 +328,7 @@ export function SiteBackground({ className }: { className?: string }) {
     const prefs =
         preview ?? (pageVideo ? { ...saved, video: pageVideo } : saved);
     const reduce = useReducedMotion();
-    const saveData = useDataSaver();
+    const saveData = useNoAutoplay();
     const still = !prefs.motion || Boolean(reduce) || saveData;
 
     if (prefs.video) {

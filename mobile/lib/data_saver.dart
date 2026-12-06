@@ -34,6 +34,12 @@ class DataSaver {
     return prefs['data_saver_auto'] != false && cellular.value;
   }
 
+  /// Нічна стрічка відкрита (23:00–06:00) — відео самі не грають.
+  static final ValueNotifier<bool> night = ValueNotifier(false);
+
+  /// Без автоплею: економія трафіку або нічна стрічка.
+  static bool noAutoplay(Object? prefs) => on(prefs) || night.value;
+
   /// Бітрейт голосових: в економії — удвічі менший.
   static int voiceBitrate(Object? prefs) => on(prefs) ? 24000 : 48000;
 }

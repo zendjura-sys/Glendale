@@ -17,6 +17,7 @@ use App\Services\Feed\WhileAway;
 use App\Services\FeedSignals;
 use App\Services\FollowAlerts;
 use App\Services\FriendshipService;
+use App\Services\NightFeed;
 use App\Services\Onboarding\NewcomerWeek;
 use App\Services\PostPresenter;
 use App\Services\Quests\DailyQuests;
@@ -74,7 +75,11 @@ class FeedController extends Controller
             $user->mergePref(['feed_only_friends' => $request->query('only') === 'friends']);
         }
         $onlyFriends = (bool) $user->pref('feed_only_friends');
-        if ($tab === 'friends') {
+        // Нічний режим (23:00–06:00): лише друзі й сім’я, без спільнот.
+        $night = $tab === 'friends' && app(NightFeed::class)->active($request, $user);
+        if ($night) {
+            $query->where('wall_type', '!=', 'community')->whereIn('author_id', app(NightFeed::class)->authors($user, $friendIds));
+        } elseif ($tab === 'friends') {
             $query->where(fn (Builder $q) => $q
                 ->where(fn (Builder $w) => $w->where('wall_type', '!=', 'community')->whereIn('author_id', [...$friendIds, $user->id]))
                 ->when(! $onlyFriends, fn (Builder $q) => $q->orWhere(fn (Builder $w) => $w->where('wall_type', 'community')->whereIn('wall_id', $communityIds ?: [0]))));
@@ -115,6 +120,7 @@ class FeedController extends Controller
             'tab' => $tab,
             'topics' => app(Plugins::class)->on('topic_follows') ? app(Topics::class)->of($user) : null,
             'onlyFriends' => $onlyFriends,
+            'night' => $night,
             'lang' => $lang,
             'languages' => LanguageGuess::LANGS,
             'country' => $user->country,

@@ -54,7 +54,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->api(append: ['throttle:api-global', SetLocale::class, BlockCountries::class, BlockBannedIps::class]);
         // Мова з cookie читається до розшифрування — вона не секретна.
-        $middleware->encryptCookies(except: ['locale']);
+        $middleware->encryptCookies(except: ['locale', 'gc_tz']);
 
         // «Відписатися одним натисканням» з Gmail надсилає POST без CSRF-токена; посилання підписане.
         $middleware->validateCsrfTokens(except: ['mail/unsubscribe/*', 'billing/monobank/webhook', 'billing/google-play/rtdn', 'oauth/token', 'oauth/revoke', 'oauth/device']);

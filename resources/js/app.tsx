@@ -110,6 +110,8 @@ function SplashDone({
     dataSaver?: boolean;
 }) {
     useEffect(() => {
+        // Часовий пояс пристрою — для нічного режиму стрічки (23:00–06:00 за місцевим часом).
+        document.cookie = `gc_tz=${-new Date().getTimezoneOffset()}; path=/; max-age=31536000; samesite=lax`;
         syncDataSaverFlag(
             Boolean(dataSaver) ||
                 Boolean(

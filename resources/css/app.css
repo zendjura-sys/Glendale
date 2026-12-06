@@ -10586,3 +10586,12 @@ html:root[data-theme='light'] :is(.gc-pill-primary, .gc-tour__next) {
 :root[data-theme='light'] .auth-form .sheen-pill--primary {
     color: #fff !important;
 }
+
+/* Нічна стрічка (23:00–06:00): трохи темніше й тепліше, щоб не сліпило перед сном. */
+.gc-night-feed {
+    filter: brightness(0.86) sepia(0.08);
+    transition: filter 0.6s ease;
+}
+:root[data-theme='light'] .gc-night-feed {
+    filter: brightness(0.92) sepia(0.1);
+}

@@ -2,7 +2,7 @@ import { Camera, Loader2, Send, Square, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { toast } from 'sonner';
-import { useDataSaver } from '@/lib/data-saver';
+import { useNoAutoplay } from '@/lib/data-saver';
 import { tr } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type { ChatAttachment } from '@/types';
@@ -17,7 +17,7 @@ export function VideoNotePlayer({
 }) {
     const ref = useRef<HTMLVideoElement>(null);
     // Економія трафіку: кружок не грає сам і не вантажиться наперед.
-    const saver = useDataSaver();
+    const saver = useNoAutoplay();
     const [active, setActive] = useState(false);
     const [progress, setProgress] = useState(0);
 

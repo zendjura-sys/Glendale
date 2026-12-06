@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'api.dart';
+import 'data_saver.dart';
 import 'home_carousels.dart';
 import 'people.dart';
 import 'posts.dart';
@@ -15,6 +16,7 @@ import 'shell.dart';
 import 'state.dart';
 import 'feed_pulse.dart';
 import 'newcomer_week.dart';
+import 'night_feed.dart';
 import 'status.dart';
 import 'stories.dart';
 import 'theme.dart';
@@ -97,7 +99,7 @@ class FeedScreen extends StatefulWidget {
 class _FeedScreenState extends State<FeedScreen> {
   String tab = 'friends';
   String? lang;
-  late final pager = PostPager((page) => AppScope.read(context).session.api.get('/api/v1/feed?page=$page&tab=$tab${lang == null ? '' : '&lang=$lang'}'));
+  late final pager = PostPager((page) => AppScope.read(context).session.api.get('/api/v1/feed?page=$page&tab=$tab&hour=${DateTime.now().hour}${lang == null ? '' : '&lang=$lang'}'));
   bool ready = false;
   Object? error;
 
@@ -146,10 +148,14 @@ class _FeedScreenState extends State<FeedScreen> {
     final tomorrow = maps(pager.first['tomorrow']);
     final newcomer = pager.first['newcomer'] is Map ? mapOf(pager.first['newcomer']) : null;
     final languages = (pager.first['languages'] is List ? pager.first['languages'] as List : const []).map((l) => '$l').toList();
-    return ScreenScroll(
+    // Нічна стрічка: лише друзі й сім’я, без автоплею й трохи темніше.
+    final night = pager.first['night'] == true;
+    DataSaver.night.value = night;
+    final scroll = ScreenScroll(
       onRefresh: _reload,
       children: [
         const IncidentBanner(),
+        if (night) ...[NightFeedCard(onDisabled: _reload), const SizedBox(height: 12)],
         // Угорі головної — каруселі кіно, ігор і музики.
         HomeCarousels(key: carousels),
         StoriesStrip(key: stories),
@@ -283,6 +289,7 @@ class _FeedScreenState extends State<FeedScreen> {
         ],
       ],
     );
+    return night ? ColorFiltered(colorFilter: ColorFilter.mode(Colors.black.withValues(alpha: 0.14), BlendMode.darken), child: scroll) : scroll;
   }
 }
 
