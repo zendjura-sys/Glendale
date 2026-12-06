@@ -11,6 +11,7 @@ import 'account.dart';
 import 'chrome.dart';
 import 'connect.dart';
 import 'alert_widget.dart';
+import 'color_vision.dart';
 import 'api.dart';
 import 'app_login.dart' show appLoginIdFrom;
 import 'family_widget.dart';
@@ -291,6 +292,9 @@ class _AppShellState extends State<AppShell> {
             final contentRight = rail ? railWidth + 28 : (wide ? 16.0 : 0.0);
             // Сезон із профілю (App\Support\Seasons): прикраси тла, вмісту, шапки й аватарів.
             final season = text(widget.session.me?['season']);
+            // Режим для дальтоників (me.prefs.color_vision) — до того, як збудуються екрани.
+            final cvd = text((widget.session.me?['prefs'] as Map?)?['color_vision']) ?? 'none';
+            if (colorVisionModes.contains(cvd)) colorVision = cvd;
             if (currentSeason.value != season) WidgetsBinding.instance.addPostFrameCallback((_) => currentSeason.value = season);
             // Новий акаунт — ті самі маршрути, але екрани з нуля (стрічка, чати, лічильники).
             final page = KeyedSubtree(key: ValueKey(widget.session.shellEpoch), child: widget.child);

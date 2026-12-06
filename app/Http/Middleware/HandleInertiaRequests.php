@@ -27,6 +27,7 @@ use App\Services\Spotify\SpotifyClient;
 use App\Services\Wrapped\YearInReview;
 use App\Support\AuthImages;
 use App\Support\Backgrounds;
+use App\Support\ColorVision;
 use App\Support\I18n\Locales;
 use App\Support\LiveCast\StreamerMode;
 use App\Support\Modules\ModuleManager;
@@ -168,6 +169,7 @@ class HandleInertiaRequests extends Middleware
                     'data_saver' => $user->pref('data_saver') === true,
                     'data_saver_auto' => $user->pref('data_saver_auto', true) !== false,
                     'night_feed' => $user->pref('night_feed', true) !== false,
+                    'color_vision' => ColorVision::for($user),
                     // Режим стримера: особисте на екрані розмите (вручну або само під час власного ефіру).
                     'streamer_mode' => StreamerMode::active($user),
                     'streamer_mode_manual' => $user->pref('streamer_mode') === true,

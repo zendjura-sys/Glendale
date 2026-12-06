@@ -177,7 +177,7 @@ export function UserAvatar({
                     : user.is_online) && (
                     <span
                         className={cn(
-                            'absolute right-0 bottom-0 rounded-full ring-void',
+                            'gc-presence absolute right-0 bottom-0 rounded-full ring-void',
                             PRESENCE_DOT[user.presence ?? 'online'] ??
                                 'bg-emerald-400',
                             dotSizes[size],
@@ -185,6 +185,7 @@ export function UserAvatar({
                                 (user.presence ?? 'online') === 'online' &&
                                 'animate-pulse-ring',
                         )}
+                        data-presence={user.presence ?? 'online'}
                         title={presenceLabel(user.presence ?? 'online')}
                     />
                 )}

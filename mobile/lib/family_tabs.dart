@@ -81,7 +81,7 @@ class AuditRow extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Container(width: 6, height: 6, margin: const EdgeInsets.only(top: 6, right: 10), decoration: const BoxDecoration(color: green, shape: BoxShape.circle)),
+        Container(width: 6, height: 6, margin: const EdgeInsets.only(top: 6, right: 10), decoration: BoxDecoration(color: green, shape: BoxShape.circle)),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text.rich(TextSpan(children: [
@@ -278,7 +278,7 @@ class _QueueTabState extends State<QueueTab> {
                     Text.rich(
                       TextSpan(style: body(12, color: muted), children: [
                         TextSpan(text: '${tr('Історія за 30 днів')}: '),
-                        const WidgetSpan(alignment: PlaceholderAlignment.middle, child: Icon(LucideIcons.check, size: 13, color: green)),
+                        WidgetSpan(alignment: PlaceholderAlignment.middle, child: Icon(LucideIcons.check, size: 13, color: green)),
                         TextSpan(text: ' ${mapOf(r['history'])['approved'] ?? 0} · '),
                         const WidgetSpan(alignment: PlaceholderAlignment.middle, child: Icon(LucideIcons.x, size: 13, color: dangerSoft)),
                         TextSpan(text: ' ${mapOf(r['history'])['rejected'] ?? 0}'),

@@ -13,6 +13,7 @@ use App\Services\Engagement\Streaks;
 use App\Services\Moderation\ContentFilter;
 use App\Services\Wrapped\YearInReview;
 use App\Support\Backgrounds;
+use App\Support\ColorVision;
 use App\Support\LiveCast\StreamerMode;
 use App\Support\Modules\ModuleManager;
 use App\Support\NetworkModes;
@@ -81,6 +82,7 @@ class AccountPresenter
                 'data_saver' => (bool) $user->pref('data_saver', false),
                 'data_saver_auto' => (bool) $user->pref('data_saver_auto', true),
                 'night_feed' => (bool) $user->pref('night_feed', true),
+                'color_vision' => ColorVision::for($user),
                 'hide_profanity' => (bool) $user->pref('hide_profanity', false),
             ],
             // Перші кроки новачка, як на сайті: 'phone' | 'mode' | 'interests' | null.

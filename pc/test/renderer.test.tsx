@@ -85,3 +85,12 @@ describe('Ctrl+K — дії й знахідки відкривають стор�
         expect(hasPage(href)).toBe(true);
     });
 });
+
+describe('Режим для дальтоників', () => {
+    it('невідомий режим — звичайні кольори', async () => {
+        const { normalizeColorVision } = await import('@/components/ColorVision');
+        expect(normalizeColorVision('deuteranopia')).toBe('deuteranopia');
+        expect(normalizeColorVision('rainbow')).toBe('none');
+        expect(normalizeColorVision(undefined)).toBe('none');
+    });
+});

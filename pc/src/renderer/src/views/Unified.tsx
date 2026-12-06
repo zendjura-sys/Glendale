@@ -14,6 +14,7 @@ import { ModeSwitchPanel, MoreInGameCon } from '@/components/MyGameCon';
 import { useMe } from '@/lib/me';
 import { availableModules, defaultSize } from '@/modules/registry';
 import { CommandPalette } from '@/components/CommandPalette';
+import { ColorVisionSync } from '@/components/ColorVision';
 import { SettingsPanel } from './Settings';
 
 /**
@@ -157,6 +158,7 @@ export function UnifiedView() {
             <IncomingCalls />
             {panel && <SettingsPanel onClose={() => setPanel(false)} />}
             <CommandPalette />
+            <ColorVisionSync />
             {modeOpen && (
                 <div className="absolute inset-0 z-50 grid place-items-center bg-black/50 backdrop-blur-sm" onClick={() => setModeOpen(false)}>
                     <div className="no-drag max-h-[85%] w-[420px] max-w-[92%] overflow-y-auto rounded-2xl bg-obsidian-solid/95 p-4 ring-1 ring-white/10" onClick={(e) => e.stopPropagation()}>

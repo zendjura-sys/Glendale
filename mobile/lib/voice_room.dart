@@ -771,7 +771,7 @@ class _VoiceRoomsPanelState extends State<VoiceRoomsPanel> {
                 Expanded(child: FitText(text(person['name']) ?? '', style: body(13, color: soft))),
                 if (stage && person['hand'] == true) Tooltip(message: tr('Підняв руку'), child: const Icon(LucideIcons.hand, size: 15, color: gold)),
                 if (stage && person['speaker'] == true && person['muted'] != true)
-                  Tooltip(message: tr('На сцені'), child: const Icon(LucideIcons.mic, size: 15, color: green)),
+                  Tooltip(message: tr('На сцені'), child: Icon(LucideIcons.mic, size: 15, color: green)),
                 if (stage && person['speaker'] != true && person['hand'] != true)
                   Tooltip(message: tr('Слухач'), child: Icon(LucideIcons.headphones, size: 15, color: faint)),
                 if (person['muted'] == true) const Padding(padding: EdgeInsets.only(left: 4), child: Icon(LucideIcons.micOff, size: 15, color: dangerSoft)),
@@ -852,7 +852,7 @@ class _VoiceBarState extends State<VoiceBar> {
                 if (call.status == 'connecting')
                   const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
                 else
-                  const Icon(LucideIcons.volume2, size: 18, color: green),
+                  Icon(LucideIcons.volume2, size: 18, color: green),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [

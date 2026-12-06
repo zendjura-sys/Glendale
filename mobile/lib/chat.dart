@@ -3055,7 +3055,7 @@ class _CallBanner extends StatelessWidget {
           color: green.withValues(alpha: 0.08),
           padding: const EdgeInsets.fromLTRB(14, 8, 10, 8),
           child: Row(children: [
-            const Icon(LucideIcons.phone, size: 16, color: green),
+            Icon(LucideIcons.phone, size: 16, color: green),
             const SizedBox(width: 10),
             Expanded(
               child: FitText('${chat['type'] == 'group' ? 'Іде груповий дзвінок' : 'Іде дзвінок'} · ${joined.map((p) => text(p['name']) ?? '').join(', ')}', style: body(13, color: soft)),

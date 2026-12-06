@@ -256,6 +256,17 @@ class _NotifyPrefsScreenState extends State<NotifyPrefsScreen> {
           toggle(tr('Економія трафіку'), prefs['data_saver'] == true, (v) => _instant('/settings/data-saver', {'data_saver': v}), subtitle: tr('Без автовідтворення, голосові — у нижчій якості.')),
           toggle(tr('Нічна стрічка'), prefs['night_feed'] != false, (v) => _instant('/settings/night-feed', {'night_feed': v}), subtitle: tr('З 23:00 до 06:00 — лише друзі й сім’я, відео не грають самі, екран темніший.')),
           toggle(tr('Сама в мобільній мережі'), prefs['data_saver_auto'] != false, (v) => _instant('/settings/data-saver', {'data_saver_auto': v}), subtitle: tr('Економія вмикається, коли телефон на мобільному інтернеті.')),
+          Padding(
+            padding: const EdgeInsets.only(top: 10, bottom: 4),
+            child: Text(tr('Режим для дальтоників'), style: body(14, weight: FontWeight.w600)),
+          ),
+          Text(tr('Статуси й позначки — не лише кольором, а й значком'), style: body(12.5, color: muted)),
+          const SizedBox(height: 8),
+          Wrap(spacing: 6, runSpacing: 6, children: [
+            for (final (id, label) in [('none', tr('Звичайні кольори')), ('protanopia', tr('Протанопія')), ('deuteranopia', tr('Дейтеранопія')), ('tritanopia', tr('Тританопія'))])
+              SelectPill(label: label, selected: (text(prefs['color_vision']) ?? 'none') == id, onTap: () => _instant('/settings/color-vision', {'color_vision': id})),
+          ]),
+          const SizedBox(height: 6),
           if (d.containsKey('show_visitors')) toggle(tr('Показувати гостей профілю'), showVisitors, (v) => setState(() => showVisitors = v)),
         ]),
       ),

@@ -328,7 +328,7 @@ class FamilyCard extends StatelessWidget {
                     ]),
                   ),
                 ),
-                if (family['status'] == 'verified') const Icon(LucideIcons.shieldCheck, size: 18, color: green),
+                if (family['status'] == 'verified') Icon(LucideIcons.shieldCheck, size: 18, color: green),
               ]),
             ),
             if (text(family['description']) != null)
@@ -845,7 +845,7 @@ class _FamilyHeader extends StatelessWidget {
                     Text('[${family['tag']}]', style: display(18, color: gold)),
                     Row(children: [
                       Flexible(child: FitText(text(family['name']) ?? '', style: display(19))),
-                      if (family['status'] == 'verified') const Padding(padding: EdgeInsets.only(left: 6), child: Icon(LucideIcons.shieldCheck, size: 18, color: green)),
+                      if (family['status'] == 'verified') Padding(padding: const EdgeInsets.only(left: 6), child: Icon(LucideIcons.shieldCheck, size: 18, color: green)),
                     ]),
                     const SizedBox(height: 2),
                     Wrap(spacing: 10, crossAxisAlignment: WrapCrossAlignment.center, children: [

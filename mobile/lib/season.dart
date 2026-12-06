@@ -358,7 +358,7 @@ class _RewardCell extends StatelessWidget {
           FitText(text(item['name']) ?? '', wrap: false, textAlign: TextAlign.center, style: body(11, color: soft)),
           if (claimed)
             Row(mainAxisSize: MainAxisSize.min, children: [
-              const Icon(LucideIcons.check, size: 12, color: green),
+              Icon(LucideIcons.check, size: 12, color: green),
               const SizedBox(width: 3),
               Flexible(child: FitText(tr('Отримано'), wrap: false, style: body(11, color: green, weight: FontWeight.w600))),
             ])

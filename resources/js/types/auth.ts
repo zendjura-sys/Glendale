@@ -62,6 +62,7 @@ export type User = {
     data_saver?: boolean;
     data_saver_auto?: boolean;
     night_feed?: boolean;
+    color_vision?: 'none' | 'protanopia' | 'deuteranopia' | 'tritanopia';
     streamer_mode?: boolean;
     /** Увімкнено вручну (без урахування ефіру). */
     streamer_mode_manual?: boolean;

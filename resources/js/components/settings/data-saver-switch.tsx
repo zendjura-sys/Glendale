@@ -1,5 +1,5 @@
 import { router, usePage } from '@inertiajs/react';
-import { Gauge, Moon, Signal } from 'lucide-react';
+import { Eye, Gauge, Moon, Signal } from 'lucide-react';
 import { useState } from 'react';
 import { SettingsSwitch } from '@/layouts/settings/layout';
 import { syncDataSaverFlag } from '@/lib/data-saver';
@@ -76,5 +76,94 @@ export function NightFeedSwitch() {
                 );
             }}
         />
+    );
+}
+
+type ColorVisionMode = 'none' | 'protanopia' | 'deuteranopia' | 'tritanopia';
+
+/** Режими для дальтоників — ті самі ключі, що App\Support\ColorVision. */
+export const COLOR_VISION: {
+    id: ColorVisionMode;
+    label: string;
+    hint: string;
+}[] = [
+    { id: 'none', label: 'Звичайні кольори', hint: '' },
+    {
+        id: 'protanopia',
+        label: 'Протанопія',
+        hint: 'Слабко видно червоний: зелений → синій, червоний → помаранчевий',
+    },
+    {
+        id: 'deuteranopia',
+        label: 'Дейтеранопія',
+        hint: 'Слабко видно зелений: зелений → синій, червоний → помаранчевий',
+    },
+    {
+        id: 'tritanopia',
+        label: 'Тританопія',
+        hint: 'Слабко видно синій і жовтий: синій → бірюзовий, жовтий → рожевий',
+    },
+];
+
+/**
+ * «Режим для дальтоників»: палітра без пари «червоний — зелений», статуси зі значком.
+ * Палітра міняється одразу (data-cvd на <html>), сервер лише запам’ятовує вибір.
+ */
+export function ColorVisionPicker() {
+    const saved = usePage().props.auth.user?.color_vision ?? 'none';
+    const [mode, setMode] = useState<ColorVisionMode>(saved);
+    const pick = (next: ColorVisionMode) => {
+        setMode(next);
+        document.documentElement.dataset.cvd = next;
+        router.patch(
+            '/settings/color-vision',
+            { color_vision: next },
+            { preserveScroll: true, preserveState: true },
+        );
+    };
+    const active = COLOR_VISION.find((m) => m.id === mode);
+
+    return (
+        <div className="gc-row py-3">
+            <div className="flex items-center gap-4">
+                <span className="flex shrink-0 text-white/50 [&_svg]:size-[18px]">
+                    <Eye />
+                </span>
+                <span className="min-w-0 flex-1">
+                    <span className="block text-[15px] text-white">
+                        {tr('Режим для дальтоників')}
+                    </span>
+                    <span className="mt-0.5 block text-[13px] leading-snug text-white/50">
+                        {active && active.hint
+                            ? tr(active.hint)
+                            : tr(
+                                  'Статуси й позначки — не лише кольором, а й значком',
+                              )}
+                    </span>
+                </span>
+            </div>
+            <div
+                role="radiogroup"
+                aria-label={tr('Режим для дальтоників')}
+                className="mt-3 flex flex-wrap gap-1.5 pl-[34px]"
+            >
+                {COLOR_VISION.map((m) => (
+                    <button
+                        key={m.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={mode === m.id}
+                        onClick={() => pick(m.id)}
+                        className={
+                            mode === m.id
+                                ? 'h-9 rounded-xl bg-primary px-3 text-sm font-medium text-white'
+                                : 'h-9 rounded-xl bg-white/[0.06] px-3 text-sm text-white/70 hover:text-white'
+                        }
+                    >
+                        {tr(m.label)}
+                    </button>
+                ))}
+            </div>
+        </div>
     );
 }

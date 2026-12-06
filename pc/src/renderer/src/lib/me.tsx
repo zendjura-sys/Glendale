@@ -1,7 +1,7 @@
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useState } from 'react';
 import { api, type User } from './api';
 
-export type Me = User & { modules?: string[]; plugins?: Record<string, boolean>; prefs?: { streamer_mode?: boolean; streamer_mode_active?: boolean }; mode_look?: { theme: string; motion: boolean } | null };
+export type Me = User & { modules?: string[]; plugins?: Record<string, boolean>; prefs?: { streamer_mode?: boolean; streamer_mode_active?: boolean; color_vision?: string }; mode_look?: { theme: string; motion: boolean } | null };
 
 const MeContext = createContext<{ me: Me | null; sections: string[] | null; plugins: Record<string, boolean> | null; reload: () => Promise<void> }>({
     me: null,

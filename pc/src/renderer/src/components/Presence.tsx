@@ -45,7 +45,7 @@ export function PresencePicker() {
                         onClick={() => save(p.key, except)}
                         className={`flex items-center gap-2 rounded-xl px-3 py-2 text-left text-sm ring-1 transition ${presence === p.key ? 'bg-[#6b8afd]/20 text-white ring-[#6b8afd]/40' : 'text-white/65 ring-white/5 hover:bg-white/5'}`}
                     >
-                        <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${p.dot}`} />
+                        <span data-presence={p.key} className={`gc-presence h-2.5 w-2.5 shrink-0 rounded-full ${p.dot}`} />
                         {p.label}
                     </button>
                 ))}

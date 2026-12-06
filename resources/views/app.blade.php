@@ -3,7 +3,7 @@
     $gcUser = auth()->user();
     $gcTheme = \App\Support\Skins::initialTheme($gcUser);
 @endphp
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="{{ $gcTheme === 'dark' ? 'dark' : 'light' }}" data-palette="{{ $gcUser?->palette() ?? 'aurora' }}" data-skin="{{ \App\Support\Skins::for($gcUser) }}" data-theme="{{ $gcTheme }}" data-theme-pref="{{ $gcUser ? \App\Support\Skins::theme($gcUser) : 'guest' }}" data-dark-from="{{ \App\Support\Skins::schedule($gcUser)['from'] }}" data-dark-to="{{ \App\Support\Skins::schedule($gcUser)['to'] }}" style="color-scheme: {{ $gcTheme }}">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="{{ $gcTheme === 'dark' ? 'dark' : 'light' }}" data-palette="{{ $gcUser?->palette() ?? 'aurora' }}" data-skin="{{ \App\Support\Skins::for($gcUser) }}" data-cvd="{{ \App\Support\ColorVision::for($gcUser) }}" data-theme="{{ $gcTheme }}" data-theme-pref="{{ $gcUser ? \App\Support\Skins::theme($gcUser) : 'guest' }}" data-dark-from="{{ \App\Support\Skins::schedule($gcUser)['from'] }}" data-dark-to="{{ \App\Support\Skins::schedule($gcUser)['to'] }}" style="color-scheme: {{ $gcTheme }}">
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">

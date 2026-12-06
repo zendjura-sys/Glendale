@@ -89,7 +89,7 @@ class WatchMemory {
   String _pos(Pick? pick) => pick == null ? 'cinema.pos.$slug' : 'cinema.pos.$slug.${pick.season}.${pick.episode}';
 }
 
-const _statusColors = {'watching': green, 'planned': violet, 'watched': cyan, 'dropped': danger};
+final _statusColors = {'watching': green, 'planned': violet, 'watched': cyan, 'dropped': danger};
 
 bool _episodic(Map<String, dynamic>? player) => const {'kodik', 'videoseed'}.contains(text(player?['provider']));
 

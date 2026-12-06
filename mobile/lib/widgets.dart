@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:video_player/video_player.dart';
 
+import 'color_vision.dart';
 import 'api.dart';
 import 'core/widgets/arctic_glass/arctic_glass.dart';
 import 'plus.dart';
@@ -821,6 +822,8 @@ class Avatar extends StatelessWidget {
                 width: dot,
                 height: dot,
                 decoration: BoxDecoration(color: green, shape: BoxShape.circle, border: Border.all(color: voidColor, width: dot * 0.2)),
+                // Режим для дальтоників: онлайн — ще й галочкою, не лише кольором.
+                child: cvdMarks ? Icon(LucideIcons.check, size: dot * 0.5, color: Colors.white) : null,
               ),
             ),
           // Новий рік: шапка Санти на аватарах (крім дрібних і квадратних), як на сайті.

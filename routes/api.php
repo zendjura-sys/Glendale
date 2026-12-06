@@ -736,6 +736,7 @@ Route::prefix('v1')->group(function () {
             Route::patch('settings/streamer-mode', [GameThemeController::class, 'streamerMode'])->middleware('throttle:30,1');
             Route::patch('settings/data-saver', [GameThemeController::class, 'dataSaver'])->middleware('throttle:30,1');
             Route::patch('settings/night-feed', [GameThemeController::class, 'nightFeed'])->middleware('throttle:30,1');
+            Route::patch('settings/color-vision', [GameThemeController::class, 'colorVision'])->middleware('throttle:30,1');
             Route::put('settings/account/profanity', [SettingsAccountController::class, 'profanity']);
             Route::put('settings/account/teen-mode', [SettingsAccountController::class, 'teenMode']);
             // «Зв’язки й дані»: Telegram/Discord, сервери з входом через GameCon, вивантаження даних.

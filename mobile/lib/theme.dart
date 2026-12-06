@@ -1,3 +1,4 @@
+import 'color_vision.dart';
 import 'package:flutter/material.dart';
 
 import 'core/theme/arctic_glass_theme.dart';
@@ -113,8 +114,9 @@ const violet = Color(0xFF8FA5FF);
 const pink = Color(0xFFFF4D6D);
 const cyan = AppColors.accentCyan;
 const gold = Color(0xFFF5C451);
-const green = Color(0xFF34D399);
-const danger = Color(0xFFFF4D6D);
+// «Добре» й «погано» залежать від режиму для дальтоників (color_vision.dart).
+Color get green => cvdGood(const Color(0xFF34D399));
+Color get danger => cvdBad(const Color(0xFFFF4D6D));
 const dangerSoft = Color(0xFFFF8FA3);
 
 /// Скляна поверхня (`.glass` стилю «GameCon»): матове скло без рамки.

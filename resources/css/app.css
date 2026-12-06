@@ -10595,3 +10595,75 @@ html:root[data-theme='light'] :is(.gc-pill-primary, .gc-tour__next) {
 :root[data-theme='light'] .gc-night-feed {
     filter: brightness(0.92) sepia(0.1);
 }
+
+/* ── Режим для дальтоників (App\Support\ColorVision, <html data-cvd>). ──
+   Протанопія й дейтеранопія: «добре» — синє, «погано» — помаранчеве (пара, яку видно).
+   Тританопія: синій → бірюзовий, жовтий → рожевий. Статус на аватарі — ще й значком. */
+html:is([data-cvd='protanopia'], [data-cvd='deuteranopia']) {
+    --color-emerald-100: #dbeafe;
+    --color-emerald-200: #bfdbfe;
+    --color-emerald-300: #93c5fd;
+    --color-emerald-400: #60a5fa;
+    --color-emerald-500: #3b82f6;
+    --color-emerald-600: #2563eb;
+    --color-green-300: #93c5fd;
+    --color-green-400: #60a5fa;
+    --color-green-500: #3b82f6;
+    --color-rose-300: #fdba74;
+    --color-rose-400: #fb923c;
+    --color-rose-500: #f97316;
+    --color-rose-600: #ea580c;
+    --color-red-300: #fdba74;
+    --color-red-400: #fb923c;
+    --color-red-500: #f97316;
+    --color-red-600: #ea580c;
+    --destructive: #f97316;
+    --gc-toast-tone: #3b82f6;
+}
+html[data-cvd='tritanopia'] {
+    --color-sky-300: #5eead4;
+    --color-sky-400: #2dd4bf;
+    --color-sky-500: #14b8a6;
+    --color-amber-300: #f9a8d4;
+    --color-amber-400: #f472b6;
+    --color-amber-500: #ec4899;
+    --color-yellow-400: #f472b6;
+    --color-emerald-400: #34d399;
+}
+/* Статус на аватарі значком: «неактивний» — півмісяць, «не турбувати» — риска, онлайн — суцільне коло. */
+html:is(
+        [data-cvd='protanopia'],
+        [data-cvd='deuteranopia'],
+        [data-cvd='tritanopia']
+    )
+    .gc-presence {
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+}
+html:is(
+        [data-cvd='protanopia'],
+        [data-cvd='deuteranopia'],
+        [data-cvd='tritanopia']
+    )
+    .gc-presence[data-presence='idle']::after {
+    content: '';
+    width: 70%;
+    height: 70%;
+    border-radius: 9999px;
+    background: var(--background, #131313);
+    transform: translate(-30%, -30%);
+}
+html:is(
+        [data-cvd='protanopia'],
+        [data-cvd='deuteranopia'],
+        [data-cvd='tritanopia']
+    )
+    .gc-presence[data-presence='dnd']::after {
+    content: '';
+    width: 60%;
+    height: 22%;
+    min-height: 2px;
+    border-radius: 2px;
+    background: var(--background, #131313);
+}

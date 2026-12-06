@@ -279,7 +279,7 @@ class ServerCard extends StatelessWidget {
         const SizedBox(height: 10),
         if (online is num) ...[
           Row(children: [
-            Container(width: 8, height: 8, decoration: const BoxDecoration(color: green, shape: BoxShape.circle)),
+            Container(width: 8, height: 8, decoration: BoxDecoration(color: green, shape: BoxShape.circle)),
             const SizedBox(width: 6),
             Text(tr('{v} онлайн', {'v': compact(online)}), style: body(12.5, color: green, weight: FontWeight.w600)),
             const Spacer(),

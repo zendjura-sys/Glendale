@@ -18,6 +18,7 @@ import { update as updateAppearance } from '@/routes/appearance';
 import { Character } from '@/components/character/character';
 import { PlusBadge } from '@/components/gc/plus';
 import {
+    ColorVisionPicker,
     DataSaverSwitch,
     NightFeedSwitch,
 } from '@/components/settings/data-saver-switch';
@@ -864,6 +865,7 @@ export default function Appearance({
                     <WeeklyDigestSwitch />
                     <DataSaverSwitch />
                     <NightFeedSwitch />
+                    <ColorVisionPicker />
                     <SimpleModeSwitch />
                     <StreamerModeSwitch />
                 </SettingsCard>

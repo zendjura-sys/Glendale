@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Settings;
 use App\Http\Controllers\Controller;
 use App\Models\Game;
 use App\Models\User;
+use App\Support\ColorVision;
 use App\Support\GameTheme;
 use App\Support\Plugins\Plugins;
 use Illuminate\Http\RedirectResponse;
@@ -66,6 +67,15 @@ class GameThemeController extends Controller
     {
         $data = $request->validate(['night_feed' => ['required', 'boolean']]);
         $this->user($request)->mergePref(['night_feed' => (bool) $data['night_feed']]);
+
+        return back();
+    }
+
+    /** Режим для дальтоників: палітра без пари «червоний — зелений» і статуси зі значком. */
+    public function colorVision(Request $request): RedirectResponse
+    {
+        $data = $request->validate(['color_vision' => ['required', 'string', 'in:'.implode(',', ColorVision::MODES)]]);
+        $this->user($request)->mergePref(['color_vision' => $data['color_vision']]);
 
         return back();
     }

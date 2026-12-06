@@ -1342,6 +1342,12 @@ class AppSiteParityTest extends TestCase
         $this->withToken($token)->putJson('/api/v1/site/settings/inventory', ['hidden' => true])->assertOk()->assertJsonPath('hidden', true);
     }
 
+    public function test_app_sets_color_vision_mode_through_bridge(): void
+    {
+        $token = $this->app_token(User::factory()->create());
+        $this->withToken($token)->patchJson('/api/v1/site/settings/color-vision', ['color_vision' => 'tritanopia'])->assertSuccessful();
+    }
+
     public function test_app_reaches_today_brief_help_assistant_and_ai_teammates_through_bridge(): void
     {
         $user = User::factory()->create();
