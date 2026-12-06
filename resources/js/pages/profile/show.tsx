@@ -544,6 +544,13 @@ export default function ProfileShow({
                         }}
                     />
                 )}
+                {/* Візерунок скіна профілю чи теми GameCon+ — тонко поверх кольорової шапки. */}
+                {profile.pattern && (
+                    <div
+                        aria-hidden
+                        className={`profile-pattern profile-pattern-${profile.pattern} h-56 [mask-image:linear-gradient(to_bottom,black,transparent)]`}
+                    />
+                )}
                 {profile.header_fx === 'rim' && (
                     <div
                         aria-hidden

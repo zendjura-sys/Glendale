@@ -52,6 +52,7 @@ use App\Support\PlusStyle;
 use App\Support\Profile\GamerIds;
 use App\Support\Profile\ProfileTrack;
 use App\Support\ProfileBlocks;
+use App\Support\ProfileSkins;
 use chillerlan\QRCode\Output\QROutputInterface;
 use chillerlan\QRCode\QRCode;
 use chillerlan\QRCode\QROptions;
@@ -195,11 +196,12 @@ class ProfileController extends Controller
                 'has_tiers' => app(Plugins::class)->on('author_subscriptions') && DB::table('author_tiers')->where('user_id', $user->id)->exists(),
                 'cover_video_url' => $user->cover_video_path && $user->isPlus() && app(Plugins::class)->on('plus_video_cover') ? Storage::disk('public')->url($user->cover_video_path) : null,
                 // GameCon+: власні кольори сторінки (з палітр сайту); інакше — кольори улюбленої гри.
-                'accent' => ($user->isPlus() ? (PlusStyle::theme($user->plus_style)['colors'] ?? Palette::colors((string) ($user->plus_style['accent'] ?? ''))) : null) ?? GameTheme::colors($user),
+                // Далі — скін профілю (усім, за рівень чи в GameCon+).
+                'accent' => ($user->isPlus() ? (PlusStyle::theme($user->plus_style)['colors'] ?? Palette::colors((string) ($user->plus_style['accent'] ?? ''))) : null) ?? ProfileSkins::for($user)['colors'] ?? GameTheme::colors($user),
                 // GameCon+: ексклюзивна тема — тонкий візерунок на обкладинці.
-                'pattern' => $user->isPlus() ? (PlusStyle::theme($user->plus_style)['pattern'] ?? null) : null,
+                'pattern' => ($user->isPlus() ? (PlusStyle::theme($user->plus_style)['pattern'] ?? null) : null) ?? ProfileSkins::for($user)['pattern'] ?? null,
                 // Ефект шапки: з GameCon+ або вдягнутий із сезонного пропуску.
-                'header_fx' => ($user->isPlus() ? PlusStyle::header($user->plus_style) : null) ?? SeasonPass::header($user->cosmetics),
+                'header_fx' => ($user->isPlus() ? PlusStyle::header($user->plus_style) : null) ?? SeasonPass::header($user->cosmetics) ?? ProfileSkins::for($user)['header'] ?? null,
                 // GameCon+: власний відеофон власника видно й гостям його сторінки.
                 'background_video' => $canSeeContent ? Backgrounds::for($user)['video'] : null,
                 // Внутрішній номер (якщо власник не сховав його з профілю); can_call — чи можна набрати.

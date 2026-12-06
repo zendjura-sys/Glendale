@@ -1348,6 +1348,13 @@ class AppSiteParityTest extends TestCase
         $this->withToken($token)->patchJson('/api/v1/site/settings/color-vision', ['color_vision' => 'tritanopia'])->assertSuccessful();
     }
 
+    public function test_app_picks_profile_skin_through_bridge(): void
+    {
+        $token = $this->app_token(User::factory()->create());
+        $this->withToken($token)->getJson('/api/v1/site/settings/profile-skin')->assertOk()->assertJsonStructure(['skins' => [['id', 'name', 'colors', 'locked']], 'selected', 'level']);
+        $this->withToken($token)->putJson('/api/v1/site/settings/profile-skin', ['skin' => 'forest'])->assertOk()->assertJsonPath('selected', 'forest');
+    }
+
     public function test_app_reaches_today_brief_help_assistant_and_ai_teammates_through_bridge(): void
     {
         $user = User::factory()->create();

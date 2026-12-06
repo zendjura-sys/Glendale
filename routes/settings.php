@@ -11,6 +11,7 @@ use App\Http\Controllers\Settings\ListeningController;
 use App\Http\Controllers\Settings\NavigationController;
 use App\Http\Controllers\Settings\ParentalController;
 use App\Http\Controllers\Settings\ProfileController;
+use App\Http\Controllers\Settings\ProfileSkinController;
 use App\Http\Controllers\Settings\SectionsController;
 use App\Http\Controllers\Settings\SecurityController;
 use App\Http\Controllers\Settings\StreamController;
@@ -77,6 +78,8 @@ Route::middleware(['auth'])->group(function () {
     Route::patch('settings/data-saver', [GameThemeController::class, 'dataSaver'])->middleware('throttle:30,1')->name('data-saver.update');
     Route::patch('settings/night-feed', [GameThemeController::class, 'nightFeed'])->middleware('throttle:30,1')->name('night-feed.update');
     Route::patch('settings/color-vision', [GameThemeController::class, 'colorVision'])->middleware('throttle:30,1')->name('color-vision.update');
+    Route::get('settings/profile-skin', [ProfileSkinController::class, 'index'])->name('profile-skin.index');
+    Route::put('settings/profile-skin', [ProfileSkinController::class, 'update'])->middleware('throttle:30,1')->name('profile-skin.update');
     Route::patch('settings/listening', [ListeningController::class, 'update'])->middleware('throttle:30,1')->name('listening.update');
     Route::put('settings/account/profanity', [AccountController::class, 'profanity'])->name('account.profanity');
     Route::put('settings/account/login-alerts', [AccountController::class, 'loginAlerts'])->name('account.login-alerts');

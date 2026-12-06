@@ -1,3 +1,4 @@
+import { ProfileSkinPicker } from '@/components/settings/profile-skin-picker';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import {
     Bell,
@@ -866,6 +867,7 @@ export default function Appearance({
                     <DataSaverSwitch />
                     <NightFeedSwitch />
                     <ColorVisionPicker />
+                    <ProfileSkinPicker />
                     <SimpleModeSwitch />
                     <StreamerModeSwitch />
                 </SettingsCard>

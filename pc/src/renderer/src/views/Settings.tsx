@@ -1,6 +1,7 @@
 import { LogOut, X } from 'lucide-react';
 import { GcIdCard } from '@/components/GcId';
 import { ColorVisionPicker } from '@/components/ColorVision';
+import { ProfileSkinPicker } from '@/components/ProfileSkins';
 import { PresencePicker } from '@/components/Presence';
 import { ModeContext, MoreInGameCon, MyGameCon } from '@/components/MyGameCon';
 import { availableModules } from '@/modules/registry';
@@ -38,6 +39,10 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
                 <h3 className="mb-2 text-sm font-semibold">Режим для дальтоників</h3>
                 <div className="mb-5">
                     <ColorVisionPicker />
+                </div>
+                <h3 className="mb-1 text-sm font-semibold">Скін профілю</h3>
+                <div className="mb-5">
+                    <ProfileSkinPicker />
                 </div>
                 <h3 className="mb-1 text-sm font-semibold">Мій GameCon</h3>
                 <p className="mb-2.5 text-xs text-white/40">Готовий режим або свій набір розділів, плюс додаткові функції поверх. Той самий вибір, що на сайті й у телефоні.</p>

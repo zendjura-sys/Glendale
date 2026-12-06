@@ -146,6 +146,7 @@ use App\Http\Controllers\Settings\ListeningController;
 use App\Http\Controllers\Settings\NavigationController;
 use App\Http\Controllers\Settings\ParentalController;
 use App\Http\Controllers\Settings\ProfileController as SettingsProfileController;
+use App\Http\Controllers\Settings\ProfileSkinController;
 use App\Http\Controllers\Settings\SectionsController;
 use App\Http\Controllers\Settings\StreamController;
 use App\Http\Controllers\SetupController;
@@ -737,6 +738,8 @@ Route::prefix('v1')->group(function () {
             Route::patch('settings/data-saver', [GameThemeController::class, 'dataSaver'])->middleware('throttle:30,1');
             Route::patch('settings/night-feed', [GameThemeController::class, 'nightFeed'])->middleware('throttle:30,1');
             Route::patch('settings/color-vision', [GameThemeController::class, 'colorVision'])->middleware('throttle:30,1');
+            Route::get('settings/profile-skin', [ProfileSkinController::class, 'index']);
+            Route::put('settings/profile-skin', [ProfileSkinController::class, 'update'])->middleware('throttle:30,1');
             Route::put('settings/account/profanity', [SettingsAccountController::class, 'profanity']);
             Route::put('settings/account/teen-mode', [SettingsAccountController::class, 'teenMode']);
             // «Зв’язки й дані»: Telegram/Discord, сервери з входом через GameCon, вивантаження даних.

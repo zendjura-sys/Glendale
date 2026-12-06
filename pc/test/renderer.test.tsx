@@ -105,3 +105,11 @@ describe('Сезонні події на ПК', () => {
         expect(EVENT_THEMES.anniversary).toHaveLength(3);
     });
 });
+
+describe('Скіни профілю на ПК', () => {
+    it('підказка, як відкрити закритий скін', async () => {
+        const { skinLockHint } = await import('@/components/ProfileSkins');
+        expect(skinLockHint({ unlock: 'plus', level: null })).toBe('У GameCon+');
+        expect(skinLockHint({ unlock: 'level', level: 10 })).toBe('З 10 рівня профілю');
+    });
+});

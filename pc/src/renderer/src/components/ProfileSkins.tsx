@@ -1,0 +1,69 @@
+import { useEffect, useState } from 'react';
+import { api } from '@/lib/api';
+
+/** Скін профілю — той самий каталог і замки, що на сайті (GET/PUT /settings/profile-skin). */
+export type ProfileSkin = {
+    id: string;
+    name: string;
+    colors: string[];
+    pattern: string;
+    header: string | null;
+    unlock: 'free' | 'level' | 'plus';
+    level: number | null;
+    locked: boolean;
+};
+
+type Catalog = { skins: ProfileSkin[]; selected: string | null; level: number };
+
+/** Як відкрити закритий скін. */
+export function skinLockHint(skin: Pick<ProfileSkin, 'unlock' | 'level'>): string {
+    return skin.unlock === 'plus' ? 'У GameCon+' : `З ${skin.level ?? 0} рівня профілю`;
+}
+
+export function ProfileSkinPicker() {
+    const [data, setData] = useState<Catalog | null>(null);
+    useEffect(() => {
+        api<Catalog>('GET', '/api/v1/site/settings/profile-skin')
+            .then(setData)
+            .catch(() => setData(null));
+    }, []);
+    if (!data) return null;
+    const pick = (id: string | null): void => {
+        const prev = data.selected;
+        setData({ ...data, selected: id });
+        api('PUT', '/api/v1/site/settings/profile-skin', { skin: id }).catch(() => setData((d) => (d ? { ...d, selected: prev } : d)));
+    };
+    return (
+        <div>
+            <p className="mb-2 text-xs text-white/40">Кольори сторінки, візерунок і живий банер. Ваш рівень: {data.level}</p>
+            <div role="radiogroup" aria-label="Скін профілю" className="grid grid-cols-4 gap-1.5">
+                <button
+                    type="button"
+                    role="radio"
+                    aria-checked={data.selected === null}
+                    onClick={() => pick(null)}
+                    className={`h-16 rounded-xl px-2.5 py-2 text-left text-xs ring-1 ${data.selected === null ? 'bg-[#6b8afd]/20 ring-[#6b8afd]/40' : 'text-white/65 ring-white/5 hover:bg-white/5'}`}
+                >
+                    Без скіна
+                </button>
+                {data.skins.map((s) => (
+                    <button
+                        key={s.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={data.selected === s.id}
+                        aria-disabled={s.locked}
+                        title={s.locked ? skinLockHint(s) : undefined}
+                        onClick={() => !s.locked && pick(s.id)}
+                        style={{ backgroundImage: `linear-gradient(135deg, ${s.colors.join(', ')})` }}
+                        className={`relative flex h-16 flex-col justify-end overflow-hidden rounded-xl px-2.5 py-2 text-left text-xs font-medium ring-1 ${data.selected === s.id ? 'ring-2 ring-white' : 'ring-white/5'} ${s.locked ? 'cursor-not-allowed' : ''}`}
+                    >
+                        {s.locked && <span className="absolute inset-0 bg-black/50" />}
+                        <span className="relative drop-shadow">{s.name}</span>
+                        {s.locked && <span className="relative text-[10px] text-white/80">{skinLockHint(s)}</span>}
+                    </button>
+                ))}
+            </div>
+        </div>
+    );
+}

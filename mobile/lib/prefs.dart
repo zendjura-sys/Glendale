@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'api.dart';
 import 'engagement.dart';
 import 'i18n.dart';
+import 'profile_skins.dart';
 import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -266,6 +267,7 @@ class _NotifyPrefsScreenState extends State<NotifyPrefsScreen> {
             for (final (id, label) in [('none', tr('Звичайні кольори')), ('protanopia', tr('Протанопія')), ('deuteranopia', tr('Дейтеранопія')), ('tritanopia', tr('Тританопія'))])
               SelectPill(label: label, selected: (text(prefs['color_vision']) ?? 'none') == id, onTap: () => _instant('/settings/color-vision', {'color_vision': id})),
           ]),
+          const ProfileSkinPicker(),
           const SizedBox(height: 6),
           if (d.containsKey('show_visitors')) toggle(tr('Показувати гостей профілю'), showVisitors, (v) => setState(() => showVisitors = v)),
         ]),
