@@ -24,5 +24,9 @@ return [
         'warhammer' => ['image' => 'images/skins/warhammer', 'name' => 'Warhammer 40,000', 'colors' => ['#b91c1c', '#d4a017', '#18181b'], 'pattern' => 'hex', 'header' => 'rim', 'unlock' => 'free'],
         'genshin' => ['image' => 'images/skins/genshin', 'name' => 'Genshin Impact', 'colors' => ['#38bdf8', '#a7f3d0', '#fde68a'], 'pattern' => 'stars', 'header' => 'aurora', 'unlock' => 'free'],
         'warships' => ['image' => 'images/skins/warships', 'name' => 'World of Warships', 'colors' => ['#fbbf24', '#475569', '#0f172a'], 'pattern' => 'waves', 'header' => 'aurora', 'unlock' => 'free'],
+        // Аніме-скіни — усім.
+        'arpeggio' => ['image' => 'images/skins/arpeggio', 'name' => 'Arpeggio of Blue Steel', 'colors' => ['#22d3ee', '#a3e635', '#7c3aed'], 'pattern' => 'hex', 'header' => 'rim', 'unlock' => 'free'],
+        'fairytail' => ['image' => 'images/skins/fairytail', 'name' => 'Fairy Tail', 'colors' => ['#dc2626', '#f9a8d4', '#d4a017'], 'pattern' => 'stars', 'header' => 'aurora', 'unlock' => 'free'],
+        'sao' => ['image' => 'images/skins/sao', 'name' => 'Sword Art Online', 'colors' => ['#2563eb', '#e2e8f0', '#38bdf8'], 'pattern' => 'grid', 'header' => 'aurora', 'unlock' => 'free'],
     ],
 ];
