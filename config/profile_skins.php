@@ -23,5 +23,6 @@ return [
         'minecraft' => ['image' => 'images/skins/minecraft', 'name' => 'Minecraft', 'colors' => ['#65a30d', '#a16207', '#facc15'], 'pattern' => 'grid', 'header' => null, 'unlock' => 'free'],
         'warhammer' => ['image' => 'images/skins/warhammer', 'name' => 'Warhammer 40,000', 'colors' => ['#b91c1c', '#d4a017', '#18181b'], 'pattern' => 'hex', 'header' => 'rim', 'unlock' => 'free'],
         'genshin' => ['image' => 'images/skins/genshin', 'name' => 'Genshin Impact', 'colors' => ['#38bdf8', '#a7f3d0', '#fde68a'], 'pattern' => 'stars', 'header' => 'aurora', 'unlock' => 'free'],
+        'warships' => ['image' => 'images/skins/warships', 'name' => 'World of Warships', 'colors' => ['#fbbf24', '#475569', '#0f172a'], 'pattern' => 'waves', 'header' => 'aurora', 'unlock' => 'free'],
     ],
 ];
