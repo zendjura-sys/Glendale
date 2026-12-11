@@ -790,6 +790,22 @@ class AnimeImportScreen extends StatefulWidget {
 class _AnimeImportScreenState extends State<AnimeImportScreen> {
   final nickname = TextEditingController();
   String source = 'shikimori';
+
+  static const _extensions = {
+    'mal': ['xml', 'gz'],
+    'anixart': ['csv'],
+    'letterboxd': ['zip', 'csv'],
+    'imdb': ['csv'],
+    'trakt': ['json'],
+  };
+
+  static String _hint(String source) => switch (source) {
+        'mal' => tr('Файл експорту MyAnimeList (XML).'),
+        'anixart' => tr('Файл експорту закладок Anixart (CSV).'),
+        'letterboxd' => tr('Архів експорту Letterboxd (.zip) або watched.csv, ratings.csv чи watchlist.csv.'),
+        'imdb' => tr('CSV оцінок чи Watchlist з IMDb (меню «⋯» → Export).'),
+        _ => tr('JSON з експорту Trakt: watched, ratings чи watchlist.'),
+      };
   Map<String, dynamic>? preview;
   final picked = <int>{};
   bool busy = false;
@@ -809,7 +825,7 @@ class _AnimeImportScreenState extends State<AnimeImportScreen> {
       if (source == 'shikimori') {
         result = await api.post(Api.site('/cinema/import/preview'), {'source': 'shikimori', 'nickname': nickname.text.trim()});
       } else {
-        final file = await MediaPick.files(type: FileType.custom, allowedExtensions: source == 'mal' ? ['xml', 'gz'] : ['csv']);
+        final file = await MediaPick.files(type: FileType.custom, allowedExtensions: _extensions[source] ?? const ['csv']);
         final path = file?.files.single.path;
         if (path == null) {
           setState(() => busy = false);
@@ -836,13 +852,23 @@ class _AnimeImportScreenState extends State<AnimeImportScreen> {
     final matched = p == null ? const <Map<String, dynamic>>[] : maps(p['matched']);
     final missing = p == null ? const <dynamic>[] : (p['missing'] is List ? p['missing'] as List : const []);
     return ScreenScroll(children: [
-      PageTitle(tr('Імпорт списків аніме'), subtitle: tr('Shikimori, MyAnimeList або закладки Anixart')),
+      PageTitle(tr('Імпорт списків кіно й аніме'), subtitle: tr('Shikimori, MyAnimeList, Anixart, Letterboxd, IMDb чи Trakt')),
       Segmented(
         selected: source,
         options: [
           SegmentOption('shikimori', tr('Shikimori')),
           SegmentOption('mal', tr('MyAnimeList')),
           SegmentOption('anixart', tr('Anixart')),
+        ],
+        onSelect: (v) => setState(() => (source = v, preview = null)),
+      ),
+      const SizedBox(height: 8),
+      Segmented(
+        selected: source,
+        options: [
+          SegmentOption('letterboxd', tr('Letterboxd')),
+          SegmentOption('imdb', tr('IMDb')),
+          SegmentOption('trakt', tr('Trakt')),
         ],
         onSelect: (v) => setState(() => (source = v, preview = null)),
       ),
@@ -853,7 +879,7 @@ class _AnimeImportScreenState extends State<AnimeImportScreen> {
       ] else
         Padding(
           padding: const EdgeInsets.only(bottom: 10),
-          child: Text(source == 'mal' ? tr('Файл експорту MyAnimeList (XML).') : tr('Файл експорту закладок Anixart (CSV).'), style: body(12.5, color: muted)),
+          child: Text(_hint(source), style: body(12.5, color: muted)),
         ),
       PrimaryButton(label: source == 'shikimori' ? tr('Знайти список') : tr('Обрати файл'), icon: LucideIcons.search, busy: busy, onPressed: _preview),
       if (p != null) ...[

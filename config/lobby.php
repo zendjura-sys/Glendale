@@ -107,6 +107,7 @@ return [
         ]],
         'cinema' => ['label' => 'Кіно', 'module' => 'cinema', 'subs' => [
             'continue' => ['label' => 'Продовжити перегляд', 'added' => '2026-11-20'], 'watch' => 'Що подивитися', 'new' => 'Нові серії', 'together' => 'Дивитися разом', 'picks' => 'Добірки', 'episodes' => ['label' => 'Обговорення серій', 'added' => '2026-11-21'],
+            'import' => ['label' => 'Імпорт з Letterboxd, IMDb і Trakt', 'added' => '2026-12-11'],
         ]],
         'games' => ['label' => 'Ігри', 'module' => 'games', 'subs' => [
             'playing' => 'Друзі в грі', 'same' => 'Грають у те саме', 'giveaways' => 'Роздачі й знижки', 'backlog' => 'Мій список', 'cards' => 'Колекційні картки',

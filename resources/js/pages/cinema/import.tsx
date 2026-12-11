@@ -25,7 +25,7 @@ type Props = {
         total: number;
         missing?: string[];
     } | null;
-    source: 'shikimori' | 'mal' | 'anixart' | null;
+    source: Source | null;
 };
 
 function statusLabel(s: string): string {
@@ -43,10 +43,54 @@ function statusLabel(s: string): string {
     }
 }
 
+type Source = 'shikimori' | 'mal' | 'anixart' | 'letterboxd' | 'imdb' | 'trakt';
+
+/** Джерела: назва, підказка, де взяти файл, і які файли приймаємо. */
+function sources(): Record<
+    Exclude<Source, 'shikimori'>,
+    { label: string; hint: string; accept: string }
+> {
+    return {
+        mal: {
+            label: 'MyAnimeList',
+            hint: tr(
+                'На MyAnimeList: Профіль → Export Lists → Export My List — і завантажте отриманий файл (.xml або .xml.gz).',
+            ),
+            accept: '.xml,.gz,application/xml,application/gzip',
+        },
+        anixart: {
+            label: 'Anixart',
+            hint: tr(
+                'В Anixart: Профіль → Налаштування → Експорт закладок — і завантажте отриманий файл .csv. Тайтли знайдемо за назвами.',
+            ),
+            accept: '.csv,text/csv',
+        },
+        letterboxd: {
+            label: 'Letterboxd',
+            hint: tr(
+                'На Letterboxd: Settings → Import & Export → Export your data — завантажте весь архів .zip або окремо watched.csv, ratings.csv чи watchlist.csv.',
+            ),
+            accept: '.zip,.csv,application/zip,text/csv',
+        },
+        imdb: {
+            label: 'IMDb',
+            hint: tr(
+                'На IMDb: Your Ratings чи Watchlist → меню «⋯» → Export — завантажте отриманий .csv. Оцінки стануть «Переглянуто», Watchlist — «В планах».',
+            ),
+            accept: '.csv,text/csv',
+        },
+        trakt: {
+            label: 'Trakt',
+            hint: tr(
+                'На Trakt: Settings → Data → Export — завантажте з архіву watched-movies.json, watched-shows.json, ratings чи watchlist (.json).',
+            ),
+            accept: '.json,application/json',
+        },
+    };
+}
+
 export default function AnimeImport({ preview }: Props) {
-    const [source, setSource] = useState<'shikimori' | 'mal' | 'anixart'>(
-        'shikimori',
-    );
+    const [source, setSource] = useState<Source>('shikimori');
     const form = useForm<{
         source: string;
         nickname: string;
@@ -78,20 +122,29 @@ export default function AnimeImport({ preview }: Props) {
 
     return (
         <>
-            <Head title={tr('Імпорт списків аніме')} />
+            <Head title={tr('Імпорт списків кіно й аніме')} />
             <div className="mx-auto max-w-3xl space-y-3.5">
                 <section className="gc-solid space-y-4 rounded-2xl p-3.5">
                     <h1 className="flex items-center gap-2 font-display text-xl font-bold text-white sm:text-2xl">
                         <ListPlus className="size-6 text-sky-400" />
-                        {tr('Імпорт списків аніме')}
+                        {tr('Імпорт списків кіно й аніме')}
                     </h1>
                     <p className="text-sm text-white/60">
                         {tr(
-                            'Перенесіть свої списки з Shikimori, MyAnimeList або Anixart: «Дивлюся», «Переглянуто», «В планах» і оцінки. Тайтли, які вже є у ваших списках, не змінюються.',
+                            'Перенесіть свої списки з Shikimori, MyAnimeList, Anixart, Letterboxd, IMDb чи Trakt: «Дивлюся», «Переглянуто», «В планах» і оцінки. Тайтли, які вже є у ваших списках, не змінюються.',
                         )}
                     </p>
-                    <div className="flex gap-2">
-                        {(['shikimori', 'mal', 'anixart'] as const).map((s) => (
+                    <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+                        {(
+                            [
+                                'shikimori',
+                                'mal',
+                                'anixart',
+                                'letterboxd',
+                                'imdb',
+                                'trakt',
+                            ] as const
+                        ).map((s) => (
                             <button
                                 key={s}
                                 type="button"
@@ -108,9 +161,7 @@ export default function AnimeImport({ preview }: Props) {
                             >
                                 {s === 'shikimori'
                                     ? 'Shikimori'
-                                    : s === 'mal'
-                                      ? 'MyAnimeList'
-                                      : 'Anixart'}
+                                    : sources()[s].label}
                             </button>
                         ))}
                     </div>
@@ -137,13 +188,7 @@ export default function AnimeImport({ preview }: Props) {
                         ) : (
                             <>
                                 <p className="text-xs text-white/50">
-                                    {source === 'mal'
-                                        ? tr(
-                                              'На MyAnimeList: Профіль → Export Lists → Export My List — і завантажте отриманий файл (.xml або .xml.gz).',
-                                          )
-                                        : tr(
-                                              'В Anixart: Профіль → Налаштування → Експорт закладок — і завантажте отриманий файл .csv. Тайтли знайдемо за назвами.',
-                                          )}
+                                    {sources()[source].hint}
                                 </p>
                                 <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-white/20 px-4 py-3 text-sm text-white/70 hover:bg-white/5">
                                     <FileUp className="size-4" />
@@ -151,11 +196,7 @@ export default function AnimeImport({ preview }: Props) {
                                         tr('Обрати файл експорту')}
                                     <input
                                         type="file"
-                                        accept={
-                                            source === 'mal'
-                                                ? '.xml,.gz,application/xml,application/gzip'
-                                                : '.csv,text/csv'
-                                        }
+                                        accept={sources()[source].accept}
                                         className="hidden"
                                         onChange={(e) =>
                                             form.setData(

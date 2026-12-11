@@ -1,4 +1,5 @@
-import { ChevronLeft, ChevronRight, Clapperboard, Play, Search, Star, Users } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Clapperboard, ListPlus, Play, Search, Star, Users } from 'lucide-react';
+import { CinemaImport } from './CinemaImport';
 import { useEffect, useMemo, useState } from 'react';
 import { Button, Card, Cover, Input, Loading, PageHeader, Select, StatTile, Tabs, TextArea, useAction, useSite, useToast, when } from '@/components/kit';
 import { Discussions } from '@/components/Discussions';
@@ -69,6 +70,7 @@ export function CinemaList() {
     const [query, setQuery] = useState('');
     const [page, setPage] = useState(1);
     const [data, setData] = useState<Catalog | null>(null);
+    const [importing, setImporting] = useState(false);
     useEffect(() => {
         void api<Catalog>('GET', `/api/v1/cinema?page=${page}${type ? `&type=${type}` : ''}${query ? `&q=${encodeURIComponent(query)}` : ''}`).then(setData, () => undefined);
     }, [type, query, page]);
@@ -79,12 +81,18 @@ export function CinemaList() {
                 title="Кіно"
                 subtitle={data ? `${data.movies.total} у каталозі` : 'Фільми, серіали, аніме'}
                 actions={
-                    <form onSubmit={(e) => (e.preventDefault(), setQuery(q.trim()), setPage(1))} className="relative">
-                        <Search size={15} className="absolute top-3 left-3 text-white/40" />
-                        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Назва фільму" className="!w-64 pl-9" />
-                    </form>
+                    <div className="flex items-center gap-2">
+                        <Button onClick={() => setImporting(true)}>
+                            <ListPlus size={14} /> Імпорт списків
+                        </Button>
+                        <form onSubmit={(e) => (e.preventDefault(), setQuery(q.trim()), setPage(1))} className="relative">
+                            <Search size={15} className="absolute top-3 left-3 text-white/40" />
+                            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Назва фільму" className="!w-64 pl-9" />
+                        </form>
+                    </div>
                 }
             />
+            {importing && <CinemaImport onClose={() => setImporting(false)} />}
             <Tabs
                 tabs={[
                     { id: '', label: 'Усе' },

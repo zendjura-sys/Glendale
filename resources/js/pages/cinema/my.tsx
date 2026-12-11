@@ -65,7 +65,7 @@ export default function CinemaMy({
                         href="/cinema/import"
                         className="ml-auto rounded-xl bg-white/[0.07] px-3 py-1.5 text-sm font-medium text-white hover:bg-white/[0.11]"
                     >
-                        {tr('Імпорт з Shikimori / MyAnimeList')}
+                        {tr('Імпорт списків')}
                     </Link>
                 </div>
 
