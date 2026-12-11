@@ -142,7 +142,6 @@ class SiteSettings
         'edge_livekit_api_secret' => null,
         // Пакет для розробників GameCon Dev Pro (№305): що входить, ціна й ліміти.
         'dev_pro_enabled' => false,
-        'dev_pro_price' => 199,
         'dev_pro_f_apps' => true,
         'dev_pro_f_rate' => true,
         'dev_pro_f_ai' => true,

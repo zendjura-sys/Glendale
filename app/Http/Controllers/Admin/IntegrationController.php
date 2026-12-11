@@ -604,8 +604,6 @@ class IntegrationController extends Controller
                 })(),
                 'fields' => [
                     ['name' => 'enabled', 'setting' => 'dev_pro_enabled', 'type' => 'bool', 'label' => 'Продавати пакет', 'rules' => ['required', 'boolean']],
-                    ['name' => 'price', 'setting' => 'dev_pro_price', 'type' => 'text', 'label' => 'Ціна за 30 днів — тепер у «Білінг → Товари» (dev_pro_month)', 'placeholder' => '199',
-                        'rules' => ['nullable', 'integer', 'min:1', 'max:100000'], 'message' => 'Ціна — ціле число від 1.'],
                     ['name' => 'f_apps', 'setting' => 'dev_pro_f_apps', 'type' => 'bool', 'label' => 'Більше застосунків', 'rules' => ['required', 'boolean']],
                     ['name' => 'apps', 'setting' => 'dev_pro_apps', 'type' => 'text', 'label' => 'Застосунків з пакетом (без — 10)', 'placeholder' => '30',
                         'rules' => ['nullable', 'integer', 'min:10', 'max:500'], 'message' => 'Від 10 до 500.'],

@@ -19,7 +19,7 @@ class DeveloperProTest extends TestCase
 
     private function offer(array $extra = []): void
     {
-        app(SiteSettings::class)->put(['dev_pro_enabled' => true, 'dev_pro_price' => 199, 'dev_pro_apps' => 30, 'dev_pro_ai_quota' => 2, ...$extra]);
+        app(SiteSettings::class)->put(['dev_pro_enabled' => true, 'dev_pro_apps' => 30, 'dev_pro_ai_quota' => 2, ...$extra]);
     }
 
     public function test_purchase_goes_through_bank_not_balance_and_extends(): void

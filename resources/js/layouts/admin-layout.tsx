@@ -55,6 +55,10 @@ import {
     Code2,
     BellRing,
     Gift,
+    KeyRound,
+    Handshake,
+    AudioLines,
+    Users,
 } from 'lucide-react';
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import { useEffect, useState } from 'react';
@@ -81,7 +85,7 @@ type Item = {
     exact?: boolean;
 };
 
-/** Розділи адмінки, згруповані як у меню (функція — щоб підписи йшли за мовою). */
+/** Розділи адмінки за змістом: від щоденного (огляд, люди, модерація) до рідкісного (налаштування, підключення). */
 function groups(): { title: string; items: Item[] }[] {
     return [
         {
@@ -104,6 +108,16 @@ function groups(): { title: string; items: Item[] }[] {
                     icon: Filter,
                 },
                 {
+                    label: tr('Підтримка'),
+                    href: '/admin/support',
+                    icon: LifeBuoy,
+                },
+            ],
+        },
+        {
+            title: tr('Люди'),
+            items: [
+                {
                     label: tr('Користувачі'),
                     href: '/admin/users',
                     icon: UsersRound,
@@ -113,16 +127,7 @@ function groups(): { title: string; items: Item[] }[] {
                     href: '/admin/team',
                     icon: ShieldCheck,
                 },
-                {
-                    label: tr('Ролі'),
-                    href: '/admin/roles',
-                    icon: Crown,
-                },
-                {
-                    label: tr('Підтримка'),
-                    href: '/admin/support',
-                    icon: LifeBuoy,
-                },
+                { label: tr('Ролі'), href: '/admin/roles', icon: KeyRound },
             ],
         },
         {
@@ -134,11 +139,6 @@ function groups(): { title: string; items: Item[] }[] {
                     icon: ShieldAlert,
                 },
                 { label: tr('Записи'), href: '/admin/posts', icon: FileText },
-                {
-                    label: tr('Верифікація'),
-                    href: '/admin/verification',
-                    icon: BadgeCheck,
-                },
                 {
                     label: tr('Антиспам'),
                     href: '/admin/antispam',
@@ -152,42 +152,42 @@ function groups(): { title: string; items: Item[] }[] {
             ],
         },
         {
-            title: tr('Розділи'),
+            title: tr('Верифікація й партнери'),
+            items: [
+                {
+                    label: tr('Верифікація'),
+                    href: '/admin/verification',
+                    icon: BadgeCheck,
+                },
+                {
+                    label: tr('Верифікація спільнот'),
+                    href: '/admin/community-verifications',
+                    icon: Shield,
+                },
+                {
+                    label: tr('Партнерські програми'),
+                    href: '/admin/partners',
+                    icon: Handshake,
+                },
+            ],
+        },
+        {
+            title: tr('Спільноти й ігри'),
             items: [
                 {
                     label: tr('Спільноти'),
                     href: '/admin/communities',
-                    icon: Shield,
+                    icon: Users,
                 },
-                { label: tr('Фото'), href: '/admin/photos', icon: Images },
-                { label: tr('Ігри'), href: '/admin/games', icon: Gamepad2 },
+                { label: tr('Сім’ї'), href: '/admin/families', icon: Crown },
+                { label: tr('Клани'), href: '/admin/clans', icon: Swords },
                 {
                     label: tr('Сервери GTA'),
                     href: '/admin/servers',
                     icon: Server,
                 },
-                { label: tr('Сім’ї'), href: '/admin/families', icon: Crown },
-                { label: tr('Клани'), href: '/admin/clans', icon: Swords },
-                {
-                    label: tr('Верифікація спільнот'),
-                    href: '/admin/community-verifications',
-                    icon: BadgeCheck,
-                },
-                {
-                    label: tr('Партнерські програми'),
-                    href: '/admin/partners',
-                    icon: BadgeCheck,
-                },
-                {
-                    label: tr('Стікери'),
-                    href: '/admin/stickers',
-                    icon: Sticker,
-                },
-                {
-                    label: tr('Паки GameCast'),
-                    href: '/admin/gift-packs',
-                    icon: Gift,
-                },
+                { label: tr('Ігри'), href: '/admin/games', icon: Gamepad2 },
+                { label: tr('Фото'), href: '/admin/photos', icon: Images },
             ],
         },
         {
@@ -217,28 +217,47 @@ function groups(): { title: string; items: Item[] }[] {
             ],
         },
         {
-            title: tr('Гейміфікація'),
+            title: tr('Сезони й оформлення'),
             items: [
-                {
-                    label: tr('Сезони'),
-                    href: '/admin/seasons',
-                    icon: Trophy,
-                },
+                { label: tr('Сезони'), href: '/admin/seasons', icon: Trophy },
                 {
                     label: tr('Події сезону'),
                     href: '/admin/site-events',
                     icon: PartyPopper,
                 },
                 {
-                    label: tr('Музика скінів'),
-                    href: '/admin/profile-skins',
-                    icon: Music2,
-                },
-                {
                     label: tr('Картки персонажів'),
                     href: '/admin/card-characters',
                     icon: Layers,
                 },
+                {
+                    label: tr('Музика скінів'),
+                    href: '/admin/profile-skins',
+                    icon: AudioLines,
+                },
+                {
+                    label: tr('Стікери'),
+                    href: '/admin/stickers',
+                    icon: Sticker,
+                },
+                {
+                    label: tr('Паки GameCast'),
+                    href: '/admin/gift-packs',
+                    icon: Gift,
+                },
+            ],
+        },
+        {
+            title: tr('Гроші'),
+            items: [
+                { label: tr('Білінг'), href: '/admin/billing', icon: Wallet },
+                { label: 'GameCon+', href: '/admin/plus', icon: Sparkles },
+                {
+                    label: tr('Доходи'),
+                    href: '/admin/revenue',
+                    icon: TrendingUp,
+                },
+                { label: tr('Номери'), href: '/admin/phones', icon: Phone },
             ],
         },
         {
@@ -257,61 +276,54 @@ function groups(): { title: string; items: Item[] }[] {
             ],
         },
         {
-            title: tr('Гроші'),
-            items: [
-                { label: 'GameCon+', href: '/admin/plus', icon: Sparkles },
-                { label: tr('Білінг'), href: '/admin/billing', icon: Wallet },
-                {
-                    label: tr('Доходи'),
-                    href: '/admin/revenue',
-                    icon: TrendingUp,
-                },
-                { label: tr('Номери'), href: '/admin/phones', icon: Phone },
-            ],
-        },
-        {
             title: tr('Стан сайту'),
             items: [
-                {
-                    label: tr('Статус'),
-                    href: '/admin/status',
-                    icon: Activity,
-                },
-                {
-                    label: tr('Журнали й копії'),
-                    href: '/admin/system',
-                    icon: DatabaseBackup,
-                },
-                {
-                    label: tr('Тривоги'),
-                    href: '/admin/alerts',
-                    icon: Siren,
-                },
+                { label: tr('Статус'), href: '/admin/status', icon: Activity },
+                { label: tr('Тривоги'), href: '/admin/alerts', icon: Siren },
+                { label: tr('Швидкість'), href: '/admin/vitals', icon: Gauge },
                 {
                     label: tr('Доставка пушів'),
                     href: '/admin/push-stats',
                     icon: BellRing,
                 },
                 {
-                    label: tr('Швидкість'),
-                    href: '/admin/vitals',
-                    icon: Gauge,
-                },
-                {
                     label: tr('Биті посилання'),
                     href: '/admin/links',
                     icon: Unlink,
                 },
+                {
+                    label: tr('Журнали й копії'),
+                    href: '/admin/system',
+                    icon: DatabaseBackup,
+                },
             ],
         },
         {
-            title: tr('Налаштування'),
+            title: tr('Сайт і функції'),
             items: [
                 {
                     label: tr('Налаштування'),
                     href: '/admin/settings',
                     icon: Settings2,
                 },
+                {
+                    label: tr('Режими'),
+                    href: '/admin/modes',
+                    icon: SlidersHorizontal,
+                },
+                { label: tr('Модулі'), href: '/admin/modules', icon: Blocks },
+                { label: tr('Плагіни'), href: '/admin/plugins', icon: Puzzle },
+                { label: tr('Дизайн'), href: '/admin/design', icon: Palette },
+                {
+                    label: tr('Мови'),
+                    href: '/admin/languages',
+                    icon: Languages,
+                },
+            ],
+        },
+        {
+            title: tr('Підключення'),
+            items: [
                 {
                     label: tr('Інтеграції'),
                     href: '/admin/integrations',
@@ -322,19 +334,11 @@ function groups(): { title: string; items: Item[] }[] {
                     href: '/admin/developer-apps',
                     icon: Code2,
                 },
-                { label: tr('Модулі'), href: '/admin/modules', icon: Blocks },
-                { label: tr('Плагіни'), href: '/admin/plugins', icon: Puzzle },
-                {
-                    label: tr('Режими'),
-                    href: '/admin/modes',
-                    icon: SlidersHorizontal,
-                },
-                { label: tr('Дизайн'), href: '/admin/design', icon: Palette },
-                {
-                    label: tr('Мови'),
-                    href: '/admin/languages',
-                    icon: Languages,
-                },
+            ],
+        },
+        {
+            title: tr('Країни'),
+            items: [
                 {
                     label: tr('Країни'),
                     href: '/admin/geo',
