@@ -30,6 +30,7 @@ use App\Services\Feed\KeywordAlerts;
 use App\Services\FriendshipService;
 use App\Services\Geo\CountryRestrictions;
 use App\Services\Moderation\NsfwCheck;
+use App\Services\Notify\SmartNotify;
 use App\Services\Profile\Affiliations;
 use App\Services\Profile\UserRoles;
 use App\Services\Push\PushNotifier;
@@ -263,9 +264,21 @@ class AppServiceProvider extends ServiceProvider
             if ($user instanceof User && ! NotifyPrefs::allowsKind($user, $kind)) {
                 return;
             }
-            if ($user instanceof User && ! NotifyPrefs::enabled($user, 'site')) {
-                $data['hidden'] = true;
-                $event->response->forceFill(['data' => $data])->save();
+            // Від близьких — нагорі центру; решта (якщо обрано зведення) — без пушу, одним рядком увечері.
+            $held = false;
+            if ($user instanceof User) {
+                $priority = SmartNotify::priority($user, $data);
+                $held = SmartNotify::held($user, $kind, $priority);
+                if ($priority || $held || ! NotifyPrefs::enabled($user, 'site')) {
+                    $data = [...$data, 'priority' => $priority ?: null, 'held' => $held ?: null];
+                    if (! NotifyPrefs::enabled($user, 'site')) {
+                        $data['hidden'] = true;
+                    }
+                    $event->response->forceFill(['data' => array_filter($data, fn ($v) => $v !== null)])->save();
+                }
+            }
+            if ($held) {
+                return;
             }
             if (! $user instanceof User || NotifyPrefs::enabled($user, 'push')) {
                 rescue(fn () => app(PushNotifier::class)->notification($event->notifiable, $event->response), report: true);

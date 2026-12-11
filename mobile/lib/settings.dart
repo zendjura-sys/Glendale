@@ -28,6 +28,7 @@ import 'music.dart' show ListeningSwitch;
 import 'extras.dart';
 import 'shake_report.dart';
 import 'push.dart';
+import 'recaps.dart';
 import 'game_overlay.dart';
 import 'site_parity.dart';
 import 'sections.dart';
@@ -46,10 +47,15 @@ class NotificationsScreen extends StatelessWidget {
         child: Row(children: [
           RoundIcon(icon: LucideIcons.arrowLeft, onTap: () => context.canPop() ? context.pop() : context.go('/feed')),
           const SizedBox(width: 8),
-          Text(tr('Сповіщення'), style: display(19)),
+          Expanded(child: Text(tr('Сповіщення'), style: display(19))),
+          RoundIcon(icon: LucideIcons.calendarHeart, tooltip: tr('Мій тиждень'), onTap: () => context.push('/my-week')),
+          const SizedBox(width: 6),
+          RoundIcon(icon: LucideIcons.hourglass, tooltip: tr('Капсула часу'), onTap: () => context.push('/capsules')),
+          const SizedBox(width: 6),
+          RoundIcon(icon: LucideIcons.settings2, tooltip: tr('Розумні сповіщення'), onTap: () => showSmartNotifySettings(context)),
         ]),
       ),
-      Expanded(child: NotificationsList(session: session, onOpen: (path) => context.push(appPathFor(path)))),
+      Expanded(child: NotificationsList(session: session, filters: true, onOpen: (path) => context.push(appPathFor(path)))),
     ]);
   }
 }

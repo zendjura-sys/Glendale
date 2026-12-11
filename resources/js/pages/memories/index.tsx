@@ -1,5 +1,5 @@
-import { Head } from '@inertiajs/react';
-import { Flame, History } from 'lucide-react';
+import { Head, router } from '@inertiajs/react';
+import { Flame, History, Repeat2 } from 'lucide-react';
 import { PostCard } from '@/components/gc/post-card';
 import { EmptyState } from '@/components/gc/widget';
 import { formatDate, plural } from '@/lib/format';
@@ -70,6 +70,20 @@ export default function Memories({
                                 })}
                             </p>
                             <PostCard post={post} />
+                            <button
+                                type="button"
+                                onClick={() =>
+                                    router.post(
+                                        `/memories/${post.id}/reshare`,
+                                        {},
+                                        { preserveScroll: true },
+                                    )
+                                }
+                                className="inline-flex items-center gap-1.5 rounded-full bg-white/5 px-3 py-1.5 text-xs font-semibold text-white/80 ring-1 ring-white/10 transition hover:bg-white/10"
+                            >
+                                <Repeat2 className="size-3.5" />
+                                {tr('Поділитися знову')}
+                            </button>
                         </div>
                     ))
                 )}

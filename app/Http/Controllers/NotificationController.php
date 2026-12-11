@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\Community;
 use App\Models\Family;
 use App\Models\User;
+use App\Services\Notify\SmartNotify;
+use App\Support\NetworkModes;
 use App\Support\NotifyPrefs;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -27,7 +29,14 @@ class NotificationController extends Controller
     /** Список для дзвіночка й застосунків — завжди JSON. */
     public function list(Request $request): JsonResponse
     {
-        $notifications = NotifyPrefs::visible($request->user()->notifications())->latest()->limit(30)->get();
+        $user = $request->user();
+        // Фільтр за розділом («Близькі», «Соціальне», розділи режиму); непрочитане від близьких — нагорі.
+        $section = (string) $request->query('section', '');
+        $notifications = NotifyPrefs::visible($user->notifications())->latest()->limit($section === '' ? 30 : 200)->get()
+            ->filter(fn (DatabaseNotification $n) => $section === '' || self::inSection($n, $section))
+            ->take(30)
+            ->sortBy(fn (DatabaseNotification $n) => ($n->read_at === null && ($n->data['priority'] ?? false)) ? 0 : 1, SORT_REGULAR)
+            ->values();
         $actors = User::query()
             ->whereIn('id', $notifications->pluck('data.actor_id')->merge($notifications->pluck('data.actor_ids')->flatten())->filter()->unique())
             ->get()
@@ -76,11 +85,37 @@ class NotificationController extends Controller
                     'striped' => (bool) ($n->data['striped'] ?? false),
                 ] : null,
                 'read' => $n->read_at !== null,
+                'section' => SmartNotify::section((string) ($n->data['kind'] ?? '')),
+                'priority' => (bool) ($n->data['priority'] ?? false),
                 // Час події тривоги — коли її побачило опитування API, а не коли спрацювала черга.
                 'created_at' => (string) ($n->data['event_at'] ?? $n->created_at->toIso8601String()),
             ])->values(),
-            'unread' => NotifyPrefs::unreadCount($request->user()),
+            'unread' => NotifyPrefs::unreadCount($user),
+            'filters' => SmartNotify::filters($user, app(NetworkModes::class)->modulesFor($user)),
+            'digest' => $user->pref('notify_digest') === true,
         ]);
+    }
+
+    /** «Прочитати все в розділі». */
+    public function markSectionRead(Request $request): JsonResponse
+    {
+        $data = $request->validate(['section' => ['required', 'string', 'max:32']]);
+        $user = $request->user();
+        $ids = $user->unreadNotifications()->get()
+            ->filter(fn (DatabaseNotification $n) => self::inSection($n, $data['section']))
+            ->pluck('id');
+        if ($ids->isNotEmpty()) {
+            $user->unreadNotifications()->whereIn('id', $ids)->update(['read_at' => now()]);
+        }
+
+        return response()->json(['unread' => NotifyPrefs::unreadCount($user)]);
+    }
+
+    private static function inSection(DatabaseNotification $n, string $section): bool
+    {
+        return $section === SmartNotify::CLOSE
+            ? (bool) ($n->data['priority'] ?? false)
+            : SmartNotify::section((string) ($n->data['kind'] ?? '')) === $section;
     }
 
     public function markAllRead(Request $request): JsonResponse

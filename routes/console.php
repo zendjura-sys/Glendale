@@ -147,3 +147,10 @@ Schedule::call(fn () => app(PostArchive::class)->run())->name('posts:auto-archiv
 
 // Аналітика сторінок (№288): хеші відвідувачів живуть 3 дні, денні підсумки — рік.
 Schedule::call(fn () => app(PageAnalytics::class)->prune())->name('pages:prune-analytics')->dailyAt('04:27')->timezone('Europe/Kyiv')->withoutOverlapping(30);
+
+// Група «Повернення»: зведення ввечері, «Що пропустили», «Цього дня», «Мій тиждень» щонеділі, капсули часу.
+Schedule::command('notify:recaps digest')->dailyAt('19:07')->timezone('Europe/Kyiv')->withoutOverlapping(30)->runInBackground();
+Schedule::command('notify:recaps missed')->dailyAt('12:13')->timezone('Europe/Kyiv')->withoutOverlapping(30)->runInBackground();
+Schedule::command('notify:recaps memories')->dailyAt('10:23')->timezone('Europe/Kyiv')->withoutOverlapping(30)->runInBackground();
+Schedule::command('notify:recaps week')->weeklyOn(0, '18:11')->timezone('Europe/Kyiv')->withoutOverlapping(60)->runInBackground();
+Schedule::command('notify:recaps capsules')->everyFiveMinutes()->withoutOverlapping(10);

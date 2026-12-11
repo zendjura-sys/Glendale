@@ -104,6 +104,7 @@ use App\Http\Controllers\MusicHubController;
 use App\Http\Controllers\MyGameNewsController;
 use App\Http\Controllers\NewcomerController;
 use App\Http\Controllers\NicknameController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\NowPlayingController;
 use App\Http\Controllers\OAuth\TokenController as OAuthTokenController;
 use App\Http\Controllers\PartyController;
@@ -125,6 +126,7 @@ use App\Http\Controllers\QuestController;
 use App\Http\Controllers\RailController;
 use App\Http\Controllers\ReadingController;
 use App\Http\Controllers\ReadyToPlayController;
+use App\Http\Controllers\RecapController;
 use App\Http\Controllers\RecordingController;
 use App\Http\Controllers\ReferralController;
 use App\Http\Controllers\SavedController;
@@ -364,6 +366,7 @@ Route::prefix('v1')->group(function () {
         Route::post('push/devices', [PushApiController::class, 'store'])->middleware('throttle:30,1');
         Route::delete('push/devices', [PushApiController::class, 'destroy']);
         Route::post('notifications/read', [SocialApiController::class, 'readNotifications']);
+        Route::post('notifications/read-section', [NotificationController::class, 'markSectionRead'])->middleware('throttle:30,1');
         Route::get('search', [SocialApiController::class, 'search'])->middleware('throttle:60,1');
 
         Route::middleware('module:feed')->group(function () {
@@ -611,6 +614,7 @@ Route::prefix('v1')->group(function () {
                 Route::delete('c/{community}/stickers/{sticker}', [CommunityStickerController::class, 'destroy'])->whereNumber('sticker')->withoutScopedBindings();
             });
             Route::get('memories', [MemoriesController::class, 'memories']);
+            Route::post('memories/{post}/reshare', [MemoriesController::class, 'reshare'])->middleware('throttle:10,1');
             Route::get('map', [MemoriesController::class, 'map']);
             Route::put('settings/event-frame', [MemoriesController::class, 'eventFrame'])->middleware('throttle:20,1');
             Route::put('settings/home-widgets', [MemoriesController::class, 'homeWidgets'])->middleware('throttle:30,1');
@@ -740,6 +744,14 @@ Route::prefix('v1')->group(function () {
             Route::patch('settings/color-vision', [GameThemeController::class, 'colorVision'])->middleware('throttle:30,1');
             Route::get('settings/profile-skin', [ProfileSkinController::class, 'index']);
             Route::put('settings/profile-skin', [ProfileSkinController::class, 'update'])->middleware('throttle:30,1');
+            // Група «Повернення»: розумні сповіщення, «Мій тиждень», капсула часу.
+            Route::post('notifications/read-section', [NotificationController::class, 'markSectionRead'])->middleware('throttle:30,1');
+            Route::get('settings/notify-smart', [RecapController::class, 'settings']);
+            Route::patch('settings/notify-smart', [RecapController::class, 'updateSettings'])->middleware('throttle:30,1');
+            Route::get('my-week', [RecapController::class, 'week']);
+            Route::get('capsules', [RecapController::class, 'capsules']);
+            Route::post('capsules', [RecapController::class, 'storeCapsule'])->middleware('throttle:10,1');
+            Route::delete('capsules/{capsule}', [RecapController::class, 'destroyCapsule'])->whereNumber('capsule');
             Route::put('settings/account/profanity', [SettingsAccountController::class, 'profanity']);
             Route::put('settings/account/teen-mode', [SettingsAccountController::class, 'teenMode']);
             // «Зв’язки й дані»: Telegram/Discord, сервери з входом через GameCon, вивантаження даних.

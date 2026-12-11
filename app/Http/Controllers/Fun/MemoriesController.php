@@ -15,6 +15,7 @@ use App\Support\Seasons;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Validation\Rule;
@@ -52,6 +53,31 @@ class MemoriesController extends Controller
     /**
      * @return Builder<Post>
      */
+    /** «Поділитися знову»: свій запис з минулих років — новим записом на стіні з позначкою спогаду. */
+    public function reshare(Request $request, Post $post): JsonResponse|RedirectResponse
+    {
+        app(Plugins::class)->ensure('memories');
+        $user = $request->user();
+        abort_unless($post->author_id === $user->id && ! $post->is_draft, 403);
+        abort_unless($post->created_at !== null && $post->created_at->year < now('Europe/Kyiv')->year, 422);
+
+        $years = now('Europe/Kyiv')->year - $post->created_at->year;
+        $copy = Post::query()->create([
+            'author_id' => $user->id,
+            'wall_type' => $user->getMorphClass(),
+            'wall_id' => $user->id,
+            'body' => trim($request->string('note')->limit(500)->toString()) ?: "Спогад: {$years} р. тому",
+            'lang' => $post->lang,
+            'visibility' => Post::VISIBILITY_PUBLIC,
+            'shared_post_id' => $post->id,
+        ]);
+
+        return $request->expectsJson()
+            ? response()->json(['ok' => true, 'post_id' => $copy->id, 'message' => 'Спогадом поділилися на стіні.'])
+            : back()->with('toast', ['type' => 'success', 'message' => 'Спогадом поділилися на стіні.']);
+    }
+
+    /** @return Builder<Post> */
     private static function query(User $user, CarbonImmutable $today): Builder
     {
         return Post::query()

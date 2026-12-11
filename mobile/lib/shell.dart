@@ -459,35 +459,64 @@ Future<void> showNotifications(BuildContext context, Session session) {
 }
 
 class NotificationsList extends StatefulWidget {
-  const NotificationsList({required this.session, required this.onOpen, super.key});
+  const NotificationsList({required this.session, required this.onOpen, this.filters = false, super.key});
   final Session session;
   final ValueChanged<String?> onOpen;
+
+  /// Повний екран: фільтри за розділами й «Прочитати розділ».
+  final bool filters;
 
   @override
   State<NotificationsList> createState() => _NotificationsListState();
 }
 
 class _NotificationsListState extends State<NotificationsList> {
+  String section = '';
+
   @override
   Widget build(BuildContext context) {
     return Remote(
-      load: () => widget.session.api.get('/api/v1/notifications'),
+      watch: section,
+      load: () => widget.session.api.get(section.isEmpty ? '/api/v1/notifications' : '/api/v1/notifications?section=${Uri.encodeQueryComponent(section)}'),
       builder: (data, reload) {
         final rows = maps(data['notifications']);
-        final unread = intOf(data['unread']);
+        final unread = section.isEmpty ? intOf(data['unread']) : rows.where((r) => r['read'] != true).length;
+        final filters = widget.filters ? maps(data['filters']) : const <Map<String, dynamic>>[];
         return Column(
           children: [
+            if (filters.isNotEmpty)
+              SizedBox(
+                height: 40,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                  children: [
+                    for (final f in [<String, dynamic>{'key': '', 'label': 'Усі'}, ...filters])
+                      Padding(
+                        padding: const EdgeInsets.only(right: 6),
+                        child: SelectPill(
+                          label: tr(text(f['label']) ?? ''),
+                          icon: f['key'] == 'close' ? LucideIcons.star : null,
+                          selected: section == (text(f['key']) ?? ''),
+                          onTap: () => setState(() => section = text(f['key']) ?? ''),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
             if (unread > 0)
               Align(
                 alignment: Alignment.centerRight,
                 child: TextButton.icon(
                   onPressed: () async {
-                    await attempt(context, () => widget.session.api.post('/api/v1/notifications/read'));
+                    await attempt(context, () => section.isEmpty
+                        ? widget.session.api.post('/api/v1/notifications/read')
+                        : widget.session.api.post('/api/v1/notifications/read-section', {'section': section}));
                     await reload();
                     await widget.session.refreshCounters();
                   },
                   icon: Icon(LucideIcons.checkCheck, size: 16, color: primary),
-                  label: Text(tr('Прочитати всі'), style: body(13, color: primary, weight: FontWeight.w600)),
+                  label: Text(section.isEmpty ? tr('Прочитати всі') : tr('Прочитати розділ'), style: body(13, color: primary, weight: FontWeight.w600)),
                 ),
               ),
             Expanded(
@@ -497,7 +526,12 @@ class _NotificationsListState extends State<NotificationsList> {
                       padding: EdgeInsets.fromLTRB(12, 0, 12, 20 + ShellChrome.bottomOf(context)),
                       itemCount: rows.length,
                       separatorBuilder: (_, _) => SizedBox(height: 2),
-                      itemBuilder: (context, i) => NotificationRow(row: rows[i], onTap: () => widget.onOpen(text(rows[i]['url']))),
+                      itemBuilder: (context, i) => Stack(children: [
+                        NotificationRow(row: rows[i], onTap: () => widget.onOpen(text(rows[i]['url']))),
+                        // Від близьких друзів чи сім’ї — зірочка (і такі непрочитані нагорі).
+                        if (rows[i]['priority'] == true && rows[i]['read'] != true)
+                          Positioned(top: 8, right: 8, child: Icon(LucideIcons.star, size: 13, color: const Color(0xFFFCD34D), semanticLabel: tr('Від близьких'))),
+                      ]),
                     ),
             ),
           ],

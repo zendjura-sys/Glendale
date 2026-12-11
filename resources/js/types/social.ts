@@ -274,6 +274,9 @@ export type NotificationItem = {
         striped?: boolean;
     } | null;
     read: boolean;
+    /** Розділ у центрі сповіщень (social, families, events…) і «від близьких». */
+    section?: string;
+    priority?: boolean;
     created_at: string;
 };
 

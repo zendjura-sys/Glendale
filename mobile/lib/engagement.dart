@@ -84,7 +84,22 @@ class MemoriesScreen extends StatelessWidget {
                 padding: const EdgeInsets.only(left: 4, bottom: 6),
                 child: Text(tr('{years} р. тому', {'years': '${year - (DateTime.tryParse(text(post['created_at']) ?? '')?.year ?? year)}'}), style: body(12.5, color: primary, weight: FontWeight.w600)),
               ),
-              Padding(padding: const EdgeInsets.only(bottom: 12), child: PostCard(post: post, onChanged: () => reload())),
+              PostCard(post: post, onChanged: () => reload()),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 4, bottom: 12),
+                  child: TextButton.icon(
+                    onPressed: () async {
+                      if (await attempt(context, () => api.post(Api.site('/memories/${post['id']}/reshare')))) {
+                        if (context.mounted) toast(context, tr('Спогадом поділилися на стіні.'));
+                      }
+                    },
+                    icon: const Icon(LucideIcons.repeat2, size: 16),
+                    label: Text(tr('Поділитися знову')),
+                  ),
+                ),
+              ),
             ],
           ],
         );

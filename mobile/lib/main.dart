@@ -84,6 +84,7 @@ import 'server_community.dart';
 import 'server_owner.dart';
 import 'servers.dart';
 import 'settings.dart';
+import 'recaps.dart';
 import 'shell.dart';
 import 'state.dart';
 import 'streamer_media.dart';
@@ -409,6 +410,8 @@ GoRouter buildRouter({required Session session, required TrackPlayer player, req
           GoRoute(path: '/game-nights', builder: (_, _) => const GameNightsScreen()),
           GoRoute(path: '/journal', builder: (_, _) => const JournalScreen()),
           GoRoute(path: '/memories', builder: (_, _) => const MemoriesScreen()),
+          GoRoute(path: '/my-week', builder: (_, _) => const MyWeekScreen()),
+          GoRoute(path: '/capsules', builder: (_, _) => const CapsulesScreen()),
           GoRoute(path: '/map', builder: (_, _) => const PlayersMapScreen()),
           GoRoute(path: '/journal/:username', builder: (_, s) => JournalScreen(key: ValueKey(s.pathParameters['username']), username: s.pathParameters['username'])),
           GoRoute(path: '/game-nights/:id', builder: (_, s) => GameNightScreen(id: int.tryParse(s.pathParameters['id'] ?? '') ?? 0)),

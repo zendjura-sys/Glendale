@@ -127,6 +127,7 @@ use App\Http\Controllers\QuestController;
 use App\Http\Controllers\RailController;
 use App\Http\Controllers\ReadingController;
 use App\Http\Controllers\ReadyToPlayController;
+use App\Http\Controllers\RecapController;
 use App\Http\Controllers\RecordingController;
 use App\Http\Controllers\ReferralController;
 use App\Http\Controllers\SavedController;
@@ -368,6 +369,7 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
     Route::get('view-as/stop', [Admin\TeamController::class, 'stopViewAs'])->name('view-as.stop');
     // «Цього дня», карта гравців і рамка свята.
     Route::get('memories', [MemoriesController::class, 'memories'])->name('memories');
+    Route::post('memories/{post}/reshare', [MemoriesController::class, 'reshare'])->middleware('throttle:10,1')->name('memories.reshare');
     Route::get('map', [MemoriesController::class, 'map'])->name('players-map');
     Route::put('settings/event-frame', [MemoriesController::class, 'eventFrame'])->middleware('throttle:20,1')->name('event-frame');
     Route::get('settings/profile-track', [SetupController::class, 'tracks'])->middleware('throttle:60,1')->name('profile-track.index');
@@ -1450,6 +1452,13 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
 
     Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
     Route::post('notifications/read', [NotificationController::class, 'markAllRead'])->name('notifications.read');
+    Route::post('notifications/read-section', [NotificationController::class, 'markSectionRead'])->middleware('throttle:30,1')->name('notifications.read-section');
+    Route::get('settings/notify-smart', [RecapController::class, 'settings'])->name('notify-smart.show');
+    Route::patch('settings/notify-smart', [RecapController::class, 'updateSettings'])->middleware('throttle:30,1')->name('notify-smart.update');
+    Route::get('my-week', [RecapController::class, 'week'])->name('my-week');
+    Route::get('capsules', [RecapController::class, 'capsules'])->name('capsules.index');
+    Route::post('capsules', [RecapController::class, 'storeCapsule'])->middleware('throttle:10,1')->name('capsules.store');
+    Route::delete('capsules/{capsule}', [RecapController::class, 'destroyCapsule'])->whereNumber('capsule')->name('capsules.destroy');
 
     Route::get('me', [ProfileController::class, 'me'])->name('profile.me');
     // Швидкий статус з емодзі й таймером.
