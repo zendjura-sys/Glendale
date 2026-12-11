@@ -80,6 +80,8 @@ export type SideWidgetsData = {
     recordings?: RecordingCard[] | null;
     /** Переможці «Кліпу тижня» в іграх — блок лобі для всіх. */
     clip_games?: LobbyClip[] | null;
+    /** Група 10: нова картка гравця за активність і нові анонімні питання. */
+    profile_social?: { cards: number; questions: number } | null;
 };
 
 let cache: SideWidgetsData | null = null;

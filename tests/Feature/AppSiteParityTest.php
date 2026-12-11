@@ -1576,6 +1576,20 @@ class AppSiteParityTest extends TestCase
         $this->withToken($token)->postJson('/api/v1/site/settings/sections/import', ['code' => $code])->assertOk();
     }
 
+    /** Група 10 «Профіль і соціальне»: статус, питання, картки, вітрина, значок, добірки — через міст. */
+    public function test_app_reaches_profile_social(): void
+    {
+        $user = User::factory()->create();
+        $token = $this->app_token($user);
+        $this->withToken($token)->getJson('/api/v1/site/settings/social')->assertOk()->assertJsonStructure(['voice', 'showcase', 'badge', 'maxVoice']);
+        $this->withToken($token)->patchJson('/api/v1/site/settings/social', ['questions_open' => true])->assertOk();
+        $this->withToken($token)->getJson('/api/v1/site/u/'.$user->username.'/social')->assertOk()->assertJsonStructure(['status', 'founder', 'voice']);
+        $this->withToken($token)->getJson('/api/v1/site/profile/questions')->assertOk()->assertJsonStructure(['questions']);
+        $this->withToken($token)->getJson('/api/v1/site/player-cards')->assertOk()->assertJsonStructure(['quota', 'seasons']);
+        $this->withToken($token)->putJson('/api/v1/site/profile/showcase', ['blocks' => ['status', 'voice', 'timeline'], 'privacy' => ['voice' => 'friends']])->assertOk();
+        $this->withToken($token)->getJson('/api/v1/site/u/'.$user->username.'/timeline')->assertOk();
+    }
+
     /**
      * Міст застосунку закритий тими самими розділами, що й сайт: маршрут, випадково поставлений у чужу групу
      * (лобі під «Іграми», пульс під «Сім’єю»), ламає застосунок і годинник у режимах без цього розділу.

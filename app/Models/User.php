@@ -492,7 +492,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     /**
      * «Граю в…»: де людина зараз, поки статус не сплив.
      *
-     * @return array{kind: string, id: int|null, label: string, icon: string|null, url: string|null, note: string|null, until: string, auto: bool, source: string|null, since: string|null}|null
+     * @return array{kind: string, id: int|null, label: string, icon: string|null, url: string|null, join: string|null, note: string|null, until: string, auto: bool, source: string|null, since: string|null}|null
      */
     public function playing(): ?array
     {

@@ -19,6 +19,10 @@ import { GamerIds } from '@/components/profile/gamer-ids';
 import type { GamerId } from '@/components/profile/gamer-ids';
 import { MySetup } from '@/components/profile/my-setup';
 import { ProfileTrack } from '@/components/profile/profile-track';
+import {
+    ProfileSocialBlocks,
+    ProfileSocialStrip,
+} from '@/components/profile/profile-social';
 import { CardShowcase } from '@/components/cards/game-card';
 import type { ShowcaseData } from '@/components/cards/game-card';
 import type { TrackCard } from '@/types/music';
@@ -928,6 +932,13 @@ export default function ProfileShow({
                                 className="h-7"
                             />
                         )}
+                        {!guest && (
+                            <ErrorBoundary fallback={null}>
+                                <ProfileSocialStrip
+                                    username={profile.username}
+                                />
+                            </ErrorBoundary>
+                        )}
                     </div>
                     <ErrorBoundary fallback={null}>
                         <Deferred data="together" fallback={<span hidden />}>
@@ -1301,6 +1312,14 @@ export default function ProfileShow({
                         )}
                     >
                         <aside className="w-full shrink-0 space-y-4 xl:sticky xl:top-[76px] xl:h-fit xl:w-[320px]">
+                            {!guest && (
+                                <ErrorBoundary fallback={null}>
+                                    <ProfileSocialBlocks
+                                        username={profile.username}
+                                        isSelf={isSelf}
+                                    />
+                                </ErrorBoundary>
+                            )}
                             {showVisitors && (
                                 <div className="gc-solid rounded-2xl px-4 pt-3.5 pb-3.5 ring-1 ring-white/[0.05]">
                                     <ProfileVisitorsCarousel

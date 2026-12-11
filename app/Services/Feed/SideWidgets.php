@@ -9,6 +9,7 @@ use App\Models\Livecast;
 use App\Models\LiveShow;
 use App\Models\Movie;
 use App\Models\Post;
+use App\Models\ProfileQuestion;
 use App\Models\Track;
 use App\Models\User;
 use App\Services\Broadcasts\LiveCastService;
@@ -17,6 +18,7 @@ use App\Services\Cinema\AiPicks;
 use App\Services\Games\Giveaways;
 use App\Services\Moments\ClipOfWeek;
 use App\Services\Music\MusicCatalog;
+use App\Services\Profile\PlayerCards;
 use App\Services\Shows\LiveShows;
 use App\Support\Modules\ModuleManager;
 use App\Support\Plugins\Plugins;
@@ -50,6 +52,11 @@ class SideWidgets
                 ? Cache::remember('widgets:clip-games', 600, fn () => app(ClipOfWeek::class)->lobby()) : null,
             'recordings' => $plugins->on('broadcast_recordings') && ($plugins->on('livecast') || $plugins->on('live_shows'))
                 ? $this->recordings($plugins) : null,
+            // Група 10: нова картка гравця чекає (за активність) і непрочитані анонімні питання.
+            'profile_social' => $modules->enabled('profile') ? [
+                'cards' => $plugins->on('player_cards') ? app(PlayerCards::class)->quota($user)['available'] : 0,
+                'questions' => $plugins->on('profile_questions') ? ProfileQuestion::query()->where('user_id', $user->id)->where('status', ProfileQuestion::PENDING)->count() : 0,
+            ] : null,
         ];
     }
 

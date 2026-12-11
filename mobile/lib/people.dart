@@ -33,6 +33,7 @@ import 'site_parity.dart';
 import 'widgets.dart';
 import 'i18n.dart';
 import 'profile_skins.dart';
+import 'profile_social.dart';
 import 'extras.dart';
 import 'skeletons.dart';
 import 'recordings.dart';
@@ -844,6 +845,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             ),
                           ),
                         if (data['stream'] is Map) Padding(padding: const EdgeInsets.only(top: 8), child: StreamBadge(mapOf(data['stream']))),
+                        if (open) ProfileSocialStrip(username: name),
                         const SizedBox(height: 8),
                         Wrap(
                           spacing: 8,
@@ -919,6 +921,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ],
           ),
         ),
+        if (open) ProfileSocialBlocks(username: name, isSelf: self),
         if (open) StreamSchedulePanel(username: name, isSelf: self),
         if (open && recordingsOn(context) && intOf(profile['id']) > 0) ...[
           const SizedBox(height: 12),

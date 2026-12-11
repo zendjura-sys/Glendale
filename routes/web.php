@@ -125,6 +125,7 @@ use App\Http\Controllers\PostArchiveController;
 use App\Http\Controllers\PostController;
 use App\Http\Controllers\PostSeriesController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\ProfileSocialController;
 use App\Http\Controllers\PromoController;
 use App\Http\Controllers\PublicPageController;
 use App\Http\Controllers\QuestController;
@@ -290,6 +291,7 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
     // Обговорення: сторінка розділу й дії (той самий набір шляхів — у застосунку й мосту).
     Route::get('discussions', [DiscussionController::class, 'page'])->middleware('module:discussions')->name('discussions');
     require __DIR__.'/discussions.php';
+    require __DIR__.'/profile_social.php';
     Route::get('join/{token}', [InviteLinkController::class, 'show'])->name('invites.show');
     Route::post('join/{token}', [InviteLinkController::class, 'accept'])->middleware('throttle:20,1')->name('invites.accept');
 
@@ -1950,6 +1952,9 @@ Route::get('{user}/card', [ProfileController::class, 'card'])
     ->name('profile.card');
 // Тайтл, сервер і клан — за одним адресом для всіх: учасник бачить сторінку, гість і пошуковик — картку.
 // Після груп за входом, щоб cinema/my, servers/compare тощо зіставлялися раніше.
+// Значок GameCon для Discord і «Вітрини» Steam (картинка й JSON за посиланням).
+Route::get('u/{user:username}/badge.svg', [ProfileSocialController::class, 'badge'])->middleware('throttle:120,1')->name('profile.badge');
+Route::get('u/{user:username}/badge.json', [ProfileSocialController::class, 'badgeData'])->middleware('throttle:120,1')->name('profile.badge-data');
 Route::get('cinema/{movie}', [PublicPageController::class, 'movie'])->middleware('module:cinema')->name('cinema.show');
 Route::get('servers/{server}', [PublicPageController::class, 'server'])->middleware('module:servers')->name('servers.show');
 Route::get('clans/{clan}', [PublicPageController::class, 'clan'])->middleware('module:clans')->name('clans.show');

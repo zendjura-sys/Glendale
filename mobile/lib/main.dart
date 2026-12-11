@@ -65,6 +65,7 @@ import 'offline_music.dart';
 import 'party.dart';
 import 'party_hub.dart';
 import 'people.dart';
+import 'profile_social.dart';
 import 'photos.dart';
 import 'screenshots.dart';
 import 'parity.dart';
@@ -611,6 +612,7 @@ GoRouter buildRouter({required Session session, required TrackPlayer player, req
           GoRoute(path: '/tools/nicknames', builder: (_, _) => const NicknamesScreen()),
           GoRoute(path: '/memes/new', builder: (_, _) => const MemeScreen()),
           GoRoute(path: '/settings/links', builder: (_, _) => const BioLinksScreen()),
+          GoRoute(path: '/settings/social', builder: (_, _) => const SocialSettingsScreen()),
           GoRoute(path: '/settings/subscriptions', builder: (_, _) => const AuthorTiersScreen()),
           GoRoute(path: '/settings/stream-schedule', builder: (_, _) => const StreamScheduleScreen()),
           GoRoute(

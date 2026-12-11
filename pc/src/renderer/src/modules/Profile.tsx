@@ -3,12 +3,15 @@ import { NotchBadge, NotchedCard } from '@/components/NotchedCard';
 import { Avatar, Empty } from '@/components/ui';
 import { ago, useLive } from '@/lib/api';
 import { useMe } from '@/lib/me';
+import { useNav } from '@/lib/nav';
+import { ProfileSocialSummary } from '@/components/ProfileSocial';
 
 type Post = { id: number; body: string | null; created_at: string; likes_count: number };
 
 /** «Моя сторінка»: профіль і останні власні записи. */
 export function ProfileModule({ header }: { header?: ReactNode }) {
-    const { me } = useMe();
+    const { me, plugins } = useMe();
+    const nav = useNav();
     const { data } = useLive<{ posts?: { data: Post[] } }>(me?.username ? `/api/v1/users/${me.username}` : null, 120_000, ['feed']);
     const posts = data?.posts?.data ?? [];
     return (
@@ -22,6 +25,7 @@ export function ProfileModule({ header }: { header?: ReactNode }) {
                     </div>
                 </div>
             )}
+            {me?.username && (plugins?.status_line || plugins?.voice_status || plugins?.player_cards || plugins?.profile_questions) ? <ProfileSocialSummary username={me.username} onOpen={(href) => nav.go(href.replace(/^https?:\/\/[^/]+/, ''))} /> : null}
             {posts.length === 0 ? <Empty>{data ? 'Ще немає записів.' : 'Завантажуємо…'}</Empty> : null}
             <ul className="space-y-1.5">
                 {posts.slice(0, 15).map((p) => (

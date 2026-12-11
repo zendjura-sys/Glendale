@@ -8,6 +8,7 @@ import 'package:http/http.dart' as http;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'api.dart';
+import 'profile_social.dart';
 import 'discussions.dart';
 import 'core/widgets/arctic_glass/arctic_glass.dart';
 import 'family_chat_card.dart';
@@ -736,6 +737,8 @@ class _FamilyScreenState extends State<FamilyScreen> {
           _FamilyHeader(family: family, me: me, onChat: family['conversation_id'] != null ? _chat : null),
           const SizedBox(height: 8),
           DiscussionsButton(type: 'family', id: intOf(family['id']), title: text(family['name'])),
+          const SizedBox(height: 12),
+          SharedCollectionsCard(scope: 'family', id: intOf(family['id'])),
           const SizedBox(height: 10),
           if (hero != null) ...[
             FamilyHeroCard(family: family, hero: hero!),

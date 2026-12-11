@@ -9,7 +9,9 @@ use App\Models\WatchParty;
 use App\Models\WatchPartyMember;
 use App\Models\WatchPartyMessage;
 use App\Services\Messenger;
+use App\Services\Profile\StatusLine;
 use App\Services\Voice\LiveKit;
+use App\Support\Plugins\Plugins;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -37,6 +39,12 @@ class WatchParties
             'state_ms' => $this->now(),
         ]);
         $this->touch($party, $host);
+
+        // Статус «дивлюся» ведучого веде друзів у цю кімнату («Дивитися разом»).
+        if (app(Plugins::class)->on('watching_status')) {
+            $host->mergePref(['watching' => ['movie_id' => $movie->id, 'season' => null, 'episode' => null, 'party' => $party->code,
+                'until' => now()->addHours(StatusLine::WATCH_HOURS)->toIso8601String()]]);
+        }
 
         return $party;
     }

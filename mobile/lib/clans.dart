@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'api.dart';
+import 'profile_social.dart';
 import 'clan_league.dart';
 import 'discussions.dart';
 import 'game_reviews.dart';
@@ -532,6 +533,8 @@ class _ClanScreenState extends State<ClanScreen> {
         ),
         const SizedBox(height: 8),
         DiscussionsButton(type: 'clan', id: intOf(clan['id']), title: text(clan['display_name'])),
+        const SizedBox(height: 12),
+        SharedCollectionsCard(scope: 'clan', id: intOf(clan['id'])),
         const SizedBox(height: 12),
         SectionTilesGrid(
           sections: sections,

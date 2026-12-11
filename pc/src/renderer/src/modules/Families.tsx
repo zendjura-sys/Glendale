@@ -4,6 +4,7 @@ import { NotchBadge, NotchedCard } from '@/components/NotchedCard';
 import { Avatar, Empty } from '@/components/ui';
 import { useLive } from '@/lib/api';
 import { useNav } from '@/lib/nav';
+import { SharedCollectionsMini } from '@/components/ProfileSocial';
 
 type Widget = {
     family: { id: number; slug?: string; name: string; tag?: string | null; logo_url?: string | null };
@@ -73,6 +74,7 @@ export function FamiliesModule({ header }: { header?: ReactNode }) {
                             </span>
                         </div>
                     )}
+                    <SharedCollectionsMini scope="family" id={w.family.id} onOpen={(href) => (/^https?:/.test(href) ? void window.open(href, '_blank') : web(href))} />
                     <div className="flex gap-2">
                         <button type="button" onClick={() => web(`/families/${w.family.slug ?? w.family.id}?tab=reports`)} className="no-drag flex-1 rounded-lg bg-gradient-to-r from-neon-violet/80 to-neon-blue/80 py-2 text-sm font-semibold">
                             Здати звіт

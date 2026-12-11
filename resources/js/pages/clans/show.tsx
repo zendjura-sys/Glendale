@@ -38,7 +38,10 @@ import {
     UserPlus,
     Users,
     X,
+    BookMarked,
 } from 'lucide-react';
+import { SharedCollectionsPanel } from '@/components/profile/shared-collections';
+import { usePlugin } from '@/lib/plugins';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { InviteLinkButton } from '@/components/gc/invite-link';
@@ -394,6 +397,7 @@ export default function ClanShow(props: Props) {
     const base = `/clans/${clan.slug}`;
     const has = (f: string) => clan.features.includes(f);
 
+    const collectionsOn = usePlugin('shared_collections');
     const tabs = [
         ['overview', tr('Огляд'), Swords, true],
         ['news', tr('Новини'), Newspaper, me && has('news')],
@@ -405,6 +409,7 @@ export default function ClanShow(props: Props) {
         ['stats', tr('Статистика'), BarChart3, !!props.team_stats],
         ['raids', tr('Рейди'), Swords, !!props.raids],
         ['rules', tr('Статут'), ScrollText, has('rules') && clan.rules],
+        ['collections', tr('Добірки'), BookMarked, !!me && collectionsOn],
         ['members', tr('Учасники'), Users, !!me],
         ['settings', tr('Налаштування'), Settings, can['settings.manage']],
     ].filter((t) => t[3]) as [string, string, typeof Users, boolean][];
@@ -679,6 +684,9 @@ export default function ClanShow(props: Props) {
                 </>
             )}
 
+            {tab === 'collections' && (
+                <SharedCollectionsPanel scope="clan" id={clan.id} />
+            )}
             {tab === 'news' && (
                 <NewsTab base={base} news={news} canPost={!!can['news.post']} />
             )}

@@ -280,9 +280,39 @@ class _SettingsScreenState extends State<SettingsScreen> {
           id: tab,
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: switch (tab) {
             'security' => _security(),
-            'account' => [AccountSettings()],
-            'appearance' => [ThemePicker(selected: theme, onSelect: _pickTheme), const SizedBox(height: 12), const BackgroundPicker(), const SizedBox(height: 12), const ProfileSkinPicker(), const SizedBox(height: 12), const SectionsPicker(), const SizedBox(height: 12), const ModeContextCard()],
-            'app' => const [NavEditor(), SizedBox(height: 12), FamilyWidgetSettings()],
+            'account' => [
+                SettingsGroupLabel(tr('Зв’язки й сім’я'), first: true),
+                Glass(
+                  padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
+                  child: Column(children: [
+                    _link(LucideIcons.link2, tr('Зв’язки й дані'), '/settings/connections', hint: tr('Telegram, Discord, сервери, мої дані')),
+                    _link(LucideIcons.appWindow, tr('Підключені застосунки'), '/settings/connected-apps'),
+                    _link(LucideIcons.usersRound, tr('Сімейний план GameCon+'), '/settings/household'),
+                    _link(LucideIcons.shieldCheck, tr('Батьківський контроль'), '/settings/parental'),
+                  ]),
+                ),
+                SettingsGroupLabel(tr('Акаунт')),
+                AccountSettings(),
+              ],
+            'appearance' => [SettingsGroupLabel(tr('Тема й фон'), first: true), ThemePicker(selected: theme, onSelect: _pickTheme), const SizedBox(height: 12), const BackgroundPicker(), SettingsGroupLabel(tr('Сторінка')), const ProfileSkinPicker(), SettingsGroupLabel(tr('Розділи й режими')), const SectionsPicker(), const SizedBox(height: 12), const ModeContextCard()],
+            'app' => [
+                SettingsGroupLabel(tr('Панель і віджети'), first: true),
+                const NavEditor(),
+                const SizedBox(height: 12),
+                const FamilyWidgetSettings(),
+                SettingsGroupLabel(tr('Звуки й керування')),
+                Glass(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    const _UiSoundsSwitch(),
+                    // Вимкнені плагіни — без їхніх перемикачів (підтримка, тривоги).
+                    if (session.pluginOn('support_tickets')) const _ShakeReportSwitch(),
+                    if (session.pluginOn('air_alerts')) const _SpeakAlertsSwitch(),
+                    const _DockMenuStyle(),
+                  ]),
+                ),
+                SettingsGroupLabel(tr('Ігри й оверлей')),
+                Glass(child: const _GameOverlaySettings()),
+              ],
             _ => _profile(),
           }),
         ),
@@ -298,6 +328,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ),
     ]);
   }
+
+  Widget _link(IconData icon, String title, String route, {String? hint}) => ListTile(
+        leading: Icon(icon, color: accent),
+        title: Text(title, style: body(14.5, weight: FontWeight.w600)),
+        subtitle: hint == null ? null : Text(hint, style: body(12, color: faint)),
+        trailing: Icon(LucideIcons.chevronRight, color: faint),
+        onTap: () => context.push(route),
+      );
 
   List<Widget> _profile() {
     return [
@@ -364,99 +402,43 @@ class _SettingsScreenState extends State<SettingsScreen> {
           LabeledField(label: tr('Вебсайт'), child: GcField(controller: website, label: 'https://', keyboard: TextInputType.url)),
         ]),
       ),
-      const SizedBox(height: 12),
-      Glass(
-        padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
-        child: ListTile(
-          leading: Icon(LucideIcons.bellRing, color: accent),
-          title: Text(tr('Сповіщення, тихі години й стрічка'), style: body(14.5, weight: FontWeight.w600)),
-          trailing: Icon(LucideIcons.chevronRight, color: faint),
-          onTap: () => context.push('/settings/notifications'),
-        ),
-      ),
-      const SizedBox(height: 12),
+      // Посилання згруповано за змістом: сторінка → автор і стрімер. Безпека входу — у «Безпеці»,
+      // зв’язки, сім’я й батьківський контроль — в «Акаунті», звуки й жести — у «Застосунку».
+      SettingsGroupLabel(tr('Моя сторінка')),
       Glass(
         padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
         child: Column(children: [
-          ListTile(
-            leading: Icon(LucideIcons.layoutTemplate, color: accent),
-            title: Text(tr('Вигляд профілю'), style: body(14.5, weight: FontWeight.w600)),
-            subtitle: Text(tr('Тема за грою й порядок блоків'), style: body(12, color: faint)),
-            trailing: Icon(LucideIcons.chevronRight, color: faint),
-            onTap: () => context.push('/settings/profile-look'),
-          ),
-          ListTile(
-            leading: Icon(LucideIcons.link2, color: accent),
-            title: Text(tr('Зв’язки й дані'), style: body(14.5, weight: FontWeight.w600)),
-            subtitle: Text(tr('Telegram, Discord, сервери, мої дані'), style: body(12, color: faint)),
-            trailing: Icon(LucideIcons.chevronRight, color: faint),
-            onTap: () => context.push('/settings/connections'),
-          ),
+          _link(LucideIcons.layoutTemplate, tr('Вигляд профілю'), '/settings/profile-look', hint: tr('Тема за грою й порядок блоків')),
+          if (['voice_status', 'profile_questions', 'profile_showcase', 'game_avatar', 'status_badge'].any(session.pluginOn))
+            _link(LucideIcons.sparkles, tr('Статус і вітрина'), '/settings/social', hint: tr('Голосовий статус, питання, вітрина, аватар, значок')),
+          if (session.pluginOn('bio_links')) _link(LucideIcons.link, tr('Посилання в профілі'), '/settings/links'),
+          if (session.pluginOn('pixel_avatar')) _link(LucideIcons.grid3x3, tr('Піксельна аватарка'), '/settings/pixel-avatar'),
+          ListTile(leading: Icon(LucideIcons.shield, color: accent), title: Text(tr('Значки біля ніка'), style: body(14.5, weight: FontWeight.w600)), subtitle: Text(tr('Який логотип показувати першим'), style: body(12, color: faint)), trailing: Icon(LucideIcons.chevronRight, color: faint), onTap: () => showBadgeOrder(context)),
+          if (session.pluginOn('account_types')) _link(LucideIcons.badgeCheck, tr('Тип акаунта й верифікація'), '/settings/account-type'),
+          if (session.pluginOn('cosmetics_shop')) _link(LucideIcons.sparkles, tr('Моє оформлення'), '/settings/my-look'),
         ]),
       ),
-      // Розділи профілю, як на сайті (кожен — свій плагін): посилання, тип акаунта, піксельна аватарка.
-      if (AppScope.read(context).session case final session when session.pluginOn('bio_links') || session.pluginOn('account_types') || session.pluginOn('pixel_avatar')) ...[
-        const SizedBox(height: 12),
+      if (session.pluginOn('stream_schedule') || session.pluginOn('crossposting') || session.pluginOn('author_subscriptions')) ...[
+        SettingsGroupLabel(tr('Автор і стрімер')),
         Glass(
           padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
           child: Column(children: [
-            if (session.pluginOn('bio_links'))
-              ListTile(leading: Icon(LucideIcons.link, color: accent), title: Text(tr('Посилання в профілі'), style: body(14.5, weight: FontWeight.w600)), trailing: Icon(LucideIcons.chevronRight, color: faint), onTap: () => context.push('/settings/links')),
-              ListTile(leading: Icon(LucideIcons.appWindow, color: accent), title: Text(tr('Підключені застосунки'), style: body(14.5, weight: FontWeight.w600)), trailing: Icon(LucideIcons.chevronRight, color: faint), onTap: () => context.push('/settings/connected-apps')),
-              ListTile(leading: Icon(LucideIcons.lockKeyhole, color: accent), title: Text(tr('Блокування: PIN і відбиток'), style: body(14.5, weight: FontWeight.w600)), trailing: Icon(LucideIcons.chevronRight, color: faint), onTap: () => context.push('/settings/app-lock')),
-              ListTile(leading: Icon(LucideIcons.shieldCheck, color: accent), title: Text(tr('Автентифікатор (коди 2FA)'), style: body(14.5, weight: FontWeight.w600)), trailing: Icon(LucideIcons.chevronRight, color: faint), onTap: () => context.push('/authenticator')),
-            if (session.pluginOn('account_types'))
-              ListTile(leading: Icon(LucideIcons.badgeCheck, color: accent), title: Text(tr('Тип акаунта й верифікація'), style: body(14.5, weight: FontWeight.w600)), trailing: Icon(LucideIcons.chevronRight, color: faint), onTap: () => context.push('/settings/account-type')),
-            if (session.pluginOn('pixel_avatar'))
-              ListTile(leading: Icon(LucideIcons.grid3x3, color: accent), title: Text(tr('Піксельна аватарка'), style: body(14.5, weight: FontWeight.w600)), trailing: Icon(LucideIcons.chevronRight, color: faint), onTap: () => context.push('/settings/pixel-avatar')),
-            ListTile(leading: Icon(LucideIcons.shield, color: accent), title: Text(tr('Значки біля ніка'), style: body(14.5, weight: FontWeight.w600)), subtitle: Text(tr('Який логотип показувати першим'), style: body(12.5, color: muted)), trailing: Icon(LucideIcons.chevronRight, color: faint), onTap: () => showBadgeOrder(context)),
+            if (session.pluginOn('stream_schedule')) _link(LucideIcons.calendarClock, tr('Розклад стрімів'), '/settings/stream-schedule', hint: tr('Коли ви в ефірі — глядачі бачать найближчий стрім')),
+            if (session.pluginOn('crossposting')) _link(LucideIcons.send, tr('Автопостинг'), '/settings/crosspost', hint: tr('Записи й старт стріму в Discord або Telegram')),
+            if (session.pluginOn('author_subscriptions')) _link(LucideIcons.heartHandshake, tr('Підписки'), '/settings/subscriptions', hint: tr('Платні рівні для підписників')),
           ]),
         ),
       ],
-      // Як на сайті: куплене оформлення (лише вдягнути — без покупок у застосунку), сімейний план, батьківський контроль.
-      const SizedBox(height: 12),
+      SettingsGroupLabel(tr('Сповіщення')),
       Glass(
         padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
         child: Column(children: [
-          if (AppScope.read(context).session.pluginOn('cosmetics_shop'))
-            ListTile(leading: Icon(LucideIcons.sparkles, color: accent), title: Text(tr('Моє оформлення'), style: body(14.5, weight: FontWeight.w600)), trailing: Icon(LucideIcons.chevronRight, color: faint), onTap: () => context.push('/settings/my-look')),
-          ListTile(leading: Icon(LucideIcons.usersRound, color: accent), title: Text(tr('Сімейний план GameCon+'), style: body(14.5, weight: FontWeight.w600)), trailing: Icon(LucideIcons.chevronRight, color: faint), onTap: () => context.push('/settings/household')),
-          ListTile(leading: Icon(LucideIcons.shieldCheck, color: accent), title: Text(tr('Батьківський контроль'), style: body(14.5, weight: FontWeight.w600)), trailing: Icon(LucideIcons.chevronRight, color: faint), onTap: () => context.push('/settings/parental')),
+          _link(LucideIcons.bellRing, tr('Сповіщення, тихі години й стрічка'), '/settings/notifications'),
+          const DigestSwitch(),
+          const NewsEmailSwitch(),
         ]),
       ),
-      if (AppScope.read(context).session case final session when session.pluginOn('stream_schedule') || session.pluginOn('crossposting') || session.pluginOn('author_subscriptions')) ...[
-        const SizedBox(height: 12),
-        Glass(
-          padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
-          child: Column(children: [
-            if (session.pluginOn('stream_schedule'))
-              ListTile(
-                leading: Icon(LucideIcons.calendarClock, color: accent),
-                title: Text(tr('Розклад стрімів'), style: body(14.5, weight: FontWeight.w600)),
-                subtitle: Text(tr('Коли ви в ефірі — глядачі бачать найближчий стрім'), style: body(12, color: faint)),
-                trailing: Icon(LucideIcons.chevronRight, color: faint),
-                onTap: () => context.push('/settings/stream-schedule'),
-              ),
-            if (session.pluginOn('crossposting'))
-              ListTile(
-                leading: Icon(LucideIcons.send, color: accent),
-                title: Text(tr('Автопостинг'), style: body(14.5, weight: FontWeight.w600)),
-                subtitle: Text(tr('Записи й старт стріму в Discord або Telegram'), style: body(12, color: faint)),
-                trailing: Icon(LucideIcons.chevronRight, color: faint),
-                onTap: () => context.push('/settings/crosspost'),
-              ),
-            if (session.pluginOn('author_subscriptions'))
-              ListTile(
-                leading: Icon(LucideIcons.heartHandshake, color: accent),
-                title: Text(tr('Підписки'), style: body(14.5, weight: FontWeight.w600)),
-                subtitle: Text(tr('Платні рівні для підписників'), style: body(12, color: faint)),
-                trailing: Icon(LucideIcons.chevronRight, color: faint),
-                onTap: () => context.push('/settings/subscriptions'),
-              ),
-          ]),
-        ),
-      ],
-      const SizedBox(height: 12),
+      SettingsGroupLabel(tr('Приватність')),
       Glass(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           CardTitle(tr('Приватність'), icon: LucideIcons.lock),
@@ -469,15 +451,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           // Зберігається одразу, без «Зберегти» — те саме налаштування, що й на сайті.
           const ListeningSwitch(),
-          const DigestSwitch(),
-          const NewsEmailSwitch(),
-          const _UiSoundsSwitch(),
-          // Вимкнені плагіни — без їхніх перемикачів (підтримка, тривоги).
-          if (session.pluginOn('support_tickets')) const _ShakeReportSwitch(),
-          if (session.pluginOn('air_alerts')) const _SpeakAlertsSwitch(),
-          // ПК: «натисни й говори» (F9) для голосових кімнат і GameCast.
-          const _GameOverlaySettings(),
-          const _DockMenuStyle(),
           const SizedBox(height: 6),
           Text(tr('Хто може писати мені'), style: body(13, color: muted)),
           SizedBox(height: 6),
@@ -530,6 +503,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   List<Widget> _security() {
     return [
+      SettingsGroupLabel(tr('Захист входу'), first: true),
+      Glass(
+        padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
+        child: Column(children: [
+          _link(LucideIcons.lockKeyhole, tr('Блокування: PIN і відбиток'), '/settings/app-lock'),
+          _link(LucideIcons.shieldCheck, tr('Автентифікатор (коди 2FA)'), '/authenticator'),
+        ]),
+      ),
+      SettingsGroupLabel(tr('Пароль')),
       Glass(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           CardTitle(tr('Пароль'), icon: LucideIcons.keyRound),
@@ -1150,5 +1132,18 @@ class _DockMenuStyle extends StatelessWidget {
             onSelect: (v) => setDockMenuStyle(v == 'button'),
           ),
         ]),
+      );
+}
+
+/// Підпис групи налаштувань: дрібний заголовок над карткою, як у меню сайту.
+class SettingsGroupLabel extends StatelessWidget {
+  const SettingsGroupLabel(this.label, {this.first = false, super.key});
+  final String label;
+  final bool first;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: EdgeInsets.only(top: first ? 0 : 18, bottom: 8, left: 4),
+        child: Text(label.toUpperCase(), style: body(11.5, color: faint, weight: FontWeight.w700).copyWith(letterSpacing: 0.6)),
       );
 }

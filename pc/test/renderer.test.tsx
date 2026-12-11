@@ -113,3 +113,11 @@ describe('Скіни профілю на ПК', () => {
         expect(skinLockHint({ unlock: 'level', level: 10 })).toBe('З 10 рівня профілю');
     });
 });
+
+describe('Профіль і соціальне на ПК', () => {
+    it('рідкісність карток гравців — ті самі назви, що на сайті', async () => {
+        const { RARITY } = await import('@/components/ProfileSocial');
+        expect(Object.keys(RARITY)).toEqual(['common', 'rare', 'epic', 'legend']);
+        expect(RARITY.legend.label).toBe('Легендарна');
+    });
+});

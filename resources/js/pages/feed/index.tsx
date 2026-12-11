@@ -450,6 +450,40 @@ export default function Feed({
                 ) : null,
         },
         {
+            key: 'profile-social',
+            category: 'profile',
+            sub: 'player_cards',
+            badge: tr('Нове'),
+            tone: 'accent',
+            node: () =>
+                widgets?.profile_social &&
+                (widgets.profile_social.cards > 0 ||
+                    widgets.profile_social.questions > 0) ? (
+                    <Link
+                        href={`/${me?.username ?? ''}#questions`}
+                        className="flex h-full flex-col justify-between gap-3 p-4"
+                    >
+                        <span className="font-display text-base font-semibold text-white">
+                            {tr('Твоя сторінка')}
+                        </span>
+                        <span className="space-y-1 text-sm text-white/70">
+                            {widgets.profile_social.cards > 0 && (
+                                <span className="block">
+                                    {tr('Нова картка гравця чекає')}:{' '}
+                                    {widgets.profile_social.cards}
+                                </span>
+                            )}
+                            {widgets.profile_social.questions > 0 && (
+                                <span className="block">
+                                    {tr('Анонімні питання')}:{' '}
+                                    {widgets.profile_social.questions}
+                                </span>
+                            )}
+                        </span>
+                    </Link>
+                ) : null,
+        },
+        {
             key: 'voice-card',
             category: 'voice',
             sub: 'rooms',

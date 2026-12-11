@@ -11,6 +11,7 @@ import {
     Link2,
     BellRing,
     HeartHandshake,
+    Sparkles,
 } from 'lucide-react';
 import { m, useReducedMotion } from 'motion/react';
 import type { PropsWithChildren, ReactNode } from 'react';
@@ -25,12 +26,25 @@ import { tr } from '@/lib/i18n';
 import { motionOr, SNAP } from '@/lib/motion';
 import { usePlugin } from '@/lib/plugins';
 
-const items = [
+type NavItem = {
+    title: string;
+    description: string;
+    href: Parameters<typeof toUrl>[0];
+    icon: typeof UserRound;
+};
+
+const items: NavItem[] = [
     {
         title: tr('Профіль'),
         description: tr("Ім'я, адреса сторінки, про себе"),
         href: edit(),
         icon: UserRound,
+    },
+    {
+        title: tr('Статус і вітрина'),
+        description: tr('Голосовий статус, питання, вітрина, аватар, значок'),
+        href: '/settings/social',
+        icon: Sparkles,
     },
     {
         title: tr('Вигляд'),
@@ -94,6 +108,37 @@ const items = [
     },
 ];
 
+/** Розділи меню, згруповані за змістом: сторінка, приватність, зв’язки. */
+const GROUPS: { title: string; hrefs: string[] }[] = [
+    {
+        title: tr('Моя сторінка'),
+        hrefs: [
+            '/settings/profile',
+            '/settings/social',
+            '/settings/appearance',
+            '/settings/navigation',
+        ],
+    },
+    {
+        title: tr('Безпека й акаунт'),
+        hrefs: [
+            '/settings/security',
+            '/settings/account',
+            '/settings/parental',
+        ],
+    },
+    {
+        title: tr('Зв’язки й сервіси'),
+        hrefs: [
+            '/settings/links',
+            '/settings/subscriptions',
+            '/settings/connected-apps',
+            '/settings/keyword-alerts',
+            '/settings/account-type',
+        ],
+    },
+];
+
 export default function SettingsLayout({ children }: PropsWithChildren) {
     const { isCurrentOrParentUrl } = useCurrentUrl();
     const reduce = useReducedMotion();
@@ -129,9 +174,10 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
                         className="gc-group scrollbar-none flex gap-1 overflow-x-auto p-1.5 md:sticky md:top-[76px] md:flex-col md:overflow-visible"
                         aria-label={tr('Налаштування')}
                     >
-                        {items
-                            .filter(
+                        {GROUPS.map((group, gi) => {
+                            const visible = items.filter(
                                 (item) =>
+                                    group.hrefs.includes(toUrl(item.href)) &&
                                     (item.href !== '/settings/account-type' ||
                                         accountTypesOn) &&
                                     (item.href !== '/settings/links' ||
@@ -140,56 +186,86 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
                                         alertsOn) &&
                                     (item.href !== '/settings/subscriptions' ||
                                         authorSubsOn),
-                            )
-                            .map(({ title, description, href, icon: Icon }) => {
-                                const active = isCurrentOrParentUrl(href);
+                            );
+                            if (visible.length === 0) return null;
 
-                                return (
-                                    <Link
-                                        key={toUrl(href)}
-                                        href={href}
-                                        aria-current={
-                                            active ? 'page' : undefined
-                                        }
+                            return (
+                                <div
+                                    key={group.title}
+                                    role="group"
+                                    aria-label={group.title}
+                                    className="contents md:block"
+                                >
+                                    <p
                                         className={cn(
-                                            'relative flex flex-1 shrink-0 items-center gap-3 rounded-lg px-2.5 py-2 whitespace-nowrap transition-colors md:whitespace-normal',
-                                            active
-                                                ? 'text-white'
-                                                : 'text-white/60 hover:bg-white/[0.045] hover:text-white',
+                                            'hidden px-2.5 pb-1 text-[11px] font-semibold tracking-wide text-white/35 uppercase md:block',
+                                            gi > 0 ? 'pt-3' : 'pt-1',
                                         )}
                                     >
-                                        {/* Підсвітка активного розділу «перетікає» між пунктами. */}
-                                        {active && (
-                                            <m.span
-                                                layoutId="settings-nav-active"
-                                                transition={motionOr(
-                                                    reduce,
-                                                    SNAP,
-                                                )}
-                                                className="absolute inset-0 rounded-lg bg-white/[0.07]"
-                                            />
-                                        )}
-                                        <span
-                                            className={cn(
-                                                'relative flex size-8 shrink-0 items-center justify-center rounded-lg transition-colors',
-                                                active
-                                                    ? 'bg-primary text-primary-foreground'
-                                                    : 'bg-white/[0.05] text-white/50',
-                                            )}
-                                        >
-                                            <Icon className="size-4" />
-                                        </span>
-                                        <span className="relative min-w-0 md:flex-1">
-                                            <span className="block text-sm font-medium">
-                                                {title}
-                                            </span>
-                                            <span className="hidden text-xs break-words text-white/35 md:block">
-                                                {description}
-                                            </span>
-                                        </span>
-                                    </Link>
-                                );
-                            })}
+                                        {group.title}
+                                    </p>
+                                    {visible.map(
+                                        ({
+                                            title,
+                                            description,
+                                            href,
+                                            icon: Icon,
+                                        }) => {
+                                            const active =
+                                                isCurrentOrParentUrl(href);
+
+                                            return (
+                                                <Link
+                                                    key={toUrl(href)}
+                                                    href={href}
+                                                    aria-current={
+                                                        active
+                                                            ? 'page'
+                                                            : undefined
+                                                    }
+                                                    className={cn(
+                                                        'relative flex flex-1 shrink-0 items-center gap-3 rounded-lg px-2.5 py-2 whitespace-nowrap transition-colors md:whitespace-normal',
+                                                        active
+                                                            ? 'text-white'
+                                                            : 'text-white/60 hover:bg-white/[0.045] hover:text-white',
+                                                    )}
+                                                >
+                                                    {/* Підсвітка активного розділу «перетікає» між пунктами. */}
+                                                    {active && (
+                                                        <m.span
+                                                            layoutId="settings-nav-active"
+                                                            transition={motionOr(
+                                                                reduce,
+                                                                SNAP,
+                                                            )}
+                                                            className="absolute inset-0 rounded-lg bg-white/[0.07]"
+                                                        />
+                                                    )}
+                                                    <span
+                                                        className={cn(
+                                                            'relative flex size-8 shrink-0 items-center justify-center rounded-lg transition-colors',
+                                                            active
+                                                                ? 'bg-primary text-primary-foreground'
+                                                                : 'bg-white/[0.05] text-white/50',
+                                                        )}
+                                                    >
+                                                        <Icon className="size-4" />
+                                                    </span>
+                                                    <span className="relative min-w-0 md:flex-1">
+                                                        <span className="block text-sm font-medium">
+                                                            {title}
+                                                        </span>
+                                                        <span className="hidden text-xs break-words text-white/35 md:block">
+                                                            {description}
+                                                        </span>
+                                                    </span>
+                                                </Link>
+                                            );
+                                        },
+                                    )}
+                                </div>
+                            );
+                        })}
                     </nav>
                 </aside>
 

@@ -45,6 +45,7 @@ import type {
 import { tr } from '@/lib/i18n';
 import { WeeklyGoalsCard } from '@/components/families/weekly-goals';
 import { BentoFill, LiveBlock } from '@/components/lobby/bento-feed';
+import { SharedCollectionsPanel } from '@/components/profile/shared-collections';
 import type { WeeklyGoal } from '@/components/families/weekly-goals';
 
 type Props = FamilyShellProps & {
@@ -563,7 +564,8 @@ export default function FamilyOverview(props: Props) {
                     </button>
                 )}
             </div>
-            <div className="mx-auto mt-4 w-full max-w-5xl">
+            <div className="mx-auto mt-4 w-full max-w-5xl space-y-4">
+                <SharedCollectionsPanel scope="family" id={family.id} />
                 <Discussions subject={{ type: 'family', id: family.id }} />
             </div>
         </FamilyShell>

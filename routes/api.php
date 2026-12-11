@@ -572,6 +572,8 @@ Route::prefix('v1')->group(function () {
 
         Route::prefix('site')->middleware(BridgeSiteAction::class)->group(function () {
             require __DIR__.'/discussions.php';
+            // Група 10: профіль і соціальне (голосовий статус, питання, картки гравців, добірки, вітрина).
+            require __DIR__.'/profile_social.php';
             // ШІ: зведення дня й помічник по сайту (ті самі контролери, що й на сайті).
             Route::get('today', [AiToolsController::class, 'today'])->middleware('throttle:30,1');
             Route::post('help-assistant', [AiToolsController::class, 'assistant'])->middleware('throttle:20,1');
