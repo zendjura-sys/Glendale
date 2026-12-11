@@ -1871,6 +1871,11 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
         Route::post('community-verifications/{verification}/approve', [Admin\CommunityVerificationController::class, 'approve'])->whereNumber('verification')->name('community-verifications.approve');
         Route::post('community-verifications/{verification}/reject', [Admin\CommunityVerificationController::class, 'reject'])->whereNumber('verification')->name('community-verifications.reject');
         Route::post('community-verifications/{type}/{id}/revoke', [Admin\CommunityVerificationController::class, 'revoke'])->whereIn('type', ['family', 'clan', 'guild'])->whereNumber('id')->name('community-verifications.revoke');
+        Route::get('partners', [Admin\PartnerController::class, 'index'])->name('partners.index');
+        Route::post('partners', [Admin\PartnerController::class, 'store'])->name('partners.store');
+        Route::patch('partners/{grant}', [Admin\PartnerController::class, 'update'])->whereNumber('grant')->name('partners.update');
+        Route::post('partners/{grant}/reject', [Admin\PartnerController::class, 'reject'])->whereNumber('grant')->name('partners.reject');
+        Route::post('partners/{grant}/revoke', [Admin\PartnerController::class, 'revoke'])->whereNumber('grant')->name('partners.revoke');
         Route::patch('families/{family:id}', [Admin\FamilyController::class, 'update'])->whereNumber('family')->name('families.update');
         Route::delete('families/{family:id}', [Admin\FamilyController::class, 'destroy'])->whereNumber('family')->name('families.destroy');
         Route::get('clans', [Admin\ClanController::class, 'index'])->name('clans.index');

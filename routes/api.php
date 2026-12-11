@@ -21,6 +21,7 @@ use App\Http\Controllers\Api\WidgetApiController;
 use App\Http\Controllers\ArticleController;
 use App\Http\Controllers\AuthorSubscriptionController;
 use App\Http\Controllers\AvatarCharacterController;
+use App\Http\Controllers\BillingController;
 use App\Http\Controllers\BioLinksController;
 use App\Http\Controllers\Bots;
 use App\Http\Controllers\CallController;
@@ -152,6 +153,7 @@ use App\Http\Controllers\Settings\ListeningController;
 use App\Http\Controllers\Settings\NavigationController;
 use App\Http\Controllers\Settings\NotifySoundController;
 use App\Http\Controllers\Settings\ParentalController;
+use App\Http\Controllers\Settings\PartnerController;
 use App\Http\Controllers\Settings\ProfileController as SettingsProfileController;
 use App\Http\Controllers\Settings\ProfileSkinController;
 use App\Http\Controllers\Settings\SectionsController;
@@ -318,6 +320,7 @@ Route::prefix('v1')->group(function () {
         Route::post('google-play/verify', [GooglePlayController::class, 'verify'])->middleware('throttle:30,1');
         Route::post('google-play/phone/hold', [GooglePlayController::class, 'phoneHold'])->middleware(['throttle:20,1', 'module:phone']);
         Route::post('google-play/phone/verify', [GooglePlayController::class, 'phoneVerify'])->middleware(['throttle:30,1', 'module:phone']);
+        Route::post('google-play/item/verify', [GooglePlayController::class, 'itemVerify'])->middleware('throttle:30,1');
         Route::post('me/locale', [LocaleController::class, 'update'])->middleware('throttle:30,1');
         Route::post('translate', TranslateController::class)->middleware('throttle:60,1');
         Route::post('logout', [AuthController::class, 'logout']);
@@ -570,6 +573,8 @@ Route::prefix('v1')->group(function () {
         // Обговорення (застосунок і програма для ПК).
         require __DIR__.'/discussions.php';
 
+        // ПК-програма купує пакети карткою через monobank (не застосунок Android — там лише Google Play).
+        Route::post('pc/billing/purchase', [BillingController::class, 'purchaseFromPc'])->middleware('throttle:10,1');
         Route::prefix('site')->middleware(BridgeSiteAction::class)->group(function () {
             require __DIR__.'/discussions.php';
             // Група 10: профіль і соціальне (голосовий статус, питання, картки гравців, добірки, вітрина).
@@ -914,6 +919,8 @@ Route::prefix('v1')->group(function () {
             Route::put('settings/navigation', [NavigationController::class, 'update']);
             Route::put('settings/navigation/header', [NavigationController::class, 'header']);
             Route::put('settings/navigation/order', [NavigationController::class, 'order']);
+            Route::get('settings/partner', [PartnerController::class, 'show']);
+            Route::post('settings/partner', [PartnerController::class, 'store'])->middleware('throttle:5,10');
             Route::put('settings/theme', [AppearanceController::class, 'theme']);
             Route::put('settings/density', [AppearanceController::class, 'density'])->middleware('throttle:30,1');
             Route::get('settings/parental', [ParentalController::class, 'show']);

@@ -13,7 +13,38 @@ use App\Support\Settings\SiteSettings;
  */
 class Catalog
 {
-    public const KINDS = ['plus', 'family', 'household', 'gift', 'promo', 'phone', 'balance'];
+    public const KINDS = ['plus', 'family', 'household', 'gift', 'promo', 'phone', 'balance', 'studio', 'clan', 'dev', 'community', 'cosmetic'];
+
+    /**
+     * Що можна оплатити GC Coin (🪙, баланс GameCon): лише GameCon+. Усе інше — напряму карткою через банк.
+     * Ще очки йдуть на платні подяки й платну підписку на автора (AuthorSubscriptions, GiftPacks).
+     */
+    public const POINTS_KINDS = ['plus', 'family', 'household', 'gift'];
+
+    public function payableWithPoints(string $key): bool
+    {
+        return in_array($this->get($key)['kind'] ?? null, self::POINTS_KINDS, true);
+    }
+
+    /**
+     * Що застосунок продає разовими товарами Google Play (Монетизація → Разові продукти).
+     * ID товару в Play Console = ключ товару тут (studio_month, clan_month…). GameCon+ — окремо підпискою,
+     * номери — своїм потоком (phone_*). Ціну в застосунку показує Google Play, не сайт.
+     */
+    public const PLAY_KINDS = ['family', 'household', 'gift', 'studio', 'clan', 'dev', 'promo', 'balance', 'community', 'cosmetic'];
+
+    /** @return array<string, array{key: string, kind: string, name: string, price: int, days: int}> */
+    public function playItems(): array
+    {
+        $out = [];
+        foreach ($this->products() as $key => $p) {
+            if ($p['enabled'] && in_array($p['kind'], self::PLAY_KINDS, true) && preg_match('/^[a-z0-9][a-z0-9_.]{0,39}$/', $key) === 1) {
+                $out[$key] = ['key' => $key, 'kind' => $p['kind'], 'name' => $p['name'], 'price' => $p['price'], 'days' => $p['days']];
+            }
+        }
+
+        return $out;
+    }
 
     public const PROMOS = ['top', 'highlight', 'banner'];
 
@@ -54,6 +85,12 @@ class Catalog
         $position = 0;
         foreach ((array) config('plus.products') as $key => $base) {
             $out[(string) $key] = $this->row((string) $key, (array) $base, (array) ($overrides[$key] ?? []), $position++, false, $disabled);
+        }
+        // Магазин оформлення (config/shop.php): кожен предмет — окремий товар, назавжди, оплата карткою.
+        foreach ((array) config('shop.items') as $item => $price) {
+            $key = CosmeticsShop::product((string) $item);
+            $base = ['kind' => 'cosmetic', 'name' => 'Оформлення · '.str_replace(['shop_', '_'], ['', ' '], (string) $item), 'price' => (int) $price, 'days' => 1];
+            $out[$key] = $this->row($key, $base, (array) ($overrides[$key] ?? []), $position++, false, $disabled);
         }
         foreach ($overrides as $key => $row) {
             $row = (array) $row;

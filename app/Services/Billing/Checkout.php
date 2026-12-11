@@ -56,7 +56,7 @@ class Checkout
         // Поповнення балансу оплачується лише карткою: сам баланс у нього не зараховується.
         $topup = ($this->catalog->get($product)['kind'] ?? null) === 'balance';
         $promo = app(PromoCodes::class)->discountFor($payer, $product, $price);
-        $credit = $topup ? 0 : min(max(0, (int) $payer->balance), $price - $promo['amount']);
+        $credit = $topup || ! $this->catalog->payableWithPoints($product) ? 0 : min(max(0, (int) $payer->balance), $price - $promo['amount']);
         $renew = $renew && $recurring;
 
         $order = PaymentOrder::query()->create([

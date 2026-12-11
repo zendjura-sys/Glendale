@@ -130,6 +130,7 @@ type Pro = {
 /** GameCon Dev Pro (№305): що входить (обирає адміністрація), ціна й стан пакета. */
 function ProCard({ pro, signedIn }: { pro: Pro; signedIn: boolean }) {
     const [busy, setBusy] = useState(false);
+    const [agree, setAgree] = useState(false);
     const detail: Record<string, string | null> = {
         apps:
             pro.apps !== null
@@ -167,7 +168,7 @@ function ProCard({ pro, signedIn }: { pro: Pro; signedIn: boolean }) {
                                   ).toLocaleDateString(),
                               })
                             : tr(
-                                  '{price} од. за {days} днів з балансу GameCon',
+                                  '{price} ₴ за {days} днів, оплата карткою через банк',
                                   {
                                       price: pro.price,
                                       days: pro.days,
@@ -176,28 +177,43 @@ function ProCard({ pro, signedIn }: { pro: Pro; signedIn: boolean }) {
                     </p>
                 </div>
                 {signedIn && pro.offered && (
-                    <button
-                        type="button"
-                        disabled={busy}
-                        onClick={() =>
-                            router.post(
-                                '/developers/pro',
-                                {},
-                                {
-                                    preserveScroll: true,
-                                    onStart: () => setBusy(true),
-                                    onFinish: () => setBusy(false),
-                                },
-                            )
-                        }
-                        className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
-                    >
-                        {pro.active
-                            ? tr('Продовжити · {price} од.', {
-                                  price: pro.price,
-                              })
-                            : tr('Купити · {price} од.', { price: pro.price })}
-                    </button>
+                    <div className="flex flex-col items-end gap-2">
+                        <label className="flex max-w-xs items-start gap-2 text-xs text-muted-foreground">
+                            <input
+                                type="checkbox"
+                                checked={agree}
+                                onChange={(e) => setAgree(e.target.checked)}
+                                className="mt-0.5"
+                            />
+                            {tr(
+                                'Прошу почати надання послуги одразу після оплати.',
+                            )}
+                        </label>
+                        <button
+                            type="button"
+                            disabled={busy || !agree}
+                            onClick={() =>
+                                router.post(
+                                    '/developers/pro',
+                                    { consent: true },
+                                    {
+                                        preserveScroll: true,
+                                        onStart: () => setBusy(true),
+                                        onFinish: () => setBusy(false),
+                                    },
+                                )
+                            }
+                            className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+                        >
+                            {pro.active
+                                ? tr('Продовжити · {price} ₴', {
+                                      price: pro.price,
+                                  })
+                                : tr('Купити · {price} ₴', {
+                                      price: pro.price,
+                                  })}
+                        </button>
+                    </div>
                 )}
             </div>
             <ul className="grid gap-2 sm:grid-cols-2">

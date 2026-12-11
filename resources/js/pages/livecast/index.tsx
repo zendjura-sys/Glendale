@@ -1,5 +1,13 @@
+import { PackPlus } from '@/components/billing/pack-plus';
+import type { Pack } from '@/components/billing/pack-plus';
 import { Head, Link } from '@inertiajs/react';
-import { BriefcaseBusiness, Smartphone, Users, Video } from 'lucide-react';
+import {
+    BriefcaseBusiness,
+    Clapperboard,
+    Smartphone,
+    Users,
+    Video,
+} from 'lucide-react';
 import { useState } from 'react';
 import { UserAvatar } from '@/components/gc/user-avatar';
 import {
@@ -47,13 +55,24 @@ type Props = {
     pulse: { live: number; viewers: number };
     go_live_on_app?: boolean;
     upcoming?: ScheduleItem[];
+    studio_plus?: Pack | null;
 };
 
 /** LiveCast на сайті — каталог для перегляду. Вихід в ефір лише в застосунку. */
-export default function LiveCastIndex({ live, pulse, upcoming }: Props) {
+export default function LiveCastIndex({
+    live,
+    pulse,
+    upcoming,
+    studio_plus,
+}: Props) {
     const recordingsOn = usePlugin('broadcast_recordings');
     const mediaKitOn = usePlugin('media_kit');
-    const [tab, setTab] = useState<'live' | 'recordings'>('live');
+    const [tab, setTab] = useState<'live' | 'recordings' | 'plus'>(() =>
+        typeof window !== 'undefined' &&
+        new URLSearchParams(window.location.search).get('tab') === 'plus'
+            ? 'plus'
+            : 'live',
+    );
 
     return (
         <>
@@ -80,13 +99,23 @@ export default function LiveCastIndex({ live, pulse, upcoming }: Props) {
                                 {tr('Медіакит')}
                             </Link>
                         )}
-                        {recordingsOn && (
-                            <LiveTabs value={tab} onChange={setTab} />
+                        {(recordingsOn || studio_plus) && (
+                            <LiveTabs
+                                value={tab}
+                                onChange={setTab}
+                                recordings={recordingsOn}
+                                plus={studio_plus ? tr('Студія+') : undefined}
+                            />
                         )}
                     </div>
                 </header>
 
-                {tab === 'recordings' ? (
+                {tab === 'plus' && studio_plus ? (
+                    <PackPlus
+                        pack={studio_plus}
+                        icon={<Clapperboard className="size-5" />}
+                    />
+                ) : tab === 'recordings' ? (
                     <RecordingsList kind="livecast" />
                 ) : (
                     <>

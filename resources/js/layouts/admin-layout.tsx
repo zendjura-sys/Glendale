@@ -174,6 +174,11 @@ function groups(): { title: string; items: Item[] }[] {
                     icon: BadgeCheck,
                 },
                 {
+                    label: tr('Партнерські програми'),
+                    href: '/admin/partners',
+                    icon: BadgeCheck,
+                },
+                {
                     label: tr('Стікери'),
                     href: '/admin/stickers',
                     icon: Sticker,

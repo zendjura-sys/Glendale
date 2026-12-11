@@ -77,7 +77,7 @@ export function SupportAuthorButton({
                         </DialogTitle>
                         <DialogDescription className="text-sm text-white/55">
                             {tr(
-                                'Підписка на 30 днів за одиниці балансу GameCon: відкриває записи «лише для підписників». Автопродовження можна вимкнути будь-коли.',
+                                'Підписка на 30 днів за GC 🪙: відкриває записи «лише для підписників». Автопродовження можна вимкнути будь-коли.',
                             )}
                         </DialogDescription>
                     </div>

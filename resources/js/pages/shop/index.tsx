@@ -1,5 +1,5 @@
-import { Head, Link, router, usePage } from '@inertiajs/react';
-import { Check, Sparkles, Wallet } from 'lucide-react';
+import { Head, router, usePage } from '@inertiajs/react';
+import { Check, Sparkles } from 'lucide-react';
 import { useState } from 'react';
 import { PlusTabs } from '@/components/billing/plus-tabs';
 import { UserAvatar } from '@/components/gc/user-avatar';
@@ -26,9 +26,6 @@ const GROUPS: [Item['type'], () => string][] = [
     ['badge', () => tr('Значки біля імені')],
     ['header', () => tr('Ефекти шапки профілю')],
 ];
-
-const units = (hundredths: number) =>
-    (hundredths / 100).toLocaleString('uk-UA', { maximumFractionDigits: 2 });
 
 /** Як предмет виглядатиме: рамка на моєму аватарі, нік кольором, значок, смуга шапки. */
 function Preview({ item }: { item: Item }) {
@@ -92,19 +89,17 @@ function Preview({ item }: { item: Item }) {
 }
 
 /**
- * Магазин оформлення (№255): рамки, кольори ніку, значки й ефекти шапки — назавжди за баланс.
+ * Магазин оформлення (№255): рамки, кольори ніку, значки й ефекти шапки — назавжди, оплата карткою через банк.
  * Куплене одразу вдягається; знімати й міняти — тут або в інвентарі сезону.
  */
-export default function Shop({
-    items,
-    balance,
-}: {
-    items: Item[];
-    balance: number;
-}) {
+export default function Shop({ items }: { items: Item[] }) {
     const [busy, setBusy] = useState<string | null>(null);
-    const post = (url: string, data: Record<string, string | null>) => {
-        setBusy(data.key ?? data.value ?? 'x');
+    const [agree, setAgree] = useState(false);
+    const post = (
+        url: string,
+        data: Record<string, string | boolean | null>,
+    ) => {
+        setBusy(String(data.key ?? data.value ?? 'x'));
         router.post(url, data, {
             preserveScroll: true,
             onFinish: () => setBusy(null),
@@ -122,19 +117,20 @@ export default function Shop({
                     </h1>
                     <p className="mt-1 max-w-2xl text-sm text-white/60">
                         {tr(
-                            'Рамки, кольори ніку, значки й ефекти шапки — назавжди, без підписки. Оплата з балансу GameCon.',
+                            'Рамки, кольори ніку, значки й ефекти шапки — назавжди, без підписки. Оплата карткою через банк.',
                         )}
                     </p>
-                    <p className="mt-3 inline-flex items-center gap-2 text-sm text-white/75">
-                        <Wallet className="size-4" />
-                        {tr('На балансі: {n} од.', { n: units(balance) })}
-                        <Link
-                            href="/plus/billing"
-                            className="text-sky-400 hover:text-white"
-                        >
-                            {tr('Поповнити')}
-                        </Link>
-                    </p>
+                    <label className="mt-3 flex items-start gap-2 text-sm text-white/70">
+                        <input
+                            type="checkbox"
+                            checked={agree}
+                            onChange={(e) => setAgree(e.target.checked)}
+                            className="mt-1"
+                        />
+                        {tr(
+                            'Прошу почати надання послуги одразу після оплати.',
+                        )}
+                    </label>
                 </section>
 
                 {GROUPS.map(([type, label]) => {
@@ -189,15 +185,25 @@ export default function Shop({
                                         ) : (
                                             <button
                                                 type="button"
-                                                disabled={busy !== null}
+                                                disabled={
+                                                    busy !== null || !agree
+                                                }
+                                                title={
+                                                    agree
+                                                        ? undefined
+                                                        : tr(
+                                                              'Поставте галочку згоди вгорі сторінки.',
+                                                          )
+                                                }
                                                 onClick={() =>
                                                     post('/shop/buy', {
                                                         key: item.key,
+                                                        consent: true,
                                                     })
                                                 }
                                                 className="gc-pill-primary w-full"
                                             >
-                                                {tr('{n} од.', {
+                                                {tr('{n} ₴', {
                                                     n: item.price,
                                                 })}
                                             </button>

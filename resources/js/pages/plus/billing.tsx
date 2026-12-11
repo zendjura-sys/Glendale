@@ -44,7 +44,7 @@ type Props = {
     orders: PaymentOrderCard[];
     cards: SavedCard[];
     renewals: Renewal[];
-    /** Баланс GameCon — розрахункові одиниці в сотих частках. */
+    /** Баланс GameCon — GC у сотих частках. */
     credit: number;
     available: boolean;
     open: number | null;
@@ -431,8 +431,8 @@ function RenewalRow({
 }
 
 /**
- * Баланс GameCon: передоплата електронних послуг порталу (1 ₴ = 1 одиниця). Одиниці витрачаються лише
- * всередині сайту й не виводяться — див. розділи 8–9 Публічної оферти.
+ * Баланс GameCon: передоплата електронних послуг порталу (1 ₴ = 1 GC 🪙). GC витрачаються лише
+ * на GameCon+, платні подяки й підписки на авторів і не виводяться — див. розділи 8–9 Публічної оферти.
  */
 function BalanceTopUp({
     balance,

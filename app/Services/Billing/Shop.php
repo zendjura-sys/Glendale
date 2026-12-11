@@ -3,6 +3,8 @@
 namespace App\Services\Billing;
 
 use App\Http\Controllers\PlusController;
+use App\Models\Clan;
+use App\Models\Community;
 use App\Models\Family;
 use App\Models\GtaServer;
 use App\Models\PaymentOrder;
@@ -14,6 +16,8 @@ use App\Models\ServerPromotion;
 use App\Models\User;
 use App\Models\WalletTransaction;
 use App\Notifications\BillingNotice;
+use App\Services\Developer\DeveloperPro;
+use App\Services\Partners\Packs;
 use App\Services\Phones\PhoneNumbers;
 use App\Services\Plus\Plus;
 use App\Services\Plus\PlusGifts;
@@ -81,12 +85,14 @@ class Shop
      *
      * @param  array<string, mixed>  $input
      */
-    public function target(User $payer, string $product, array $input): User|Family|GtaServer|PhoneNumber
+    public function target(User $payer, string $product, array $input): User|Family|GtaServer|PhoneNumber|Clan|Community
     {
         $kind = (string) (app(Catalog::class)->get($product)['kind'] ?? '');
 
         return match ($kind) {
-            'plus', 'balance', 'household' => $payer,
+            'plus', 'balance', 'household', 'studio', 'dev' => $payer,
+            'clan' => Clan::query()->where('owner_id', $payer->id)->find((int) ($input['clan_id'] ?? 0))
+                ?? throw ValidationException::withMessages(['clan_id' => 'Підключити «Клан+» може лише власник клану чи гільдії.']),
             'gift' => tap($this->recipient($payer, (string) ($input['username'] ?? '')), function (User $to) use ($payer, $product, $input) {
                 if (filled($input['gift_message'] ?? null) || filled($input['gift_theme'] ?? null) || filled($input['gift_at'] ?? null)) {
                     app(PlusGifts::class)->draft($payer, $to, $product, (int) (app(Catalog::class)->get($product)['days'] ?? 0), $input);
@@ -95,6 +101,17 @@ class Shop
             'family' => PlusController::ledFamilies($payer)->firstWhere('id', (int) ($input['family_id'] ?? 0))
                 ?? throw ValidationException::withMessages(['family_id' => 'Підключити GameCon+ для сім’ї може лише її лідер.']),
             'promo' => $this->ownServer($payer, (int) ($input['server_id'] ?? 0)),
+            // Просування спільноти: лише її керівники, і спільнота має бути в каталозі.
+            'community' => tap(Community::query()->find((int) ($input['community_id'] ?? 0)), function (?Community $c) use ($payer) {
+                if ($c === null || ! ((bool) $c->membershipFor($payer)?->isAdmin() || $payer->isStaff())) {
+                    throw ValidationException::withMessages(['community_id' => 'Просувати спільноту можуть лише її керівники.']);
+                }
+                if (! $c->is_listed) {
+                    throw ValidationException::withMessages(['community_id' => 'Спершу зробіть спільноту видимою в каталозі.']);
+                }
+            }),
+            // Оформлення з магазину — назавжди; вдруге те саме не купують.
+            'cosmetic' => tap($payer, fn (User $u) => app(CosmeticsShop::class)->assertBuyable($u, $product)),
             // Номер тримається за покупцем, поки триває оплата (без дублікатів — PhoneNumbers::hold).
             'phone' => app(PhoneNumbers::class)->hold(
                 $payer,
@@ -119,6 +136,9 @@ class Shop
     {
         if (! self::enabled($product)) {
             throw ValidationException::withMessages(['product' => 'Цей товар зараз не продається.']);
+        }
+        if (! app(Catalog::class)->payableWithPoints($product)) {
+            throw ValidationException::withMessages(['product' => 'Це оплачується карткою через банк — балансом можна оплатити лише GameCon+.']);
         }
         $target = $this->target($payer, $product, $input);
 
@@ -262,22 +282,32 @@ class Shop
         return $payment;
     }
 
-    public function targetType(User|Family|GtaServer|PhoneNumber $target): string
+    /** Видати товар за оплату поза нашим еквайрингом (Google Play): платіж уже записано. */
+    public function grantPaid(PlusPayment $payment, User $payer, User|Family|GtaServer|PhoneNumber|Clan|Community $target): void
+    {
+        $this->apply($payment, $payment->product, $target, $payer, 'purchase');
+    }
+
+    public function targetType(User|Family|GtaServer|PhoneNumber|Clan|Community $target): string
     {
         return match (true) {
             $target instanceof PhoneNumber => 'phone',
             $target instanceof GtaServer => 'server',
             $target instanceof Family => 'family',
+            $target instanceof Clan => 'clan',
+            $target instanceof Community => 'community',
             default => 'user',
         };
     }
 
-    private function targetOf(string $type, int $id): User|Family|GtaServer|PhoneNumber|null
+    private function targetOf(string $type, int $id): User|Family|GtaServer|PhoneNumber|Clan|Community|null
     {
         return match ($type) {
             'phone' => PhoneNumber::query()->find($id),
             'server' => GtaServer::query()->find($id),
             'family' => Family::query()->find($id),
+            'clan' => Clan::query()->find($id),
+            'community' => Community::query()->find($id),
             default => User::query()->find($id),
         };
     }
@@ -311,7 +341,7 @@ class Shop
             app(PhoneNumbers::class)->revoke($payment->id);
 
             $payer = $payment->user;
-            // Повернення поповнення: списати ще не використані одиниці цього поповнення.
+            // Повернення поповнення: списати ще не використані GC цього поповнення.
             if ($payer !== null && (app(Catalog::class)->get($payment->product)['kind'] ?? null) === 'balance') {
                 $left = min((int) $payer->fresh()?->balance, $payment->amount);
                 if ($left > 0) {
@@ -335,7 +365,7 @@ class Shop
     /**
      * @throws InsufficientFunds
      */
-    private function charge(User $payer, string $product, User|Family|GtaServer|PhoneNumber $target, string $type, string $description): PlusPayment
+    private function charge(User $payer, string $product, User|Family|GtaServer|PhoneNumber|Clan|Community $target, string $type, string $description): PlusPayment
     {
         $price = app(Catalog::class)->priceFor($payer, $product);
         $txn = $this->wallet->debit($payer, $price, $type, $description, $product);
@@ -361,12 +391,12 @@ class Shop
         return $payment;
     }
 
-    private function apply(PlusPayment $payment, string $product, User|Family|GtaServer|PhoneNumber $target, User $payer, string $source): void
+    private function apply(PlusPayment $payment, string $product, User|Family|GtaServer|PhoneNumber|Clan|Community $target, User $payer, string $source): void
     {
         $meta = (array) app(Catalog::class)->get($product);
         $days = (int) ($meta['days'] ?? 0);
 
-        // Поповнення балансу: зарахувати розрахункові одиниці (послугу надано в момент зарахування).
+        // Поповнення балансу: зарахувати GC (послугу надано в момент зарахування).
         if (($meta['kind'] ?? null) === 'balance') {
             $this->wallet->credit($payer, $payment->amount, 'topup', 'Поповнення балансу GameCon', $product, 'payment:'.$payment->id);
             $payer->notify(new BillingNotice('wallet_topup', 'Баланс поповнено: +'.Wallet::units($payment->amount).'.'));
@@ -393,6 +423,31 @@ class Shop
         if (($meta['kind'] ?? null) === 'gift' && $target instanceof User) {
             // Листівка: вручити зараз або в обраний день (PlusGifts).
             app(PlusGifts::class)->paid($payment, $payer, $target, $product, $days);
+
+            return;
+        }
+        if ($target instanceof Community) {
+            app(CommunityPromotion::class)->extend($target, $days);
+
+            return;
+        }
+        if (($meta['kind'] ?? null) === 'cosmetic' && $target instanceof User) {
+            app(CosmeticsShop::class)->grant($target, $product);
+
+            return;
+        }
+        if ($target instanceof Clan) {
+            app(Packs::class)->extendClan($target, $days);
+
+            return;
+        }
+        if (($meta['kind'] ?? null) === 'studio' && $target instanceof User) {
+            app(Packs::class)->extendStudio($target, $days);
+
+            return;
+        }
+        if (($meta['kind'] ?? null) === 'dev' && $target instanceof User) {
+            app(DeveloperPro::class)->extend($target, $days);
 
             return;
         }

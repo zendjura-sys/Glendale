@@ -1,3 +1,4 @@
+import { PartnerCard } from '@/components/CommunityTabs';
 import { ArrowDown, ArrowUp, LogOut, RotateCcw, X } from 'lucide-react';
 import { GcIdCard } from '@/components/GcId';
 import { ColorVisionPicker } from '@/components/ColorVision';
@@ -60,6 +61,7 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
                     <MyGameCon />
                     <MoreInGameCon />
                     <ModeContext />
+                    <PartnerCard />
                     <Row title="Порядок розділів" hint="Як вам зручно — цей порядок однаковий у програмі, на сайті й у телефоні.">
                         <MenuOrder />
                     </Row>

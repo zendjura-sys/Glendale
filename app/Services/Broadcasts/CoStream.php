@@ -8,6 +8,7 @@ use App\Models\LivecastMessage;
 use App\Models\User;
 use App\Notifications\LivecastNotice;
 use App\Services\FriendshipService;
+use App\Services\Partners\Packs;
 use App\Support\Plugins\Plugins;
 
 /**
@@ -47,7 +48,8 @@ class CoStream
         abort_if($user->id === $livecast->host_id, 422, 'Це ведучий.');
         abort_unless(in_array($user->id, $this->friendships->friendIds($livecast->host), true) || $actor->isStaff(), 422, 'У спільний ефір можна покликати друга.');
         $busy = LivecastCohost::query()->where('livecast_id', $livecast->id)->whereIn('status', [LivecastCohost::INVITED, LivecastCohost::LIVE])->where('user_id', '!=', $user->id)->count();
-        abort_if($busy >= LivecastCohost::MAX, 422, 'У спільному ефірі може бути до 4 стримерів.');
+        $seats = min(LivecastCohost::MAX, Packs::limit('costream_guests', Packs::studio($livecast->host)));
+        abort_if($busy >= $seats, 422, $seats >= LivecastCohost::MAX ? 'У спільному ефірі може бути до 4 стримерів.' : 'Без «Студія+» у спільному ефірі до 2 стримерів.');
         $row = LivecastCohost::query()->firstOrNew(['livecast_id' => $livecast->id, 'user_id' => $user->id]);
         abort_if($row->exists && $row->status === LivecastCohost::LIVE, 422, 'Вже в ефірі.');
         $row->fill(['status' => LivecastCohost::INVITED])->save();
@@ -190,6 +192,8 @@ class CoStream
         abort_unless(app(Plugins::class)->on('livecast_restream'), 404);
         abort_unless($livecast->host_id === $actor->id, 403, 'Це може лише ведучий ефіру.');
         $clean = array_values(array_unique(array_filter($platforms, fn ($p) => isset(self::PLATFORMS[$p]))));
+        $max = Packs::limit('restream_platforms', Packs::studio($actor));
+        abort_if(count($clean) > $max, 422, 'Без «Студія+» рестрім — на одну платформу.');
         $livecast->update(['restream' => $clean === [] ? null : $clean]);
 
         return $livecast;

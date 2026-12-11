@@ -3,9 +3,11 @@
 namespace Tests\Feature;
 
 use App\Models\Community;
+use App\Models\PlusPayment;
 use App\Models\Post;
 use App\Models\User;
 use App\Services\Billing\AuthorSubscriptions;
+use App\Services\Billing\Shop;
 use App\Services\Billing\Wallet;
 use App\Services\CommunityService;
 use App\Services\PostPresenter;
@@ -73,11 +75,18 @@ class AuthorSubsPromotionRevenueTest extends TestCase
         $owner = User::factory()->create();
         $community = app(CommunityService::class)->create($owner, ['name' => 'Рейдери', 'type' => Community::TYPE_GROUP, 'privacy' => Community::PRIVACY_OPEN, 'wall' => Community::WALL_OPEN, 'category' => 'esports']);
         $community->forceFill(['is_listed' => true])->save();
-        $this->actingAs(User::factory()->create())->postJson("/c/{$community->slug}/promote")->assertForbidden();
-        $this->actingAs($owner)->postJson("/c/{$community->slug}/promote")->assertUnprocessable();
-
+        $this->actingAs(User::factory()->create())->postJson("/c/{$community->slug}/promote", ['consent' => true])->assertForbidden();
+        $this->actingAs($owner)->postJson("/c/{$community->slug}/promote")->assertJsonValidationErrors('consent');
+        // GC Coin на просування не йдуть: лише картка (тут monobank не налаштовано — оплата недоступна).
         app(Wallet::class)->credit($owner, 20000, 'topup', 'Поповнення');
-        $this->actingAs($owner)->postJson("/c/{$community->slug}/promote")->assertOk();
+        $this->actingAs($owner)->postJson("/c/{$community->slug}/promote", ['consent' => true])->assertJsonValidationErrors('product');
+        $this->assertSame(20000, (int) $owner->fresh()->balance);
+        // Оплата пройшла — Shop вмикає просування.
+        $shop = app(Shop::class);
+        $target = $shop->target($owner, 'community_promo_7', ['community_id' => $community->id]);
+        $payment = PlusPayment::query()->create(['provider' => 'monobank', 'provider_id' => 'inv-promo', 'user_id' => $owner->id, 'product' => 'community_promo_7',
+            'target_type' => $shop->targetType($target), 'target_id' => $target->id, 'amount' => 9900, 'currency' => 'UAH', 'status' => PlusPayment::PAID]);
+        $shop->grantPaid($payment, $owner, $target);
         $this->assertTrue((bool) $community->fresh()?->promoted_until?->isFuture());
         $this->actingAs(User::factory()->create())->get('/communities?tab=discover')
             ->assertInertia(fn (Assert $page) => $page->where('promoted.0.id', $community->id));

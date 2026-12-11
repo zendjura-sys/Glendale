@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\PhoneNumber;
 use App\Models\User;
+use App\Services\Billing\Catalog;
 use App\Services\Billing\GooglePlay;
 use App\Services\Billing\GooglePlayException;
 use App\Services\Phones\PhoneNumbers;
@@ -28,11 +29,14 @@ class GooglePlayController extends Controller
         $enabled = $this->play->enabled();
 
         $phones = $this->play->phonesEnabled();
+        $items = $this->play->itemsEnabled();
 
         return response()->json([
             'enabled' => $enabled,
             'products' => $enabled ? $this->play->products() : [],
-            'account_id' => $enabled || $phones ? $this->play->accountId($user) : null,
+            'account_id' => $enabled || $phones || $items ? $this->play->accountId($user) : null,
+            // Разові товари: ID у Play Console = ключ товару (studio_month, clan_month, dev_pro_month…).
+            'item_products' => $items ? $this->play->itemProducts() : [],
             // Номери телефону — разові товари phone_<рівень>.
             'phone_products' => $phones ? $this->play->phoneProducts() : [],
         ]);
@@ -110,6 +114,39 @@ class GooglePlayController extends Controller
             'phone' => $number->toCard(),
             'gift' => $number->status === PhoneNumber::GIFT,
             'message' => $number->status === PhoneNumber::GIFT ? 'Подарунок надіслано — номер перейде, щойно друг прийме.' : 'Тепер ваш номер — '.$number->formatted().'.',
+        ]);
+    }
+
+    /** Застосунок отримав покупку разового товару від Google Play — перевіряємо й видаємо товар. */
+    public function itemVerify(Request $request): JsonResponse
+    {
+        abort_unless($this->play->itemsEnabled(), 404);
+        $data = $request->validate([
+            'purchase_token' => ['required', 'string', 'min:10', 'max:4000'],
+            'product_id' => ['required', 'string', 'max:64'],
+            'amount_micros' => ['nullable', 'integer', 'min:0'],
+            'currency' => ['nullable', 'string', 'max:8'],
+            'clan_id' => ['nullable', 'integer'],
+            'family_id' => ['nullable', 'integer'],
+            'server_id' => ['nullable', 'integer'],
+            'username' => ['nullable', 'string', 'max:64'],
+        ]);
+        /** @var User $user */
+        $user = $request->user();
+
+        try {
+            $payment = $this->play->purchaseItem(
+                $data['purchase_token'], $data['product_id'], $user,
+                array_filter(['clan_id' => $data['clan_id'] ?? null, 'family_id' => $data['family_id'] ?? null, 'server_id' => $data['server_id'] ?? null, 'username' => $data['username'] ?? null], fn ($v) => $v !== null),
+                (int) ($data['amount_micros'] ?? 0), (string) ($data['currency'] ?? ''),
+            );
+        } catch (GooglePlayException $e) {
+            abort($e->getCode() >= 400 && $e->getCode() < 600 ? $e->getCode() : 422, $e->getMessage());
+        }
+
+        return response()->json([
+            'product' => $payment->product,
+            'message' => 'Готово: «'.app(Catalog::class)->label($payment->product).'» підключено.',
         ]);
     }
 }

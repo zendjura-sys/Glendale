@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Notifications\LivecastNotice;
 use App\Services\Auth\ApiTokens;
 use App\Services\FriendshipService;
+use App\Services\Partners\Packs;
 use App\Support\Settings\SiteSettings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
@@ -103,6 +104,8 @@ class CoStreamTest extends TestCase
     public function test_costream_holds_at_most_four_streamers_and_ends_with_host(): void
     {
         $host = User::factory()->create();
+        // Без «Студія+» — до 2 стримерів; з нею — до 4.
+        app(Packs::class)->extendStudio($host, 30);
         $stream = $this->startStream($host);
         $hostToken = $this->token($host);
         $friends = User::factory()->count(4)->create();
@@ -130,6 +133,9 @@ class CoStreamTest extends TestCase
         $stream = $this->startStream($host);
 
         $this->withToken($this->token($viewer))->putJson("/api/v1/site/livecast/{$stream->id}/restream", ['platforms' => ['twitch']])->assertForbidden();
+        // Без «Студія+» рестрім — на одну платформу.
+        $this->withToken($this->token($host))->putJson("/api/v1/site/livecast/{$stream->id}/restream", ['platforms' => ['twitch', 'youtube']])->assertUnprocessable();
+        app(Packs::class)->extendStudio($host, 30);
         $this->withToken($this->token($host))->putJson("/api/v1/site/livecast/{$stream->id}/restream", ['platforms' => ['rtmp-secret-key']])->assertUnprocessable();
         $this->withToken($this->token($host))->putJson("/api/v1/site/livecast/{$stream->id}/restream", ['platforms' => ['twitch', 'youtube', 'twitch']])->assertOk()
             ->assertJsonPath('broadcast.restream.0.name', 'Twitch')->assertJsonCount(2, 'broadcast.restream')->assertJsonPath('features.restream', true);

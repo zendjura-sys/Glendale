@@ -2,15 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\PaymentOrder;
+use App\Services\Billing\Checkout;
 use App\Services\Billing\CosmeticsShop;
-use App\Services\Billing\InsufficientFunds;
-use App\Services\Billing\Wallet;
 use App\Services\Quests\SeasonPass;
 use App\Support\Plugins\Plugins;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -24,18 +23,20 @@ class CosmeticsShopController extends Controller
 
         return Inertia::render('shop/index', [
             'items' => $shop->catalog($user),
-            'balance' => (int) $user->balance,
         ]);
     }
 
-    public function buy(Request $request, CosmeticsShop $shop): RedirectResponse
+    /** Купити оформлення: карткою через банк (сторінка monobank), GC Coin тут не витрачаються. */
+    public function buy(Request $request, Checkout $checkout): \Symfony\Component\HttpFoundation\Response
     {
         app(Plugins::class)->ensure('cosmetics_shop');
-        $data = $request->validate(['key' => ['required', 'string', 'max:40']]);
-        try {
-            $shop->buy($request->user(), $data['key']);
-        } catch (InsufficientFunds $e) {
-            throw ValidationException::withMessages(['item' => 'На балансі не вистачає '.Wallet::units($e->shortfall).' — поповніть рахунок у «GameCon+ → Рахунок».']);
+        $data = $request->validate([
+            'key' => ['required', 'string', 'max:40'],
+            'consent' => ['accepted'],
+        ], ['consent.accepted' => 'Підтвердіть, що просите почати надання послуги одразу (галочка над кнопкою оплати).']);
+        $order = $checkout->start($request->user(), CosmeticsShop::product($data['key']), [], false, false);
+        if ($order->status === PaymentOrder::PENDING && $order->page_url) {
+            return Inertia::location($order->page_url);
         }
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Куплено й вдягнуто.']);
 

@@ -21,6 +21,7 @@ import 'listen_rooms.dart';
 import 'widgets.dart';
 import 'i18n.dart';
 import 'skeletons.dart';
+import 'pack_plus.dart';
 
 String _num(dynamic value) {
   final digits = '${intOf(value).abs()}';
@@ -446,6 +447,7 @@ class _ClanScreenState extends State<ClanScreen> {
       if (text(clan['rules']) != null) SegmentOption('rules', tr('Статут'), icon: LucideIcons.scrollText),
       if (me != null) SegmentOption('members', tr('Учасники'), icon: LucideIcons.usersRound, count: applications.isEmpty ? null : applications.length),
       if (can['settings.manage'] == true) SegmentOption('settings', tr('Налаштування'), icon: LucideIcons.settings),
+      if (d['plus_pack'] is Map) SegmentOption('plus', clan['type'] == 'guild' ? tr('Гільдія+') : tr('Клан+'), icon: LucideIcons.sparkles),
     ];
     final current = tabs.any((t) => t.id == tab) || const ['chat', 'voice', 'listen'].contains(tab) ? tab : 'overview';
     final game = mapOf(clan['game']);
@@ -460,7 +462,7 @@ class _ClanScreenState extends State<ClanScreen> {
       'overview': (tr('Огляд'), const []),
       'play': guild ? (tr('Рейди й DKP'), pick(['raids', 'events', 'rating', 'league'])) : (tr('Ліга й Турніри'), pick(['league', 'stats', 'events', 'rating'])),
       'roster': (tr('Склад'), pick(['members', 'treasury', 'news'])),
-      'base': (tr('База'), pick(['rules', 'settings'])),
+      'base': (tr('База'), pick(['rules', 'settings', 'plus'])),
     }..removeWhere((k, v) => k != 'overview' && v.$2.isEmpty);
     final group = groups.entries.firstWhere((g) => g.value.$2.any((sub) => sub.$1 == current), orElse: () => groups.entries.first).key;
     final liveTab = const ['chat', 'voice', 'listen'].contains(current) ? current : null;
@@ -577,6 +579,14 @@ class _ClanScreenState extends State<ClanScreen> {
             'rules' => [Glass(child: Text(text(clan['rules']) ?? '', style: body(14, color: soft).copyWith(height: 1.45)))],
             'members' => _members(d, me!, clan),
             'settings' => [_ClanSettings(key: ValueKey(clan['id']), data: d, onSave: (body) => _act('/settings', body))],
+            'plus' => [
+              PackPlusPanel(
+                key: ValueKey('plus-${clan['id']}'),
+                title: clan['type'] == 'guild' ? tr('Гільдія+') : tr('Клан+'),
+                pack: mapOf(d['plus_pack']),
+                input: {'clan_id': intOf(clan['id'])},
+              ),
+            ],
             _ => const <Widget>[],
           },
         ],

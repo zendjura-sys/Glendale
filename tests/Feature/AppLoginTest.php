@@ -328,7 +328,7 @@ class AppLoginTest extends TestCase
         $admin = User::factory()->admin()->create();
         $first = implode(':', array_fill(0, 32, 'AB'));
         $second = implode(':', array_fill(0, 32, '0c'));
-        $base = ['enabled' => '0', 'phones' => '0'];
+        $base = ['enabled' => '0', 'phones' => '0', 'items' => '0'];
 
         $this->actingAs($admin)->put('/admin/integrations/cinema/google_play', $base + ['app_link_fingerprints' => 'AB:CD'])
             ->assertSessionHasErrors('app_link_fingerprints');

@@ -15,6 +15,7 @@ import 'recordings.dart';
 import 'voice_room.dart';
 import 'widgets.dart';
 import 'skeletons.dart';
+import 'pack_plus.dart';
 
 /// LiveCast — нативні відеостріми (окремо від GameCast).
 /// Вихід в ефір — лише в застосунку; веб — перегляд / чат / подарунки / донати.
@@ -154,8 +155,10 @@ class _LiveCastScreenState extends State<LiveCastScreen> {
           subtitle: tr('{n} в ефірі · {v} дивляться', {'n': '${intOf(pulse['live'])}', 'v': '${intOf(pulse['viewers'])}'}),
           trailing: RoundIcon(icon: LucideIcons.plus, onTap: _start),
         ),
-        if (recordingsOn(context)) LiveRecordingsTabs(value: tab, onChange: (v) => setState(() => tab = v)),
-        if (tab == 'recordings')
+        LiveRecordingsTabs(value: tab, onChange: (v) => setState(() => tab = v), recordings: recordingsOn(context), plus: tr('Студія+')),
+        if (tab == 'plus')
+          PackPlusPanel(title: tr('Студія+'), icon: LucideIcons.clapperboard)
+        else if (tab == 'recordings')
           const RecordingsList(kind: 'livecast')
         else ...[
           if (AppScope.read(context).session.pluginOn('livecast_schedule')) ...[

@@ -301,7 +301,7 @@ class AppSiteParityTest extends TestCase
         $this->withToken($token)->getJson('/api/v1/site/cinema/random')->assertOk()->assertJsonPath('redirect', '/cinema/bleach');
         $this->withToken($token)->getJson('/api/v1/site/search/quick?q='.urlencode('Бліч'))->assertOk()->assertJsonPath('hits.0.kind', 'movie');
         // Магазин оформлення (№255) — у застосунку той самий каталог.
-        $this->withToken($token)->getJson('/api/v1/site/shop')->assertOk()->assertJsonStructure(['items', 'balance']);
+        $this->withToken($token)->getJson('/api/v1/site/shop')->assertOk()->assertJsonStructure(['items']);
         // Імпорт друзів зі Steam (№279): без прив’язаного Steam — підказка, а не помилка.
         $this->withToken($token)->getJson('/api/v1/site/friends/import/steam')->assertOk()->assertJsonStructure(['status', 'people']);
         // Челенджі тижня (№274): ті самі дані, що на сторінці завдань.
@@ -1584,6 +1584,15 @@ class AppSiteParityTest extends TestCase
         $this->withToken($token)->putJson('/api/v1/site/settings/navigation/order', ['order' => ['friends', 'profile']])
             ->assertOk()->assertJsonPath('menu_order', ['friends', 'profile']);
         $this->withToken($token)->getJson('/api/v1/me')->assertOk()->assertJsonPath('user.menu_order', ['friends', 'profile']);
+    }
+
+    public function test_app_reaches_partner_programs(): void
+    {
+        $user = User::factory()->create();
+        $token = $this->app_token($user);
+        $this->withToken($token)->getJson('/api/v1/site/settings/partner')->assertOk()->assertJsonStructure(['programs', 'perks', 'grants', 'studio', 'clans']);
+        $this->withToken($token)->postJson('/api/v1/site/settings/partner', ['program' => 'creator_stream', 'link' => 'https://twitch.tv/me'])
+            ->assertOk()->assertJsonPath('pending', true);
     }
 
     public function test_app_reaches_profile_social(): void

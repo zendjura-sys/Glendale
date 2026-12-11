@@ -3,6 +3,7 @@ import {
     ArrowDown,
     ArrowUp,
     Check,
+    CircleHelp,
     CreditCard,
     Plus,
     RefreshCw,
@@ -14,6 +15,13 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { PageHeader, Pill, StatCard, Toggle } from '@/components/gc/admin';
 import InputError from '@/components/input-error';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogTitle,
+    DialogTrigger,
+} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { money, ORDER_STATUS } from '@/lib/billing';
 import { formatDate } from '@/lib/format';
@@ -60,7 +68,24 @@ type GooglePaySettings = {
     ready: boolean;
 };
 
+type PlayHelp = {
+    package: string;
+    subscriptions: string[];
+    subscriptions_on: boolean;
+    items_on: boolean;
+    phones_on: boolean;
+    items: {
+        key: string;
+        kind: string;
+        name: string;
+        price: number;
+        days: number;
+    }[];
+    phones: string[];
+};
+
 type Props = {
+    play: PlayHelp;
     stats: {
         paid_month: number;
         orders_month: number;
@@ -138,6 +163,7 @@ export default function AdminBilling({
     rules,
     google_pay,
     webhook,
+    play,
 }: Props) {
     return (
         <>
@@ -148,12 +174,15 @@ export default function AdminBilling({
                     'Оплата карткою через monobank: замовлення, повернення, тарифи, автопродовження й Google Pay.',
                 )}
                 actions={
-                    <Link href="/admin/integrations" className={button}>
-                        <CreditCard className="size-4" />
-                        {monobank
-                            ? tr('monobank підключено')
-                            : tr('Підключити monobank')}
-                    </Link>
+                    <>
+                        <PlayGuide play={play} />
+                        <Link href="/admin/integrations" className={button}>
+                            <CreditCard className="size-4" />
+                            {monobank
+                                ? tr('monobank підключено')
+                                : tr('Підключити monobank')}
+                        </Link>
+                    </>
                 }
             />
 
@@ -1051,5 +1080,157 @@ function AdjustForm() {
                 {tr('Застосувати')}
             </button>
         </form>
+    );
+}
+
+/** Кнопка-довідка для адміна: як додати платний товар у Google Play, щоб його купували в застосунку. */
+function PlayGuide({ play }: { play: PlayHelp }) {
+    const code =
+        'rounded bg-white/10 px-1.5 py-0.5 font-mono text-[12px] text-white';
+    const steps: { title: string; body: React.ReactNode }[] = [
+        {
+            title: tr('Підготуйте товар на сайті'),
+            body: tr(
+                'Адмінка → Білінг → Товари: товар має бути ввімкнений. Його ключ (напр. studio_month) — це і є ID товару в Google Play. Ціну на сайті Google не бере: у застосунку діє ціна з Play Console.',
+            ),
+        },
+        {
+            title: tr('Створіть товар у Play Console'),
+            body: (
+                <>
+                    {tr(
+                        'Play Console → застосунок {package} → Монетизація → Продукти → Разові продукти → «Створити продукт». ID продукту — точно як ключ нижче (змінити його потім не можна). Назва й опис — українською, ціна — у гривнях; Google сам перерахує для інших країн.',
+                        { package: play.package },
+                    )}
+                </>
+            ),
+        },
+        {
+            title: tr('Активуйте товар'),
+            body: tr(
+                'Збережіть і натисніть «Активувати». Новий товар з’являється в застосунку протягом кількох годин.',
+            ),
+        },
+        {
+            title: tr('GameCon+ — підпискою'),
+            body: (
+                <>
+                    {tr(
+                        'Монетизація → Підписки: ID підписки {ids}, базові плани monthly і yearly. Разовими товарами GameCon+ не створюйте.',
+                        { ids: play.subscriptions.join(', ') },
+                    )}
+                </>
+            ),
+        },
+        {
+            title: tr('Увімкніть продаж'),
+            body: tr(
+                'Адмінка → Інтеграції → Google Play: «Продавати GameCon+», «Продавати разові товари», «Продавати номери». Там же — ключ сервісного акаунта й перевірка зв’язку.',
+            ),
+        },
+        {
+            title: tr('Перевірте покупку'),
+            body: tr(
+                'Play Console → Налаштування → Тестування ліцензій: додайте свою пошту. Встановіть застосунок з Google Play (внутрішнє тестування) і купіть товар — гроші не спишуться. Покупка з’явиться в журналі білінгу, товар підключиться сам.',
+            ),
+        },
+    ];
+
+    return (
+        <Dialog>
+            <DialogTrigger asChild>
+                <button type="button" className={button}>
+                    <CircleHelp className="size-4" />
+                    {tr('Як додати товар у Google Play')}
+                </button>
+            </DialogTrigger>
+            <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
+                <DialogTitle>{tr('Товар у Google Play')}</DialogTitle>
+                <DialogDescription>
+                    {tr(
+                        'У застосунку все платне продається лише через Google Play Billing. Сервер перевіряє кожну покупку в Google і сам видає товар.',
+                    )}
+                </DialogDescription>
+                <ol className="mt-2 grid gap-3">
+                    {steps.map((step, i) => (
+                        <li key={step.title} className="flex gap-3">
+                            <span className="bg-gc-accent/20 text-gc-accent grid size-6 shrink-0 place-items-center rounded-full text-xs font-bold">
+                                {i + 1}
+                            </span>
+                            <div className="text-sm">
+                                <p className="font-semibold text-white">
+                                    {step.title}
+                                </p>
+                                <p className="mt-0.5 text-white/65">
+                                    {step.body}
+                                </p>
+                            </div>
+                        </li>
+                    ))}
+                </ol>
+                <div className="mt-3 grid gap-2 text-sm">
+                    <p className="font-semibold text-white">
+                        {tr('Разові товари для Play Console')}{' '}
+                        <Pill tone={play.items_on ? 'green' : 'default'}>
+                            {play.items_on
+                                ? tr('продаж увімкнено')
+                                : tr('вимкнено')}
+                        </Pill>
+                    </p>
+                    <ul className="grid gap-1.5">
+                        {play.items.map((item) => (
+                            <li
+                                key={item.key}
+                                className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white/5 px-3 py-2"
+                            >
+                                <span className="text-white/80">
+                                    {item.name}
+                                </span>
+                                <span className="flex items-center gap-2">
+                                    <code className={code}>{item.key}</code>
+                                    <span className="text-white/50">
+                                        {tr('{n} ₴ на сайті', {
+                                            n: item.price,
+                                        })}
+                                    </span>
+                                </span>
+                            </li>
+                        ))}
+                    </ul>
+                    <p className="mt-1 font-semibold text-white">
+                        {tr('Номери телефону')}{' '}
+                        <Pill tone={play.phones_on ? 'green' : 'default'}>
+                            {play.phones_on
+                                ? tr('продаж увімкнено')
+                                : tr('вимкнено')}
+                        </Pill>
+                    </p>
+                    <p className="flex flex-wrap gap-1.5">
+                        {play.phones.map((id) => (
+                            <code key={id} className={code}>
+                                {id}
+                            </code>
+                        ))}
+                    </p>
+                    <p className="mt-1 font-semibold text-white">
+                        {tr('Підписка GameCon+')}{' '}
+                        <Pill
+                            tone={play.subscriptions_on ? 'green' : 'default'}
+                        >
+                            {play.subscriptions_on
+                                ? tr('продаж увімкнено')
+                                : tr('вимкнено')}
+                        </Pill>
+                    </p>
+                    <p className="flex flex-wrap gap-1.5">
+                        {play.subscriptions.map((id) => (
+                            <code key={id} className={code}>
+                                {id}
+                            </code>
+                        ))}
+                    </p>
+                </div>
+            </DialogContent>
+        </Dialog>
     );
 }

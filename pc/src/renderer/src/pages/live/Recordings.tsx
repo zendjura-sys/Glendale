@@ -41,14 +41,18 @@ export function useRecordingsOn(): boolean {
 }
 
 /** Вкладки «Ефіри · Записи» для LiveCast / GameCast (без плагіна — нічого). */
-export function LiveTabs({ value, onChange }: { value: 'live' | 'recordings'; onChange: (v: 'live' | 'recordings') => void }) {
-    if (!useRecordingsOn()) return null;
+export function LiveTabs<T extends string = 'live' | 'recordings'>({ value, onChange, plus }: { value: T; onChange: (v: T) => void; plus?: string }) {
+    const recordings = useRecordingsOn();
+    if (!recordings && !plus) return null;
     return (
         <Tabs
-            tabs={[
-                { id: 'live', label: 'Ефіри' },
-                { id: 'recordings', label: 'Записи' },
-            ]}
+            tabs={
+                [
+                    { id: 'live', label: 'Ефіри' },
+                    ...(recordings ? [{ id: 'recordings', label: 'Записи' }] : []),
+                    ...(plus ? [{ id: 'plus', label: plus }] : []),
+                ] as { id: T; label: string }[]
+            }
             value={value}
             onChange={onChange}
         />

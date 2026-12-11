@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Partners\Packs;
 use App\Support\FreesUniqueOnDelete;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -22,6 +23,7 @@ use Illuminate\Support\Facades\Storage;
  * @property string $tag
  * @property int $game_id
  * @property int $owner_id
+ * @property Carbon|null $plus_until
  * @property Carbon|null $verified_at
  * @property string|null $verification_kind
  * @property string|null $description
@@ -40,7 +42,7 @@ use Illuminate\Support\Facades\Storage;
  * @property-read string|null $logo_url
  * @property-read string $display_name
  */
-#[Fillable(['slug', 'type', 'name', 'tag', 'game_id', 'owner_id', 'description', 'rules', 'logo_path', 'features', 'rank_titles', 'permissions', 'settings', 'join_mode', 'is_recruiting', 'currency', 'questions', 'verified_at', 'verification_kind'])]
+#[Fillable(['slug', 'type', 'name', 'tag', 'game_id', 'owner_id', 'description', 'rules', 'logo_path', 'features', 'rank_titles', 'permissions', 'settings', 'join_mode', 'is_recruiting', 'currency', 'questions', 'verified_at', 'verification_kind', 'plus_until'])]
 class Clan extends Model
 {
     use FreesUniqueOnDelete;
@@ -129,6 +131,7 @@ class Clan extends Model
             'is_recruiting' => 'boolean',
             'treasury' => 'integer',
             'verified_at' => 'datetime',
+            'plus_until' => 'datetime',
         ];
     }
 
@@ -255,6 +258,7 @@ class Clan extends Model
             'display_name' => $this->display_name,
             'tag' => $this->tag,
             'logo_url' => $this->logo_url,
+            'plus' => Packs::clan($this),
             'members_count' => $this->members_count,
             'is_recruiting' => $this->is_recruiting && $this->join_mode !== self::JOIN_CLOSED,
             'join_mode' => $this->join_mode,

@@ -116,15 +116,23 @@ class RecordingTile extends StatelessWidget {
 
 /// Перемикач «Ефіри · Записи» над LiveCast / GameCast.
 class LiveRecordingsTabs extends StatelessWidget {
-  const LiveRecordingsTabs({required this.value, required this.onChange, super.key});
+  const LiveRecordingsTabs({required this.value, required this.onChange, this.recordings = true, this.plus, super.key});
   final String value;
   final ValueChanged<String> onChange;
+  final bool recordings;
+
+  /// Вкладка платного пакета розділу, напр. «Студія+».
+  final String? plus;
 
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 12),
     child: Segmented(
-      options: [SegmentOption('live', tr('Ефіри'), icon: LucideIcons.radio), SegmentOption('recordings', tr('Записи'), icon: LucideIcons.clapperboard)],
+      options: [
+        SegmentOption('live', tr('Ефіри'), icon: LucideIcons.radio),
+        if (recordings) SegmentOption('recordings', tr('Записи'), icon: LucideIcons.clapperboard),
+        if (plus != null) SegmentOption('plus', plus!, icon: LucideIcons.sparkles),
+      ],
       selected: value,
       onSelect: onChange,
     ),

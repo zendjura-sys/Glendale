@@ -14,6 +14,7 @@ use App\Models\Game;
 use App\Models\User;
 use App\Services\ImageStorage;
 use App\Services\Messenger;
+use App\Services\Partners\Packs;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -127,6 +128,10 @@ class ClanService
         }
         if (! $invited && ($clan->join_mode === Clan::JOIN_CLOSED || ! $clan->is_recruiting)) {
             throw ValidationException::withMessages(['clan' => 'Набір у клан зараз закрито.']);
+        }
+        $cap = Packs::limit('clan_members', Packs::clan($clan));
+        if (ClanMember::query()->where('clan_id', $clan->id)->where('status', ClanMember::STATUS_ACTIVE)->count() >= $cap) {
+            throw ValidationException::withMessages(['clan' => $cap >= Packs::limit('clan_members', true) ? 'У клані вже максимум учасників.' : 'У клані вже '.$cap.' учасників — більше з «Клан+».']);
         }
 
         $open = $invited || $clan->join_mode === Clan::JOIN_OPEN;

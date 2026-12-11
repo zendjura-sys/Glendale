@@ -23,7 +23,7 @@ type Props = {
     products: Product[];
     /** Знижка на GameCon+ для сім’ї лідерам із власним GameCon+ (%). */
     family_plus_discount: number;
-    /** Просування спільноти: ціна в одиницях балансу (=₴) і строк. */
+    /** Просування спільноти: ціна в ₴ (оплата карткою) і строк. */
     community_promo: { price: number; days: number } | null;
     /** Ліміти [без GameCon+, з GameCon+] з config/plus.php. */
     limits: Record<string, Pair>;
@@ -187,7 +187,7 @@ export default function Pricing({
                                         ₴
                                     </span>
                                     <span className="w-full text-xs text-white/40 sm:w-auto">
-                                        {tr('разова оплата з балансу')}
+                                        {tr('разова оплата карткою')}
                                     </span>
                                 </li>
                             </ul>

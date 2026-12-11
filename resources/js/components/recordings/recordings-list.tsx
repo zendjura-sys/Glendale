@@ -200,21 +200,26 @@ export function LobbyRecordings({ items }: { items: RecordingCard[] }) {
 }
 
 /** Перемикач «Ефіри · Записи» над розділом LiveCast / GameCast. */
-export function LiveTabs({
+export function LiveTabs<T extends string = 'live' | 'recordings'>({
     value,
     onChange,
+    recordings = true,
+    plus,
 }: {
-    value: 'live' | 'recordings';
-    onChange: (v: 'live' | 'recordings') => void;
+    value: T;
+    onChange: (v: T) => void;
+    recordings?: boolean;
+    /** Вкладка платного пакета розділу, напр. «Студія+». */
+    plus?: string;
 }) {
+    const tabs = [
+        ['live', tr('Ефіри')],
+        ...(recordings ? [['recordings', tr('Записи')]] : []),
+        ...(plus ? [['plus', plus]] : []),
+    ] as [T, string][];
     return (
         <div role="tablist" className="gc-solid-2 inline-flex rounded-xl p-1">
-            {(
-                [
-                    ['live', tr('Ефіри')],
-                    ['recordings', tr('Записи')],
-                ] as const
-            ).map(([key, label]) => (
+            {tabs.map(([key, label]) => (
                 <button
                     key={key}
                     type="button"

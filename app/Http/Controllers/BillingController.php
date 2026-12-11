@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ApiToken;
 use App\Models\Family;
 use App\Models\PaymentCard;
 use App\Models\PaymentOrder;
@@ -64,6 +65,7 @@ class BillingController extends Controller
             'product' => ['required', 'string', Rule::in(array_keys($this->catalog->products()))],
             'username' => ['nullable', 'string', 'max:64'],
             'family_id' => ['nullable', 'integer'],
+            'clan_id' => ['nullable', 'integer'],
             'server_id' => ['nullable', 'integer'],
             'phone_operator' => ['nullable', 'string', 'size:2'],
             'phone_digits' => ['nullable', 'string', 'size:7'],
@@ -86,6 +88,18 @@ class BillingController extends Controller
         ]);
     }
 
+    /**
+     * ПК-програма: оплата карткою через monobank (як на сайті) — лише з токена ПК-програми.
+     * Застосунок Android купує тільки через Google Play Billing, тож його токенам тут відмова.
+     */
+    public function purchaseFromPc(Request $request): JsonResponse
+    {
+        $token = ApiToken::query()->whereKey((int) $request->attributes->get('api_token_id'))->first();
+        abort_unless($token !== null && str_contains((string) $token->name, 'ПК'), 403, 'Оплата карткою доступна на сайті й у ПК-програмі.');
+
+        return $this->purchase($request);
+    }
+
     /** Розрахунок для вікна оплати: ціна, знижка за промокодом, залишок старого балансу, до сплати карткою. */
     public function quote(Request $request, PromoCodes $codes): JsonResponse
     {
@@ -94,7 +108,7 @@ class BillingController extends Controller
         $price = $this->catalog->priceFor($user, $data['product']);
         $topup = ($this->catalog->get($data['product'])['kind'] ?? null) === 'balance';
         $promo = $codes->discountFor($user, $data['product'], $price);
-        $credit = $topup ? 0 : min(max(0, (int) $user->balance), $price - $promo['amount']);
+        $credit = $topup || ! $this->catalog->payableWithPoints($data['product']) ? 0 : min(max(0, (int) $user->balance), $price - $promo['amount']);
 
         return response()->json([
             'price' => $price,

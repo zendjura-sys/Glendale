@@ -10,6 +10,7 @@ use App\Http\Controllers\Settings\GameThemeController;
 use App\Http\Controllers\Settings\ListeningController;
 use App\Http\Controllers\Settings\NavigationController;
 use App\Http\Controllers\Settings\ParentalController;
+use App\Http\Controllers\Settings\PartnerController;
 use App\Http\Controllers\Settings\ProfileController;
 use App\Http\Controllers\Settings\ProfileSkinController;
 use App\Http\Controllers\Settings\SectionsController;
@@ -55,6 +56,8 @@ Route::middleware(['auth'])->group(function () {
     Route::put('settings/navigation', [NavigationController::class, 'update'])->name('navigation.update');
     Route::put('settings/navigation/header', [NavigationController::class, 'header'])->name('navigation.header');
     Route::put('settings/navigation/order', [NavigationController::class, 'order'])->name('navigation.order');
+    Route::get('settings/partner', [PartnerController::class, 'edit'])->name('partner.edit');
+    Route::post('settings/partner', [PartnerController::class, 'store'])->middleware('throttle:5,10')->name('partner.store');
 
     Route::get('settings/account', [AccountController::class, 'edit'])->name('account.edit');
     Route::delete('settings/account/sessions/{session}', [AccountController::class, 'revokeSession'])->whereNumber('session')->name('account.sessions.destroy');

@@ -4,16 +4,16 @@ namespace App\Services\Developer;
 
 use App\Models\DeveloperApp;
 use App\Models\User;
-use App\Services\Billing\Wallet;
+use App\Services\Billing\Catalog;
+use App\Services\Partners\Partners;
 use App\Support\Settings\SiteSettings;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Validation\ValidationException;
 
 /**
- * Платний пакет для розробників GameCon Dev Pro (№305): 30 днів за баланс GameCon. Що входить,
+ * Платний пакет для розробників GameCon Dev Pro (№305): 30 днів, оплата карткою через банк (товар dev_pro_month). Що входить,
  * ціну й ліміти адміністратор обирає в Інтеграціях («Пакет для розробників»):
  * більше застосунків, вищий ліміт API, ШІ-відповіді для форумів і ботів (з місячною квотою),
  * пріоритет у підтримці.
@@ -30,18 +30,20 @@ class DeveloperPro
 
     public const DAYS = 30;
 
+    public const PRODUCT = 'dev_pro_month';
+
     public function __construct(private readonly SiteSettings $settings) {}
 
     /** Пакет продається (увімкнено в адмінці й є хоч одна функція). */
     public function offered(): bool
     {
-        return $this->settings->get('dev_pro_enabled') === true && $this->features() !== [] && $this->price() > 0;
+        return $this->settings->get('dev_pro_enabled') === true && $this->features() !== [] && $this->price() > 0 && app(Catalog::class)->enabled(self::PRODUCT);
     }
 
-    /** Ціна за 30 днів, од. балансу. */
+    /** Ціна за 30 днів, ₴ — товар каталогу (оплата карткою через банк, не балансом). */
     public function price(): int
     {
-        return max(0, (int) $this->settings->get('dev_pro_price'));
+        return max(0, (int) (app(Catalog::class)->get(self::PRODUCT)['price'] ?? 0));
     }
 
     /** @return list<string> увімкнені адміністратором функції */
@@ -59,7 +61,7 @@ class DeveloperPro
 
     public function active(User $user): bool
     {
-        return $this->until($user)?->isFuture() ?? false;
+        return ($this->until($user)?->isFuture() ?? false) || Partners::has($user, 'dev');
     }
 
     /** Людина з Pro має цю функцію (функцію вимкнули в адмінці — діє одразу для всіх). */
@@ -107,25 +109,14 @@ class DeveloperPro
         return true;
     }
 
-    /** Купити чи продовжити на 30 днів (з поточної дати завершення, якщо ще діє). */
-    public function purchase(User $user): Carbon
+    /** Після оплати карткою: продовжити пакет (з поточної дати завершення, якщо ще діє). */
+    public function extend(User $user, int $days = self::DAYS): CarbonInterface
     {
-        if (! $this->offered()) {
-            throw ValidationException::withMessages(['pro' => 'Пакет для розробників зараз не продається.']);
-        }
-
-        $until = DB::transaction(function () use ($user) {
-            $user = User::query()->lockForUpdate()->findOrFail($user->id);
-            app(Wallet::class)->debit($user, $this->price() * 100, 'purchase', 'GameCon Dev Pro · '.self::DAYS.' днів', 'dev_pro');
-            $from = $this->active($user) ? $this->until($user) : now();
-            $until = ($from ?? now())->copy()->addDays(self::DAYS);
-            $user->mergePref(['dev_pro_until' => $until->toIso8601String()]);
-
-            return $until;
-        });
+        $from = $this->until($user);
+        $until = ($from !== null && $from->isFuture() ? $from : now())->copy()->addDays($days);
+        $user->mergePref(['dev_pro_until' => $until->toIso8601String()]);
         Cache::forget("devpro.rate.{$user->id}");
-        $until = Carbon::instance($until);
-        Log::info('developers: pro purchased', ['user' => $user->id, 'until' => $until->toIso8601String(), 'price' => $this->price()]);
+        Log::info('developers: pro extended', ['user' => $user->id, 'until' => $until->toIso8601String()]);
 
         return $until;
     }
@@ -142,6 +133,7 @@ class DeveloperPro
         return [
             'offered' => $this->offered(),
             'price' => $this->price(),
+            'product' => self::PRODUCT,
             'days' => self::DAYS,
             'features' => array_map(fn (string $key) => ['key' => $key, 'label' => self::FEATURES[$key]['label']], $features),
             'apps' => in_array('apps', $features, true) ? max(DeveloperApp::MAX_PER_USER, (int) ($this->settings->get('dev_pro_apps') ?: 30)) : null,

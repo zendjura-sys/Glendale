@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Partners\Partners;
 use App\Services\Pc\GameFocus;
 use App\Services\Profile\Affiliations;
 use App\Services\Profile\UserRoles;
@@ -445,6 +446,12 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     }
 
     public function isPlus(): bool
+    {
+        return $this->hasPaidPlus() || Partners::has($this, 'personal');
+    }
+
+    /** Оплачений GameCon+ (без партнерської програми) — для оплат і продовжень. */
+    public function hasPaidPlus(): bool
     {
         return $this->plus_until !== null && $this->plus_until->isFuture();
     }

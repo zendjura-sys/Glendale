@@ -84,6 +84,16 @@ class PlayBilling extends ChangeNotifier {
   /// Останній куплений номер (повідомлення сервера) — екран «Телефон» показує його й оновлюється.
   String? phoneMessage;
 
+  /// Разові товари (пакети «Студія+», «Клан+», Dev Pro та ін.): ID у Play Console = ключ товару на сервері.
+  Map<String, ProductDetails> itemPrices = const {};
+
+  /// Кому товар (clan_id, family_id…) — до перевірки покупки на сервері.
+  final Map<String, Map<String, Object>> _itemInput = {};
+
+  /// Останній підключений товар (повідомлення сервера).
+  String? itemMessage;
+  int itemVersion = 0;
+
   /// Справжня платформа пристрою (не defaultTargetPlatform, який тести підміняють на Android).
   static bool get supported => debugSupported ?? (!kIsWeb && Platform.isAndroid);
 
@@ -157,6 +167,86 @@ class PlayBilling extends ChangeNotifier {
       phonePrices = const {};
     }
     notifyListeners();
+  }
+
+  /// Ціни разових товарів з Google Play (лише ті, що адмін додав у Play Console й увімкнув на сервері).
+  Future<void> loadItems() async {
+    if (!supported) return;
+    try {
+      final config = await _api.get('/api/v1/google-play');
+      final ids = (config['item_products'] is List ? config['item_products'] as List : const []).map((e) => '$e').toSet();
+      _accountId = config['account_id'] is String ? config['account_id'] as String : _accountId;
+      if (ids.isEmpty || !await InAppPurchase.instance.isAvailable()) {
+        itemPrices = const {};
+      } else {
+        final response = await InAppPurchase.instance.queryProductDetails(ids);
+        itemPrices = {for (final product in response.productDetails) product.id: product};
+      }
+    } catch (_) {
+      itemPrices = const {};
+    }
+    notifyListeners();
+  }
+
+  /// Купити разовий товар через Google Play; [input] — кому він (напр. {'clan_id': 5}).
+  Future<void> buyItem(String product, {Map<String, Object> input = const {}}) async {
+    if (busy) return;
+    final details = itemPrices[product];
+    if (details == null) {
+      error = tr('Цей товар зараз не продається в Google Play.');
+      notifyListeners();
+      return;
+    }
+    if (MediaPick.overlay) {
+      error = tr('Оформлення — у самому застосунку GameCon. Відкриваємо його.');
+      notifyListeners();
+      MediaPick.openApp?.call();
+      return;
+    }
+    busy = true;
+    error = null;
+    itemMessage = null;
+    _itemInput[product] = input;
+    notifyListeners();
+    try {
+      final started = await InAppPurchase.instance.buyConsumable(
+        purchaseParam: GooglePlayPurchaseParam(productDetails: details, applicationUserName: _accountId),
+        // Списує покупку сервер, коли товар уже видано.
+        autoConsume: false,
+      );
+      if (!started) busy = false;
+    } catch (e) {
+      busy = false;
+      error = '$e';
+    }
+    notifyListeners();
+  }
+
+  Future<void> _verifyItem(PurchaseDetails purchase) async {
+    busy = true;
+    notifyListeners();
+    final details = itemPrices[purchase.productID];
+    try {
+      final result = await _api.post('/api/v1/google-play/item/verify', {
+        'purchase_token': purchase.verificationData.serverVerificationData,
+        'product_id': purchase.productID,
+        if (details != null) 'amount_micros': (details.rawPrice * 1000000).round(),
+        if (details != null) 'currency': details.currencyCode,
+        ...?_itemInput.remove(purchase.productID),
+      });
+      itemMessage = result['message'] is String ? result['message'] as String : tr('Готово');
+      itemVersion++;
+      if (purchase.pendingCompletePurchase) {
+        try {
+          await InAppPurchase.instance.completePurchase(purchase);
+        } catch (_) {}
+      }
+    } on ApiException catch (e) {
+      // Покупку не закриваємо: якщо товар не видано, Google поверне кошти сам.
+      error = e.message;
+    } finally {
+      busy = false;
+    }
   }
 
   /// Купити номер: сервер бронює його на час оплати, Google Play приймає оплату за рівень,
@@ -265,6 +355,8 @@ class PlayBilling extends ChangeNotifier {
         case PurchaseStatus.restored:
           if (purchase.productID.startsWith('phone_')) {
             await _verifyPhone(purchase);
+          } else if (itemPrices.containsKey(purchase.productID) || _itemInput.containsKey(purchase.productID)) {
+            await _verifyItem(purchase);
           } else {
             await _verify(purchase);
           }

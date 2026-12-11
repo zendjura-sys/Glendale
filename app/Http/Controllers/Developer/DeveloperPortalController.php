@@ -7,8 +7,8 @@ use App\Http\Middleware\AuthenticateAppKey;
 use App\Http\Middleware\AuthenticateOAuthToken;
 use App\Models\DeveloperApp;
 use App\Models\DeveloperToken;
-use App\Services\Billing\InsufficientFunds;
-use App\Services\Billing\Wallet;
+use App\Models\PaymentOrder;
+use App\Services\Billing\Checkout;
 use App\Services\Developer\DeveloperPro;
 use App\Services\Developer\OAuthServer;
 use App\Services\Geo\CountryRestrictions;
@@ -302,16 +302,16 @@ class DeveloperPortalController extends Controller
         ]);
     }
 
-    /** Купити чи продовжити GameCon Dev Pro на 30 днів з балансу. */
-    public function buyPro(Request $request): RedirectResponse
+    /** Купити чи продовжити GameCon Dev Pro: замовлення й оплата карткою через банк. */
+    public function buyPro(Request $request): \Symfony\Component\HttpFoundation\Response
     {
         app(Plugins::class)->ensure('developers');
-        try {
-            $until = app(DeveloperPro::class)->purchase($request->user());
-        } catch (InsufficientFunds $e) {
-            throw ValidationException::withMessages(['pro' => 'На балансі не вистачає '.Wallet::units($e->shortfall).' — поповніть рахунок у «GameCon+ → Рахунок».']);
+        $request->validate(['consent' => ['accepted']], ['consent.accepted' => 'Підтвердіть, що просите почати надання послуги одразу.']);
+        $order = app(Checkout::class)->start($request->user(), DeveloperPro::PRODUCT, [], false, false);
+        if ($order->page_url !== null && $order->status === PaymentOrder::PENDING) {
+            return Inertia::location($order->page_url);
         }
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'GameCon Dev Pro діє до '.$until->timezone('Europe/Kyiv')->format('d.m.Y').'.']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'GameCon Dev Pro підключено.']);
 
         return back();
     }

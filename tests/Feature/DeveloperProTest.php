@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
-/** №305: пакет GameCon Dev Pro — купівля з балансу, ліміти й ШІ-відповіді з квотою, гнучко з адмінки. */
+/** №305: пакет GameCon Dev Pro — купівля карткою через банк, ліміти й ШІ-відповіді з квотою, гнучко з адмінки. */
 class DeveloperProTest extends TestCase
 {
     use RefreshDatabase;
@@ -22,23 +22,23 @@ class DeveloperProTest extends TestCase
         app(SiteSettings::class)->put(['dev_pro_enabled' => true, 'dev_pro_price' => 199, 'dev_pro_apps' => 30, 'dev_pro_ai_quota' => 2, ...$extra]);
     }
 
-    public function test_purchase_extends_and_unlocks_limits(): void
+    public function test_purchase_goes_through_bank_not_balance_and_extends(): void
     {
         $user = User::factory()->create();
-        $this->actingAs($user)->post('/developers/pro')->assertSessionHasErrors('pro'); // ще не продається
-        $this->offer();
-        $this->actingAs($user)->post('/developers/pro')->assertSessionHasErrors('pro'); // немає коштів
-
         app(Wallet::class)->credit($user, 50_000, 'topup', 'Тест');
-        $this->actingAs($user)->post('/developers/pro')->assertRedirect();
+        $this->offer();
+        // Без згоди — помилка; зі згодою — замовлення карткою (еквайринг не налаштовано — недоступно), баланс не чіпаємо.
+        $this->actingAs($user)->post('/developers/pro')->assertSessionHasErrors('consent');
+        $this->actingAs($user)->post('/developers/pro', ['consent' => true])->assertSessionHasErrors('product');
+        $this->assertSame(50_000, (int) $user->fresh()->balance);
+
+        // Після оплати Shop продовжує пакет.
         $pro = app(DeveloperPro::class);
+        $pro->extend($user);
         $this->assertTrue($pro->active($user->fresh()));
         $this->assertSame(30, $pro->appsLimit($user->fresh()));
-        $this->assertSame(50_000 - 19_900, (int) $user->fresh()->balance);
-
-        // Продовження — від поточної дати завершення.
         $first = $pro->until($user->fresh());
-        $this->actingAs($user)->post('/developers/pro')->assertRedirect();
+        $pro->extend($user->fresh());
         $this->assertSame($first->copy()->addDays(30)->toDateString(), $pro->until($user->fresh())->toDateString());
 
         // Адміністратор вимкнув функцію — діє одразу.

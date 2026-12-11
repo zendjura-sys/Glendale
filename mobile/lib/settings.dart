@@ -15,6 +15,7 @@ import 'two_factor.dart';
 import 'api.dart';
 import 'family_widget.dart';
 import 'nav_items.dart';
+import 'partner.dart';
 import 'playing.dart';
 import 'shell.dart';
 import 'state.dart';
@@ -291,6 +292,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     _link(LucideIcons.shieldCheck, tr('Батьківський контроль'), '/settings/parental'),
                   ]),
                 ),
+                const SizedBox(height: 12),
+                const PartnerCard(),
                 SettingsGroupLabel(tr('Акаунт')),
                 AccountSettings(),
               ],

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Services\Families\FamilyGate;
+use App\Services\Partners\Partners;
 use App\Support\FreesUniqueOnDelete;
 use App\Support\PlusStyle;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -516,7 +517,7 @@ class Family extends Model
 
     public function isPlus(): bool
     {
-        return $this->plus_until !== null && $this->plus_until->isFuture();
+        return ($this->plus_until !== null && $this->plus_until->isFuture()) || Partners::has($this->owner_id, 'family');
     }
 
     /**

@@ -23,6 +23,7 @@ use App\Services\Clans\ClanService;
 use App\Services\Clans\ClanTeamStats;
 use App\Services\Clans\GuildRaids;
 use App\Services\Families\FamilyAi;
+use App\Services\Partners\Packs;
 use App\Support\Plugins\Plugins;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -154,6 +155,8 @@ class ClanController extends Controller
             : [];
 
         return Inertia::render('clans/show', [
+            // Вкладка «Клан+» (лише власнику): стан пакета й покупка карткою.
+            'plus_pack' => $request->user()?->id === $clan->owner_id ? Packs::clanCard($clan) : null,
             'clan' => [
                 ...$clan->toCard(),
                 'description' => $clan->description,

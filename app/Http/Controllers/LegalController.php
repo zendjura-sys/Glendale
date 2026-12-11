@@ -65,7 +65,7 @@ class LegalController extends Controller
                 ->map(fn (array $p, string $key) => ['key' => $key, ...$p])->values(),
             'reactions' => count((array) config('plus.reactions')),
             'family_plus_discount' => app(Catalog::class)->familyPlusDiscount(),
-            // Просування спільноти оплачується з балансу (ціна в сотих одиниці → ₴).
+            // Просування спільноти оплачується карткою (ціна в копійках → ₴).
             'community_promo' => ['price' => intdiv(app(CommunityPromotion::class)->price(), 100), 'days' => CommunityPromotion::DAYS],
             'limits' => config('plus.limits'),
         ]);

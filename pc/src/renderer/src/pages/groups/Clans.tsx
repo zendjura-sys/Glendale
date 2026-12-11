@@ -1,8 +1,8 @@
 import { Discussions } from '@/components/Discussions';
-import { BadgeCheck, BarChart3, Bell, BellOff, CalendarClock, CalendarDays, Coins, LogOut, Medal, MessageSquare, MessagesSquare, Mic, Newspaper, Plus, ScrollText, Search, Settings, Shield, Swords, Trophy, Users } from 'lucide-react';
+import { BadgeCheck, BarChart3, Bell, BellOff, CalendarClock, CalendarDays, Coins, LogOut, Medal, MessageSquare, MessagesSquare, Mic, Newspaper, Plus, ScrollText, Search, Settings, Shield, Sparkles, Swords, Trophy, Users } from 'lucide-react';
 import { VoiceModule } from '@/modules/Voice';
 import { fillRows } from '@/pages/family/SectionCards';
-import { CommunityTabs, VerificationCard } from '@/components/CommunityTabs';
+import { CommunityTabs, PackPlus, type PackState, VerificationCard } from '@/components/CommunityTabs';
 import type { SectionCard } from '@/pages/family/SectionCards';
 import { useState } from 'react';
 import { Button, Card, Field, Input, Loading, Masonry, Modal, PageHeader, Select, StatTile, TextArea, money, useAction, useSite, when } from '@/components/kit';
@@ -124,13 +124,14 @@ type Clan = {
     allies: { name: string; slug: string }[];
     /** Ліга кланів (null — плагін вимкнено або сезону ще немає). */
     league?: ClanLeagueState | null;
+    plus_pack?: PackState | null;
     /** Статистика кіберкоманди (CS2, Dota 2) — лише учасникам. */
     team_stats?: boolean;
     raids?: boolean;
     /** Стежити за командою (null — функцію вимкнено). */
     follow?: { on: boolean; count: number } | null;
 };
-type TabId = 'overview' | 'chat' | 'voice' | 'talk' | 'news' | 'events' | 'members' | 'shifts' | 'treasury' | 'rating' | 'league' | 'stats' | 'raids' | 'rules' | 'settings';
+type TabId = 'overview' | 'chat' | 'voice' | 'talk' | 'news' | 'events' | 'members' | 'shifts' | 'treasury' | 'rating' | 'league' | 'stats' | 'raids' | 'rules' | 'settings' | 'plus';
 
 /** Клан чи гільдія повністю: огляд і MVP, новини, заходи, склад і заявки, зміни, скарбниця, рейтинг, правила, налаштування; вступ і чат. */
 export function ClanPage({ slug }: { slug: string }) {
@@ -167,6 +168,7 @@ export function ClanPage({ slug }: { slug: string }) {
         { id: 'talk', label: 'Обговорення', icon: MessagesSquare, show: true, note: `Теми й рішення ${kind}` },
         { id: 'rules', label: 'Правила', icon: ScrollText, art: 'charter', show: !!c.rules, note: 'Правила й устрій' },
         { id: 'settings', label: 'Налаштування', icon: Settings, show: !!d.settings, note: 'Ранги, функції, бот' },
+        { id: 'plus', label: c.type === 'guild' ? 'Гільдія+' : 'Клан+', icon: Sparkles, show: !!d.plus_pack, value: d.plus_pack?.active ? 'Активно' : null, note: 'Більше учасників і функцій' },
     ];
     const cards = fillRows(tabs.filter((t) => t.show));
     return (
@@ -215,7 +217,7 @@ export function ClanPage({ slug }: { slug: string }) {
                             ? { id: 'play', label: 'Рейди й DKP', items: ['raids', 'events', 'rating', 'league'] }
                             : { id: 'play', label: 'Ліга й Турніри', items: ['league', 'stats', 'events', 'rating'] },
                         { id: 'roster', label: 'Склад', items: ['members', 'shifts', 'treasury', 'news', 'talk', 'voice'] },
-                        { id: 'base', label: 'База', items: ['rules', 'settings'] },
+                        { id: 'base', label: 'База', items: ['rules', 'settings', 'plus'] },
                     ]}
                     cards={cards}
                     open={open}
@@ -242,6 +244,7 @@ export function ClanPage({ slug }: { slug: string }) {
                         ))}
                     </Card>
                 )}
+                {tab === 'plus' && d.plus_pack && <PackPlus title={c.type === 'guild' ? 'Гільдія+' : 'Клан+'} pack={d.plus_pack} input={{ clan_id: c.id }} onBought={() => void reload()} />}
                 {tab === 'league' && d.league && <ClanLeagueTab league={d.league} clanId={c.id} slug={slug} reload={reload} />}
                 {tab === 'stats' && d.team_stats && <ClanTeamStatsTab slug={slug} />}
                 {tab === 'raids' && d.raids && <GuildRaidsTab slug={slug} />}

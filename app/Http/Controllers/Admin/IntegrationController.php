@@ -589,10 +589,10 @@ class IntegrationController extends Controller
             'dev_pro' => [
                 'label' => 'Пакет для розробників (GameCon Dev Pro)',
                 'group' => 'developers',
-                'description' => 'Платний пакет на 30 днів з балансу GameCon. Оберіть, що входить: більше застосунків, вищий ліміт API, ШІ-відповіді для форумів і ботів (з місячною квотою) і пріоритет у підтримці. Зміни діють одразу для всіх, хто має пакет.',
+                'description' => 'Платний пакет на 30 днів, оплата карткою через банк (на сайті й у ПК) або Google Play (у застосунку). Оберіть, що входить: більше застосунків, вищий ліміт API, ШІ-відповіді для форумів і ботів (з місячною квотою) і пріоритет у підтримці. Зміни діють одразу для всіх, хто має пакет.',
                 'docs' => url('/developers'),
                 'steps' => [
-                    'Увімкніть продаж і поставте ціну за 30 днів (в одиницях балансу).',
+                    'Увімкніть продаж; ціну за 30 днів задайте в Білінг → Товари (dev_pro_month).',
                     'Позначте функції, що входять у пакет, і задайте ліміти.',
                     'ШІ-відповіді працюють, коли підключено «Штучний інтелект» (Інтеграції).',
                 ],
@@ -604,7 +604,7 @@ class IntegrationController extends Controller
                 })(),
                 'fields' => [
                     ['name' => 'enabled', 'setting' => 'dev_pro_enabled', 'type' => 'bool', 'label' => 'Продавати пакет', 'rules' => ['required', 'boolean']],
-                    ['name' => 'price', 'setting' => 'dev_pro_price', 'type' => 'text', 'label' => 'Ціна за 30 днів, од.', 'placeholder' => '199',
+                    ['name' => 'price', 'setting' => 'dev_pro_price', 'type' => 'text', 'label' => 'Ціна за 30 днів — тепер у «Білінг → Товари» (dev_pro_month)', 'placeholder' => '199',
                         'rules' => ['nullable', 'integer', 'min:1', 'max:100000'], 'message' => 'Ціна — ціле число від 1.'],
                     ['name' => 'f_apps', 'setting' => 'dev_pro_f_apps', 'type' => 'bool', 'label' => 'Більше застосунків', 'rules' => ['required', 'boolean']],
                     ['name' => 'apps', 'setting' => 'dev_pro_apps', 'type' => 'text', 'label' => 'Застосунків з пакетом (без — 10)', 'placeholder' => '30',
@@ -1058,6 +1058,7 @@ class IntegrationController extends Controller
                 'steps' => [
                     'Play Console → Налаштування → Платіжний профіль: дані ФОП і рахунок для виплат (валютний рахунок ФОП у monobank).',
                     'Play Console → Монетизація → Підписки: створіть підписку з ID gamecon_plus (або власним — впишіть нижче) і базові плани, напр. monthly і yearly, з цінами.',
+                    'Інші платні товари (за бажанням): Play Console → Монетизація → Продукти → Разові продукти — ID = ключ товару з Адмінка → Білінг → Товари (studio_month, clan_month, dev_pro_month…); увімкніть «Продавати разові товари» нижче.',
                     'Номери телефону (за бажанням): Play Console → Монетизація → Продукти → Разові продукти — створіть phone_regular, phone_bronze, phone_silver, phone_gold, phone_platinum, phone_diamond з ціною рівня й увімкніть «Продавати номери» нижче.',
                     'Google Cloud Console (проєкт, пов’язаний із Play Console): увімкніть Google Play Android Developer API, створіть сервісний акаунт і ключ JSON.',
                     'Play Console → Користувачі й дозволи → запросіть email сервісного акаунта з правами «Перегляд фінансових даних» і «Керування замовленнями й підписками». Можна використати акаунт Firebase — тоді поле ключа лишіть порожнім.',
@@ -1071,6 +1072,9 @@ class IntegrationController extends Controller
                     ['name' => 'enabled', 'setting' => 'google_play_enabled', 'type' => 'bool', 'label' => 'Продавати GameCon+ у застосунку', 'rules' => ['required', 'boolean']],
                     ['name' => 'phones', 'setting' => 'google_play_phones_enabled', 'type' => 'bool', 'label' => 'Продавати номери телефону в застосунку',
                         'help' => 'Разові товари Play Console з ID phone_regular, phone_bronze, phone_silver, phone_gold, phone_platinum, phone_diamond (ціна — за рівнем).',
+                        'rules' => ['required', 'boolean']],
+                    ['name' => 'items', 'setting' => 'google_play_items_enabled', 'type' => 'bool', 'label' => 'Продавати разові товари в застосунку',
+                        'help' => 'Пакети «Студія+», «Клан+», Dev Pro, GameCon+ для сім’ї й на 5 акаунтів, подарунки, просування, GC Coin. ID товару в Play Console = ключ товару в Адмінка → Білінг (інструкція — кнопка «Як додати товар у Google Play»).',
                         'rules' => ['required', 'boolean']],
                     ['name' => 'products', 'setting' => 'google_play_products', 'type' => 'text', 'label' => 'ID підписок', 'placeholder' => 'gamecon_plus',
                         'help' => 'Через кому, як у Play Console. Порожньо — gamecon_plus.',

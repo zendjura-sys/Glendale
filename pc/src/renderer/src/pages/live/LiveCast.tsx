@@ -9,6 +9,7 @@ import { applyCoLayout, RestreamBadges, type RestreamItem } from './CoStream';
 import { type Extras, ScheduleCard, ViewerExtras } from './LiveExtras';
 import { MediaKitButton } from './StreamerMedia';
 import { LiveTabs, RecordingsGrid } from './Recordings';
+import { StudioPlus } from '@/components/CommunityTabs';
 
 type Broadcast = {
     id: number;
@@ -33,7 +34,7 @@ type State = Extras & { broadcast: Broadcast; messages: Msg[]; gifts: Gift[]; me
 export function LiveCastList() {
     const page = useSite<{ live: Broadcast[]; pulse: { live: number; viewers: number }; gifts: Gift[] }>('/livecast');
     const nav = useNav();
-    const [tab, setTab] = useState<'live' | 'recordings'>('live');
+    const [tab, setTab] = useState<'live' | 'recordings' | 'plus'>('live');
     const d = page.data;
     return (
         <div className="flex h-full flex-col">
@@ -46,9 +47,10 @@ export function LiveCastList() {
                     </Button>
                 }
             />
-            <LiveTabs value={tab} onChange={setTab} />
+            <LiveTabs value={tab} onChange={setTab} plus="Студія+" />
             <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_300px] gap-5 overflow-y-auto p-5 max-[1100px]:grid-cols-1">
                 <div className="min-w-0">
+                    {tab === 'plus' && <StudioPlus />}
                     {tab === 'recordings' && <RecordingsGrid kind="livecast" />}
                     {tab === 'live' && !d && <Loading error={page.error} />}
                     {tab === 'live' && d && d.live.length === 0 && (

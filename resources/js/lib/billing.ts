@@ -23,15 +23,16 @@ export function openPurchase(request: PurchaseRequest): void {
 }
 
 /**
- * Розрахункові одиниці балансу GameCon (зберігаються в сотих частках): «250 од.».
+ * GC Coin — одиниці балансу GameCon (зберігаються в сотих частках). Де місця вдосталь — «250 GC»,
+ * де мало (чипи, кнопки) — units(n, true) → «250 🪙».
  * Це не гроші — лише обсяг передплачених послуг порталу (див. Публічну оферту).
  */
-export function units(hundredths: number): string {
-    return tr('{n} од.', {
-        n: (hundredths / 100).toLocaleString('uk-UA', {
-            maximumFractionDigits: 2,
-        }),
+export function units(hundredths: number, short = false): string {
+    const n = (hundredths / 100).toLocaleString('uk-UA', {
+        maximumFractionDigits: 2,
     });
+
+    return short ? `${n} 🪙` : `${n} GC`;
 }
 
 /** Тарифи з адмінки (ціни в гривнях). */

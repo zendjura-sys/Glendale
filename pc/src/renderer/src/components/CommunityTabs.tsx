@@ -146,3 +146,159 @@ export function VerificationCard({ type, id }: { type: 'family' | 'clan' | 'guil
         </div>
     );
 }
+
+type PartnerState = {
+    programs: { key: string; label: string; hint: string; scopes: string[] }[];
+    perks: { key: string; label: string }[];
+    grants: { id: number; program_label: string; status: string; working: boolean; until: string | null }[];
+    pending: boolean;
+};
+
+/** Партнерська програма: заявка й привілеї (той самий /settings/partner, що на сайті). Пакети оплачуються на сторінці сайту карткою через банк. */
+export function PartnerCard() {
+    const path = '/api/v1/site/settings/partner';
+    const { data, reload } = useSite<PartnerState>(path);
+    const toast = useToast();
+    const [open, setOpen] = useState(false);
+    const [program, setProgram] = useState<string | null>(null);
+    const [link, setLink] = useState('');
+    const [note, setNote] = useState('');
+    const [busy, setBusy] = useState(false);
+    if (!data) return null;
+    const chosen = program ?? data.programs[0]?.key ?? null;
+    const active = data.grants.filter((g) => g.working);
+    const submit = async () => {
+        if (!chosen) return;
+        setBusy(true);
+        try {
+            const r = await api<{ message?: string }>('POST', path, { program: chosen, link: link || undefined, note: note || undefined });
+            toast(r?.message ?? 'Готово.');
+            setOpen(false);
+            await reload();
+        } catch (e) {
+            toast((e as Error).message, 'error');
+        }
+        setBusy(false);
+    };
+    return (
+        <div className="flex items-center gap-3 rounded-[22px] bg-[#13161d] px-4 py-3 ring-1 ring-white/[0.08]">
+            <Sparkles size={18} className={active.length ? 'text-[#818cf8]' : 'text-white/40'} />
+            <div className="min-w-0 flex-1">
+                <p className="text-sm font-semibold">{active.length ? active.map((g) => g.program_label).join(' · ') : 'Партнерська програма'}</p>
+                <p className="truncate text-xs text-white/50">
+                    {data.perks.length ? data.perks.map((p) => p.label).join(' · ') : data.pending ? 'Заявка на розгляді — відповідь прийде в сповіщення.' : 'Для авторів, стрімерів, лідерів спільнот і розробників: платні функції безкоштовно.'}
+                </p>
+            </div>
+            {!data.pending && (
+                <Button onClick={() => setOpen(true)}>
+                    <Send size={14} /> Подати заявку
+                </Button>
+            )}
+            {open && (
+                <Modal title="Партнерська програма" onClose={() => setOpen(false)}>
+                    <p className="mb-3 text-sm text-white/55">Програма відкриває свої платні функції безкоштовно. Кожну заявку розглядає адміністрація.</p>
+                    <div className="space-y-1.5">
+                        {data.programs.map((p) => (
+                            <button key={p.key} type="button" onClick={() => setProgram(p.key)} className={`flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left ring-1 ${chosen === p.key ? 'bg-[#6366f1]/15 ring-[#6366f1]/50' : 'ring-white/[0.08] hover:bg-white/[0.04]'}`}>
+                                <span className="flex-1">
+                                    <span className="block text-sm font-medium">{p.label}</span>
+                                    <span className="block text-xs text-white/50">{p.hint}</span>
+                                </span>
+                                {chosen === p.key && <Check size={16} className="text-[#818cf8]" />}
+                            </button>
+                        ))}
+                    </div>
+                    <div className="mt-3 space-y-2">
+                        <Field label="Посилання: канал, сайт, репозиторій, сервер">
+                            <Input value={link} onChange={(e) => setLink(e.target.value)} />
+                        </Field>
+                        <Field label="Коротко про себе й чому ця програма">
+                            <TextArea value={note} onChange={(e) => setNote(e.target.value)} rows={3} />
+                        </Field>
+                    </div>
+                    <div className="mt-4 flex justify-end">
+                        <Button tone="primary" disabled={busy} onClick={() => void submit()}>
+                            Подати заявку
+                        </Button>
+                    </div>
+                </Modal>
+            )}
+        </div>
+    );
+}
+
+/** Стан платного пакета розділу з сервера (Packs::studioCard / clanCard). */
+export type PackState = { label: string; product: string; price: number; days: number; enabled: boolean; features: string[]; active?: boolean; until?: string | null; by_partner?: boolean };
+
+/**
+ * Вкладка «Назва+» розділу («Студія+», «Клан+»): покупка карткою через monobank (сторінка банку в браузері).
+ * Пакет уже діє — сіра неактивна кнопка «Активно».
+ */
+export function PackPlus({ title, pack, input = {}, onBought }: { title: string; pack: PackState; input?: Record<string, unknown>; onBought?: () => void }) {
+    const toast = useToast();
+    const [agree, setAgree] = useState(false);
+    const [busy, setBusy] = useState(false);
+    const active = !!pack.active;
+    const buy = async () => {
+        setBusy(true);
+        try {
+            const r = await api<{ redirect: string | null; message: string | null }>('POST', '/api/v1/pc/billing/purchase', { product: pack.product, consent: true, ...input });
+            if (r.redirect) {
+                window.open(r.redirect, '_blank');
+                toast('Сторінка оплати monobank відкрилась у браузері. Після оплати пакет увімкнеться сам.');
+            } else if (r.message) {
+                toast(r.message);
+                onBought?.();
+            }
+        } catch (e) {
+            toast((e as Error).message, 'error');
+        }
+        setBusy(false);
+    };
+    const until = pack.until ? new Date(pack.until).toLocaleDateString('uk-UA') : null;
+    return (
+        <div className="rounded-[22px] bg-[#13161d] p-5 ring-1 ring-white/[0.08]">
+            <div className="flex items-center gap-3">
+                <Sparkles size={20} className="text-[#818cf8]" />
+                <div>
+                    <p className="text-lg font-bold">{title}</p>
+                    <p className="text-xs text-white/50">
+                        {active ? (pack.by_partner ? 'Діє за партнерською програмою' : until ? `Діє до ${until}` : 'Діє') : `${pack.price} ₴ за ${pack.days} днів · карткою через monobank`}
+                    </p>
+                </div>
+            </div>
+            <ul className="mt-3 space-y-1.5 text-sm text-white/80">
+                {pack.features.map((f) => (
+                    <li key={f} className="flex gap-2">
+                        <Check size={16} className="mt-0.5 shrink-0 text-[#818cf8]" />
+                        {f}
+                    </li>
+                ))}
+            </ul>
+            <div className="mt-4 flex flex-wrap items-center justify-end gap-3 border-t border-white/[0.08] pt-3">
+                {!active && pack.enabled && (
+                    <label className="flex items-start gap-2 text-xs text-white/55">
+                        <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-0.5" />
+                        Прошу почати надання послуги одразу після оплати.
+                    </label>
+                )}
+                {active ? (
+                    <button type="button" disabled className="h-10 cursor-default rounded-xl bg-white/10 px-4 text-sm font-semibold text-white/50">
+                        Активно
+                    </button>
+                ) : (
+                    <Button tone="primary" disabled={!pack.enabled || !agree || busy} onClick={() => void buy()}>
+                        {pack.enabled ? `Підключити за ${pack.price} ₴` : 'Зараз не продається'}
+                    </Button>
+                )}
+            </div>
+        </div>
+    );
+}
+
+/** «Студія+» у LiveCast: стан пакета з /settings/partner. */
+export function StudioPlus() {
+    const { data, reload } = useSite<{ studio?: PackState }>('/api/v1/site/settings/partner');
+    if (!data?.studio) return null;
+    return <PackPlus title="Студія+" pack={data.studio} onBought={() => void reload()} />;
+}

@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Підписки GameCon+ у застосунку через Google Play Billing.
@@ -215,6 +216,89 @@ class GooglePlay
         $this->consume($product, $token);
 
         return $number->refresh();
+    }
+
+    /** Разові товари застосунку (пакети, GameCon+ для сім’ї й на 5 акаунтів, подарунки, просування, GC Coin). */
+    public function itemsEnabled(): bool
+    {
+        return (bool) $this->settings->get('google_play_items_enabled') && $this->credentials() !== null;
+    }
+
+    /** @return list<string> ID разових товарів у Play Console (= ключі товарів у Адмінка → Білінг). */
+    public function itemProducts(): array
+    {
+        return array_keys(app(Catalog::class)->playItems());
+    }
+
+    /**
+     * Застосунок купив разовий товар у Google Play: перевіряємо покупку в Developer API, видаємо товар
+     * (той самий Shop, що й після оплати карткою) і списуємо покупку (consume), щоб її можна було купити знову.
+     * $input — кому чи чому товар: clan_id, family_id, server_id, username (як у покупці на сайті).
+     *
+     * @param  array<string, mixed>  $input
+     *
+     * @throws GooglePlayException
+     */
+    public function purchaseItem(string $token, string $product, User $user, array $input = [], int $amountMicros = 0, string $currency = ''): PlusPayment
+    {
+        if (! in_array($product, $this->itemProducts(), true)) {
+            throw new GooglePlayException('Цей товар зараз не продається в застосунку.', 422);
+        }
+        $hash = PlusSubscription::hashToken($token);
+        $paid = PlusPayment::query()->where('provider', PlusSubscription::GOOGLE_PLAY)->where('provider_id', $hash)->first();
+        if ($paid !== null) {
+            if ($paid->user_id !== $user->id) {
+                throw new GooglePlayException('Цю покупку вже використано.', 409);
+            }
+            $this->consume($product, $token);
+
+            return $paid;
+        }
+
+        $response = $this->request('get', '/purchases/products/'.rawurlencode($product).'/tokens/'.rawurlencode($token));
+        if (in_array($response['status'], [400, 404, 410], true)) {
+            throw new GooglePlayException('Google Play не знає такої покупки.', 422);
+        }
+        if ($response['status'] !== 200 || ! is_array($response['json'])) {
+            throw new GooglePlayException('Google Play тимчасово недоступний. Спробуйте ще раз за хвилину.', 503);
+        }
+        $data = $response['json'];
+        if ((int) ($data['purchaseState'] ?? 1) !== 0) {
+            throw new GooglePlayException((int) ($data['purchaseState'] ?? 1) === 2 ? 'Оплата ще не завершена.' : 'Покупку скасовано.', 422);
+        }
+        $owner = $this->userFromAccountId(is_string($data['obfuscatedExternalAccountId'] ?? null) ? $data['obfuscatedExternalAccountId'] : null);
+        if ($owner === null || $owner->id !== $user->id) {
+            throw new GooglePlayException('Цю покупку оформлено в іншому акаунті GameCon.', 403);
+        }
+        $shop = app(Shop::class);
+        try {
+            $target = $shop->target($user, $product, $input);
+        } catch (ValidationException $e) {
+            // Покупку не підтверджуємо — Google поверне кошти сам за 3 дні.
+            throw new GooglePlayException((string) collect($e->errors())->flatten()->first(), 422);
+        }
+
+        $payment = DB::transaction(function () use ($user, $hash, $product, $target, $shop, $amountMicros, $currency) {
+            $payment = PlusPayment::query()->create([
+                'provider' => PlusSubscription::GOOGLE_PLAY,
+                'provider_id' => $hash,
+                'user_id' => $user->id,
+                'product' => $product,
+                'target_type' => $shop->targetType($target),
+                'target_id' => $target->id,
+                // Сума — як показав Google Play у застосунку (лише для звітів).
+                'amount' => max(0, intdiv($amountMicros, 10_000)),
+                'currency' => preg_match('/^[A-Z]{3}$/', $currency) === 1 ? $currency : 'XXX',
+                'status' => PlusPayment::PAID,
+            ]);
+            $shop->grantPaid($payment, $user, $target);
+
+            return $payment;
+        });
+        $this->consume($product, $token);
+        Log::info('google play: item purchased', ['user' => $user->id, 'product' => $product, 'payment' => $payment->id]);
+
+        return $payment;
     }
 
     /** Списати разову покупку (consume = ще й підтвердження), щоб номер можна було купити знову. */

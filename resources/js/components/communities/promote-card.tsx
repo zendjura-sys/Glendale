@@ -12,7 +12,7 @@ export type Promotion = {
     listed: boolean;
 };
 
-/** Для керівників: просування спільноти в каталозі за одиниці балансу GameCon. */
+/** Для керівників: просування спільноти в каталозі — оплата карткою через банк. */
 export function CommunityPromoteCard({
     slug,
     promotion,
@@ -22,13 +22,19 @@ export function CommunityPromoteCard({
 }) {
     const [until, setUntil] = useState(promotion.until);
     const [busy, setBusy] = useState(false);
+    const [agree, setAgree] = useState(false);
     const buy = async () => {
         setBusy(true);
         try {
-            const result = await api<{ promoted_until: string }>(
-                'POST',
-                `/c/${slug}/promote`,
-            );
+            const result = await api<{
+                promoted_until: string | null;
+                redirect: string | null;
+            }>('POST', `/c/${slug}/promote`, { consent: true });
+            if (result.redirect) {
+                window.location.href = result.redirect;
+
+                return;
+            }
             setUntil(result.promoted_until);
             toast.success(tr('Спільнота просувається в каталозі.'));
         } catch (error) {
@@ -56,7 +62,7 @@ export function CommunityPromoteCard({
                 <p className="text-xs text-white/50">
                     {promotion.listed
                         ? tr(
-                              '{days} днів угорі «Огляду» за {price} з балансу GameCon.',
+                              '{days} днів угорі «Огляду» за {price} · карткою через банк.',
                               {
                                   days: promotion.days,
                                   price: promotion.price,
@@ -65,9 +71,20 @@ export function CommunityPromoteCard({
                         : tr('Спершу зробіть спільноту видимою в каталозі.')}
                 </p>
             </div>
+            {promotion.listed && (
+                <label className="flex w-full items-start gap-2 text-xs text-white/55 sm:w-auto">
+                    <input
+                        type="checkbox"
+                        checked={agree}
+                        onChange={(e) => setAgree(e.target.checked)}
+                        className="mt-0.5"
+                    />
+                    {tr('Прошу почати надання послуги одразу після оплати.')}
+                </label>
+            )}
             <button
                 type="button"
-                disabled={busy || !promotion.listed}
+                disabled={busy || !promotion.listed || !agree}
                 onClick={buy}
                 className="btn-glow h-10 shrink-0 rounded-xl px-4 text-sm font-semibold disabled:opacity-40"
             >

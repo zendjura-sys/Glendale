@@ -53,7 +53,7 @@ String _eventLabel(String event) => switch (event) {
   _ => event,
 };
 
-/// Ціна рівня в сотих частках одиниць → «50» для поля.
+/// Ціна рівня в сотих частках GC → «50» для поля.
 String unitsInput(int hundredths) {
   if (hundredths % 100 == 0) return '${hundredths ~/ 100}';
   var text = (hundredths / 100).toStringAsFixed(2);
@@ -69,9 +69,9 @@ int? hundredthsOf(String raw) {
   return (n * 100).round();
 }
 
-/// «250 од.» — розрахункові одиниці балансу, не гроші.
+/// «250 GC» — GC на балансі, не гроші.
 String balanceUnits(dynamic hundredths) =>
-    tr('{n} од.', {'n': unitsInput(intOf(hundredths))});
+    tr('{n} GC', {'n': unitsInput(intOf(hundredths))});
 
 void _back(BuildContext context, [String fallback = '/settings']) {
   if (context.canPop()) {
@@ -1038,11 +1038,11 @@ class _AuthorTiersScreenState extends State<AuthorTiersScreen> {
         return;
       }
       if (price == null || price < 2000) {
-        toast(context, tr('Мінімальна ціна — 20 одиниць за 30 днів.'));
+        toast(context, tr('Мінімальна ціна — 20 GC за 30 днів.'));
         return;
       }
       if (price > 500000) {
-        toast(context, tr('Максимальна ціна — 5000 одиниць за 30 днів.'));
+        toast(context, tr('Максимальна ціна — 5000 GC за 30 днів.'));
         return;
       }
       final perks = tier.perks.text.trim();
@@ -1130,7 +1130,7 @@ class _AuthorTiersScreenState extends State<AuthorTiersScreen> {
               const SizedBox(height: 6),
               Text(
                 tr(
-                  'До трьох рівнів на 30 днів. Підписники бачать ваші записи «лише для підписників». Вам нараховуються одиниці балансу (мінус частка платформи {fee}%) — їх можна витратити лише на сайті: GameCon+, просування, підписки. Одиниці не виводяться й не обмінюються на гроші.',
+                  'До трьох рівнів на 30 днів. Підписники бачать ваші записи «лише для підписників». Вам нараховуються GC (мінус частка платформи {fee}%) — їх можна витратити на GameCon+, платні подяки й підписки на авторів. GC не виводяться й не обмінюються на гроші.',
                   {'fee': fee},
                 ),
                 style: body(12.5, color: muted).copyWith(height: 1.4),

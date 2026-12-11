@@ -45,7 +45,7 @@ export default function AdminRevenue({
             <PageHeader
                 title={tr('Доходи')}
                 description={tr(
-                    'Гроші — оплати карткою за 12 місяців. Підписки й просування за одиниці балансу — окремо: це використання вже оплачених послуг.',
+                    'Гроші — оплати карткою за 12 місяців. Підписки на авторів і подяки за GC — окремо: це використання вже оплачених послуг.',
                 )}
             />
             <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -84,7 +84,7 @@ export default function AdminRevenue({
                     </span>
                     <span>
                         {tr(
-                            'Використано одиниць балансу: частка платформи з підписок {fee}, просування спільнот {promo}',
+                            'Використано GC Coin: частка платформи з підписок {fee}, просування спільнот {promo}',
                             {
                                 fee: units(
                                     months.reduce(
@@ -153,7 +153,7 @@ export default function AdminRevenue({
                 </section>
                 <section className="gc-solid rounded-2xl p-3.5 sm:p-4">
                     <h2 className="font-display text-base font-semibold text-white">
-                        {tr('Автори з найбільшим нарахуванням одиниць')}
+                        {tr('Автори з найбільшим нарахуванням GC')}
                     </h2>
                     <ul className="mt-3 divide-y divide-white/[0.06] text-sm">
                         {authors.length === 0 && (

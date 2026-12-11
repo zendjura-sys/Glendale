@@ -39,7 +39,10 @@ import {
     Users,
     X,
     BookMarked,
+    Sparkles,
 } from 'lucide-react';
+import { PackPlus } from '@/components/billing/pack-plus';
+import type { Pack } from '@/components/billing/pack-plus';
 import { SharedCollectionsPanel } from '@/components/profile/shared-collections';
 import { usePlugin } from '@/lib/plugins';
 import { useState } from 'react';
@@ -92,6 +95,7 @@ type Mvp = {
 };
 
 type Props = {
+    plus_pack?: Pack | null;
     mvp?: Mvp | null;
     /** Ліга кланів (null — плагін вимкнено або сезону ще немає). */
     league?: ClanLeagueState | null;
@@ -413,6 +417,12 @@ export default function ClanShow(props: Props) {
         ['collections', tr('Добірки'), BookMarked, !!me && collectionsOn],
         ['members', tr('Учасники'), Users, !!me],
         ['settings', tr('Налаштування'), Settings, can['settings.manage']],
+        [
+            'plus',
+            clan.type === 'guild' ? tr('Гільдія+') : tr('Клан+'),
+            Sparkles,
+            !!props.plus_pack,
+        ],
     ].filter((t) => t[3]) as [string, string, typeof Users, boolean][];
     // ?tab=settings — сюди повертає підключення бота Discord.
     const [open, setOpen] = useState<string | null>(() => {
@@ -779,6 +789,14 @@ export default function ClanShow(props: Props) {
                     rankTitles={clan.rank_titles}
                 />
             )}
+            {tab === 'plus' && props.plus_pack && (
+                <PackPlus
+                    pack={props.plus_pack}
+                    title={clan.type === 'guild' ? tr('Гільдія+') : tr('Клан+')}
+                    icon={<Sparkles className="size-5" />}
+                    input={{ clan_id: clan.id }}
+                />
+            )}
             {tab === 'settings' && props.settings && me?.is_owner && (
                 <CommunityVerification
                     type={clan.type === 'guild' ? 'guild' : 'clan'}
@@ -864,6 +882,10 @@ export default function ClanShow(props: Props) {
                   note: tr('у складі'),
               },
         settings: { value: '—', note: tr('Ранги, функції, бот') },
+        plus: {
+            value: props.plus_pack?.active ? tr('Активно') : '—',
+            note: tr('Більше учасників і функцій'),
+        },
         chat: { value: '—', note: tr('Розмова всього {kind}', { kind }) },
         voice: { value: '—', note: tr('Голосові кімнати {kind}', { kind }) },
         listen: { value: '—', note: tr('Музика разом у кімнаті') },

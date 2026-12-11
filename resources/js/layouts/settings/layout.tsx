@@ -12,6 +12,7 @@ import {
     BellRing,
     HeartHandshake,
     Sparkles,
+    Handshake,
 } from 'lucide-react';
 import { m, useReducedMotion } from 'motion/react';
 import type { PropsWithChildren, ReactNode } from 'react';
@@ -101,6 +102,12 @@ const items: NavItem[] = [
         icon: PanelBottom,
     },
     {
+        title: tr('Партнерство й пакети'),
+        description: tr('Партнерські програми, «Студія+» і «Клан+»'),
+        href: '/settings/partner',
+        icon: Handshake,
+    },
+    {
         title: tr('Батьківський контроль'),
         description: tr('Нічна пауза й заявки в друзі для підлітка'),
         href: '/settings/parental',
@@ -135,6 +142,7 @@ const GROUPS: { title: string; hrefs: string[] }[] = [
             '/settings/connected-apps',
             '/settings/keyword-alerts',
             '/settings/account-type',
+            '/settings/partner',
         ],
     },
 ];

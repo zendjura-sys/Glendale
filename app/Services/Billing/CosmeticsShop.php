@@ -9,13 +9,13 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Магазин оформлення (№255): рамки, кольори ніку, значки й ефекти шапки — назавжди, за баланс
- * GameCon. Куплене лягає в той самий інвентар, що й нагороди сезону (UserCosmetic), і вдягається
+ * Магазин оформлення (№255): рамки, кольори ніку, значки й ефекти шапки — назавжди, оплата
+ * карткою через банк (товари cosmetic_* у Catalog). Куплене лягає в той самий інвентар, що й нагороди сезону (UserCosmetic), і вдягається
  * так само. Лише сайт: у застосунку купують тільки через Google Play.
  */
 class CosmeticsShop
 {
-    public function __construct(private readonly SeasonPass $season, private readonly Wallet $wallet) {}
+    public function __construct(private readonly SeasonPass $season) {}
 
     /**
      * Вітрина з цінами, «куплено» й «вдягнуто».
@@ -37,7 +37,9 @@ class CosmeticsShop
             $out[] = [
                 ...$item,
                 'key' => (string) $key,
-                'price' => (int) $price,
+                'product' => self::product((string) $key),
+                // Ціна в гривнях — з каталогу (адмін може змінити в Білінг → Товари).
+                'price' => (int) (app(Catalog::class)->get(self::product((string) $key))['price'] ?? $price),
                 'owned' => in_array($key, $owned, true),
                 'equipped' => ($equipped[$type] ?? null) === $value,
             ];
@@ -46,23 +48,48 @@ class CosmeticsShop
         return $out;
     }
 
-    /** Купити за баланс (InsufficientFunds — не вистачає). */
-    public function buy(User $user, string $key): void
+    /** Товар каталогу для предмета «тип:значення» (cosmetic_frame_shop_neon). */
+    public static function product(string $item): string
     {
-        $price = config("shop.items.{$key}");
-        [$type, $value] = explode(':', $key, 2) + [1 => ''];
-        if (! is_int($price) || $this->season->reward(['type' => $type, 'value' => $value]) === null) {
+        return 'cosmetic_'.str_replace(':', '_', $item);
+    }
+
+    /** Предмет «тип:значення» за товаром каталогу або null. */
+    public static function itemOf(string $product): ?string
+    {
+        foreach (array_keys((array) config('shop.items')) as $item) {
+            if (self::product((string) $item) === $product) {
+                return (string) $item;
+            }
+        }
+
+        return null;
+    }
+
+    /** Перевірка перед оплатою карткою: такий предмет є в магазині, і його ще немає в людини. */
+    public function assertBuyable(User $user, string $product): void
+    {
+        $item = self::itemOf($product);
+        [$type, $value] = explode(':', (string) $item, 2) + [1 => ''];
+        if ($item === null || $this->season->reward(['type' => $type, 'value' => $value]) === null) {
             throw ValidationException::withMessages(['item' => 'Такого оформлення в магазині немає.']);
         }
         if (UserCosmetic::query()->where('user_id', $user->id)->where('type', $type)->where('value', $value)->exists()) {
             throw ValidationException::withMessages(['item' => 'Це оформлення вже у вас є.']);
         }
+    }
 
-        DB::transaction(function () use ($user, $type, $value, $price, $key) {
-            $this->wallet->debit($user, $price * 100, 'purchase', 'Магазин оформлення: '.$this->season->reward(['type' => $type, 'value' => $value])['name'], 'shop:'.$key);
-            UserCosmetic::query()->create(['user_id' => $user->id, 'type' => $type, 'value' => $value, 'source' => 'shop']);
+    /** Після оплати карткою (чи Google Play): предмет в інвентар і одразу вдягнути. */
+    public function grant(User $user, string $product): void
+    {
+        $item = self::itemOf($product);
+        if ($item === null) {
+            return;
+        }
+        [$type, $value] = explode(':', $item, 2) + [1 => ''];
+        DB::transaction(function () use ($user, $type, $value) {
+            UserCosmetic::query()->firstOrCreate(['user_id' => $user->id, 'type' => $type, 'value' => $value], ['source' => 'shop']);
         });
-        // Купили — одразу вдягаємо (зняти чи змінити можна в магазині чи сезоні).
         $this->season->equip($user, $type, $value);
     }
 }

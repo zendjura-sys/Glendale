@@ -7,6 +7,7 @@ use App\Models\Livecast;
 use App\Services\Broadcasts\CoStream;
 use App\Services\Broadcasts\LiveCastService;
 use App\Services\Broadcasts\Recordings;
+use App\Services\Partners\Packs;
 use App\Support\LiveCast\DonationPresets;
 use App\Support\Plugins\Plugins;
 use Illuminate\Http\JsonResponse;
@@ -28,6 +29,10 @@ class LiveCastController extends Controller
     {
         app(Plugins::class)->ensure('livecast');
         $data = $this->streams->catalog();
+        // Вкладка «Студія+»: стан пакета стримера (покупка — карткою через банк).
+        if (! $request->expectsJson() && $request->user() !== null) {
+            $data['studio_plus'] = Packs::studioCard($request->user());
+        }
 
         return $request->expectsJson()
             ? response()->json($data)
