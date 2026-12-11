@@ -15,6 +15,7 @@ import 'package:record/record.dart';
 import 'api.dart';
 import 'state.dart';
 import 'theme.dart';
+import 'voice_live.dart';
 import 'widgets.dart';
 import 'i18n.dart';
 
@@ -41,6 +42,7 @@ class VoiceCall extends ChangeNotifier {
   Room? _room;
   EventsListener<RoomEvent>? _events;
   Api? _api;
+  Api? get api => _api;
 
   /// idle | connecting | connected
   String status = 'idle';
@@ -87,6 +89,7 @@ class VoiceCall extends ChangeNotifier {
       meta: () {
         kind = 'room';
         roomId = id;
+        quiet = room['quiet'] == true;
         roomName = text(room['name']) ?? tr('Кімната');
         this.label = label;
         this.route = route;
@@ -184,12 +187,86 @@ class VoiceCall extends ChangeNotifier {
 
   /// Якість звуку: Opus 96 кбіт/с, RED (надлишкові пакети від втрат), DTX (тиша не передається),
   /// шумо- й ехоподавлення, автопідсилення й фільтр низьких частот.
-  static const _options = RoomOptions(
+  RoomOptions get _options => RoomOptions(
     adaptiveStream: true,
     dynacast: true,
-    defaultAudioCaptureOptions: AudioCaptureOptions(noiseSuppression: true, echoCancellation: true, autoGainControl: true, highPassFilter: true),
-    defaultAudioPublishOptions: AudioPublishOptions(encoding: AudioEncoding.presetMusicHighQuality, dtx: true, red: true),
+    defaultAudioCaptureOptions: AudioCaptureOptions(noiseSuppression: noise, echoCancellation: true, autoGainControl: true, highPassFilter: true),
+    defaultAudioPublishOptions: const AudioPublishOptions(encoding: AudioEncoding.presetMusicHighQuality, dtx: true, red: true),
   );
+
+  /// Налаштування голосу людини (сервер: /api/v1/voice/settings).
+  bool noise = true;
+  bool ptt = false;
+  bool soundsOff = false;
+  bool quiet = false;
+  Map<String, int> volumes = {};
+
+  /// Ключ живої кімнати для субтитрів, звуків і подій: room-1, call-2, show-3, livecast-4.
+  String? get liveKey => switch (kind) {
+    'room' when roomId != null => 'room-$roomId',
+    'show' when roomId != null => 'show-$roomId',
+    'broadcast' when roomId != null => 'livecast-$roomId',
+    'call' when callId != null => 'call-$callId',
+    _ => null,
+  };
+
+  /// Рація: мікрофон лише поки затиснуто кнопку (власне налаштування або «Тиха кімната»).
+  bool get pttActive => ptt || quiet;
+
+  Future<void> loadSettings(Api api) async {
+    try {
+      final data = await api.get('/api/v1/voice/settings');
+      noise = data['noise'] != false;
+      ptt = data['ptt'] == true;
+      soundsOff = data['sounds_off'] == true;
+      volumes = {for (final e in mapOf(data['volumes']).entries) e.key: intOf(e.value)};
+    } catch (_) {}
+  }
+
+  Future<void> saveSettings(Map<String, dynamic> patch) async {
+    final api = _api;
+    if (patch.containsKey('noise')) noise = patch['noise'] == true;
+    if (patch.containsKey('ptt')) ptt = patch['ptt'] == true;
+    if (patch.containsKey('sounds_off')) soundsOff = patch['sounds_off'] == true;
+    notifyListeners();
+    if (api != null) await api.put('/api/v1/voice/settings', patch);
+  }
+
+  void setQuiet(bool on) {
+    if (quiet == on) return;
+    quiet = on;
+    if (on && micOn) unawaited(_setMic(false));
+    notifyListeners();
+  }
+
+  int volumeOf(String identity) => volumes[identity] ?? 100;
+
+  /// Гучність окремого учасника 0–200 %, запам’ятовується на сервері.
+  Timer? _volumeSave;
+  void setVolume(String identity, int value) {
+    volumes[identity] = value.clamp(0, 200);
+    _applyVolume(identity);
+    notifyListeners();
+    _volumeSave?.cancel();
+    _volumeSave = Timer(const Duration(milliseconds: 600), () {
+      final api = _api;
+      if (api != null) unawaited(api.put('/api/v1/voice/settings', {'volumes': volumes}).catchError((_) => <String, dynamic>{}));
+    });
+  }
+
+  void _applyVolume(String identity) {
+    final participant = _room?.remoteParticipants.values.where((p) => p.identity == identity).firstOrNull;
+    if (participant == null) return;
+    for (final pub in participant.audioTrackPublications) {
+      final track = pub.track;
+      if (track != null) unawaited(Helper.setVolume(volumeOf(identity) / 100, track.mediaStreamTrack).catchError((_) {}));
+    }
+  }
+
+  /// Учасники кімнати (для повзунків гучності).
+  List<({String identity, String name})> get remotePeople => [
+    for (final p in _room?.remoteParticipants.values ?? const <RemoteParticipant>[]) (identity: p.identity, name: p.name.isEmpty ? p.identity : p.name),
+  ];
 
   Future<void> _connect(Api api, Future<Map<String, dynamic>> Function() access, {required void Function() meta, required String failure, void Function(Object error)? onError}) async {
     if (_room != null) await leave();
@@ -199,6 +276,7 @@ class VoiceCall extends ChangeNotifier {
     notifyListeners();
 
     try {
+      await loadSettings(api);
       final recorder = AudioRecorder();
       final allowed = await recorder.hasPermission();
       await recorder.dispose();
@@ -218,6 +296,7 @@ class VoiceCall extends ChangeNotifier {
         })
         ..on<TrackSubscribedEvent>((e) {
           if (deafened && e.track is RemoteAudioTrack) e.track.disable();
+          if (e.track is RemoteAudioTrack && volumes.containsKey(e.participant.identity)) _applyVolume(e.participant.identity);
           if (e.track is VideoTrack) {
             _upsertVideo(
               id: e.publication.sid,
@@ -276,9 +355,9 @@ class VoiceCall extends ChangeNotifier {
       status = 'connected';
       connectedAt = DateTime.now();
       notifyListeners();
-      if (!micBlocked) await _setMic(true);
+      if (!micBlocked && !pttActive) await _setMic(true);
       // Фоновий сервіс із мікрофоном — лише після дозволу на мікрофон (інакше Android 14+ завершує застосунок).
-      if (micOn) await _keepAlive(true);
+      if (micOn || pttActive) await _keepAlive(true);
     } catch (e) {
       await _room?.disconnect();
       await _reset();
@@ -308,6 +387,7 @@ class VoiceCall extends ChangeNotifier {
     await _keepAlive(false);
     status = 'idle';
     kind = null;
+    quiet = false;
     roomId = null;
     callId = null;
     conversationId = null;
@@ -386,6 +466,7 @@ class VoiceCall extends ChangeNotifier {
     if (micBlocked) {
       return stageListener ? tr('Ви слухач. Підніміть руку, щоб вас запросили на сцену.') : tr('Модератор вимкнув вам мікрофон.');
     }
+    if (pttActive && !micOn) return quiet ? tr('Тиха кімната: говоріть, затиснувши кнопку рації.') : tr('Увімкнено рацію: затисніть кнопку, щоб говорити.');
     unawaited(_setMic(!micOn));
     return null;
   }
@@ -605,6 +686,7 @@ class _VoiceRoomsPanelState extends State<VoiceRoomsPanel> {
   Future<void> _roomMenu(Map<String, dynamic> room) async {
     final stageOn = AppScope.read(context).session.pluginOn('voice_stage');
     final stage = room['stage'] == true;
+    final quietOn = AppScope.read(context).session.pluginOn('voice_quiet');
     final action = await showGcSheet<String>(
       context,
       title: text(room['name']),
@@ -612,6 +694,8 @@ class _VoiceRoomsPanelState extends State<VoiceRoomsPanel> {
         _SheetAction(icon: LucideIcons.pencil, label: tr('Перейменувати'), onTap: () => Navigator.pop(sheet, 'rename')),
         if (stageOn)
           _SheetAction(icon: LucideIcons.presentation, label: stage ? tr('Вимкнути сцену') : tr('Зробити сценою'), onTap: () => Navigator.pop(sheet, 'stage')),
+        if (quietOn)
+          _SheetAction(icon: LucideIcons.radio, label: room['quiet'] == true ? tr('Звичайна кімната') : tr('Тиха кімната (лише рація)'), onTap: () => Navigator.pop(sheet, 'quiet')),
         if (room['system'] != true) _SheetAction(icon: LucideIcons.trash2, label: tr('Видалити'), danger: true, onTap: () => Navigator.pop(sheet, 'delete')),
       ]),
     );
@@ -622,6 +706,8 @@ class _VoiceRoomsPanelState extends State<VoiceRoomsPanel> {
       if (name != null && name.isNotEmpty) await _run(() => api.patch('/api/v1/voice/rooms/$id', {'name': name}));
     } else if (action == 'stage') {
       await _run(() => api.patch('/api/v1/voice/rooms/$id', {'stage': !stage}));
+    } else if (action == 'quiet') {
+      await _run(() => api.patch('/api/v1/voice/rooms/$id', {'quiet': room['quiet'] != true}));
     } else if (action == 'delete' && await confirm(context, tr('Видалити кімнату «{v}»?', {'v': text(room['name'])}), danger: true, action: tr('Видалити'))) {
       await _run(() => api.delete('/api/v1/voice/rooms/$id'));
     }
@@ -722,6 +808,13 @@ class _VoiceRoomsPanelState extends State<VoiceRoomsPanel> {
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                   decoration: BoxDecoration(color: gold.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(999)),
                   child: Text(tr('Сцена'), style: body(10.5, color: gold, weight: FontWeight.w700)),
+                ),
+              if (room['quiet'] == true)
+                Container(
+                  margin: const EdgeInsets.only(left: 6),
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  decoration: BoxDecoration(color: cyan.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(999)),
+                  child: Text(tr('Тиха'), style: body(10.5, color: cyan, weight: FontWeight.w700)),
                 ),
               if (count > 0) Padding(padding: const EdgeInsets.only(left: 6), child: Text('$count', style: body(12.5, color: muted))),
               if (manage) ...[
@@ -836,6 +929,7 @@ class _VoiceBarState extends State<VoiceBar> {
   @override
   Widget build(BuildContext context) {
     final call = VoiceCall.instance;
+    VoiceLive.instance.attach();
     return ListenableBuilder(
       listenable: call,
       builder: (context, _) {
@@ -873,6 +967,9 @@ class _VoiceBarState extends State<VoiceBar> {
                           }
                         : null,
                   ),
+                if (call.pttActive && !call.micBlocked && call.status == 'connected')
+                  const PushToTalkButton()
+                else
                 _BarButton(
                   icon: call.micOn ? LucideIcons.mic : LucideIcons.micOff,
                   active: call.micOn,
@@ -928,6 +1025,8 @@ class _VoiceBarState extends State<VoiceBar> {
                   tooltip: call.deafened ? tr('Увімкнути звук') : tr('Вимкнути звук'),
                   onTap: call.toggleDeafen,
                 ),
+                if (call.status == 'connected' && call.liveKey != null)
+                  _BarButton(icon: LucideIcons.sparkles, tooltip: tr('Кімната наживо'), onTap: () => unawaited(showVoiceLive(context))),
                 _BarButton(icon: LucideIcons.phoneOff, tooltip: call.kind == 'call' ? tr('Покласти слухавку') : tr('Вийти з кімнати'), leave: true, onTap: call.leave),
               ]),
             ),

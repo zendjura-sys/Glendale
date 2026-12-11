@@ -1,10 +1,11 @@
-import { Hand, Headphones, HeadphoneOff, Maximize2, Mic, MicOff, Minus, MonitorUp, PhoneOff, Settings2, Video, VideoOff } from 'lucide-react';
-import { type LocalTrackPublication, type Participant, type RemoteTrack, Room, RoomEvent, Track } from 'livekit-client';
+import { Hand, Sparkles, Headphones, HeadphoneOff, Maximize2, Mic, MicOff, Minus, MonitorUp, PhoneOff, Settings2, Video, VideoOff } from 'lucide-react';
+import { type LocalTrackPublication, type Participant, type RemoteParticipant, type RemoteTrack, Room, RoomEvent, Track } from 'livekit-client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CallRoom } from '../../../preload';
 import { Avatar, Empty, IconButton } from '@/components/ui';
 import { api, type User } from '@/lib/api';
 import { useMe } from '@/lib/me';
+import { CaptionsBar, DEFAULT_SETTINGS, loadVoiceSettings, useCaptionUpload, useVoiceLive, type VoiceSettings, VoiceLivePanel } from '@/components/VoiceLive';
 
 type Person = User & { muted?: boolean; hand?: boolean; speaker?: boolean; manager?: boolean };
 /** Відео в кімнаті: демонстрація екрана чи камера когось із учасників (або своя). */
@@ -37,6 +38,16 @@ export function CallView() {
     const room = useRef<Room | null>(null);
     const audio = useRef<HTMLDivElement>(null);
     const deafRef = useRef(false);
+    const [settings, setSettings] = useState<VoiceSettings>(DEFAULT_SETTINGS);
+    const settingsRef = useRef(settings);
+    settingsRef.current = settings;
+    const [quiet, setQuiet] = useState(false);
+    const [panel, setPanel] = useState(false);
+    const [remotes, setRemotes] = useState<{ identity: string; name: string }[]>([]);
+    const ptt = settings.ptt || quiet;
+    const liveKey = status === 'live' && target ? `room-${target.id}` : null;
+    const { live, captions, poll } = useVoiceLive(liveKey, settings.sounds_off, setQuiet);
+    useCaptionUpload(liveKey, !!live?.captions_on, status === 'live' ? room.current : null);
 
     // Кімната: при відкритті вікна й коли модуль просить перейти в іншу.
     useEffect(() => {
@@ -72,7 +83,10 @@ export function CallView() {
             setError(null);
             try {
                 const join = await api<{ url: string; token: string }>('POST', `/api/v1/voice/rooms/${target.id}/join`);
-                const lk = new Room({ adaptiveStream: true, dynacast: true, audioCaptureDefaults: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+                const prefs = await loadVoiceSettings();
+                setSettings(prefs);
+                const lk = new Room({ adaptiveStream: true, dynacast: true, audioCaptureDefaults: { echoCancellation: true, noiseSuppression: prefs.noise, autoGainControl: true } });
+                const syncPeople = (): void => setRemotes([...lk.remoteParticipants.values()].map((p) => ({ identity: p.identity, name: p.name || p.identity })));
                 const addTile = (track: Track, who: Participant): void => {
                     const tile = { key: track.sid ?? `${who.identity}-${track.source}`, user: userId(who), screen: track.source === Track.Source.ScreenShare, track };
                     setTiles((list) => [...list.filter((t) => t.key !== tile.key), tile]);
@@ -83,6 +97,8 @@ export function CallView() {
                     if (track.kind !== Track.Kind.Audio) return;
                     const el = track.attach();
                     el.muted = deafRef.current;
+                    const vol = settingsRef.current.volumes[who.identity];
+                    if (vol !== undefined) (who as RemoteParticipant).setVolume(vol / 100);
                     audio.current?.appendChild(el);
                 });
                 lk.on(RoomEvent.TrackUnsubscribed, (track: RemoteTrack) => {
@@ -97,16 +113,18 @@ export function CallView() {
                     if (pub.source === Track.Source.Camera) setCamera(false);
                 });
                 lk.on(RoomEvent.ActiveSpeakersChanged, (who: Participant[]) => setSpeaking(who.map(userId)));
-                lk.on(RoomEvent.ParticipantConnected, () => void loadState(target));
-                lk.on(RoomEvent.ParticipantDisconnected, () => void loadState(target));
+                lk.on(RoomEvent.ParticipantConnected, () => (void loadState(target), syncPeople()));
+                lk.on(RoomEvent.ParticipantDisconnected, () => (void loadState(target), syncPeople()));
                 lk.on(RoomEvent.Disconnected, () => !cancelled && setStatus('idle'));
                 await lk.connect(join.url, join.token);
                 if (cancelled) return void lk.disconnect();
                 room.current = lk;
-                // На сцені слухач не говорить, доки його не зроблять спікером.
+                syncPeople();
+                // На сцені слухач не говорить, доки його не зроблять спікером. Рація — мікрофон лише за кнопкою.
                 try {
                     await lk.localParticipant.setMicrophoneEnabled(true);
-                    setMuted(false);
+                    if (prefs.ptt) await lk.localParticipant.setMicrophoneEnabled(false);
+                    setMuted(prefs.ptt);
                 } catch {
                     setMuted(true);
                 }
@@ -169,6 +187,54 @@ export function CallView() {
     };
 
     useEffect(() => window.gamecon.call.onToggleMute(() => void toggleMute()), [toggleMute]);
+
+    /** Рація: мікрофон працює, поки затиснуто клавішу у вікні або Ctrl+Shift+T у грі. */
+    const talk = useCallback((on: boolean) => {
+        const lk = room.current;
+        if (!lk) return;
+        void lk.localParticipant.setMicrophoneEnabled(on).then(() => setMuted(!on), () => undefined);
+    }, []);
+    useEffect(() => {
+        if (!ptt || status !== 'live') return;
+        talk(false);
+        const match = (e: KeyboardEvent): boolean => e.code === settings.ptt_key && !(e.target instanceof HTMLInputElement);
+        const down = (e: KeyboardEvent): void => {
+            if (match(e) && !e.repeat) (e.preventDefault(), talk(true));
+        };
+        const up = (e: KeyboardEvent): void => {
+            if (match(e)) talk(false);
+        };
+        let release = 0;
+        const off = window.gamecon.call.onPushToTalk(() => {
+            if (!release) talk(true);
+            window.clearTimeout(release);
+            release = window.setTimeout(() => ((release = 0), talk(false)), 650);
+        });
+        window.addEventListener('keydown', down);
+        window.addEventListener('keyup', up);
+        return () => {
+            off();
+            window.clearTimeout(release);
+            window.removeEventListener('keydown', down);
+            window.removeEventListener('keyup', up);
+        };
+    }, [ptt, status, settings.ptt_key, talk]);
+
+    const saveSettings = useCallback((patch: Partial<VoiceSettings>) => {
+        setSettings((s) => ({ ...s, ...patch }));
+        void api('PUT', '/api/v1/voice/settings', patch).catch(() => undefined);
+    }, []);
+    const volumeTimer = useRef(0);
+    const setVolume = useCallback((identity: string, value: number) => {
+        const p = room.current?.remoteParticipants.get(identity);
+        p?.setVolume(value / 100);
+        setSettings((s) => {
+            const next = { ...s, volumes: { ...s.volumes, [identity]: value } };
+            window.clearTimeout(volumeTimer.current);
+            volumeTimer.current = window.setTimeout(() => void api('PUT', '/api/v1/voice/settings', { volumes: next.volumes }).catch(() => undefined), 600);
+            return next;
+        });
+    }, []);
 
     // Стан дзвінка — модулю й іншим вікнам.
     useEffect(() => {
@@ -258,6 +324,8 @@ export function CallView() {
                 </div>
             )}
             {error && status === 'live' && <p className="mx-3 mb-1 truncate text-[11px] text-rose-300">{error}</p>}
+            {live?.captions_on && <CaptionsBar captions={captions} />}
+            {panel && target && status === 'live' && <VoiceLivePanel roomId={target.id} live={live} settings={settings} people={remotes} onSettings={saveSettings} onVolume={setVolume} refresh={poll} />}
 
             <footer className="flex shrink-0 items-center justify-center gap-2 border-t border-white/5 px-3 py-3">
                 <CallButton label={muted ? 'Увімкнути мікрофон (Ctrl+Shift+M)' : 'Вимкнути мікрофон (Ctrl+Shift+M)'} danger={muted} onClick={() => void toggleMute()}>
@@ -281,6 +349,9 @@ export function CallView() {
                         <Hand size={18} />
                     </CallButton>
                 )}
+                <CallButton label="Кімната наживо: субтитри, звуки, гучність, рація" active={panel} onClick={() => setPanel((v) => !v)}>
+                    <Sparkles size={18} />
+                </CallButton>
                 <CallButton label="Мікрофон" onClick={() => setShowMics((v) => !v)}>
                     <Settings2 size={18} />
                 </CallButton>

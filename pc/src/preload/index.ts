@@ -115,6 +115,8 @@ const api = {
         onRoom: (cb: (room: CallRoom) => void) => on('call:room', cb),
         onState: (cb: (state: CallState | null) => void) => on('call:state', cb),
         onToggleMute: (cb: () => void) => on<void>('call:toggle-mute', () => cb()),
+        /** Рація з гри: кожне натискання (й автоповтор) Ctrl+Shift+T тримає мікрофон увімкненим. */
+        onPushToTalk: (cb: () => void) => on<void>('call:ptt', () => cb()),
     },
     studio: {
         open: () => ipcRenderer.invoke('studio:open'),

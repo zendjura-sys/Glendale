@@ -28,6 +28,7 @@ import {
     MoreHorizontal,
     Wallpaper,
     StickyNote,
+    Search,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import {
@@ -67,6 +68,12 @@ import { MessageBubble, SystemMessage } from './message-bubble';
 import { ReportDialog } from './report-dialog';
 import { ChatBackdrop, ChatBackgroundDialog } from './chat-background';
 import { AiSummaryDialog } from './ai-summary-dialog';
+import {
+    ChatSearchDialog,
+    SmartReplies,
+    StreakFlame,
+    startChatGame,
+} from './chat-fun';
 import { ChatBotsDialog } from './chat-bots-dialog';
 import { GuestBanDialog } from './guest-ban-dialog';
 import { ChatSharedDialog } from './chat-shared-dialog';
@@ -677,6 +684,20 @@ export function ChatView({
     const threadsOn = usePlugin('chat_threads') && isGroup;
     const pinsOn = usePlugin('chat_pins');
     const notesOn = usePlugin('chat_notes');
+    const gamesOn = usePlugin('chat_games');
+    const streaksOn = usePlugin('chat_streaks');
+    const smartOn = usePlugin('smart_replies');
+    const [searchOpen, setSearchOpen] = useState(false);
+    const lastPeer =
+        [...messages].reverse().find((m) => !m.pending && m.user) ?? null;
+    const replyTarget =
+        lastPeer && lastPeer.user?.id !== me.id && lastPeer.type === 'text'
+            ? lastPeer
+            : null;
+    const playGame = async (kind: 'trivia' | 'guess' | 'tictac') => {
+        const message = await startChatGame(active.id, kind);
+        if (message) appendIncoming(message);
+    };
     const [pins, setPins] = useState<ChatPin[]>(active.pins ?? []);
     useEffect(() => setPins(active.pins ?? []), [active.id, active.pins]);
     const [thread, setThread] = useState<ChatMessage | null>(null);
@@ -933,6 +954,12 @@ export function ChatView({
                     <span className="min-w-0">
                         <span className="flex items-center gap-1.5 truncate text-[15px] font-semibold text-white">
                             <span className="truncate">{active.title}</span>
+                            {streaksOn && !isGroup && !channel && (
+                                <StreakFlame
+                                    conversationId={active.id}
+                                    lastId={lastPeer?.id ?? 0}
+                                />
+                            )}
                             {active.peer?.is_verified && (
                                 <VerifiedBadge
                                     kind={active.peer?.verified_kind}
@@ -1171,6 +1198,40 @@ export function ChatView({
                                         ? tr('Моя нотатка')
                                         : tr('Додати нотатку')}
                                 </DropdownMenuItem>
+                            )}
+                            <DropdownMenuItem
+                                onSelect={() => setSearchOpen(true)}
+                            >
+                                <Search className="size-4" />
+                                {tr('Пошук у чаті')}
+                            </DropdownMenuItem>
+                            {gamesOn && (
+                                <>
+                                    <DropdownMenuItem
+                                        onSelect={() => void playGame('trivia')}
+                                    >
+                                        <span className="w-4 text-center">
+                                            🧠
+                                        </span>
+                                        {tr('Ігрова вікторина')}
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem
+                                        onSelect={() => void playGame('guess')}
+                                    >
+                                        <span className="w-4 text-center">
+                                            🎮
+                                        </span>
+                                        {tr('Вгадай гру')}
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem
+                                        onSelect={() => void playGame('tictac')}
+                                    >
+                                        <span className="w-4 text-center">
+                                            ❌
+                                        </span>
+                                        {tr('Хрестики-нулики')}
+                                    </DropdownMenuItem>
+                                </>
                             )}
                             {aiSummaryOn && (
                                 <DropdownMenuItem
@@ -1618,6 +1679,25 @@ export function ChatView({
                     )}
                 </div>
             )}
+            {smartOn && active.can_write && (
+                <SmartReplies
+                    conversationId={active.id}
+                    last={replyTarget}
+                    onPick={(text) =>
+                        send({
+                            kind: 'text',
+                            body: text,
+                            images: [],
+                            files: [],
+                        })
+                    }
+                />
+            )}
+            <ChatSearchDialog
+                conversationId={active.id}
+                open={searchOpen}
+                onOpenChange={setSearchOpen}
+            />
             <Composer
                 pollConversationId={isGroup ? active.id : null}
                 onPollCreated={appendIncoming}

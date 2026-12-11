@@ -166,6 +166,7 @@ class VoiceRooms
                 'system' => $room->template_id !== null,
                 'ranks' => $room->ranks,
                 'stage' => $room->is_stage,
+                'quiet' => (bool) $room->is_quiet,
                 'count' => count($people),
                 'participants' => $locked && ! $manager ? [] : $people,
             ];

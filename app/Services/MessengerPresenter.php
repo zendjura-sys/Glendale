@@ -13,6 +13,7 @@ use App\Models\MessageFavorite;
 use App\Models\MessagePin;
 use App\Models\User;
 use App\Services\Chat\ChatBackgrounds;
+use App\Services\Chat\ChatGames;
 use App\Services\Communities\CommunityChannels;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -83,7 +84,11 @@ class MessengerPresenter
                 'id' => $message->meta['sticker']['id'] ?? null,
                 'url' => Storage::disk('public')->url($message->meta['sticker']['path']),
                 'emoji' => $message->meta['sticker']['emoji'] ?? null,
+                // Набір сім'ї/клану/сервера — бейдж «учасник …» видно всім.
+                'group' => is_array($message->meta['sticker']['group'] ?? null) ? $message->meta['sticker']['group'] : null,
             ] : null,
+            'emoji' => is_array($meta['emoji'] ?? null) ? $meta['emoji'] : null,
+            'game' => $message->type === Message::TYPE_GAME && is_array($meta['game'] ?? null) ? ChatGames::present($meta['game']) : null,
             'contact' => $message->type === Message::TYPE_CONTACT ? $this->contact($message)?->toCard() : null,
             'poll' => $message->type === Message::TYPE_POLL ? $this->poll($message) : null,
             'edited_at' => $message->edited_at?->toIso8601String(),

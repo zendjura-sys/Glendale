@@ -8,6 +8,7 @@ use App\Events\Messenger\InboxUpdated;
 use App\Events\Messenger\MessageDeleted;
 use App\Events\Messenger\MessageSent;
 use App\Events\Messenger\MessageUpdated;
+use App\Jobs\TranscribeVoiceMessage;
 use App\Models\CommunityChannel;
 use App\Models\Conversation;
 use App\Models\ConversationParticipant;
@@ -18,8 +19,11 @@ use App\Models\Sticker;
 use App\Models\User;
 use App\Models\UserBlock;
 use App\Services\Chat\ChatBots;
+use App\Services\Chat\ChatStreaks;
+use App\Services\Chat\GroupStickers;
 use App\Services\Communities\CommunityChannels;
 use App\Services\Push\PushNotifier;
+use App\Support\Plugins\Plugins;
 use App\Support\TeenMode;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
@@ -230,6 +234,13 @@ class Messenger
         if ($card !== null) {
             $attributes['meta'] = ['card' => $card];
         }
+        // :код: — власні емодзі сім'ї/клану/сервера, доступні відправнику.
+        if ($body !== null && str_contains($body, ':')) {
+            $emoji = app(GroupStickers::class)->emojiIn($sender, $body);
+            if ($emoji !== []) {
+                $attributes['meta'] = [...($attributes['meta'] ?? []), 'emoji' => $emoji];
+            }
+        }
         if ($publishAt?->isFuture()) {
             $attributes['publish_at'] = $publishAt;
         }
@@ -328,10 +339,35 @@ class Messenger
 
     public function sendSticker(Conversation $conversation, User $sender, Sticker $sticker, ?int $replyToId = null): Message
     {
+        $group = app(GroupStickers::class)->badge($sticker);
+
         return $this->deliver($conversation, $sender, [
             'type' => Message::TYPE_STICKER,
-            'meta' => ['sticker' => ['id' => $sticker->id, 'path' => $sticker->path, 'emoji' => $sticker->emoji]],
+            'meta' => ['sticker' => ['id' => $sticker->id, 'path' => $sticker->path, 'emoji' => $sticker->emoji, ...($group !== null ? ['group' => $group] : [])]],
         ], $replyToId);
+    }
+
+    /**
+     * Міні-гра в чаті (стан — у meta.game).
+     *
+     * @param  array<string, mixed>  $game
+     */
+    public function sendGame(Conversation $conversation, User $sender, string $title, array $game): Message
+    {
+        return $this->deliver($conversation, $sender, ['type' => Message::TYPE_GAME, 'body' => $title, 'meta' => ['game' => $game]], null);
+    }
+
+    /**
+     * Новий стан гри — усім учасникам чату.
+     *
+     * @param  array<string, mixed>  $game
+     */
+    public function updateGame(Message $message, array $game): void
+    {
+        $meta = $message->meta ?? [];
+        $meta['game'] = $game;
+        $message->forceFill(['meta' => $meta])->save();
+        $this->broadcast(new MessageUpdated($message->conversation_id, $this->presenter->message($this->presenter->load($message))));
     }
 
     /**
@@ -346,7 +382,7 @@ class Messenger
             default => 'webm',
         };
 
-        return $this->deliver($conversation, $sender, ['type' => Message::TYPE_VOICE], $replyToId, function (Message $message) use ($audio, $duration, $waveform, $extension) {
+        $message = $this->deliver($conversation, $sender, ['type' => Message::TYPE_VOICE], $replyToId, function (Message $message) use ($audio, $duration, $waveform, $extension) {
             $message->attachments()->create([
                 'type' => MessageAttachment::TYPE_VOICE,
                 'path' => $audio->storeAs('voice/'.now()->format('Y/m'), Str::random(32).'.'.$extension, 'public'),
@@ -356,6 +392,15 @@ class Messenger
                 'meta' => ['waveform' => array_map(fn ($v) => max(0, min(100, (int) $v)), array_slice($waveform, 0, 64))],
             ]);
         });
+        // Пошук по голосових: розшифровка у фоні, якщо підключено ключ.
+        if (app(Plugins::class)->onForSite('voice_search')) {
+            $attachment = $message->attachments()->first();
+            if ($attachment !== null) {
+                TranscribeVoiceMessage::dispatch($attachment->id);
+            }
+        }
+
+        return $message;
     }
 
     /** Відеоповідомлення-кружок (до хвилини, з камери). */
@@ -524,6 +569,7 @@ class Messenger
 
         if (! $scheduled) {
             $this->broadcastNew($conversation, $message);
+            rescue(fn () => app(ChatStreaks::class)->touch($conversation, $sender), report: true);
         }
 
         return $message;

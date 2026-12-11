@@ -182,6 +182,22 @@ function registerIpc(): void {
 }
 
 /** Ігровий оверлей і статус «Граю»: раз на 3 с ядро дивиться, що на передньому плані. */
+let lastSuggested: string | null = null;
+
+/** Голос під гру: друзі вже грають у це ж або є пошук пати — пропонуємо кімнату сповіщенням. */
+async function suggestGameRoom(): Promise<void> {
+    if (!session.signedIn) return;
+    const res = await session.request('GET', '/api/v1/voice/for-game');
+    const hint = res.ok ? (res.data as { suggestion?: { title: string; url: string | null; game: string } | null }).suggestion : null;
+    if (!hint) return;
+    const note = new Notification({ title: `Голос для ${hint.game}`, body: hint.url ? `${hint.title} — приєднатися?` : `${hint.title}. Зберіть кімнату в сім’ї чи клані.`, silent: true });
+    note.on('click', () => {
+        windows.setMode('unified');
+        windows.main?.webContents.send('nav:go', hint.url ?? '/party');
+    });
+    note.show();
+}
+
 function watchGames(): void {
     let current: string | null = null;
     let ticks = 0;
@@ -197,6 +213,10 @@ function watchGames(): void {
             current = game;
             void session.request('POST', '/api/v1/me/playing/pc', { title: game });
             windows.broadcast('game', game);
+            if (game !== null && game !== lastSuggested) {
+                lastSuggested = game;
+                setTimeout(() => void suggestGameRoom(), 6000);
+            }
         }
     }, 3000);
 }
@@ -588,6 +608,7 @@ function registerHotkeys(): void {
     globalShortcut.register('CommandOrControl+Shift+G', () => windows.setMode('unified'));
     // Мікрофон у голосовій кімнаті — і просто з гри.
     globalShortcut.register('CommandOrControl+Shift+M', () => windows.call?.webContents.send('call:toggle-mute'));
+    globalShortcut.register('CommandOrControl+Shift+T', () => windows.call?.webContents.send('call:ptt'));
     globalShortcut.register('CommandOrControl+Shift+S', () => void captureGameShot());
     globalShortcut.register('CommandOrControl+Shift+R', () => void saveReplay());
     globalShortcut.register('CommandOrControl+Shift+F', () => toggleHud());

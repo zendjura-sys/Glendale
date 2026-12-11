@@ -155,3 +155,5 @@ Schedule::command('notify:recaps missed')->dailyAt('12:13')->timezone('Europe/Ky
 Schedule::command('notify:recaps memories')->dailyAt('10:23')->timezone('Europe/Kyiv')->withoutOverlapping(30)->runInBackground();
 Schedule::command('notify:recaps week')->weeklyOn(0, '18:11')->timezone('Europe/Kyiv')->withoutOverlapping(60)->runInBackground();
 Schedule::command('notify:recaps capsules')->everyFiveMinutes()->withoutOverlapping(10);
+Schedule::command('voice:tick streaks')->dailyAt('20:17')->timezone('Europe/Kyiv')->withoutOverlapping(30)->runInBackground();
+Schedule::command('voice:tick purge')->hourlyAt(23)->withoutOverlapping(10);

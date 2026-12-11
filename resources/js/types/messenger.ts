@@ -5,6 +5,7 @@ export type ConversationType = 'direct' | 'group';
 export type MemberRole = 'owner' | 'admin' | 'member';
 
 export type MessageType =
+    | 'game'
     | 'text'
     | 'system'
     | 'sticker'
@@ -37,6 +38,35 @@ export type StickerItem = {
     id: number;
     url: string;
     emoji: string | null;
+    shortcode?: string | null;
+    /** Набір сім'ї/клану/сервера — бейдж «учасник …». */
+    group?: { type: string; id: number; name: string; url: string } | null;
+};
+
+/** Міні-гра в чаті (стан — на сервері). */
+export type ChatGame = {
+    kind: 'trivia' | 'guess' | 'tictac';
+    by: number;
+    question?: string;
+    image?: string | null;
+    options?: string[];
+    answer?: number;
+    answers?: {
+        user_id: number;
+        name: string;
+        option: number;
+        right: boolean;
+    }[];
+    winner?: number | string | null;
+    winner_name?: string | null;
+    done?: boolean;
+    board?: string;
+    x?: number;
+    x_name?: string;
+    o?: number | null;
+    o_name?: string | null;
+    turn?: 'x' | 'o';
+    line?: number[];
 };
 
 export type StickerPackItem = {
@@ -106,6 +136,9 @@ export type ChatMessage = {
     sticker?: StickerItem | null;
     contact?: ContactCard | null;
     poll?: ChatPoll | null;
+    game?: ChatGame | null;
+    /** Власні емодзі :код: → адреса картинки. */
+    emoji?: Record<string, string> | null;
     reply_to: {
         id: number;
         body: string | null;

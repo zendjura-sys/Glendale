@@ -27,7 +27,13 @@ import {
 import { useRealtime } from '@/hooks/use-realtime';
 import { api, ApiError } from '@/lib/api';
 import { cn } from '@/lib/utils';
-import { joinVoice, useVoice } from '@/lib/voice';
+import {
+    joinVoice,
+    participantVolume,
+    setParticipantVolume,
+    useVoice,
+    useVoiceSettings,
+} from '@/lib/voice';
 import type { VoiceOwner } from '@/lib/voice';
 import type { UserCard } from '@/types';
 import { tr } from '@/lib/i18n';
@@ -49,6 +55,7 @@ type VoiceRoom = {
     locked: boolean;
     system: boolean;
     stage?: boolean;
+    quiet?: boolean;
     count: number;
     participants: Participant[];
 };
@@ -82,6 +89,10 @@ export function VoiceRooms({
     const voice = useVoice();
     const { auth } = usePage().props;
     const stageOn = usePlugin('voice_stage');
+    const quietOn = usePlugin('voice_quiet');
+    const groupStickersOn =
+        usePlugin('group_stickers') &&
+        ['family', 'clan', 'server'].includes(owner.type);
     const [busy, setBusy] = useState(false);
     const [data, setData] = useState<VoiceState | null>(null);
     const [error, setError] = useState<string | null>(null);
@@ -207,6 +218,8 @@ export function VoiceRooms({
 
     const setStage = (room: VoiceRoom, stage: boolean) =>
         void run(() => api('PATCH', `/voice/rooms/${room.id}`, { stage }));
+    const setQuiet = (room: VoiceRoom, quiet: boolean) =>
+        void run(() => api('PATCH', `/voice/rooms/${room.id}`, { quiet }));
     const toggleHand = (room: VoiceRoom, raised: boolean) =>
         void run(() => api('POST', `/voice/rooms/${room.id}/hand`, { raised }));
     const meId = auth.user?.id;
@@ -218,6 +231,15 @@ export function VoiceRooms({
                 <h2 className="flex-1 font-display text-base font-semibold text-white">
                     {tr('Голосові кімнати')}
                 </h2>
+                {groupStickersOn && (
+                    <a
+                        href={`/stickers/group/${owner.type}/${owner.id}`}
+                        className="rounded-lg px-2 py-1 text-xs text-white/55 transition hover:bg-white/10 hover:text-white"
+                        title={tr('Стікери й емодзі групи')}
+                    >
+                        {tr('Стікери')}
+                    </a>
+                )}
                 {data.can_manage && (
                     <button
                         type="button"
@@ -296,6 +318,11 @@ export function VoiceRooms({
                                             {tr('Сцена')}
                                         </span>
                                     )}
+                                    {room.quiet && (
+                                        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-sky-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-sky-200">
+                                            {tr('Тиха')}
+                                        </span>
+                                    )}
                                     {room.count > 0 && (
                                         <span className="ml-auto text-xs text-white/40">
                                             {room.count}
@@ -342,6 +369,23 @@ export function VoiceRooms({
                                                     {room.stage
                                                         ? tr('Вимкнути сцену')
                                                         : tr('Зробити сценою')}
+                                                </DropdownMenuItem>
+                                            )}
+                                            {quietOn && (
+                                                <DropdownMenuItem
+                                                    onClick={() =>
+                                                        setQuiet(
+                                                            room,
+                                                            !room.quiet,
+                                                        )
+                                                    }
+                                                >
+                                                    <MicOff />{' '}
+                                                    {room.quiet
+                                                        ? tr('Звичайна кімната')
+                                                        : tr(
+                                                              'Тиха кімната (лише рація)',
+                                                          )}
                                                 </DropdownMenuItem>
                                             )}
                                             {!room.system && (
@@ -423,6 +467,14 @@ export function VoiceRooms({
                                                 <span className="min-w-0 flex-1 truncate text-xs text-white/70">
                                                     {p.name}
                                                 </span>
+                                                {voice.kind === 'room' &&
+                                                    voice.roomId === room.id &&
+                                                    voice.identity !==
+                                                        `u${p.id}` && (
+                                                        <ParticipantVolume
+                                                            userId={p.id}
+                                                        />
+                                                    )}
                                                 {room.stage && p.hand && (
                                                     <Hand
                                                         className="size-3.5 text-amber-300"
@@ -548,5 +600,27 @@ export function VoiceRooms({
                 })}
             </ul>
         </section>
+    );
+}
+
+/** Гучність людини лише для себе (0–200 %, але браузер грає максимум 100 %); запам’ятовується. */
+function ParticipantVolume({ userId }: { userId: number }) {
+    useVoiceSettings();
+    const value = participantVolume(userId);
+
+    return (
+        <input
+            type="range"
+            min={0}
+            max={100}
+            step={5}
+            value={Math.min(100, value)}
+            onChange={(e) =>
+                setParticipantVolume(userId, Number(e.target.value))
+            }
+            aria-label={tr('Гучність учасника')}
+            title={`${Math.min(100, value)}%`}
+            className="h-1 w-14 cursor-pointer accent-[#6b8afd] opacity-0 transition group-hover/p:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
+        />
     );
 }

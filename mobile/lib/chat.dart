@@ -18,6 +18,7 @@ import 'api.dart';
 import 'data_saver.dart';
 import 'catch_up.dart';
 import 'chat_extras.dart';
+import 'chat_fun.dart';
 import 'listen_together.dart';
 import 'screenshot_editor.dart';
 import 'posts.dart';
@@ -1292,7 +1293,6 @@ class _ChatScreenState extends State<ChatScreen> {
     final group = chat['type'] == 'group';
     final session = AppScope.of(context).session;
     final backgroundsOn = session.pluginOn('chat_backgrounds');
-    final botsOn = group && chatCanModerate(chat) && chatBotsOn(session);
     final timeout = chatTimeoutText(chat['timeout_until']);
     final locked = chat['can_write'] == false || timeout != null;
     final peer = chat['peer'] is Map ? mapOf(chat['peer']) : null;
@@ -1331,6 +1331,7 @@ class _ChatScreenState extends State<ChatScreen> {
                     ]),
                   ),
                 ),
+                if (!group && session.pluginOn('chat_streaks')) StreakFlame(conversationId: widget.id),
                 IconButton(
                   visualDensity: VisualDensity.compact,
                   tooltip: chat['is_muted'] == true ? tr('Увімкнути сповіщення') : tr('Вимкнути сповіщення'),
@@ -1350,7 +1351,7 @@ class _ChatScreenState extends State<ChatScreen> {
                     onPressed: _editNote,
                     icon: Icon(LucideIcons.stickyNote, color: text(chat['note']) != null ? const Color(0xFFFCD34D) : muted),
                   ),
-                if (group || session.pluginOn('chat_media_panel') || backgroundsOn || botsOn) IconButton(tooltip: tr('Меню бесіди'), onPressed: _chatMenu, icon: Icon(LucideIcons.ellipsisVertical, color: muted)),
+                IconButton(tooltip: tr('Меню бесіди'), onPressed: _chatMenu, icon: Icon(LucideIcons.ellipsisVertical, color: muted)),
               ]),
             ),
             Divider(height: 1, color: line),
@@ -1443,8 +1444,18 @@ class _ChatScreenState extends State<ChatScreen> {
                 padding: const EdgeInsets.all(16),
                 child: Text(tr('Ви не можете написати цьому користувачу.'), textAlign: TextAlign.center, style: body(13, color: muted)),
               )
-            else
+            else ...[
+              if (session.pluginOn('smart_replies'))
+                SmartReplyChips(
+                  conversationId: widget.id,
+                  lastId: intOf(messages.lastWhere((m) => m['user_id'] != session.myId && mapOf(m['user'])['id'] != session.myId && m['type'] != 'system', orElse: () => const <String, dynamic>{})['id']),
+                  onPick: (reply) {
+                    input.text = reply;
+                    input.selection = TextSelection.collapsed(offset: reply.length);
+                  },
+                ),
               _composer(),
+            ],
           ],
         ),
       ),
@@ -1688,6 +1699,8 @@ class _ChatScreenState extends State<ChatScreen> {
       builder: (sheet) => Padding(
         padding: const EdgeInsets.fromLTRB(12, 0, 12, 20),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
+          SheetAction(icon: LucideIcons.search, label: tr('Пошук у чаті'), onTap: () => Navigator.pop(sheet, 'search')),
+          if (session.pluginOn('chat_games') && chat['can_write'] != false) SheetAction(icon: LucideIcons.gamepad2, label: tr('Міні-гра'), onTap: () => Navigator.pop(sheet, 'game')),
           if (shared) SheetAction(icon: LucideIcons.folderOpen, label: tr('Матеріали чату'), onTap: () => Navigator.pop(sheet, 'shared')),
           if (backgrounds) SheetAction(icon: LucideIcons.wallpaper, label: tr('Фон чату'), onTap: () => Navigator.pop(sheet, 'background')),
           if (bots) SheetAction(icon: LucideIcons.bot, label: tr('Боти бесіди'), onTap: () => Navigator.pop(sheet, 'bots')),
@@ -1697,6 +1710,12 @@ class _ChatScreenState extends State<ChatScreen> {
       ),
     );
     if (!mounted || choice == null) return;
+    if (choice == 'search') return showChatSearch(context, conversationId: widget.id, onJump: (id) => unawaited(_jumpTo(id)));
+    if (choice == 'game') {
+      return startChatGame(context, widget.id, (message) {
+        if (mounted && !messages.any((m) => m['id'] == message['id'])) setState(() => messages.add(message));
+      });
+    }
     if (choice == 'shared') await showChatShared(context, conversationId: widget.id, onJump: _jumpTo);
     if (!mounted) return;
     if (choice == 'background') {
@@ -2276,10 +2295,12 @@ class _Bubble extends StatelessWidget {
               ]),
             ]),
           ),
-        if (partyInvite(rawBody) case final invite?)
+        if (type == 'game' && message['game'] is Map)
+          ChatGameCard(key: ValueKey('game-${message['id']}'), message: message, conversationId: conversationId, own: own)
+        else if (partyInvite(rawBody) case final invite?)
           _PartyInviteCard(invite: invite, own: own)
         else if (type != 'poll' && bodyText != null && bodyText.isNotEmpty)
-          Text(bodyText, style: body(15, color: own ? Colors.white : ink).copyWith(height: 1.35)),
+          emojiText(bodyText, mapOf(message['emoji']), body(15, color: own ? Colors.white : ink).copyWith(height: 1.35)),
         const SizedBox(height: 3),
         Align(alignment: Alignment.bottomRight, widthFactor: 1, child: meta),
       ],
@@ -2294,6 +2315,7 @@ class _Bubble extends StatelessWidget {
                 if (guest) Pill(label: tr('гість'), color: muted),
               ]),
             SizedBox(width: 130, height: 130, child: StickerView(text(sticker['url']))),
+            if (sticker['group'] is Map) Padding(padding: const EdgeInsets.only(bottom: 2), child: Pill(label: '${mapOf(sticker['group'])['name'] ?? ''}', icon: LucideIcons.shieldCheck)),
             meta,
           ])
         : bareNote

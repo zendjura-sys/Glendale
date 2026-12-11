@@ -48,7 +48,7 @@ class VoiceController extends Controller
     {
         $owner = $this->voice->ownerOf($room);
         abort_unless($this->voice->canManage($request->user(), $owner), 403, 'Недостатньо прав, щоб керувати голосовими кімнатами.');
-        $data = $request->validate(['name' => ['nullable', 'string', 'max:60'], 'stage' => ['nullable', 'boolean']]);
+        $data = $request->validate(['name' => ['nullable', 'string', 'max:60'], 'stage' => ['nullable', 'boolean'], 'quiet' => ['nullable', 'boolean']]);
 
         if (isset($data['name']) && trim($data['name']) !== '') {
             $this->voice->rename($room, trim($data['name']));
@@ -57,6 +57,12 @@ class VoiceController extends Controller
             app(Plugins::class)->ensure('voice_stage');
             $this->voice->setStage($room, (bool) $data['stage']);
             Log::info('voice: stage', ['room' => $room->id, 'stage' => (bool) $data['stage'], 'by' => $request->user()->id]);
+        }
+        // «Тиха кімната»: лише текст і рація (PTT), без відкритого мікрофона.
+        if (array_key_exists('quiet', $data) && $data['quiet'] !== null) {
+            app(Plugins::class)->ensure('voice_quiet');
+            $room->update(['is_quiet' => (bool) $data['quiet']]);
+            Log::info('voice: quiet', ['room' => $room->id, 'quiet' => (bool) $data['quiet'], 'by' => $request->user()->id]);
         }
 
         return response()->json($this->voice->state($owner, $request->user()));

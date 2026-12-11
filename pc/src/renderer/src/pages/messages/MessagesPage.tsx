@@ -1,4 +1,4 @@
-import { BellOff, Check, Phone, Video, CornerUpLeft, Download, FileText, ImagePlus, MessageSquarePlus, PenLine, Pencil, Pin, Search, SendHorizontal, Smile, Sticker, Trash2, X } from 'lucide-react';
+import { BellOff, Check, Gamepad2, Phone, Video, CornerUpLeft, Download, FileText, ImagePlus, MessageSquarePlus, PenLine, Pencil, Pin, Search, SendHorizontal, Smile, Sticker, Trash2, X } from 'lucide-react';
 import { type DragEvent, type KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Button, Input, Loading, Modal, PageHeader, SmartImage, downloadFile, useToast, when } from '@/components/kit';
 import { ScreenshotEditor } from '@/components/ScreenshotEditor';
@@ -6,6 +6,7 @@ import { DirectCall, IncomingCall, useConversationCall } from '@/components/Dire
 import { Avatar } from '@/components/ui';
 import { api, type User } from '@/lib/api';
 import { useMe } from '@/lib/me';
+import { type ChatGame, ChatSearch, EmojiText, GameCard, GamePicker, SmartReplies, StreakFlame } from '@/components/ChatFun';
 
 type Conversation = { id: number; type: string; title: string; avatar_url: string | null; peer?: User | null; members_count?: number; unread: number; is_muted: boolean; pinned?: boolean; last_message?: { body?: string | null; preview?: string | null; is_own?: boolean; created_at?: string } | null };
 type Attachment = { id: number; type: string; url: string | null; width: number | null; height: number | null; name: string | null; mime: string | null; size: number | null; duration: number | null };
@@ -17,7 +18,9 @@ type Message = {
     user: User | null;
     reply_to: { id: number; body: string | null; preview: string | null; author: string | null; deleted: boolean } | null;
     attachments: Attachment[];
-    sticker: { id: number; url: string; emoji: string | null } | null;
+    sticker: { id: number; url: string; emoji: string | null; group?: { name: string } | null } | null;
+    game?: ChatGame | null;
+    emoji?: Record<string, string> | null;
     reactions: { emoji: string; count: number; user_ids: number[] }[];
     edited_at: string | null;
     created_at: string;
@@ -125,6 +128,8 @@ function Chat({ id, onChanged, answer }: { id: number; onChanged: () => Promise<
     const [showStickers, setShowStickers] = useState(false);
     const [zoom, setZoom] = useState<string | null>(null);
     const [sending, setSending] = useState(false);
+    const [searching, setSearching] = useState(false);
+    const [picking, setPicking] = useState(false);
     const scroller = useRef<HTMLDivElement>(null);
     const stick = useRef(true);
     const { call, refresh: refreshCall } = useConversationCall(id);
@@ -279,6 +284,15 @@ function Chat({ id, onChanged, answer }: { id: number; onChanged: () => Promise<
                         </Button>
                     </>
                 )}
+                {c.type === 'direct' && plugins?.chat_streaks !== false && <StreakFlame conversationId={id} />}
+                <Button small onClick={() => setSearching(true)}>
+                    <Search size={14} />
+                </Button>
+                {plugins?.chat_games !== false && c.can_write && (
+                    <Button small onClick={() => setPicking(true)}>
+                        <Gamepad2 size={14} /> Гра
+                    </Button>
+                )}
                 <Button small onClick={() => void mute()}>
                     <BellOff size={14} /> {c.is_muted ? 'Увімкнути сповіщення' : 'Без звуку'}
                 </Button>
@@ -328,6 +342,8 @@ function Chat({ id, onChanged, answer }: { id: number; onChanged: () => Promise<
                                         </div>
                                     )}
                                     {m.sticker && <img src={m.sticker.url} alt={m.sticker.emoji ?? ''} className="h-32 w-32 object-contain" />}
+                                    {m.sticker?.group && <span className="block text-[10px] text-neon-cyan">{m.sticker.group.name}</span>}
+                                    {m.type === 'game' && m.game && <GameCard conversationId={id} messageId={m.id} game={m.game} me={me?.id ?? 0} />}
                                     {m.attachments.map((a) =>
                                         a.type === 'image' && a.url ? (
                                             <SmartImage key={a.id} src={a.url} onClick={setZoom} className="mb-1 max-h-72 max-w-full rounded-xl object-cover" />
@@ -344,7 +360,11 @@ function Chat({ id, onChanged, answer }: { id: number; onChanged: () => Promise<
                                             </button>
                                         ) : null,
                                     )}
-                                    {m.body && <p className="break-words whitespace-pre-wrap">{m.body}</p>}
+                                    {m.body && m.type !== 'game' && (
+                                        <p className="break-words whitespace-pre-wrap">
+                                            <EmojiText text={m.body} emoji={m.emoji} />
+                                        </p>
+                                    )}
                                     {!m.body && !m.sticker && m.attachments.length === 0 && <p className="text-white/60">{m.preview}</p>}
                                     <span className="mt-0.5 block text-right text-[10px] text-white/45">
                                         {m.edited_at ? 'змінено · ' : ''}
@@ -445,6 +465,7 @@ function Chat({ id, onChanged, answer }: { id: number; onChanged: () => Promise<
                                 ))}
                         </div>
                     )}
+                    {plugins?.smart_replies !== false && <SmartReplies conversationId={id} lastId={[...messages].reverse().find((m) => m.user && m.user.id !== me?.id && m.type !== 'system')?.id ?? 0} onPick={setText} />}
                     <div className="flex items-end gap-2">
                         <ComposerButton label="Фото чи файл" onClick={pick}>
                             <ImagePlus size={19} />
@@ -472,6 +493,8 @@ function Chat({ id, onChanged, answer }: { id: number; onChanged: () => Promise<
             ) : (
                 <p className="border-t border-white/5 p-4 text-center text-sm text-white/45">У цій бесіді писати не можна.</p>
             )}
+            {searching && <ChatSearch conversationId={id} onClose={() => setSearching(false)} />}
+            {picking && <GamePicker conversationId={id} onSent={() => void load()} onClose={() => setPicking(false)} />}
             {zoom && (
                 <div className="absolute inset-0 z-50 grid place-items-center rounded-2xl bg-black/85 p-6" onClick={() => setZoom(null)}>
                     <img src={zoom} alt="" className="max-h-full max-w-full rounded-lg" />

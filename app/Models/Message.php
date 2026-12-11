@@ -46,6 +46,9 @@ class Message extends Model
     /** Відеоповідомлення-кружок (до хвилини). */
     public const TYPE_VIDEO_NOTE = 'video_note';
 
+    /** Міні-гра в чаті: вікторина, «вгадай гру», хрестики-нулики. */
+    public const TYPE_GAME = 'game';
+
     public const EDIT_WINDOW_HOURS = 24;
 
     protected function casts(): array

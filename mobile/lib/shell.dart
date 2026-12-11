@@ -22,6 +22,7 @@ import 'state.dart';
 import 'backgrounds.dart';
 import 'theme.dart';
 import 'call_stage.dart';
+import 'voice_live.dart';
 import 'voice_room.dart';
 import 'rail.dart';
 import 'wear.dart';
@@ -372,6 +373,7 @@ class _AppShellState extends State<AppShell> {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             // Розмова в голосовій кімнаті — над плеєром, на всіх екранах.
+                            if (inCall) const VoiceCaptionsOverlay(),
                             if (inCall)
                               Padding(
                                 padding: EdgeInsets.only(bottom: !bottomBar && !playing ? systemBottom + 8 : 0),

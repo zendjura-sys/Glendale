@@ -12,6 +12,7 @@ use App\Models\MessageReport;
 use App\Models\Sticker;
 use App\Models\StickerPack;
 use App\Models\User;
+use App\Services\Chat\GroupStickers;
 use App\Services\Media\GifSearch;
 use App\Services\Messenger;
 use App\Services\MessengerPresenter;
@@ -127,7 +128,13 @@ class MessageController extends Controller
                 Sticker::query()->whereKey($data['sticker_id'])->whereHas('pack', fn ($q) => $q->active()->where(fn ($q) => $q
                     // Набір спільноти — лише її учасникам.
                     ->where(fn ($q) => $q->whereNotNull('community_id')->whereIn('community_id', $this->memberCommunities($user)))
-                    ->orWhere(fn ($q) => $q->whereNull('community_id')->when(! $user->isPlus(), fn ($q) => $q->where(fn ($q) => $q->where('is_plus', false)->orWhereIn('slug', app(SeasonPass::class)->stickerPacks($user)))))))->firstOr(
+                    // Набір сім'ї/клану/сервера — лише її учасникам.
+                    ->orWhere(fn ($q) => $q->whereNotNull('owner_type')->where(function ($q) use ($user) {
+                        foreach (app(GroupStickers::class)->groupsOf($user) as $type => $ids) {
+                            $q->orWhere(fn ($w) => $w->where('owner_type', $type)->whereIn('owner_id', $ids === [] ? [0] : $ids));
+                        }
+                    }))
+                    ->orWhere(fn ($q) => $q->whereNull('community_id')->whereNull('owner_type')->when(! $user->isPlus(), fn ($q) => $q->where(fn ($q) => $q->where('is_plus', false)->orWhereIn('slug', app(SeasonPass::class)->stickerPacks($user)))))))->firstOr(
                         fn () => throw ValidationException::withMessages(['sticker_id' => 'Стікер недоступний.'])
                     ),
                 $replyTo,
@@ -197,6 +204,9 @@ class MessageController extends Controller
                     'locked' => false,
                 ])->all();
             $packs = [...$community, ...$packs];
+        }
+        if ($user !== null) {
+            $packs = [...app(GroupStickers::class)->packsFor($user), ...$packs];
         }
 
         return response()->json(['packs' => $packs]);

@@ -262,6 +262,24 @@ class LiveKit
         return is_string($id) && $id !== '' ? $id : null;
     }
 
+    /**
+     * Окрема доріжка однієї людини (запис подкасту з кімнати): лише її мікрофон в OGG.
+     *
+     * @param  array<string, mixed>  $s3
+     */
+    public function startParticipantRecording(string $room, string $identity, string $filepath, array $s3): ?string
+    {
+        $result = $this->egress('StartParticipantEgress', $room, [
+            'roomName' => $room,
+            'identity' => $identity,
+            'screenShare' => false,
+            'fileOutputs' => [['fileType' => 'OGG', 'filepath' => $filepath, 's3' => $s3]],
+        ]);
+        $id = $result['egressId'] ?? $result['egress_id'] ?? null;
+
+        return is_string($id) && $id !== '' ? $id : null;
+    }
+
     public function stopEgress(string $egressId): bool
     {
         return $this->egress('StopEgress', null, ['egressId' => $egressId]) !== null;

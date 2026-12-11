@@ -3,6 +3,7 @@
 namespace App\Services\Broadcasts;
 
 use App\Jobs\CutRecordingClip;
+use App\Jobs\MakeRecordingCaptions;
 use App\Models\BroadcastRecording;
 use App\Models\BroadcastRecordingMark;
 use App\Models\Livecast;
@@ -10,6 +11,7 @@ use App\Models\Moment;
 use App\Models\User;
 use App\Services\System\S3Storage;
 use App\Services\Voice\LiveKit;
+use App\Services\Voice\RoomLive;
 use App\Support\Modules\ModuleManager;
 use App\Support\Plugins\Plugins;
 use Illuminate\Http\Client\ConnectionException;
@@ -124,6 +126,12 @@ class Recordings
             'ended_at' => $recording->ended_at ?? now(),
             'error' => null,
         ]);
+        // Запис кімнати — у подкасти; запис ефіру — субтитри (і пошук по них).
+        if ($recording->kind === BroadcastRecording::VOICE) {
+            app(RoomLive::class)->recordingReady($recording);
+        } elseif (in_array($recording->kind, [BroadcastRecording::LIVECAST, BroadcastRecording::SHOW], true) && app(Plugins::class)->onForSite('live_captions')) {
+            MakeRecordingCaptions::dispatch($recording->id);
+        }
         // ШІ-таймкоди ефіру, знайдені раніше за запис, — мітками в запис.
         if ($recording->kind === BroadcastRecording::LIVECAST) {
             $livecast = Livecast::query()->find($recording->source_id);

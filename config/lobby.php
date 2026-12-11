@@ -12,6 +12,12 @@ return [
     'categories' => [
         'messages' => ['label' => 'Повідомлення', 'module' => 'messages', 'subs' => [
             'unread' => ['label' => 'Непрочитані бесіди', 'added' => '2026-11-20'], 'groups' => 'Групи й канали', 'calls' => 'Дзвінки', 'saved' => 'Збережене',
+            'streaks' => ['label' => 'Серії з друзями 🔥', 'added' => '2026-12-11'],
+            'games' => ['label' => 'Міні-ігри в чатах', 'added' => '2026-12-11'],
+            'threads' => ['label' => 'Гілки в групах', 'added' => '2026-12-11'],
+            'smart_replies' => ['label' => 'ШІ-підказки відповіді', 'added' => '2026-12-11'],
+            'group_stickers' => ['label' => 'Стікери й емодзі сім’ї, клану, сервера', 'added' => '2026-12-11'],
+            'voice_search' => ['label' => 'Пошук по голосових', 'added' => '2026-12-11'],
         ]],
         'friends' => ['label' => 'Друзі', 'module' => 'friends', 'subs' => [
             'requests' => 'Заявки', 'contacts' => 'Контакти', 'online' => 'Онлайн', 'suggestions' => 'Можливо, знайомі',
@@ -128,6 +134,12 @@ return [
         ]],
         'voice' => ['label' => 'Голосові кімнати', 'subs' => [
             'rooms' => 'Кімнати з людьми', 'stage' => 'Сцена',
+            'captions' => ['label' => 'Живі субтитри й переклад', 'added' => '2026-12-11'],
+            'music' => ['label' => 'Музика й караоке в кімнаті', 'added' => '2026-12-11'],
+            'soundboard' => ['label' => 'Звукова панель', 'added' => '2026-12-11'],
+            'podcast' => ['label' => 'Запис подкасту з кімнати', 'added' => '2026-12-11'],
+            'ptt' => ['label' => 'Рація, шумодав і «Тиха кімната»', 'added' => '2026-12-11'],
+            'game_room' => ['label' => 'Кімната за грою', 'added' => '2026-12-11'],
         ]],
         'live' => ['label' => 'Ефіри', 'subs' => [
             'streams' => 'Стріми друзів', 'livecast' => 'LiveCast', 'gamecast' => 'GameCast',

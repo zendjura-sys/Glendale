@@ -21,6 +21,7 @@ use App\Http\Controllers\CardController;
 use App\Http\Controllers\CharacterController;
 use App\Http\Controllers\ChatBotController;
 use App\Http\Controllers\ChatExtrasController;
+use App\Http\Controllers\ChatFunController;
 use App\Http\Controllers\ChatToolsController;
 use App\Http\Controllers\CinemaController;
 use App\Http\Controllers\ClanController;
@@ -74,6 +75,7 @@ use App\Http\Controllers\GameWallpaperController;
 use App\Http\Controllers\GcGiftController;
 use App\Http\Controllers\GifController;
 use App\Http\Controllers\GooglePlayRtdnController;
+use App\Http\Controllers\GroupStickerController;
 use App\Http\Controllers\GuestBanController;
 use App\Http\Controllers\GuildRaidController;
 use App\Http\Controllers\HelpController;
@@ -166,13 +168,16 @@ use App\Http\Controllers\TrackImportController;
 use App\Http\Controllers\TranslateController;
 use App\Http\Controllers\TransparencyController;
 use App\Http\Controllers\VoiceController;
+use App\Http\Controllers\VoiceLiveController;
 use App\Http\Controllers\WatchPartyController;
 use App\Http\Controllers\WebPushController;
 use App\Http\Controllers\WelcomeController;
 use App\Http\Controllers\WrappedController;
 use App\Models\BotLink;
 use App\Models\VoiceRoom;
+use App\Services\Chat\GroupStickers;
 use App\Services\Servers\ServerOAuth;
+use App\Services\Voice\RoomLive;
 use Illuminate\Support\Facades\Route;
 
 // Мова інтерфейсу: ручний вибір і словник сайту.
@@ -677,6 +682,20 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
         Route::post('rooms/{room}/hand', [VoiceController::class, 'hand'])->whereNumber('room')->middleware('throttle:30,1')->name('hand');
         Route::post('rooms/{room}/invite-link', [InviteLinkController::class, 'voice'])->whereNumber('room')->middleware('throttle:20,1')->name('invite-link');
         Route::post('rooms/{room}/members/{user:id}', [VoiceController::class, 'moderate'])->whereNumber(['room', 'user'])->withoutScopedBindings()->name('moderate');
+        // Група 9: субтитри, звуки, музика, караоке, запис, налаштування голосу.
+        Route::get('live/{key}', [VoiceLiveController::class, 'live'])->where('key', RoomLive::KEY)->middleware('throttle:120,1')->name('live');
+        Route::post('live/{key}/captions', [VoiceLiveController::class, 'captions'])->where('key', RoomLive::KEY)->middleware('throttle:30,1')->name('captions');
+        Route::post('live/{key}/caption', [VoiceLiveController::class, 'caption'])->where('key', RoomLive::KEY)->middleware('throttle:40,1')->name('caption');
+        Route::post('live/{key}/sound', [VoiceLiveController::class, 'play'])->where('key', RoomLive::KEY)->middleware('throttle:30,1')->name('sound');
+        Route::get('sounds', [VoiceLiveController::class, 'sounds'])->name('sounds');
+        Route::post('sounds', [VoiceLiveController::class, 'upload'])->middleware('throttle:10,1')->name('sounds.store');
+        Route::delete('sounds/{sound}', [VoiceLiveController::class, 'deleteSound'])->whereNumber('sound')->name('sounds.destroy');
+        Route::post('rooms/{room}/music', [VoiceLiveController::class, 'music'])->whereNumber('room')->middleware('throttle:20,1')->name('music');
+        Route::get('rooms/{room}/karaoke', [VoiceLiveController::class, 'karaoke'])->whereNumber('room')->middleware('throttle:120,1')->name('karaoke');
+        Route::post('rooms/{room}/record', [VoiceLiveController::class, 'record'])->whereNumber('room')->middleware('throttle:10,1')->name('record');
+        Route::get('settings', [VoiceLiveController::class, 'settings'])->name('settings');
+        Route::put('settings', [VoiceLiveController::class, 'saveSettings'])->middleware('throttle:60,1')->name('settings.update');
+        Route::get('for-game', [VoiceLiveController::class, 'forGame'])->middleware('throttle:30,1')->name('for-game');
     });
 
     Route::prefix('calls/{call}')->name('calls.')->whereNumber('call')->middleware('module:messages')->group(function () {
@@ -744,10 +763,24 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
             Route::post('{conversation}/messages/{message}/thread', [ChatExtrasController::class, 'reply'])->middleware('throttle:60,1')->name('thread.reply');
             Route::post('{conversation}/messages/{message}/pin', [ChatExtrasController::class, 'pin'])->middleware('throttle:30,1')->name('messages.pin');
             Route::put('{conversation}/note', [ChatExtrasController::class, 'note'])->middleware('throttle:30,1')->name('note');
+            // Група 9: міні-ігри, ШІ-підказки, серія з другом, пошук (і по голосових).
+            Route::post('{conversation}/games', [ChatFunController::class, 'game'])->middleware('throttle:10,1')->name('games.store');
+            Route::post('{conversation}/messages/{message}/game', [ChatFunController::class, 'move'])->middleware('throttle:60,1')->name('games.move');
+            Route::get('{conversation}/replies', [ChatFunController::class, 'replies'])->middleware('throttle:30,1')->name('replies');
+            Route::get('{conversation}/streak', [ChatFunController::class, 'streak'])->middleware('throttle:60,1')->name('streak');
+            Route::get('{conversation}/search', [ChatFunController::class, 'search'])->middleware('throttle:30,1')->name('search');
             // Дзвінки в бесіді (звук — через LiveKit).
             Route::get('{conversation}/call', [CallController::class, 'show'])->name('call.show');
             Route::post('{conversation}/call', [CallController::class, 'start'])->middleware('throttle:20,1')->name('call.start');
         });
+    });
+
+    // Стікери й емодзі сім'ї, клану, сервера.
+    Route::prefix('stickers/group/{type}/{id}')->name('stickers.group.')->whereIn('type', GroupStickers::OWNERS)->whereNumber('id')->middleware('module:messages')->group(function () {
+        Route::get('/', [GroupStickerController::class, 'show'])->name('show');
+        Route::post('/', [GroupStickerController::class, 'upload'])->middleware('throttle:10,1')->name('upload');
+        Route::patch('{sticker}', [GroupStickerController::class, 'update'])->whereNumber('sticker')->name('update');
+        Route::delete('{sticker}', [GroupStickerController::class, 'destroy'])->whereNumber('sticker')->name('destroy');
     });
 
     Route::middleware('module:communities')->group(function () {

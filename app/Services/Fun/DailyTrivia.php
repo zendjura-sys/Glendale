@@ -83,6 +83,34 @@ class DailyTrivia
     }
 
     /**
+     * Одне випадкове питання (для міні-ігор у чатах). `cover` — «вгадай гру за картинкою».
+     *
+     * @param  list<string>  $types
+     * @return array{type: string, question: string, image: string|null, options: list<string>, answer: int}|null
+     */
+    public function random(array $types = ['year', 'genre', 'platform', 'cover']): ?array
+    {
+        $random = new Randomizer;
+        /** @var Collection<int, Game> $pool */
+        $pool = Game::query()->where('is_published', true)->orderByDesc('popularity')->orderBy('id')->limit(300)
+            ->get(['id', 'name', 'released', 'genres', 'platforms', 'cover']);
+        if ($pool->count() < 4) {
+            return null;
+        }
+        $genres = array_values($pool->flatMap(fn (Game $g) => $g->genres ?? [])->unique()->all());
+        foreach (array_slice($random->shuffleArray($pool->all()), 0, 40) as $game) {
+            foreach ($random->shuffleArray($types) as $type) {
+                $q = $this->make($type, $game, $pool, $genres, $random);
+                if ($q !== null) {
+                    return $q;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * @return list<array{type: string, question: string, image: string|null, options: list<string>, answer: int}>
      */
     private function build(CarbonInterface $day): array

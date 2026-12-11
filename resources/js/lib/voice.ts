@@ -84,6 +84,171 @@ const initial: VoiceState = {
     connectedAt: null,
 };
 
+/** Налаштування голосу людини (сервер: /voice/settings). */
+export type VoiceSettings = {
+    ptt: boolean;
+    ptt_key: string;
+    noise: boolean;
+    sounds_off: boolean;
+    smart_replies: boolean;
+    volumes: Record<string, number>;
+};
+
+let settings: VoiceSettings = {
+    ptt: false,
+    ptt_key: 'Space',
+    noise: true,
+    sounds_off: false,
+    smart_replies: true,
+    volumes: {},
+};
+let settingsLoaded = false;
+const settingsListeners = new Set<() => void>();
+
+export async function loadVoiceSettings(): Promise<VoiceSettings> {
+    if (settingsLoaded) return settings;
+    try {
+        settings = await api<VoiceSettings>('GET', '/voice/settings');
+        settingsLoaded = true;
+        settingsListeners.forEach((l) => l());
+    } catch {
+        // Гість чи мережа — лишаються типові.
+    }
+
+    return settings;
+}
+
+export function voiceSettings(): VoiceSettings {
+    return settings;
+}
+
+export function useVoiceSettings(): VoiceSettings {
+    return useSyncExternalStore(
+        (l) => {
+            settingsListeners.add(l);
+
+            return () => settingsListeners.delete(l);
+        },
+        () => settings,
+        () => settings,
+    );
+}
+
+/** Зберегти налаштування (частково). Рація й гучність застосовуються одразу. */
+export async function saveVoiceSettings(patch: Partial<VoiceSettings>) {
+    settings = {
+        ...settings,
+        ...patch,
+        volumes: patch.volumes
+            ? { ...settings.volumes, ...patch.volumes }
+            : settings.volumes,
+    };
+    settingsListeners.forEach((l) => l());
+    applyVolumes();
+    syncPtt();
+    try {
+        settings = await api<VoiceSettings>('PUT', '/voice/settings', patch);
+        settingsListeners.forEach((l) => l());
+    } catch (e) {
+        toast.error(
+            e instanceof ApiError ? e.message : tr('Не вдалося зберегти'),
+        );
+    }
+}
+
+/** Гучність людини в розмові 0–200 % (запам’ятовується для неї в усіх кімнатах). */
+export function participantVolume(userId: number): number {
+    return settings.volumes[String(userId)] ?? 100;
+}
+
+let volumeTimer: number | null = null;
+const volumePatch: Record<string, number> = {};
+
+export function setParticipantVolume(userId: number, volume: number) {
+    settings = {
+        ...settings,
+        volumes: { ...settings.volumes, [String(userId)]: volume },
+    };
+    settingsListeners.forEach((l) => l());
+    applyVolumes();
+    volumePatch[String(userId)] = volume;
+    if (volumeTimer) window.clearTimeout(volumeTimer);
+    volumeTimer = window.setTimeout(() => {
+        const volumes = { ...volumePatch };
+        Object.keys(volumePatch).forEach((k) => delete volumePatch[k]);
+        void api('PUT', '/voice/settings', { volumes }).catch(() => undefined);
+    }, 800);
+}
+
+function applyVolumes() {
+    audio.forEach((el) => {
+        const id = (el.dataset.identity ?? '').replace(/^u/, '');
+        const vol = settings.volumes[id] ?? 100;
+        el.volume = Math.max(0, Math.min(1, vol / 100));
+    });
+}
+
+/** «Тиха кімната» — говорять лише рацією. */
+let quietRoom = false;
+
+export function setQuietRoom(quiet: boolean) {
+    quietRoom = quiet;
+    syncPtt();
+}
+
+export function pttActive(): boolean {
+    return settings.ptt || quietRoom;
+}
+
+let pttHeld = false;
+
+function pttMatches(e: KeyboardEvent): boolean {
+    const target = e.target as HTMLElement | null;
+    if (
+        target &&
+        (target.isContentEditable ||
+            ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))
+    )
+        return false;
+
+    return e.code === (settings.ptt_key || 'Space');
+}
+
+function onPttDown(e: KeyboardEvent) {
+    if (!pttMatches(e) || e.repeat) return;
+    e.preventDefault();
+    pushToTalk(true);
+}
+
+function onPttUp(e: KeyboardEvent) {
+    if (!pttMatches(e)) return;
+    e.preventDefault();
+    pushToTalk(false);
+}
+
+let pttBound = false;
+
+function syncPtt() {
+    const want = room !== null && pttActive();
+    if (want && !pttBound) {
+        window.addEventListener('keydown', onPttDown);
+        window.addEventListener('keyup', onPttUp);
+        pttBound = true;
+        if (state.micOn && !pttHeld) void setMic(false);
+    } else if (!want && pttBound) {
+        window.removeEventListener('keydown', onPttDown);
+        window.removeEventListener('keyup', onPttUp);
+        pttBound = false;
+    }
+}
+
+/** Рація: мікрофон увімкнено, поки клавішу (чи кнопку) затиснуто. */
+export function pushToTalk(down: boolean) {
+    if (!room || state.micBlocked || pttHeld === down) return;
+    pttHeld = down;
+    void setMic(down);
+}
+
 let state = initial;
 const listeners = new Set<() => void>();
 let room: Room | null = null;
@@ -197,6 +362,10 @@ function detachVideo(
 }
 
 function cleanup() {
+    quietRoom = false;
+    pttHeld = false;
+    room = null;
+    syncPtt();
     audio.forEach((el) => el.remove());
     audio.clear();
     videoEls.forEach((el) => el.remove());
@@ -226,9 +395,10 @@ async function roomOptions(): Promise<RoomOptions> {
         dynacast: true,
         audioCaptureDefaults: {
             echoCancellation: true,
-            noiseSuppression: true,
+            // Шумодав можна вимкнути в налаштуваннях голосу (напр., для музики).
+            noiseSuppression: settings.noise,
             autoGainControl: true,
-            voiceIsolation: true,
+            voiceIsolation: settings.noise,
         },
         publishDefaults: {
             audioPreset: AudioPresets.musicHighQuality,
@@ -250,6 +420,7 @@ async function connect(
     set({ ...meta, status: 'connecting' });
 
     try {
+        await loadVoiceSettings();
         const [lk, access, options] = await Promise.all([
             import('livekit-client'),
             fetchAccess(),
@@ -265,6 +436,16 @@ async function connect(
                 meterFor(participant.identity, track.mediaStreamTrack);
                 const el = track.attach();
                 el.muted = state.deafened;
+                el.dataset.identity = participant.identity;
+                el.volume = Math.max(
+                    0,
+                    Math.min(
+                        1,
+                        (settings.volumes[
+                            participant.identity.replace(/^u/, '')
+                        ] ?? 100) / 100,
+                    ),
+                );
                 el.style.display = 'none';
                 document.body.appendChild(el);
                 audio.add(el);
@@ -363,7 +544,8 @@ async function connect(
             micBlocked: blocked,
             connectedAt: Date.now(),
         });
-        if (!blocked) await setMic(true);
+        syncPtt();
+        if (!blocked && !pttActive()) await setMic(true);
     } catch (e) {
         await room?.disconnect().catch(() => undefined);
         cleanup();
@@ -562,6 +744,15 @@ export function toggleMic() {
 
         return;
     }
+    if (pttActive() && !state.micOn) {
+        toast(
+            quietRoom
+                ? tr('Тиха кімната: говоріть рацією — затисніть клавішу')
+                : tr('Увімкнено рацію: затисніть клавішу, щоб говорити'),
+        );
+
+        return;
+    }
     void setMic(!state.micOn);
 }
 
@@ -623,4 +814,25 @@ export function toggleScreenShare() {
         return;
     }
     void setScreenShare(!state.screenShareOn);
+}
+
+/** Ключ розмови для «живих» функцій (субтитри, звуки): room-1, call-2, show-3, livecast-4. */
+export function voiceKey(v: VoiceState = state): string | null {
+    if (v.status !== 'connected') return null;
+    if (v.kind === 'room' && v.roomId) return `room-${v.roomId}`;
+    if (v.kind === 'call' && v.callId) return `call-${v.callId}`;
+    if (v.kind === 'show' && v.roomId) return `show-${v.roomId}`;
+    if (v.kind === 'broadcast' && v.roomId) return `livecast-${v.roomId}`;
+
+    return null;
+}
+
+/** Свій мікрофон (для субтитрів: шматки мовлення йдуть на розпізнавання). */
+export function localMicTrack(): MediaStreamTrack | null {
+    if (!room || !state.micOn) return null;
+    for (const pub of room.localParticipant.audioTrackPublications.values()) {
+        if (pub.track?.mediaStreamTrack) return pub.track.mediaStreamTrack;
+    }
+
+    return null;
 }

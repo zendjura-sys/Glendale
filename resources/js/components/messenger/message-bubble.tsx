@@ -27,6 +27,7 @@ import { RankBadge } from '@/components/families/ui';
 import { UserAvatar } from '@/components/gc/user-avatar';
 import { clockTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
+import { GameCard, withEmoji } from './chat-game';
 import { PollCard } from './chat-poll';
 import type { ChatAttachment, ChatMessage } from '@/types';
 import {
@@ -449,6 +450,15 @@ export function MessageBubble({
                                 onLoad={actions.onMediaLoad}
                                 className="size-[148px] object-contain drop-shadow-[0_10px_24px_rgb(0_0_0/0.35)] sm:size-[164px]"
                             />
+                            {message.sticker.group && (
+                                <a
+                                    href={message.sticker.group.url}
+                                    className="mt-0.5 block w-fit rounded-full bg-white/[0.08] px-2 py-0.5 text-[10px] text-white/70 hover:bg-white/15"
+                                >
+                                    {tr('учасник')} ·{' '}
+                                    {message.sticker.group.name}
+                                </a>
+                            )}
                             {bare && (
                                 <span
                                     className={cn(
@@ -561,7 +571,12 @@ export function MessageBubble({
                                 hasImages && 'px-2 pt-1.5 pb-1.5',
                             )}
                         >
-                            {message.type === 'poll' && message.poll ? (
+                            {message.type === 'game' && message.game ? (
+                                <GameCard
+                                    message={message}
+                                    onChange={(m) => actions.onReplace?.(m)}
+                                />
+                            ) : message.type === 'poll' && message.poll ? (
                                 <PollCard
                                     message={message}
                                     own={own}
@@ -575,7 +590,13 @@ export function MessageBubble({
                             ) : (
                                 message.body && (
                                     <span className="break-words whitespace-pre-wrap">
-                                        {mask(translation.text ?? message.body)}
+                                        {withEmoji(
+                                            mask(
+                                                translation.text ??
+                                                    message.body,
+                                            ),
+                                            message.emoji,
+                                        )}
                                     </span>
                                 )
                             )}
