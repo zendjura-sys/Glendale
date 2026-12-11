@@ -1,13 +1,20 @@
 @import 'tailwindcss';
 
-/* Obsidian Glassmorphism: токени дизайн-системи GameCon для ПК. */
+/* «Лобі v2» — Графіт + Індиго (docs/plans/lobby-v2-redesign.md). Старі імена (obsidian, neon-*)
+   лишилися для сумісності, але ведуть у нову палітру. */
 @theme {
-    --color-obsidian: rgb(15 18 28 / 0.78);
-    --color-obsidian-solid: #0f121c;
-    --color-neon-cyan: #22d3ee;
-    --color-neon-violet: #a855f7;
-    --color-neon-blue: #6b8afd;
-    --font-sans: 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif;
+    --color-obsidian: rgb(19 22 29 / 0.92);
+    --color-obsidian-solid: #13161d;
+    --color-graphite-app: #0b0d11;
+    --color-graphite-card: #13161d;
+    --color-graphite-elevated: #1a1e27;
+    --color-graphite-hover: #202531;
+    --color-graphite-input: #0f1218;
+    --color-indigo-accent: #6366f1;
+    --color-neon-cyan: #818cf8;
+    --color-neon-violet: #818cf8;
+    --color-neon-blue: #6366f1;
+    --font-sans: 'Onest', 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif;
 }
 
 html,
@@ -16,8 +23,9 @@ body,
     height: 100%;
     margin: 0;
     background: transparent;
-    color: #e8ebf5;
+    color: #f3f4f6;
     font-family: var(--font-sans);
+    font-feature-settings: 'tnum' 0;
     /* Інтерфейс — не сторінка: текст не виділяється, крім постів, повідомлень і полів. */
     user-select: none;
     -webkit-user-drag: none;
@@ -370,4 +378,16 @@ html:is([data-cvd='protanopia'], [data-cvd='deuteranopia'], [data-cvd='tritanopi
     min-height: 2px;
     border-radius: 2px;
     background: var(--background, #131313);
+}
+
+/* Поява статусної капсули: легкий спуск і проявлення (вимикається з prefers-reduced-motion). */
+@keyframes gc-pop {
+    from {
+        opacity: 0;
+        transform: translateY(-6px);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
 }

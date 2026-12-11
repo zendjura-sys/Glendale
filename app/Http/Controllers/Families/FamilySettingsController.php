@@ -341,7 +341,7 @@ class FamilySettingsController extends FamilyBaseController
     public function digest(Request $request, Family $family, WeeklyDigest $digest): RedirectResponse
     {
         $this->member($request, $family, 'settings.manage', write: true);
-        abort_unless($family->isVerified(), 423, 'Звіт доступний після верифікації сім’ї.');
+        abort_unless($family->isActive(), 423, 'Сім’ю призупинено — звіт недоступний.');
 
         $result = $digest->send($family, force: true) ?? [];
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Тижневий звіт надіслано: '.(collect($result)->filter()->keys()->map(fn ($k) => ['chat' => 'чат', 'discord' => 'Discord', 'telegram' => 'Telegram'][$k] ?? $k)->implode(', ') ?: 'немає каналів')]);

@@ -7,8 +7,8 @@ void main() {
 
   test('звичайні кольори — зелений і червоний як були', () {
     colorVision = 'none';
-    expect(green.toARGB32(), 0xFF34D399);
-    expect(danger.toARGB32(), 0xFFFF4D6D);
+    expect(green.toARGB32(), 0xFF10B981);
+    expect(danger.toARGB32(), 0xFFF43F5E);
     expect(cvdMarks, isFalse);
   });
 

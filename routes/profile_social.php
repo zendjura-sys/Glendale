@@ -27,7 +27,7 @@ Route::prefix('profile')->group(function () {
     Route::post('game-avatar', [Social::class, 'avatar'])->middleware('throttle:6,1');
     Route::post('game-avatar/apply', [Social::class, 'applyAvatar'])->middleware('throttle:10,1');
     Route::get('showcase', [Social::class, 'showcase']);
-    Route::put('showcase', [Social::class, 'showcase'])->middleware('throttle:30,1');
+    Route::put('showcase', [Social::class, 'saveShowcase'])->middleware('throttle:30,1');
 });
 
 Route::get('player-cards', [Social::class, 'cards'])->middleware('throttle:60,1');

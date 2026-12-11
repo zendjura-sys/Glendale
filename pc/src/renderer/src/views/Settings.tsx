@@ -1,10 +1,12 @@
-import { LogOut, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, LogOut, RotateCcw, X } from 'lucide-react';
 import { GcIdCard } from '@/components/GcId';
 import { ColorVisionPicker } from '@/components/ColorVision';
 import { ProfileSkinPicker } from '@/components/ProfileSkins';
 import { PresencePicker } from '@/components/Presence';
 import { ModeContext, MoreInGameCon, MyGameCon } from '@/components/MyGameCon';
-import { availableModules } from '@/modules/registry';
+import { availableModules, orderModules } from '@/modules/registry';
+import { api } from '@/lib/api';
+import { useState } from 'react';
 import { useSettings } from '@/lib/layout';
 import { useMe } from '@/lib/me';
 import { SocialSettings } from '@/components/ProfileSocial';
@@ -58,6 +60,9 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
                     <MyGameCon />
                     <MoreInGameCon />
                     <ModeContext />
+                    <Row title="Порядок розділів" hint="Як вам зручно — цей порядок однаковий у програмі, на сайті й у телефоні.">
+                        <MenuOrder />
+                    </Row>
                     <Row title="Модулі програми" hint="Лише розділи, увімкнені вам на GameCon. Обрані — у вікні й у режимі віджетів.">
                         <div className="grid grid-cols-2 gap-1.5">
                             {modules.map((m) => (
@@ -96,6 +101,51 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
 }
 
 /** Група налаштувань: підпис капсом і картка з рядками — як на сайті й у застосунку. */
+/** Свій порядок розділів: стрілками вгору/вниз, зберігається на сервері (спільний із сайтом і застосунком). */
+function MenuOrder() {
+    const { me, sections, plugins, reload } = useMe();
+    const [busy, setBusy] = useState(false);
+    const seen = new Set<string>();
+    const items = orderModules(availableModules(sections, plugins), me?.menu_order).filter((m) => m.section && !seen.has(m.section) && seen.add(m.section));
+    const save = async (order: string[]) => {
+        setBusy(true);
+        try {
+            await api('PUT', '/api/v1/site/settings/navigation/order', { order });
+            await reload();
+        } finally {
+            setBusy(false);
+        }
+    };
+    const move = (index: number, by: number) => {
+        const keys = items.map((m) => m.section as string);
+        const [key] = keys.splice(index, 1);
+        keys.splice(index + by, 0, key);
+        void save(keys);
+    };
+    return (
+        <div className={busy ? 'pointer-events-none opacity-60' : undefined}>
+            <ol className="space-y-1">
+                {items.map((m, i) => (
+                    <li key={m.id} className="flex items-center gap-2.5 rounded-xl px-3 py-1.5 ring-1 ring-white/5">
+                        <span className="w-4 text-right text-xs text-white/35 tabular-nums">{i + 1}</span>
+                        <m.icon size={15} strokeWidth={1.75} className="text-[#818cf8]" />
+                        <span className="flex-1 text-sm">{m.title}</span>
+                        <button type="button" aria-label="Вище" disabled={i === 0} onClick={() => move(i, -1)} className="grid size-7 place-items-center rounded-lg text-white/60 hover:bg-white/10 disabled:opacity-25">
+                            <ArrowUp size={14} />
+                        </button>
+                        <button type="button" aria-label="Нижче" disabled={i === items.length - 1} onClick={() => move(i, 1)} className="grid size-7 place-items-center rounded-lg text-white/60 hover:bg-white/10 disabled:opacity-25">
+                            <ArrowDown size={14} />
+                        </button>
+                    </li>
+                ))}
+            </ol>
+            <button type="button" onClick={() => void save([])} className="mt-2 inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs text-white/60 hover:bg-white/10">
+                <RotateCcw size={13} /> За замовчуванням
+            </button>
+        </div>
+    );
+}
+
 function Group({ title, first, children }: { title: string; first?: boolean; children: ReactNode }) {
     return (
         <section className={first ? '' : 'mt-6'}>

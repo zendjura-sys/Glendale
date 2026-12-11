@@ -63,8 +63,9 @@ export default function FamilyPublic({
             (q) => q.required && !(form.data.answers[q.id] ?? '').trim(),
         ) || quiz.some((_, i) => form.data.quiz[i] == null);
     const pending = application?.status === 'pending';
+    const working = family.status === 'active' || family.status === 'verified';
     const canApply =
-        family.status === 'verified' &&
+        working &&
         family.is_recruiting &&
         !pending &&
         application?.status !== 'kicked';
@@ -401,8 +402,8 @@ export default function FamilyPublic({
                             </div>
                         ) : (
                             <p className="text-center text-sm text-white/50">
-                                {family.status !== 'verified'
-                                    ? tr('Сім’я ще проходить верифікацію.')
+                                {!working
+                                    ? tr('Сім’ю призупинено.')
                                     : application?.status === 'kicked'
                                       ? tr('Вас було виключено з цієї сім’ї.')
                                       : tr('Набір до сім’ї зараз закрито.')}

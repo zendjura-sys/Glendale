@@ -84,7 +84,7 @@ class Tournaments
 
         return Family::query()
             ->where('server_id', $tournament->gta_server_id)
-            ->where('status', Family::STATUS_VERIFIED)
+            ->whereIn('status', Family::WORKING)
             ->where(fn ($q) => $q->where('owner_id', $user->id)->orWhereHas('members', fn ($m) => $m
                 ->where('user_id', $user->id)->where('status', FamilyMember::STATUS_ACTIVE)->where('rank', '>=', Family::LEADER_RANK)))
             ->orderBy('name')

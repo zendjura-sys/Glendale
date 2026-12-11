@@ -12,7 +12,7 @@ import { useNav } from '@/lib/nav';
 import { resolvePage } from '@/pages';
 import { ModeSwitchPanel, MoreInGameCon } from '@/components/MyGameCon';
 import { useMe } from '@/lib/me';
-import { availableModules, defaultSize } from '@/modules/registry';
+import { availableModules, defaultSize, orderModules } from '@/modules/registry';
 import { CommandPalette } from '@/components/CommandPalette';
 import { ColorVisionSync } from '@/components/ColorVision';
 import { SettingsPanel } from './Settings';
@@ -27,7 +27,7 @@ export function UnifiedView() {
     const { me, sections, plugins } = useMe();
     const [panel, setPanel] = useState(false);
     const [modeOpen, setModeOpen] = useState(false);
-    const modules = availableModules(sections, plugins).filter((m) => settings?.modules.includes(m.id));
+    const modules = orderModules(availableModules(sections, plugins).filter((m) => settings?.modules.includes(m.id)), me?.menu_order);
     const nav = useNav();
     const page = nav.path ? resolvePage(nav.path) : null;
 

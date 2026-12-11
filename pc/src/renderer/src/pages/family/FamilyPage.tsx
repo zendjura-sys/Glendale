@@ -13,7 +13,10 @@ import { FamilyMembers } from './Members';
 import { FamilyOverview } from './Overview';
 import { FamilyQueue, FamilyReports } from './Reports';
 import { FamilySettings } from './Settings';
-import { FamilyHeroCard, SectionCards } from './SectionCards';
+import { FamilyHeroCard } from './SectionCards';
+import { CommunityTabs, VerificationCard } from '@/components/CommunityTabs';
+import { Button } from '@/components/kit';
+import { BadgeCheck, MessageSquare } from 'lucide-react';
 import type { SectionCard } from './SectionCards';
 import type { FamilyShell } from './types';
 
@@ -72,24 +75,45 @@ export function FamilyPage({ slug, initialTab }: { slug: string; initialTab?: st
             <PageHeader
                 title={
                     <span className="flex items-center gap-2">
-                        {family.tag && <span className="text-neon-violet">[{family.tag}]</span>} {family.name}
+                        {family.tag && <span className="text-[#818cf8]">[{family.tag}]</span>} {family.name}
+                        {family.verified && <BadgeCheck size={17} className="text-[#818cf8]" aria-label="Верифіковано" />}
                     </span>
                 }
-                subtitle={[d.me ? `${d.me.rank_title} · ${d.me.display}` : null, family.server?.name, `${family.members_count} учасників`, family.status_label].filter(Boolean).join(' · ')}
+                subtitle={[d.me ? `${d.me.rank_title} · ${d.me.display}` : null, family.server?.name, `${family.members_count} учасників`].filter(Boolean).join(' · ')}
                 image={family.logo_url ? <Avatar user={{ name: family.name, avatar_url: family.logo_url }} size={40} /> : <span className="grid h-10 w-10 place-items-center rounded-xl bg-neon-violet/20"><Crown size={18} /></span>}
+                actions={
+                    <div className="flex gap-2">
+                        {d.me && (
+                            <Button tone="primary" onClick={() => setOpen('reports')}>
+                                <FileText size={15} /> Звіт
+                            </Button>
+                        )}
+                        {family.conversation_id && (
+                            <Button onClick={() => nav.go(`/messages/${family.conversation_id}`)}>
+                                <MessageSquare size={15} /> Чат
+                            </Button>
+                        )}
+                        <Button onClick={() => setOpen('voice')}>
+                            <Mic size={15} /> Голос
+                        </Button>
+                    </div>
+                }
             />
             <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5 pt-1">
                 <div className="pc-family-stack">
                 {d.hero && <FamilyHeroCard hero={d.hero} treasury={family.treasury} />}
-                <SectionCards
+                <CommunityTabs
+                    groups={[
+                        { id: 'overview', label: 'Огляд', items: [] },
+                        { id: 'economy', label: 'Економіка', items: ['reports', 'queue', 'bank', 'warehouse', 'shifts'] },
+                        { id: 'team', label: 'Команда', items: ['members', 'events', 'discipline', 'rating', 'relations', 'talk', 'voice'] },
+                        { id: 'base', label: 'База', items: ['charter', 'wiki', 'history', 'audit', 'settings'] },
+                    ]}
                     cards={cards}
                     open={open}
-                    onOpen={(id) => {
-                        // Чат сім’ї — у месенджері програми, з усією історією.
-                        if (id === 'chat' && family.conversation_id) return nav.go(`/messages/${family.conversation_id}`);
-                        setOpen(id as TabId | null);
-                    }}
+                    onOpen={(id) => setOpen(id as TabId | null)}
                 >
+                    {open && ['charter', 'wiki', 'history', 'audit', 'settings'].includes(open) && family.owner_id === d.me?.user_id && <VerificationCard type="family" id={family.id} />}
                     {open === 'voice' && <VoiceModule owner={{ type: 'family', id: family.id, title: `[${family.tag}] ${family.name}` }} />}
                     {open === 'reports' && <FamilyReports {...props} />}
                     {open === 'queue' && <FamilyQueue {...props} />}
@@ -107,7 +131,7 @@ export function FamilyPage({ slug, initialTab }: { slug: string; initialTab?: st
                     {open === 'talk' && <Discussions subject={{ type: 'family', id: family.id }} />}
                     {open === 'audit' && <FamilyAudit {...props} />}
                     {open === 'settings' && <FamilySettings {...props} />}
-                </SectionCards>
+                </CommunityTabs>
                 </div>
                 {!open && <FamilyOverview {...props} />}
             </div>

@@ -110,6 +110,23 @@ class Session extends ChangeNotifier {
     return clean.isEmpty ? defaultNav : clean;
   }
 
+  /// Свій порядок розділів меню (ключі без «/»), спільний із сайтом і ПК.
+  List<String> get menuOrder => me?['menu_order'] is List ? [for (final key in me!['menu_order'] as List) '$key'] : const [];
+
+  Future<void> setMenuOrder(List<String> keys) async {
+    final previous = me?['menu_order'];
+    me?['menu_order'] = keys;
+    notifyListeners();
+    try {
+      final res = await api.put(Api.site('/settings/navigation/order'), {'order': keys});
+      if (res['menu_order'] is List) me?['menu_order'] = res['menu_order'];
+    } catch (_) {
+      me?['menu_order'] = previous;
+      notifyListeners();
+      rethrow;
+    }
+  }
+
   Future<void> setNavTabs(List<String> tabs) async {
     final clean = cleanNav(tabs);
     if (clean.isEmpty) return;

@@ -11,6 +11,7 @@ import 'api.dart';
 import 'profile_social.dart';
 import 'discussions.dart';
 import 'core/widgets/arctic_glass/arctic_glass.dart';
+import 'community_shell.dart';
 import 'family_chat_card.dart';
 import 'family_extras.dart';
 import 'family_cards.dart';
@@ -728,182 +729,113 @@ class _FamilyScreenState extends State<FamilyScreen> {
       _ => const <Widget>[],
     };
 
-    return Stack(children: [
-      ScreenScroll(
-        controller: scroll,
-        onRefresh: load,
-        padding: const EdgeInsets.fromLTRB(14, 6, 14, 96),
-        children: [
-          _FamilyHeader(family: family, me: me, onChat: family['conversation_id'] != null ? _chat : null),
-          const SizedBox(height: 8),
-          DiscussionsButton(type: 'family', id: intOf(family['id']), title: text(family['name'])),
-          const SizedBox(height: 12),
-          SharedCollectionsCard(scope: 'family', id: intOf(family['id'])),
+    // «Лобі v2»: 4 вкладки з підрозділами замість стіни з плиток; головна дія — перша швидка.
+    final pulse = mapOf(page['pulse']);
+    final allowed = {for (final s in visible) s.$1: s};
+    List<SubSection> pick(List<String> keys) => [
+          for (final k in keys)
+            if (allowed[k] != null)
+              (k, allowed[k]!.$2, allowed[k]!.$3, switch (k) {
+                'queue' => intOf(badges['queue']),
+                'members' => intOf(badges['applications']),
+                'warehouse' => intOf(badges['alerts']),
+                'polls' => intOf(pulse['polls']),
+                _ => 0,
+              }),
+        ];
+    final groups = <String, (String, List<SubSection>)>{
+      'overview': (tr('Огляд'), const []),
+      'economy': (tr('Економіка'), pick(['reports', 'queue', 'bank', 'warehouse', 'assets', 'shifts'])),
+      'team': (tr('Команда'), pick(['members', 'events', 'discipline', 'polls', 'rating', 'relations'])),
+      'base': (tr('База'), pick(['charter', 'wiki', 'history', 'audit', 'settings'])),
+    };
+    final group = groups.entries.firstWhere((g) => g.value.$2.any((sub) => sub.$1 == section), orElse: () => groups.entries.first).key;
+    final server = family['server'] is Map ? mapOf(family['server']) : null;
+    final shift = pulse['shift'] is Map ? mapOf(pulse['shift']) : null;
+    final onShift = shift != null && (DateTime.tryParse(text(shift['starts_at']) ?? '')?.isBefore(DateTime.now()) ?? false);
+    final hasChat = family['conversation_id'] != null;
+
+    return ScreenScroll(
+      controller: scroll,
+      onRefresh: load,
+      padding: const EdgeInsets.fromLTRB(14, 6, 14, 110),
+      children: [
+        CommunityIdentity(
+          logo: FamilyLogo(family: family, size: 52),
+          tag: text(family['tag']),
+          name: text(family['name']) ?? '',
+          verified: family['verified'] == true || family['status'] == 'verified',
+          meta: [
+            if (server != null) text(server['name']) ?? '',
+            tr('{n} учасників', {'n': compact(family['members_count'])}),
+            tr('Скарбниця {v}', {'v': hryvniaShort(family['treasury'])}),
+          ].where((v) => v.isNotEmpty).join(' · '),
+          shareUrl: '${Api.root}/families/${widget.slug}',
+          onSettings: allowed['settings'] != null ? () => load(to: 'settings') : null,
+        ),
+        const SizedBox(height: 10),
+        CommunityPersonalPanel(
+          nick: text(me['display']) ?? '',
+          rank: RankPill(rank: me['rank'], title: text(me['rank_title'])),
+          balance: hryvniaShort(me['balance']),
+          status: allowed['shifts'] != null ? (onShift ? tr('На зміні') : tr('Поза зміною')) : null,
+          statusLive: onShift,
+          onChat: hasChat ? _chat : null,
+        ),
+        const SizedBox(height: 10),
+        QuickActionsRow(actions: [
+          QuickAction(tr('Звіт'), LucideIcons.filePlus, _report, count: intOf(badges['my_pending'])),
+          if (hasChat) QuickAction(tr('Чат'), LucideIcons.messagesSquare, () => setState(() => live = live == 'chat' ? null : 'chat'), count: intOf(chatPreview?['today'])),
+          QuickAction(tr('Голос'), LucideIcons.mic, () => setState(() => live = live == 'voice' ? null : 'voice')),
+          if (allowed['shifts'] != null)
+            QuickAction(tr('Зміна'), LucideIcons.calendarClock, () => load(to: 'shifts', extra: const {}), hint: onShift ? tr('йде') : null)
+          else
+            QuickAction(tr('Події'), LucideIcons.calendarDays, () => load(to: 'events', extra: const {})),
+        ]),
+        if (live != null) ...[
           const SizedBox(height: 10),
+          Swap(id: live!, child: _liveBody(live!, family)),
+        ],
+        const SizedBox(height: 14),
+        Segmented(
+          options: [for (final g in groups.entries) SegmentOption(g.key, g.value.$1)],
+          selected: group,
+          onSelect: (g) {
+            if (g == group) return;
+            final first = groups[g]!.$2;
+            load(to: first.isEmpty ? 'overview' : first.first.$1, extra: const {});
+          },
+        ),
+        if (groups[group]!.$2.length > 1) ...[
+          const SizedBox(height: 10),
+          SubSectionChips(items: groups[group]!.$2, selected: section, loading: pending, onSelect: (k) => load(to: k, extra: const {})),
+        ],
+        const SizedBox(height: 4),
+        if (loading && pending == null) LinearProgressIndicator(minHeight: 2, color: primary, backgroundColor: Colors.transparent) else const SizedBox(height: 2),
+        const SizedBox(height: 8),
+        if (family['status'] == 'suspended') ...[
+          Glass(
+            border: danger,
+            child: Text(tr('Сім’ю призупинено платформою{v}. Зміни недоступні.', {'v': text(family['status_reason']) != null ? ': ${family['status_reason']}' : ''}), style: body(13.5, color: dangerSoft)),
+          ),
+          const SizedBox(height: 10),
+        ],
+        if (section == 'overview') ...[
           if (hero != null) ...[
             FamilyHeroCard(family: family, hero: hero!),
-            const SizedBox(height: 6),
+            const SizedBox(height: 10),
           ],
-          // Розділи — бенто з карток-картинок; розділ розкривається в картці, без переходу.
-          SectionTilesGrid(
-            sections: [
-              // Спілкування — першими: чат, голос і музика разом завжди під рукою.
-              if (family['conversation_id'] != null) ('chat', tr('Чат'), LucideIcons.messagesSquare),
-              ('voice', tr('Голос'), LucideIcons.mic),
-              ('listen', tr('Слухати разом'), LucideIcons.headphones),
-              for (final s in visible) if (s.$1 != 'overview') s,
-            ],
-            family: family,
-            badges: badges,
-            pulse: mapOf(page['pulse']),
-            columns: MediaQuery.sizeOf(context).width >= 600 ? 4 : 3,
-            open: live ?? (section == 'overview' ? null : section),
-            onOpen: (key) {
-              if (const ['chat', 'voice', 'listen'].contains(key)) {
-                setState(() => live = key);
-              } else {
-                setState(() => live = null);
-                load(to: key);
-              }
-            },
-            onClose: () => live != null ? setState(() => live = null) : load(to: 'overview'),
-            loading: pending,
-            openChild: live != null
-                ? Swap(id: live!, child: _liveBody(live!, family))
-                : section == 'overview'
-                    ? null
-                    : Swap(id: section, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: sectionBody)),
-          ),
-          const SizedBox(height: 4),
-          // Розділ відкривається — смужка на його картці; ця — для оновлення відкритого розділу.
-          if (loading && pending == null) LinearProgressIndicator(minHeight: 2, color: primary, backgroundColor: Colors.transparent) else const SizedBox(height: 2),
+          ...overviewTab(ctx, onReport: _report, go: (s) => load(to: s, extra: const {})),
           const SizedBox(height: 10),
-          if (family['status'] == 'pending') ...[
-            Glass(
-              border: gold,
-              child: Row(children: [
-                Icon(LucideIcons.hourglass, color: gold),
-                SizedBox(width: 10),
-                Expanded(child: Text(tr('Сім’я очікує верифікації платформою. Чат і набір відкриються після перевірки.'))),
-              ]),
-            ),
-            const SizedBox(height: 10),
-          ],
-          if (family['status'] == 'suspended') ...[
-            Glass(
-              border: danger,
-              child: Text(tr('Сім’ю призупинено платформою{v}. Зміни недоступні.', {'v': text(family['status_reason']) != null ? ': ${family['status_reason']}' : ''}), style: body(13.5, color: dangerSoft)),
-            ),
-            const SizedBox(height: 10),
-          ],
-          if (section == 'overview') ...overviewTab(ctx, onReport: _report, go: (s) => load(to: s, extra: const {})),
+          DiscussionsButton(type: 'family', id: intOf(family['id']), title: text(family['name'])),
+          const SizedBox(height: 10),
+          SharedCollectionsCard(scope: 'family', id: intOf(family['id'])),
+        ] else ...[
+          if (group == 'base' && intOf(family['owner_id']) == AppScope.read(context).session.myId)
+            CommunityVerificationCard(type: 'family', id: intOf(family['id'])),
+          Swap(id: section, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: sectionBody)),
         ],
-      ),
-      if (section != 'overview' && section != 'reports')
-      Positioned(
-        right: 16,
-        bottom: 16 + ShellChrome.bottomOf(context),
-        child: DecoratedBox(
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(18)),
-          child: PrimaryButton(label: tr('Звіт'), icon: LucideIcons.filePlus, expand: false, onPressed: _report),
-        ),
-      ),
-    ]);
-  }
-}
-
-class _FamilyHeader extends StatelessWidget {
-  const _FamilyHeader({required this.family, required this.me, this.onChat});
-  final Map<String, dynamic> family;
-  final Map<String, dynamic> me;
-  final VoidCallback? onChat;
-
-  @override
-  Widget build(BuildContext context) {
-    final server = family['server'] is Map ? mapOf(family['server']) : null;
-    return Glass(
-      padding: EdgeInsets.zero,
-      radius: 26,
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        SizedBox(
-          height: 64,
-          width: double.infinity,
-          child: ClipRRect(
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
-            child: text(family['cover_url']) != null
-                ? NetImage(text(family['cover_url']))
-                : Container(decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF0B2942), Color(0xFF121D31), Color(0xFF0B1220)]))),
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Transform.translate(
-              offset: const Offset(0, -26),
-              child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                FamilyLogo(family: family, size: 84),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('[${family['tag']}]', style: display(18, color: gold)),
-                    Row(children: [
-                      Flexible(child: FitText(text(family['name']) ?? '', style: display(19))),
-                      if (family['status'] == 'verified') Padding(padding: const EdgeInsets.only(left: 6), child: Icon(LucideIcons.shieldCheck, size: 18, color: green)),
-                    ]),
-                    const SizedBox(height: 2),
-                    Wrap(spacing: 10, crossAxisAlignment: WrapCrossAlignment.center, children: [
-                      if (server != null)
-                        GestureDetector(
-                          onTap: () => context.push('/servers/${server['slug']}'),
-                          child: Row(mainAxisSize: MainAxisSize.min, children: [
-                            if (text(server['icon']) != null) SizedBox(width: 14, height: 14, child: NetImage(text(server['icon']), radius: 3)),
-                            const SizedBox(width: 4),
-                            Text(text(server['name']) ?? '', style: body(12, color: muted)),
-                          ]),
-                        ),
-                      Row(mainAxisSize: MainAxisSize.min, children: [
-                        Icon(LucideIcons.usersRound, size: 13, color: muted),
-                        const SizedBox(width: 3),
-                        Text(compact(family['members_count']), style: body(12, color: muted)),
-                      ]),
-                      Text(tr('Скарбниця: {v}', {'v': hryvnia(family['treasury'])}), style: body(12, color: muted)),
-                    ]),
-                  ]),
-                ),
-              ]),
-            ),
-            Transform.translate(
-              offset: const Offset(0, -12),
-              child: Row(children: [
-                Expanded(
-                  child: Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(14)),
-                    child: Row(children: [
-                      Expanded(
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          FitText(text(me['display']) ?? '', style: body(13, weight: FontWeight.w600).copyWith(fontFamily: 'monospace')),
-                          const SizedBox(height: 4),
-                          RankPill(rank: me['rank'], title: text(me['rank_title'])),
-                        ]),
-                      ),
-                      Container(width: 1, height: 32, color: line, margin: const EdgeInsets.symmetric(horizontal: 10)),
-                      Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(tr('БАЛАНС'), style: body(11, color: muted, weight: FontWeight.w700)),
-                        Text(hryvniaShort(me['balance']), maxLines: 1, softWrap: false, style: body(15, color: green, weight: FontWeight.w800)),
-                      ]),
-                    ]),
-                  ),
-                ),
-                if (onChat != null) ...[
-                  const SizedBox(width: 8),
-                  GhostButton(label: tr('Чат'), icon: LucideIcons.messagesSquare, compact: true, expand: false, onPressed: onChat),
-                ],
-              ]),
-            ),
-          ]),
-        ),
-      ]),
+      ],
     );
   }
 }
@@ -1003,8 +935,8 @@ class FamilyPublic extends StatelessWidget {
                   if (await attempt(context, () => AppScope.read(context).session.api.delete(familyPath(slug, 'apply')))) await onChanged();
                 },
               ),
-            ] else if (family['status'] != 'verified')
-              Text(tr('Сім’я ще не пройшла верифікацію.'), style: body(13.5, color: muted))
+            ] else if (family['status'] == 'suspended')
+              Text(tr('Сім’ю призупинено.'), style: body(13.5, color: muted))
             else if (family['is_recruiting'] == true) ...[
               if (status == 'declined' || status == 'kicked' || status == 'left') Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(status == 'declined' ? tr('Попередню заявку відхилено.') : tr('Ви вже були в цій сім’ї.'), style: body(12.5, color: muted))),
               PrimaryButton(label: tr('Подати заявку'), icon: LucideIcons.userRoundCheck, onPressed: () => _apply(context)),

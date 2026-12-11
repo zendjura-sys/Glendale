@@ -513,11 +513,12 @@ class _AlbumState extends State<_Album> {
   @override
   Widget build(BuildContext context) {
     final a = album;
-    if (a == null)
+    if (a == null) {
       return const Padding(
         padding: EdgeInsets.all(24),
         child: Center(child: CircularProgressIndicator()),
       );
+    }
     final quota = mapOf(a['quota']);
     final available = intOf(quota['available']);
     return Column(
@@ -640,11 +641,12 @@ class _InboxState extends State<_Inbox> {
   @override
   Widget build(BuildContext context) {
     final l = list;
-    if (l == null)
+    if (l == null) {
       return const Padding(
         padding: EdgeInsets.all(24),
         child: Center(child: CircularProgressIndicator()),
       );
+    }
     if (l.isEmpty) return Text(tr('Нових питань немає.'), style: body(13, color: muted));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

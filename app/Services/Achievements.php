@@ -328,7 +328,7 @@ class Achievements
             'events' => $memberIds === [] ? 0 : FamilyEventAttendance::query()->whereIn('member_id', $memberIds)->where('status', FamilyEventAttendance::STATUS_ATTENDED)->count(),
             'parties' => WatchParty::query()->where('host_id', $user->id)->count() + ListenParty::query()->where('host_id', $user->id)->count(),
             'in_family' => FamilyMember::query()->where('user_id', $user->id)->where('status', FamilyMember::STATUS_ACTIVE)->exists() ? 1 : 0,
-            'family_leader' => Family::query()->where('owner_id', $user->id)->where('status', Family::STATUS_VERIFIED)->exists() ? 1 : 0,
+            'family_leader' => Family::query()->where('owner_id', $user->id)->whereIn('status', Family::WORKING)->exists() ? 1 : 0,
             'clan_founder' => Clan::query()->where('owner_id', $user->id)->exists() ? 1 : 0,
             'verified' => $user->is_verified ? 1 : 0,
             'pioneer' => $user->id <= 100 ? 1 : 0,

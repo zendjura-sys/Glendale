@@ -493,7 +493,7 @@ class VoiceRooms
             ->where('user_id', $user->id)
             ->where('status', FamilyMember::STATUS_ACTIVE)
             ->where('rank', '>=', Family::LEADER_RANK)
-            ->whereHas('family', fn ($query) => $query->where('server_id', $server->id)->where('status', Family::STATUS_VERIFIED))
+            ->whereHas('family', fn ($query) => $query->where('server_id', $server->id)->whereIn('status', Family::WORKING))
             ->exists();
     }
 

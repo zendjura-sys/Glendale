@@ -303,9 +303,11 @@ class ProfileSocialController extends Controller
 
     public function showcase(Request $request, ProfileShowcase $showcase): JsonResponse
     {
-        if ($request->isMethod('GET')) {
-            return response()->json([...$showcase->settings($request->user()), 'available' => ProfileShowcase::BLOCKS, 'privacy_options' => ProfileShowcase::PRIVACY]);
-        }
+        return response()->json([...$showcase->settings($request->user()), 'available' => ProfileShowcase::BLOCKS, 'privacy_options' => ProfileShowcase::PRIVACY]);
+    }
+
+    public function saveShowcase(Request $request, ProfileShowcase $showcase): JsonResponse
+    {
         $this->need('profile_showcase');
         $data = $request->validate([
             'blocks' => ['required', 'array', 'min:'.ProfileShowcase::MIN, 'max:'.ProfileShowcase::MAX],

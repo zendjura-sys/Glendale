@@ -66,7 +66,7 @@ class FamilyController extends FamilyBaseController
         $server = isset($filters['server']) ? GtaServer::query()->where('slug', $filters['server'])->first() : null;
         $discover = Family::query()
             ->with('server')
-            ->where('status', Family::STATUS_VERIFIED)
+            ->whereIn('status', Family::WORKING)
             ->when($server, fn (Builder $q, GtaServer $s) => $q->where('server_id', $s->id))
             ->when($filters['q'] ?? null, fn (Builder $q, string $t) => $q->where(fn (Builder $q) => $q->where('name', 'like', "%{$t}%")->orWhere('tag', 'like', "%{$t}%")))
             // «Шукаємо»: лише сім’ї з відкритим набором — свіжіші вище.
@@ -83,7 +83,7 @@ class FamilyController extends FamilyBaseController
             'filters' => ['server' => $server?->slug, 'q' => $filters['q'] ?? '', 'tab' => $tab],
             // Рейтинг сезону (місяця) серед усіх сімей — бали з підтверджених звітів.
             'top' => $tab === 'top' ? Inertia::defer(fn () => $this->seasonTop($server)) : null,
-            'recruitingCount' => Family::query()->where('status', Family::STATUS_VERIFIED)->where('is_recruiting', true)->count(),
+            'recruitingCount' => Family::query()->whereIn('status', Family::WORKING)->where('is_recruiting', true)->count(),
             'servers' => $this->servers(),
         ]);
     }
@@ -113,9 +113,9 @@ class FamilyController extends FamilyBaseController
         ]);
 
         abort_if(
-            Family::query()->where('owner_id', $request->user()->id)->where('status', Family::STATUS_PENDING)->count() >= 2,
+            Family::query()->where('owner_id', $request->user()->id)->where('created_at', '>=', now()->subDay())->count() >= 2,
             429,
-            'У вас уже 2 сім’ї на верифікації.',
+            'За добу можна створити не більше двох сімей.',
         );
 
         $family = $families->create($request->user(), $data);
@@ -184,7 +184,7 @@ class FamilyController extends FamilyBaseController
                 $days[] = $week->filter(fn (FamilyReport $r) => $r->reviewed_at?->setTimezone('Europe/Kyiv')->toDateString() === $day)->count();
             }
             $place = null;
-            if ($family->status === Family::STATUS_VERIFIED) {
+            if ($family->isActive()) {
                 $row = collect($this->seasonTop($family->server))->firstWhere('id', $family->id);
                 $place = is_array($row) ? (int) $row['place'] : null;
             }
@@ -306,7 +306,7 @@ class FamilyController extends FamilyBaseController
     {
         $family->load('server');
         $application = FamilyMember::query()->where('family_id', $family->id)->where('user_id', $request->user()->id)->first();
-        abort_if(! $family->isVerified() && ! $request->user()->isAdmin() && $application === null, 404);
+        abort_if(! $family->isActive() && ! $request->user()->isAdmin() && $application === null, 404);
 
         $leaders = FamilyMember::query()->with('user')->where('family_id', $family->id)
             ->where('status', FamilyMember::STATUS_ACTIVE)
@@ -362,7 +362,7 @@ class FamilyController extends FamilyBaseController
 
         return array_values(Cache::remember($key, now()->addMinutes(15), function () use ($rating, $server) {
             $rows = Family::query()->with('server')
-                ->where('status', Family::STATUS_VERIFIED)
+                ->whereIn('status', Family::WORKING)
                 ->when($server, fn (Builder $q, GtaServer $s) => $q->where('server_id', $s->id))
                 ->orderByDesc('members_count')->limit(200)->get()
                 ->map(fn (Family $f) => [...$f->toCard(), 'score' => $rating->familyScore($f)])

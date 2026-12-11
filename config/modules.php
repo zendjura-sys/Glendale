@@ -68,7 +68,7 @@ return [
         'core' => false,
         'available' => true,
         'default' => true,
-        'nav' => ['label' => 'Спільноти', 'route' => 'communities.index', 'position' => 50],
+        'nav' => ['label' => 'Спільноти', 'route' => 'communities.index', 'position' => 90],
     ],
     'photos' => [
         'name' => 'Фото',
@@ -77,7 +77,7 @@ return [
         'core' => false,
         'available' => true,
         'default' => true,
-        'nav' => ['label' => 'Фотографії', 'route' => 'photos.index', 'position' => 60],
+        'nav' => ['label' => 'Фотографії', 'route' => 'photos.index', 'position' => 105],
     ],
     'servers' => [
         'name' => 'Сервери GTA',
@@ -95,7 +95,7 @@ return [
         'core' => false,
         'available' => true,
         'default' => true,
-        'nav' => ['label' => 'Музика', 'route' => 'music.index', 'position' => 80],
+        'nav' => ['label' => 'Музика', 'route' => 'music.index', 'position' => 110],
     ],
     'cinema' => [
         'name' => 'Кінопортал',
@@ -104,7 +104,7 @@ return [
         'core' => false,
         'available' => true,
         'default' => true,
-        'nav' => ['label' => 'Кіно', 'route' => 'cinema.index', 'position' => 90],
+        'nav' => ['label' => 'Кіно', 'route' => 'cinema.index', 'position' => 115],
     ],
     'families' => [
         'name' => 'Сім’ї (GTA RP)',
@@ -113,7 +113,7 @@ return [
         'core' => false,
         'available' => true,
         'default' => true,
-        'nav' => ['label' => 'Сім’ї', 'route' => 'families.index', 'position' => 100],
+        'nav' => ['label' => 'Сім’ї', 'route' => 'families.index', 'position' => 65],
     ],
     'games' => [
         'name' => 'Каталог ігор',
@@ -122,7 +122,7 @@ return [
         'core' => false,
         'available' => true,
         'default' => true,
-        'nav' => ['label' => 'Ігри', 'route' => 'games.index', 'position' => 105],
+        'nav' => ['label' => 'Ігри', 'route' => 'games.index', 'position' => 55],
     ],
     'clans' => [
         'name' => 'Клани й гільдії',
@@ -131,7 +131,7 @@ return [
         'core' => false,
         'available' => true,
         'default' => true,
-        'nav' => ['label' => 'Клани', 'route' => 'clans.index', 'position' => 106],
+        'nav' => ['label' => 'Клани', 'route' => 'clans.index', 'position' => 60],
     ],
     'events' => [
         'name' => 'Календар подій',
@@ -140,7 +140,7 @@ return [
         'core' => false,
         'available' => true,
         'default' => true,
-        'nav' => ['label' => 'Події', 'route' => 'events.index', 'position' => 107],
+        'nav' => ['label' => 'Події', 'route' => 'events.index', 'position' => 75],
     ],
     'discussions' => [
         'name' => 'Обговорення',
@@ -149,7 +149,7 @@ return [
         'core' => false,
         'available' => true,
         'default' => true,
-        'nav' => ['label' => 'Обговорення', 'route' => 'discussions', 'position' => 108],
+        'nav' => ['label' => 'Обговорення', 'route' => 'discussions', 'position' => 95],
     ],
     'quests' => [
         'name' => 'Завдання й сезони',
@@ -158,7 +158,7 @@ return [
         'core' => false,
         'available' => true,
         'default' => true,
-        'nav' => ['label' => 'Завдання', 'route' => 'quests.index', 'position' => 110],
+        'nav' => ['label' => 'Завдання', 'route' => 'quests.index', 'position' => 80],
     ],
     'moments' => [
         'name' => 'Моменти',
@@ -167,7 +167,7 @@ return [
         'core' => false,
         'available' => true,
         'default' => true,
-        'nav' => ['label' => 'Моменти', 'route' => 'moments.index', 'position' => 109],
+        'nav' => ['label' => 'Моменти', 'route' => 'moments.index', 'position' => 100],
     ],
     'articles' => [
         'name' => 'Статті',
@@ -176,7 +176,7 @@ return [
         'core' => false,
         'available' => true,
         'default' => true,
-        'nav' => ['label' => 'Статті', 'route' => 'articles.index', 'position' => 111],
+        'nav' => ['label' => 'Статті', 'route' => 'articles.index', 'position' => 120],
     ],
     'party' => [
         'name' => 'Пошук паті',
@@ -185,6 +185,6 @@ return [
         'core' => false,
         'available' => true,
         'default' => true,
-        'nav' => ['label' => 'Пошук паті', 'route' => 'party.index', 'position' => 108],
+        'nav' => ['label' => 'Пошук паті', 'route' => 'party.index', 'position' => 50],
     ],
 ];

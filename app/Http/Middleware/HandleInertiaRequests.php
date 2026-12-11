@@ -282,6 +282,6 @@ class HandleInertiaRequests extends Middleware
             }
         }
 
-        return $items;
+        return NavigationController::applyOrder($items, NavigationController::menuOrder($user));
     }
 }

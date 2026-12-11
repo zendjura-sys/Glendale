@@ -96,8 +96,8 @@ export default function AdminFamilies({
 
             <div className="mb-3.5 grid grid-cols-2 gap-3 sm:grid-cols-3">
                 <StatCard
-                    label={tr('Очікують верифікації')}
-                    value={counts.pending_verification}
+                    label={tr('Активних сімей')}
+                    value={(counts.active ?? 0) + (counts.verified ?? 0)}
                     icon={Crown}
                     tone="from-[#f59e0b] to-[#ef4444]"
                 />
@@ -232,6 +232,16 @@ export default function AdminFamilies({
                             </p>
                         )}
                         <div className="mt-3 flex flex-wrap justify-end gap-1.5 border-t border-white/[0.06] pt-3">
+                            {f.status === 'suspended' && (
+                                <button
+                                    type="button"
+                                    onClick={() => setStatus(f, 'active')}
+                                    className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-white/[0.06] px-3 text-sm font-medium text-white/80 hover:bg-white/[0.1]"
+                                >
+                                    <ShieldCheck className="size-4" />
+                                    {tr('Відновити')}
+                                </button>
+                            )}
                             {f.status !== 'verified' && (
                                 <button
                                     type="button"
@@ -239,9 +249,7 @@ export default function AdminFamilies({
                                     className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-emerald-400/15 px-3 text-sm font-medium text-emerald-200 hover:bg-emerald-400/25"
                                 >
                                     <ShieldCheck className="size-4" />
-                                    {f.status === 'suspended'
-                                        ? tr('Відновити')
-                                        : tr('Верифікувати')}
+                                    {tr('Верифікувати')}
                                 </button>
                             )}
                             {f.status !== 'suspended' && (

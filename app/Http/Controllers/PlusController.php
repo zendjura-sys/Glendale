@@ -255,7 +255,7 @@ class PlusController extends Controller
 
         return Family::query()->with('server')
             ->where(fn ($q) => $q->whereIn('id', $ids)->orWhere('owner_id', $user->id))
-            ->where('status', Family::STATUS_VERIFIED)
+            ->whereIn('status', Family::WORKING)
             ->get();
     }
 }

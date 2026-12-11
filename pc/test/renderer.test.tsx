@@ -121,3 +121,12 @@ describe('Профіль і соціальне на ПК', () => {
         expect(RARITY.legend.label).toBe('Легендарна');
     });
 });
+
+describe('orderModules («Лобі v2»: свій порядок розділів)', () => {
+    it('ставить розділи за збереженим порядком, решта — після', async () => {
+        const { orderModules } = await import('../src/renderer/src/modules/registry');
+        const list = [{ section: 'feed' }, { section: 'friends' }, { section: null }, { section: 'families' }];
+        expect(orderModules(list, ['families', 'feed']).map((m) => m.section)).toEqual(['families', 'feed', 'friends', null]);
+        expect(orderModules(list, [])).toBe(list);
+    });
+});

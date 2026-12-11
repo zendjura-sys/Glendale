@@ -25,7 +25,7 @@ class ServerFamilyRanking
         $period = array_key_exists($period, self::PERIODS) ? $period : 'month';
 
         $rows = Cache::remember("server.families.{$server->id}.{$period}", now()->addMinutes(10), function () use ($server, $period) {
-            return Family::query()->with('server')->where('server_id', $server->id)->where('status', Family::STATUS_VERIFIED)->get()
+            return Family::query()->with('server')->where('server_id', $server->id)->whereIn('status', Family::WORKING)->get()
                 ->map(function (Family $family) use ($period) {
                     $board = collect($this->rating->leaderboard($family, $period));
 

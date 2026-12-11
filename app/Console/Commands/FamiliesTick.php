@@ -25,7 +25,7 @@ class FamiliesTick extends Command
         }
 
         $families = Family::query()
-            ->where('status', Family::STATUS_VERIFIED)
+            ->whereIn('status', Family::WORKING)
             ->when($this->option('family'), fn ($q, $slug) => $q->where('slug', $slug))
             ->get();
 

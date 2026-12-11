@@ -20,12 +20,14 @@ export function ToastHost({ children }: { children: ReactNode }) {
     return (
         <ToastContext.Provider value={push}>
             {children}
-            <div className="pointer-events-none absolute right-5 bottom-5 z-[60] flex flex-col items-end gap-2">
+            {/* «Лобі v2»: статусне повідомлення — капсула вгорі по центру з кольоровою крапкою стану. */}
+            <div role="status" aria-live="polite" className="pointer-events-none absolute top-4 left-1/2 z-[60] flex -translate-x-1/2 flex-col items-center gap-2">
                 {toasts.map((t) => (
                     <div
                         key={t.id}
-                        className={`max-w-sm rounded-xl px-4 py-2.5 text-sm shadow-xl ring-1 backdrop-blur-xl ${t.tone === 'ok' ? 'bg-emerald-500/20 ring-emerald-400/40' : 'bg-rose-500/25 ring-rose-400/40'}`}
+                        className="flex max-w-[440px] items-center gap-2.5 rounded-full border border-white/[0.12] bg-[#1a1e27] py-2 pr-4 pl-3.5 text-[13.5px] font-medium text-[#f3f4f6] shadow-[0_10px_28px_-16px_rgba(0,0,0,0.55)] motion-safe:animate-[gc-pop_.2s_ease-out]"
                     >
+                        <span className={`size-2 shrink-0 rounded-full ${t.tone === 'ok' ? 'bg-[#10b981] shadow-[0_0_0_4px_rgba(16,185,129,0.18)]' : 'bg-[#f43f5e] shadow-[0_0_0_4px_rgba(244,63,94,0.18)]'}`} />
                         {t.text}
                     </div>
                 ))}

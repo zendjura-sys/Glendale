@@ -82,7 +82,7 @@ class FamilyTemplates
     private function shared(Family $family)
     {
         return Family::query()->where('server_id', $family->server_id)->whereKeyNot($family->id)
-            ->where('status', Family::STATUS_VERIFIED)->where('settings->share_template', true)
+            ->whereIn('status', Family::WORKING)->where('settings->share_template', true)
             ->orderByDesc('members_count')->limit(6)->get();
     }
 

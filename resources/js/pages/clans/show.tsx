@@ -54,6 +54,7 @@ import type { ClanCard, UserCard } from '@/types';
 import { ClanLogo } from './index';
 import { eventTime } from '@/lib/event-time';
 import { BotsCard } from '@/components/bots/bots-card';
+import { CommunityVerification } from '@/components/gc/community-verification';
 import { DeleteZone } from '@/components/gc/delete-zone';
 import {
     FeatureTile,
@@ -776,6 +777,12 @@ export default function ClanShow(props: Props) {
                     members={members}
                     applications={applications}
                     rankTitles={clan.rank_titles}
+                />
+            )}
+            {tab === 'settings' && props.settings && me?.is_owner && (
+                <CommunityVerification
+                    type={clan.type === 'guild' ? 'guild' : 'clan'}
+                    id={clan.id}
                 />
             )}
             {tab === 'settings' && props.settings && (

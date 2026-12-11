@@ -24,7 +24,7 @@ class FamilyController extends Controller
             'status' => ['nullable', Rule::in(array_keys(Family::STATUSES))],
             'q' => ['nullable', 'string', 'max:60'],
         ]);
-        $status = $filters['status'] ?? Family::STATUS_PENDING;
+        $status = $filters['status'] ?? Family::STATUS_ACTIVE;
 
         $families = Family::query()
             ->with(['server', 'owner'])

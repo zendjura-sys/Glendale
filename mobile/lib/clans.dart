@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'api.dart';
+import 'community_shell.dart';
 import 'profile_social.dart';
 import 'clan_league.dart';
 import 'discussions.dart';
@@ -20,7 +21,6 @@ import 'listen_rooms.dart';
 import 'widgets.dart';
 import 'i18n.dart';
 import 'skeletons.dart';
-import 'family_cards.dart';
 
 String _num(dynamic value) {
   final digits = '${intOf(value).abs()}';
@@ -449,127 +449,137 @@ class _ClanScreenState extends State<ClanScreen> {
     ];
     final current = tabs.any((t) => t.id == tab) || const ['chat', 'voice', 'listen'].contains(tab) ? tab : 'overview';
     final game = mapOf(clan['game']);
-    final kind = clan['type'] == 'guild' ? tr('гільдії') : tr('клану');
-    final news = maps(d['news']);
-    final events = maps(d['events']);
-    final rating = maps(d['rating']);
-    final league = d['league'] is Map ? mapOf(d['league']) : null;
-    final entry = league != null && league['entry'] is Map ? mapOf(league['entry']) : null;
-    // Розділи — ті самі картки-картинки, що й у сім’ї (чат, голос і музика — окремими картками).
-    final sections = <(String, String, IconData)>[
-      if (me != null && clan['conversation_id'] != null) ('chat', tr('Чат'), LucideIcons.messageCircle),
-      if (me != null && has.contains('voice')) ('voice', tr('Голос'), LucideIcons.mic),
-      if (me != null) ('listen', tr('Слухати разом'), LucideIcons.headphones),
-      for (final t in tabs)
-        if (t.id != 'overview') (t.id, t.label, t.icon ?? LucideIcons.layoutGrid),
-    ];
-    final live = <String, SectionLive>{
-      'chat': SectionLive('—', tr('Розмова всього {kind}', {'kind': kind})),
-      'voice': SectionLive('—', tr('Голосові кімнати {kind}', {'kind': kind})),
-      'listen': SectionLive('—', tr('Музика разом у кімнаті')),
-      'news': news.isEmpty ? SectionLive('—', tr('Новин ще немає')) : SectionLive('${news.length}', text(news.first['title']) ?? ''),
-      'events': events.isEmpty ? SectionLive('—', tr('Заходів поки немає')) : SectionLive('${events.length}', '${shortStamp(events.first['starts_at'])} · ${events.first['title']}', hot: true),
-      'treasury': SectionLive('${_num(clan['treasury'] ?? 0)} ${clan['currency'] ?? ''}', tr('у скарбниці')),
-      'rating': rating.isEmpty ? SectionLive('—', tr('Рейтинг учасників')) : SectionLive('#1', text(rating.first['nickname']) ?? text(mapOf(rating.first['user'])['name']) ?? ''),
-      'league': SectionLive(entry == null ? '—' : '#${entry['place'] ?? '—'}', text(mapOf(league?['season'])['title']) ?? tr('Ліга'), hot: mapOf(league?['season'])['is_live'] == true),
-      'stats': SectionLive('K/D', tr('Мапи, ролі, PDF для тренера')),
-      'rules': SectionLive('—', tr('Правила й устрій')),
-      'members': applications.isEmpty ? SectionLive('${clan['members_count'] ?? 0}', tr('у складі')) : SectionLive('${applications.length}', tr('заявок чекають'), hot: true),
-      'settings': SectionLive('—', tr('Ранги, функції, бот')),
-    };
+    // «Лобі v2»: 4 вкладки з підрозділами-чипами, швидкі дії й особиста панель — як у сім’ї.
+    final guild = clan['type'] == 'guild';
+    final byId = {for (final t in tabs) t.id: t};
+    List<SubSection> pick(List<String> keys) => [
+          for (final k in keys)
+            if (byId[k] != null) (k, byId[k]!.label, byId[k]!.icon ?? LucideIcons.layoutGrid, k == 'members' ? applications.length : 0),
+        ];
+    final groups = <String, (String, List<SubSection>)>{
+      'overview': (tr('Огляд'), const []),
+      'play': guild ? (tr('Рейди й DKP'), pick(['raids', 'events', 'rating', 'league'])) : (tr('Ліга й Турніри'), pick(['league', 'stats', 'events', 'rating'])),
+      'roster': (tr('Склад'), pick(['members', 'treasury', 'news'])),
+      'base': (tr('База'), pick(['rules', 'settings'])),
+    }..removeWhere((k, v) => k != 'overview' && v.$2.isEmpty);
+    final group = groups.entries.firstWhere((g) => g.value.$2.any((sub) => sub.$1 == current), orElse: () => groups.entries.first).key;
+    final liveTab = const ['chat', 'voice', 'listen'].contains(current) ? current : null;
+    final isMember = me != null;
+    final verified = clan['verified'] == true;
+    final playKey = guild ? (byId['raids'] != null ? 'raids' : 'events') : (byId['league'] != null ? 'league' : 'events');
 
     return ScreenScroll(
       onRefresh: _load,
+      padding: const EdgeInsets.fromLTRB(14, 6, 14, 110),
       children: [
-        Glass(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              ClanLogo(clan, size: 64),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(text(clan['display_name']) ?? '', style: display(18)),
-                  const SizedBox(height: 4),
-                  Wrap(spacing: 10, children: [
-                    Text('[${clan['tag']}]', style: body(12.5, color: primary, weight: FontWeight.w700)),
-                    if (game.isNotEmpty) GestureDetector(onTap: () => context.push('/games/${game['slug']}'), child: Text(text(game['name']) ?? '', style: body(12.5, color: muted))),
-                    Text(tr('{v} учасн.', {'v': clan['members_count']}), style: body(12.5, color: muted)),
-                    if (clan['treasury'] != null) Text('${_num(clan['treasury'])} ${clan['currency']}', style: body(12.5, color: gold)),
-                  ]),
-                ]),
-              ),
-            ]),
-            const SizedBox(height: 12),
-            Wrap(spacing: 8, runSpacing: 8, children: [
-              if (d['follow'] is Map)
-                mapOf(d['follow'])['on'] == true
-                    ? GhostButton(label: tr('Ви стежите · {n}', {'n': '${mapOf(d['follow'])['count']}'}), icon: LucideIcons.bellOff, expand: false, compact: true, onPressed: () => _act('/follow'))
-                    : PrimaryButton(label: tr('Стежити'), icon: LucideIcons.bell, expand: false, compact: true, onPressed: () => _act('/follow')),
-              if (me == null && clan['conversation_id'] != null) GhostButton(label: tr('Чат'), icon: LucideIcons.messageCircle, expand: false, compact: true, onPressed: _chat),
-              if (me == null && d['application'] == null && clan['is_recruiting'] == true)
-                PrimaryButton(
-                  label: clan['join_mode'] == 'open' ? tr('Вступити') : tr('Подати заявку'),
-                  icon: LucideIcons.userPlus,
-                  expand: false,
-                  compact: true,
-                  onPressed: () async {
-                    final note = clan['join_mode'] == 'open' ? '' : await askText(context, tr('Заявка до клану'), hint: tr('Кілька слів про себе'), action: tr('Надіслати'), maxLines: 3);
-                    if (note != null) _act('/join', {'note': note});
-                  },
-                ),
-              if (d['application'] != null) GhostButton(label: tr('Заявка на розгляді · відкликати'), expand: false, compact: true, onPressed: () => _act('/leave')),
-              if (me != null && me['is_owner'] != true)
-                GhostButton(
-                  label: tr('Вийти'),
-                  icon: LucideIcons.logOut,
-                  expand: false,
-                  compact: true,
-                  onPressed: () async {
-                    if (await confirm(context, tr('Вийти з клану?'), danger: true, action: tr('Вийти'))) _act('/leave');
-                  },
-                ),
-            ]),
+        CommunityIdentity(
+          logo: ClanLogo(clan, size: 52),
+          tag: text(clan['tag']),
+          name: text(clan['name']) ?? text(clan['display_name']) ?? '',
+          verified: verified,
+          meta: [
+            guild ? tr('Гільдія') : tr('Клан'),
+            if (game.isNotEmpty) text(game['name']) ?? '',
+            tr('{n} учасників', {'n': clan['members_count'] ?? 0}),
+          ].where((v) => v.isNotEmpty).join(' · '),
+          shareUrl: '${Api.root}/clans/${widget.slug}',
+          onSettings: byId['settings'] != null ? () => setState(() => tab = 'settings') : null,
+        ),
+        const SizedBox(height: 10),
+        if (isMember) ...[
+          CommunityPersonalPanel(
+            nick: text(me['nickname']) ?? text(mapOf(me['user'])['name']) ?? '',
+            rank: Pill(label: text(me['rank_title']) ?? '', color: accent),
+            balance: clan['treasury'] != null ? '${_num(me['contributed'] ?? 0)} ${clan['currency'] ?? ''}' : null,
+            status: me['is_owner'] == true ? tr('Засновник') : null,
+            statusLive: true,
+            onChat: clan['conversation_id'] != null ? _chat : null,
+          ),
+          const SizedBox(height: 10),
+          QuickActionsRow(actions: [
+            QuickAction(guild ? tr('Рейд') : tr('Матч'), guild ? LucideIcons.swords : LucideIcons.medal, () => setState(() => tab = playKey)),
+            if (clan['conversation_id'] != null) QuickAction(tr('Чат'), LucideIcons.messagesSquare, () => setState(() => tab = tab == 'chat' ? 'overview' : 'chat')),
+            if (has.contains('voice')) QuickAction(tr('Голос'), LucideIcons.mic, () => setState(() => tab = tab == 'voice' ? 'overview' : 'voice')),
+            QuickAction(tr('Склад'), LucideIcons.usersRound, () => setState(() => tab = 'members'), count: applications.length),
           ]),
-        ),
-        const SizedBox(height: 8),
-        DiscussionsButton(type: 'clan', id: intOf(clan['id']), title: text(clan['display_name'])),
+        ] else
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            if (d['follow'] is Map)
+              mapOf(d['follow'])['on'] == true
+                  ? GhostButton(label: tr('Ви стежите · {n}', {'n': '${mapOf(d['follow'])['count']}'}), icon: LucideIcons.bellOff, expand: false, compact: true, onPressed: () => _act('/follow'))
+                  : GhostButton(label: tr('Стежити'), icon: LucideIcons.bell, expand: false, compact: true, onPressed: () => _act('/follow')),
+            if (clan['conversation_id'] != null) GhostButton(label: tr('Чат'), icon: LucideIcons.messageCircle, expand: false, compact: true, onPressed: _chat),
+            if (d['application'] == null && clan['is_recruiting'] == true)
+              PrimaryButton(
+                label: clan['join_mode'] == 'open' ? tr('Вступити') : tr('Подати заявку'),
+                icon: LucideIcons.userPlus,
+                expand: false,
+                compact: true,
+                onPressed: () async {
+                  final note = clan['join_mode'] == 'open' ? '' : await askText(context, guild ? tr('Заявка до гільдії') : tr('Заявка до клану'), hint: tr('Кілька слів про себе'), action: tr('Надіслати'), maxLines: 3);
+                  if (note != null) _act('/join', {'note': note});
+                },
+              ),
+            if (d['application'] != null) GhostButton(label: tr('Заявка на розгляді · відкликати'), expand: false, compact: true, onPressed: () => _act('/leave')),
+          ]),
+        if (liveTab != null) ...[
+          const SizedBox(height: 10),
+          ...switch (liveTab) {
+            'chat' => [PrimaryButton(label: tr('Відкрити чат'), icon: LucideIcons.messageCircle, onPressed: _chat)],
+            'voice' => [VoiceRoomsPanel(key: ValueKey('voice-clan-${clan['id']}'), type: 'clan', id: intOf(clan['id']), label: text(clan['display_name']) ?? '', route: base)],
+            _ => [ListenRoomPanel(key: ValueKey('listen-clan-${clan['id']}'), type: 'clan', id: intOf(clan['id']))],
+          },
+        ],
+        if (groups.length > 1) ...[
+          const SizedBox(height: 14),
+          Segmented(
+            options: [for (final g in groups.entries) SegmentOption(g.key, g.value.$1)],
+            selected: group,
+            onSelect: (g) => setState(() => tab = groups[g]!.$2.isEmpty ? 'overview' : groups[g]!.$2.first.$1),
+          ),
+          if (groups[group]!.$2.length > 1) ...[
+            const SizedBox(height: 10),
+            SubSectionChips(items: groups[group]!.$2, selected: current, onSelect: (k) => setState(() => tab = k)),
+          ],
+        ],
         const SizedBox(height: 12),
-        SharedCollectionsCard(scope: 'clan', id: intOf(clan['id'])),
-        const SizedBox(height: 12),
-        SectionTilesGrid(
-          sections: sections,
-          live: live,
-          art: const {'treasury': 'bank', 'rules': 'charter'},
-          wide: const {'chat', 'voice', 'news', 'events', 'members'},
-          columns: MediaQuery.sizeOf(context).width >= 600 ? 4 : 3,
-          open: current == 'overview' ? null : current,
-          onOpen: (key) => setState(() => tab = key),
-          onClose: () => setState(() => tab = 'overview'),
-          openChild: current == 'overview'
-              ? null
-              : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  ...switch (current) {
-                    'chat' => [PrimaryButton(label: tr('Відкрити чат'), icon: LucideIcons.messageCircle, onPressed: _chat)],
-                    'voice' => [VoiceRoomsPanel(key: ValueKey('voice-clan-${clan['id']}'), type: 'clan', id: intOf(clan['id']), label: text(clan['display_name']) ?? '', route: base)],
-                    'listen' => [ListenRoomPanel(key: ValueKey('listen-clan-${clan['id']}'), type: 'clan', id: intOf(clan['id']))],
-                    'news' => _news(d, can),
-                    'events' => _events(d, can),
-                    'treasury' => _treasury(d, clan, can),
-                    'rating' => _rating(d, clan),
-                    'league' => [ClanLeaguePanel(clan: clan, league: mapOf(d['league']), onChanged: _load)],
-                    'stats' => [ClanTeamStatsPanel(key: ValueKey('stats-${clan['id']}'), slug: '${clan['slug']}')],
-                    'raids' => [GuildRaidsPanel(key: ValueKey('raids-${clan['id']}'), slug: '${clan['slug']}')],
-                    'rules' => [Glass(child: Text(text(clan['rules']) ?? '', style: body(14, color: soft).copyWith(height: 1.45)))],
-                    'members' => _members(d, me!, clan),
-                    'settings' => [_ClanSettings(key: ValueKey(clan['id']), data: d, onSave: (body) => _act('/settings', body))],
-                    _ => const <Widget>[],
-                  },
-                ]),
-        ),
-        if (current == 'overview') const SizedBox(height: 6),
-        if (current == 'overview') ...switch (current) {
-          _ => _overview(d, clan, me, has),
-        },
+        if (current == 'overview' || liveTab != null) ...[
+          ..._overview(d, clan, me, has),
+          const SizedBox(height: 10),
+          DiscussionsButton(type: 'clan', id: intOf(clan['id']), title: text(clan['display_name'])),
+          const SizedBox(height: 10),
+          SharedCollectionsCard(scope: 'clan', id: intOf(clan['id'])),
+          if (isMember && me['is_owner'] != true) ...[
+            const SizedBox(height: 14),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: GhostButton(
+                label: guild ? tr('Вийти з гільдії') : tr('Вийти з клану'),
+                icon: LucideIcons.logOut,
+                expand: false,
+                compact: true,
+                onPressed: () async {
+                  if (await confirm(context, guild ? tr('Вийти з гільдії?') : tr('Вийти з клану?'), danger: true, action: tr('Вийти'))) _act('/leave');
+                },
+              ),
+            ),
+          ],
+        ] else ...[
+          if (group == 'base' && me?['is_owner'] == true) CommunityVerificationCard(type: guild ? 'guild' : 'clan', id: intOf(clan['id'])),
+          ...switch (current) {
+            'news' => _news(d, can),
+            'events' => _events(d, can),
+            'treasury' => _treasury(d, clan, can),
+            'rating' => _rating(d, clan),
+            'league' => [ClanLeaguePanel(clan: clan, league: mapOf(d['league']), onChanged: _load)],
+            'stats' => [ClanTeamStatsPanel(key: ValueKey('stats-${clan['id']}'), slug: '${clan['slug']}')],
+            'raids' => [GuildRaidsPanel(key: ValueKey('raids-${clan['id']}'), slug: '${clan['slug']}')],
+            'rules' => [Glass(child: Text(text(clan['rules']) ?? '', style: body(14, color: soft).copyWith(height: 1.45)))],
+            'members' => _members(d, me!, clan),
+            'settings' => [_ClanSettings(key: ValueKey(clan['id']), data: d, onSave: (body) => _act('/settings', body))],
+            _ => const <Widget>[],
+          },
+        ],
       ],
     );
   }

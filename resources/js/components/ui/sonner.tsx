@@ -1,5 +1,4 @@
 import { Check, CircleAlert, Info, LoaderCircle, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
 import { Toaster as Sonner, type ToasterProps } from 'sonner';
 import { useFlashToast } from '@/hooks/use-flash-toast';
 import { useHttpErrorToast } from '@/hooks/use-http-error-toast';
@@ -7,39 +6,19 @@ import { tr } from '@/lib/i18n';
 
 /** Скільки тост лишається на екрані (стільки ж іде смужка внизу тосту). */
 const DURATION = 4500;
-const WIDE = '(min-width: 768px)';
-
-function useWide(): boolean {
-    const [wide, setWide] = useState(
-        () => typeof window !== 'undefined' && window.matchMedia(WIDE).matches,
-    );
-
-    useEffect(() => {
-        const media = window.matchMedia(WIDE);
-        const update = () => setWide(media.matches);
-        media.addEventListener('change', update);
-
-        return () => media.removeEventListener('change', update);
-    }, []);
-
-    return wide;
-}
-
 /**
- * Тости — угорі під шапкою (на ПК праворуч, на телефоні по центру), щоб не перекривати нижнє меню.
- * Іконка в кольорі типу (успіх, помилка, попередження, інформація), текст, хрестик і смужка часу,
- * що завмирає, поки курсор над тостами. Нові — зверху. Вигляд — `.gc-toast` в app.css.
+ * Статусні повідомлення «Лобі v2»: капсула вгорі по центру під шапкою з кольоровою крапкою стану
+ * (індиго — інформація, смарагд — успіх, бурштин — увага, троянда — помилка). Вигляд — `.gc-toast`.
  */
 function Toaster({ ...props }: ToasterProps) {
     useFlashToast();
     useHttpErrorToast();
-    const wide = useWide();
 
     return (
         <Sonner
             className="toaster group"
-            position={wide ? 'top-right' : 'top-center'}
-            offset={{ top: 'calc(env(safe-area-inset-top) + 68px)', right: 20 }}
+            position="top-center"
+            offset={{ top: 'calc(env(safe-area-inset-top) + 68px)' }}
             mobileOffset={{
                 top: 'calc(env(safe-area-inset-top) + 64px)',
                 left: 12,

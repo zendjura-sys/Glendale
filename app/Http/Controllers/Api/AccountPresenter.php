@@ -65,6 +65,7 @@ class AccountPresenter
             // Як на сайті: панель і меню лише з розділів поточного режиму («Геймер», «Класика»…).
             'nav_tabs' => array_values(array_intersect(app(ModuleManager::class)->navTabsFor($user), $modes->modulesFor($user))),
             'header_tabs' => array_values(array_intersect(NavigationController::headerTabs($user), $modes->modulesFor($user))),
+            'menu_order' => NavigationController::menuOrder($user),
             'modules' => $modes->modulesFor($user),
             'network_mode' => $modes->for($user)['id'],
             // Чи людина вже обрала, що бачити (інакше застосунок покаже крок «Для чого тобі GameCon?»).

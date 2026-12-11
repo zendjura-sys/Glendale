@@ -65,7 +65,7 @@ class DiscussionSubjects
         }
         $published = match (true) {
             $subject instanceof Movie, $subject instanceof Game, $subject instanceof Article => (bool) $subject->is_published,
-            $subject instanceof Family => $subject->isVerified(),
+            $subject instanceof Family => $subject->isActive(),
             $subject instanceof GtaServer => $subject->status === GtaServer::STATUS_PUBLISHED,
             default => true,
         };
@@ -130,7 +130,7 @@ class DiscussionSubjects
             'movie' => Movie::query()->where('is_published', true)->where(fn ($w) => $w->where('title', 'like', $like)->orWhere('title_original', 'like', $like)),
             'game' => Game::query()->where('is_published', true)->where('name', 'like', $like),
             'server' => GtaServer::query()->where('status', GtaServer::STATUS_PUBLISHED)->where('name', 'like', $like),
-            'family' => Family::query()->where('status', Family::STATUS_VERIFIED)->where(fn ($w) => $w->where('name', 'like', $like)->orWhere('tag', 'like', $like)),
+            'family' => Family::query()->whereIn('status', Family::WORKING)->where(fn ($w) => $w->where('name', 'like', $like)->orWhere('tag', 'like', $like)),
             'clan' => Clan::query()->where(fn ($w) => $w->where('name', 'like', $like)->orWhere('tag', 'like', $like)),
             'community' => Community::query()->where('name', 'like', $like),
             'article' => Article::query()->where('is_published', true)->where('title', 'like', $like),

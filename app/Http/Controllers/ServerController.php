@@ -84,7 +84,7 @@ class ServerController extends Controller
         $byLanguage = fn (Builder $q) => $lang === 'all' ? $q : $q->where('language', $lang);
 
         $servers = GtaServer::query()->published()->tap($byLanguage)
-            ->withCount(['families' => fn (Builder $q) => $q->where('status', Family::STATUS_VERIFIED)])
+            ->withCount(['families' => fn (Builder $q) => $q->whereIn('status', Family::WORKING)])
             ->when($filters['platform'] ?? null, fn (Builder $q, string $p) => $q->where('platform', $p))
             ->when($filters['q'] ?? null, fn (Builder $q, string $term) => $q->where('name', 'like', '%'.str_replace(['%', '_'], ['\%', '\_'], $term).'%'))
             ->when($savedOnly, fn (Builder $q) => $q->whereIn('id', $favoriteIds))
@@ -135,7 +135,7 @@ class ServerController extends Controller
                 'pc' => (clone $all)->where('platform', 'pc')->count(),
                 'mobile' => (clone $all)->where('platform', 'mobile')->count(),
                 'online' => (int) (clone $all)->sum('players_online'),
-                'families' => Family::query()->where('status', Family::STATUS_VERIFIED)->count(),
+                'families' => Family::query()->whereIn('status', Family::WORKING)->count(),
             ],
             'my_suggestions' => GtaServer::query()
                 ->where('suggested_by', $request->user()->id)
@@ -177,7 +177,7 @@ class ServerController extends Controller
         $families = Family::query()
             ->with('server')
             ->where('server_id', $server->id)
-            ->where('status', Family::STATUS_VERIFIED)
+            ->whereIn('status', Family::WORKING)
             ->get()
             ->map(fn (Family $f) => [...$f->toCard(), 'score' => Cache::remember("family.score.{$f->id}", now()->addMinutes(15), fn () => $rating->familyScore($f))])
             ->sortByDesc('score')
@@ -445,7 +445,7 @@ class ServerController extends Controller
             ->where('user_id', $user->id)
             ->where('status', FamilyMember::STATUS_ACTIVE)
             ->where('rank', '>=', Family::LEADER_RANK)
-            ->whereHas('family', fn (Builder $q) => $q->where('server_id', $server->id)->where('status', Family::STATUS_VERIFIED))
+            ->whereHas('family', fn (Builder $q) => $q->where('server_id', $server->id)->whereIn('status', Family::WORKING))
             ->with('family')
             ->get()
             ->map(fn (FamilyMember $member) => [

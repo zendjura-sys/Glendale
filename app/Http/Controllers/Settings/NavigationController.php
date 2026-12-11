@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Settings;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Support\Modules\ModuleManager;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -43,6 +44,70 @@ class NavigationController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Нижню панель оновлено.']);
 
         return back();
+    }
+
+    /**
+     * Свій порядок розділів у меню (сайт, застосунок, ПК). Порожньо — порядок за замовчуванням.
+     */
+    public function order(Request $request): RedirectResponse|JsonResponse
+    {
+        $data = $request->validate([
+            'order' => ['present', 'array', 'max:60'],
+            'order.*' => ['string', 'distinct', Rule::in(array_column($this->modules->navigation(), 'key'))],
+        ], ['order.*.in' => 'Цей розділ недоступний.']);
+        $user = $request->user();
+        $user->mergePref(['menu_order' => array_values($data['order'])]);
+
+        if ($request->expectsJson() && ! $request->header('X-Inertia')) {
+            return response()->json(['menu_order' => self::menuOrder($user)]);
+        }
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Порядок розділів збережено.']);
+
+        return back();
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function menuOrder(User $user): array
+    {
+        $saved = $user->pref('menu_order');
+
+        return is_array($saved) ? array_values(array_filter($saved, 'is_string')) : [];
+    }
+
+    /**
+     * Розставляє пункти за збереженим порядком; нові розділи, яких людина ще не бачила, — у своїх місцях за замовчуванням.
+     *
+     * @template T of array{key: string}
+     *
+     * @param  list<T>  $items
+     * @param  list<string>  $order
+     * @return list<T>
+     */
+    public static function applyOrder(array $items, array $order): array
+    {
+        if ($order === []) {
+            return $items;
+        }
+        $rank = array_flip($order);
+        $indexed = [];
+        foreach ($items as $i => $item) {
+            $indexed[] = [$rank[$item['key']] ?? null, $i, $item];
+        }
+        // Невпорядковані йдуть поруч із попереднім сусідом за замовчуванням.
+        $last = -1;
+        foreach ($indexed as &$row) {
+            if ($row[0] === null) {
+                $row[0] = $last + 0.5;
+            } else {
+                $last = $row[0];
+            }
+        }
+        unset($row);
+        usort($indexed, fn (array $a, array $b) => [$a[0], $a[1]] <=> [$b[0], $b[1]]);
+
+        return array_values(array_map(fn (array $row) => $row[2], $indexed));
     }
 
     /** Найбільше розділів у шапці на ПК і планшеті (решта — у меню). */

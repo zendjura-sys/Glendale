@@ -139,13 +139,13 @@ class FamiliesTest extends TestCase
         ])->assertRedirect();
 
         $family = Family::query()->where('tag', 'CRL')->firstOrFail();
-        $this->assertSame(Family::STATUS_PENDING, $family->status);
+        $this->assertSame(Family::STATUS_ACTIVE, $family->status);
         $this->assertSame(1, $family->members_count);
         $this->assertSame('Vito_Corleone [555]', $family->members()->first()->displayName());
         $this->assertSame(Family::LEADER_RANK, $family->members()->first()->rank);
         $this->assertSame(count(FamilyItem::STARTER), $family->items()->count());
         $this->assertTrue(FamilyAuditLog::query()->where('family_id', $family->id)->where('action', 'FAMILY_CREATE')->exists());
-        $this->assertNull($family->conversation_id);
+        $this->assertNotNull($family->fresh()->conversation_id);
     }
 
     public function test_posts_show_author_family_role_and_server(): void

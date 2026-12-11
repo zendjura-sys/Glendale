@@ -54,6 +54,7 @@ import { uah } from '@/lib/money';
 import { cn } from '@/lib/utils';
 import type { FamilyShellProps } from '@/types';
 import { BotsCard } from '@/components/bots/bots-card';
+import { CommunityVerification } from '@/components/gc/community-verification';
 import { DeleteZone } from '@/components/gc/delete-zone';
 import { PlaceDialog } from '@/components/alerts/alert-place';
 import { tr } from '@/lib/i18n';
@@ -310,6 +311,7 @@ export default function FamilySettings(props: Props) {
                     )}
                 />
             </SettingsAnchor>
+            <CommunityVerification type="family" id={family.id} />
             <div
                 id="bots"
                 className="grid scroll-mt-40 grid-cols-1 gap-4 lg:grid-cols-2"
@@ -322,7 +324,7 @@ export default function FamilySettings(props: Props) {
                     actions={
                         <button
                             type="button"
-                            disabled={family.status !== 'verified'}
+                            disabled={family.status === 'suspended'}
                             onClick={() =>
                                 confirm(
                                     tr('Надіслати звіт зараз у всі канали?'),

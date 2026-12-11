@@ -112,4 +112,14 @@ export function availableModules(sections: string[] | null, plugins: Record<stri
     return MODULES.filter((m) => (m.section === null || sections === null || (m.anyOf ?? [m.section]).some((s) => sections.includes(s))) && (!m.plugin || plugins === null || plugins[m.plugin] === true));
 }
 
+/** Свій порядок розділів людини (налаштування «Порядок розділів» — спільний із сайтом і застосунком). */
+export function orderModules<T extends { section: string | null }>(list: T[], order: string[] | null | undefined): T[] {
+    if (!order?.length) return list;
+    const rank = (m: T) => {
+        const i = m.section ? order.indexOf(m.section) : -1;
+        return i === -1 ? order.length : i;
+    };
+    return list.map((m, i) => ({ m, i })).sort((a, b) => rank(a.m) - rank(b.m) || a.i - b.i).map(({ m }) => m);
+}
+
 export const moduleById = (id: string): ModuleDef | undefined => MODULES.find((m) => m.id === id);

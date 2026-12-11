@@ -49,7 +49,7 @@ void main() {
       });
     }
     // Список прокручується до історії попередніх версій.
-    await tester.scrollUntilVisible(find.text('Раніше'), 200, scrollable: find.descendant(of: find.byType(ListView), matching: find.byType(Scrollable)));
+    await tester.scrollUntilVisible(find.text('Раніше'), 200, scrollable: find.descendant(of: find.byType(ListView), matching: find.byType(Scrollable)), maxScrolls: 400);
     expect(find.text('Раніше'), findsOneWidget);
   });
 }

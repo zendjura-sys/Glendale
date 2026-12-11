@@ -162,7 +162,7 @@ class PostPresenter
             $members = FamilyMember::query()->with('family.server')
                 ->whereIn('user_id', $posts->pluck('author_id')->unique()->all())
                 ->where('status', FamilyMember::STATUS_ACTIVE)
-                ->whereHas('family', fn ($q) => $q->where('status', Family::STATUS_VERIFIED))
+                ->whereHas('family', fn ($q) => $q->whereIn('status', Family::WORKING))
                 ->get();
             foreach ($members as $member) {
                 $family = $member->family;

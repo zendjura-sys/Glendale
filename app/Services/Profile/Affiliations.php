@@ -98,7 +98,7 @@ class Affiliations
             $families = FamilyMember::query()->with('family.server')
                 ->whereIn('user_id', $ids)
                 ->where('status', FamilyMember::STATUS_ACTIVE)
-                ->whereHas('family', fn ($q) => $q->where('status', Family::STATUS_VERIFIED))
+                ->whereHas('family', fn ($q) => $q->whereIn('status', Family::WORKING))
                 ->get()->unique('user_id')->keyBy('user_id');
         }
         $clans = collect();

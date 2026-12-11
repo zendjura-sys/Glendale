@@ -184,7 +184,7 @@ class GroupsApiController extends ApiController
 
         $discover = Family::query()
             ->with('server')
-            ->where('status', Family::STATUS_VERIFIED)
+            ->whereIn('status', Family::WORKING)
             ->when($q !== '', fn (Builder $query) => $query->where(fn (Builder $w) => $w->where('name', 'like', "%{$q}%")->orWhere('tag', 'like', "%{$q}%")))
             ->orderByDesc('members_count')
             ->paginate(24);
@@ -205,7 +205,7 @@ class GroupsApiController extends ApiController
         $family->load('server');
 
         if (! $member || ! $member->isActive()) {
-            abort_if(! $family->isVerified() && ! $user->isAdmin() && $member === null, 404);
+            abort_if(! $family->isActive() && ! $user->isAdmin() && $member === null, 404);
 
             return response()->json([
                 'family' => [...$family->toCard(), 'description' => $family->description],
@@ -751,7 +751,7 @@ class GroupsApiController extends ApiController
         $votesOn = app(Plugins::class)->on('server_votes');
         $monthVotes = $votesOn ? app(ServerVotes::class)->monthCounts() : [];
         $servers = GtaServer::query()->published()
-            ->withCount(['families' => fn (Builder $query) => $query->where('status', Family::STATUS_VERIFIED)])
+            ->withCount(['families' => fn (Builder $query) => $query->whereIn('status', Family::WORKING)])
             ->when(is_string($platform) && $platform !== '', fn (Builder $query) => $query->where('platform', $platform))
             ->when($q !== '', fn (Builder $query) => $query->where('name', 'like', '%'.str_replace(['%', '_'], ['\%', '\_'], $q).'%'))
             ->get()
@@ -774,7 +774,7 @@ class GroupsApiController extends ApiController
     public function server(Request $request, GtaServer $server): JsonResponse
     {
         abort_unless($server->status === GtaServer::STATUS_PUBLISHED || $this->user($request)->isAdmin(), 404);
-        $families = Family::query()->with('server')->where('server_id', $server->id)->where('status', Family::STATUS_VERIFIED)
+        $families = Family::query()->with('server')->where('server_id', $server->id)->whereIn('status', Family::WORKING)
             ->orderByDesc('members_count')->get()->map(fn (Family $f) => $f->toCard())->values();
 
         return response()->json([

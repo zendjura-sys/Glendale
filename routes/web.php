@@ -292,6 +292,7 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
     Route::get('discussions', [DiscussionController::class, 'page'])->middleware('module:discussions')->name('discussions');
     require __DIR__.'/discussions.php';
     require __DIR__.'/profile_social.php';
+    require __DIR__.'/communities.php';
     Route::get('join/{token}', [InviteLinkController::class, 'show'])->name('invites.show');
     Route::post('join/{token}', [InviteLinkController::class, 'accept'])->middleware('throttle:20,1')->name('invites.accept');
 
@@ -1866,6 +1867,10 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
             Route::post('images/{flag}', [Admin\ModerationController::class, 'resolveImage'])->whereNumber('flag')->name('images.resolve');
         });
         Route::get('families', [Admin\FamilyController::class, 'index'])->name('families.index');
+        Route::get('community-verifications', [Admin\CommunityVerificationController::class, 'index'])->name('community-verifications.index');
+        Route::post('community-verifications/{verification}/approve', [Admin\CommunityVerificationController::class, 'approve'])->whereNumber('verification')->name('community-verifications.approve');
+        Route::post('community-verifications/{verification}/reject', [Admin\CommunityVerificationController::class, 'reject'])->whereNumber('verification')->name('community-verifications.reject');
+        Route::post('community-verifications/{type}/{id}/revoke', [Admin\CommunityVerificationController::class, 'revoke'])->whereIn('type', ['family', 'clan', 'guild'])->whereNumber('id')->name('community-verifications.revoke');
         Route::patch('families/{family:id}', [Admin\FamilyController::class, 'update'])->whereNumber('family')->name('families.update');
         Route::delete('families/{family:id}', [Admin\FamilyController::class, 'destroy'])->whereNumber('family')->name('families.destroy');
         Route::get('clans', [Admin\ClanController::class, 'index'])->name('clans.index');

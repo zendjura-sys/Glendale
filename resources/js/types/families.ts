@@ -43,7 +43,8 @@ export type FamilyCard = {
     tag: string;
     logo_url: string | null;
     cover_url: string | null;
-    status: 'pending_verification' | 'verified' | 'suspended';
+    status: 'active' | 'pending_verification' | 'verified' | 'suspended';
+    verification_kind?: string | null;
     status_label: string;
     members_count: number;
     is_recruiting: boolean;

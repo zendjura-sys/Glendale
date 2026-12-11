@@ -4240,6 +4240,88 @@ html:root[data-theme] .gc-guest-pill .gc-icon-button.gc-icon-button:hover {
     }
 }
 
+/* «Лобі v2»: статусне повідомлення — капсула вгорі по центру з кольоровою крапкою стану.
+   Без іконки в колі й смужки часу; хрестик з’являється під курсором. Один вигляд на весь проєкт. */
+[data-sonner-toaster] {
+    --width: min(440px, calc(100vw - 24px));
+}
+:root [data-sonner-toaster] [data-sonner-toast].gc-toast {
+    --gc-toast-tone: var(--gc-accent-strong, #6366f1);
+    align-items: center;
+    gap: 10px;
+    width: auto;
+    max-width: var(--width);
+    min-height: 40px;
+    margin-inline: auto;
+    padding: 9px 16px 9px 14px;
+    border-radius: 999px;
+    background: var(--gc-l2, #1a1e27);
+    box-shadow:
+        inset 0 0 0 1px var(--gc-hairline-strong, rgb(255 255 255 / 0.12)),
+        0 10px 28px -16px rgb(0 0 0 / 0.55);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    color: var(--gc-text, #f3f4f6);
+    font-size: 13.5px;
+    font-weight: 500;
+}
+:root [data-sonner-toaster] [data-sonner-toast].gc-toast[data-type='success'] {
+    --gc-toast-tone: var(--gc-success, #10b981);
+}
+:root [data-sonner-toaster] [data-sonner-toast].gc-toast[data-type='error'] {
+    --gc-toast-tone: var(--gc-alert, #f43f5e);
+}
+:root [data-sonner-toaster] [data-sonner-toast].gc-toast[data-type='warning'] {
+    --gc-toast-tone: var(--gc-warning, #f59e0b);
+}
+.gc-toast .gc-toast__icon {
+    width: 8px;
+    height: 8px;
+    background: var(--gc-toast-tone);
+    box-shadow: 0 0 0 4px
+        color-mix(in oklab, var(--gc-toast-tone) 18%, transparent);
+}
+.gc-toast[data-type='loading'] .gc-toast__icon {
+    width: 16px;
+    height: 16px;
+    background: transparent;
+    box-shadow: none;
+    color: var(--gc-toast-tone);
+}
+.gc-toast:not([data-type='loading']) .gc-toast__icon svg {
+    display: none;
+}
+.gc-toast .gc-toast__title {
+    font-weight: 500;
+}
+.gc-toast .gc-toast__description {
+    font-size: 12.5px;
+}
+:root
+    [data-sonner-toaster]
+    [data-sonner-toast].gc-toast
+    [data-close-button].gc-toast__close {
+    position: static;
+    width: 22px;
+    height: 22px;
+    margin-right: -6px;
+    opacity: 0;
+}
+:root
+    [data-sonner-toaster]
+    [data-sonner-toast].gc-toast:is(:hover, :focus-within)
+    [data-close-button].gc-toast__close {
+    opacity: 1;
+}
+.gc-toast::after {
+    display: none;
+}
+@media (max-width: 600px) {
+    :root [data-sonner-toaster] [data-sonner-toast].gc-toast {
+        width: auto;
+    }
+}
+
 /* ==============================================================================
  * Розділ «Музика» в стилі Apple Music (layouts/music-layout.tsx, components/am/*).
  * Розкладка й поведінка iOS, але кольори проєкту: темна тема — «Неоновий синій» (нічне тло,
@@ -6132,20 +6214,30 @@ html.gc-vk[data-theme='dark']
    ========================================================================== */
 /* Arena Black cascade — Spotify charcoal surfaces across the whole app. */
 html:root.gc-vk[data-theme] {
-    /* Референс «CH»: #131313 / #2e333d / #6b8afd. Шрифт обох тем — Onest (як Archivo, з кирилицею). */
+    /* «Лобі v2» — Графіт + Індиго (docs/plans/lobby-v2-redesign.md). Шрифт обох тем — Onest.
+       Смарагд, бурштин і троянда — лише для статусів. */
     --gc-font: 'Onest Variable';
-    --gc-page: #131313;
-    --gc-l1: #22252c;
-    --gc-l2: #2e333d;
-    --gc-l3: #393f4b;
-    --gc-active: color-mix(in oklab, #6b8afd 26%, #2e333d);
-    --gc-text: #ffffff;
-    --gc-text-2: #9aa1ad;
-    --gc-hairline: rgb(255 255 255 / 0.06);
-    --gc-accent: #8fa5ff;
-    --gc-accent-strong: #6b8afd;
-    --gc-alert: #ff7a55;
-    --gc-glass-bg: rgb(34 37 44 / 0.86);
+    --gc-page: #0b0d11;
+    --gc-l1: #13161d;
+    --gc-l2: #1a1e27;
+    --gc-l3: #202531;
+    --gc-input: #0f1218;
+    --gc-active: rgb(99 102 241 / 0.15);
+    --gc-text: #f3f4f6;
+    --gc-text-2: #9ca3af;
+    --gc-text-3: #6b7280;
+    --gc-hairline: rgb(255 255 255 / 0.08);
+    --gc-hairline-strong: rgb(255 255 255 / 0.12);
+    --gc-accent: #818cf8;
+    --gc-accent-strong: #6366f1;
+    --gc-accent-soft: rgb(99 102 241 / 0.15);
+    --gc-success: #10b981;
+    --gc-warning: #f59e0b;
+    --gc-alert: #f43f5e;
+    --gc-card: var(--gc-l1);
+    --gc-elevated: var(--gc-l2);
+    --gc-ink-2: #d1d5db;
+    --gc-glass-bg: rgb(19 22 29 / 0.85);
     --vkui--color_background: var(--gc-page);
     --vkui--color_background_content: var(--gc-l1);
     --vkui--color_background_secondary: var(--gc-l2);
@@ -6173,19 +6265,26 @@ html:root.gc-vk[data-theme] {
     --gc-shell-max: 1600px;
 }
 html:root.gc-vk[data-theme='light'] {
-    /* Референс світлої теми: #f9fafc / #202022 / #7678ed / #ff7a55; шрифт той самий — Onest. */
-    --gc-page: #f9fafc;
+    /* «Лобі v2», світла: #F4F5F8 / #FFFFFF / індиго #6366F1; шрифт той самий — Onest. */
+    --gc-page: #f4f5f8;
     --gc-l1: #ffffff;
-    --gc-l2: #f0f1f8;
-    --gc-l3: #e4e5fb;
-    --gc-active: #e4e5fb;
-    --gc-text: #202022;
-    --gc-text-2: #6b6d7a;
-    --gc-hairline: rgb(32 32 34 / 0.08);
-    --gc-accent: #6264e0;
-    --gc-accent-strong: #7678ed;
-    --gc-alert: #ff7a55;
-    --gc-glass-bg: rgb(255 255 255 / 0.88);
+    --gc-l2: #eceef3;
+    --gc-l3: #e2e5ed;
+    --gc-input: #f8f9fb;
+    --gc-active: rgb(99 102 241 / 0.12);
+    --gc-text: #111827;
+    --gc-text-2: #4b5563;
+    --gc-text-3: #6b7280;
+    --gc-hairline: rgb(15 23 42 / 0.08);
+    --gc-hairline-strong: rgb(15 23 42 / 0.12);
+    --gc-accent: #4f46e5;
+    --gc-accent-strong: #6366f1;
+    --gc-accent-soft: rgb(99 102 241 / 0.12);
+    --gc-success: #059669;
+    --gc-warning: #d97706;
+    --gc-alert: #e11d48;
+    --gc-ink-2: #374151;
+    --gc-glass-bg: rgb(255 255 255 / 0.85);
 }
 html:root.gc-vk[data-theme],
 html:root.gc-vk[data-theme] body {

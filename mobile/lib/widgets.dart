@@ -1397,8 +1397,8 @@ class SectionLabel extends StatelessWidget {
 
 enum ToastKind { success, error, warning, info }
 
-/// Тост, як на сайті (.gc-toast): угорі під шапкою, іконка в кольорі типу, текст, хрестик
-/// і смужка часу. Нові — зверху; змахнути вгору чи вбік — закрити. Помилки (винятки, «Не вдалося…»)
+/// Статусне повідомлення «Лобі v2», як на сайті (.gc-toast): капсула вгорі по центру з кольоровою
+/// крапкою стану. Нові — зверху; змахнути вгору чи довго втримати — закрити. Помилки (винятки, «Не вдалося…»)
 /// стають червоними, решта — зеленими, якщо тип не вказано.
 void toast(BuildContext context, Object message, {ToastKind? kind}) {
   final text = '$message'.replaceFirst(RegExp(r'^Exception: '), '');
@@ -1436,8 +1436,16 @@ class _Toasts {
 
   final items = ValueNotifier<List<_ToastData>>([]);
   OverlayEntry? _entry;
+  OverlayState? _overlay;
 
   void show(OverlayState overlay, _ToastData data) {
+    // Інший кореневий Overlay (новий застосунок або тест) — старий шар уже не видно.
+    if (_overlay != overlay || !overlay.mounted) {
+      if (_entry?.mounted ?? false) _entry!.remove();
+      _entry = null;
+      items.value = [];
+      _overlay = overlay;
+    }
     final list = [data, ...items.value];
     items.value = list.length > visible ? list.sublist(0, visible) : list;
     // Один шар на всі тости (mounted ще false до першого кадру, тож перевіряємо саму наявність).
@@ -1464,21 +1472,20 @@ class _ToastStack extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
-    final wide = media.size.width >= tabletWidth;
     return Positioned(
       top: media.viewPadding.top + siteBarHeight + 8,
-      left: wide ? null : 12,
-      right: wide ? 16 : 12,
+      left: 12,
+      right: 12,
       child: SafeArea(
         top: false,
         bottom: false,
         child: ConstrainedBox(
-          constraints: BoxConstraints(maxWidth: wide ? 380 : 560),
+          constraints: BoxConstraints(maxWidth: 440),
           child: ValueListenableBuilder(
             valueListenable: items,
             builder: (context, list, _) => Column(
               mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 for (final item in list)
                   Padding(
@@ -1542,12 +1549,12 @@ class _ToastCardState extends State<_ToastCard> with TickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
-    // «!» та «i» — самим знаком у кружку (іконки Lucide для них уже мають власне коло).
-    final (color, Widget mark) = switch (widget.data.kind) {
-      ToastKind.success => (Color(0xFF22C55E), Icon(LucideIcons.check, size: 18, color: Colors.white)),
-      ToastKind.error => (Color(0xFFF43F5E), Icon(LucideIcons.x, size: 18, color: Colors.white)),
-      ToastKind.warning => (Color(0xFFF59E0B), Text('!', style: body(17, color: Colors.white, weight: FontWeight.w800).copyWith(height: 1))),
-      ToastKind.info => (primary, Text('i', style: body(17, color: Colors.white, weight: FontWeight.w800).copyWith(height: 1))),
+    // «Лобі v2»: капсула з кольоровою крапкою стану — як .gc-toast на сайті й у ПК.
+    final color = switch (widget.data.kind) {
+      ToastKind.success => Color(0xFF10B981),
+      ToastKind.error => Color(0xFFF43F5E),
+      ToastKind.warning => Color(0xFFF59E0B),
+      ToastKind.info => Color(0xFF6366F1),
     };
     final action = widget.data.action;
     final curve = CurvedAnimation(parent: appear, curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic);
@@ -1564,69 +1571,42 @@ class _ToastCardState extends State<_ToastCard> with TickerProviderStateMixin {
             child: Material(
               color: Colors.transparent,
               child: GestureDetector(
-                // Утримання — пауза таймера, як наведення курсора на сайті.
+                // Утримання — пауза таймера, як наведення курсора на сайті; дотик — закрити.
                 onTapDown: (_) => timer.stop(),
                 onTapUp: (_) => timer.forward(),
                 onTapCancel: () => timer.forward(),
-                child: DecoratedBox(
+                onLongPress: _close,
+                child: Container(
+                  constraints: BoxConstraints(minHeight: 40),
+                  padding: EdgeInsets.fromLTRB(14, 9, action != null ? 6 : 16, 9),
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(18),
+                    color: raised,
+                    borderRadius: BorderRadius.circular(99),
+                    border: Border.all(color: line),
+                    boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.28), blurRadius: 24, offset: Offset(0, 10), spreadRadius: -14)],
                   ),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(18),
-                    child: BackdropFilter(
-                      filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-                      child: Container(
-                        color: popover.withValues(alpha: 0.96),
-                        child: Stack(children: [
-                          Padding(
-                            padding: EdgeInsets.fromLTRB(14, 14, 8, 16),
-                            child: Row(children: [
-                              Container(
-                                width: 32,
-                                height: 32,
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-                                child: mark,
-                              ),
-                              SizedBox(width: 12),
-                              Expanded(child: Text(widget.data.text, style: body(14, weight: FontWeight.w600).copyWith(height: 1.35))),
-                              if (action != null)
-                                TextButton(
-                                  onPressed: () {
-                                    _close();
-                                    action.$2();
-                                  },
-                                  child: Text(action.$1, style: body(13, color: primary, weight: FontWeight.w600)),
-                                ),
-                              IconButton(
-                                tooltip: tr('Закрити'),
-                                visualDensity: VisualDensity.compact,
-                                onPressed: _close,
-                                icon: NeonIcon(LucideIcons.x, size: 16, color: ink.withValues(alpha: 0.5)),
-                              ),
-                            ]),
-                          ),
-                          // Смужка часу: зменшується, поки тост на екрані.
-                          if (!MediaQuery.disableAnimationsOf(context))
-                            Positioned(
-                              left: 0,
-                              right: 0,
-                              bottom: 0,
-                              height: 3,
-                              child: AnimatedBuilder(
-                                animation: timer,
-                                builder: (_, _) => FractionallySizedBox(
-                                  alignment: Alignment.centerLeft,
-                                  widthFactor: 1 - timer.value,
-                                  child: ColoredBox(color: color),
-                                ),
-                              ),
-                            ),
-                        ]),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Container(
+                      width: 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: color,
+                        shape: BoxShape.circle,
+                        boxShadow: [BoxShadow(color: color.withValues(alpha: 0.22), spreadRadius: 4)],
                       ),
                     ),
-                  ),
+                    SizedBox(width: 12),
+                    Flexible(child: Text(widget.data.text, style: body(13.5, weight: FontWeight.w500).copyWith(height: 1.35))),
+                    if (action != null)
+                      TextButton(
+                        style: TextButton.styleFrom(visualDensity: VisualDensity.compact, shape: StadiumBorder()),
+                        onPressed: () {
+                          _close();
+                          action.$2();
+                        },
+                        child: Text(action.$1, style: body(12.5, color: accent, weight: FontWeight.w600)),
+                      ),
+                  ]),
                 ),
               ),
             ),

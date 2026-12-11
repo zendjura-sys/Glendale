@@ -49,7 +49,7 @@ use Illuminate\Support\Facades\Storage;
 // Банка — лише для сторінок сайту (картка «Підтримати»); у застосунок і API не віддається.
 #[Hidden(['donation_jar', 'donation_note'])]
 #[Fillable([
-    'server_id', 'owner_id', 'slug', 'name', 'tag', 'description', 'status', 'status_reason', 'verified_at',
+    'server_id', 'owner_id', 'slug', 'name', 'tag', 'description', 'status', 'status_reason', 'verified_at', 'verification_kind',
     'settings', 'rank_titles', 'permissions', 'webhooks', 'is_recruiting', 'season_started_at', 'questions', 'onboarding',
 ])]
 class Family extends Model
@@ -73,13 +73,21 @@ class Family extends Model
         });
     }
 
+    /** Стара «очікує верифікації» — лишається для історії; нові сім’ї одразу активні. */
     public const STATUS_PENDING = 'pending_verification';
+
+    /** Працює одразу після створення; значок верифікації — окремо, за заявкою. */
+    public const STATUS_ACTIVE = 'active';
+
+    /** Сім’ї, що працюють (чат, набір, рейтинги): активні й верифіковані. */
+    public const WORKING = [self::STATUS_ACTIVE, self::STATUS_VERIFIED];
 
     public const STATUS_VERIFIED = 'verified';
 
     public const STATUS_SUSPENDED = 'suspended';
 
     public const STATUSES = [
+        self::STATUS_ACTIVE => 'Активна',
         self::STATUS_PENDING => 'Очікує верифікації',
         self::STATUS_VERIFIED => 'Верифікована',
         self::STATUS_SUSPENDED => 'Призупинена',
@@ -361,6 +369,12 @@ class Family extends Model
         return $this->status === self::STATUS_VERIFIED;
     }
 
+    /** Працює: чат, набір, рейтинги — без очікування перевірки. */
+    public function isActive(): bool
+    {
+        return in_array($this->status, self::WORKING, true);
+    }
+
     public function isSuspended(): bool
     {
         return $this->status === self::STATUS_SUSPENDED;
@@ -519,6 +533,8 @@ class Family extends Model
             'cover_url' => $this->cover_url,
             'status' => $this->status,
             'status_label' => self::STATUSES[$this->status] ?? $this->status,
+            'verified' => $this->isVerified(),
+            'verification_kind' => $this->verification_kind,
             'members_count' => $this->members_count,
             'is_recruiting' => $this->is_recruiting,
             'plus' => $this->isPlus() ? PlusStyle::familyCard($this->plus_style) : null,

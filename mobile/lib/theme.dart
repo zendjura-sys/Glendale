@@ -45,48 +45,48 @@ class GcPalette {
 /// «Лобі» — темна й світла палітри (як на сайті, DESIGN.md): графіт і один акцент індиго.
 const neonPalette = GcPalette(
   brightness: Brightness.dark,
-  // «Лобі» (темна): полотно #131313, картки L1 #22252c, поля L2 #2e333d, акцент #6b8afd.
-  voidColor: Color(0xFF131313),
-  abyss: Color(0xFF161616),
-  deep: Color(0xFF1A1B1E),
-  popover: Color(0xFF22252C),
+  // «Лобі v2» (темна): полотно #0B0D11, картка #13161D, підняте #1A1E27, поле #0F1218, індиго #6366F1.
+  voidColor: Color(0xFF0B0D11),
+  abyss: Color(0xFF0D0F14),
+  deep: Color(0xFF13161D),
+  popover: Color(0xFF1A1E27),
   ink: AppColors.textPrimary,
-  soft: Color(0xFFD6D9DF),
+  soft: Color(0xFFD1D5DB),
   muted: AppColors.textSecondary,
   faint: AppColors.textMuted,
   primary: AppColors.accentPrimary,
-  card: Color(0xFF22252C),
-  cardTop: Color(0xFF262A32),
-  raised: Color(0xFF2E333D),
-  field: Color(0xFF2E333D),
-  bar: Color.fromRGBO(19, 19, 19, 0.86),
-  line: Color.fromRGBO(255, 255, 255, 0.06),
-  lineStrong: Color.fromRGBO(255, 255, 255, 0.11),
-  fg: Colors.white,
-  brand: [AppColors.accentPrimary, Color(0xFF7678ED), AppColors.accentCyan],
+  card: Color(0xFF13161D),
+  cardTop: Color(0xFF161A22),
+  raised: Color(0xFF1A1E27),
+  field: Color(0xFF0F1218),
+  bar: Color.fromRGBO(19, 22, 29, 0.85),
+  line: Color.fromRGBO(255, 255, 255, 0.08),
+  lineStrong: Color.fromRGBO(255, 255, 255, 0.12),
+  fg: Color(0xFFF3F4F6),
+  brand: [AppColors.accentPrimary, Color(0xFF818CF8), AppColors.accentCyan],
 );
 
 const arcticPalette = GcPalette(
   brightness: Brightness.light,
-  // «Лобі» (світла): полотно #f9fafc, картки білі, акцент #7678ed, лічильники #ff7a55.
-  voidColor: Color(0xFFF9FAFC),
-  abyss: Color(0xFFF4F5F9),
+  // «Лобі v2» (світла): полотно #F4F5F8, картки білі, підняте #ECEEF3, індиго #6366F1.
+  voidColor: Color(0xFFF4F5F8),
+  abyss: Color(0xFFF1F2F6),
   deep: Color(0xFFFFFFFF),
   popover: Color(0xFFFFFFFF),
   ink: AppColors.lightTitle,
   soft: AppColors.lightBody,
   muted: AppColors.lightMuted,
-  faint: Color(0xFF8E909C),
-  primary: Color(0xFF7678ED),
+  faint: Color(0xFF6B7280),
+  primary: Color(0xFF6366F1),
   card: Color(0xFFFFFFFF),
   cardTop: Color(0xFFFFFFFF),
-  raised: Color(0xFFFFFFFF),
-  field: Color(0xFFF0F1F8),
-  bar: Color.fromRGBO(249, 250, 252, 0.86),
-  line: Color(0x14202022),
-  lineStrong: Color(0x1F202022),
+  raised: Color(0xFFECEEF3),
+  field: Color(0xFFF8F9FB),
+  bar: Color.fromRGBO(255, 255, 255, 0.85),
+  line: Color(0x140F172A),
+  lineStrong: Color(0x1F0F172A),
   fg: AppColors.lightTitle,
-  brand: [Color(0xFF7678ED), Color(0xFF6264E0), Color(0xFFFF7A55)],
+  brand: [Color(0xFF6366F1), Color(0xFF4F46E5), Color(0xFF818CF8)],
 );
 
 GcPalette palette = neonPalette;
@@ -101,7 +101,7 @@ Color get muted => palette.muted;
 Color get faint => palette.faint;
 
 /// Акцентний текст та іконки (`text-gc-lilac-400` на сайті): у світлій темі темніший, щоб читався на білому.
-Color get accent => palette.isLight ? const Color(0xFF6264E0) : const Color(0xFF8FA5FF);
+Color get accent => palette.isLight ? const Color(0xFF4F46E5) : const Color(0xFF818CF8);
 Color get primary => palette.primary;
 Color get fg => palette.fg;
 Color get fgSoft => palette.fg.withValues(alpha: 0.7);
@@ -109,14 +109,14 @@ Color get fgSoft => palette.fg.withValues(alpha: 0.7);
 // Акценти однакові в обох темах. Лише сапфір і крижаний ціан — без фіолетового й рожевого:
 // старі імена (violet, pink) лишилися для сумісності, але ведуть у ту саму холодну гаму.
 const neonBlue = AppColors.accentPrimary;
-const indigo = Color(0xFF6B8AFD);
-const violet = Color(0xFF8FA5FF);
-const pink = Color(0xFFFF4D6D);
+const indigo = Color(0xFF6366F1);
+const violet = Color(0xFF818CF8);
+const pink = Color(0xFFF43F5E);
 const cyan = AppColors.accentCyan;
-const gold = Color(0xFFF5C451);
+const gold = Color(0xFFF59E0B);
 // «Добре» й «погано» залежать від режиму для дальтоників (color_vision.dart).
-Color get green => cvdGood(const Color(0xFF34D399));
-Color get danger => cvdBad(const Color(0xFFFF4D6D));
+Color get green => cvdGood(const Color(0xFF10B981));
+Color get danger => cvdBad(const Color(0xFFF43F5E));
 const dangerSoft = Color(0xFFFF8FA3);
 
 /// Скляна поверхня (`.glass` стилю «GameCon»): матове скло без рамки.

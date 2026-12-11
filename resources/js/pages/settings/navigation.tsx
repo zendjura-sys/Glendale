@@ -182,8 +182,94 @@ export default function Navigation({ defaults, max }: Props) {
                 )}
             </SettingsCard>
 
+            <MenuOrderSettings />
+
             <HeaderSettings />
         </>
+    );
+}
+
+/**
+ * Свій порядок усіх розділів у меню — однаково на сайті, в застосунку й ПК-програмі.
+ */
+function MenuOrderSettings() {
+    const { nav } = usePage().props;
+    const [order, setOrder] = useState(nav.map((item) => item.key));
+    useEffect(() => setOrder(nav.map((item) => item.key)), [nav]);
+    const byKey = new Map(nav.map((item) => [item.key, item]));
+    const items = order
+        .map((key) => byKey.get(key))
+        .filter((item) => item !== undefined);
+
+    const save = (next: string[]) => {
+        const previous = order;
+        setOrder(next);
+        router.put(
+            '/settings/navigation/order',
+            { order: next.filter((key) => key !== 'cards') },
+            {
+                preserveScroll: true,
+                only: ['nav', 'flash'],
+                onError: () => setOrder(previous),
+            },
+        );
+    };
+    const move = (index: number, by: number) => {
+        const next = [...order];
+        const [key] = next.splice(index, 1);
+        next.splice(index + by, 0, key);
+        save(next);
+    };
+
+    return (
+        <SettingsCard
+            title={tr('Порядок розділів')}
+            description={tr(
+                'Розставте розділи так, як вам зручно: цей порядок буде в меню на сайті, у застосунку й ПК-програмі.',
+            )}
+        >
+            <ol className="-mx-4 px-4 sm:-mx-5 sm:px-5" data-test="menu-order">
+                {items.map((item, index) => (
+                    <li
+                        key={item.key}
+                        className="gc-row flex min-h-12 items-center gap-3 py-1.5"
+                    >
+                        <span className="w-5 text-right text-xs text-white/35 tabular-nums">
+                            {index + 1}
+                        </span>
+                        <ModuleIcon
+                            name={item.icon}
+                            className="size-5 shrink-0 text-primary"
+                        />
+                        <span className="min-w-0 flex-1 truncate text-sm font-medium text-white">
+                            {item.label}
+                        </span>
+                        <IconButton
+                            label={tr('Вище')}
+                            disabled={index === 0}
+                            onClick={() => move(index, -1)}
+                        >
+                            <ArrowUp className="size-4" />
+                        </IconButton>
+                        <IconButton
+                            label={tr('Нижче')}
+                            disabled={index === items.length - 1}
+                            onClick={() => move(index, 1)}
+                        >
+                            <ArrowDown className="size-4" />
+                        </IconButton>
+                    </li>
+                ))}
+            </ol>
+            <button
+                type="button"
+                onClick={() => save([])}
+                className="mt-4 inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium text-white/75 transition hover:bg-[var(--gc-l3)]"
+            >
+                <RotateCcw className="size-4" />
+                {tr('Порядок за замовчуванням')}
+            </button>
+        </SettingsCard>
     );
 }
 

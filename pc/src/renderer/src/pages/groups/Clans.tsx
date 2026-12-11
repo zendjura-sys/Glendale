@@ -1,7 +1,8 @@
 import { Discussions } from '@/components/Discussions';
-import { BarChart3, Bell, BellOff, CalendarClock, CalendarDays, Coins, LogOut, Medal, MessageSquare, MessagesSquare, Mic, Newspaper, Plus, ScrollText, Search, Settings, Shield, Swords, Trophy, Users } from 'lucide-react';
+import { BadgeCheck, BarChart3, Bell, BellOff, CalendarClock, CalendarDays, Coins, LogOut, Medal, MessageSquare, MessagesSquare, Mic, Newspaper, Plus, ScrollText, Search, Settings, Shield, Swords, Trophy, Users } from 'lucide-react';
 import { VoiceModule } from '@/modules/Voice';
-import { SectionCards, fillRows } from '@/pages/family/SectionCards';
+import { fillRows } from '@/pages/family/SectionCards';
+import { CommunityTabs, VerificationCard } from '@/components/CommunityTabs';
 import type { SectionCard } from '@/pages/family/SectionCards';
 import { useState } from 'react';
 import { Button, Card, Field, Input, Loading, Masonry, Modal, PageHeader, Select, StatTile, TextArea, money, useAction, useSite, when } from '@/components/kit';
@@ -12,7 +13,7 @@ import type { ClanLeagueState } from './ClanLeague';
 import type { User } from '@/lib/api';
 import { useNav } from '@/lib/nav';
 
-type ClanCard = { id: number; slug: string; type: string; type_label: string; name: string; display_name: string; tag: string | null; logo_url: string | null; members_count: number; is_recruiting: boolean; join_mode: string; game: { name: string } | null; pending?: boolean };
+type ClanCard = { verified?: boolean; id: number; slug: string; type: string; type_label: string; name: string; display_name: string; tag: string | null; logo_url: string | null; members_count: number; is_recruiting: boolean; join_mode: string; game: { name: string } | null; pending?: boolean };
 
 /** «Клани»: мої клани й гільдії та пошук нових з фільтром за типом. */
 export function ClansList() {
@@ -173,8 +174,9 @@ export function ClanPage({ slug }: { slug: string }) {
             <PageHeader
                 title={
                     <span>
-                        {c.tag && <span className="text-neon-cyan">[{c.tag}] </span>}
+                        {c.tag && <span className="text-[#818cf8]">[{c.tag}] </span>}
                         {c.name}
+                        {c.verified && <BadgeCheck size={17} className="ml-1.5 inline text-[#818cf8]" aria-label="Верифіковано" />}
                     </span>
                 }
                 subtitle={[c.type_label, c.game?.name, `${c.members_count} учасників`, d.me ? `${d.me.rank_title}` : null].filter(Boolean).join(' · ')}
@@ -206,15 +208,20 @@ export function ClanPage({ slug }: { slug: string }) {
                 }
             />
             <div className="min-h-0 flex-1 overflow-y-auto p-5 pt-1">
-                <SectionCards
+                <CommunityTabs
+                    groups={[
+                        { id: 'overview', label: 'Огляд', items: [] },
+                        c.type === 'guild'
+                            ? { id: 'play', label: 'Рейди й DKP', items: ['raids', 'events', 'rating', 'league'] }
+                            : { id: 'play', label: 'Ліга й Турніри', items: ['league', 'stats', 'events', 'rating'] },
+                        { id: 'roster', label: 'Склад', items: ['members', 'shifts', 'treasury', 'news', 'talk', 'voice'] },
+                        { id: 'base', label: 'База', items: ['rules', 'settings'] },
+                    ]}
                     cards={cards}
                     open={open}
-                    onOpen={(id) => {
-                        // Чат — у месенджері програми, з усією історією.
-                        if (id === 'chat' && c.conversation_id) return nav.go(`/messages/${c.conversation_id}`);
-                        setOpen(id as TabId | null);
-                    }}
+                    onOpen={(id) => setOpen(id as TabId | null)}
                 >
+                    {open && ['rules', 'settings'].includes(open) && d.me?.is_owner && <VerificationCard type={c.type === 'guild' ? 'guild' : 'clan'} id={c.id} />}
                     {tab === 'voice' && <VoiceModule owner={{ type: 'clan', id: c.id, title: c.display_name }} />}
                 {tab === 'talk' && <Discussions subject={{ type: 'clan', id: c.id }} />}
                 {tab === 'news' && <ClanNews d={d} base={base} reload={reload} can={can} />}
@@ -244,7 +251,7 @@ export function ClanPage({ slug }: { slug: string }) {
                     </Card>
                 )}
                 {tab === 'settings' && d.settings && <ClanSettings d={d} base={base} reload={reload} />}
-                </SectionCards>
+                </CommunityTabs>
                 {tab === 'overview' && (
                     <div className="mt-4">
                     <div className="space-y-4">

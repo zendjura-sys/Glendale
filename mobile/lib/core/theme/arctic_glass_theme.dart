@@ -7,36 +7,36 @@ import 'package:flutter/material.dart';
 
 abstract final class AppColors {
   // Тло
-  static const bgBase = Color(0xFF131313);
-  static const bgElevated = Color(0xFF22252C);
+  static const bgBase = Color(0xFF0B0D11);
+  static const bgElevated = Color(0xFF13161D);
 
   // Скло: tier1 — елементи списків, tier2 — картки й поля, tier3 — шторки та поповери.
   static const glassTier1 = Color.fromRGBO(255, 255, 255, 0.04);
   static const glassTier2 = Color.fromRGBO(255, 255, 255, 0.07);
-  static const glassTier3 = Color.fromRGBO(34, 37, 44, 0.86);
+  static const glassTier3 = Color.fromRGBO(19, 22, 29, 0.85);
 
   // Рамки
-  static const borderHairline = Color.fromRGBO(255, 255, 255, 0.06);
+  static const borderHairline = Color.fromRGBO(255, 255, 255, 0.08);
   static const borderSpecularTop = Color.fromRGBO(255, 255, 255, 0.32);
-  static const borderSapphire = Color.fromRGBO(107, 138, 253, 0.45);
+  static const borderSapphire = Color.fromRGBO(99, 102, 241, 0.45);
 
   // Акценти
-  static const accentPrimary = Color(0xFF6B8AFD);
-  static const accentCyan = Color(0xFF8FA5FF);
+  static const accentPrimary = Color(0xFF6366F1);
+  static const accentCyan = Color(0xFF818CF8);
   static const accentGradient = LinearGradient(colors: [accentPrimary, accentCyan], begin: Alignment.topLeft, end: Alignment.bottomRight);
 
   /// Кораловий бейдж (лічильники сповіщень), як на сайті.
-  static const badge = Color(0xFFFF7A55);
+  static const badge = Color(0xFFF43F5E);
 
   // Текст темної теми
-  static const textPrimary = Color(0xFFFFFFFF);
-  static const textSecondary = Color(0xFF9AA1AD);
-  static const textMuted = Color(0xFF6E7480);
+  static const textPrimary = Color(0xFFF3F4F6);
+  static const textSecondary = Color(0xFF9CA3AF);
+  static const textMuted = Color(0xFF6B7280);
 
   // Текст світлої теми
-  static const lightTitle = Color(0xFF202022);
-  static const lightBody = Color(0xFF3C3E48);
-  static const lightMuted = Color(0xFF6B6D7A);
+  static const lightTitle = Color(0xFF111827);
+  static const lightBody = Color(0xFF374151);
+  static const lightMuted = Color(0xFF4B5563);
 
   /// Мерехтіння скелетонів: графіт → ледь світліший → графіт.
   static const shimmer = [Color.fromRGBO(255, 255, 255, 0.03), Color.fromRGBO(255, 255, 255, 0.08), Color.fromRGBO(255, 255, 255, 0.03)];

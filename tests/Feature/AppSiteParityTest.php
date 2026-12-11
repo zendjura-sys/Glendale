@@ -1577,6 +1577,15 @@ class AppSiteParityTest extends TestCase
     }
 
     /** Група 10 «Профіль і соціальне»: статус, питання, картки, вітрина, значок, добірки — через міст. */
+    public function test_app_reaches_menu_order(): void
+    {
+        $user = User::factory()->create();
+        $token = $this->app_token($user);
+        $this->withToken($token)->putJson('/api/v1/site/settings/navigation/order', ['order' => ['friends', 'profile']])
+            ->assertOk()->assertJsonPath('menu_order', ['friends', 'profile']);
+        $this->withToken($token)->getJson('/api/v1/me')->assertOk()->assertJsonPath('user.menu_order', ['friends', 'profile']);
+    }
+
     public function test_app_reaches_profile_social(): void
     {
         $user = User::factory()->create();

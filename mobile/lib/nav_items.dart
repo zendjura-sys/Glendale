@@ -44,10 +44,24 @@ final navCatalog = [
 const _moduleKeys = {'profile', 'feed', 'friends', 'people', 'messages', 'phone', 'communities', 'photos', 'servers', 'music', 'cinema', 'families', 'games', 'clans', 'events', 'quests', 'moments', 'party', 'discussions'};
 
 /// Розділи меню з урахуванням увімкнених модулів акаунта (`modules` з /me); null — показуємо всі.
-List<NavItem> visibleNav(Set<String>? modules) => [
+List<NavItem> visibleNav(Set<String>? modules, [List<String> order = const []]) => orderNav([
       for (final item in navCatalog)
         if (modules == null || !_moduleKeys.contains(item.path.substring(1)) || modules.contains(item.path.substring(1))) item,
-    ];
+    ], order);
+
+/// Свій порядок розділів (той самий, що на сайті й у ПК): названі розділи стають у вибраному
+/// порядку на свої місця, решта лишається там, де була.
+List<NavItem> orderNav(List<NavItem> items, List<String> order) {
+  if (order.isEmpty) return items;
+  int rank(NavItem item) => order.indexOf(item.path.substring(1));
+  final slots = [for (var i = 0; i < items.length; i++) if (rank(items[i]) >= 0) i];
+  final sorted = [for (final i in slots) items[i]]..sort((a, b) => rank(a).compareTo(rank(b)));
+  final out = [...items];
+  for (var i = 0; i < slots.length; i++) {
+    out[slots[i]] = sorted[i];
+  }
+  return out;
+}
 
 final navMenu = NavItem('/menu', tr('Меню'), tr('Меню'), LucideIcons.layoutGrid, LucideIcons.layoutGrid500);
 

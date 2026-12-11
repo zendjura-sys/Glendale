@@ -299,6 +299,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 SettingsGroupLabel(tr('Панель і віджети'), first: true),
                 const NavEditor(),
                 const SizedBox(height: 12),
+                const MenuOrderEditor(),
+                const SizedBox(height: 12),
                 const FamilyWidgetSettings(),
                 SettingsGroupLabel(tr('Звуки й керування')),
                 Glass(
@@ -589,7 +591,7 @@ class NavEditor extends StatelessWidget {
       listenable: session,
       builder: (context, _) {
         final tabs = session.navTabs;
-        final rest = [for (final item in visibleNav(session.modules)) if (!tabs.contains(item.path)) item];
+        final rest = [for (final item in visibleNav(session.modules, session.menuOrder)) if (!tabs.contains(item.path)) item];
         final full = tabs.length >= maxNav;
 
         void save(List<String> next) => session.setNavTabs(next).catchError((Object e) {
@@ -664,6 +666,74 @@ class NavEditor extends StatelessWidget {
             if (!listEquals(tabs, defaultNav)) ...[
               const SizedBox(height: 14),
               GhostButton(label: tr('Повернути як було'), icon: LucideIcons.rotateCcw, compact: true, onPressed: () => save(defaultNav)),
+            ],
+          ]),
+        );
+      },
+    );
+  }
+}
+
+/// Порядок розділів у меню — той самий, що на сайті й у ПК (зберігається в акаунті).
+class MenuOrderEditor extends StatelessWidget {
+  const MenuOrderEditor({super.key});
+
+  /// Розділи, порядок яких знає сервер.
+  static const _keys = {'profile', 'feed', 'messages', 'phone', 'friends', 'people', 'party', 'games', 'clans', 'families', 'servers', 'events', 'quests', 'communities', 'discussions', 'moments', 'photos', 'music', 'cinema', 'articles'};
+
+  @override
+  Widget build(BuildContext context) {
+    final session = AppScope.of(context).session;
+    return ListenableBuilder(
+      listenable: session,
+      builder: (context, _) {
+        final items = [for (final item in visibleNav(session.modules, session.menuOrder)) if (_keys.contains(item.path.substring(1))) item];
+
+        void save(List<String> keys) => session.setMenuOrder(keys).catchError((Object e) {
+              if (context.mounted) toast(context, e);
+            });
+
+        return Glass(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            CardTitle(tr('Порядок розділів'), icon: LucideIcons.listOrdered),
+            const SizedBox(height: 6),
+            Text(tr('Перетягніть розділи так, як зручно вам. Порядок однаковий на сайті, в застосунку й на ПК.'), style: body(13, color: muted)),
+            const SizedBox(height: 12),
+            ReorderableListView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              buildDefaultDragHandles: false,
+              itemCount: items.length,
+              onReorderItem: (from, to) {
+                final next = [...items];
+                next.insert(to, next.removeAt(from));
+                save([for (final item in next) item.path.substring(1)]);
+              },
+              proxyDecorator: (child, _, _) => Material(color: popover, elevation: 6, borderRadius: BorderRadius.circular(14), child: child),
+              itemBuilder: (context, i) {
+                final item = items[i];
+                return Padding(
+                  key: ValueKey(item.path),
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: Container(
+                    padding: const EdgeInsets.fromLTRB(4, 2, 12, 2),
+                    decoration: BoxDecoration(color: fg.withValues(alpha: 0.04), borderRadius: BorderRadius.circular(14)),
+                    child: Row(children: [
+                      ReorderableDragStartListener(
+                        index: i,
+                        child: Padding(padding: const EdgeInsets.all(10), child: Icon(LucideIcons.gripVertical, size: 18, color: faint)),
+                      ),
+                      Icon(item.icon, size: 20, color: accent),
+                      const SizedBox(width: 12),
+                      Expanded(child: Text(item.title, style: body(14.5, weight: FontWeight.w600))),
+                    ]),
+                  ),
+                );
+              },
+            ),
+            if (session.menuOrder.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              GhostButton(label: tr('Як було'), icon: LucideIcons.rotateCcw, compact: true, onPressed: () => save(const [])),
             ],
           ]),
         );

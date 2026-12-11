@@ -169,6 +169,11 @@ function groups(): { title: string; items: Item[] }[] {
                 { label: tr('Сім’ї'), href: '/admin/families', icon: Crown },
                 { label: tr('Клани'), href: '/admin/clans', icon: Swords },
                 {
+                    label: tr('Верифікація спільнот'),
+                    href: '/admin/community-verifications',
+                    icon: BadgeCheck,
+                },
+                {
                     label: tr('Стікери'),
                     href: '/admin/stickers',
                     icon: Sticker,

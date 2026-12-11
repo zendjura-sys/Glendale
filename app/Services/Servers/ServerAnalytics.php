@@ -97,7 +97,7 @@ class ServerAnalytics
         }
         $totals['votes'] = ServerVote::query()->where('gta_server_id', $server->id)->where('voted_on', '>=', $from->toDateString())->count();
         $totals['playing'] = PlayedPlace::query()->where('kind', PlayedPlace::SERVER)->where('subject_id', $server->id)->count();
-        $totals['families'] = Family::query()->where('server_id', $server->id)->where('status', Family::STATUS_VERIFIED)->count();
+        $totals['families'] = Family::query()->where('server_id', $server->id)->whereIn('status', Family::WORKING)->count();
 
         $sources = DB::table('server_view_sources')->where('gta_server_id', $server->id)->where('day', '>=', $from->toDateString())
             ->groupBy('source')->selectRaw('source, SUM(views) as views')->pluck('views', 'source');
