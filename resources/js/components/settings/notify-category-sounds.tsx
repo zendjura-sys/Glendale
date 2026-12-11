@@ -98,9 +98,9 @@ export function NotifyCategorySounds() {
     return (
         <div className="space-y-3 px-4 py-3">
             {CATEGORIES.map(({ key, label, icon: Icon }) => (
-                <div key={key} className="flex flex-wrap items-center gap-2">
+                <div key={key} className="flex items-center gap-2">
                     <Icon className="size-4 text-white/60" />
-                    <span className="min-w-40 flex-1 text-sm text-white/85">
+                    <span className="min-w-0 flex-1 text-sm text-white/85">
                         {label}
                     </span>
                     <select
