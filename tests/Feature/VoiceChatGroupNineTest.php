@@ -116,6 +116,10 @@ class VoiceChatGroupNineTest extends TestCase
             ->assertOk()->assertJsonPath('ptt', true)->assertJsonPath('ptt_key', 'KeyV')->assertJsonPath('volumes.'.$this->leader->id, 40);
         $this->actingAs($this->member)->putJson('/voice/settings', ['volumes' => [$this->leader->id => 100], 'smart_replies' => false])
             ->assertOk()->assertJsonPath('smart_replies', false)->assertJsonMissingPath('volumes.'.$this->leader->id);
+        // Три рівні шумодава; «deep» без завантаженої моделі — deep_url порожній, клієнт падає на RNNoise.
+        $this->actingAs($this->member)->putJson('/voice/settings', ['noise_level' => 'deep'])
+            ->assertOk()->assertJsonPath('noise_level', 'deep')->assertJsonPath('deep_url', null);
+        $this->actingAs($this->member)->putJson('/voice/settings', ['noise_level' => 'loud'])->assertUnprocessable();
     }
 
     public function test_karaoke_without_music_is_empty(): void

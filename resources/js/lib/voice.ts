@@ -1,4 +1,5 @@
-import type { Room, RoomOptions } from 'livekit-client';
+import type { LocalAudioTrack, Room, RoomOptions, Track } from 'livekit-client';
+import type { NoiseLevel } from '@/lib/noise';
 import { useSyncExternalStore } from 'react';
 import { toast } from 'sonner';
 import { api, ApiError } from '@/lib/api';
@@ -89,6 +90,8 @@ export type VoiceSettings = {
     ptt: boolean;
     ptt_key: string;
     noise: boolean;
+    noise_level: NoiseLevel;
+    deep_url: string | null;
     sounds_off: boolean;
     smart_replies: boolean;
     volumes: Record<string, number>;
@@ -98,6 +101,8 @@ let settings: VoiceSettings = {
     ptt: false,
     ptt_key: 'Space',
     noise: true,
+    noise_level: 'standard',
+    deep_url: null,
     sounds_off: false,
     smart_replies: true,
     volumes: {},
@@ -396,9 +401,11 @@ async function roomOptions(): Promise<RoomOptions> {
         audioCaptureDefaults: {
             echoCancellation: true,
             // Шумодав можна вимкнути в налаштуваннях голосу (напр., для музики).
-            noiseSuppression: settings.noise,
+            noiseSuppression:
+                settings.noise && settings.noise_level === 'standard',
             autoGainControl: true,
-            voiceIsolation: settings.noise,
+            voiceIsolation:
+                settings.noise && settings.noise_level === 'standard',
         },
         publishDefaults: {
             audioPreset: AudioPresets.musicHighQuality,
@@ -721,11 +728,27 @@ function canShareScreen(): boolean {
     return canPublishVideo();
 }
 
+/** Сильний шумодав (RNNoise / DeepFilterNet) на свій мікрофон; змінюється одразу, без перепідключення. */
+export async function applyNoiseNow(): Promise<NoiseLevel> {
+    const track = room?.localParticipant.getTrackPublication(
+        'microphone' as Track.Source,
+    )?.track as LocalAudioTrack | undefined;
+    const { applyNoise } = await import('@/lib/noise');
+
+    return applyNoise(
+        track,
+        settings.noise,
+        settings.noise_level,
+        settings.deep_url,
+    );
+}
+
 async function setMic(on: boolean) {
     if (!room) return;
     try {
         const pub = await room.localParticipant.setMicrophoneEnabled(on);
         set({ micOn: on });
+        if (on && pub?.track && !pub.track.getProcessor()) void applyNoiseNow();
         const identity = room.localParticipant.identity;
         const track = pub?.track?.mediaStreamTrack;
         if (on && track) meterFor(identity, track);

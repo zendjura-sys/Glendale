@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Models\VoiceRoom;
 use App\Models\VoiceSound;
 use App\Services\Voice\RoomLive;
+use App\Support\NoiseAssets;
 use App\Support\Plugins\Plugins;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -116,13 +117,14 @@ class VoiceLiveController extends Controller
             'ptt' => ['sometimes', 'boolean'],
             'ptt_key' => ['sometimes', 'nullable', 'string', 'max:24'],
             'noise' => ['sometimes', 'boolean'],
+            'noise_level' => ['sometimes', 'string', 'in:standard,rnnoise,deep'],
             'sounds_off' => ['sometimes', 'boolean'],
             'smart_replies' => ['sometimes', 'boolean'],
             'volumes' => ['sometimes', 'array', 'max:200'],
             'volumes.*' => ['integer', 'min:0', 'max:200'],
         ]);
         $user = $request->user();
-        $map = ['ptt' => 'voice_ptt', 'ptt_key' => 'voice_ptt_key', 'noise' => 'voice_noise', 'sounds_off' => 'voice_sounds_off', 'smart_replies' => 'smart_replies'];
+        $map = ['ptt' => 'voice_ptt', 'ptt_key' => 'voice_ptt_key', 'noise' => 'voice_noise', 'noise_level' => 'voice_noise_level', 'sounds_off' => 'voice_sounds_off', 'smart_replies' => 'smart_replies'];
         $prefs = [];
         foreach ($map as $field => $pref) {
             if (array_key_exists($field, $data)) {
@@ -160,6 +162,10 @@ class VoiceLiveController extends Controller
             'ptt' => (bool) $user->pref('voice_ptt', false),
             'ptt_key' => $user->pref('voice_ptt_key') ?? 'Space',
             'noise' => (bool) $user->pref('voice_noise', true),
+            // Рівень шумодава: standard — вбудований у браузер, rnnoise — сильніший і легкий, deep — DeepFilterNet3 (найкращий, важчий).
+            'noise_level' => in_array($user->pref('voice_noise_level'), ['standard', 'rnnoise', 'deep'], true) ? $user->pref('voice_noise_level') : 'standard',
+            // DeepFilterNet доступний, коли сервер завантажив модель (`php artisan voice:noise-assets`).
+            'deep_url' => NoiseAssets::ready() ? url(NoiseAssets::url()) : null,
             'sounds_off' => (bool) $user->pref('voice_sounds_off', false),
             'smart_replies' => (bool) $user->pref('smart_replies', true),
             'volumes' => (object) ((array) $user->pref('voice_volumes', [])),

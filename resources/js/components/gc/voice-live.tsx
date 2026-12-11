@@ -13,8 +13,10 @@ import { toast } from 'sonner';
 import { api, ApiError } from '@/lib/api';
 import { tr } from '@/lib/i18n';
 import { usePlugin } from '@/lib/plugins';
+import { NoiseSlider } from '@/components/gc/noise-slider';
 import { cn } from '@/lib/utils';
 import {
+    applyNoiseNow,
     pttActive,
     pushToTalk,
     saveVoiceSettings,
@@ -267,19 +269,31 @@ function VoiceSettingsForm() {
                     {capture ? tr('Натисніть клавішу…') : s.ptt_key}
                 </button>
             </div>
-            <label className={row}>
-                {tr('Шумодав')}
-                <input
-                    type="checkbox"
-                    checked={s.noise}
-                    onChange={(e) =>
-                        void saveVoiceSettings({ noise: e.target.checked })
+            <div className="grid gap-1">
+                <span className="text-xs text-white/70">{tr('Шумодав')}</span>
+                <NoiseSlider
+                    value={s.noise ? s.noise_level : 'off'}
+                    deepReady={!!s.deep_url}
+                    onChange={(v) =>
+                        void saveVoiceSettings(
+                            v === 'off'
+                                ? { noise: false }
+                                : { noise: true, noise_level: v },
+                        ).then(async () => {
+                            const got = await applyNoiseNow();
+                            if (v !== 'off' && v !== 'standard' && got !== v)
+                                toast.message(
+                                    tr(
+                                        'Цей пристрій не тягне вибраний рівень — увімкнено слабший.',
+                                    ),
+                                );
+                        })
                     }
                 />
-            </label>
+            </div>
             <p className="text-[11px] text-white/40">
                 {tr(
-                    'Шумодав діє з наступного підключення. Гучність кожного — у списку учасників кімнати.',
+                    'Рівень шумодава змінюється одразу. Гучність кожного — у списку учасників кімнати.',
                 )}
             </p>
         </div>

@@ -1,10 +1,11 @@
 import { Hand, Sparkles, Headphones, HeadphoneOff, Maximize2, Mic, MicOff, Minus, MonitorUp, PhoneOff, Settings2, Video, VideoOff } from 'lucide-react';
-import { type LocalTrackPublication, type Participant, type RemoteParticipant, type RemoteTrack, Room, RoomEvent, Track } from 'livekit-client';
+import { type LocalAudioTrack, type LocalTrackPublication, type Participant, type RemoteParticipant, type RemoteTrack, Room, RoomEvent, Track } from 'livekit-client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CallRoom } from '../../../preload';
 import { Avatar, Empty, IconButton } from '@/components/ui';
 import { api, type User } from '@/lib/api';
 import { useMe } from '@/lib/me';
+import { applyNoise } from '@/lib/noise';
 import { CaptionsBar, DEFAULT_SETTINGS, loadVoiceSettings, useCaptionUpload, useVoiceLive, type VoiceSettings, VoiceLivePanel } from '@/components/VoiceLive';
 
 type Person = User & { muted?: boolean; hand?: boolean; speaker?: boolean; manager?: boolean };
@@ -85,7 +86,7 @@ export function CallView() {
                 const join = await api<{ url: string; token: string }>('POST', `/api/v1/voice/rooms/${target.id}/join`);
                 const prefs = await loadVoiceSettings();
                 setSettings(prefs);
-                const lk = new Room({ adaptiveStream: true, dynacast: true, audioCaptureDefaults: { echoCancellation: true, noiseSuppression: prefs.noise, autoGainControl: true } });
+                const lk = new Room({ adaptiveStream: true, dynacast: true, audioCaptureDefaults: { echoCancellation: true, noiseSuppression: prefs.noise && prefs.noise_level === 'standard', autoGainControl: true } });
                 const syncPeople = (): void => setRemotes([...lk.remoteParticipants.values()].map((p) => ({ identity: p.identity, name: p.name || p.identity })));
                 const addTile = (track: Track, who: Participant): void => {
                     const tile = { key: track.sid ?? `${who.identity}-${track.source}`, user: userId(who), screen: track.source === Track.Source.ScreenShare, track };
@@ -97,7 +98,7 @@ export function CallView() {
                     if (track.kind !== Track.Kind.Audio) return;
                     const el = track.attach();
                     el.muted = deafRef.current;
-                    const vol = settingsRef.current.volumes[who.identity];
+                    const vol = settingsRef.current.volumes[String(userId(who))];
                     if (vol !== undefined) (who as RemoteParticipant).setVolume(vol / 100);
                     audio.current?.appendChild(el);
                 });
@@ -123,6 +124,7 @@ export function CallView() {
                 // На сцені слухач не говорить, доки його не зроблять спікером. Рація — мікрофон лише за кнопкою.
                 try {
                     await lk.localParticipant.setMicrophoneEnabled(true);
+                    void applyNoise(lk.localParticipant.getTrackPublication(Track.Source.Microphone)?.track as LocalAudioTrack | undefined, prefs.noise, prefs.noise_level, prefs.deep_url);
                     if (prefs.ptt) await lk.localParticipant.setMicrophoneEnabled(false);
                     setMuted(prefs.ptt);
                 } catch {
@@ -221,7 +223,11 @@ export function CallView() {
     }, [ptt, status, settings.ptt_key, talk]);
 
     const saveSettings = useCallback((patch: Partial<VoiceSettings>) => {
-        setSettings((s) => ({ ...s, ...patch }));
+        setSettings((s) => {
+            const next = { ...s, ...patch };
+            if ('noise' in patch || 'noise_level' in patch) void applyNoise(room.current?.localParticipant.getTrackPublication(Track.Source.Microphone)?.track as LocalAudioTrack | undefined, next.noise, next.noise_level, next.deep_url);
+            return next;
+        });
         void api('PUT', '/api/v1/voice/settings', patch).catch(() => undefined);
     }, []);
     const volumeTimer = useRef(0);
@@ -229,7 +235,7 @@ export function CallView() {
         const p = room.current?.remoteParticipants.get(identity);
         p?.setVolume(value / 100);
         setSettings((s) => {
-            const next = { ...s, volumes: { ...s.volumes, [identity]: value } };
+            const next = { ...s, volumes: { ...s.volumes, [identity.replace(/^u/, '')]: value } };
             window.clearTimeout(volumeTimer.current);
             volumeTimer.current = window.setTimeout(() => void api('PUT', '/api/v1/voice/settings', { volumes: next.volumes }).catch(() => undefined), 600);
             return next;

@@ -2,12 +2,14 @@ import { Captions, Disc, Music, Radio, SlidersHorizontal } from 'lucide-react';
 import type { Room } from 'livekit-client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '@/lib/api';
+import type { NoiseLevel } from '@/lib/noise';
+import { NoiseSlider } from '@/components/NoiseSlider';
 
 /** Група 9 у вікні дзвінка ПК: субтитри (розпізнавання свого мікрофона), саундборд, гучність кожного, рація, шумодав, запис подкасту. */
 
-export type VoiceSettings = { ptt: boolean; ptt_key: string; noise: boolean; sounds_off: boolean; volumes: Record<string, number> };
+export type VoiceSettings = { ptt: boolean; ptt_key: string; noise: boolean; noise_level: NoiseLevel; deep_url: string | null; sounds_off: boolean; volumes: Record<string, number> };
 
-export const DEFAULT_SETTINGS: VoiceSettings = { ptt: false, ptt_key: 'Space', noise: true, sounds_off: false, volumes: {} };
+export const DEFAULT_SETTINGS: VoiceSettings = { ptt: false, ptt_key: 'Space', noise: true, noise_level: 'standard', deep_url: null, sounds_off: false, volumes: {} };
 
 export async function loadVoiceSettings(): Promise<VoiceSettings> {
     try {
@@ -170,8 +172,8 @@ export function VoiceLivePanel({
                     {people.map((p) => (
                         <label key={p.identity} className="flex items-center gap-2 text-xs">
                             <span className="w-24 truncate">{p.name}</span>
-                            <input type="range" min={0} max={200} step={10} value={settings.volumes[p.identity] ?? 100} onChange={(e) => onVolume(p.identity, Number(e.target.value))} className="flex-1" />
-                            <span className="w-9 text-right text-white/50">{settings.volumes[p.identity] ?? 100}%</span>
+                            <input type="range" min={0} max={200} step={10} value={settings.volumes[p.identity.replace(/^u/, '')] ?? 100} onChange={(e) => onVolume(p.identity, Number(e.target.value))} className="flex-1" />
+                            <span className="w-9 text-right text-white/50">{settings.volumes[p.identity.replace(/^u/, '')] ?? 100}%</span>
                         </label>
                     ))}
                 </div>
@@ -180,9 +182,10 @@ export function VoiceLivePanel({
                 <label className="flex items-center gap-2">
                     <input type="checkbox" checked={settings.ptt} onChange={(e) => onSettings({ ptt: e.target.checked })} /> Рація: говорити, поки затиснуто {settings.ptt_key} у вікні або Ctrl+Shift+T у грі
                 </label>
-                <label className="flex items-center gap-2">
-                    <input type="checkbox" checked={settings.noise} onChange={(e) => onSettings({ noise: e.target.checked })} /> Шумоподавлення (з наступного підключення)
-                </label>
+<div className="grid gap-1 pt-1">
+                    <span className="text-white/70">Шумодав</span>
+                    <NoiseSlider value={settings.noise ? settings.noise_level : 'off'} deepReady={!!settings.deep_url} onChange={(v) => onSettings(v === 'off' ? { noise: false } : { noise: true, noise_level: v })} />
+                </div>
                 <label className="flex items-center gap-2">
                     <input type="checkbox" checked={settings.sounds_off} onChange={(e) => onSettings({ sounds_off: e.target.checked })} /> Не чути звуки інших
                 </label>

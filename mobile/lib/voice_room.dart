@@ -239,12 +239,15 @@ class VoiceCall extends ChangeNotifier {
     notifyListeners();
   }
 
-  int volumeOf(String identity) => volumes[identity] ?? 100;
+  /// Гучність зберігається за id людини (LiveKit identity — «u5»).
+  static String _uid(String identity) => identity.startsWith('u') ? identity.substring(1) : identity;
+
+  int volumeOf(String identity) => volumes[_uid(identity)] ?? 100;
 
   /// Гучність окремого учасника 0–200 %, запам’ятовується на сервері.
   Timer? _volumeSave;
   void setVolume(String identity, int value) {
-    volumes[identity] = value.clamp(0, 200);
+    volumes[_uid(identity)] = value.clamp(0, 200);
     _applyVolume(identity);
     notifyListeners();
     _volumeSave?.cancel();
@@ -296,7 +299,7 @@ class VoiceCall extends ChangeNotifier {
         })
         ..on<TrackSubscribedEvent>((e) {
           if (deafened && e.track is RemoteAudioTrack) e.track.disable();
-          if (e.track is RemoteAudioTrack && volumes.containsKey(e.participant.identity)) _applyVolume(e.participant.identity);
+          if (e.track is RemoteAudioTrack && volumes.containsKey(_uid(e.participant.identity))) _applyVolume(e.participant.identity);
           if (e.track is VideoTrack) {
             _upsertVideo(
               id: e.publication.sid,

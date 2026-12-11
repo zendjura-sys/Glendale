@@ -23,6 +23,7 @@ import 'account.dart';
 import 'theme.dart';
 import 'widgets.dart';
 import 'i18n.dart';
+import 'profile_skins.dart';
 import 'language_picker.dart';
 import 'music.dart' show ListeningSwitch;
 import 'extras.dart';
@@ -280,7 +281,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: switch (tab) {
             'security' => _security(),
             'account' => [AccountSettings()],
-            'appearance' => [ThemePicker(selected: theme, onSelect: _pickTheme), const SizedBox(height: 12), const BackgroundPicker(), const SizedBox(height: 12), const SectionsPicker(), const SizedBox(height: 12), const ModeContextCard()],
+            'appearance' => [ThemePicker(selected: theme, onSelect: _pickTheme), const SizedBox(height: 12), const BackgroundPicker(), const SizedBox(height: 12), const ProfileSkinPicker(), const SizedBox(height: 12), const SectionsPicker(), const SizedBox(height: 12), const ModeContextCard()],
             'app' => const [NavEditor(), SizedBox(height: 12), FamilyWidgetSettings()],
             _ => _profile(),
           }),
