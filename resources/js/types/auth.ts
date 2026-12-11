@@ -69,6 +69,13 @@ export type User = {
     /** Вмикати самому під час власного ефіру (LiveCast / GameCast). */
     streamer_mode_auto?: boolean;
     notify_sound?: 'off' | 'soft' | 'pixel' | 'arcade' | 'drop';
+    notify_sounds?: Partial<
+        Record<
+            'game' | 'family' | 'call',
+            'default' | 'custom' | 'off' | 'soft' | 'pixel' | 'arcade' | 'drop'
+        >
+    >;
+    notify_sound_file?: string | null;
     created_at: string;
     updated_at: string;
     /** Сумісність зі стартовими компонентами Laravel. */

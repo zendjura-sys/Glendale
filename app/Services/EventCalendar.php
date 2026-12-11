@@ -301,7 +301,7 @@ class EventCalendar
                 $declined = $e->attendance->where('status', FamilyEventAttendance::STATUS_DECLINED)->pluck('member_id')->all();
                 $count += $this->remindEach($e, 'family',
                     fn () => User::query()->whereIn('id', $family->activeMembers()->whereNotIn('id', $declined ?: [0])->select('user_id'))->get(),
-                    fn (string $left) => "⏰ {$left}: «{$e->title}»", '/f/'.$family->slug.'/events', $family->id);
+                    fn (string $left) => "⏰ {$left}: «{$e->title}»", '/f/'.$family->slug.'/events', $family->id, '/f/'.$family->slug.'/events/'.$e->id.'/rsvp');
                 $this->remindBots('family', $family->id, $e->id, $e->starts_at);
             });
 
@@ -601,7 +601,7 @@ class EventCalendar
      * @param  callable(): Collection<int, User>  $recipients
      * @param  callable(string): string  $text
      */
-    private function remindEach(FamilyEvent|ClanEvent|ServerEvent|GameEvent $event, string $kind, callable $recipients, callable $text, string $url, ?int $familyId = null): int
+    private function remindEach(FamilyEvent|ClanEvent|ServerEvent|GameEvent $event, string $kind, callable $recipients, callable $text, string $url, ?int $familyId = null, ?string $rsvp = null): int
     {
         $minutes = now()->diffInMinutes($event->starts_at, false);
         $due = array_values(array_filter(self::REMIND_LEADS, fn (int $lead) => $minutes <= $lead));
@@ -623,7 +623,7 @@ class EventCalendar
         if ($users->isEmpty()) {
             return 0;
         }
-        $this->send($users, $text($this->leftLabel($event->starts_at)), $url, $familyId);
+        $this->send($users, $text($this->leftLabel($event->starts_at)), $url, $familyId, $rsvp);
         if ($event->reminded_at === null) {
             $event->update(['reminded_at' => now()]);
         }
@@ -650,10 +650,10 @@ class EventCalendar
     /**
      * @param  Collection<int, User>  $users
      */
-    private function send(Collection $users, string $text, string $url, ?int $familyId = null): void
+    private function send(Collection $users, string $text, string $url, ?int $familyId = null, ?string $rsvp = null): void
     {
         if ($users->isNotEmpty()) {
-            Notification::send($users, new EventReminder($text, $url, $familyId));
+            Notification::send($users, new EventReminder($text, $url, $familyId, $rsvp));
         }
     }
 

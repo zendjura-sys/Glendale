@@ -13,6 +13,8 @@ use App\Models\User;
 use App\Models\WebPushSubscription;
 use App\Services\Alerts\AlertWatcher;
 use App\Services\Auth\AccountSecurity;
+use App\Services\Notify\NotifyActions;
+use App\Services\Notify\NotifySounds;
 use App\Services\Pc\GameFocus;
 use App\Support\I18n\Locales;
 use App\Support\I18n\Translations;
@@ -78,6 +80,8 @@ class PushNotifier
         if (! $alert && ! in_array($data['kind'] ?? null, self::URGENT, true) && app(AlertWatcher::class)->hushed($notifiable)) {
             return;
         }
+        $actions = $alert || StreamerMode::active($notifiable) ? [] : NotifyActions::for($data);
+        $sound = NotifySounds::category((string) ($data['kind'] ?? ''));
         $job = new SendPushNotification(
             $notifiable->id,
             $title,
@@ -91,12 +95,15 @@ class PushNotifier
                 'alert_type' => isset($data['alert_type']) ? (string) $data['alert_type'] : null,
                 'accent' => isset($data['accent']) ? (string) $data['accent'] : null,
                 'expires_at' => $alert ? (string) (now()->getTimestamp() + self::ALERT_TTL) : null,
+                'actions' => $actions !== [] ? (string) json_encode($actions, JSON_UNESCAPED_UNICODE) : null,
+                'sound' => $sound,
             ], fn ($v) => $v !== null),
-            $alert ? self::CHANNEL_ALERTS : self::CHANNEL_ACTIVITY,
+            $alert ? self::CHANNEL_ALERTS : ($sound !== null ? NotifySounds::CHANNELS[$sound] : self::CHANNEL_ACTIVITY),
             // Тривога регіону — один «слот»: новий пуш замінює попередній, а не складається в пачку.
             $alert ? 'air-alert' : null,
             // Тривога в застосунок — data-повідомленням: застосунок сам малює сповіщення з кнопкою «Я в укритті».
-            dataOnly: $alert,
+            // Тривога й сповіщення з кнопками дій — data-повідомленням: застосунок малює їх сам.
+            dataOnly: $alert || $actions !== [],
             ttl: $alert ? self::ALERT_TTL : null,
         );
         // Тривогу — одразу, повз загальну чергу: черга може стояти за важкими задачами хвилинами.

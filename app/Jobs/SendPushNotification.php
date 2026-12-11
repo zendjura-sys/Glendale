@@ -5,7 +5,9 @@ namespace App\Jobs;
 use App\Models\PushDevice;
 use App\Models\User;
 use App\Models\WebPushSubscription;
+use App\Services\Notify\NotifySounds;
 use App\Services\Push\FcmClient;
+use App\Services\Push\PushNotifier;
 use App\Services\Push\PushStats;
 use App\Services\Push\WebPush;
 use App\Support\I18n\Locales;
@@ -74,8 +76,12 @@ class SendPushNotification implements ShouldQueue
             ->each(function (PushDevice $device) use ($fcm, $title, $body) {
                 // Тривогу data-повідомленням — лише застосунку, що вміє її малювати (alert_render), іншим — звичайний пуш.
                 $alert = str_starts_with((string) ($this->data['kind'] ?? ''), 'air_alert');
-                $local = $this->dataOnly && $device->local_render && $device->platform === 'android' && (! $alert || $device->alert_render);
-                $result = $fcm->send($device->token, $title, $body, $this->data, $this->channel, $this->tag, $local, $this->ttl);
+                $actions = isset($this->data['actions']);
+                $local = $this->dataOnly && $device->local_render && $device->platform === 'android'
+                    && (! $alert || $device->alert_render) && (! $actions || $device->action_render);
+                // Канали звуків за категоріями є лише в новому застосунку; старому — загальний канал.
+                $channel = in_array($this->channel, NotifySounds::CHANNELS, true) && ! $device->action_render ? PushNotifier::CHANNEL_ACTIVITY : $this->channel;
+                $result = $fcm->send($device->token, $title, $body, $this->data, $channel, $this->tag, $local, $this->ttl);
                 match ($result) {
                     FcmClient::GONE => $device->delete(),
                     FcmClient::SENT => $device->forceFill(['last_used_at' => now()])->saveQuietly(),

@@ -11,6 +11,7 @@ use App\Services\Alerts\AirAlertService;
 use App\Services\Auth\GcId;
 use App\Services\Engagement\Streaks;
 use App\Services\Moderation\ContentFilter;
+use App\Services\Notify\NotifySounds;
 use App\Services\Wrapped\YearInReview;
 use App\Support\Backgrounds;
 use App\Support\ColorVision;
@@ -76,6 +77,8 @@ class AccountPresenter
             // Перемикачі, що діють одразу (сайт і застосунок однаково).
             'prefs' => [
                 'notify_sound' => (string) $user->pref('notify_sound', 'soft'),
+                'notify_sounds' => NotifySounds::for($user),
+                'notify_sound_file' => NotifySounds::file($user),
                 'streamer_mode' => (bool) $user->pref('streamer_mode', false),
                 'streamer_mode_auto' => $user->pref('streamer_mode_auto', true) !== false,
                 'streamer_mode_active' => StreamerMode::active($user),

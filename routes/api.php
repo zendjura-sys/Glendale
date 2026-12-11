@@ -146,6 +146,7 @@ use App\Http\Controllers\Settings\DigestController;
 use App\Http\Controllers\Settings\GameThemeController;
 use App\Http\Controllers\Settings\ListeningController;
 use App\Http\Controllers\Settings\NavigationController;
+use App\Http\Controllers\Settings\NotifySoundController;
 use App\Http\Controllers\Settings\ParentalController;
 use App\Http\Controllers\Settings\ProfileController as SettingsProfileController;
 use App\Http\Controllers\Settings\ProfileSkinController;
@@ -367,6 +368,7 @@ Route::prefix('v1')->group(function () {
         Route::delete('push/devices', [PushApiController::class, 'destroy']);
         Route::post('notifications/read', [SocialApiController::class, 'readNotifications']);
         Route::post('notifications/read-section', [NotificationController::class, 'markSectionRead'])->middleware('throttle:30,1');
+        Route::post('notifications/{notification}/read', [NotificationController::class, 'markOneRead'])->whereUuid('notification')->middleware('throttle:60,1');
         Route::get('search', [SocialApiController::class, 'search'])->middleware('throttle:60,1');
 
         Route::middleware('module:feed')->group(function () {
@@ -614,6 +616,10 @@ Route::prefix('v1')->group(function () {
                 Route::delete('c/{community}/stickers/{sticker}', [CommunityStickerController::class, 'destroy'])->whereNumber('sticker')->withoutScopedBindings();
             });
             Route::get('memories', [MemoriesController::class, 'memories']);
+            Route::get('settings/notify-sounds', [NotifySoundController::class, 'show']);
+            Route::patch('settings/notify-sounds', [NotifySoundController::class, 'update'])->middleware('throttle:30,1');
+            Route::post('settings/notify-sound-file', [NotifySoundController::class, 'upload'])->middleware('throttle:10,1');
+            Route::delete('settings/notify-sound-file', [NotifySoundController::class, 'destroy']);
             Route::post('memories/{post}/reshare', [MemoriesController::class, 'reshare'])->middleware('throttle:10,1');
             Route::get('map', [MemoriesController::class, 'map']);
             Route::put('settings/event-frame', [MemoriesController::class, 'eventFrame'])->middleware('throttle:20,1');

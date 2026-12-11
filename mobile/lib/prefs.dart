@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'api.dart';
 import 'engagement.dart';
 import 'i18n.dart';
+import 'notify_actions.dart';
 import 'profile_skins.dart';
 import 'state.dart';
 import 'theme.dart';
@@ -162,6 +163,7 @@ class _NotifyPrefsScreenState extends State<NotifyPrefsScreen> {
             selected: text(prefs['notify_sound']) ?? 'soft',
             onSelect: (v) => _instant('/settings/notify-sound', {'notify_sound': v}),
           ),
+          const CategorySoundsCard(),
         ]),
       ),
       const SizedBox(height: 12),

@@ -106,3 +106,54 @@ export function unlockSoundOnGesture(): void {
     window.addEventListener('pointerdown', unlock, { once: true });
     window.addEventListener('keydown', unlock, { once: true });
 }
+
+/** Категорії зі своїм звуком: друг у грі, сім’я, дзвінок (решта — загальний звук). */
+export type NotifyCategory = 'game' | 'family' | 'call';
+
+export const NOTIFY_CATEGORIES: NotifyCategory[] = ['game', 'family', 'call'];
+
+/** Звук категорії: «default» — загальний, «custom» — свій файл людини. */
+export type CategorySound = NotifySound | 'default' | 'custom';
+
+let custom: HTMLAudioElement | null = null;
+
+/** Програти звук сповіщення з урахуванням категорії (друг у грі, сім’я, дзвінок). */
+export function playCategorySound(
+    category: string | null | undefined,
+    user:
+        | {
+              notify_sound?: NotifySound;
+              notify_sounds?: Partial<Record<NotifyCategory, CategorySound>>;
+              notify_sound_file?: string | null;
+          }
+        | null
+        | undefined,
+    force = false,
+): void {
+    const chosen =
+        category && user?.notify_sounds
+            ? user.notify_sounds[category as NotifyCategory]
+            : undefined;
+    if (!chosen || chosen === 'default') {
+        playNotifySound(user?.notify_sound, force);
+
+        return;
+    }
+    if (chosen !== 'custom') {
+        playNotifySound(chosen, force);
+
+        return;
+    }
+    if (!user?.notify_sound_file) return;
+    const now = Date.now();
+    if (!force && now - last < 1500) return;
+    last = now;
+    try {
+        custom?.pause();
+        custom = new Audio(user.notify_sound_file);
+        custom.volume = 0.8;
+        void custom.play().catch(() => undefined);
+    } catch {
+        // Без звуку — не біда.
+    }
+}

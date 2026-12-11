@@ -1,0 +1,59 @@
+<?php
+
+namespace App\Services\Notify;
+
+use App\Models\Family;
+
+/**
+ * Дії просто зі сповіщення — у центрі сповіщень, у шторці Android і на годиннику:
+ * «Відповісти» на коментар чи згадку, «Піду» на подію, «Підмінити» на зміні в сім’ї.
+ * Кожна дія — звичайний запит сайту (той самий шлях є в мосту застосунку).
+ */
+class NotifyActions
+{
+    public const REPLY = ['post_comment', 'wall_post', 'post_quote', 'mention'];
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return list<array{key: string, label: string, method: string, path: string, body: array<string, mixed>, input?: string, done: string}>
+     */
+    public static function for(array $data): array
+    {
+        $kind = (string) ($data['kind'] ?? '');
+        $url = (string) ($data['url'] ?? '');
+
+        if (in_array($kind, self::REPLY, true)) {
+            $post = (int) ($data['post_id'] ?? (preg_match('#^/posts/(\d+)#', $url, $m) ? $m[1] : 0));
+
+            return $post > 0 ? [[
+                'key' => 'reply', 'label' => 'Відповісти', 'method' => 'POST', 'path' => "/posts/{$post}/comments",
+                'body' => [], 'input' => 'body', 'done' => 'Відповідь надіслано.',
+            ]] : [];
+        }
+
+        if (in_array($kind, ['game_night_invite', 'game_night_set'], true) && preg_match('#^/game-nights/(\d+)#', $url, $m)) {
+            return [[
+                'key' => 'going', 'label' => 'Піду', 'method' => 'POST', 'path' => "/game-nights/{$m[1]}/respond",
+                'body' => ['status' => 'going'], 'done' => 'Ви йдете на ігровий вечір.',
+            ]];
+        }
+
+        if ($kind === 'event_reminder' && is_string($data['rsvp'] ?? null)) {
+            return [[
+                'key' => 'going', 'label' => 'Піду', 'method' => 'POST', 'path' => $data['rsvp'],
+                'body' => ['going' => true], 'done' => 'Відмітили: ви йдете.',
+            ]];
+        }
+
+        if ($kind === 'family_shift_swap' && isset($data['shift_id'], $data['family_id'])) {
+            $slug = Family::query()->whereKey((int) $data['family_id'])->value('slug');
+
+            return is_string($slug) ? [[
+                'key' => 'take_shift', 'label' => 'Підмінити', 'method' => 'POST', 'path' => "/f/{$slug}/shifts/{$data['shift_id']}/swap/offer",
+                'body' => [], 'done' => 'Чекаємо підтвердження керівництва.',
+            ]] : [];
+        }
+
+        return [];
+    }
+}

@@ -15,6 +15,7 @@ use App\Models\FamilyWikiPage;
 use App\Models\GtaServer;
 use App\Models\User;
 use App\Notifications\EventReminder;
+use App\Notifications\FamilyActivity;
 use App\Services\Auth\ApiTokens;
 use App\Services\Families\FamilyAudit;
 use App\Services\Families\FamilyBank;
@@ -22,6 +23,7 @@ use App\Services\Families\FamilyGate;
 use App\Services\Families\FamilyService;
 use App\Services\Families\FamilyTemplates;
 use App\Services\Families\WeeklyGoals;
+use App\Services\Notify\NotifyActions;
 use App\Services\Servers\ServerOAuth;
 use App\Services\Shifts\ShiftReminders;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -243,6 +245,13 @@ class FamilyGroupFourTest extends TestCase
         $this->actingAs($tom->user)->post("/f/{$slug}/shifts/{$shift->id}/swap")->assertForbidden();
         $this->actingAs($rocco->user)->post("/f/{$slug}/shifts/{$shift->id}/swap", ['note' => 'Іспит зранку'])->assertRedirect();
         $this->assertNotNull($shift->fresh()?->swap_requested_at);
+        // Сім’я отримує сповіщення з кнопкою «Підмінити» (шторка й годинник).
+        Notification::assertSentTo($tom->user, FamilyActivity::class, function (FamilyActivity $n) use ($tom, $shift, $slug) {
+            $actions = NotifyActions::for($n->toArray($tom->user));
+
+            return $n->kind === 'shift_swap' && ($actions[0]['path'] ?? null) === "/f/{$slug}/shifts/{$shift->id}/swap/offer";
+        });
+        Notification::assertNotSentTo($rocco->user, FamilyActivity::class, fn (FamilyActivity $n) => $n->kind === 'shift_swap');
         $this->actingAs($tom->user)->get("/f/{$slug}/shifts")->assertInertia(fn ($page) => $page
             ->where('shifts.0.swap.note', 'Іспит зранку')->where('shifts.0.swap.can_offer', true)->where('shifts.0.swap.can_decide', false));
         // Лобі: зміна, де шукають заміну, — окремий живий блок.

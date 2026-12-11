@@ -19,7 +19,9 @@ import 'shell.dart';
 import 'state.dart';
 import 'theme.dart';
 import 'voice_room.dart';
+import 'widgets.dart' show mapOf;
 import 'i18n.dart';
+import 'notify_actions.dart';
 
 final _messages = AndroidNotificationChannel(
   'messages',
@@ -69,10 +71,13 @@ Future<void> firebaseBackgroundHandler(RemoteMessage message) async {
   await Firebase.initializeApp();
   final type = message.data['type'];
   final alert = '${message.data['kind'] ?? ''}'.startsWith('air_alert');
-  if (message.notification != null || (!['message', 'call', 'call_ended'].contains(type) && !alert)) return;
+  final actions = type == 'notification' && message.data['actions'] != null;
+  if (message.notification != null || (!['message', 'call', 'call_ended'].contains(type) && !alert && !actions)) return;
   final local = FlutterLocalNotificationsPlugin();
   await local.initialize(settings: _initSettings, onDidReceiveBackgroundNotificationResponse: notificationActionInBackground);
-  if (alert) {
+  if (actions) {
+    await ActionNotifications(local).incoming(message.data);
+  } else if (alert) {
     await AlertNotifications(local).incoming(message.data);
     // Віджет «Тривога» — одразу свіжий статус.
     final prefs = await SharedPreferences.getInstance();
@@ -93,6 +98,7 @@ Future<void> notificationActionInBackground(NotificationResponse response) async
   await local.initialize(settings: _initSettings);
   if (await CallNotifications(local).act(response)) return;
   if (await AlertNotifications(local).act(response)) return;
+  if (await ActionNotifications(local).act(response)) return;
   await ChatNotifications(local, await SharedPreferences.getInstance()).act(response);
 }
 
@@ -446,6 +452,7 @@ class Push {
       onDidReceiveNotificationResponse: (response) async {
         if (await _callNotes.act(response)) return;
         if (await AlertNotifications(_local).act(response)) return;
+        if (await ActionNotifications(_local).act(response)) return;
         if (_answer(response)) return;
         if (await _chats.act(response)) return;
         _open(response.payload);
@@ -457,6 +464,9 @@ class Push {
     await android?.createNotificationChannel(_activity);
     await android?.createNotificationChannel(_calls);
     await android?.createNotificationChannel(_alerts);
+    for (final channel in notifyChannels.values) {
+      await android?.createNotificationChannel(channel);
+    }
 
     await FirebaseMessaging.instance.setForegroundNotificationPresentationOptions(alert: false, badge: true, sound: false);
     FirebaseMessaging.onMessage.listen(_foreground);
@@ -508,7 +518,7 @@ class Push {
 
   Future<void> _register(String token) async {
     if (session.token == null) return;
-    await session.api.post('/api/v1/push/devices', {'token': token, 'platform': Platform.isIOS ? 'ios' : 'android', 'local_render': Platform.isAndroid, 'alert_render': Platform.isAndroid});
+    await session.api.post('/api/v1/push/devices', {'token': token, 'platform': Platform.isIOS ? 'ios' : 'android', 'local_render': Platform.isAndroid, 'alert_render': Platform.isAndroid, 'action_render': Platform.isAndroid});
   }
 
   String get _location => router.routerDelegate.currentConfiguration.uri.path;
@@ -544,11 +554,19 @@ class Push {
       unawaited(AlertWidget.refresh(session.api).catchError((_) {}));
       return;
     }
+    // Сповіщення з кнопками дій («Відповісти», «Піду», «Підмінити») — свій звук категорії й без системного.
+    if (note == null && data['actions'] != null) {
+      unawaited(NotifySounds.play(mapOf(session.me?['prefs']), text(data['sound'])));
+      await ActionNotifications(_local).incoming(data, silent: true);
+      return;
+    }
     if (note == null) return;
     final alert = '${data['kind'] ?? ''}'.startsWith('air_alert');
+    // Застосунок відкритий — свій звук категорії (друг у грі, сім’я, дзвінок) замість системного.
+    if (!chat && !alert) unawaited(NotifySounds.play(mapOf(session.me?['prefs']), text(data['sound'])));
     // Тривога при відкритому застосунку — ще й свій звук з файлу, якщо обрано.
     if (alert) unawaited(AlertSound.play(session.prefs));
-    final channel = chat ? _messages : (alert ? _alerts : _activity);
+    final channel = chat ? _messages : (alert ? _alerts : (notifyChannels[text(data['sound'])] ?? _activity));
     // Тривога — один «слот»: відбій замінює тривогу, а не складається в пачку.
     final tag = chat ? 'chat-${data['conversation_id']}' : (alert ? 'air-alert' : null);
     final yellow = data['severity'] == 'yellow';
@@ -569,6 +587,7 @@ class Push {
           // Червона тривога — червоний акцент, жовта — бурштиновий.
           color: alert ? (_accent(data['accent']) ?? (clear ? const Color(0xFF10B981) : (yellow ? const Color(0xFFF59E0B) : const Color(0xFFEF4444)))) : primary,
           tag: tag,
+          silent: !chat && !alert,
           styleInformation: BigTextStyleInformation(note.body ?? ''),
         ),
         iOS: const DarwinNotificationDetails(presentAlert: true, presentSound: true, threadIdentifier: 'gamecon'),

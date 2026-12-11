@@ -22,6 +22,7 @@ use App\Services\FriendshipService;
 use App\Services\I18n\ContentTranslator;
 use App\Services\Messenger;
 use App\Services\Moderation\ContentFilter;
+use App\Services\Notify\NotifySounds;
 use App\Services\Phones\PhoneNumbers;
 use App\Services\Spotify\SpotifyClient;
 use App\Services\Wrapped\YearInReview;
@@ -176,6 +177,9 @@ class HandleInertiaRequests extends Middleware
                     'streamer_mode_auto' => $user->pref('streamer_mode_auto', true) !== false,
                     // Звук нових повідомлень і сповіщень (Налаштування → Оформлення).
                     'notify_sound' => in_array($sound = $user->pref('notify_sound', 'soft'), GameThemeController::SOUNDS, true) ? $sound : 'soft',
+                    // Свої звуки за категоріями (друг у грі, сім’я, дзвінок) і свій файл.
+                    'notify_sounds' => NotifySounds::for($user),
+                    'notify_sound_file' => NotifySounds::file($user),
                     // До коли діє GameCon+ (оплата — карткою через monobank, без балансу).
                     'plus_until' => $user->plus_until?->toIso8601String(),
                     'created_at' => $user->created_at,
@@ -233,6 +237,8 @@ class HandleInertiaRequests extends Middleware
             'counters' => $user ? fn () => [
                 'friend_requests' => $this->friendships->incomingCount($user),
                 'notifications' => NotifyPrefs::unreadCount($user),
+                // Категорія звуку найсвіжішого непрочитаного — щоб сайт заграв саме її звук.
+                'notify_sound' => NotifySounds::category((string) ($user->unreadNotifications()->latest()->first()?->data['kind'] ?? '')),
                 'messages' => $this->modules->enabled('messages') ? app(Messenger::class)->unreadConversations($user) : 0,
             ] : null,
         ];

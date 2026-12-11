@@ -19,6 +19,7 @@ class PushApiController extends ApiController
             'platform' => ['sometimes', Rule::in(PushDevice::PLATFORMS)],
             'local_render' => ['sometimes', 'boolean'],
             'alert_render' => ['sometimes', 'boolean'],
+            'action_render' => ['sometimes', 'boolean'],
         ]);
 
         // Токен належить пристрою: якщо на ньому увійшов інший акаунт, пристрій переходить до нього.
@@ -30,6 +31,7 @@ class PushApiController extends ApiController
                 'platform' => $data['platform'] ?? 'android',
                 'local_render' => (bool) ($data['local_render'] ?? false),
                 'alert_render' => (bool) ($data['alert_render'] ?? false),
+                'action_render' => (bool) ($data['action_render'] ?? false),
                 'last_used_at' => now(),
             ],
         );

@@ -137,6 +137,7 @@ declare module '@inertiajs/core' {
                 friend_requests: number;
                 notifications: number;
                 messages: number;
+                notify_sound?: string | null;
             } | null;
             [key: string]: unknown;
         };

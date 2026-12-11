@@ -31,6 +31,7 @@ import {
 } from '@/components/settings/digest-switch';
 import { GameThemePicker } from '@/components/settings/game-theme-picker';
 import type { GameThemeValue } from '@/components/settings/game-theme-picker';
+import { NotifyCategorySounds } from '@/components/settings/notify-category-sounds';
 import { NotifySoundPicker } from '@/components/settings/notify-sound-picker';
 import { UserAvatar } from '@/components/gc/user-avatar';
 import { SectionsPicker } from '@/components/modes/sections-picker';
@@ -880,6 +881,7 @@ export default function Appearance({
                     )}
                 >
                     <NotifySoundPicker />
+                    <NotifyCategorySounds />
                 </SettingsCard>
 
                 {notifyOn && (

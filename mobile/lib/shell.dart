@@ -527,7 +527,10 @@ class _NotificationsListState extends State<NotificationsList> {
                       itemCount: rows.length,
                       separatorBuilder: (_, _) => SizedBox(height: 2),
                       itemBuilder: (context, i) => Stack(children: [
-                        NotificationRow(row: rows[i], onTap: () => widget.onOpen(text(rows[i]['url']))),
+                        Column(mainAxisSize: MainAxisSize.min, children: [
+                          NotificationRow(row: rows[i], onTap: () => widget.onOpen(text(rows[i]['url']))),
+                          if (maps(rows[i]['actions']).isNotEmpty) NotificationActionsBar(session: widget.session, actions: maps(rows[i]['actions']), onDone: reload),
+                        ]),
                         // Від близьких друзів чи сім’ї — зірочка (і такі непрочитані нагорі).
                         if (rows[i]['priority'] == true && rows[i]['read'] != true)
                           Positioned(top: 8, right: 8, child: Icon(LucideIcons.star, size: 13, color: const Color(0xFFFCD34D), semanticLabel: tr('Від близьких'))),
@@ -757,4 +760,60 @@ class _Scrim extends StatelessWidget {
       ),
     );
   }
+}
+
+
+/// Кнопки дій під сповіщенням: «Відповісти» (поле в аркуші), «Піду», «Підмінити».
+class NotificationActionsBar extends StatelessWidget {
+  const NotificationActionsBar({required this.session, required this.actions, required this.onDone, super.key});
+  final Session session;
+  final List<Map<String, dynamic>> actions;
+  final Future<void> Function() onDone;
+
+  Future<void> _run(BuildContext context, Map<String, dynamic> action) async {
+    final input = text(action['input']);
+    String? reply;
+    if (input != null) {
+      final controller = TextEditingController();
+      reply = await showDialog<String>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(tr('Відповісти')),
+          content: TextField(controller: controller, autofocus: true, maxLength: 2000, minLines: 1, maxLines: 4, decoration: InputDecoration(hintText: tr('Ваша відповідь…'))),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Скасувати'))),
+            FilledButton(onPressed: () => Navigator.pop(context, controller.text.trim()), child: Text(tr('Надіслати'))),
+          ],
+        ),
+      );
+      if (reply == null || reply.isEmpty) return;
+    }
+    if (!context.mounted) return;
+    final body = {...mapOf(action['body']), ?input: reply};
+    final path = Api.site(text(action['path']) ?? '/');
+    final ok = await attempt(context, () => switch (text(action['method'])) {
+          'PATCH' => session.api.patch(path, body),
+          'PUT' => session.api.put(path, body),
+          'DELETE' => session.api.delete(path, body),
+          _ => session.api.post(path, body),
+        });
+    if (ok && context.mounted) {
+      toast(context, tr(text(action['done']) ?? 'Готово.'));
+      await onDone();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(66, 0, 12, 8),
+        child: Wrap(spacing: 6, runSpacing: 6, children: [
+          for (final a in actions)
+            OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(visualDensity: VisualDensity.compact),
+              onPressed: () => _run(context, a),
+              icon: Icon(switch (text(a['key'])) { 'going' => LucideIcons.calendarCheck, 'take_shift' => LucideIcons.repeat, _ => LucideIcons.reply }, size: 15),
+              label: Text(tr(text(a['label']) ?? '')),
+            ),
+        ]),
+      );
 }

@@ -14,6 +14,8 @@ class EventReminder extends Notification
         public readonly string $text,
         public readonly string $url,
         public readonly ?int $familyId = null,
+        /** Шлях «Піду» (подія сім’ї) — кнопка в сповіщенні. */
+        public readonly ?string $rsvp = null,
     ) {}
 
     /**
@@ -34,6 +36,7 @@ class EventReminder extends Notification
             'family_id' => $this->familyId,
             'text' => $this->text,
             'url' => $this->url,
+            'rsvp' => $this->rsvp,
         ];
     }
 }

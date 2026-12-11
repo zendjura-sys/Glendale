@@ -259,7 +259,7 @@ class FamilyShiftController extends FamilyBaseController
     }
 
     /** Бригадир шукає заміну: зміна лишається за ним, доки керівництво не підтвердить того, хто підмінить. */
-    public function swap(Request $request, Family $family, FamilyShift $shift, FamilyAudit $audit, FamilyChat $chat): RedirectResponse
+    public function swap(Request $request, Family $family, FamilyShift $shift, FamilyAudit $audit, FamilyChat $chat, FamilyNotifier $notifier): RedirectResponse
     {
         $member = $this->member($request, $family, write: true);
         abort_unless($shift->family_id === $family->id && $shift->member_id === $member->id, 403, 'Заміну шукає бригадир зміни.');
@@ -269,6 +269,9 @@ class FamilyShiftController extends FamilyBaseController
         $audit->log($family, 'SHIFT_SWAP_REQUEST', $member, null, ['shift_id' => $shift->id, 'title' => $shift->title]);
         $when = $shift->starts_at->copy()->timezone('Europe/Kyiv')->format('d.m H:i');
         $chat->announce($family, "🔁 {$member->displayName()} шукає заміну на зміну «{$shift->title}» ({$when}). Хто може — натисніть «Підмінити» в розділі «Зміни».");
+        // Push кожному в сім’ї з кнопкою «Підмінити» — у шторці й на годиннику.
+        $notifier->members($family->activeMembers()->where('id', '!=', $member->id)->get(), $family, 'shift_swap',
+            "{$member->displayName()} шукає заміну на зміну «{$shift->title}» ({$when})", route('families.shifts', $family, absolute: false), ['shift_id' => $shift->id]);
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Сім’я побачить, що ви шукаєте заміну.']);
 
         return back();

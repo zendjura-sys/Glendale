@@ -277,6 +277,10 @@ export type NotificationItem = {
     /** Розділ у центрі сповіщень (social, families, events…) і «від близьких». */
     section?: string;
     priority?: boolean;
+    /** Дії просто зі сповіщення: «Відповісти», «Піду», «Підмінити». */
+    actions?: NotificationAction[];
+    /** Категорія звуку: друг у грі, сім’я, дзвінок. */
+    sound?: string | null;
     created_at: string;
 };
 
@@ -345,4 +349,14 @@ export type UserRoleCard = {
     color: string;
     icon: string | null;
     description: string | null;
+};
+
+export type NotificationAction = {
+    key: string;
+    label: string;
+    method: 'POST' | 'PATCH' | 'PUT' | 'DELETE';
+    path: string;
+    body: Record<string, unknown>;
+    input?: string;
+    done: string;
 };

@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\Community;
 use App\Models\Family;
 use App\Models\User;
+use App\Services\Notify\NotifyActions;
+use App\Services\Notify\NotifySounds;
 use App\Services\Notify\SmartNotify;
 use App\Support\NetworkModes;
 use App\Support\NotifyPrefs;
@@ -87,6 +89,9 @@ class NotificationController extends Controller
                 'read' => $n->read_at !== null,
                 'section' => SmartNotify::section((string) ($n->data['kind'] ?? '')),
                 'priority' => (bool) ($n->data['priority'] ?? false),
+                // Дії просто зі сповіщення («Відповісти», «Піду», «Підмінити») і категорія звуку.
+                'actions' => $n->read_at === null ? NotifyActions::for($n->data) : [],
+                'sound' => NotifySounds::category((string) ($n->data['kind'] ?? '')),
                 // Час події тривоги — коли її побачило опитування API, а не коли спрацювала черга.
                 'created_at' => (string) ($n->data['event_at'] ?? $n->created_at->toIso8601String()),
             ])->values(),
@@ -123,5 +128,13 @@ class NotificationController extends Controller
         $request->user()->unreadNotifications()->update(['read_at' => now()]);
 
         return response()->json(['unread' => 0]);
+    }
+
+    /** Одне сповіщення прочитане — після дії з шторки чи годинника. */
+    public function markOneRead(Request $request, string $notification): JsonResponse
+    {
+        $request->user()->unreadNotifications()->whereKey($notification)->update(['read_at' => now()]);
+
+        return response()->json(['unread' => NotifyPrefs::unreadCount($request->user())]);
     }
 }
