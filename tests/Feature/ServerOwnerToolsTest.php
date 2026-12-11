@@ -136,7 +136,8 @@ class ServerOwnerToolsTest extends TestCase
         $server = $this->server($owner);
         $server->forceFill(['whitelist_questions' => ['Звідки персонаж?']])->save();
         $character = RpCharacter::query()->create(['user_id' => $player->id, 'gta_server_id' => $server->id, 'name' => 'Tony Moretti', 'status' => 'active']);
-        $this->mock(AiClient::class, fn ($m) => $m->shouldReceive('complete')->once()->andReturn('```json {"bio":"Механік з Палето","story":"Тоні виріс біля доків..."} ```'));
+        $this->mock(AiClient::class, fn ($m) => $m->shouldReceive('complete')->once()->andReturn('```json {"bio":"Механік з Палето","story":"Тоні виріс біля доків..."} ```')
+            ->shouldReceive('proofread')->twice()->andReturnArg(0));
 
         $this->actingAs($player)->postJson(route('servers.backstory', $server), ['name' => 'Tony Moretti', 'age' => 31, 'traits' => 'Спокійний', 'answers' => ['Палето-Бей']])
             ->assertOk()->assertJsonPath('bio', 'Механік з Палето')->assertJsonPath('story', 'Тоні виріс біля доків...');

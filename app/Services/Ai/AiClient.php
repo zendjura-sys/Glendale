@@ -34,10 +34,18 @@ class AiClient
         - без русизмів і калькувань з російської чи англійської (не «приймати участь», а «брати участь»; не «на протязі», а «протягом»; не «кліпнути аудиторію», а «запитати глядачів»);
         - лише справжні слова: не вигадуй слів і форм («підтапайтеся», «Чекани паваги», «Нашо» — помилки);
         - правильні відмінки й узгодження («перевірити чат і дані», а не «чат та даних»);
+        - перевіряй кожне слово за правописом: «діалогу», а не «діалагу»; «прийнятність», а не «прийнятостя»;
         - природний живий тон, короткі речення, без канцеляриту й дослівного перекладу ідіом;
+        - завершуй думку: кожне речення й поле має закінчуватися цілим реченням, а не обірваним «з тими, хто»;
         - назви ігор, нікі, теги й бренди лишай як є;
         - перед відповіддю перечитай текст і виправ орфографію, граматику й пунктуацію.
         TXT;
+
+    /** Стеля для повтору обрізаної відповіді. */
+    public const MAX_TOKENS = 8000;
+
+    /** Тексти від цієї довжини йдуть на вичитку (proofread), коротші — ні. */
+    public const PROOFREAD_FROM = 120;
 
     private const ANTHROPIC_URL = 'https://api.anthropic.com/v1/messages';
 
@@ -108,8 +116,73 @@ class AiClient
             throw new AiException('ШІ не підключено: адміністрація ще не додала ключ.');
         }
         $system = rtrim($system)."\n".self::LANGUAGE_RULES;
+        [$text, $cut] = $this->request($key, $system, $messages, $maxTokens, $images, $task);
+        // Обрізана відповідь (вичерпано max_tokens) — один повтор із більшим запасом.
+        if ($cut && $maxTokens < self::MAX_TOKENS) {
+            [$text, $cut] = $this->request($key, $system, $messages, min($maxTokens * 2, self::MAX_TOKENS), $images, $task);
+        }
+        $text = trim($text);
+
+        // Навіть після повтору обрізано — показуємо лише цілі речення, а не «…з тими, хто».
+        return $cut ? self::wholeSentences($text) : $text;
+    }
+
+    /**
+     * Вичитка готового тексту: окремий запит-коректор виправляє орфографію, граматику, відмінки
+     * й русизми, не змінюючи змісту. Вимикається в адмінці («Вичитувати довгі тексти»).
+     * Якщо ШІ недоступний або «переписав» текст замість вичитки — повертає оригінал.
+     */
+    public function proofread(string $text, ?string $task = 'writer'): string
+    {
+        $text = trim($text);
+        if (mb_strlen($text) < self::PROOFREAD_FROM || ! $this->configured() || ! (bool) $this->settings->get('ai_proofread', true)) {
+            return $text;
+        }
         try {
-            $text = $this->provider() === self::OPENAI
+            $fixed = $this->complete(
+                'Ти — коректор української мови. Виправ у тексті лише орфографію, граматику, відмінки, узгодження, пунктуацію й русизми. '
+                .'Не змінюй зміст, стиль, імена, нікі, назви, розмітку markdown, абзаци й довжину. Нічого не додавай і не пояснюй. '
+                .'Поверни тільки виправлений текст.',
+                [['role' => 'user', 'content' => $text]],
+                min(self::MAX_TOKENS, 256 + (int) ceil(mb_strlen($text) * 1.2)),
+                task: $task,
+            );
+        } catch (AiException) {
+            return $text;
+        }
+        $fixed = trim(preg_replace('/^```[a-z]*\s*|\s*```$/u', '', $fixed) ?? $fixed);
+        $ratio = mb_strlen($fixed) / max(1, mb_strlen($text));
+
+        return $fixed !== '' && $ratio > 0.8 && $ratio < 1.2 ? $fixed : $text;
+    }
+
+    /**
+     * Обрізати текст до останнього цілого речення (JSON не чіпаємо — його розбирає виклик).
+     */
+    public static function wholeSentences(string $text): string
+    {
+        $text = trim($text);
+        if ($text === '' || str_starts_with($text, '{') || str_starts_with($text, '[') || str_starts_with($text, '```')) {
+            return $text;
+        }
+        if (preg_match('/^.*[.!?…»)](?=\s|$)/su', $text, $m) === 1 && mb_strlen($m[0]) >= mb_strlen($text) / 3) {
+            return rtrim($m[0]);
+        }
+
+        return rtrim($text, " ,;:—-\t\n").'…';
+    }
+
+    /**
+     * @param  list<array{role: 'user'|'assistant', content: string}>  $messages
+     * @param  list<array{mime: string, data: string}>  $images
+     * @return array{0: string, 1: bool} Текст і чи обрізано його лімітом токенів.
+     *
+     * @throws AiException
+     */
+    private function request(string $key, string $system, array $messages, int $maxTokens, array $images, ?string $task): array
+    {
+        try {
+            $result = $this->provider() === self::OPENAI
                 ? $this->openai($key, $system, $messages, $maxTokens, $images, $this->model($task))
                 : $this->anthropic($key, $system, $messages, $maxTokens, $images, $this->model($task));
         } catch (ConnectionException) {
@@ -117,7 +190,7 @@ class AiClient
         }
         Cache::increment('ai.requests.'.now()->format('Y-m-d'));
 
-        return trim($text);
+        return $result;
     }
 
     /** Перевірка ключа з адмінки. */
@@ -139,8 +212,9 @@ class AiClient
     /**
      * @param  list<array{role: 'user'|'assistant', content: string}>  $messages
      * @param  list<array{mime: string, data: string}>  $images
+     * @return array{0: string, 1: bool}
      */
-    private function anthropic(string $key, string $system, array $messages, int $maxTokens, array $images, string $model): string
+    private function anthropic(string $key, string $system, array $messages, int $maxTokens, array $images, string $model): array
     {
         $payload = [
             'model' => $model,
@@ -151,9 +225,10 @@ class AiClient
                 'source' => ['type' => 'base64', 'media_type' => $image['mime'], 'data' => $image['data']],
             ]),
         ];
-        // Короткі завдання — мало роздумів (у моделей Claude 5 це регулюється effort).
+        // Короткі завдання — мало роздумів (у моделей Claude 5 це регулюється effort);
+        // довгі тексти (квента, статут) — середній рівень: менше помилок у слові й узгодженні.
         if (preg_match('/^claude-(opus|sonnet|haiku|fable)-5/', $model) === 1) {
-            $payload['output_config'] = ['effort' => 'low'];
+            $payload['output_config'] = ['effort' => $maxTokens >= 1500 ? 'medium' : 'low'];
         }
         $headers = [
             'x-api-key' => $key,
@@ -170,17 +245,20 @@ class AiClient
             throw new AiException('ШІ відмовився відповідати на цей запит.');
         }
 
-        return collect((array) $response->json('content'))
+        $text = collect((array) $response->json('content'))
             ->filter(fn ($block) => is_array($block) && ($block['type'] ?? null) === 'text')
             ->map(fn (array $block) => (string) ($block['text'] ?? ''))
             ->implode("\n");
+
+        return [$text, $response->json('stop_reason') === 'max_tokens'];
     }
 
     /**
      * @param  list<array{role: 'user'|'assistant', content: string}>  $messages
      * @param  list<array{mime: string, data: string}>  $images
+     * @return array{0: string, 1: bool}
      */
-    private function openai(string $key, string $system, array $messages, int $maxTokens, array $images, string $model): string
+    private function openai(string $key, string $system, array $messages, int $maxTokens, array $images, string $model): array
     {
         $base = rtrim((string) ($this->settings->get('ai_base_url') ?: 'https://api.openai.com/v1'), '/');
         $response = Http::withToken($key)->acceptJson()->timeout(60)->post($base.'/chat/completions', [
@@ -196,7 +274,7 @@ class AiClient
         ]);
         $this->failOn($response);
 
-        return (string) $response->json('choices.0.message.content', '');
+        return [(string) $response->json('choices.0.message.content', ''), $response->json('choices.0.finish_reason') === 'length'];
     }
 
     /**

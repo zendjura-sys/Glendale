@@ -392,7 +392,8 @@ export function BackstoryTab({
             </button>
             {draft && (
                 <div className="space-y-2 pt-2">
-                    <input
+                    <textarea
+                        rows={3}
                         maxLength={600}
                         value={draft.bio}
                         onChange={(e) =>

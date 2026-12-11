@@ -92,6 +92,7 @@ class SiteSettings
         'ai_model_vision' => null,
         'ai_model_cards' => null,
         'ai_model_cinema' => null,
+        'ai_proofread' => true,
         'stt_key' => null,
         'stt_model' => null,
         'stt_base_url' => null,

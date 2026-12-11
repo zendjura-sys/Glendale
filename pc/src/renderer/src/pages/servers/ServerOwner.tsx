@@ -108,7 +108,7 @@ export function ServerPlayerTools({
                     <Button tone="primary" disabled={writing || !story.name.trim()} onClick={() => void write()}><Sparkles size={14} /> {draft ? 'Написати ще раз' : 'Написати квенту'}</Button>
                     {draft && (
                         <div className="mt-3 space-y-2">
-                            <Field label="Коротко"><Input value={draft.bio} maxLength={600} onChange={(e) => setDraft({ ...draft, bio: e.target.value })} /></Field>
+                            <Field label="Коротко"><TextArea rows={3} value={draft.bio} maxLength={600} onChange={(e) => setDraft({ ...draft, bio: e.target.value })} /></Field>
                             <Field label="Квента"><TextArea rows={10} value={draft.story} maxLength={5000} onChange={(e) => setDraft({ ...draft, story: e.target.value })} /></Field>
                             {characters.length > 0 ? (
                                 <div className="flex gap-2">

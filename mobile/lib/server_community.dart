@@ -558,7 +558,7 @@ class _ServerCommunityPanelState extends State<ServerCommunityPanel> {
             title: tr('Чернетка квенти'),
             builder: (sheet) => StatefulBuilder(
               builder: (context, set) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                GcField(controller: bio, label: tr('Коротко'), maxLines: 2),
+                GcField(controller: bio, label: tr('Коротко'), minLines: 2, maxLines: 5),
                 const SizedBox(height: 8),
                 GcField(controller: story, label: tr('Квента'), maxLines: 12, minLines: 6),
                 const SizedBox(height: 8),

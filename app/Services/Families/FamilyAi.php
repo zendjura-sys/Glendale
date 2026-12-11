@@ -47,7 +47,7 @@ class FamilyAi
             .'дисципліна й попередження, поведінка в RP, вихід із сім’ї). Не вигадуй сум і чисел, яких немає в даних, — пиши «за рішенням лідера». '
             .'Потім 5 питань тесту за статутом. Відповідай лише JSON: {"text":"markdown статуту","quiz":[{"q":"питання","options":["a","b","c"],"correct":0}]}',
             [['role' => 'user', 'content' => $prompt]],
-            3000,
+            6000,
             task: 'family',
         );
         $data = $this->json($raw);
@@ -65,7 +65,7 @@ class FamilyAi
             }
         }
 
-        return ['text' => $text, 'quiz' => $quiz];
+        return ['text' => $this->ai->proofread($text, 'family'), 'quiz' => $quiz];
     }
 
     /**
@@ -156,7 +156,7 @@ class FamilyAi
                 .Str::limit((string) $clan->description, 800)."
 Ранги: {$ranks}.
 Побажання: ".Str::limit($brief, 1200)]],
-            2500,
+            5000,
             task: 'family',
         );
         $text = Str::limit(trim((string) ($this->json($raw)['text'] ?? '')), 10000, '');
@@ -164,7 +164,7 @@ class FamilyAi
             throw new AiException('ШІ не зміг написати статут — спробуйте уточнити побажання.');
         }
 
-        return $text;
+        return $this->ai->proofread($text, 'family');
     }
 
     /**

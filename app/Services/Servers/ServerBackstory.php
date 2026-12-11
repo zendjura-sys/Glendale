@@ -53,7 +53,7 @@ class ServerBackstory
                 .(isset($input['occupation']) && $input['occupation'] !== '' ? ', заняття: '.Str::limit($input['occupation'], 80) : '').'.
 Риси й побажання гравця: '.Str::limit((string) ($input['traits'] ?? ''), 800).'
 '.($qa !== [] ? "Анкета сервера:\n".implode("\n", $qa) : '')]],
-            2000,
+            4000,
             task: 'family',
         );
         $start = strpos($raw, '{');
@@ -64,7 +64,10 @@ class ServerBackstory
             throw new AiException('ШІ не зміг написати квенту — додайте більше деталей.');
         }
 
-        return ['bio' => Str::limit(trim((string) ($data['bio'] ?? '')), 600, ''), 'story' => $story];
+        $bio = Str::limit(trim((string) ($data['bio'] ?? '')), 600, '');
+
+        // Окрема вичитка коректором: ловить «діалагу» й «прийнятостя», яких модель не помітила сама.
+        return ['bio' => $this->ai->proofread($bio, 'family'), 'story' => $this->ai->proofread($story, 'family')];
     }
 
     /** Зберегти відредаговану квенту в персонажа гравця. */

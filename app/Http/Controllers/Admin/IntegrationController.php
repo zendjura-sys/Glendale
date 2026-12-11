@@ -943,6 +943,8 @@ class IntegrationController extends Controller
                         'info' => self::modelInfo($task),
                         'rules' => $modelRule, 'message' => 'Назва моделі — латиниця, цифри, «-», «.», «/».',
                     ], array_keys(AiClient::TASKS), AiClient::TASKS),
+                    ['name' => 'proofread', 'setting' => 'ai_proofread', 'type' => 'bool', 'label' => 'Вичитувати довгі тексти (квента, статут) окремим запитом-коректором',
+                        'help' => 'Ще один короткий запит до ШІ: виправляє орфографію й відмінки, зміст не чіпає.', 'rules' => ['nullable', 'boolean']],
                 ],
             ],
             'speech' => [
