@@ -83,6 +83,8 @@ class PartyController extends Controller
 
         return Inertia::render('party/show', [
             'party' => $this->board->card($party, $user),
+            // Єдина картка паті: паті-пас, дошка, картка-запрошення, повтор, підсумок, оцінки тімейтів.
+            'extras' => PartyRoomController::extrasFor($party, $user),
             // Автору відкритого паті — хто з підбору тімейтів підходить (спершу ті, хто шукає зараз).
             'suggestions' => $party->user_id === $user->id && $party->isOpen() && $party->members()->count() + 1 < $party->slots ? app(Teammates::class)->forParty($party, $user) : [],
         ]);

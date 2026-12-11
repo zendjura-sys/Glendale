@@ -5,6 +5,7 @@ import 'package:audio_service/audio_service.dart';
 import 'package:flutter/material.dart';
 
 import 'data_saver.dart';
+
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:home_widget/home_widget.dart';
@@ -62,6 +63,7 @@ import 'music_home.dart';
 import 'music_pages.dart';
 import 'offline_music.dart';
 import 'party.dart';
+import 'party_hub.dart';
 import 'people.dart';
 import 'photos.dart';
 import 'screenshots.dart';
@@ -112,26 +114,28 @@ void overlayMain() {
   // Усередині оверлею — той самий застосунок (усі розділи й дії), лише вибір фото й файлів
   // іде через системний вибір, бо в рушії оверлею немає вікна застосунку.
   MediaPick.overlay = true;
-  runApp(GameOverlayApp(
-    buildApp: (go) async {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.reload();
-      ThemeController.instance.init(prefs);
-      await I18n.restore(prefs);
-      final session = Session(prefs, embedded: true);
-      final player = TrackPlayer()..session = session;
-      final downloads = Downloads(session: session);
-      Downloads.instance = downloads;
-      TrackPlayer.localFile = downloads.fileFor;
-      try {
-        await downloads.load();
-      } catch (_) {}
-      await session.boot();
-      await loadDockMenuStyle();
-      final router = buildRouter(session: session, player: player, initialLocation: '/feed', overlay: go);
-      return (session: session, router: router, app: GameConApp(router: router, session: session, overlay: true));
-    },
-  ));
+  runApp(
+    GameOverlayApp(
+      buildApp: (go) async {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.reload();
+        ThemeController.instance.init(prefs);
+        await I18n.restore(prefs);
+        final session = Session(prefs, embedded: true);
+        final player = TrackPlayer()..session = session;
+        final downloads = Downloads(session: session);
+        Downloads.instance = downloads;
+        TrackPlayer.localFile = downloads.fileFor;
+        try {
+          await downloads.load();
+        } catch (_) {}
+        await session.boot();
+        await loadDockMenuStyle();
+        final router = buildRouter(session: session, player: player, initialLocation: '/feed', overlay: go);
+        return (session: session, router: router, app: GameConApp(router: router, session: session, overlay: true));
+      },
+    ),
+  );
 }
 
 Future<void> main() async {
@@ -152,9 +156,11 @@ Future<void> main() async {
   try {
     await downloads.load();
   } catch (_) {}
-  player.onStart = (track) => repairTrackMeta(session, track.toCard()).then((fixed) {
+  player.onStart = (track) => repairTrackMeta(session, track.toCard())
+      .then((fixed) {
         if (fixed != null) player.updateMeta(fixed);
-      }).catchError((_) {});
+      })
+      .catchError((_) {});
   // Шторка/екран блокування й Android Auto — лише на телефоні; на ПК плеєр грає напряму.
   if (isMobile) await GcAudioHandler.attach(player);
   // Лише для перевірки фонової музики на емуляторі в CI (.github/workflows/app-audio-check.yml):
@@ -210,10 +216,15 @@ Future<void> main() async {
   // Економія трафіку сама вмикається в мобільній мережі.
   unawaited(DataSaver.watch());
   // Зміна мови перебудовує весь застосунок.
-  runApp(ValueListenableBuilder<int>(
-    valueListenable: I18n.revision,
-    builder: (_, revision, _) => KeyedSubtree(key: ValueKey(revision), child: GameConApp(router: router, session: session)),
-  ));
+  runApp(
+    ValueListenableBuilder<int>(
+      valueListenable: I18n.revision,
+      builder: (_, revision, _) => KeyedSubtree(
+        key: ValueKey(revision),
+        child: GameConApp(router: router, session: session),
+      ),
+    ),
+  );
   // Після першого кадру: дозвіл на сповіщення й реєстрація пристрою для push.
   if (isMobile) unawaited(Push(session, router).start());
 }
@@ -248,11 +259,17 @@ GoRouter buildRouter({required Session session, required TrackPlayer player, req
     routes: [
       GoRoute(path: '/', redirect: (_, _) => '/feed'),
       GoRoute(path: '/overlay-handoff', builder: (_, _) => const OverlayHandoff()),
-      GoRoute(path: '/login', builder: (_, _) => AuthScreen(session: session)),
+      GoRoute(
+        path: '/login',
+        builder: (_, _) => AuthScreen(session: session),
+      ),
       // «Підсумки року» — на весь екран, без шапки й нижнього меню.
       GoRoute(path: '/wrapped', builder: (_, _) => const WrappedScreen()),
       // Вхід на сайт через застосунок — на весь екран: запит і сканер QR.
-      GoRoute(path: '/app-login/:id', builder: (_, state) => AppLoginScreen(key: ValueKey(state.pathParameters['id']), api: session.api, id: state.pathParameters['id']!)),
+      GoRoute(
+        path: '/app-login/:id',
+        builder: (_, state) => AppLoginScreen(key: ValueKey(state.pathParameters['id']), api: session.api, id: state.pathParameters['id']!),
+      ),
       GoRoute(path: '/scan-login', builder: (_, _) => const AppLoginScanScreen()),
       ShellRoute(
         // ПК — власна оболонка в стилі Windows 11 (Fluent, Mica); телефон і планшет — як було.
@@ -260,8 +277,14 @@ GoRouter buildRouter({required Session session, required TrackPlayer player, req
         routes: [
           GoRoute(path: '/home', builder: (_, _) => const FeedScreen()),
           GoRoute(path: '/feed', builder: (_, _) => const FeedScreen()),
-          GoRoute(path: '/search', builder: (_, state) => SearchScreen(initial: state.uri.queryParameters['q'] ?? '')),
-          GoRoute(path: '/posts/:id', builder: (_, state) => PostScreen(id: int.tryParse(state.pathParameters['id']!) ?? 0)),
+          GoRoute(
+            path: '/search',
+            builder: (_, state) => SearchScreen(initial: state.uri.queryParameters['q'] ?? ''),
+          ),
+          GoRoute(
+            path: '/posts/:id',
+            builder: (_, state) => PostScreen(id: int.tryParse(state.pathParameters['id']!) ?? 0),
+          ),
           GoRoute(
             path: '/messages',
             builder: (_, _) => const MessagesScreen(),
@@ -271,16 +294,30 @@ GoRouter buildRouter({required Session session, required TrackPlayer player, req
                 path: ':id',
                 builder: (context, state) {
                   final id = int.tryParse(state.pathParameters['id']!) ?? 0;
-                  return MediaQuery.sizeOf(context).width >= MessagesScreen.splitWidth ? MessagesScreen(key: ValueKey('split-$id'), selected: id) : ChatScreen(key: ValueKey(state.pathParameters['id']), id: id);
+                  return MediaQuery.sizeOf(context).width >= MessagesScreen.splitWidth
+                      ? MessagesScreen(key: ValueKey('split-$id'), selected: id)
+                      : ChatScreen(key: ValueKey(state.pathParameters['id']), id: id);
                 },
               ),
             ],
           ),
-          GoRoute(path: '/friends', builder: (_, state) => FriendsScreen(tab: state.uri.queryParameters['tab'] ?? 'all')),
-          GoRoute(path: '/people', builder: (_, state) => PeopleScreen(initial: state.uri.queryParameters['q'] ?? '')),
+          GoRoute(
+            path: '/friends',
+            builder: (_, state) => FriendsScreen(tab: state.uri.queryParameters['tab'] ?? 'all'),
+          ),
+          GoRoute(
+            path: '/people',
+            builder: (_, state) => PeopleScreen(initial: state.uri.queryParameters['q'] ?? ''),
+          ),
           GoRoute(path: '/profile', builder: (_, _) => const ProfileScreen()),
-          GoRoute(path: '/u/:username/card', builder: (_, state) => GameCardScreen(username: state.pathParameters['username']!)),
-          GoRoute(path: '/u/:username', builder: (_, state) => ProfileScreen(key: ValueKey(state.pathParameters['username']), username: state.pathParameters['username'])),
+          GoRoute(
+            path: '/u/:username/card',
+            builder: (_, state) => GameCardScreen(username: state.pathParameters['username']!),
+          ),
+          GoRoute(
+            path: '/u/:username',
+            builder: (_, state) => ProfileScreen(key: ValueKey(state.pathParameters['username']), username: state.pathParameters['username']),
+          ),
           GoRoute(
             path: '/communities',
             builder: (_, _) => const CommunitiesScreen(),
@@ -289,21 +326,52 @@ GoRouter buildRouter({required Session session, required TrackPlayer player, req
                 path: ':slug',
                 builder: (_, state) => CommunityScreen(key: ValueKey(state.pathParameters['slug']), slug: state.pathParameters['slug']!),
                 routes: [
-                  GoRoute(path: 'members', builder: (_, state) => CommunityMembersScreen(slug: state.pathParameters['slug']!, tab: state.uri.queryParameters['tab'] ?? 'all')),
-                  GoRoute(path: 'settings', builder: (_, state) => CommunitySettingsScreen(slug: state.pathParameters['slug']!)),
-                  GoRoute(path: 'log', builder: (_, state) => CommunityLogScreen(slug: state.pathParameters['slug']!)),
-                  GoRoute(path: 'photos', builder: (_, state) => PhotosScreen(community: state.pathParameters['slug'])),
-                  GoRoute(path: 'channels', builder: (_, state) => CommunityChannelsScreen(slug: state.pathParameters['slug']!)),
-                  GoRoute(path: 'calendar', builder: (_, state) => CommunityCalendarScreen(slug: state.pathParameters['slug']!)),
-                  GoRoute(path: 'quiz', builder: (_, state) => CommunityQuizScreen(slug: state.pathParameters['slug']!)),
-                  GoRoute(path: 'wiki', builder: (_, state) => CommunityWikiScreen(slug: state.pathParameters['slug']!), routes: [
-                    GoRoute(path: ':page', builder: (_, state) => CommunityWikiScreen(key: ValueKey(state.pathParameters['page']), slug: state.pathParameters['slug']!, page: state.pathParameters['page'])),
-                  ]),
+                  GoRoute(
+                    path: 'members',
+                    builder: (_, state) => CommunityMembersScreen(slug: state.pathParameters['slug']!, tab: state.uri.queryParameters['tab'] ?? 'all'),
+                  ),
+                  GoRoute(
+                    path: 'settings',
+                    builder: (_, state) => CommunitySettingsScreen(slug: state.pathParameters['slug']!),
+                  ),
+                  GoRoute(
+                    path: 'log',
+                    builder: (_, state) => CommunityLogScreen(slug: state.pathParameters['slug']!),
+                  ),
+                  GoRoute(
+                    path: 'photos',
+                    builder: (_, state) => PhotosScreen(community: state.pathParameters['slug']),
+                  ),
+                  GoRoute(
+                    path: 'channels',
+                    builder: (_, state) => CommunityChannelsScreen(slug: state.pathParameters['slug']!),
+                  ),
+                  GoRoute(
+                    path: 'calendar',
+                    builder: (_, state) => CommunityCalendarScreen(slug: state.pathParameters['slug']!),
+                  ),
+                  GoRoute(
+                    path: 'quiz',
+                    builder: (_, state) => CommunityQuizScreen(slug: state.pathParameters['slug']!),
+                  ),
+                  GoRoute(
+                    path: 'wiki',
+                    builder: (_, state) => CommunityWikiScreen(slug: state.pathParameters['slug']!),
+                    routes: [
+                      GoRoute(
+                        path: ':page',
+                        builder: (_, state) => CommunityWikiScreen(key: ValueKey(state.pathParameters['page']), slug: state.pathParameters['slug']!, page: state.pathParameters['page']),
+                      ),
+                    ],
+                  ),
                 ],
               ),
             ],
           ),
-          GoRoute(path: '/photos', builder: (_, state) => PhotosScreen(key: ValueKey(state.uri.queryParameters['user']), username: state.uri.queryParameters['user'])),
+          GoRoute(
+            path: '/photos',
+            builder: (_, state) => PhotosScreen(key: ValueKey(state.uri.queryParameters['user']), username: state.uri.queryParameters['user']),
+          ),
           GoRoute(
             path: '/screenshots',
             builder: (_, state) => ScreenshotsScreen(
@@ -315,7 +383,8 @@ GoRouter buildRouter({required Session session, required TrackPlayer player, req
           ),
           GoRoute(
             path: '/albums/:id',
-            builder: (_, state) => AlbumScreen(key: ValueKey(state.uri.toString()), id: int.tryParse(state.pathParameters['id']!) ?? 0, openPhoto: int.tryParse(state.uri.queryParameters['photo'] ?? '')),
+            builder: (_, state) =>
+                AlbumScreen(key: ValueKey(state.uri.toString()), id: int.tryParse(state.pathParameters['id']!) ?? 0, openPhoto: int.tryParse(state.uri.queryParameters['photo'] ?? '')),
           ),
           GoRoute(
             path: '/music',
@@ -327,34 +396,70 @@ GoRouter buildRouter({required Session session, required TrackPlayer player, req
               return MusicHub(key: ValueKey('music-$tab'), tab: tab);
             },
             routes: [
-              GoRoute(path: 'playlists/:id', builder: (_, state) => PlaylistScreen(id: int.tryParse(state.pathParameters['id']!) ?? 0)),
+              GoRoute(
+                path: 'playlists/:id',
+                builder: (_, state) => PlaylistScreen(id: int.tryParse(state.pathParameters['id']!) ?? 0),
+              ),
               GoRoute(
                 path: 'downloads',
                 builder: (_, _) => const DownloadsScreen(),
-                routes: [GoRoute(path: 'collection', builder: (_, state) => DownloadedCollectionScreen(key: ValueKey(state.uri.toString()), collectionKey: state.uri.queryParameters['key'] ?? ''))],
+                routes: [
+                  GoRoute(
+                    path: 'collection',
+                    builder: (_, state) => DownloadedCollectionScreen(key: ValueKey(state.uri.toString()), collectionKey: state.uri.queryParameters['key'] ?? ''),
+                  ),
+                ],
               ),
-              GoRoute(path: 'new', builder: (_, _) => const MusicHub(key: ValueKey('music-new'), tab: 'new')),
-              GoRoute(path: 'radio', builder: (_, _) => const MusicHub(key: ValueKey('music-radio'), tab: 'radio')),
+              GoRoute(
+                path: 'new',
+                builder: (_, _) => const MusicHub(key: ValueKey('music-new'), tab: 'new'),
+              ),
+              GoRoute(
+                path: 'radio',
+                builder: (_, _) => const MusicHub(key: ValueKey('music-radio'), tab: 'radio'),
+              ),
               GoRoute(path: 'quiz', builder: (_, _) => const MusicQuizScreen()),
               GoRoute(
                 path: 'library',
                 builder: (_, _) => const MusicHub(key: ValueKey('music-library'), tab: 'library'),
-                routes: [GoRoute(path: ':section', builder: (_, state) => LibrarySectionScreen(key: ValueKey(state.uri.toString()), section: state.pathParameters['section']!))],
+                routes: [
+                  GoRoute(
+                    path: ':section',
+                    builder: (_, state) => LibrarySectionScreen(key: ValueKey(state.uri.toString()), section: state.pathParameters['section']!),
+                  ),
+                ],
               ),
-              GoRoute(path: 'search', builder: (_, state) => MusicSearchScreen(initial: state.uri.queryParameters['q'] ?? '')),
-              GoRoute(path: 'artist', builder: (_, state) => ArtistScreen(key: ValueKey(state.uri.toString()), name: state.uri.queryParameters['name'] ?? '')),
+              GoRoute(
+                path: 'search',
+                builder: (_, state) => MusicSearchScreen(initial: state.uri.queryParameters['q'] ?? ''),
+              ),
+              GoRoute(
+                path: 'artist',
+                builder: (_, state) => ArtistScreen(key: ValueKey(state.uri.toString()), name: state.uri.queryParameters['name'] ?? ''),
+              ),
               GoRoute(
                 path: 'album',
                 builder: (_, state) => MusicAlbumScreen(key: ValueKey(state.uri.toString()), artist: state.uri.queryParameters['artist'] ?? '', title: state.uri.queryParameters['title'] ?? ''),
               ),
-              GoRoute(path: 'mix/:key', builder: (_, state) => MixScreen(key: ValueKey(state.uri.toString()), mixKey: state.pathParameters['key']!)),
-              GoRoute(path: 'genre', builder: (_, state) => GenreScreen(key: ValueKey(state.uri.toString()), name: state.uri.queryParameters['name'] ?? '')),
+              GoRoute(
+                path: 'mix/:key',
+                builder: (_, state) => MixScreen(key: ValueKey(state.uri.toString()), mixKey: state.pathParameters['key']!),
+              ),
+              GoRoute(
+                path: 'genre',
+                builder: (_, state) => GenreScreen(key: ValueKey(state.uri.toString()), name: state.uri.queryParameters['name'] ?? ''),
+              ),
               GoRoute(path: 'charts', builder: (_, _) => const ChartsScreen()),
               GoRoute(path: 'rooms', builder: (_, _) => const ListenRoomsScreen()),
               GoRoute(
                 path: 'replay',
                 builder: (_, _) => const ReplayScreen(),
-                routes: [GoRoute(path: ':year', builder: (_, state) => ReplayScreen(key: ValueKey(state.uri.toString()), year: int.tryParse(state.pathParameters['year']!)))],
+                routes: [
+                  GoRoute(
+                    path: ':year',
+                    builder: (_, state) => ReplayScreen(key: ValueKey(state.uri.toString()), year: int.tryParse(state.pathParameters['year']!)),
+                  ),
+                ],
               ),
             ],
           ),
@@ -364,20 +469,43 @@ GoRouter buildRouter({required Session session, required TrackPlayer player, req
             routes: [
               GoRoute(path: 'overview', builder: (_, _) => const CinemaOverviewScreen()),
               GoRoute(path: 'schedule', builder: (_, _) => const CinemaScheduleScreen()),
-              GoRoute(path: 'my', builder: (_, state) => MyCinemaScreen(status: state.uri.queryParameters['status'] ?? 'all')),
+              GoRoute(
+                path: 'my',
+                builder: (_, state) => MyCinemaScreen(status: state.uri.queryParameters['status'] ?? 'all'),
+              ),
               GoRoute(path: 'roulette', builder: (_, _) => const RouletteScreen()),
-              GoRoute(path: 'lists', builder: (_, _) => const MovieListsScreen(), routes: [
-                GoRoute(path: ':id', builder: (_, state) => MovieListScreen(key: ValueKey(state.pathParameters['id']), id: int.tryParse(state.pathParameters['id'] ?? '') ?? 0)),
-              ]),
+              GoRoute(
+                path: 'lists',
+                builder: (_, _) => const MovieListsScreen(),
+                routes: [
+                  GoRoute(
+                    path: ':id',
+                    builder: (_, state) => MovieListScreen(key: ValueKey(state.pathParameters['id']), id: int.tryParse(state.pathParameters['id'] ?? '') ?? 0),
+                  ),
+                ],
+              ),
               GoRoute(path: 'reviews', builder: (_, _) => const MovieReviewsFeedScreen()),
-              GoRoute(path: 'ten/:username', builder: (_, state) => TopTenScreen(key: ValueKey(state.pathParameters['username']), username: state.pathParameters['username']!)),
-              GoRoute(path: ':slug', builder: (_, state) => MovieScreen(key: ValueKey(state.pathParameters['slug']), slug: state.pathParameters['slug']!)),
+              GoRoute(
+                path: 'ten/:username',
+                builder: (_, state) => TopTenScreen(key: ValueKey(state.pathParameters['username']), username: state.pathParameters['username']!),
+              ),
+              GoRoute(
+                path: ':slug',
+                builder: (_, state) => MovieScreen(key: ValueKey(state.pathParameters['slug']), slug: state.pathParameters['slug']!),
+              ),
             ],
           ),
-          GoRoute(path: '/events', builder: (_, _) => const EventsScreen(), routes: [GoRoute(path: 'releases', builder: (_, _) => const ReleasesScreen())]),
+          GoRoute(
+            path: '/events',
+            builder: (_, _) => const EventsScreen(),
+            routes: [GoRoute(path: 'releases', builder: (_, _) => const ReleasesScreen())],
+          ),
           GoRoute(path: '/moments', builder: (_, _) => const MomentsScreen()),
           GoRoute(path: '/media-kit', builder: (_, _) => const MediaKitScreen()),
-          GoRoute(path: '/phone', builder: (_, state) => PhoneScreen(key: ValueKey(state.uri.queryParameters['dial']), dial: state.uri.queryParameters['dial'])),
+          GoRoute(
+            path: '/phone',
+            builder: (_, state) => PhoneScreen(key: ValueKey(state.uri.queryParameters['dial']), dial: state.uri.queryParameters['dial']),
+          ),
           GoRoute(path: '/quests', builder: (_, _) => const QuestsScreen()),
           GoRoute(path: '/pc', builder: (_, _) => const PcProgramScreen()),
           GoRoute(path: '/discussions', builder: (_, _) => const DiscussionsScreen()),
@@ -386,39 +514,79 @@ GoRouter buildRouter({required Session session, required TrackPlayer player, req
           GoRoute(path: '/rewards', builder: (_, _) => const LoginRewardsScreen()),
           GoRoute(path: '/cards', builder: (_, _) => const CardsScreen()),
           GoRoute(path: '/season-events', builder: (_, _) => const SiteEventScreen()),
-          GoRoute(path: '/season-events/:slug', builder: (_, state) => SiteEventScreen(slug: state.pathParameters['slug'])),
+          GoRoute(
+            path: '/season-events/:slug',
+            builder: (_, state) => SiteEventScreen(slug: state.pathParameters['slug']),
+          ),
           GoRoute(path: '/streams/live', builder: (_, _) => const LiveNowScreen()),
           GoRoute(path: '/transparency', builder: (_, _) => const TransparencyScreen()),
           GoRoute(path: '/games/steam-import', builder: (_, _) => const SteamImportScreen()),
           GoRoute(path: '/cinema/import', builder: (_, _) => const AnimeImportScreen()),
           GoRoute(path: '/tournaments', builder: (_, _) => const TournamentsScreen()),
-          GoRoute(path: '/tournaments/:id', builder: (_, state) => TournamentScreen(id: int.tryParse(state.pathParameters['id']!) ?? 0)),
-          GoRoute(path: '/tournaments/:id/players/:entry', builder: (_, state) => TournamentPlayerScreen(tournamentId: int.tryParse(state.pathParameters['id']!) ?? 0, entryId: int.tryParse(state.pathParameters['entry']!) ?? 0)),
+          GoRoute(
+            path: '/tournaments/:id',
+            builder: (_, state) => TournamentScreen(id: int.tryParse(state.pathParameters['id']!) ?? 0),
+          ),
+          GoRoute(
+            path: '/tournaments/:id/players/:entry',
+            builder: (_, state) => TournamentPlayerScreen(tournamentId: int.tryParse(state.pathParameters['id']!) ?? 0, entryId: int.tryParse(state.pathParameters['entry']!) ?? 0),
+          ),
           GoRoute(path: '/saved', builder: (_, _) => const SavedScreen()),
           GoRoute(path: '/later', builder: (_, _) => const ReadLaterScreen()),
           GoRoute(path: '/archive', builder: (_, _) => const PostArchiveScreen()),
           GoRoute(path: '/today', builder: (_, _) => const TodayScreen()),
           GoRoute(path: '/podcasts', builder: (_, _) => const PodcastsScreen()),
-          GoRoute(path: '/shows', builder: (_, state) => GameCastScreen(key: ValueKey(state.uri.queryParameters['topic']), topic: state.uri.queryParameters['topic'])),
-          GoRoute(path: '/shows/:id', builder: (_, state) => GameCastShowScreen(key: ValueKey(state.pathParameters['id']), id: int.tryParse(state.pathParameters['id']!) ?? 0)),
-          GoRoute(path: '/recordings/:id', builder: (_, state) => RecordingScreen(key: ValueKey(state.pathParameters['id']), id: int.tryParse(state.pathParameters['id']!) ?? 0, at: int.tryParse(state.uri.queryParameters['t'] ?? ''))),
+          GoRoute(
+            path: '/shows',
+            builder: (_, state) => GameCastScreen(key: ValueKey(state.uri.queryParameters['topic']), topic: state.uri.queryParameters['topic']),
+          ),
+          GoRoute(
+            path: '/shows/:id',
+            builder: (_, state) => GameCastShowScreen(key: ValueKey(state.pathParameters['id']), id: int.tryParse(state.pathParameters['id']!) ?? 0),
+          ),
+          GoRoute(
+            path: '/recordings/:id',
+            builder: (_, state) =>
+                RecordingScreen(key: ValueKey(state.pathParameters['id']), id: int.tryParse(state.pathParameters['id']!) ?? 0, at: int.tryParse(state.uri.queryParameters['t'] ?? '')),
+          ),
           GoRoute(path: '/livecast', builder: (_, _) => const LiveCastScreen()),
-          GoRoute(path: '/livecast/:id', builder: (_, state) => LiveCastShowScreen(key: ValueKey(state.pathParameters['id']), id: int.tryParse(state.pathParameters['id']!) ?? 0)),
+          GoRoute(
+            path: '/livecast/:id',
+            builder: (_, state) => LiveCastShowScreen(key: ValueKey(state.pathParameters['id']), id: int.tryParse(state.pathParameters['id']!) ?? 0),
+          ),
           GoRoute(path: '/ideas', builder: (_, _) => const IdeasScreen()),
-          GoRoute(path: '/series/:id', builder: (_, s) => SeriesScreen(id: int.tryParse(s.pathParameters['id'] ?? '') ?? 0)),
-          GoRoute(path: '/configs', builder: (_, s) => ConfigsScreen(game: s.uri.queryParameters['game'])),
+          GoRoute(
+            path: '/series/:id',
+            builder: (_, s) => SeriesScreen(id: int.tryParse(s.pathParameters['id'] ?? '') ?? 0),
+          ),
+          GoRoute(
+            path: '/configs',
+            builder: (_, s) => ConfigsScreen(game: s.uri.queryParameters['game']),
+          ),
           GoRoute(path: '/game-nights', builder: (_, _) => const GameNightsScreen()),
           GoRoute(path: '/journal', builder: (_, _) => const JournalScreen()),
           GoRoute(path: '/memories', builder: (_, _) => const MemoriesScreen()),
           GoRoute(path: '/my-week', builder: (_, _) => const MyWeekScreen()),
           GoRoute(path: '/capsules', builder: (_, _) => const CapsulesScreen()),
           GoRoute(path: '/map', builder: (_, _) => const PlayersMapScreen()),
-          GoRoute(path: '/journal/:username', builder: (_, s) => JournalScreen(key: ValueKey(s.pathParameters['username']), username: s.pathParameters['username'])),
-          GoRoute(path: '/game-nights/:id', builder: (_, s) => GameNightScreen(id: int.tryParse(s.pathParameters['id'] ?? '') ?? 0)),
-          GoRoute(path: '/duels', builder: (_, state) => DuelsScreen(to: state.uri.queryParameters['to'])),
+          GoRoute(
+            path: '/journal/:username',
+            builder: (_, s) => JournalScreen(key: ValueKey(s.pathParameters['username']), username: s.pathParameters['username']),
+          ),
+          GoRoute(
+            path: '/game-nights/:id',
+            builder: (_, s) => GameNightScreen(id: int.tryParse(s.pathParameters['id'] ?? '') ?? 0),
+          ),
+          GoRoute(
+            path: '/duels',
+            builder: (_, state) => DuelsScreen(to: state.uri.queryParameters['to']),
+          ),
           GoRoute(path: '/tierlists', builder: (_, _) => const TierListsScreen()),
           GoRoute(path: '/tierlists/new', builder: (_, _) => const TierListCreateScreen()),
-          GoRoute(path: '/tierlists/:id/edit', builder: (_, state) => TierListCreateScreen(key: ValueKey('edit-${state.pathParameters['id']}'), id: int.tryParse(state.pathParameters['id']!))),
+          GoRoute(
+            path: '/tierlists/:id/edit',
+            builder: (_, state) => TierListCreateScreen(key: ValueKey('edit-${state.pathParameters['id']}'), id: int.tryParse(state.pathParameters['id']!)),
+          ),
           GoRoute(path: '/settings/connections', builder: (_, _) => const ConnectionsScreen()),
           GoRoute(path: '/settings/my-look', builder: (_, _) => const MyLookScreen()),
           GoRoute(path: '/settings/household', builder: (_, _) => const HouseholdScreen()),
@@ -426,11 +594,20 @@ GoRouter buildRouter({required Session session, required TrackPlayer player, req
           GoRoute(path: '/settings/profile-look', builder: (_, _) => const ProfileLookScreen()),
           GoRoute(path: '/settings/notifications', builder: (_, _) => const NotifyPrefsScreen()),
           GoRoute(path: '/start', builder: (_, _) => const StartScreen()),
-          GoRoute(path: '/t/:tag', builder: (_, state) => TopicScreen(key: ValueKey(state.pathParameters['tag']), tag: state.pathParameters['tag']!)),
+          GoRoute(
+            path: '/t/:tag',
+            builder: (_, state) => TopicScreen(key: ValueKey(state.pathParameters['tag']), tag: state.pathParameters['tag']!),
+          ),
           GoRoute(path: '/articles', builder: (_, _) => const ArticlesScreen()),
           GoRoute(path: '/articles/new', builder: (_, _) => const ArticleEditScreen()),
-          GoRoute(path: '/articles/:slug', builder: (_, state) => ArticleScreen(key: ValueKey(state.pathParameters['slug']), slug: state.pathParameters['slug']!)),
-          GoRoute(path: '/articles/:slug/edit', builder: (_, state) => ArticleEditScreen(key: ValueKey('edit-${state.pathParameters['slug']}'), slug: state.pathParameters['slug'])),
+          GoRoute(
+            path: '/articles/:slug',
+            builder: (_, state) => ArticleScreen(key: ValueKey(state.pathParameters['slug']), slug: state.pathParameters['slug']!),
+          ),
+          GoRoute(
+            path: '/articles/:slug/edit',
+            builder: (_, state) => ArticleEditScreen(key: ValueKey('edit-${state.pathParameters['slug']}'), slug: state.pathParameters['slug']),
+          ),
           GoRoute(path: '/tools/nicknames', builder: (_, _) => const NicknamesScreen()),
           GoRoute(path: '/memes/new', builder: (_, _) => const MemeScreen()),
           GoRoute(path: '/settings/links', builder: (_, _) => const BioLinksScreen()),
@@ -438,10 +615,7 @@ GoRouter buildRouter({required Session session, required TrackPlayer player, req
           GoRoute(path: '/settings/stream-schedule', builder: (_, _) => const StreamScheduleScreen()),
           GoRoute(
             path: '/settings/crosspost',
-            builder: (_, state) => CrosspostScreen(
-              ownerType: state.uri.queryParameters['type'] == 'server' ? 'server' : 'user',
-              ownerId: int.tryParse(state.uri.queryParameters['id'] ?? ''),
-            ),
+            builder: (_, state) => CrosspostScreen(ownerType: state.uri.queryParameters['type'] == 'server' ? 'server' : 'user', ownerId: int.tryParse(state.uri.queryParameters['id'] ?? '')),
           ),
           GoRoute(path: '/me/author-stats', builder: (_, _) => const AuthorStatsScreen()),
           GoRoute(path: '/settings/connected-apps', builder: (_, _) => const ConnectedAppsScreen()),
@@ -449,28 +623,55 @@ GoRouter buildRouter({required Session session, required TrackPlayer player, req
           GoRoute(path: '/settings/app-lock', builder: (_, _) => const AppLockSettingsScreen()),
           GoRoute(path: '/settings/account-type', builder: (_, _) => const AccountTypeScreen()),
           GoRoute(path: '/settings/pixel-avatar', builder: (_, _) => const PixelAvatarScreen()),
-          GoRoute(path: '/tierlists/:id', builder: (_, state) => TierListScreen(key: ValueKey(state.pathParameters['id']), id: int.tryParse(state.pathParameters['id']!) ?? 0)),
-          GoRoute(path: '/podcasts/:id', builder: (_, state) => PodcastScreen(key: ValueKey(state.pathParameters['id']), id: int.tryParse(state.pathParameters['id']!) ?? 0)),
+          GoRoute(
+            path: '/tierlists/:id',
+            builder: (_, state) => TierListScreen(key: ValueKey(state.pathParameters['id']), id: int.tryParse(state.pathParameters['id']!) ?? 0),
+          ),
+          GoRoute(
+            path: '/podcasts/:id',
+            builder: (_, state) => PodcastScreen(key: ValueKey(state.pathParameters['id']), id: int.tryParse(state.pathParameters['id']!) ?? 0),
+          ),
           GoRoute(path: '/keyword-alerts', builder: (_, _) => const KeywordAlertsScreen()),
           GoRoute(path: '/help', builder: (_, _) => const HelpScreen()),
           GoRoute(path: '/status', builder: (_, _) => const StatusScreen()),
           GoRoute(path: '/alerts', builder: (_, _) => const AlertsScreen()),
-          GoRoute(path: '/help/:category', builder: (_, state) => HelpCategoryScreen(key: ValueKey(state.pathParameters['category']), slug: state.pathParameters['category']!)),
-          GoRoute(path: '/help/:category/:article', builder: (_, state) => HelpArticleScreen(key: ValueKey(state.uri.path), category: state.pathParameters['category']!, slug: state.pathParameters['article']!)),
+          GoRoute(
+            path: '/help/:category',
+            builder: (_, state) => HelpCategoryScreen(key: ValueKey(state.pathParameters['category']), slug: state.pathParameters['category']!),
+          ),
+          GoRoute(
+            path: '/help/:category/:article',
+            builder: (_, state) => HelpArticleScreen(key: ValueKey(state.uri.path), category: state.pathParameters['category']!, slug: state.pathParameters['article']!),
+          ),
           GoRoute(path: '/support', builder: (_, _) => const SupportScreen()),
-          GoRoute(path: '/support/:id', builder: (_, state) => SupportTicketScreen(key: ValueKey(state.pathParameters['id']), id: int.tryParse(state.pathParameters['id']!) ?? 0)),
+          GoRoute(
+            path: '/support/:id',
+            builder: (_, state) => SupportTicketScreen(key: ValueKey(state.pathParameters['id']), id: int.tryParse(state.pathParameters['id']!) ?? 0),
+          ),
           GoRoute(path: '/drafts', builder: (_, _) => const DraftsScreen()),
           GoRoute(path: '/starred', builder: (_, _) => const SavedMessagesScreen()),
           GoRoute(path: '/invite', builder: (_, _) => const InviteScreen()),
-          GoRoute(path: '/join/:token', builder: (_, state) => JoinInviteScreen(key: ValueKey(state.pathParameters['token']), token: state.pathParameters['token']!)),
+          GoRoute(
+            path: '/join/:token',
+            builder: (_, state) => JoinInviteScreen(key: ValueKey(state.pathParameters['token']), token: state.pathParameters['token']!),
+          ),
           GoRoute(path: '/playing', builder: (_, _) => const PlayingSettingsScreen()),
-          GoRoute(path: '/listen/:code', builder: (_, state) => ListenScreen(key: ValueKey(state.pathParameters['code']), code: state.pathParameters['code']!)),
-          GoRoute(path: '/watch/:code', builder: (_, state) => WatchPartyScreen(key: ValueKey(state.pathParameters['code']), code: state.pathParameters['code']!)),
+          GoRoute(
+            path: '/listen/:code',
+            builder: (_, state) => ListenScreen(key: ValueKey(state.pathParameters['code']), code: state.pathParameters['code']!),
+          ),
+          GoRoute(
+            path: '/watch/:code',
+            builder: (_, state) => WatchPartyScreen(key: ValueKey(state.pathParameters['code']), code: state.pathParameters['code']!),
+          ),
           GoRoute(
             path: '/families',
             builder: (_, _) => const FamiliesScreen(),
             routes: [
-              GoRoute(path: 'create', builder: (_, state) => CreateFamilyScreen(server: state.uri.queryParameters['server'])),
+              GoRoute(
+                path: 'create',
+                builder: (_, state) => CreateFamilyScreen(server: state.uri.queryParameters['server']),
+              ),
               GoRoute(
                 path: ':slug',
                 builder: (_, state) => FamilyScreen(key: ValueKey(state.uri.toString()), slug: state.pathParameters['slug']!, tab: state.uri.queryParameters['tab']),
@@ -481,18 +682,49 @@ GoRouter buildRouter({required Session session, required TrackPlayer player, req
             path: '/servers',
             builder: (_, _) => const ServersScreen(),
             routes: [
-              GoRoute(path: 'compare', builder: (_, state) => ServerCompareScreen(a: state.uri.queryParameters['a'], b: state.uri.queryParameters['b'])),
+              GoRoute(
+                path: 'compare',
+                builder: (_, state) => ServerCompareScreen(a: state.uri.queryParameters['a'], b: state.uri.queryParameters['b']),
+              ),
               GoRoute(path: 'seek', builder: (_, _) => const ServerSeekScreen()),
-              GoRoute(path: ':slug', builder: (_, state) => ServerScreen(slug: state.pathParameters['slug']!)),
-              GoRoute(path: ':slug/manage', builder: (_, state) => ServerManageScreen(slug: state.pathParameters['slug']!, tab: state.uri.queryParameters['tab'])),
+              GoRoute(
+                path: ':slug',
+                builder: (_, state) => ServerScreen(slug: state.pathParameters['slug']!),
+              ),
+              GoRoute(
+                path: ':slug/manage',
+                builder: (_, state) => ServerManageScreen(slug: state.pathParameters['slug']!, tab: state.uri.queryParameters['tab']),
+              ),
             ],
           ),
           GoRoute(path: '/party', builder: (_, _) => const PartyBoardScreen()),
           GoRoute(path: '/party/match', builder: (_, _) => const TeammatesScreen()),
-          GoRoute(path: '/party/:id', builder: (_, state) => PartyScreen(key: ValueKey(state.pathParameters['id']), id: state.pathParameters['id']!)),
-          GoRoute(path: '/characters/create', builder: (_, state) => CharacterEditScreen(server: state.uri.queryParameters['server'])),
-          GoRoute(path: '/characters/:id', builder: (_, state) => CharacterScreen(key: ValueKey(state.pathParameters['id']), id: state.pathParameters['id']!)),
-          GoRoute(path: '/characters/:id/edit', builder: (_, state) => CharacterEditScreen(id: state.pathParameters['id'])),
+          GoRoute(path: '/party/hub', builder: (_, _) => const PartyHubScreen()),
+          GoRoute(path: '/party/recruits', builder: (_, _) => const RecruitsScreen()),
+          GoRoute(
+            path: '/party/boards/:id',
+            builder: (_, state) => TacticBoardScreen(key: ValueKey('board-${state.pathParameters['id']}'), id: state.pathParameters['id']!),
+          ),
+          GoRoute(
+            path: '/pp/:code',
+            builder: (_, state) => PartyPassScreen(code: state.pathParameters['code']!),
+          ),
+          GoRoute(
+            path: '/party/:id',
+            builder: (_, state) => PartyScreen(key: ValueKey(state.pathParameters['id']), id: state.pathParameters['id']!),
+          ),
+          GoRoute(
+            path: '/characters/create',
+            builder: (_, state) => CharacterEditScreen(server: state.uri.queryParameters['server']),
+          ),
+          GoRoute(
+            path: '/characters/:id',
+            builder: (_, state) => CharacterScreen(key: ValueKey(state.pathParameters['id']), id: state.pathParameters['id']!),
+          ),
+          GoRoute(
+            path: '/characters/:id/edit',
+            builder: (_, state) => CharacterEditScreen(id: state.pathParameters['id']),
+          ),
           GoRoute(
             path: '/games',
             builder: (_, _) => const GamesScreen(),
@@ -502,12 +734,26 @@ GoRouter buildRouter({required Session session, required TrackPlayer player, req
               GoRoute(path: 'news', builder: (_, _) => const MyGameNewsScreen()),
               GoRoute(path: 'trivia', builder: (_, _) => const TriviaScreen()),
               GoRoute(path: 'trailers', builder: (_, _) => const TrailersScreen()),
-              GoRoute(path: 'awards', builder: (_, _) => const AwardsScreen(), routes: [
-                GoRoute(path: ':year', builder: (_, state) => AwardsScreen(key: ValueKey(state.pathParameters['year']), year: int.tryParse(state.pathParameters['year'] ?? ''))),
-              ]),
-              GoRoute(path: 'backlog', builder: (_, _) => const BacklogScreen(), routes: [
-                GoRoute(path: ':username', builder: (_, state) => BacklogScreen(key: ValueKey(state.pathParameters['username']), username: state.pathParameters['username'])),
-              ]),
+              GoRoute(
+                path: 'awards',
+                builder: (_, _) => const AwardsScreen(),
+                routes: [
+                  GoRoute(
+                    path: ':year',
+                    builder: (_, state) => AwardsScreen(key: ValueKey(state.pathParameters['year']), year: int.tryParse(state.pathParameters['year'] ?? '')),
+                  ),
+                ],
+              ),
+              GoRoute(
+                path: 'backlog',
+                builder: (_, _) => const BacklogScreen(),
+                routes: [
+                  GoRoute(
+                    path: ':username',
+                    builder: (_, state) => BacklogScreen(key: ValueKey(state.pathParameters['username']), username: state.pathParameters['username']),
+                  ),
+                ],
+              ),
               GoRoute(
                 path: ':slug',
                 builder: (_, state) => GameScreen(key: ValueKey(state.pathParameters['slug']), slug: state.pathParameters['slug']!),
@@ -534,19 +780,30 @@ GoRouter buildRouter({required Session session, required TrackPlayer player, req
             path: '/clans',
             builder: (_, state) => ClansScreen(game: state.uri.queryParameters['game']),
             routes: [
-              GoRoute(path: 'create', builder: (_, state) => ClanCreateScreen(game: state.uri.queryParameters['game'])),
+              GoRoute(
+                path: 'create',
+                builder: (_, state) => ClanCreateScreen(game: state.uri.queryParameters['game']),
+              ),
               GoRoute(path: 'following', builder: (_, _) => const ClansFollowingScreen()),
-              GoRoute(path: 'league', builder: (_, state) => ClanLeagueScreen(season: int.tryParse(state.uri.queryParameters['season'] ?? ''))),
-              GoRoute(path: ':slug', builder: (_, state) => ClanScreen(key: ValueKey(state.pathParameters['slug']), slug: state.pathParameters['slug']!, tab: state.uri.queryParameters['tab'])),
+              GoRoute(
+                path: 'league',
+                builder: (_, state) => ClanLeagueScreen(season: int.tryParse(state.uri.queryParameters['season'] ?? '')),
+              ),
+              GoRoute(
+                path: ':slug',
+                builder: (_, state) => ClanScreen(key: ValueKey(state.pathParameters['slug']), slug: state.pathParameters['slug']!, tab: state.uri.queryParameters['tab']),
+              ),
             ],
           ),
           GoRoute(path: '/notifications', builder: (_, _) => const NotificationsScreen()),
-          GoRoute(path: '/settings', builder: (_, state) => SettingsScreen(initialTab: state.uri.queryParameters['tab'])),
+          GoRoute(
+            path: '/settings',
+            builder: (_, state) => SettingsScreen(initialTab: state.uri.queryParameters['tab']),
+          ),
         ],
       ),
     ],
   );
-
 }
 
 class _Lost extends StatelessWidget {
@@ -566,7 +823,10 @@ class _Lost extends StatelessWidget {
             children: [
               Text(tr('Сторінку не знайдено'), style: unbounded.copyWith(fontSize: 26)),
               const SizedBox(height: 8),
-              Text(tr('Це посилання не веде на розділ GameCon.'), style: TextStyle(color: muted, fontFamily: 'Onest')),
+              Text(
+                tr('Це посилання не веде на розділ GameCon.'),
+                style: TextStyle(color: muted, fontFamily: 'Onest'),
+              ),
               const SizedBox(height: 20),
               PrimaryButton(label: tr('На головну'), onPressed: onHome),
             ],
@@ -596,7 +856,13 @@ class GameConApp extends StatelessWidget {
       builder: (context, child) {
         // Струснули телефон — баг-репорт зі знімком екрана (№286).
         final page = child ?? const SizedBox.shrink();
-        final app = overlay ? AppLockGate(child: page) : BootSplash(child: AppLockGate(child: ShakeToReport(router: router, child: page)));
+        final app = overlay
+            ? AppLockGate(child: page)
+            : BootSplash(
+                child: AppLockGate(
+                  child: ShakeToReport(router: router, child: page),
+                ),
+              );
         return ListenableBuilder(
           listenable: session,
           builder: (context, _) {

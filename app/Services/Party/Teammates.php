@@ -74,11 +74,14 @@ class Teammates
         }
 
         $friends = array_flip($this->friendships->friendIds($viewer));
-        $scored = $this->candidates($viewer)
+        $pairs = $this->candidates($viewer)
             ->filter(fn (TeammateProfile $other) => $gameId === null || in_array($gameId, $other->games ?? [], true))
             ->map(fn (TeammateProfile $other) => [$other, $this->score($mine, $other)])
-            ->filter(fn (array $pair) => $pair[1] !== null)
-            ->sortByDesc(fn (array $pair) => $pair[1]['score'])
+            ->filter(fn (array $pair) => $pair[1] !== null);
+        // Репутація тімейта: люди зі скаргами — в кінці, з добрими відгуками — трохи вище.
+        $rep = app(Reputation::class)->scores(array_values($pairs->map(fn (array $pair) => $pair[0]->user_id)->all()));
+        $scored = $pairs
+            ->sortByDesc(fn (array $pair) => $pair[1]['score'] + (($rep[$pair[0]->user_id] ?? 0) < 0 ? -1000 : min($rep[$pair[0]->user_id] ?? 0, 10) * 2))
             ->take($limit)
             ->values();
 

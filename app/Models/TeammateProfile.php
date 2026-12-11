@@ -21,10 +21,14 @@ use Illuminate\Support\Carbon;
  * @property string|null $note
  * @property bool $visible
  * @property Carbon|null $looking_until
+ * @property list<string>|null $roles Ролі в грі (ентрі, саппорт, снайпер…)
+ * @property array<string, string>|null $ranks Ранг за грою: назва гри → ранг
+ * @property int|null $hours_week
+ * @property bool $recruit Відкритий до запрошень кланів і сімей
  * @property Carbon $updated_at
  * @property-read User $user
  */
-#[Fillable(['user_id', 'games', 'languages', 'times', 'skill', 'platform', 'mic', 'note', 'visible', 'looking_until'])]
+#[Fillable(['user_id', 'games', 'languages', 'times', 'skill', 'platform', 'mic', 'note', 'visible', 'looking_until', 'roles', 'ranks', 'hours_week', 'recruit'])]
 class TeammateProfile extends Model
 {
     /** Коли зазвичай грає. */
@@ -35,11 +39,11 @@ class TeammateProfile extends Model
 
     public const LANGUAGES = ['uk' => 'Українська', 'en' => 'English', 'pl' => 'Polski', 'de' => 'Deutsch'];
 
-    protected $attributes = ['mic' => false, 'visible' => true];
+    protected $attributes = ['mic' => false, 'visible' => true, 'recruit' => false];
 
     protected function casts(): array
     {
-        return ['games' => 'array', 'languages' => 'array', 'times' => 'array', 'mic' => 'boolean', 'visible' => 'boolean', 'looking_until' => 'datetime'];
+        return ['games' => 'array', 'languages' => 'array', 'times' => 'array', 'mic' => 'boolean', 'visible' => 'boolean', 'looking_until' => 'datetime', 'roles' => 'array', 'ranks' => 'array', 'recruit' => 'boolean'];
     }
 
     /**

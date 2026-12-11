@@ -29,6 +29,7 @@ Schedule::command('servers:sync --discover --icons')->dailyAt('05:30')->timezone
 Schedule::command('site-events:calendar')->dailyAt('00:20')->timezone('Europe/Kyiv')->withoutOverlapping(30);
 
 Schedule::command('families:tick')->everyFifteenMinutes()->withoutOverlapping(30);
+Schedule::command('party:tick')->everyFiveMinutes()->withoutOverlapping(10);
 // Донати Donatik / Donatello через API для живих LiveCast (на додачу до вебхуків).
 Schedule::command('livecast:poll-donations')->everyMinute()->withoutOverlapping(5);
 // Розклад LiveCast: автоанонс у стрічці, Discord/Telegram і друзям за годину до ефіру.

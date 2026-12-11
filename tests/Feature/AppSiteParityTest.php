@@ -139,6 +139,24 @@ class AppSiteParityTest extends TestCase
         $this->withToken($token)->putJson('/api/v1/site/music/jam', ['auto_invite' => true])->assertOk();
     }
 
+    public function test_app_bridge_has_party_group_three(): void
+    {
+        $routes = collect(Route::getRoutes()->getRoutes())->map(fn ($r) => $r->methods()[0].' '.$r->uri());
+        foreach ([
+            'GET party/hub', 'GET party/play-now', 'POST party/play-now', 'DELETE party/play-now', 'PUT party/hours',
+            'POST party/trainings', 'POST party/trainings/{training}/checkin', 'POST party/challenges', 'POST party/challenges/{challenge}/score',
+            'POST party/friends-playing/{game}', 'PUT party/nearby', 'GET party/finder/steam', 'POST party/finder', 'PUT party/recruit',
+            'GET party/recruits', 'POST party/recruits/{player}', 'POST party/boards', 'GET party/boards/{board}', 'POST party/boards/{board}/strokes',
+            'GET party/{party}/extras', 'POST party/{party}/pass', 'PUT party/{party}/repeat', 'PUT party/{party}/summary-consent',
+            'POST party/{party}/summary', 'POST party/{party}/review/{mate}', 'PUT settings/game-accounts', 'GET u/{user}/player-card',
+        ] as $route) {
+            $this->assertTrue($routes->contains($route), $route);
+            $this->assertTrue($routes->contains(str_replace(' ', ' api/v1/site/', $route)), 'bridge: '.$route);
+        }
+        $token = $this->app_token(User::factory()->create());
+        $this->withToken($token)->getJson('/api/v1/site/party/hub')->assertOk()->assertJsonStructure(['play_now', 'hours', 'trainings', 'challenges', 'accounts']);
+    }
+
     public function test_app_bridge_has_episode_talk(): void
     {
         $routes = collect(Route::getRoutes()->getRoutes())->map(fn ($r) => $r->methods()[0].' '.$r->uri());

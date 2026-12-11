@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'core/widgets/arctic_glass/arctic_fit_text.dart';
+
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -10,6 +11,7 @@ import 'teammates.dart';
 import 'i18n.dart';
 import 'state.dart';
 import 'theme.dart';
+import 'party_hub.dart';
 import 'voice_room.dart';
 import 'widgets.dart';
 import 'skeletons.dart';
@@ -79,51 +81,60 @@ class _PartyBoardScreenState extends State<PartyBoardScreen> {
       onRefresh: _load,
       children: [
         Glass(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text(tr('Пошук паті'), style: display(22)),
-            const SizedBox(height: 4),
-            Text(tr('Знайдіть, з ким зіграти: гра, сервер, час і ролі. У кожної паті — своя голосова кімната.'), style: body(13, color: muted)),
-            const SizedBox(height: 12),
-            GcSelect<String>(
-              value: game,
-              expand: true,
-              items: [('', tr('Усі ігри')), for (final g in maps(options['games'])) ('${g['slug']}', '${g['name']}')],
-              onChanged: (value) {
-                setState(() => game = value ?? '');
-                _load();
-              },
-            ),
-            const SizedBox(height: 8),
-            GcSelect<String>(
-              value: server,
-              expand: true,
-              items: [('', tr('Усі сервери')), for (final s in maps(options['servers'])) ('${s['slug']}', '${s['name']}')],
-              onChanged: (value) {
-                setState(() => server = value ?? '');
-                _load();
-              },
-            ),
-            const SizedBox(height: 8),
-            GcSelect<String>(
-              value: platform,
-              expand: true,
-              items: [('', tr('Усі платформи')), for (final e in partyPlatforms().entries) (e.key, e.value)],
-              onChanged: (value) {
-                setState(() => platform = value ?? '');
-                _load();
-              },
-            ),
-            const SizedBox(height: 12),
-            PrimaryButton(label: tr('Шукаю паті'), icon: LucideIcons.plus, onPressed: _create),
-            const SizedBox(height: 8),
-            GhostButton(label: tr('Підбір тімейтів'), icon: LucideIcons.radar, onPressed: () => context.push('/party/match')),
-          ]),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(tr('Пошук паті'), style: display(22)),
+              const SizedBox(height: 4),
+              Text(tr('Знайдіть, з ким зіграти: гра, сервер, час і ролі. У кожної паті — своя голосова кімната.'), style: body(13, color: muted)),
+              const SizedBox(height: 12),
+              GcSelect<String>(
+                value: game,
+                expand: true,
+                items: [('', tr('Усі ігри')), for (final g in maps(options['games'])) ('${g['slug']}', '${g['name']}')],
+                onChanged: (value) {
+                  setState(() => game = value ?? '');
+                  _load();
+                },
+              ),
+              const SizedBox(height: 8),
+              GcSelect<String>(
+                value: server,
+                expand: true,
+                items: [('', tr('Усі сервери')), for (final s in maps(options['servers'])) ('${s['slug']}', '${s['name']}')],
+                onChanged: (value) {
+                  setState(() => server = value ?? '');
+                  _load();
+                },
+              ),
+              const SizedBox(height: 8),
+              GcSelect<String>(
+                value: platform,
+                expand: true,
+                items: [('', tr('Усі платформи')), for (final e in partyPlatforms().entries) (e.key, e.value)],
+                onChanged: (value) {
+                  setState(() => platform = value ?? '');
+                  _load();
+                },
+              ),
+              const SizedBox(height: 12),
+              PrimaryButton(label: tr('Шукаю паті'), icon: LucideIcons.plus, onPressed: _create),
+              const SizedBox(height: 8),
+              GhostButton(label: tr('Підбір тімейтів'), icon: LucideIcons.radar, onPressed: () => context.push('/party/match')),
+              const SizedBox(height: 8),
+              GhostButton(label: tr('Грати з друзями'), icon: LucideIcons.zap, onPressed: () => context.push('/party/hub')),
+            ],
+          ),
         ),
         const SizedBox(height: 12),
         if (parties.isEmpty)
           EmptyState(icon: LucideIcons.userRoundSearch, title: tr('Поки ніхто не шукає'), text: tr('Створіть оголошення першим — друзі й гравці побачать його тут.'))
         else
-          for (final party in parties) Padding(padding: const EdgeInsets.only(bottom: 10), child: PartyCard(party: party)),
+          for (final party in parties)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: PartyCard(party: party),
+            ),
       ],
     );
   }
@@ -144,40 +155,54 @@ class PartyCard extends StatelessWidget {
     return GestureDetector(
       onTap: () => context.push('/party/${party['id']}'),
       child: Glass(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Avatar(url: text(host['avatar_url']), name: text(host['name']) ?? '?', size: 42),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                FitText(text(party['title']) ?? '', style: body(15, weight: FontWeight.w700), maxLines: 2),
-                FitText(text(host['name']) ?? '', style: body(12, color: muted)),
-              ]),
-            ),
-            Pill(label: '${party['count']}/${party['slots']}', icon: LucideIcons.users, color: full ? muted : green),
-          ]),
-          const SizedBox(height: 10),
-          Wrap(spacing: 6, runSpacing: 6, children: [
-            Pill(label: partyWhen(party['starts_at']), icon: LucideIcons.clock3, color: const Color(0xFFC4B5FD)),
-            if (game.isNotEmpty) Pill(label: text(game['name']) ?? '', icon: LucideIcons.gamepad2),
-            if (server.isNotEmpty) Pill(label: text(server['name']) ?? '', icon: LucideIcons.server),
-            if (text(party['platform']) != null) Pill(label: partyPlatforms()[party['platform']] ?? '${party['platform']}'),
-          ]),
-          if (text(party['note']) != null) ...[
-            const SizedBox(height: 8),
-            FitText(text(party['note'])!, style: body(13, color: soft), maxLines: 2),
-          ],
-          if (roles.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            Wrap(spacing: 6, runSpacing: 6, children: [
-              for (final role in roles)
-                Text(
-                  role,
-                  style: body(12.5, color: taken.contains(role) ? faint : gold).copyWith(decoration: taken.contains(role) ? TextDecoration.lineThrough : null),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Avatar(url: text(host['avatar_url']), name: text(host['name']) ?? '?', size: 42),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      FitText(text(party['title']) ?? '', style: body(15, weight: FontWeight.w700), maxLines: 2),
+                      FitText(text(host['name']) ?? '', style: body(12, color: muted)),
+                    ],
+                  ),
                 ),
-            ]),
+                Pill(label: '${party['count']}/${party['slots']}', icon: LucideIcons.users, color: full ? muted : green),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                Pill(label: partyWhen(party['starts_at']), icon: LucideIcons.clock3, color: const Color(0xFFC4B5FD)),
+                if (game.isNotEmpty) Pill(label: text(game['name']) ?? '', icon: LucideIcons.gamepad2),
+                if (server.isNotEmpty) Pill(label: text(server['name']) ?? '', icon: LucideIcons.server),
+                if (text(party['platform']) != null) Pill(label: partyPlatforms()[party['platform']] ?? '${party['platform']}'),
+              ],
+            ),
+            if (text(party['note']) != null) ...[const SizedBox(height: 8), FitText(text(party['note'])!, style: body(13, color: soft), maxLines: 2)],
+            if (roles.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (final role in roles)
+                    Text(
+                      role,
+                      style: body(12.5, color: taken.contains(role) ? faint : gold).copyWith(decoration: taken.contains(role) ? TextDecoration.lineThrough : null),
+                    ),
+                ],
+              ),
+            ],
           ],
-        ]),
+        ),
       ),
     );
   }
@@ -255,60 +280,75 @@ class _PartyFormState extends State<_PartyForm> {
 
   @override
   Widget build(BuildContext context) {
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      GcField(controller: title, label: tr('Наприклад, рейд на склад, потрібен снайпер')),
-      const SizedBox(height: 10),
-      GcSelect<String>(
-        value: game,
-        expand: true,
-        items: [('', tr('Гра (необов’язково)')), for (final g in maps(widget.options['games'])) ('${g['slug']}', '${g['name']}')],
-        onChanged: (value) => setState(() => game = value ?? ''),
-      ),
-      const SizedBox(height: 8),
-      GcSelect<String>(
-        value: server,
-        expand: true,
-        items: [('', tr('Сервер (необов’язково)')), for (final s in maps(widget.options['servers'])) ('${s['slug']}', '${s['name']}')],
-        onChanged: (value) => setState(() => server = value ?? ''),
-      ),
-      const SizedBox(height: 8),
-      GcSelect<String>(
-        value: platform,
-        expand: true,
-        items: [('', tr('Будь-яка платформа')), for (final e in partyPlatforms().entries) (e.key, e.value)],
-        onChanged: (value) => setState(() => platform = value ?? ''),
-      ),
-      const SizedBox(height: 10),
-      Row(children: [
-        Expanded(child: Text(tr('Гравців'), style: body(14, color: soft))),
-        RoundIcon(icon: LucideIcons.minus, onTap: slots > 2 ? () => setState(() => slots--) : null),
-        SizedBox(width: 40, child: Text('$slots', textAlign: TextAlign.center, style: body(16, weight: FontWeight.w700))),
-        RoundIcon(icon: LucideIcons.plus, onTap: slots < 20 ? () => setState(() => slots++) : null),
-      ]),
-      const SizedBox(height: 10),
-      GhostButton(
-        label: startsAt == null ? tr('Зараз · обрати час') : partyWhen(startsAt!.toIso8601String()),
-        icon: LucideIcons.clock3,
-        onPressed: _pickTime,
-      ),
-      const SizedBox(height: 10),
-      Row(children: [
-        Expanded(child: GcField(controller: role, label: tr('Роль: медик, водій, снайпер…'), onSubmit: _addRole)),
-        const SizedBox(width: 8),
-        RoundIcon(icon: LucideIcons.plus, onTap: _addRole),
-      ]),
-      if (roles.isNotEmpty) ...[
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        GcField(controller: title, label: tr('Наприклад, рейд на склад, потрібен снайпер')),
+        const SizedBox(height: 10),
+        GcSelect<String>(
+          value: game,
+          expand: true,
+          items: [('', tr('Гра (необов’язково)')), for (final g in maps(widget.options['games'])) ('${g['slug']}', '${g['name']}')],
+          onChanged: (value) => setState(() => game = value ?? ''),
+        ),
         const SizedBox(height: 8),
-        Wrap(spacing: 6, runSpacing: 6, children: [
-          for (final item in roles)
-            InputChip(label: Text(item), onDeleted: () => setState(() => roles.remove(item))),
-        ]),
+        GcSelect<String>(
+          value: server,
+          expand: true,
+          items: [('', tr('Сервер (необов’язково)')), for (final s in maps(widget.options['servers'])) ('${s['slug']}', '${s['name']}')],
+          onChanged: (value) => setState(() => server = value ?? ''),
+        ),
+        const SizedBox(height: 8),
+        GcSelect<String>(
+          value: platform,
+          expand: true,
+          items: [('', tr('Будь-яка платформа')), for (final e in partyPlatforms().entries) (e.key, e.value)],
+          onChanged: (value) => setState(() => platform = value ?? ''),
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(
+              child: Text(tr('Гравців'), style: body(14, color: soft)),
+            ),
+            RoundIcon(icon: LucideIcons.minus, onTap: slots > 2 ? () => setState(() => slots--) : null),
+            SizedBox(
+              width: 40,
+              child: Text(
+                '$slots',
+                textAlign: TextAlign.center,
+                style: body(16, weight: FontWeight.w700),
+              ),
+            ),
+            RoundIcon(icon: LucideIcons.plus, onTap: slots < 20 ? () => setState(() => slots++) : null),
+          ],
+        ),
+        const SizedBox(height: 10),
+        GhostButton(label: startsAt == null ? tr('Зараз · обрати час') : partyWhen(startsAt!.toIso8601String()), icon: LucideIcons.clock3, onPressed: _pickTime),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(
+              child: GcField(controller: role, label: tr('Роль: медик, водій, снайпер…'), onSubmit: _addRole),
+            ),
+            const SizedBox(width: 8),
+            RoundIcon(icon: LucideIcons.plus, onTap: _addRole),
+          ],
+        ),
+        if (roles.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [for (final item in roles) InputChip(label: Text(item), onDeleted: () => setState(() => roles.remove(item)))],
+          ),
+        ],
+        const SizedBox(height: 10),
+        GcField(controller: note, label: tr('Деталі: рівень, мікрофон, мова…'), maxLines: 4, minLines: 2),
+        const SizedBox(height: 14),
+        PrimaryButton(label: tr('Опублікувати'), busy: saving, onPressed: saving ? null : _save),
       ],
-      const SizedBox(height: 10),
-      GcField(controller: note, label: tr('Деталі: рівень, мікрофон, мова…'), maxLines: 4, minLines: 2),
-      const SizedBox(height: 14),
-      PrimaryButton(label: tr('Опублікувати'), busy: saving, onPressed: saving ? null : _save),
-    ]);
+    );
   }
 }
 
@@ -338,9 +378,16 @@ class PartyScreen extends StatelessWidget {
             role = await showGcSheet<String>(
               context,
               title: tr('Оберіть роль'),
-              builder: (sheet) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                for (final item in free) Padding(padding: const EdgeInsets.only(bottom: 8), child: GhostButton(label: item, onPressed: () => Navigator.pop(sheet, item))),
-              ]),
+              builder: (sheet) => Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final item in free)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: GhostButton(label: item, onPressed: () => Navigator.pop(sheet, item)),
+                    ),
+                ],
+              ),
             );
             if (role == null) return;
           }
@@ -351,18 +398,17 @@ class PartyScreen extends StatelessWidget {
         return ScreenScroll(
           onRefresh: reload,
           children: [
-            Row(children: [
-              RoundIcon(icon: LucideIcons.arrowLeft, onTap: () => context.canPop() ? context.pop() : context.go('/party')),
-              const SizedBox(width: 8),
-              Text(tr('Пошук паті'), style: body(14, color: muted)),
-            ]),
+            Row(
+              children: [
+                RoundIcon(icon: LucideIcons.arrowLeft, onTap: () => context.canPop() ? context.pop() : context.go('/party')),
+                const SizedBox(width: 8),
+                Text(tr('Пошук паті'), style: body(14, color: muted)),
+              ],
+            ),
             const SizedBox(height: 10),
             PartyCard(party: party),
             const SizedBox(height: 10),
-            if (party['time_poll'] is Map) ...[
-              _TimePoll(partyId: intOf(party['id']), poll: mapOf(party['time_poll']), canPick: mine, open: open, onChanged: reload),
-              const SizedBox(height: 10),
-            ],
+            if (party['time_poll'] is Map) ...[_TimePoll(partyId: intOf(party['id']), poll: mapOf(party['time_poll']), canPick: mine, open: open, onChanged: reload), const SizedBox(height: 10)],
             if (joined && open && party['voice_room'] is Map) ...[
               PrimaryButton(
                 label: tr('Зайти в голосову'),
@@ -375,67 +421,87 @@ class PartyScreen extends StatelessWidget {
               const SizedBox(height: 10),
             ],
             if (!open)
-              Glass(child: Text(tr('Оголошення закрите.'), style: body(14, color: muted)))
+              Glass(
+                child: Text(tr('Оголошення закрите.'), style: body(14, color: muted)),
+              )
             else if (!joined && !full)
               PrimaryButton(label: tr('Приєднатися'), icon: LucideIcons.userPlus, onPressed: join)
             else if (!joined && full)
               Text(tr('Місць більше немає.'), style: body(13, color: muted)),
             if (joined && !mine) ...[
               const SizedBox(height: 8),
-              GhostButton(label: tr('Вийти з паті'), icon: LucideIcons.logOut, onPressed: () async {
-                if (await attempt(context, () => api.delete(Api.site('/party/$id/join')))) await reload();
-              }),
+              GhostButton(
+                label: tr('Вийти з паті'),
+                icon: LucideIcons.logOut,
+                onPressed: () async {
+                  if (await attempt(context, () => api.delete(Api.site('/party/$id/join')))) await reload();
+                },
+              ),
             ],
             if ((mine || joined) && open) ...[
               const SizedBox(height: 8),
-              GhostButton(label: tr('Запросити за посиланням'), icon: LucideIcons.link, onPressed: () async {
-                String? url;
-                final ok = await attempt(context, () async {
-                  url = text((await api.post(Api.site('/party/$id/invite-link')))['url']);
-                });
-                final link = url;
-                if (!ok || link == null || !context.mounted) return;
-                await Clipboard.setData(ClipboardData(text: link));
-                if (context.mounted) toast(context, tr('Посилання скопійовано — надішліть другу.'));
-              }),
+              GhostButton(
+                label: tr('Запросити за посиланням'),
+                icon: LucideIcons.link,
+                onPressed: () async {
+                  String? url;
+                  final ok = await attempt(context, () async {
+                    url = text((await api.post(Api.site('/party/$id/invite-link')))['url']);
+                  });
+                  final link = url;
+                  if (!ok || link == null || !context.mounted) return;
+                  await Clipboard.setData(ClipboardData(text: link));
+                  if (context.mounted) toast(context, tr('Посилання скопійовано — надішліть другу.'));
+                },
+              ),
             ],
             if (mine && open) ...[
               const SizedBox(height: 8),
-              GhostButton(label: tr('Закрити оголошення'), icon: LucideIcons.circleX, color: danger, onPressed: () async {
-                if (await attempt(context, () => api.delete(Api.site('/party/$id')), success: tr('Оголошення закрито.')) && context.mounted) context.go('/party');
-              }),
+              GhostButton(
+                label: tr('Закрити оголошення'),
+                icon: LucideIcons.circleX,
+                color: danger,
+                onPressed: () async {
+                  if (await attempt(context, () => api.delete(Api.site('/party/$id')), success: tr('Оголошення закрито.')) && context.mounted) context.go('/party');
+                },
+              ),
             ],
             SectionLabel('${tr('Склад')} · ${party['count']}/${party['slots']}'),
             Glass(
               padding: const EdgeInsets.fromLTRB(10, 6, 10, 6),
-              child: Column(children: [
-                ListTile(
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-                  leading: Avatar(url: text(host['avatar_url']), name: text(host['name']) ?? '?', size: 38),
-                  title: Text(text(host['name']) ?? '', style: body(14, weight: FontWeight.w600)),
-                  trailing: const Icon(LucideIcons.crown, size: 16, color: gold),
-                  onTap: () => context.push('/u/${host['username']}'),
-                ),
-                for (final member in maps(party['members']))
+              child: Column(
+                children: [
                   ListTile(
                     contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-                    leading: Avatar(url: text(member['avatar_url']), name: text(member['name']) ?? '?', size: 38),
-                    title: FitText(text(member['name']) ?? '', style: body(14)),
-                    trailing: text(member['role']) == null ? null : Pill(label: text(member['role'])!, color: gold),
-                    onTap: () => context.push('/u/${member['username']}'),
+                    leading: Avatar(url: text(host['avatar_url']), name: text(host['name']) ?? '?', size: 38),
+                    title: Text(text(host['name']) ?? '', style: body(14, weight: FontWeight.w600)),
+                    trailing: const Icon(LucideIcons.crown, size: 16, color: gold),
+                    onTap: () => context.push('/u/${host['username']}'),
                   ),
-              ]),
+                  for (final member in maps(party['members']))
+                    ListTile(
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+                      leading: Avatar(url: text(member['avatar_url']), name: text(member['name']) ?? '?', size: 38),
+                      title: FitText(text(member['name']) ?? '', style: body(14)),
+                      trailing: text(member['role']) == null ? null : Pill(label: text(member['role'])!, color: gold),
+                      onTap: () => context.push('/u/${member['username']}'),
+                    ),
+                ],
+              ),
             ),
             if (maps(data['suggestions']).isNotEmpty) ...[
               SectionLabel(tr('Підходять у паті'), trailing: tr('Підбір тімейтів'), onTrailing: () => context.push('/party/match')),
               Glass(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
-                child: Column(children: [
-                  for (final match in maps(data['suggestions']))
-                    TeammateTile(match: match, onMessage: () => messageTeammate(context, match), onInvite: () => inviteTeammate(context, intOf(party['id']), match)),
-                ]),
+                child: Column(
+                  children: [
+                    for (final match in maps(data['suggestions']))
+                      TeammateTile(match: match, onMessage: () => messageTeammate(context, match), onInvite: () => inviteTeammate(context, intOf(party['id']), match)),
+                  ],
+                ),
               ),
             ],
+            if (data['extras'] is Map) ...[const SizedBox(height: 12), PartyExtrasPanel(key: ValueKey('extras-$id'), partyId: intOf(party['id']), extras: mapOf(data['extras']))],
             if (joined && open) ...[
               const SizedBox(height: 12),
               VoiceRoomsPanel(key: ValueKey('voice-party-$id'), type: 'party', id: intOf(party['id']), label: text(party['title']) ?? '', route: '/party/$id'),
@@ -470,13 +536,12 @@ class _TimePoll extends StatelessWidget {
             children: [
               Icon(LucideIcons.vote, size: 16, color: primary),
               const SizedBox(width: 8),
-              Expanded(child: Text(decided ? tr('Час обрано голосуванням') : tr('Коли граємо?'), style: body(14, weight: FontWeight.w700))),
+              Expanded(
+                child: Text(decided ? tr('Час обрано голосуванням') : tr('Коли граємо?'), style: body(14, weight: FontWeight.w700)),
+              ),
             ],
           ),
-          if (active) ...[
-            const SizedBox(height: 4),
-            Text(tr('Позначте всі зручні варіанти'), style: body(12, color: muted)),
-          ],
+          if (active) ...[const SizedBox(height: 4), Text(tr('Позначте всі зручні варіанти'), style: body(12, color: muted))],
           const SizedBox(height: 10),
           for (final option in options)
             Padding(
@@ -502,7 +567,9 @@ class _TimePoll extends StatelessWidget {
                         child: FractionallySizedBox(
                           alignment: Alignment.centerLeft,
                           widthFactor: intOf(option['votes']) / maxVotes,
-                          child: DecoratedBox(decoration: BoxDecoration(color: primary.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12))),
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(color: primary.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
+                          ),
                         ),
                       ),
                       Padding(
@@ -511,7 +578,9 @@ class _TimePoll extends StatelessWidget {
                           children: [
                             Icon(option['mine'] == true ? LucideIcons.circleCheck : LucideIcons.circle, size: 16, color: option['mine'] == true ? primary : muted),
                             const SizedBox(width: 8),
-                            Expanded(child: Text(partyWhen(option['starts_at']), style: body(13, weight: FontWeight.w600))),
+                            Expanded(
+                              child: Text(partyWhen(option['starts_at']), style: body(13, weight: FontWeight.w600)),
+                            ),
                             Text('${intOf(option['votes'])}', style: body(12, color: muted)),
                             if (canPick && active) ...[
                               const SizedBox(width: 8),

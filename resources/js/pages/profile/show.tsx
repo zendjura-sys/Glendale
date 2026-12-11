@@ -122,6 +122,7 @@ import { LOCALE, tr } from '@/lib/i18n';
 import { LiveBadge, ProfileStream } from '@/components/streams/stream';
 import { StreamerShowcase } from '@/components/streams/streamer-showcase';
 import type { StreamInfo } from '@/components/streams/stream';
+import { PlayerCard } from '@/components/party/player-card';
 import { useFeature, usePlugin } from '@/lib/plugins';
 import { setPageBackgroundVideo } from '@/lib/backgrounds';
 
@@ -484,6 +485,7 @@ export default function ProfileShow({
         data: asList(posts?.data),
     };
     const { modules, auth } = usePage().props;
+    const partyOn = modules.includes('party');
     const isSelf = relation === 'self';
     const [section, setSection] = useState<ProfileSection>('main');
     const wishlistVisibility =
@@ -1509,6 +1511,12 @@ export default function ProfileShow({
                                                     isSelf={isSelf}
                                                 />
                                             ) : null}
+                                            {partyOn && (
+                                                <PlayerCard
+                                                    username={profile.username}
+                                                    isSelf={isSelf}
+                                                />
+                                            )}
                                         </Deferred>
                                     ),
                                     achievements: (

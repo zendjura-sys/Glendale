@@ -108,6 +108,8 @@ use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\NowPlayingController;
 use App\Http\Controllers\OAuth\TokenController as OAuthTokenController;
 use App\Http\Controllers\PartyController;
+use App\Http\Controllers\PartyHubController;
+use App\Http\Controllers\PartyRoomController;
 use App\Http\Controllers\PcController;
 use App\Http\Controllers\PeopleController;
 use App\Http\Controllers\PhoneController;
@@ -1458,6 +1460,37 @@ Route::prefix('v1')->group(function () {
             });
 
             Route::prefix('party')->middleware('module:party')->whereNumber('party')->group(function () {
+                Route::get('hub', [PartyHubController::class, 'hub']);
+                Route::get('play-now', [PartyHubController::class, 'playNow']);
+                Route::post('play-now', [PartyHubController::class, 'playNowStart'])->middleware('throttle:20,1');
+                Route::delete('play-now', [PartyHubController::class, 'playNowStop']);
+                Route::put('hours', [PartyHubController::class, 'hours'])->middleware('throttle:30,1');
+                Route::post('trainings', [PartyHubController::class, 'trainingStore'])->middleware('throttle:10,1');
+                Route::post('trainings/{training}/checkin', [PartyHubController::class, 'trainingCheckin'])->whereNumber('training')->middleware('throttle:20,1');
+                Route::delete('trainings/{training}', [PartyHubController::class, 'trainingLeave'])->whereNumber('training');
+                Route::post('challenges', [PartyHubController::class, 'challengeStore'])->middleware('throttle:10,1');
+                Route::post('challenges/{challenge}/score', [PartyHubController::class, 'challengeScore'])->whereNumber('challenge')->middleware('throttle:60,1');
+                Route::post('friends-playing/{game:slug}', [PartyHubController::class, 'callFriends'])->middleware('throttle:10,1');
+                Route::put('nearby', [PartyHubController::class, 'nearby'])->middleware('throttle:20,1');
+                Route::delete('nearby', [PartyHubController::class, 'nearbyOff']);
+                Route::get('finder/steam', [PartyHubController::class, 'findSteam'])->middleware('throttle:10,1');
+                Route::post('finder', [PartyHubController::class, 'findHandles'])->middleware('throttle:20,1');
+                Route::put('recruit', [PartyHubController::class, 'recruitProfile'])->middleware('throttle:20,1');
+                Route::get('recruits', [PartyHubController::class, 'recruits']);
+                Route::post('recruits/{player:id}', [PartyHubController::class, 'recruit'])->whereNumber('player')->middleware('throttle:20,1');
+                Route::post('boards', [PartyRoomController::class, 'boardStore'])->middleware('throttle:20,1');
+                Route::get('boards/{board}', [PartyRoomController::class, 'board'])->whereNumber('board')->middleware('throttle:240,1');
+                Route::post('boards/{board}/strokes', [PartyRoomController::class, 'draw'])->whereNumber('board')->middleware('throttle:240,1');
+                Route::post('boards/{board}/undo', [PartyRoomController::class, 'undo'])->whereNumber('board')->middleware('throttle:120,1');
+                Route::delete('boards/{board}/strokes', [PartyRoomController::class, 'clear'])->whereNumber('board')->middleware('throttle:30,1');
+                Route::post('boards/{board}/save', [PartyRoomController::class, 'saveBoard'])->whereNumber('board')->middleware('throttle:20,1');
+                Route::delete('boards/{board}', [PartyRoomController::class, 'destroyBoard'])->whereNumber('board');
+                Route::get('{party}/extras', [PartyRoomController::class, 'extras']);
+                Route::post('{party}/pass', [PartyRoomController::class, 'pass'])->middleware('throttle:20,1');
+                Route::put('{party}/repeat', [PartyRoomController::class, 'repeat'])->middleware('throttle:20,1');
+                Route::put('{party}/summary-consent', [PartyRoomController::class, 'consent'])->middleware('throttle:20,1');
+                Route::post('{party}/summary', [PartyRoomController::class, 'summary'])->middleware('throttle:5,1');
+                Route::post('{party}/review/{mate:id}', [PartyRoomController::class, 'review'])->whereNumber('mate')->withoutScopedBindings()->middleware('throttle:30,1');
                 Route::get('/', [PartyController::class, 'index']);
                 Route::post('/', [PartyController::class, 'store'])->middleware('throttle:10,10');
                 Route::get('match', [TeammateController::class, 'index']);
@@ -1474,6 +1507,10 @@ Route::prefix('v1')->group(function () {
                 Route::post('{party}/invite-link', [InviteLinkController::class, 'party'])->middleware('throttle:20,1');
                 Route::delete('{party}', [PartyController::class, 'close']);
             });
+            Route::post('pp/{code}', [PartyRoomController::class, 'enter'])->where('code', '[a-z0-9]{10}')->middleware(['module:party', 'throttle:20,1']);
+            Route::put('settings/game-accounts', [PartyHubController::class, 'accountSave'])->middleware(['module:party', 'throttle:30,1']);
+            Route::delete('settings/game-accounts/{platform}', [PartyHubController::class, 'accountDelete'])->where('platform', '[a-z0-9]+')->middleware('module:party');
+            Route::get('u/{user:username}/player-card', [PartyHubController::class, 'playerCard']);
 
             Route::prefix('characters')->middleware('module:servers')->whereNumber('character')->group(function () {
                 Route::get('create', [CharacterController::class, 'create']);

@@ -19,6 +19,7 @@ use App\Services\Families\FamilyNewbies;
 use App\Services\FriendshipService;
 use App\Services\Messenger;
 use App\Services\MessengerPresenter;
+use App\Services\Party\PartyExtras;
 use App\Services\Pc\PcLibrary;
 use App\Services\Servers\ServerCommunity;
 use App\Services\Servers\TournamentSpectator;
@@ -62,6 +63,8 @@ class LobbyNowController extends Controller
             'tournament_live' => $modules->enabled('servers') && app(Plugins::class)->on('server_tournaments') && app(Plugins::class)->on('tournament_spectator') ? app(TournamentSpectator::class)->nowFor($user) : [],
             // Мої ігри з ПК, у які друзі грають просто зараз.
             'pc_library' => $modules->enabled('games') && app(Plugins::class)->on('pc_library') ? app(PcLibrary::class)->nowFor($user) : [],
+            // Паті й гра з друзями: підбір «Хочу грати зараз», тренування сьогодні, виклик, у що грають друзі.
+            'party' => $modules->enabled('party') ? app(PartyExtras::class)->nowFor($user) : null,
             // Прогноз на матч ліги чужих кланів: «хто переможе?» за XP.
             'predict' => $modules->enabled('clans') && app(Plugins::class)->on('clan_league') && app(Plugins::class)->on('league_predictions') ? app(ClanLeaguePredictions::class)->nowFor($user) : null,
         ]);

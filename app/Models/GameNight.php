@@ -19,9 +19,10 @@ use Illuminate\Support\Carbon;
  * @property string $status planning|set|cancelled
  * @property Carbon|null $starts_at
  * @property int|null $game_id
+ * @property int|null $party_post_id Паті з голосовою, створена після вибору переможця
  * @property Carbon $created_at
  */
-#[Fillable(['user_id', 'title', 'note', 'status', 'starts_at', 'game_id'])]
+#[Fillable(['user_id', 'title', 'note', 'status', 'starts_at', 'game_id', 'party_post_id'])]
 class GameNight extends Model
 {
     protected function casts(): array

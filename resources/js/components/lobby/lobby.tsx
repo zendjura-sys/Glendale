@@ -26,6 +26,9 @@ import {
     KeyRound,
     MessageSquare,
     Server,
+    Dumbbell,
+    Trophy,
+    Zap,
 } from 'lucide-react';
 import { LayoutGroup, m, useReducedMotion } from 'motion/react';
 import { useEffect, useState } from 'react';
@@ -324,6 +327,29 @@ type NowData = {
         clan: { name: string; slug: string };
         href: string;
     }[];
+    /** Паті й гра з друзями: підбір, тренування сьогодні, виклик, гра друзів. */
+    party?: {
+        play_now: {
+            searching: boolean;
+            game: { name: string } | null;
+            waiting: number;
+            party: { href: string; title: string } | null;
+        } | null;
+        training: {
+            title: string;
+            time: string;
+            streak: number;
+        } | null;
+        challenge: {
+            title: string;
+            table: { name: string; score: number; me: boolean }[];
+        } | null;
+        friends_playing: {
+            game: { name: string; slug: string };
+            now: number;
+            friends: { id: number; name: string }[];
+        } | null;
+    } | null;
     /** Мої ігри з ПК, у які друзі грають просто зараз. */
     pc_library?: {
         kind: 'pc_library';
@@ -1132,6 +1158,123 @@ export function useNowBlocks({
                                           xp: item.xp,
                                       })
                                     : tr('Власник відповів на петицію')}
+                    </span>
+                </Link>
+            ),
+        });
+    }
+    const party = now?.party;
+    if (party?.play_now) {
+        const p = party.play_now;
+        tiles.push({
+            key: 'party-play-now',
+            category: 'party',
+            sub: 'play_now',
+            badge: p.party ? tr('Зібрано') : tr('Підбір'),
+            tone: 'live',
+            node: (
+                <Link
+                    key="party-play-now"
+                    href={p.party?.href ?? '/party/hub#play'}
+                    className="gc-now-tile"
+                >
+                    <span className="gc-now-tile__kicker">
+                        {tr('Хочу грати зараз')}
+                    </span>
+                    <span className="gc-now-tile__title line-clamp-2">
+                        {p.party ? p.party.title : (p.game?.name ?? '')}
+                    </span>
+                    <span className="gc-now-tile__cta mt-auto">
+                        <Zap className="size-4" />
+                        {p.party
+                            ? tr('Зайти в голосову')
+                            : tr('У черзі: {n}', { n: p.waiting })}
+                    </span>
+                </Link>
+            ),
+        });
+    }
+    if (party?.friends_playing) {
+        const f = party.friends_playing;
+        tiles.push({
+            key: 'party-friends-playing',
+            category: 'party',
+            sub: 'friends_playing',
+            badge: tr('Грають'),
+            tone: 'live',
+            node: (
+                <Link
+                    key="party-friends-playing"
+                    href="/party/hub#friends"
+                    className="gc-now-tile"
+                >
+                    <span className="gc-now-tile__kicker">
+                        {tr('Друзі грають, а ви ні')}
+                    </span>
+                    <span className="gc-now-tile__title line-clamp-2">
+                        {f.game.name}
+                    </span>
+                    <span className="gc-now-tile__cta mt-auto">
+                        <Gamepad2 className="size-4" />
+                        {tr('Покликати в паті')} · {f.now}
+                    </span>
+                </Link>
+            ),
+        });
+    }
+    if (party?.training) {
+        const t = party.training;
+        tiles.push({
+            key: 'party-training',
+            category: 'party',
+            sub: 'trainings',
+            badge: tr('Сьогодні'),
+            tone: 'accent',
+            node: (
+                <Link
+                    key="party-training"
+                    href="/party/hub#trainings"
+                    className="gc-now-tile"
+                >
+                    <span className="gc-now-tile__kicker">
+                        {tr('Тренування о {time}', { time: t.time })}
+                    </span>
+                    <span className="gc-now-tile__title line-clamp-2">
+                        {t.title}
+                    </span>
+                    <span className="gc-now-tile__cta mt-auto">
+                        <Dumbbell className="size-4" />
+                        {tr('Відмітитись «Був»')} ·{' '}
+                        {tr('серія {n}', { n: t.streak })}
+                    </span>
+                </Link>
+            ),
+        });
+    }
+    if (party?.challenge) {
+        const c = party.challenge;
+        const me = c.table.findIndex((r) => r.me);
+        tiles.push({
+            key: 'party-challenge',
+            category: 'party',
+            sub: 'challenges',
+            badge: tr('Виклик'),
+            tone: 'accent',
+            node: (
+                <Link
+                    key="party-challenge"
+                    href="/party/hub#challenges"
+                    className="gc-now-tile"
+                >
+                    <span className="gc-now-tile__kicker">
+                        {tr('Виклик між друзями')}
+                    </span>
+                    <span className="gc-now-tile__title line-clamp-2">
+                        {c.title}
+                    </span>
+                    <span className="gc-now-tile__cta mt-auto">
+                        <Trophy className="size-4" />
+                        {tr('Ви на {n} місці', { n: me + 1 })}
                     </span>
                 </Link>
             ),

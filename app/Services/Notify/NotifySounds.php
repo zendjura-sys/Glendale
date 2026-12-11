@@ -28,7 +28,7 @@ class NotifySounds
         $kind = (string) $kind;
 
         return match (true) {
-            in_array($kind, ['friend_playing', 'join_game', 'party_invite', 'party_time', 'party_full', 'game_night_invite', 'game_night_set', 'stream_live'], true) => 'game',
+            in_array($kind, ['friend_playing', 'join_game', 'party_invite', 'party_time', 'party_full', 'party_quick', 'party_training', 'party_challenge', 'party_repeat', 'game_night_invite', 'game_night_set', 'stream_live'], true) => 'game',
             str_starts_with($kind, 'family_') => 'family',
             in_array($kind, ['call', 'missed_call'], true) => 'call',
             default => null,

@@ -31,6 +31,7 @@ type Night = NightSummary & {
     members: (UserCard & { status: 'invited' | 'going' | 'declined' })[];
     times: Option[];
     games: Option[];
+    party_href: string | null;
 };
 
 const STATUS = {
@@ -173,6 +174,14 @@ export default function GameNightShow({ night }: { night: Night }) {
                             {night.game && ` · ${night.game.name}`}
                         </p>
                     )}
+                    {night.status === 'set' && night.party_href && (
+                        <Link
+                            href={night.party_href}
+                            className="mt-3 ml-2 inline-flex items-center gap-2 rounded-xl bg-indigo-500/20 px-3 py-2 text-sm font-semibold text-white ring-1 ring-indigo-400/50"
+                        >
+                            {tr('Паті з голосовою')}
+                        </Link>
+                    )}
                     {night.note && (
                         <p className="mt-3 text-sm whitespace-pre-line text-white/70">
                             {night.note}
@@ -230,6 +239,19 @@ export default function GameNightShow({ night }: { night: Night }) {
                             className="h-10 rounded-xl px-4 text-sm font-medium text-white/55 hover:text-red-400"
                         >
                             {tr('Скасувати')}
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() =>
+                                router.post(
+                                    `/game-nights/${night.id}/finalize`,
+                                    { auto: true },
+                                    { preserveScroll: true },
+                                )
+                            }
+                            className="h-10 rounded-xl bg-white/[0.06] px-4 text-sm font-medium text-white ring-1 ring-white/10 hover:bg-white/10"
+                        >
+                            {tr('Переможець голосування')}
                         </button>
                         <button
                             type="button"

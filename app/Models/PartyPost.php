@@ -30,6 +30,10 @@ use Illuminate\Support\Carbon;
  * @property string|null $language Мова спілкування (uk, en…)
  * @property int|null $age_min 16 чи 18+
  * @property string|null $style chill | tryhard
+ * @property string|null $pass_code Паті-пас: одне посилання на голосову, дошку й чат
+ * @property bool $repeat_weekly Повторювати щотижня з тими самими людьми
+ * @property int|null $repeat_of_id
+ * @property int|null $summary_post_id Пост-підсумок у стрічці
  * @property Carbon $created_at
  * @property-read User $user
  * @property-read Game|null $game
@@ -37,7 +41,7 @@ use Illuminate\Support\Carbon;
  * @property-read Collection<int, PartyMember> $members
  * @property-read Collection<int, PartyTimeSlot> $timeSlots
  */
-#[Fillable(['user_id', 'game_id', 'gta_server_id', 'title', 'note', 'platform', 'roles', 'slots', 'starts_at', 'expires_at', 'closed_at', 'bumped_until', 'mic_required', 'language', 'age_min', 'style'])]
+#[Fillable(['user_id', 'game_id', 'gta_server_id', 'title', 'note', 'platform', 'roles', 'slots', 'starts_at', 'expires_at', 'closed_at', 'bumped_until', 'mic_required', 'language', 'age_min', 'style', 'pass_code', 'repeat_weekly', 'repeat_of_id', 'summary_post_id'])]
 class PartyPost extends Model
 {
     public const STYLES = ['chill' => 'Для фану', 'tryhard' => 'На результат'];
@@ -50,7 +54,7 @@ class PartyPost extends Model
 
     protected function casts(): array
     {
-        return ['roles' => 'array', 'starts_at' => 'datetime', 'expires_at' => 'datetime', 'closed_at' => 'datetime', 'bumped_until' => 'datetime', 'slots' => 'integer', 'mic_required' => 'boolean', 'age_min' => 'integer'];
+        return ['roles' => 'array', 'starts_at' => 'datetime', 'expires_at' => 'datetime', 'closed_at' => 'datetime', 'bumped_until' => 'datetime', 'slots' => 'integer', 'mic_required' => 'boolean', 'age_min' => 'integer', 'repeat_weekly' => 'boolean'];
     }
 
     /**

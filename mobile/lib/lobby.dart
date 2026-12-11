@@ -1,4 +1,5 @@
 import 'core/widgets/notched_card.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -27,18 +28,11 @@ class _LobbyBlocksState extends State<LobbyBlocks> {
   List<Map<String, dynamic>> weekly = const [];
   bool ready = false;
   bool busy = false;
+  Map<String, dynamic> party = const {};
   Timer? timer;
 
   /// Ключ віджета на сайті → модуль, без якого блоку немає.
-  static const _modules = <String, String?>{
-    'pulse': 'quests',
-    'weekly': 'quests',
-    'online': 'friends',
-    'playing': 'friends',
-    'requests': 'friends',
-    'season': 'quests',
-    'clip-games': 'moments',
-  };
+  static const _modules = <String, String?>{'pulse': 'quests', 'weekly': 'quests', 'online': 'friends', 'playing': 'friends', 'requests': 'friends', 'season': 'quests', 'clip-games': 'moments'};
 
   @override
   void initState() {
@@ -64,6 +58,12 @@ class _LobbyBlocksState extends State<LobbyBlocks> {
           w = maps((await session.api.get(Api.site('/quests')))['weekly']);
         } catch (_) {}
       }
+      var pt = party;
+      if (session.modules?.contains('party') ?? true) {
+        try {
+          pt = mapOf((await session.api.get('/api/v1/me/now'))['party']);
+        } catch (_) {}
+      }
       bool r = ready;
       try {
         r = (await session.api.get(Api.site('/ready')))['mine'] is Map;
@@ -73,6 +73,7 @@ class _LobbyBlocksState extends State<LobbyBlocks> {
           pulse = p;
           weekly = w;
           ready = r;
+          party = pt;
         });
       }
     } catch (_) {
@@ -108,31 +109,43 @@ class _LobbyBlocksState extends State<LobbyBlocks> {
       _LobbyCard(
         badge: ready ? tr('Готовий') : null,
         tone: _Tone.live,
-        child: Row(children: [
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(ready ? tr('Ви готові грати') : tr('Пограємо?'), style: body(16, weight: FontWeight.w700)),
-              const SizedBox(height: 2),
-              Text(tr('Друзі побачать, що ви шукаєте компанію.'), style: body(12.5, color: muted)),
-            ]),
-          ),
-          const SizedBox(width: 12),
-          PrimaryButton(
-            label: ready ? tr('Зняти') : tr('Готовий грати'),
-            icon: ready ? LucideIcons.circlePause : LucideIcons.gamepad2,
-            compact: true,
-            expand: false,
-            busy: busy,
-            onPressed: busy ? null : _toggleReady,
-          ),
-        ]),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(ready ? tr('Ви готові грати') : tr('Пограємо?'), style: body(16, weight: FontWeight.w700)),
+                  const SizedBox(height: 2),
+                  Text(tr('Друзі побачать, що ви шукаєте компанію.'), style: body(12.5, color: muted)),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            PrimaryButton(
+              label: ready ? tr('Зняти') : tr('Готовий грати'),
+              icon: ready ? LucideIcons.circlePause : LucideIcons.gamepad2,
+              compact: true,
+              expand: false,
+              busy: busy,
+              onPressed: busy ? null : _toggleReady,
+            ),
+          ],
+        ),
       ),
-      ...[for (final key in order) if (allowed(key)) _block(context, key)].whereType<Widget>(),
+      ?_partyBlock(context),
+      ...[
+        for (final key in order)
+          if (allowed(key)) _block(context, key),
+      ].whereType<Widget>(),
     ];
 
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      for (final block in blocks) ...[block, const SizedBox(height: 10)],
-    ]);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final block in blocks) ...[block, const SizedBox(height: 10)],
+      ],
+    );
   }
 
   Widget? _block(BuildContext context, String key) {
@@ -153,9 +166,7 @@ class _LobbyBlocksState extends State<LobbyBlocks> {
           badge: tr('Тиждень'),
           tone: _Tone.accent,
           onTap: () => context.push('/quests'),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            for (final c in open) _line(LucideIcons.flame, '${c['title']}', '${c['progress']}/${c['target']}'),
-          ]),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [for (final c in open) _line(LucideIcons.flame, '${c['title']}', '${c['progress']}/${c['target']}')]),
         );
       case 'online':
         if (_int('friends_online') == 0) return null;
@@ -171,10 +182,13 @@ class _LobbyBlocksState extends State<LobbyBlocks> {
         return _LobbyCard(
           badge: tr('У грі'),
           tone: _Tone.live,
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            for (final p in playing.take(4))
-              if (p is Map) _line(LucideIcons.gamepad2, '${p['name']}', '${p['label']}'),
-          ]),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final p in playing.take(4))
+                if (p is Map) _line(LucideIcons.gamepad2, '${p['name']}', '${p['label']}'),
+            ],
+          ),
         );
       case 'requests':
         if (_int('friend_requests') == 0) return null;
@@ -207,25 +221,65 @@ class _LobbyBlocksState extends State<LobbyBlocks> {
   }
 
   Widget _line(IconData icon, String label, String value) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
-        child: Row(children: [
-          Icon(icon, size: 18, color: soft),
-          const SizedBox(width: 10),
-          // Назва бере все вільне місце, значення — свою ширину (не більше половини рядка):
-          // «Сезонний пропуск · рівень 0 з 30» вміщається повністю, а не ділить рядок навпіл.
-          Expanded(child: Text(label, style: body(14, weight: FontWeight.w600), maxLines: 1, overflow: TextOverflow.ellipsis)),
-          const SizedBox(width: 8),
-          ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.38),
-            child: Text(value, style: body(13.5, color: accent, weight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis),
+    padding: const EdgeInsets.symmetric(vertical: 4),
+    child: Row(
+      children: [
+        Icon(icon, size: 18, color: soft),
+        const SizedBox(width: 10),
+        // Назва бере все вільне місце, значення — свою ширину (не більше половини рядка):
+        // «Сезонний пропуск · рівень 0 з 30» вміщається повністю, а не ділить рядок навпіл.
+        Expanded(
+          child: Text(
+            label,
+            style: body(14, weight: FontWeight.w600),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
-        ]),
-      );
+        ),
+        const SizedBox(width: 8),
+        ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.38),
+          child: Text(
+            value,
+            style: body(13.5, color: accent, weight: FontWeight.w700),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 enum _Tone { live, accent, alert }
 
 /// Блок лобі: суцільна графітова картка, мітка «у вирізі» правого верхнього кута (як на сайті).
+extension on _LobbyBlocksState {
+  /// «Паті»: пошук «Хочу грати зараз», тренування сьогодні, виклик, друзі в грі.
+  Widget? _partyBlock(BuildContext context) {
+    final play = mapOf(party['play_now']);
+    final training = mapOf(party['training']);
+    final challenge = mapOf(party['challenge']);
+    final friends = mapOf(party['friends_playing']);
+    if (play.isEmpty && training.isEmpty && challenge.isEmpty && friends.isEmpty) return null;
+    final ready = mapOf(play['party']);
+    return _LobbyCard(
+      badge: play.isNotEmpty ? (ready.isNotEmpty ? tr('Паті готове') : tr('Шукаємо')) : (training.isNotEmpty ? tr('Тренування') : tr('Паті')),
+      tone: play.isNotEmpty || training.isNotEmpty ? _Tone.live : _Tone.accent,
+      onTap: () => context.push(ready.isNotEmpty ? (text(ready['href']) ?? '/party/hub') : '/party/hub'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (play.isNotEmpty) _line(LucideIcons.zap, tr('Хочу грати зараз'), text(mapOf(play['game'])['name']) ?? ''),
+          if (training.isNotEmpty) _line(LucideIcons.dumbbell, text(training['title']) ?? tr('Тренування'), '🔥 ${intOf(training['streak'])}'),
+          if (challenge.isNotEmpty) _line(LucideIcons.trophy, text(challenge['title']) ?? tr('Виклик'), ''),
+          if (friends.isNotEmpty) _line(LucideIcons.gamepad2, tr('Друзі грають'), text(mapOf(friends['game'])['name']) ?? ''),
+        ],
+      ),
+    );
+  }
+}
+
 class _LobbyCard extends StatelessWidget {
   const _LobbyCard({required this.child, this.badge, this.tone, this.onTap});
   final Widget child;

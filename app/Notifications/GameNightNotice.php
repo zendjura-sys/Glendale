@@ -38,7 +38,7 @@ class GameNightNotice extends Notification
                 ? $this->actor->name.' призначає ігровий вечір'.($when ? ' на '.$when : '')
                 : $this->actor->name.' кличе на ігровий вечір — проголосуйте за час і гру',
             'excerpt' => $this->night->title,
-            'url' => '/game-nights/'.$this->night->id,
+            'url' => $this->type === 'set' && $this->night->party_post_id !== null ? '/party/'.$this->night->party_post_id : '/game-nights/'.$this->night->id,
         ];
     }
 }

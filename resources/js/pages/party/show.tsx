@@ -16,6 +16,8 @@ import { UserAvatar } from '@/components/gc/user-avatar';
 import { VoiceRooms } from '@/components/gc/voice-rooms';
 import { joinVoice } from '@/lib/voice';
 import { PARTY_PLATFORMS, partyWhen } from '@/components/party/party-card';
+import { PartyExtras } from '@/components/party/party-extras';
+import type { PartyExtrasData } from '@/components/party/party-extras';
 import type { PartyCardData } from '@/components/party/party-card';
 import { MatchRow } from '@/components/party/teammates';
 import { TimePoll } from '@/components/party/time-poll';
@@ -26,9 +28,11 @@ import { cn } from '@/lib/utils';
 export default function PartyShow({
     party,
     suggestions = [],
+    extras,
 }: {
     party: PartyCardData;
     suggestions?: TeammateMatch[];
+    extras?: PartyExtrasData;
 }) {
     const plus = Boolean(usePage().props.auth.user?.plus);
     const free = party.roles.filter(
@@ -289,6 +293,14 @@ export default function PartyShow({
                             {tr('Зайти в голосову')}
                         </button>
                     </section>
+                )}
+
+                {extras && (
+                    <PartyExtras
+                        partyId={party.id}
+                        href={party.href}
+                        initial={extras}
+                    />
                 )}
 
                 {suggestions.length > 0 && !party.full && (

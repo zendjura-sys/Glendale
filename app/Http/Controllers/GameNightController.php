@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Notifications\GameNightNotice;
 use App\Services\FriendshipService;
 use App\Services\Moderation\ContentFilter;
+use App\Services\Party\GameNightParty;
 use App\Support\Plugins\Plugins;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -126,15 +127,26 @@ class GameNightController extends Controller
         $user = $request->user();
         abort_unless($night->user_id === $user->id, 403);
         $data = $request->validate([
-            'time' => ['required', 'integer'],
+            'time' => ['nullable', 'integer'],
             'game' => ['nullable', 'integer'],
+            'auto' => ['boolean'],
         ]);
+        // «Переможець голосування»: час і гра з найбільшою кількістю голосів.
+        if ($request->boolean('auto')) {
+            $data['time'] ??= app(GameNightParty::class)->winner($night, 'time');
+            $data['game'] ??= app(GameNightParty::class)->winner($night, 'game');
+        }
+        if (! isset($data['time'])) {
+            throw ValidationException::withMessages(['time' => 'Оберіть час.']);
+        }
         $time = $night->options()->where('kind', 'time')->whereKey($data['time'])->first();
         $game = isset($data['game']) ? $night->options()->where('kind', 'game')->whereKey($data['game'])->first() : null;
         if ($time === null || (isset($data['game']) && $game === null)) {
             throw ValidationException::withMessages(['time' => 'Такого варіанта немає.']);
         }
         $night->forceFill(['status' => 'set', 'starts_at' => $time->starts_at, 'game_id' => $game?->game_id])->save();
+        // Переможець голосування стає паті з голосовою кімнатою на цей час — склад уже всередині.
+        app(GameNightParty::class)->create($night, $user);
         foreach ($night->members()->wherePivot('status', '!=', 'declined')->get() as $member) {
             $member->notify(new GameNightNotice($user, $night, 'set'));
         }
@@ -201,6 +213,8 @@ class GameNightController extends Controller
             'members' => $night->members->map(fn (User $m) => [...$m->toCard(), 'status' => $statuses->get($m->id, 'invited')])->values(),
             'times' => $night->options->where('kind', 'time')->sortBy('starts_at')->map($option)->values(),
             'games' => $night->options->where('kind', 'game')->map($option)->values(),
+            // Після призначення — паті з голосовою кімнатою на цей час.
+            'party_href' => $night->party_post_id ? '/party/'.$night->party_post_id : null,
         ];
     }
 

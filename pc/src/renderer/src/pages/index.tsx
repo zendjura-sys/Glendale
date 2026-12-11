@@ -8,6 +8,7 @@ import { GamePage, GamesList } from './games/Games';
 import { CinemaList, MovieView } from './cinema/Cinema';
 import { EventsPage } from './events/Events';
 import { PartyBoard, PartyPage } from './party/Party';
+import { PartyHub } from './party/PartyHub';
 import { ArticleEditor, ArticleView, ArticlesList } from './articles/Articles';
 import { MomentsPage } from './moments/Moments';
 import { AlbumPage, PhotosPage } from './photos/Photos';
@@ -62,6 +63,7 @@ export function resolvePage(path: string): ReactNode | null {
     if ((m = p.match(/^\/articles\/([^/]+)\/edit$/))) return <ArticleEditor key={m[1]} slug={m[1]} />;
     if ((m = p.match(/^\/articles\/([^/]+)$/))) return <ArticleView key={m[1]} slug={m[1]} />;
     if (p === '/party') return <PartyBoard />;
+    if (p === '/party/hub') return <PartyHub />;
     if ((m = p.match(/^\/party\/(\d+)$/))) return <PartyPage key={m[1]} id={Number(m[1])} />;
     if (p === '/events') return <EventsPage />;
     if (p === '/cinema') return <CinemaList />;

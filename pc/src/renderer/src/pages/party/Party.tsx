@@ -4,6 +4,7 @@ import { Button, Card, Cover, Field, Input, Loading, Modal, PageHeader, Select, 
 import { Avatar } from '@/components/ui';
 import { api, type User } from '@/lib/api';
 import { useNav } from '@/lib/nav';
+import { PartyExtrasCard } from './PartyHub';
 
 type Opt = Record<string, string>;
 type Party = {
@@ -102,9 +103,14 @@ export function PartyBoard() {
                 title="Пошук паті"
                 subtitle="Знайдіть команду на вечір або зберіть свою"
                 actions={
-                    <Button tone="primary" onClick={() => setCreate(true)}>
-                        <Plus size={15} /> Зібрати паті
-                    </Button>
+                    <div className="flex gap-2">
+                        <Button onClick={() => nav.go('/party/hub')}>
+                            <Sparkles size={15} /> Грати з друзями
+                        </Button>
+                        <Button tone="primary" onClick={() => setCreate(true)}>
+                            <Plus size={15} /> Зібрати паті
+                        </Button>
+                    </div>
                 }
             />
             <Tabs
@@ -797,6 +803,7 @@ export function PartyPage({ id }: { id: number }) {
                             <p className="text-sm whitespace-pre-wrap text-white/75">{p.note}</p>
                         </Card>
                     )}
+                    <PartyExtrasCard id={p.id} />
                     <MoreParties id={p.id} game={p.game} />
                     {p.time_poll && p.time_poll.options.length > 0 && (
                         <Card
