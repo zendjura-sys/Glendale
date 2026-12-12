@@ -4,6 +4,8 @@ import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
 
 import '../../theme/arctic_glass_theme.dart';
+import '../../theme/glass_theme.dart';
+import '../achromatic_glass_surface.dart' show SpecularRimPainter;
 import 'arctic_cascade.dart';
 import 'arctic_pressable.dart';
 
@@ -26,6 +28,7 @@ class ArcticGlassContainer extends StatefulWidget {
     this.color,
     this.borderColor,
     this.specular = true,
+    this.rim = true,
     this.shadows,
     this.onTap,
     this.onLongPress,
@@ -56,6 +59,8 @@ class ArcticGlassContainer extends StatefulWidget {
   final Color? borderColor;
 
   /// Дзеркальний блік по верхній грані.
+  /// Кромка «Liquid Glass — Medium» (діагональний блік + об'єм). Вимикають вкладені пілюлі й кнопки.
+  final bool rim;
   final bool specular;
 
   /// Свої тіні замість тіней теми (`const []` — без тіні).
@@ -115,7 +120,7 @@ class _ArcticGlassContainerState extends State<ArcticGlassContainer> {
     final still = MediaQuery.disableAnimationsOf(context);
     final plain = w.fill == null && w.color == null;
     final inner = nested && plain;
-    // Блоки майже квадратні: радіус не більший за 12 (вкладені — 10), хоч би що задав екран.
+    // Радіуси зі спеки скла: картка 20, вкладене 14 (не більше, хоч би що задав екран).
     // Панелі (шапка, док, шторки — зі своєю заливкою) лишаються капсулами.
     final radius = plain ? math.min(w.radius, inner ? AppRadii.inner : AppRadii.card) : w.radius;
     final shape = w.borderRadius ?? BorderRadius.circular(radius);
@@ -133,35 +138,29 @@ class _ArcticGlassContainerState extends State<ArcticGlassContainer> {
       width: w.width,
       height: w.height,
       padding: w.padding,
-      decoration: BoxDecoration(
-        borderRadius: shape,
+      decoration: ShapeDecoration(
+        shape: RoundedSuperellipseBorder(borderRadius: shape),
         color: color,
         gradient: gradient,
       ),
       // Грань поверх (foregroundDecoration): не додає внутрішнього відступу й не змінює розмірів.
-      foregroundDecoration: edge == null ? null : BoxDecoration(borderRadius: shape, border: Border.all(color: edge, width: w.glowing ? 1.2 : 1)),
+      foregroundDecoration: edge == null ? null : ShapeDecoration(shape: RoundedSuperellipseBorder(borderRadius: shape, side: BorderSide(color: edge, width: w.glowing ? 1.2 : 1))),
       child: _InsideGlass(child: w.child),
     );
-    // Кант-блік і внутрішнє світіння Liquid Glass — лише в карток (не в плашок усередині й не в панелей).
-    final plainCard = !inner && !solid && w.fill == null && w.color == null && w.borderColor == null;
-    final rim = plainCard ? tokens.rim : null;
-    final glow = plainCard ? tokens.innerGlow : null;
-    if ((w.specular && !solid) || tokens.outline != null || rim != null || glow != null) {
+    // Оптика «Liquid Glass — Medium»: подвійна діагональна кромка 135°, внутрішній об'єм і (світла
+    // тема) hairline — у карток і панелей; вкладені плашки, кнопки й кольорові поверхні — без неї.
+    if (w.rim && !inner && !solid && w.color == null && w.borderColor == null) {
       body = CustomPaint(
-        foregroundPainter: ArcticSpecularBorderPainter(
-          rim: rim,
-          glow: glow,
-          borderRadius: shape,
-          specular: w.specular && !solid ? tokens.specular.withValues(alpha: (tokens.specular.a * (pressed ? 1.25 : 1)).clamp(0, 1)) : null,
-          outline: inner ? null : tokens.outline,
-        ),
+        foregroundPainter: SpecularRimPainter(glass: GlassThemeExtension.of(context), borderRadius: shape, strength: pressed ? 1.25 : 1),
         child: body,
       );
     }
     if (t < 1) body = Opacity(opacity: t.clamp(0, 1), child: body);
     if (w.enableBlur && !solid && t > 0) {
-      final sigma = (inner ? AppBlur.control : w.blur) * t;
-      body = ClipRRect(borderRadius: shape, child: BackdropFilter(filter: arcticGlassFilter(sigma), child: body));
+      // Радіус розмиття НЕ анімується (спека скла §5.2): поява — лише прозорістю вже розмитого шару.
+      // grouped — спільний прохід розмиття з усіма панелями екрана (BackdropGroup в AppShell).
+      final sigma = inner ? AppBlur.control : w.blur;
+      body = RepaintBoundary(child: ClipRSuperellipse(borderRadius: shape, child: BackdropFilter.grouped(filter: arcticGlassFilter(sigma), child: body)));
     }
     final shadows = inner ? const <BoxShadow>[] : (w.glowing ? [...?w.shadows, ...iceGlow(strength: 0.6)] : (w.shadows ?? tokens.shadows));
     if (shadows.isNotEmpty && t > 0) {

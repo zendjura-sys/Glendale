@@ -44,21 +44,21 @@ abstract final class AppColors {
 
 /// Радіуси: картки — 12 (майже квадратні), вкладені — 10, док, шапка й шторки — 28, кнопки й поля — 14.
 abstract final class AppRadii {
-  static const card = 12.0;
-  static const inner = 10.0;
+  static const card = 20.0;
+  static const inner = 14.0;
   static const dock = 28.0;
-  static const control = 8.0;
+  static const control = 14.0;
 }
 
-/// Розмиття «iOS Frosted Material»: картки й блоки — 22, кнопки й поля — 16,
-/// шапка, док і шторки — 28, розгорнуте меню доку — 32.
+/// Розмиття скла (docs/ACHROMATIC_GLASS_DESIGN_SPEC.md, пресет Medium).
 abstract final class AppBlur {
-  static const card = 22.0;
+  // Пресет «Liquid Glass — Medium»: sigma 16 ≈ CSS blur(20px) — однаково для всіх шарів.
+  static const card = 16.0;
   static const control = 16.0;
-  static const fixed = 20.0;
-  static const dock = 40.0;
-  static const sheet = 28.0;
-  static const menu = 32.0;
+  static const fixed = 16.0;
+  static const dock = 16.0;
+  static const sheet = 16.0;
+  static const menu = 16.0;
 }
 
 /// Пляма світла на тлі: центр (Alignment), радіус градієнта, колір і прозорість.
@@ -150,41 +150,52 @@ class ArcticGlassThemeExtension extends ThemeExtension<ArcticGlassThemeExtension
   // й м'яка зовнішня тінь. Шапка й док — щільніше безбарвне скло.
   // «Лобі» (темна): картки — суцільний графіт L1 #22252c, натиснуто — L2 #2e333d, кант ледь помітний;
   // док і шапка — матове скло над полотном #131313 (як на сайті).
+  // «Ахроматичне скло» (docs/ACHROMATIC_GLASS_DESIGN_SPEC.md): графітове полотно #090A0C з ледь
+  // помітними МОНОХРОМНИМИ плямами світла; картки — напівпрозоре матове скло з розмиттям тла
+  // (спільний прохід BackdropGroup), панелі — оптичне скло. Пресет «Liquid Glass — Medium»: bento
+  // rgba(28,30,34,.68), hero/капсули rgba(34,36,40,.50)+frost .04, sigma 16; без зовнішніх тіней,
+  // кромка — подвійний діагональний блік (SpecularRimPainter). Жодного кольору в склі.
   static const dark = ArcticGlassThemeExtension(
     light: false,
-    background: [Color(0xFF131313), Color(0xFF131313)],
-    glows: [],
-    glassFill: LinearGradient(colors: [Color(0xFF22252C), Color(0xFF22252C)]),
-    pressedFill: LinearGradient(colors: [Color(0xFF2E333D), Color(0xFF2E333D)]),
-    innerFill: Color(0xFF2E333D),
-    border: Color.fromRGBO(255, 255, 255, 0.06),
+    background: [Color(0xFF0C0D10), Color(0xFF090A0C)],
+    glows: [
+      ArcticGlow(Alignment(0.9, -1.0), 0.95, Color(0xFFFFFFFF), 0.055),
+      ArcticGlow(Alignment(-1.0, 0.2), 0.8, Color(0xFFFFFFFF), 0.03),
+    ],
+    glassFill: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color.fromRGBO(28, 30, 34, 0.68), Color.fromRGBO(28, 30, 34, 0.68)]),
+    pressedFill: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color.fromRGBO(40, 42, 47, 0.76), Color.fromRGBO(40, 42, 47, 0.76)]),
+    innerFill: Color.fromRGBO(255, 255, 255, 0.08),
+    border: Color.fromRGBO(255, 255, 255, 0),
     outline: null,
     specular: Color.fromRGBO(255, 255, 255, 0),
     shadows: [],
-    barFill: LinearGradient(colors: [Color.fromRGBO(19, 19, 19, 0.86), Color.fromRGBO(19, 19, 19, 0.86)]),
-    sheetFill: Color.fromRGBO(34, 37, 44, 0.97),
-    title: AppColors.textPrimary,
+    barFill: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color.fromRGBO(51, 53, 57, 0.52), Color.fromRGBO(51, 53, 57, 0.52)]),
+    sheetFill: Color.fromRGBO(22, 24, 28, 0.96),
+    title: Color(0xFFF5F6F8),
     body: Color(0xFFD6D9DF),
-    muted: AppColors.textSecondary,
+    muted: Color.fromRGBO(245, 246, 248, 0.62),
+    solidCards: false,
   );
 
-  // «Лобі» (світла): полотно #f9fafc, білі картки, поля #f0f1f8, акцент #7678ed.
+  // Світла: нейтральне полотно #ECEEF2 (не білий — інакше скла не видно), молочне скло
+  // з білим обідком і найтоншою зовнішньою гранню; той самий набір рівнів, що й у темній.
   static const daylight = ArcticGlassThemeExtension(
     light: true,
-    background: [Color(0xFFF9FAFC), Color(0xFFF9FAFC)],
-    glows: [],
-    glassFill: LinearGradient(colors: [Color(0xFFFFFFFF), Color(0xFFFFFFFF)]),
-    pressedFill: LinearGradient(colors: [Color(0xFFF0F1F8), Color(0xFFF0F1F8)]),
-    innerFill: Color(0xFFF0F1F8),
-    border: Color.fromRGBO(32, 32, 34, 0.08),
+    background: [Color(0xFFF1F2F5), Color(0xFFECEEF2)],
+    glows: [ArcticGlow(Alignment(0.9, -1.0), 0.95, Color(0xFFFFFFFF), 0.55)],
+    glassFill: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color.fromRGBO(255, 255, 255, 0.64), Color.fromRGBO(255, 255, 255, 0.64)]),
+    pressedFill: LinearGradient(colors: [Color.fromRGBO(255, 255, 255, 0.86), Color.fromRGBO(255, 255, 255, 0.80)]),
+    innerFill: Color.fromRGBO(255, 255, 255, 0.58),
+    border: Color.fromRGBO(15, 23, 42, 0),
     outline: null,
     specular: Color.fromRGBO(255, 255, 255, 0),
     shadows: [],
-    barFill: LinearGradient(colors: [Color.fromRGBO(249, 250, 252, 0.86), Color.fromRGBO(249, 250, 252, 0.86)]),
-    sheetFill: Color.fromRGBO(255, 255, 255, 0.97),
-    title: AppColors.lightTitle,
-    body: AppColors.lightBody,
-    muted: AppColors.lightMuted,
+    barFill: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color.fromRGBO(255, 255, 255, 0.48), Color.fromRGBO(255, 255, 255, 0.48)]),
+    sheetFill: Color.fromRGBO(250, 250, 251, 0.96),
+    title: Color(0xFF0F1115),
+    body: Color(0xFF2A2D33),
+    muted: Color.fromRGBO(15, 17, 21, 0.62),
+    solidCards: false,
   );
 
   /// Токени з теми; без теми (напр. у тестах окремих віджетів) — за яскравістю.

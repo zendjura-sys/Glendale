@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 
-import '../../../theme.dart' show palette, ink, body;
+import '../../../theme.dart' show ink, body;
 import '../../theme/arctic_glass_theme.dart';
 import 'arctic_glass_container.dart';
 import 'arctic_pressable.dart';
+import '../../theme/glass_theme.dart';
 
 enum ArcticButtonKind { primary, glass, danger }
 
@@ -40,7 +41,8 @@ class ArcticGlassButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final enabled = onPressed != null && !busy;
-    final height = kind == ArcticButtonKind.glass ? (compact ? 32.0 : 36.0) : (compact ? 32.0 : 36.0);
+    // Пігулки (макет застосунку): 34 / 42 dp.
+    final height = compact ? 34.0 : 42.0;
     final solid = kind != ArcticButtonKind.glass;
     final dim = enabled ? 1.0 : 0.45;
     final textColor = solid ? Colors.white.withValues(alpha: enabled ? 1 : 0.6) : (color ?? ink).withValues(alpha: dim);
@@ -66,9 +68,22 @@ class ArcticGlassButton extends StatelessWidget {
         ),
       ],
     );
-    final padding = EdgeInsets.symmetric(horizontal: compact ? 12 : 16);
+    final padding = EdgeInsets.symmetric(horizontal: compact ? 14 : 20);
     if (!solid) {
-      return ArcticGlassContainer(radius: AppRadii.control, blur: AppBlur.control, height: height, padding: padding, onTap: enabled ? onPressed : null, child: content);
+      // Скляна пігулка без розмиття, обводки й тіні: лише вкладене скло.
+      final glass = GlassThemeExtension.of(context);
+      return ArcticGlassContainer(
+        radius: height / 2,
+        enableBlur: false,
+        specular: false,
+        rim: false,
+        shadows: const [],
+        fill: LinearGradient(colors: [glass.nestedFill, glass.nestedFill]),
+        height: height,
+        padding: padding,
+        onTap: enabled ? onPressed : null,
+        child: content,
+      );
     }
     final gradient = kind == ArcticButtonKind.danger
         ? LinearGradient(
@@ -80,24 +95,16 @@ class ArcticGlassButton extends StatelessWidget {
         : LinearGradient(
             colors: [
               AppColors.accentPrimary.withValues(alpha: dim),
-              (palette.isLight ? const Color(0xFF00A8E0) : AppColors.accentCyan).withValues(alpha: dim),
+              AppColors.accentPrimary.withValues(alpha: dim),
             ],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
           );
-    final shape = BorderRadius.circular(AppRadii.control);
+    final shape = BorderRadius.circular(height / 2);
     return ArcticPressable(
       onTap: enabled ? onPressed : null,
       child: Container(
         height: height,
         padding: padding,
-        decoration: BoxDecoration(
-          gradient: gradient,
-          borderRadius: shape,
-          border: Border(
-            top: BorderSide(color: Colors.white.withValues(alpha: enabled ? 0.32 : 0.1)),
-          ),
-        ),
+        decoration: BoxDecoration(gradient: gradient, borderRadius: shape),
         child: content,
       ),
     );

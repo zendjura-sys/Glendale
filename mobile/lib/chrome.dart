@@ -122,22 +122,63 @@ class TopBar extends StatelessWidget {
     final me = session.me;
     const iconButton = _headerButton;
 
-    // Шапка — плаваюча капсула з того самого глибокого матового скла, що й острів-меню знизу.
+    // Телефон (макет застосунку): без капсули — знак і назва з підписом ліворуч,
+    // праворуч круглі скляні кнопки пошуку й сповіщень і аватар з меню акаунта.
+    if (!wide) {
+      return Padding(
+        padding: ArcticDock.sidesOf(context).copyWith(top: topInset + headerTopGap, bottom: 4),
+        child: SizedBox(
+          height: headerCapsuleHeight,
+          child: Row(
+            children: [
+              const SizedBox(width: 4),
+              Expanded(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => context.go('/feed'),
+                  child: Row(
+                    children: [
+                      const LogoMark(size: 40),
+                      const SizedBox(width: 10),
+                      Flexible(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('GameCon', maxLines: 1, style: display(19).copyWith(height: 1.1)),
+                            Text(tr('Соцмережа, де свої поруч'), maxLines: 1, overflow: TextOverflow.ellipsis, style: body(11.5, color: muted).copyWith(height: 1.25)),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              GlassCircleButton(icon: LucideIcons.search, label: tr('Пошук'), onTap: () => context.push('/search')),
+              const SizedBox(width: 8),
+              GlassCircleButton(icon: LucideIcons.bell, label: tr('Сповіщення'), badge: session.unreadNotifications, onTap: () => showNotifications(context, session)),
+              const SizedBox(width: 4),
+              _UserMenu(session: session, player: player, me: me ?? const {}, wide: false),
+            ],
+          ),
+        ),
+      );
+    }
+
+    // Планшет — плаваюча капсула з того самого скла, що й острів-меню знизу.
     return HeaderCapsule(
       topInset: topInset,
       child: Padding(
-        padding: EdgeInsets.fromLTRB(wide ? 18 : 8, 0, wide ? 10 : 6, 0),
+        padding: EdgeInsets.fromLTRB(18, 0, 10, 0),
         child: SizedBox(
           height: headerCapsuleHeight - 2,
           child: Row(
             children: [
-              if (wide) ...[
-                GestureDetector(
-                  onTap: () => context.go('/feed'),
-                  child: SizedBox(width: sideNavWidth, child: Align(alignment: Alignment.centerLeft, child: Wordmark(size: 19))),
-                ),
-                SizedBox(width: 12),
-              ],
+              GestureDetector(
+                onTap: () => context.go('/feed'),
+                child: SizedBox(width: sideNavWidth, child: Align(alignment: Alignment.centerLeft, child: Wordmark(size: 19))),
+              ),
+              SizedBox(width: 12),
               Expanded(
                 child: Align(
                   alignment: Alignment.centerLeft,
@@ -145,16 +186,55 @@ class TopBar extends StatelessWidget {
                 ),
               ),
               SizedBox(width: 4),
-              if (wide) ...[
-                iconButton(LucideIcons.usersRound, tr('Заявки в друзі'), () => context.go('/friends?tab=requests')),
-                iconButton(LucideIcons.messageCircle, tr('Повідомлення'), () => context.go('/messages'), badge: session.unreadChats),
-                iconButton(palette.isLight ? LucideIcons.moon : LucideIcons.sun, palette.isLight ? tr('Темна тема «Неоновий синій»') : tr('Світла тема «Крижана Арктика»'), () => session.setTheme(palette.isLight ? 'dark' : 'light')),
-              ],
+              iconButton(LucideIcons.usersRound, tr('Заявки в друзі'), () => context.go('/friends?tab=requests')),
+              iconButton(LucideIcons.messageCircle, tr('Повідомлення'), () => context.go('/messages'), badge: session.unreadChats),
+              iconButton(palette.isLight ? LucideIcons.moon : LucideIcons.sun, palette.isLight ? tr('Темна тема «Неоновий синій»') : tr('Світла тема «Крижана Арктика»'), () => session.setTheme(palette.isLight ? 'dark' : 'light')),
               iconButton(LucideIcons.bell, tr('Сповіщення'), () => showNotifications(context, session), badge: session.unreadNotifications),
               SizedBox(width: 2),
-              // На телефоні профіль і все з цього меню — у «Меню» нижньої панелі (без дублів).
-              if (wide) _UserMenu(session: session, player: player, me: me ?? const {}, wide: wide),
+              _UserMenu(session: session, player: player, me: me ?? const {}, wide: wide),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Кругла скляна кнопка шапки (пошук, дзвіночок): оптичне скло 44 dp з обідком, лічильник у куті.
+class GlassCircleButton extends StatelessWidget {
+  const GlassCircleButton({required this.icon, required this.label, required this.onTap, this.badge = 0, this.size = 44, super.key});
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final int badge;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: label,
+      child: Semantics(
+        button: true,
+        label: label,
+        child: ArcticPressable(
+          onTap: onTap,
+          scale: 0.9,
+          child: SizedBox(
+            width: size,
+            height: size,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Positioned.fill(
+                  child: ArcticDockSurface(
+                    radius: size / 2,
+                    shadows: const [],
+                    child: Center(child: ArcticIconPop(trigger: badge, child: Icon(icon, size: size * 0.45, color: ink.withValues(alpha: 0.9)))),
+                  ),
+                ),
+                if (badge > 0) Positioned(right: -3, top: -3, child: _Badge(badge)),
+              ],
+            ),
           ),
         ),
       ),
@@ -305,7 +385,7 @@ class _UserMenu extends StatelessWidget {
       child: Padding(
         padding: EdgeInsets.symmetric(horizontal: 4, vertical: 4),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          IceRingAvatar(child: Avatar(url: text(me['avatar_url']), name: text(me['name']) ?? tr('Я'), size: 34)),
+          IceRingAvatar(child: Avatar(url: text(me['avatar_url']), name: text(me['name']) ?? tr('Я'), size: wide ? 34 : 40)),
           if (wide) ...[
             SizedBox(width: 8),
             Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
@@ -587,18 +667,12 @@ class _IslandNavState extends State<IslandNav> {
       transform: Matrix4.translationValues(0, drag * 0.22, 0),
       // Плаваючий док із матового скла (радіус 32); розгорнутий — меню розділів, і розмиття
       // плавно густішає, щоб меню читалося над стрічкою.
-      child: TweenAnimationBuilder<double>(
-        tween: Tween(end: open ? AppBlur.menu : AppBlur.dock),
-        duration: _motion(context, _snap),
-        curve: _snapCurve,
-        // Розгорнуте меню — легше скло: крізь сильне кольорове розмиття проступають барви стрічки,
-        // тож меню не сіре, а плитки на ньому — той самий безбарвний матовий лід, що й картки.
-        builder: (context, blur, child) => ArcticDockSurface(
-          blur: blur,
-          fill: open ? LinearGradient(colors: palette.isLight ? const [Color.fromRGBO(255, 255, 255, 0.55), Color.fromRGBO(255, 255, 255, 0.55)] : const [Color.fromRGBO(18, 20, 26, 0.94), Color.fromRGBO(18, 20, 26, 0.94)]) : null,
-          child: child!,
-        ),
-        child: Column(
+      // Радіус розмиття сталий (спека скла: blur не анімується); розгорнуте меню — щільніша заливка.
+      child: Builder(
+        builder: (context) => ArcticDockSurface(
+          blur: AppBlur.dock,
+          fill: open ? LinearGradient(colors: palette.isLight ? const [Color.fromRGBO(250, 250, 251, 0.94), Color.fromRGBO(250, 250, 251, 0.94)] : const [Color.fromRGBO(22, 24, 28, 0.94), Color.fromRGBO(22, 24, 28, 0.94)]) : null,
+          child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             // Язичок свайп-меню: компактна крижана капсула; від початку свайпу — сапфірове сяйво.
@@ -621,9 +695,7 @@ class _IslandNavState extends State<IslandNav> {
                         width: 32,
                         height: 3.5,
                         decoration: BoxDecoration(
-                          color: dragging || open || restActive
-                              ? AppColors.accentCyan.withValues(alpha: palette.isLight ? 0.55 : 0.75)
-                              : (palette.isLight ? const Color.fromRGBO(10, 132, 255, 0.25) : const Color.fromRGBO(255, 255, 255, 0.28)),
+                          color: (palette.isLight ? const Color(0xFF0F1115) : Colors.white).withValues(alpha: dragging || open || restActive ? 0.55 : 0.22),
                           borderRadius: BorderRadius.circular(2),
                         ),
                       ),
@@ -682,6 +754,7 @@ class _IslandNavState extends State<IslandNav> {
               ),
             ),
           ],
+        ),
         ),
       ),
     );

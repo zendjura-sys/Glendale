@@ -84,11 +84,15 @@ class MiniPlayer extends StatelessWidget {
                     ),
                   ),
                 ),
+                // Тонка смужка прогресу внизу, у межах скла (макет застосунку).
                 Positioned(
-                  left: 0,
-                  right: 0,
-                  top: 0,
-                  child: LinearProgressIndicator(value: progress, minHeight: 2.5, backgroundColor: fg.withValues(alpha: 0.06), color: primary),
+                  left: 18,
+                  right: 18,
+                  bottom: 5,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(2),
+                    child: LinearProgressIndicator(value: progress, minHeight: 2.5, backgroundColor: fg.withValues(alpha: 0.08), color: primary),
+                  ),
                 ),
               ],
             ),

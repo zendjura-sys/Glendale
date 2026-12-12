@@ -20,23 +20,23 @@
     /* ---- Скло: темна тема (димчасто-графітове) ---- */
     --canvas-base: #090a0c;
     --canvas-glow: #16181d;
-    --glass-bento-fill: rgb(24 26 30 / 0.72);
-    --glass-optical-fill-start: rgb(30 32 38 / 0.56);
-    --glass-optical-fill-end: rgb(26 28 34 / 0.48);
+    --glass-bento-fill: rgb(28 30 34 / 0.68);
+    --glass-optical-fill-start: rgb(34 36 40 / 0.5);
+    --glass-optical-fill-end: rgb(34 36 40 / 0.5);
     --glass-optical-veil: rgb(255 255 255 / 0.04);
     --glass-nested-fill: rgb(255 255 255 / 0.08);
     --glass-nested-hover: rgb(255 255 255 / 0.13);
     --glass-nested-pressed: rgb(255 255 255 / 0.05);
     --glass-nested-recessed: rgb(0 0 0 / 0.28);
-    --glass-rim-highlight: rgb(255 255 255 / 0.26);
-    --glass-rim-mid: rgb(255 255 255 / 0.08);
-    --glass-rim-shadow: rgb(255 255 255 / 0.03);
-    --glass-rim-outer-hairline: rgb(0 0 0 / 0.4);
-    --glass-shadow:
-        0 16px 40px -10px rgb(0 0 0 / 0.55), 0 2px 10px rgb(0 0 0 / 0.35);
-    --glass-blur-bento: 16px;
-    --glass-blur-optical: 28px;
-    --glass-saturate: 1.15;
+    --glass-blur-bento: 20px;
+    --glass-blur-optical: 20px;
+    --glass-saturate: 1.25;
+    /* Пресет «Liquid Glass — Medium»: подвійна діагональна кромка 135° + внутрішній об'єм. */
+    --glass-rim-start: rgb(255 255 255 / 0.3);
+    --glass-rim-mid: rgb(255 255 255 / 0.04);
+    --glass-rim-end: rgb(255 255 255 / 0.16);
+    --glass-outer-hairline: rgb(255 255 255 / 0);
+    --glass-inner-volume: rgb(255 255 255 / 0.05);
     --glass-text-primary: #f5f6f8;
     --glass-text-secondary: rgb(245 246 248 / 0.62);
     --glass-focus: rgb(255 255 255 / 0.7);
@@ -53,38 +53,41 @@
     /* ---- Скло: світла тема (молочно-крижане) ---- */
     --canvas-base: #eceef2;
     --canvas-glow: #f7f8fa;
-    --glass-bento-fill: rgb(255 255 255 / 0.68);
-    --glass-optical-fill-start: rgb(255 255 255 / 0.56);
-    --glass-optical-fill-end: rgb(255 255 255 / 0.44);
+    --glass-bento-fill: rgb(255 255 255 / 0.64);
+    --glass-optical-fill-start: rgb(255 255 255 / 0.48);
+    --glass-optical-fill-end: rgb(255 255 255 / 0.48);
     --glass-optical-veil: rgb(255 255 255 / 0);
     --glass-nested-fill: rgb(255 255 255 / 0.58);
     --glass-nested-hover: rgb(255 255 255 / 0.78);
     --glass-nested-pressed: rgb(255 255 255 / 0.42);
     --glass-nested-recessed: rgb(0 0 0 / 0.045);
-    --glass-rim-highlight: rgb(255 255 255 / 0.92);
-    --glass-rim-mid: rgb(255 255 255 / 0.35);
-    --glass-rim-shadow: rgb(255 255 255 / 0.12);
-    --glass-rim-outer-hairline: rgb(15 17 21 / 0.08);
-    --glass-shadow:
-        0 12px 36px -8px rgb(0 0 0 / 0.1), 0 2px 8px rgb(0 0 0 / 0.04);
-    --glass-blur-bento: 14px;
-    --glass-blur-optical: 26px;
-    --glass-saturate: 1.25;
+    --glass-blur-bento: 20px;
+    --glass-blur-optical: 20px;
+    --glass-saturate: 1.35;
+    --glass-rim-start: rgb(255 255 255 / 0.92);
+    --glass-rim-mid: rgb(255 255 255 / 0.2);
+    --glass-rim-end: rgb(255 255 255 / 0.6);
+    --glass-outer-hairline: rgb(15 23 42 / 0.07);
+    --glass-inner-volume: rgb(255 255 255 / 0.35);
     --glass-text-primary: #0f1115;
     --glass-text-secondary: rgb(15 17 21 / 0.62);
     --glass-focus: rgb(15 17 21 / 0.6);
     --glass-solid-fallback: rgb(250 250 251 / 0.94);
 }
 
-/* ---------- Примітив скла: .gs (база) + рівень ---------- */
+/* ---------- Примітив скла: .gs (база) + рівень ----------
+   Пресет «Liquid Glass — Medium»: без зовнішніх тіней; кромка — подвійний
+   діагональний блік (::before), об'єм — inset-світіння, hairline — лише світла тема. */
 .gs {
     position: relative;
     isolation: isolate;
     color: var(--glass-text-primary);
+    transform: translateZ(0);
 }
 
-/* Направлена світлова грань 1px: яскравіша вгорі-ліворуч, тане внизу-праворуч. Без кліків. */
-.gs::before {
+/* Кромка 1px під 135°: блік угорі-ліворуч → майже прозорі боки → вторинний відблиск унизу-праворуч. */
+.gs-bento::before,
+.gs-optical::before {
     content: '';
     position: absolute;
     inset: 0;
@@ -94,9 +97,9 @@
     pointer-events: none;
     background: linear-gradient(
         135deg,
-        var(--glass-rim-highlight) 0%,
-        var(--glass-rim-mid) 45%,
-        var(--glass-rim-shadow) 100%
+        var(--glass-rim-start) 0%,
+        var(--glass-rim-mid) 50%,
+        var(--glass-rim-end) 100%
     );
     -webkit-mask:
         linear-gradient(#000 0 0) content-box,
@@ -110,7 +113,9 @@
 /* Tier 1 — Bento: щільний сатиновий шар; у довгих списках без розмиття (дешево для скролу). */
 .gs-bento {
     background: var(--glass-bento-fill);
-    box-shadow: 0 0 0 1px var(--glass-rim-outer-hairline);
+    box-shadow:
+        inset 0 0 14px var(--glass-inner-volume),
+        0 0 0 1px var(--glass-outer-hairline);
 }
 .gs-bento.gs-blur {
     -webkit-backdrop-filter: blur(var(--glass-blur-bento));
@@ -131,10 +136,8 @@
     backdrop-filter: blur(var(--glass-blur-optical))
         saturate(var(--glass-saturate));
     box-shadow:
-        0 0 0 1px var(--glass-rim-outer-hairline),
-        var(--glass-shadow);
-    /* Без просвітів фону по кутах під час layout-анімацій у Chromium/Electron. */
-    transform: translateZ(0);
+        inset 0 0 14px var(--glass-inner-volume),
+        0 0 0 1px var(--glass-outer-hairline);
 }
 
 /* Tier 3 — Nested: пілюлі, круглі кнопки, поля всередині скла; власного розмиття немає. */
@@ -150,14 +153,6 @@
 }
 .gs-recessed {
     background: var(--glass-nested-recessed);
-}
-.gs-recessed::before {
-    background: linear-gradient(
-        315deg,
-        var(--glass-rim-highlight) 0%,
-        var(--glass-rim-shadow) 55%
-    );
-    opacity: 0.6;
 }
 
 .gs-interactive {
@@ -222,14 +217,11 @@
     }
 }
 
-/* Високий контраст: заливка майже суцільна, грань чіткіша. */
+/* Високий контраст: заливка майже суцільна. */
 @media (prefers-contrast: more) {
     .gs-optical,
     .gs-bento {
         background: var(--glass-solid-fallback);
-    }
-    .gs::before {
-        background: var(--glass-rim-highlight);
     }
 }
 

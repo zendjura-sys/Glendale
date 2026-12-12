@@ -11,6 +11,8 @@ import 'package:video_player/video_player.dart';
 import 'color_vision.dart';
 import 'api.dart';
 import 'core/widgets/arctic_glass/arctic_glass.dart';
+import 'core/theme/glass_theme.dart';
+import 'core/theme/motion_tokens.dart';
 import 'plus.dart';
 import 'seasonal.dart';
 import 'state.dart';
@@ -159,24 +161,32 @@ class CardTitle extends StatelessWidget {
 
 /// Великий заголовок сторінки («Повідомлення», «Налаштування»).
 class PageTitle extends StatelessWidget {
-  const PageTitle(this.title, {this.subtitle, this.trailing, super.key});
+  const PageTitle(this.title, {this.subtitle, this.trailing, this.back = false, this.fallback = '/feed', super.key});
   final String title;
   final String? subtitle;
   final Widget? trailing;
+
+  /// Кругла скляна кнопка «назад» ліворуч (макет застосунку); без історії — на [fallback].
+  final bool back;
+  final String fallback;
 
   @override
   Widget build(BuildContext context) {
     return Padding(
       padding: EdgeInsets.only(bottom: 14),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: back ? CrossAxisAlignment.center : CrossAxisAlignment.start,
         children: [
+          if (back) ...[
+            RoundIcon(icon: LucideIcons.arrowLeft, size: 46, tooltip: tr('Назад'), onTap: () => context.canPop() ? context.pop() : context.go(fallback)),
+            SizedBox(width: 14),
+          ],
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: display(24)),
-                if (subtitle != null) Padding(padding: EdgeInsets.only(top: 6), child: Text(subtitle!, style: body(13.5, color: muted).copyWith(height: 1.35))),
+                Text(title, style: display(back ? 26 : 24)),
+                if (subtitle != null) Padding(padding: EdgeInsets.only(top: back ? 3 : 6), child: Text(subtitle!, style: body(13.5, color: muted).copyWith(height: 1.35))),
               ],
             ),
           ),
@@ -202,11 +212,13 @@ class HeroCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Hero — оптичне ахроматичне скло (Tier 2) без кольорового тинту, обводки й тіні.
+    final glass = GlassThemeExtension.of(context);
     return Glass(
       padding: EdgeInsets.fromLTRB(18, 18, 18, 18),
+      radius: 28,
       gradient: LinearGradient(
-        colors: [tint.withValues(alpha: 0.22), cardTop, Color(0xFF1A1230)],
-        stops: [0, 0.55, 1],
+        colors: [Color.alphaBlend(glass.opticalVeil, glass.opticalFillStart), glass.opticalFillEnd],
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
       ),
@@ -302,6 +314,8 @@ class RoundIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Скляний кружечок (вкладене скло, без обводки й тіні); заповнена — суцільний індиго.
+    final glass = GlassThemeExtension.of(context);
     final button = Material(
       color: Colors.transparent,
       shape: CircleBorder(),
@@ -314,9 +328,9 @@ class RoundIcon extends StatelessWidget {
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             gradient: filled ? buttonGradient : null,
-            color: filled ? null : fg.withValues(alpha: 0.05),
+            color: filled ? null : glass.nestedFill,
           ),
-          child: ArcticIconPop(trigger: animate, child: Icon(icon, size: size * 0.48, color: filled ? Colors.white : color)),
+          child: Center(child: ArcticIconPop(trigger: animate, child: Icon(icon, size: size * 0.48, color: filled ? Colors.white : (color == muted ? ink.withValues(alpha: 0.88) : color)))),
         ),
       ),
     );
@@ -669,23 +683,33 @@ class SelectPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: Duration(milliseconds: 180),
-        padding: EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        decoration: BoxDecoration(
-          gradient: selected ? buttonGradient : null,
-          color: selected ? null : fg.withValues(alpha: 0.04),
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: selected ? Colors.transparent : lineStrong),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (icon != null) ...[Icon(icon, size: 14, color: selected ? Colors.white : muted), SizedBox(width: 6)],
-            Text(label, style: body(13, color: selected ? Colors.white : soft, weight: FontWeight.w600)),
-          ],
+    // Чип: пігулка без обводки й тіні; активний — інвертований ахроматичний, решта — вкладене скло.
+    final glass = GlassThemeExtension.of(context);
+    final onSelected = palette.isLight ? Colors.white : const Color(0xFF0F1115);
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: GestureDetector(
+        onTap: () {
+          if (!selected) Haptics.select();
+          onTap();
+        },
+        child: AnimatedContainer(
+          duration: context.motion(MotionDurations.standard),
+          curve: MotionCurves.easeOutCubic,
+          padding: EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          decoration: BoxDecoration(
+            // Активний — інвертований ахроматичний (світлий у темній темі, графітовий у світлій).
+            color: selected ? glass.textPrimary : glass.nestedFill,
+            borderRadius: BorderRadius.circular(999),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (icon != null) ...[Icon(icon, size: 16, color: selected ? onSelected : soft), SizedBox(width: 7)],
+              Text(label, style: body(13.5, color: selected ? onSelected : soft, weight: FontWeight.w600)),
+            ],
+          ),
         ),
       ),
     );
@@ -704,10 +728,10 @@ class Pill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+      padding: EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: background ?? color.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(6),
+        color: background ?? color.withValues(alpha: 0.16),
+        borderRadius: BorderRadius.circular(999),
         // Без обводки — лише м'яка заливка кольору (обводка тільки якщо задана явно).
         border: border == null ? null : Border.all(color: border!),
       ),
@@ -1582,8 +1606,6 @@ class _ToastCardState extends State<_ToastCard> with TickerProviderStateMixin {
                   decoration: BoxDecoration(
                     color: raised,
                     borderRadius: BorderRadius.circular(99),
-                    border: Border.all(color: line),
-                    boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.28), blurRadius: 24, offset: Offset(0, 10), spreadRadius: -14)],
                   ),
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
                     Container(
@@ -1652,7 +1674,7 @@ Future<T?> showGcSheet<T>(BuildContext context, {String? title, String? subtitle
                       ],
                     ),
                   ),
-                  IconButton(onPressed: () => Navigator.pop(sheet), icon: NeonIcon(LucideIcons.x, color: muted)),
+                  Padding(padding: EdgeInsets.only(top: 2, right: 6), child: RoundIcon(icon: LucideIcons.x, size: 36, tooltip: tr('Закрити'), onTap: () => Navigator.pop(sheet))),
                 ],
               ),
             ),

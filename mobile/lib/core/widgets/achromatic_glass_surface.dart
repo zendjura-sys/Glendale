@@ -11,7 +11,9 @@ import '../theme/motion_tokens.dart';
 enum GlassTier { bento, optical, nested, recessed }
 
 /// Ахроматична скляна поверхня — одна на весь застосунок (Фаза 1 обох спек).
-/// BackdropFilter — лише для [GlassTier.optical]; висока контрастність → суцільна заливка.
+/// Пресет «Liquid Glass — Medium»: супереліптичні кути, BackdropFilter.grouped (sigma 16) для
+/// [GlassTier.optical], подвійна діагональна кромка й внутрішній об'єм ([SpecularRimPainter])
+/// для bento/optical. Без зовнішніх тіней. Висока контрастність → суцільна заливка.
 /// [onTap] вмикає пружинне натискання з тактильним відгуком.
 class AchromaticGlassSurface extends StatefulWidget {
   const AchromaticGlassSurface({
@@ -56,35 +58,27 @@ class _AchromaticGlassSurfaceState extends State<AchromaticGlassSurface> {
     final g = GlassThemeExtension.of(context);
     final solid = context.highContrast;
     final r = BorderRadius.circular(_radius);
+    final shape = RoundedSuperellipseBorder(borderRadius: r);
 
-    final Decoration fill = switch (widget.tier) {
-      _ when solid => BoxDecoration(color: g.solidFallback, borderRadius: r, border: Border.all(color: g.focus)),
-      GlassTier.optical => BoxDecoration(
-          borderRadius: r,
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color.alphaBlend(g.opticalVeil, g.opticalFillStart), g.opticalFillEnd],
-          ),
-          boxShadow: [BoxShadow(color: g.outerHairline, spreadRadius: 1), ...g.shadows],
-        ),
-      GlassTier.bento => BoxDecoration(color: g.bentoFill, borderRadius: r, boxShadow: [BoxShadow(color: g.outerHairline, spreadRadius: 1)]),
-      GlassTier.nested => BoxDecoration(color: _pressed ? g.nestedPressed : g.nestedFill, borderRadius: r),
-      GlassTier.recessed => BoxDecoration(color: g.recessed, borderRadius: r),
+    final Color fillColor = switch (widget.tier) {
+      _ when solid => g.solidFallback,
+      GlassTier.optical => Color.alphaBlend(g.opticalVeil, g.opticalFillStart),
+      GlassTier.bento => g.bentoFill,
+      GlassTier.nested => _pressed ? g.nestedPressed : g.nestedFill,
+      GlassTier.recessed => g.recessed,
     };
+    final lens = widget.tier == GlassTier.optical || widget.tier == GlassTier.bento;
 
     Widget body = DecoratedBox(
-      decoration: fill,
-      child: CustomPaint(
-        foregroundPainter: solid || widget.tier == GlassTier.recessed ? null : SpecularRimPainter(radius: _radius, glass: g),
-        child: Padding(padding: widget.padding ?? EdgeInsets.zero, child: widget.child),
-      ),
+      decoration: ShapeDecoration(color: fillColor, shape: shape),
+      child: Padding(padding: widget.padding ?? EdgeInsets.zero, child: widget.child),
     );
+    if (lens) body = CustomPaint(foregroundPainter: SpecularRimPainter(glass: g, borderRadius: r), child: body);
 
     if (widget.tier == GlassTier.optical && !solid) {
-      body = ClipRRect(
+      body = ClipRSuperellipse(
         borderRadius: r,
-        child: BackdropFilter(filter: ui.ImageFilter.blur(sigmaX: g.blurOptical / 2, sigmaY: g.blurOptical / 2), child: body),
+        child: BackdropFilter.grouped(filter: ui.ImageFilter.blur(sigmaX: GlassThemeExtension.sigmaMedium, sigmaY: GlassThemeExtension.sigmaMedium), child: body),
       );
     }
 
@@ -117,29 +111,59 @@ class _AchromaticGlassSurfaceState extends State<AchromaticGlassSurface> {
   }
 }
 
-/// Дзеркальний обідок: зверху світліше, донизу згасає — без кольору, лише білий з альфою.
+/// Оптика «Medium»: внутрішній об'єм (inset 0 0 14px), подвійна діагональна кромка 1px під 135°
+/// (яскравий блік угорі-ліворуч → майже прозорі боки → м'який відблиск унизу-праворуч) і, у світлій
+/// темі, зовнішній hairline. Кути — супереліпс, синхронний із формою поверхні.
 class SpecularRimPainter extends CustomPainter {
-  SpecularRimPainter({required this.radius, required this.glass});
-
-  final double radius;
+  const SpecularRimPainter({required this.glass, required this.borderRadius, this.strength = 1});
   final GlassThemeExtension glass;
+  final BorderRadius borderRadius;
+
+  /// Множник яскравості кромки (натискання трохи підсвічує).
+  final double strength;
+
+  Color _a(Color c) => c.withValues(alpha: (c.a * strength).clamp(0, 1));
 
   @override
   void paint(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
-    final rrect = RRect.fromRectAndRadius(rect.deflate(0.5), Radius.circular(radius));
-    final paint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1
-      ..shader = LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: [glass.rimHighlight, glass.rimMid, glass.rimShadow],
-        stops: const [0, 0.45, 1],
-      ).createShader(rect);
-    canvas.drawRRect(rrect, paint);
+    final outer = borderRadius.toRSuperellipse(rect);
+    if (glass.innerVolume.a > 0) {
+      canvas.save();
+      canvas.clipRSuperellipse(outer);
+      canvas.drawRSuperellipse(
+        outer,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 14
+          ..color = glass.innerVolume
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 7),
+      );
+      canvas.restore();
+    }
+    canvas.drawRSuperellipse(
+      borderRadius.toRSuperellipse(rect.deflate(0.5)),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1
+        ..shader = LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [_a(glass.rimStart), _a(glass.rimMid), _a(glass.rimEnd)],
+          stops: const [0, 0.5, 1],
+        ).createShader(rect),
+    );
+    if (glass.outerHairline.a > 0) {
+      canvas.drawRSuperellipse(
+        borderRadius.toRSuperellipse(rect.inflate(0.25)),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 0.5
+          ..color = glass.outerHairline,
+      );
+    }
   }
 
   @override
-  bool shouldRepaint(SpecularRimPainter old) => old.radius != radius || old.glass != glass;
+  bool shouldRepaint(SpecularRimPainter old) => old.glass != glass || old.borderRadius != borderRadius || old.strength != strength;
 }

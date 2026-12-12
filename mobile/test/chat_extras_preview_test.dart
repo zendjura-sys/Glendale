@@ -469,7 +469,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 50));
       }
       expect(calls.any((call) => call.contains('POST /api/v1/site/messages/5/background') && call.contains('"preset":"aurora"')), isTrue);
-      await tester.tap(find.widgetWithIcon(IconButton, LucideIcons.x));
+      await tester.tap(find.byTooltip('Закрити').last);
       for (var i = 0; i < 8; i++) {
         await tester.pump(const Duration(milliseconds: 50));
       }
@@ -487,7 +487,7 @@ void main() {
       expect(find.text('Привіт, {name}!'), findsOneWidget);
       expect(find.text('Автопости'), findsOneWidget);
       expect(find.text('ШІ-бот'), findsNothing);
-      await tester.tap(find.widgetWithIcon(IconButton, LucideIcons.x));
+      await tester.tap(find.byTooltip('Закрити').last);
       for (var i = 0; i < 8; i++) {
         await tester.pump(const Duration(milliseconds: 50));
       }

@@ -324,7 +324,10 @@ class _AppShellState extends State<AppShell> {
               child: Scaffold(
                 backgroundColor: Colors.transparent,
                 resizeToAvoidBottomInset: true,
-                body: Stack(
+                // Усі скляні панелі екрана (шапка, док, плеєр, кнопки) — один спільний прохід розмиття
+                // на GPU (BackdropGroup + BackdropFilter.grouped): 60/120 FPS на скролі.
+                body: BackdropGroup(
+                  child: Stack(
                   children: [
                     // Фон, обраний у Налаштування → Вигляд (або фірмовий з Адмінка → Дизайн).
                     Positioned.fill(child: UserBackdrop(session: widget.session)),
@@ -418,6 +421,7 @@ class _AppShellState extends State<AppShell> {
                     // Острів — поверх усього, щоб розгорнуте меню й затемнення накривали екран.
                     if (!wide && !hideChrome) Positioned.fill(child: IslandNav(session: widget.session, player: widget.player, path: path)),
                   ],
+                ),
                 ),
               ),
             );

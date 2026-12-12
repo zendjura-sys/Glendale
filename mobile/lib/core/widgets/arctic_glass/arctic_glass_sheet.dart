@@ -14,6 +14,7 @@ class ArcticGlassSheetSurface extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final light = palette.isLight;
+    // Оптичне скло шторки — без обводки й тіні.
     return ArcticGlassContainer(
       enableBlur: true,
       blur: AppBlur.sheet,

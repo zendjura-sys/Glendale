@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
-/// Ахроматичне скло — docs/ACHROMATIC_GLASS_DESIGN_SPEC.md (Фаза 1).
+/// Ахроматичне скло — docs/ACHROMATIC_GLASS_DESIGN_SPEC.md, пресет «Liquid Glass — Medium».
+/// Без зовнішніх тіней; кромка — подвійний діагональний блік 135° (SpecularRimPainter),
+/// у світлій темі ще найтонший hairline, усередині — м'який об'єм лінзи.
 /// Нуль колірного відтінку у склі: лише білий/чорний з прозорістю. Акцент індиго
 /// лишається тільки на суцільних головних кнопках і активних станах.
 /// Значення збігаються з `resources/css/foundation.css`.
@@ -15,17 +17,17 @@ class GlassThemeExtension extends ThemeExtension<GlassThemeExtension> {
     required this.nestedHover,
     required this.nestedPressed,
     required this.recessed,
-    required this.rimHighlight,
-    required this.rimMid,
-    required this.rimShadow,
-    required this.outerHairline,
-    required this.shadows,
     required this.blurBento,
     required this.blurOptical,
     required this.textPrimary,
     required this.textSecondary,
     required this.focus,
     required this.solidFallback,
+    required this.rimStart,
+    required this.rimMid,
+    required this.rimEnd,
+    required this.outerHairline,
+    required this.innerVolume,
   });
 
   final Color bentoFill;
@@ -36,17 +38,26 @@ class GlassThemeExtension extends ThemeExtension<GlassThemeExtension> {
   final Color nestedHover;
   final Color nestedPressed;
   final Color recessed;
-  final Color rimHighlight;
-  final Color rimMid;
-  final Color rimShadow;
-  final Color outerHairline;
-  final List<BoxShadow> shadows;
   final double blurBento;
   final double blurOptical;
   final Color textPrimary;
   final Color textSecondary;
   final Color focus;
   final Color solidFallback;
+
+  /// Подвійна діагональна кромка 135°: блік угорі-ліворуч → майже нуль → вторинний відблиск унизу-праворуч.
+  final Color rimStart;
+  final Color rimMid;
+  final Color rimEnd;
+
+  /// Зовнішня мікро-грань (лише світла тема; у темній — прозора).
+  final Color outerHairline;
+
+  /// Внутрішній об'єм лінзи (inset 0 0 14px).
+  final Color innerVolume;
+
+  /// Розмиття Medium: CSS blur(20px) ≈ sigma 16 в Impeller.
+  static const sigmaMedium = 16.0;
 
   /// Радіуси: панель / картка / контрол. Вкладений = зовнішній − відступ.
   static const radiusPanel = 28.0;
@@ -56,53 +67,47 @@ class GlassThemeExtension extends ThemeExtension<GlassThemeExtension> {
   static double innerRadius(double outer, double padding) => (outer - padding).clamp(4.0, outer);
 
   static const dark = GlassThemeExtension(
-    bentoFill: Color.fromRGBO(24, 26, 30, 0.72),
-    opticalFillStart: Color.fromRGBO(30, 32, 38, 0.56),
-    opticalFillEnd: Color.fromRGBO(26, 28, 34, 0.48),
+    bentoFill: Color.fromRGBO(28, 30, 34, 0.68),
+    opticalFillStart: Color.fromRGBO(34, 36, 40, 0.50),
+    opticalFillEnd: Color.fromRGBO(34, 36, 40, 0.50),
     opticalVeil: Color.fromRGBO(255, 255, 255, 0.04),
     nestedFill: Color.fromRGBO(255, 255, 255, 0.08),
     nestedHover: Color.fromRGBO(255, 255, 255, 0.13),
     nestedPressed: Color.fromRGBO(255, 255, 255, 0.05),
     recessed: Color.fromRGBO(0, 0, 0, 0.28),
-    rimHighlight: Color.fromRGBO(255, 255, 255, 0.26),
-    rimMid: Color.fromRGBO(255, 255, 255, 0.08),
-    rimShadow: Color.fromRGBO(255, 255, 255, 0.03),
-    outerHairline: Color.fromRGBO(0, 0, 0, 0.40),
-    shadows: [
-      BoxShadow(color: Color.fromRGBO(0, 0, 0, 0.55), offset: Offset(0, 16), blurRadius: 40, spreadRadius: -10),
-      BoxShadow(color: Color.fromRGBO(0, 0, 0, 0.35), offset: Offset(0, 2), blurRadius: 10),
-    ],
-    blurBento: 16,
-    blurOptical: 28,
+    blurBento: 20,
+    blurOptical: 20,
     textPrimary: Color(0xFFF5F6F8),
     textSecondary: Color.fromRGBO(245, 246, 248, 0.62),
     focus: Color.fromRGBO(255, 255, 255, 0.70),
     solidFallback: Color.fromRGBO(22, 24, 28, 0.94),
+    rimStart: Color.fromRGBO(255, 255, 255, 0.30),
+    rimMid: Color.fromRGBO(255, 255, 255, 0.04),
+    rimEnd: Color.fromRGBO(255, 255, 255, 0.16),
+    outerHairline: Color.fromRGBO(255, 255, 255, 0),
+    innerVolume: Color.fromRGBO(255, 255, 255, 0.05),
   );
 
   static const light = GlassThemeExtension(
-    bentoFill: Color.fromRGBO(255, 255, 255, 0.68),
-    opticalFillStart: Color.fromRGBO(255, 255, 255, 0.56),
-    opticalFillEnd: Color.fromRGBO(255, 255, 255, 0.44),
+    bentoFill: Color.fromRGBO(255, 255, 255, 0.64),
+    opticalFillStart: Color.fromRGBO(255, 255, 255, 0.48),
+    opticalFillEnd: Color.fromRGBO(255, 255, 255, 0.48),
     opticalVeil: Color.fromRGBO(255, 255, 255, 0),
     nestedFill: Color.fromRGBO(255, 255, 255, 0.58),
     nestedHover: Color.fromRGBO(255, 255, 255, 0.78),
     nestedPressed: Color.fromRGBO(255, 255, 255, 0.42),
     recessed: Color.fromRGBO(0, 0, 0, 0.045),
-    rimHighlight: Color.fromRGBO(255, 255, 255, 0.92),
-    rimMid: Color.fromRGBO(255, 255, 255, 0.35),
-    rimShadow: Color.fromRGBO(255, 255, 255, 0.12),
-    outerHairline: Color.fromRGBO(15, 17, 21, 0.08),
-    shadows: [
-      BoxShadow(color: Color.fromRGBO(0, 0, 0, 0.10), offset: Offset(0, 12), blurRadius: 36, spreadRadius: -8),
-      BoxShadow(color: Color.fromRGBO(0, 0, 0, 0.04), offset: Offset(0, 2), blurRadius: 8),
-    ],
-    blurBento: 14,
-    blurOptical: 26,
+    blurBento: 20,
+    blurOptical: 20,
     textPrimary: Color(0xFF0F1115),
     textSecondary: Color.fromRGBO(15, 17, 21, 0.62),
     focus: Color.fromRGBO(15, 17, 21, 0.60),
     solidFallback: Color.fromRGBO(250, 250, 251, 0.94),
+    rimStart: Color.fromRGBO(255, 255, 255, 0.92),
+    rimMid: Color.fromRGBO(255, 255, 255, 0.20),
+    rimEnd: Color.fromRGBO(255, 255, 255, 0.60),
+    outerHairline: Color.fromRGBO(15, 23, 42, 0.07),
+    innerVolume: Color.fromRGBO(255, 255, 255, 0.35),
   );
 
   static GlassThemeExtension of(BuildContext context) =>
@@ -118,17 +123,17 @@ class GlassThemeExtension extends ThemeExtension<GlassThemeExtension> {
         nestedHover: nestedHover,
         nestedPressed: nestedPressed,
         recessed: recessed,
-        rimHighlight: rimHighlight,
-        rimMid: rimMid,
-        rimShadow: rimShadow,
-        outerHairline: outerHairline,
-        shadows: shadows,
         blurBento: blurBento,
         blurOptical: blurOptical,
         textPrimary: textPrimary,
         textSecondary: textSecondary,
         focus: focus,
         solidFallback: solidFallback ?? this.solidFallback,
+        rimStart: rimStart,
+        rimMid: rimMid,
+        rimEnd: rimEnd,
+        outerHairline: outerHairline,
+        innerVolume: innerVolume,
       );
 
   @override
@@ -144,17 +149,17 @@ class GlassThemeExtension extends ThemeExtension<GlassThemeExtension> {
       nestedHover: c(nestedHover, other.nestedHover),
       nestedPressed: c(nestedPressed, other.nestedPressed),
       recessed: c(recessed, other.recessed),
-      rimHighlight: c(rimHighlight, other.rimHighlight),
-      rimMid: c(rimMid, other.rimMid),
-      rimShadow: c(rimShadow, other.rimShadow),
-      outerHairline: c(outerHairline, other.outerHairline),
-      shadows: BoxShadow.lerpList(shadows, other.shadows, t) ?? other.shadows,
       blurBento: blurBento + (other.blurBento - blurBento) * t,
       blurOptical: blurOptical + (other.blurOptical - blurOptical) * t,
       textPrimary: c(textPrimary, other.textPrimary),
       textSecondary: c(textSecondary, other.textSecondary),
       focus: c(focus, other.focus),
       solidFallback: c(solidFallback, other.solidFallback),
+      rimStart: c(rimStart, other.rimStart),
+      rimMid: c(rimMid, other.rimMid),
+      rimEnd: c(rimEnd, other.rimEnd),
+      outerHairline: c(outerHairline, other.outerHairline),
+      innerVolume: c(innerVolume, other.innerVolume),
     );
   }
 }

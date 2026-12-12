@@ -12,9 +12,9 @@ Widget _wrap(Widget child, {bool highContrast = false}) => MaterialApp(
     );
 
 void main() {
-  test('скло без колірного відтінку: обідок і вкладені шари ахроматичні', () {
+  test('скло без колірного відтінку: вкладені шари ахроматичні', () {
     for (final g in [GlassThemeExtension.dark, GlassThemeExtension.light]) {
-      for (final c in [g.rimHighlight, g.rimMid, g.rimShadow, g.nestedFill, g.nestedHover, g.opticalVeil]) {
+      for (final c in [g.nestedFill, g.nestedHover, g.nestedPressed, g.recessed, g.opticalVeil]) {
         expect(_achromatic(c), isTrue, reason: '$c');
       }
     }

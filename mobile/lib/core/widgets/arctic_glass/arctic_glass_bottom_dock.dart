@@ -4,6 +4,7 @@ import 'arctic_fit_text.dart';
 
 import '../../../theme.dart' show palette, ink, muted, body;
 import '../../theme/arctic_glass_theme.dart';
+import '../../theme/motion_tokens.dart';
 import 'arctic_glass_container.dart';
 import 'arctic_icon_pop.dart';
 import 'arctic_pressable.dart';
@@ -32,7 +33,10 @@ abstract final class ArcticDock {
 /// Поверхня нерухомих панелей (док, шапка, міні-плеєр): щільніше скло з розмиттям 24
 /// без тіні: панель відділяє від стрічки лише розмиття й грань.
 class ArcticDockSurface extends StatelessWidget {
-  const ArcticDockSurface({required this.child, this.height, this.radius = ArcticDock.radius, this.glowing = false, this.blur = AppBlur.dock, this.fill, super.key});
+  const ArcticDockSurface({required this.child, this.height, this.radius = ArcticDock.radius, this.glowing = false, this.blur = AppBlur.dock, this.fill, this.shadows, super.key});
+
+  /// Свої тіні (`const []` — без тіні, напр. малі круглі кнопки шапки).
+  final List<BoxShadow>? shadows;
   final Widget child;
 
   /// Своя заливка замість щільного скла панелей (напр. розгорнуте меню — прозоріше).
@@ -45,6 +49,7 @@ class ArcticDockSurface extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = ArcticGlassThemeExtension.of(context);
+    // Оптичне скло панелей: лише розмиття й тон заливки — без обводки й тіні.
     return ArcticGlassContainer(
       enableBlur: true,
       blur: blur,
@@ -52,8 +57,8 @@ class ArcticDockSurface extends StatelessWidget {
       height: height,
       glowing: glowing,
       fill: fill ?? tokens.barFill,
-      borderColor: tokens.barBorder,
-      shadows: tokens.barShadows,
+      specular: false,
+      shadows: shadows ?? const [],
       child: child,
     );
   }
@@ -67,8 +72,8 @@ class ArcticDockItem {
   final Widget? badge;
 }
 
-/// Ряд вкладок доку: без капсули під активною вкладкою — її іконка й підпис світяться неоном.
-/// [current] null — без підсвітки.
+/// Ряд вкладок доку: під активною вкладкою — ахроматична капсула, що перепливає
+/// між вкладками (макет застосунку). [current] null — без підсвітки.
 class ArcticDockTabs extends StatelessWidget {
   const ArcticDockTabs({required this.items, required this.current, required this.onTap, this.height = 56, super.key});
   final List<ArcticDockItem> items;
@@ -80,20 +85,48 @@ class ArcticDockTabs extends StatelessWidget {
   Widget build(BuildContext context) {
     final n = items.length;
     final at = current;
+    final still = MediaQuery.disableAnimationsOf(context);
     return SizedBox(
       height: height,
-      child: Stack(
-        children: [
-          Row(
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final w = n == 0 ? 0.0 : box.maxWidth / n;
+          return Stack(
             children: [
-              for (var i = 0; i < n; i++)
-                Expanded(
-                  child: ArcticDockTab(item: items[i], active: i == at, onTap: () => onTap(i)),
+              if (at != null && at >= 0 && at < n)
+                AnimatedPositioned(
+                  duration: still ? Duration.zero : MotionDurations.screen,
+                  curve: MotionCurves.emphasizedDecelerate,
+                  left: w * at + 3,
+                  width: w - 6,
+                  top: 0,
+                  bottom: 0,
+                  child: const IgnorePointer(child: DockActivePill()),
                 ),
+              Row(
+                children: [
+                  for (var i = 0; i < n; i++)
+                    Expanded(
+                      child: ArcticDockTab(item: items[i], active: i == at, onTap: () => onTap(i)),
+                    ),
+                ],
+              ),
             ],
-          ),
-        ],
+          );
+        },
       ),
+    );
+  }
+}
+
+/// Капсула активної вкладки: ахроматичне вкладене скло, без обводки й тіні.
+class DockActivePill extends StatelessWidget {
+  const DockActivePill({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(20), color: palette.isLight ? const Color.fromRGBO(255, 255, 255, 0.78) : const Color.fromRGBO(255, 255, 255, 0.13)),
     );
   }
 }
@@ -131,8 +164,8 @@ class ArcticDockTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final still = MediaQuery.disableAnimationsOf(context);
     final idle = palette.isLight ? ink.withValues(alpha: 0.55) : muted;
-    // Активна вкладка (iOS 27): білий текст і іконка, без кольорового неону; над нею — срібляста риска.
-    final on = palette.isLight ? AppColors.accentPrimary : Colors.white;
+    // Активна вкладка — основний текст поверх ахроматичної капсули (DockActivePill).
+    final on = ink;
     final color = active ? on : idle;
     const glow = <Shadow>[];
     return Semantics(
@@ -145,21 +178,6 @@ class ArcticDockTab extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            // Індикатор активної вкладки: 22×3, срібно-біла риска з м'яким світінням.
-            AnimatedOpacity(
-              duration: still ? Duration.zero : const Duration(milliseconds: 220),
-              opacity: active ? 1 : 0,
-              child: Container(
-                width: 22,
-                height: 3,
-                margin: const EdgeInsets.only(bottom: 5),
-                decoration: BoxDecoration(
-                  color: palette.isLight ? AppColors.accentPrimary : const Color(0xFFF8FAFC),
-                  borderRadius: BorderRadius.circular(999),
-                  boxShadow: [BoxShadow(color: (palette.isLight ? AppColors.accentPrimary : Colors.white).withValues(alpha: 0.45), blurRadius: 10)],
-                ),
-              ),
-            ),
             Stack(
               clipBehavior: Clip.none,
               children: [

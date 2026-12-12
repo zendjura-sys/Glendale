@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import 'core/theme/arctic_glass_theme.dart';
 import 'core/theme/glass_theme.dart';
+import 'core/theme/motion_tokens.dart';
 
 // Палітра та сама, що в resources/css/app.css сайту (стиль «GameCon»): дві теми —
 // темна «Неоновий синій» і світла «Крижана Арктика». Кольори нижче — геттери поточної палітри,
@@ -46,21 +47,21 @@ class GcPalette {
 /// «Лобі» — темна й світла палітри (як на сайті, DESIGN.md): графіт і один акцент індиго.
 const neonPalette = GcPalette(
   brightness: Brightness.dark,
-  // «Лобі v2» (темна): полотно #0B0D11, картка #13161D, підняте #1A1E27, поле #0F1218, індиго #6366F1.
-  voidColor: Color(0xFF0B0D11),
-  abyss: Color(0xFF0D0F14),
-  deep: Color(0xFF13161D),
-  popover: Color(0xFF1A1E27),
+  // Темна «ахроматичне скло»: графіт #090A0C, суцільні поверхні — нейтральний сірий; індиго лише в суцільних CTA.
+  voidColor: Color(0xFF090A0C),
+  abyss: Color(0xFF0C0D10),
+  deep: Color(0xFF16181D),
+  popover: Color(0xFF1A1C21),
   ink: AppColors.textPrimary,
   soft: Color(0xFFD1D5DB),
   muted: AppColors.textSecondary,
   faint: AppColors.textMuted,
   primary: AppColors.accentPrimary,
-  card: Color(0xFF13161D),
-  cardTop: Color(0xFF161A22),
-  raised: Color(0xFF1A1E27),
-  field: Color(0xFF0F1218),
-  bar: Color.fromRGBO(19, 22, 29, 0.85),
+  card: Color(0xFF16181C),
+  cardTop: Color(0xFF1A1C21),
+  raised: Color(0xFF202227),
+  field: Color(0xFF0E0F12),
+  bar: Color.fromRGBO(20, 22, 30, 0.80),
   line: Color.fromRGBO(255, 255, 255, 0.08),
   lineStrong: Color.fromRGBO(255, 255, 255, 0.12),
   fg: Color(0xFFF3F4F6),
@@ -70,8 +71,8 @@ const neonPalette = GcPalette(
 const arcticPalette = GcPalette(
   brightness: Brightness.light,
   // «Лобі v2» (світла): полотно #F4F5F8, картки білі, підняте #ECEEF3, індиго #6366F1.
-  voidColor: Color(0xFFF4F5F8),
-  abyss: Color(0xFFF1F2F6),
+  voidColor: Color(0xFFECEEF2),
+  abyss: Color(0xFFF1F2F5),
   deep: Color(0xFFFFFFFF),
   popover: Color(0xFFFFFFFF),
   ink: AppColors.lightTitle,
@@ -221,20 +222,21 @@ ThemeData gameConTheme() {
   );
 }
 
-/// Сторінки прозорі (фон — спільне тло), тож замість зуму — м’який перехресний фейд зі зсувом (220 мс):
-/// і переходи між вкладками доку, і відкриття екранів.
+/// Сторінки прозорі (фон — спільне тло), тож замість зуму — м’який перехресний фейд зі зсувом
+/// (MotionDurations.screen, крива emphasized decelerate; зникнення — коротше, accelerate).
 class _FadeThrough extends PageTransitionsBuilder {
   const _FadeThrough();
 
   @override
-  Duration get transitionDuration => const Duration(milliseconds: 220);
+  Duration get transitionDuration => MotionDurations.screen;
+
+  @override
+  Duration get reverseTransitionDuration => MotionDurations.exit;
 
   @override
   Widget buildTransitions<T>(PageRoute<T> route, BuildContext context, Animation<double> animation, Animation<double> secondaryAnimation, Widget child) {
-    // Пружна крива Apple: cubic-bezier(0.32, 0.72, 0, 1).
-    const apple = Cubic(0.32, 0.72, 0, 1);
-    final enter = CurvedAnimation(parent: animation, curve: apple, reverseCurve: Curves.easeInCubic);
-    final leave = CurvedAnimation(parent: secondaryAnimation, curve: Curves.easeOutCubic);
+    final enter = CurvedAnimation(parent: animation, curve: MotionCurves.emphasizedDecelerate, reverseCurve: MotionCurves.emphasizedAccelerate);
+    final leave = CurvedAnimation(parent: secondaryAnimation, curve: MotionCurves.easeOutCubic);
     // Opacity замість FadeTransition: у спокої (повна видимість) сторінка без шару прозорості,
     // тож скло на ній розмиває спільне тло й сезонні прикраси під нею.
     return AnimatedBuilder(
