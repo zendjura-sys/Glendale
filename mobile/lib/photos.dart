@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'api.dart';
 import 'core/widgets/arctic_glass/arctic_glass.dart';
@@ -14,6 +15,7 @@ import 'widgets.dart';
 import 'i18n.dart';
 import 'skeletons.dart';
 import 'media_pick.dart';
+import 'upload_queue.dart';
 
 final albumPrivacy = {
   'public': (LucideIcons.globe, tr('Усім')),
@@ -83,17 +85,83 @@ class _PhotosScreenState extends State<PhotosScreen> {
     final api = AppScope.read(context).session.api;
     final picked = await MediaPick.images(imageQuality: 90, limit: 30);
     if (picked.isEmpty || !mounted) return;
-    setState(() => busy = 'upload');
+    // Масове завантаження: черга на пристрої, продовжується у фоні й після обриву зв’язку.
+    final queue = UploadQueue.instance;
+    await queue.attach(api);
+    await queue.add([for (final image in picked) image.path], '/photos/upload');
+    if (mounted) toast(context, tr('Завантажуємо {n} фото — можна згорнути застосунок.', {'n': '${picked.length}'}));
+    void onChange() {
+      if (!queue.running) {
+        queue.removeListener(onChange);
+        if (mounted) _load(reset: true);
+      }
+    }
+    queue.addListener(onChange);
+  }
+
+  /// Дублікати й схожі фото: найкраще позначено, видаляє лише людина.
+  Future<void> _duplicates() async {
+    final api = AppScope.read(context).session.api;
+    setState(() => busy = 'dupes');
+    Map<String, dynamic> result;
     try {
-      final files = [for (final image in picked.take(30)) await http.MultipartFile.fromPath('photos[]', image.path, filename: image.name)];
-      final result = await api.upload(Api.site('/photos/upload'), {}, files);
-      if (mounted) toast(context, tr(text(result['message']) ?? 'Фото завантажено.'));
-      await _load(reset: true);
+      result = mapOf(await api.get(Api.site('/photos/duplicates')));
     } catch (e) {
       if (mounted) toast(context, e);
+      return;
     } finally {
       if (mounted) setState(() => busy = null);
     }
+    final groups = maps(result['groups']);
+    if (!mounted) return;
+    if (groups.isEmpty) return toast(context, tr('Схожих фото не знайдено.'));
+    await showGcSheet<void>(
+      context,
+      title: tr('Дублікати й схожі фото'),
+      subtitle: tr('Позначено найкраще фото в кожній групі. Нічого не видаляємо без вас — приберіть зайві самі.'),
+      builder: (sheet) => StatefulBuilder(
+        builder: (context, setSheet) => ConstrainedBox(
+          constraints: const BoxConstraints(maxHeight: 460),
+          child: ListView(shrinkWrap: true, children: [
+            for (final g in groups)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Wrap(spacing: 8, runSpacing: 8, children: [
+                  for (final p in maps(g['photos']))
+                    Stack(children: [
+                      Container(
+                        decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), border: Border.all(color: intOf(p['id']) == intOf(g['best']) ? primary : Colors.transparent, width: 2)),
+                        child: NetImage(absolute(p['url']), width: 92, height: 92, radius: 10),
+                      ),
+                      if (intOf(p['id']) == intOf(g['best']))
+                        Positioned(left: 4, bottom: 4, child: Container(padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2), decoration: BoxDecoration(color: primary, borderRadius: BorderRadius.circular(6)), child: Text(tr('Найкраще'), style: body(10.5, color: Colors.white))))
+                      else
+                        Positioned(
+                          right: 2,
+                          top: 2,
+                          child: RoundIcon(
+                            icon: LucideIcons.trash2,
+                            size: 30,
+                            onTap: () async {
+                              try {
+                                await api.delete(Api.site('/photos/${p['id']}'));
+                                setSheet(() {
+                                  (g['photos'] as List).removeWhere((x) => intOf((x as Map)['id']) == intOf(p['id']));
+                                });
+                              } catch (e) {
+                                if (sheet.mounted) toast(sheet, e);
+                              }
+                            },
+                          ),
+                        ),
+                    ]),
+                ]),
+              ),
+          ]),
+        ),
+      ),
+    );
+    if (mounted) _load(reset: true);
   }
 
   /// ШІ розкладає фото по альбомах; для фото зі своїх альбомів — пропозиції переміщення.
@@ -164,6 +232,8 @@ class _PhotosScreenState extends State<PhotosScreen> {
     final total = intOf(data['total']);
     final canCreate = mapOf(data['can'])['create'] == true;
     final canSort = mapOf(data['can'])['sort'] == true;
+    final canDupes = mapOf(data['can'])['duplicates'] == true;
+    final canMap = mapOf(data['can'])['map'] == true;
     final viewerUrls = [for (final p in photos) absolute(p['url'])!];
 
     return ScreenScroll(
@@ -200,6 +270,25 @@ class _PhotosScreenState extends State<PhotosScreen> {
                 Expanded(child: GhostButton(label: busy == 'sort' ? tr('Розкладаємо…') : tr('Розкласти ШІ'), icon: LucideIcons.sparkles, onPressed: busy == null ? _sort : null)),
               ]),
             ],
+            if (canDupes || canMap) ...[
+              const SizedBox(height: 8),
+              Row(children: [
+                if (canDupes) Expanded(child: GhostButton(label: busy == 'dupes' ? tr('Шукаємо…') : tr('Схожі фото'), icon: LucideIcons.copy, onPressed: busy == null ? _duplicates : null)),
+                if (canDupes && canMap) const SizedBox(width: 8),
+                if (canMap) Expanded(child: GhostButton(label: tr('Карта спогадів'), icon: LucideIcons.mapPinned, onPressed: () => context.push('/photos/map'))),
+              ]),
+            ],
+            ListenableBuilder(
+              listenable: UploadQueue.instance,
+              builder: (context, _) {
+                final q = UploadQueue.instance;
+                if (!q.running && q.pending == 0) return const SizedBox.shrink();
+                return Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: Text(tr('Завантажено {done}, лишилось {left}', {'done': '${q.done}', 'left': '${q.pending}'}), style: body(12.5, color: muted)),
+                );
+              },
+            ),
             if (canCreate) ...[
               const SizedBox(height: 10),
               PrimaryButton(label: tr('Створити альбом'), icon: LucideIcons.folderPlus, onPressed: _create),
@@ -739,6 +828,53 @@ class _PhotoScreenState extends State<PhotoScreen> {
                   ),
                 ),
             ]),
+    );
+  }
+}
+
+
+/// Карта спогадів: фото за місцем і датою зйомки (EXIF). Бачить лише автор.
+class MemoryMapScreen extends StatelessWidget {
+  const MemoryMapScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final api = AppScope.read(context).session.api;
+    return Remote(
+      load: () => api.get(Api.site('/photos/map')),
+      builder: (d, reload) {
+        final places = maps(d['places']);
+        return ScreenScroll(onRefresh: reload, children: [
+          PageTitle(tr('Карта спогадів'), subtitle: tr('Лише для вас: місце й дата беруться з фото, які ви завантажили.')),
+          if (places.isEmpty)
+            EmptyState(icon: LucideIcons.mapPinned, title: tr('Поки немає фото з місцем'), text: tr('Завантажте фото з телефона, де увімкнено геомітки в камері, — і вони з’являться тут.')),
+          for (final p in places)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Glass(
+                padding: const EdgeInsets.all(12),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(children: [
+                    Expanded(
+                      child: Text(
+                        [tr('{n} фото', {'n': '${p['count']}'}), if (text(p['from']) != null) text(p['from']) == text(p['to']) ? text(p['from'])! : '${text(p['from'])} — ${text(p['to'])}'].join(' · '),
+                        style: body(14, weight: FontWeight.w600),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () => launchUrl(Uri.parse('https://www.openstreetmap.org/?mlat=${p['lat']}&mlon=${p['lng']}#map=12/${p['lat']}/${p['lng']}'), mode: LaunchMode.externalApplication),
+                      child: Text(tr('Відкрити на карті')),
+                    ),
+                  ]),
+                  const SizedBox(height: 6),
+                  Wrap(spacing: 6, runSpacing: 6, children: [
+                    for (final ph in maps(p['photos'])) NetImage(absolute(ph['url']), width: 72, height: 72, radius: 10),
+                  ]),
+                ]),
+              ),
+            ),
+        ]);
+      },
     );
   }
 }

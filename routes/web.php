@@ -860,6 +860,8 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
         Route::post('photos/upload', [PhotoController::class, 'quickUpload'])->middleware('throttle:30,1')->name('photos.quick-upload');
         Route::post('photos/sort', [PhotoController::class, 'sort'])->middleware('throttle:6,1')->name('photos.sort');
         Route::post('photos/sort/apply', [PhotoController::class, 'applySort'])->middleware('throttle:20,1')->name('photos.sort.apply');
+        Route::get('photos/duplicates', [PhotoController::class, 'duplicates'])->middleware('throttle:10,1')->name('photos.duplicates');
+        Route::get('photos/map', [PhotoController::class, 'memoriesMap'])->name('photos.map');
         Route::get('screenshots', [ScreenshotController::class, 'index'])->name('screenshots');
         Route::post('albums', [PhotoAlbumController::class, 'store'])->middleware('throttle:20,1')->name('albums.store');
 

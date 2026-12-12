@@ -10,6 +10,7 @@ use App\Models\PhotoAlbum;
 use App\Models\User;
 use App\Notifications\PhotoInteraction;
 use App\Services\Moderation\ToxicComments;
+use App\Services\Photos\PhotoInsights;
 use App\Services\Photos\PhotoSorter;
 use App\Services\PhotoService;
 use App\Services\PostPresenter;
@@ -285,6 +286,25 @@ class PhotoController extends Controller
         return response()->json(['message' => 'Переміщено фото: '.$count.'.', 'count' => $count]);
     }
 
+    /** Дублікати й схожі фото: групи з позначкою «найкраще». Нічого не видаляємо — людина вирішує сама. */
+    public function duplicates(Request $request, PhotoInsights $insights): JsonResponse
+    {
+        app(Plugins::class)->ensure('photo_duplicates');
+
+        return response()->json($insights->duplicates($request->user()));
+    }
+
+    /** Карта спогадів: місця й дати з EXIF власних фото. Бачить лише автор. */
+    public function memoriesMap(Request $request, PhotoInsights $insights): JsonResponse|Response
+    {
+        app(Plugins::class)->ensure('memory_map');
+        $places = $insights->places($request->user());
+
+        return $request->expectsJson() && ! $request->header('X-Inertia')
+            ? response()->json(['places' => $places])
+            : Inertia::render('photos/map', ['places' => $places]);
+    }
+
     private function overview(Request $request, User|Community $owner): Response
     {
         $viewer = $request->user();
@@ -307,7 +327,7 @@ class PhotoController extends Controller
             'albums' => $albums->map(fn (PhotoAlbum $a) => $this->photos->albumCard($a))->values(),
             'photos' => Inertia::scroll(fn () => $photos),
             'total' => (int) $albums->sum('photos_count'),
-            'can' => ['create' => $this->photos->canCreateAlbum($owner, $viewer), 'sort' => $owner instanceof User && $owner->is($viewer) && app(Plugins::class)->on('photo_sort')],
+            'can' => ['create' => $this->photos->canCreateAlbum($owner, $viewer), 'sort' => $owner instanceof User && $owner->is($viewer) && app(Plugins::class)->on('photo_sort'), 'duplicates' => $owner instanceof User && $owner->is($viewer) && app(Plugins::class)->on('photo_duplicates'), 'map' => $owner instanceof User && $owner->is($viewer) && app(Plugins::class)->on('memory_map')],
             'privacyOptions' => $owner instanceof Community ? [PhotoAlbum::PRIVACY_PUBLIC, PhotoAlbum::PRIVACY_PRIVATE] : PhotoAlbum::PRIVACIES,
         ]);
     }

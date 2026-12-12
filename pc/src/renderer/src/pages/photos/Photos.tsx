@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, Globe, Heart, ImagePlus, Images, Lock, MessageCircle, Pencil, Plus, Sparkles, Star, Trash2, Upload, Users, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Copy, Globe, Heart, ImagePlus, Images, Lock, MapPinned, MessageCircle, Pencil, Plus, Sparkles, Star, Trash2, Upload, Users, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Button, Card, Cover, Field, Input, Loading, Masonry, Modal, PageHeader, Select, SmartImage, StatTile, TextArea, useAction, useSite, useToast, when } from '@/components/kit';
 import { Avatar } from '@/components/ui';
@@ -137,10 +137,112 @@ function PhotoSortActions({ reload }: { reload: () => Promise<unknown> }) {
     );
 }
 
+type DupItem = { id: number; url: string; width: number | null; height: number | null; album: string | null };
+type Place = { lat: number; lng: number; count: number; from: string | null; to: string | null; cover: string; photos: { id: number; url: string }[] };
+
+/** Схожі фото й карта спогадів. Видаляє лише людина, по одному фото. */
+function PhotoInsightsActions({ duplicates, map, reload }: { duplicates: boolean; map: boolean; reload: () => Promise<unknown> }) {
+    const toast = useToast();
+    const [busy, setBusy] = useState(false);
+    const [groups, setGroups] = useState<{ best: number; photos: DupItem[] }[] | null>(null);
+    const [places, setPlaces] = useState<Place[] | null>(null);
+    const loadDupes = async (): Promise<void> => {
+        setBusy(true);
+        try {
+            const r = await api<{ groups: { best: number; photos: DupItem[] }[] }>('GET', '/api/v1/site/photos/duplicates');
+            if (r.groups.length === 0) toast('Схожих фото не знайдено.');
+            else setGroups(r.groups);
+        } catch (e) {
+            toast((e as Error).message, 'error');
+        } finally {
+            setBusy(false);
+        }
+    };
+    const loadMap = async (): Promise<void> => {
+        try {
+            const r = await api<{ places: Place[] }>('GET', '/api/v1/site/photos/map');
+            setPlaces(r.places);
+        } catch (e) {
+            toast((e as Error).message, 'error');
+        }
+    };
+    const remove = async (id: number): Promise<void> => {
+        try {
+            await api('DELETE', `/api/v1/site/photos/${id}`);
+            setGroups((g) => (g ?? []).map((x) => ({ ...x, photos: x.photos.filter((p) => p.id !== id) })).filter((x) => x.photos.length > 1));
+            await reload();
+        } catch (e) {
+            toast((e as Error).message, 'error');
+        }
+    };
+    return (
+        <>
+            {duplicates && (
+                <Button tone="ghost" disabled={busy} onClick={() => void loadDupes()}>
+                    <Copy size={15} /> {busy ? 'Шукаємо…' : 'Схожі фото'}
+                </Button>
+            )}
+            {map && (
+                <Button tone="ghost" onClick={() => void loadMap()}>
+                    <MapPinned size={15} /> Карта спогадів
+                </Button>
+            )}
+            {groups && (
+                <Modal title="Дублікати й схожі фото" onClose={() => setGroups(null)}>
+                    <p className="mb-3 text-sm text-white/55">Позначено найкраще фото в кожній групі. Нічого не видаляємо без вас — приберіть зайві самі.</p>
+                    <div className="max-h-[60vh] space-y-3 overflow-y-auto">
+                        {groups.map((g) => (
+                            <div key={g.best} className="flex flex-wrap gap-2">
+                                {g.photos.map((p) => (
+                                    <div key={p.id} className={`relative overflow-hidden rounded-xl ring-2 ${p.id === g.best ? 'ring-indigo-400' : 'ring-transparent'}`}>
+                                        <img src={p.url} alt="" className="size-24 object-cover" />
+                                        {p.id === g.best ? (
+                                            <span className="absolute bottom-1 left-1 rounded-md bg-indigo-500 px-1.5 text-[11px] font-semibold">Найкраще</span>
+                                        ) : (
+                                            <button type="button" title="Видалити" className="absolute right-1 top-1 rounded-lg bg-black/60 p-1 hover:bg-red-500/80" onClick={() => void remove(p.id)}>
+                                                <Trash2 size={13} />
+                                            </button>
+                                        )}
+                                    </div>
+                                ))}
+                            </div>
+                        ))}
+                    </div>
+                </Modal>
+            )}
+            {places && (
+                <Modal title="Карта спогадів" onClose={() => setPlaces(null)}>
+                    <p className="mb-3 text-sm text-white/55">Лише для вас: місце й дата беруться з фото, які ви завантажили.</p>
+                    {places.length === 0 && <p className="text-sm text-white/45">Поки немає фото з місцем. Увімкніть геомітки в камері телефона.</p>}
+                    <ul className="max-h-[60vh] space-y-3 overflow-y-auto">
+                        {places.map((p) => (
+                            <li key={`${p.lat},${p.lng}`} className="rounded-xl bg-white/[0.04] p-2.5">
+                                <div className="mb-2 flex items-center justify-between gap-2 text-sm">
+                                    <b>
+                                        {p.count} фото{p.from ? ` · ${p.from === p.to ? p.from : `${p.from} — ${p.to}`}` : ''}
+                                    </b>
+                                    <button type="button" className="text-indigo-300 hover:underline" onClick={() => void window.open(`https://www.openstreetmap.org/?mlat=${p.lat}&mlon=${p.lng}#map=12/${p.lat}/${p.lng}`, '_blank')}>
+                                        Відкрити на карті
+                                    </button>
+                                </div>
+                                <div className="flex flex-wrap gap-1.5">
+                                    {p.photos.map((ph) => (
+                                        <img key={ph.id} src={ph.url} alt="" className="size-16 rounded-lg object-cover" />
+                                    ))}
+                                </div>
+                            </li>
+                        ))}
+                    </ul>
+                </Modal>
+            )}
+        </>
+    );
+}
+
 export function PhotosPage({ username }: { username: string | null }) {
     const { me } = useMe();
     const who = username ?? me?.username ?? null;
-    const page = useSite<{ owner: Owner; albums: Album[]; photos: Paged<Thumb>; total: number; can: { create: boolean; sort?: boolean }; privacyOptions: string[] }>(who ? `/photos/u/${who}` : null);
+    const page = useSite<{ owner: Owner; albums: Album[]; photos: Paged<Thumb>; total: number; can: { create: boolean; sort?: boolean; duplicates?: boolean; map?: boolean }; privacyOptions: string[] }>(who ? `/photos/u/${who}` : null);
     const nav = useNav();
     const [create, setCreate] = useState(false);
     const [open, setOpen] = useState<number | null>(null);
@@ -155,6 +257,7 @@ export function PhotosPage({ username }: { username: string | null }) {
                 actions={
                     <div className="flex gap-2">
                         {d.can.sort && <PhotoSortActions reload={page.reload} />}
+                        {(d.can.duplicates || d.can.map) && <PhotoInsightsActions duplicates={!!d.can.duplicates} map={!!d.can.map} reload={page.reload} />}
                         {d.can.create && (
                             <Button tone="primary" onClick={() => setCreate(true)}>
                                 <Plus size={15} /> Новий альбом

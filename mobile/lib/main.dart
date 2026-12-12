@@ -280,6 +280,7 @@ GoRouter buildRouter({required Session session, required TrackPlayer player, req
         routes: [
           GoRoute(path: '/home', builder: (_, _) => const FeedScreen()),
           GoRoute(path: '/feed', builder: (_, _) => const FeedScreen()),
+          GoRoute(path: '/photos/map', builder: (_, _) => const MemoryMapScreen()),
           GoRoute(
             path: '/search',
             builder: (_, state) => SearchScreen(initial: state.uri.queryParameters['q'] ?? ''),

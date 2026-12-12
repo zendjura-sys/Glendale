@@ -29,6 +29,10 @@ use Illuminate\Support\Facades\Storage;
  * @property int $views_count
  * @property int|null $game_id Гра скриншота
  * @property string|null $ai_category Категорія від ШІ-сортування (кеш)
+ * @property string|null $phash dHash для пошуку схожих фото
+ * @property Carbon|null $taken_at Коли знято (EXIF)
+ * @property float|null $lat Широта з EXIF (лише для автора)
+ * @property float|null $lng Довгота з EXIF (лише для автора)
  * @property Carbon $created_at
  * @property-read string $url
  * @property-read PhotoAlbum $album
@@ -43,7 +47,7 @@ class Photo extends Model
 
     protected function casts(): array
     {
-        return ['is_sensitive' => 'boolean'];
+        return ['is_sensitive' => 'boolean', 'taken_at' => 'datetime', 'lat' => 'float', 'lng' => 'float'];
     }
 
     /**

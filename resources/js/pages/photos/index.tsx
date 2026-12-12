@@ -8,6 +8,7 @@ import { EmptyState } from '@/components/gc/widget';
 import { AlbumCard } from '@/components/photos/album-card';
 import { AlbumDialog } from '@/components/photos/album-dialog';
 import { PhotoTile, photoGridClass } from '@/components/photos/photo-grid';
+import { PhotoDuplicates } from '@/components/photos/photo-duplicates';
 import { PhotoSortBar } from '@/components/photos/photo-sort-bar';
 import { PhotoViewer } from '@/components/photos/photo-viewer';
 import { plural } from '@/lib/format';
@@ -25,7 +26,12 @@ type Props = {
     albums: PhotoAlbumCard[];
     photos: ScrollData<PhotoThumb>;
     total: number;
-    can: { create: boolean; sort?: boolean };
+    can: {
+        create: boolean;
+        sort?: boolean;
+        duplicates?: boolean;
+        map?: boolean;
+    };
     privacyOptions: AlbumPrivacy[];
 };
 
@@ -98,6 +104,7 @@ export default function PhotosIndex({
                             </p>
                         </div>
                         {can.sort && <PhotoSortBar />}
+                        {can.duplicates && <PhotoDuplicates map={!!can.map} />}
                         {can.create && (
                             <button
                                 type="button"
