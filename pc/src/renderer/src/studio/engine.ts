@@ -5,7 +5,7 @@ import type { Collection } from './collections';
 import { mediaStore } from './media-store';
 import { type AutoSwitch, bgraToRgba, counterText, nextIndex, REPLAY_SEGMENT_MS, replayKeep, resolveTransition, type TimerMode, timerText, type TransitionKind, transitionFrame, chromaKey, cropRect, cssFilter, hexRgb, type VideoFilters, type AudioFx, autoVertical, type Rect, fxParams, gateStep, rmsDb } from './pure';
 
-export type SourceKind = 'screen' | 'window' | 'camera' | 'image' | 'media' | 'browser' | 'text' | 'color' | 'goals' | 'poll' | 'timer' | 'counter';
+export type SourceKind = 'screen' | 'window' | 'camera' | 'image' | 'media' | 'browser' | 'text' | 'color' | 'goals' | 'poll' | 'timer' | 'counter' | 'scene';
 /** Дані ефіру для живих джерел «Цілі ефіру» й «Ставка ефіру». */
 export type LiveOverlay = {
     goals: { label: string; value: number; target: number; done: boolean }[];
@@ -34,7 +34,9 @@ export type Source = {
         /** Медіа: файли плейлиста (самі файли — в IndexedDB за key), повтор і гучність. */
         files?: { key: string; name: string }[]; loop?: boolean; volume?: number;
         /** Браузер: посилання і свій CSS. */
-        url?: string; css?: string; pw?: number; ph?: number };
+        url?: string; css?: string; pw?: number; ph?: number;
+        /** Вкладена сцена: id сцени, що малюється в рамці джерела. */
+        scene?: string };
 };
 export type Scene = { id: string; name: string; sources: Source[];
     /** Свій перехід, коли ця сцена виходить в ефір (замість загального). */
@@ -277,9 +279,16 @@ export class StudioEngine {
     /** Запустити потрібні медіа для активної й попередньої сцени, зупинити зайві. */
     syncMedia(): void {
         const needed = new Map<string, Source>();
-        for (const scene of [this.scene, this.previous, this.config.studioMode ? this.previewScene : null]) {
-            for (const s of scene?.sources ?? []) if (s.visible && ['screen', 'window', 'camera', 'image', 'media', 'browser'].includes(s.kind)) needed.set(s.id, s);
-        }
+        // Разом із джерелами вкладених сцен.
+        const visit = (scene: Scene | null, depth: number): void => {
+            if (!scene || depth > 4) return;
+            for (const s of scene.sources) {
+                if (!s.visible) continue;
+                if (['screen', 'window', 'camera', 'image', 'media', 'browser'].includes(s.kind)) needed.set(s.id, s);
+                else if (s.kind === 'scene') visit(this.config.scenes.find((x) => x.id === s.props.scene) ?? null, depth + 1);
+            }
+        };
+        for (const scene of [this.scene, this.previous, this.config.studioMode ? this.previewScene : null]) visit(scene, 0);
         for (const [id, m] of this.media) {
             const s = needed.get(id);
             if (!s || this.mediaKey(s) !== m.key) {
@@ -560,7 +569,20 @@ export class StudioEngine {
         ctx.shadowBlur = 0;
     }
 
+    /** Сцени, що зараз малюються (захист від кола при вкладенні). */
+    private drawing: string[] = [];
+
     private draw(scene: Scene, ctx: CanvasRenderingContext2D, vertical = false): void {
+        if (this.drawing.includes(scene.id) || this.drawing.length > 4) return;
+        this.drawing.push(scene.id);
+        try {
+            this.drawScene(scene, ctx, vertical);
+        } finally {
+            this.drawing.pop();
+        }
+    }
+
+    private drawScene(scene: Scene, ctx: CanvasRenderingContext2D, vertical: boolean): void {
         for (const src of scene.sources) {
             if (!src.visible || (vertical && src.v?.hidden)) continue;
             const s: Source = vertical ? { ...src, ...this.vrect(src) } : src;
@@ -580,6 +602,21 @@ export class StudioEngine {
     }
 
     private drawSource(src: Source, s: Source, ctx: CanvasRenderingContext2D, vertical: boolean): void {
+        if (s.kind === 'scene') {
+            // Вкладена сцена: уся сцена в масштабі рамки джерела (як група в OBS).
+            const inner = this.config.scenes.find((x) => x.id === s.props.scene);
+            if (!inner) return;
+            const { width, height } = this.config.output;
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(s.x, s.y, s.w, s.h);
+            ctx.clip();
+            ctx.translate(s.x, s.y);
+            ctx.scale(s.w / width, s.h / height);
+            this.draw(inner, ctx);
+            ctx.restore();
+            return;
+        }
         if (s.kind === 'color') {
             ctx.fillStyle = s.props.color ?? '#101420';
             ctx.fillRect(s.x, s.y, s.w, s.h);

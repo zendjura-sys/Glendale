@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cropByDrag, normAngle, snapMove } from '../src/renderer/src/studio/pure';
+import { canNest, cropByDrag, nestedScenes, normAngle, snapMove } from '../src/renderer/src/studio/pure';
 
 const canvas = { width: 1920, height: 1080 };
 
@@ -35,5 +35,19 @@ describe('поворот і обрізка', () => {
         expect(cropByDrag(undefined, -100, -50, 1000, 500)).toEqual({ l: 0, t: 0, r: 0.1, b: 0.1 });
         expect(cropByDrag({ l: 0, t: 0, r: 0.1, b: 0 }, 500, 0, 1000, 500).r).toBe(0);
         expect(cropByDrag(undefined, -900, 0, 1000, 500).r).toBe(0.45);
+    });
+});
+
+describe('вкладені сцени', () => {
+    const sc = (id: string, nested: string[] = []) => ({ id, sources: nested.map((n) => ({ kind: 'scene', props: { scene: n } })) });
+    it('бачить вкладення через кілька рівнів', () => {
+        const scenes = [sc('a', ['b']), sc('b', ['c']), sc('c')];
+        expect([...nestedScenes(scenes, 'a')].sort()).toEqual(['a', 'b', 'c']);
+    });
+    it('не дає замкнути коло', () => {
+        const scenes = [sc('a', ['b']), sc('b'), sc('c')];
+        expect(canNest(scenes, 'b', 'a')).toBe(false);
+        expect(canNest(scenes, 'a', 'a')).toBe(false);
+        expect(canNest(scenes, 'c', 'a')).toBe(true);
     });
 });

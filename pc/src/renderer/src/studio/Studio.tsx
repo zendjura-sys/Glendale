@@ -57,7 +57,7 @@ import { defaultConfig, migrateRestream, type Scene, type Source, type SourceKin
 import { addCollection, ensureCollections, removeCollection, switchCollection } from './collections';
 import { mediaStore } from './media-store';
 import { importObs, type ObsCollection } from './obs-import';
-import { type AutoSwitch, autoScene, type FfmpegProgress, CHROMA_DEFAULT, hasFilters, healthWarnings, parseFfmpegProgress, REPLAY_CHOICES, type Rect, type Guide, snapMove, cropByDrag, normAngle, type VideoFilters, type AudioFx, fxParams, resetTimer, type TimerMode, toggleTimer, TRANSITIONS, type TransitionKind } from './pure';
+import { type AutoSwitch, autoScene, type FfmpegProgress, CHROMA_DEFAULT, hasFilters, healthWarnings, parseFfmpegProgress, REPLAY_CHOICES, canNest, type Rect, type Guide, snapMove, cropByDrag, normAngle, type VideoFilters, type AudioFx, fxParams, resetTimer, type TimerMode, toggleTimer, TRANSITIONS, type TransitionKind } from './pure';
 import { hotkeyLabel, parseStudioAction, STUDIO_HOTKEYS } from '../../../main/studio-hotkeys';
 
 const KIND: Record<SourceKind, { label: string; icon: typeof Monitor }> = {
@@ -73,6 +73,7 @@ const KIND: Record<SourceKind, { label: string; icon: typeof Monitor }> = {
     poll: { label: '«Ставка ефіру»', icon: Vote },
     timer: { label: 'Таймер', icon: Timer },
     counter: { label: 'Лічильник', icon: Hash },
+    scene: { label: 'Сцена', icon: SquareStack },
 };
 
 /**
@@ -205,6 +206,8 @@ function StudioBody({ engine }: { engine: StudioEngine }) {
             ...(kind === 'goals' || kind === 'poll' ? { x: 40, y: kind === 'goals' ? 40 : height - 380, w: 560, h: kind === 'goals' ? 300 : 340 } : {}),
             // Браузер: 1:1 зі сторінкою, по центру.
             ...(kind === 'browser' ? { x: (width - (props.pw ?? 800)) / 2, y: (height - (props.ph ?? 600)) / 2, w: props.pw ?? 800, h: props.ph ?? 600 } : {}),
+            // Вкладена сцена: чверть кадру в пропорціях виходу, праворуч угорі.
+            ...(kind === 'scene' ? { x: width - width / 2.5 - 40, y: 40, w: Math.round(width / 2.5), h: Math.round(height / 2.5) } : {}),
             ...(kind === 'timer' || kind === 'counter' ? { x: width / 4, y: kind === 'timer' ? height / 2 - 80 : 40, w: width / 2, h: 160 } : {}),
             props: { fit: kind === 'camera' ? 'cover' : 'contain', ...(kind === 'text' ? { text: 'Новий напис', color: '#ffffff', size: 72, bold: true } : {}), ...(kind === 'color' ? { color: '#0f121c' } : {}), ...(kind === 'timer' ? { mode: 'down' as TimerMode, duration: 300, text: 'Початок через {t}', color: '#ffffff', size: 96, bold: true } : {}), ...(kind === 'counter' ? { value: 0, text: 'Перемог: {n}', color: '#ffffff', size: 72, bold: true } : {}), ...props },
         };
@@ -416,6 +419,18 @@ function StudioBody({ engine }: { engine: StudioEngine }) {
                             <AddButton icon={Vote} label="Ставка" onClick={() => addSource('poll', { color: '#8fa6ff' })} />
                             <AddButton icon={Timer} label="Таймер" onClick={() => addSource('timer')} />
                             <AddButton icon={Hash} label="Лічильник" onClick={() => addSource('counter')} />
+                            <AddButton
+                                icon={SquareStack}
+                                label="Сцена"
+                                onClick={() => {
+                                    const inner = config.scenes.find((x) => canNest(config.scenes, scene.id, x.id));
+                                    if (!inner) {
+                                        setError('Немає сцени, яку можна вкласти сюди: додайте ще одну сцену.');
+                                        return;
+                                    }
+                                    addSource('scene', { scene: inner.id }, inner.name);
+                                }}
+                            />
                         </div>
                         <ul className="space-y-0.5">
                             {[...scene.sources].reverse().map((s) => {
@@ -763,6 +778,30 @@ function Properties({ engine, source, onChange }: { engine: StudioEngine; source
                 </>
             )}
             {source.kind === 'browser' && <BrowserProps engine={engine} source={source} set={set} />}
+            {source.kind === 'scene' && (
+                <>
+                    {row(
+                        'Сцена',
+                        <select
+                            className={input}
+                            value={p.scene ?? ''}
+                            onChange={(e) => {
+                                set({ scene: e.target.value });
+                                engine.syncMedia();
+                            }}
+                        >
+                            {engine.config.scenes
+                                .filter((x) => x.id === p.scene || canNest(engine.config.scenes, engine.editScene.id, x.id))
+                                .map((x) => (
+                                    <option key={x.id} value={x.id}>
+                                        {x.name}
+                                    </option>
+                                ))}
+                        </select>,
+                    )}
+                    <p className="mb-1.5 text-[11px] text-white/45">Уся сцена в цій рамці — як група: змінили сцену, і вона оновилась тут.</p>
+                </>
+            )}
             {['screen', 'window', 'camera', 'image', 'media', 'browser'].includes(source.kind) &&
                 row(
                     'Масштаб',

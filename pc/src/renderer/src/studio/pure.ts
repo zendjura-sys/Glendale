@@ -388,3 +388,22 @@ export function cropByDrag(crop: { l: number; t: number; r: number; b: number } 
     const lim = (v: number): number => Math.round(Math.min(0.45, Math.max(0, v)) * 1000) / 1000;
     return { ...c, r: lim(c.r - dx / Math.max(1, w)), b: lim(c.b - dy / Math.max(1, h)) };
 }
+
+// ───────── Вкладені сцени ─────────
+
+/** Сцени, які сцена from уже показує всередині себе (прямо чи через інші), разом із собою. */
+export function nestedScenes(scenes: { id: string; sources: { kind: string; props: { scene?: string } }[] }[], from: string): Set<string> {
+    const seen = new Set<string>();
+    const walk = (id: string): void => {
+        if (seen.has(id)) return;
+        seen.add(id);
+        for (const s of scenes.find((x) => x.id === id)?.sources ?? []) if (s.kind === 'scene' && s.props.scene) walk(s.props.scene);
+    };
+    walk(from);
+    return seen;
+}
+
+/** Чи можна вкласти сцену inner у сцену outer без замкненого кола (outer → … → outer). */
+export function canNest(scenes: Parameters<typeof nestedScenes>[0], outer: string, inner: string): boolean {
+    return outer !== inner && !nestedScenes(scenes, inner).has(outer);
+}
