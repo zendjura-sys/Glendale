@@ -268,3 +268,51 @@ export function hasFilters(f: VideoFilters | undefined): boolean {
     const c = f.crop;
     return cssFilter(f) !== 'none' || clamp(f.opacity, 0, 1, 1) < 1 || !!f.chroma?.on || !!(c && (c.l || c.t || c.r || c.b));
 }
+
+// ───────── Фільтри звуку ─────────
+
+/**
+ * Фільтри каналу мікшера: шумозаглушення (лише мікрофон), noise gate (поріг дБ), компресор, лімітер,
+ * триполосний еквалайзер (±12 дБ) і затримка синхронізації (мс) — щоб звук збігся з картинкою.
+ */
+export type AudioFx = {
+    noise?: boolean;
+    gate?: { on: boolean; threshold: number };
+    comp?: { on: boolean; threshold: number; ratio: number };
+    limiter?: boolean;
+    eq?: { low: number; mid: number; high: number };
+    delay?: number;
+};
+
+/** Параметри вузлів Web Audio; вимкнений фільтр — нейтральні значення (вузли лишаються в ланцюжку). */
+export function fxParams(fx: AudioFx | undefined): {
+    delay: number;
+    eq: [number, number, number];
+    comp: { threshold: number; ratio: number };
+    limiter: { threshold: number; ratio: number };
+    gate: { on: boolean; threshold: number };
+} {
+    const eq = fx?.eq;
+    return {
+        delay: clamp(fx?.delay, 0, 1000, 0) / 1000,
+        eq: [clamp(eq?.low, -12, 12, 0), clamp(eq?.mid, -12, 12, 0), clamp(eq?.high, -12, 12, 0)],
+        comp: fx?.comp?.on ? { threshold: clamp(fx.comp.threshold, -60, 0, -24), ratio: clamp(fx.comp.ratio, 1, 20, 4) } : { threshold: 0, ratio: 1 },
+        limiter: fx?.limiter ? { threshold: -1, ratio: 20 } : { threshold: 0, ratio: 1 },
+        gate: { on: !!fx?.gate?.on, threshold: clamp(fx?.gate?.threshold, -80, 0, -45) },
+    };
+}
+
+/** Гучність блоку відліків (−1…1) у дБ повної шкали; тиша — −100. */
+export function rmsDb(samples: Float32Array): number {
+    if (!samples.length) return -100;
+    let sum = 0;
+    for (const v of samples) sum += v * v;
+    const rms = Math.sqrt(sum / samples.length);
+    return rms > 0 ? Math.max(-100, 20 * Math.log10(rms)) : -100;
+}
+
+/** Noise gate з утриманням: відкривається одразу вище порогу, закривається після holdMs тиші. */
+export function gateStep(state: { open: boolean; loudAt: number }, db: number, threshold: number, now: number, holdMs = 200): { open: boolean; loudAt: number } {
+    if (db >= threshold) return { open: true, loudAt: now };
+    return { open: now - state.loudAt < holdMs, loudAt: state.loudAt };
+}

@@ -3,7 +3,7 @@ import { api } from '@/lib/api';
 import { type Destination, rtmpTarget } from '../../../main/restream-pure';
 import type { Collection } from './collections';
 import { mediaStore } from './media-store';
-import { type AutoSwitch, bgraToRgba, counterText, nextIndex, REPLAY_SEGMENT_MS, replayKeep, resolveTransition, type TimerMode, timerText, type TransitionKind, transitionFrame, chromaKey, cropRect, cssFilter, hexRgb, type VideoFilters } from './pure';
+import { type AutoSwitch, bgraToRgba, counterText, nextIndex, REPLAY_SEGMENT_MS, replayKeep, resolveTransition, type TimerMode, timerText, type TransitionKind, transitionFrame, chromaKey, cropRect, cssFilter, hexRgb, type VideoFilters, type AudioFx, fxParams, gateStep, rmsDb } from './pure';
 
 export type SourceKind = 'screen' | 'window' | 'camera' | 'image' | 'media' | 'browser' | 'text' | 'color' | 'goals' | 'poll' | 'timer' | 'counter';
 /** Дані ефіру для живих джерел «Цілі ефіру» й «Ставка ефіру». */
@@ -39,7 +39,7 @@ export type Scene = { id: string; name: string; sources: Source[];
 /** Стінгер: відео з файлу (саме відео — в IndexedDB, тут лише назва) і момент зрізу сцени, мс. */
 export type Stinger = { name: string; cutAt: number };
 export type Output = { width: number; height: number; fps: number; bitrate: number };
-export type Channel = { deviceId?: string; gain: number; muted: boolean; enabled: boolean };
+export type Channel = { deviceId?: string; gain: number; muted: boolean; enabled: boolean; fx?: AudioFx };
 export type StudioConfig = { scenes: Scene[]; active: string; output: Output; mic: Channel; desktop: Channel; rtmp: { url: string; key: string }; restream: Destination[]; transition: number;
     /** Вид переходу між сценами. */
     transitionKind?: TransitionKind;
@@ -85,6 +85,8 @@ export function migrateRestream(config: StudioConfig): StudioConfig {
 
 type Media = { el: HTMLVideoElement | HTMLImageElement | HTMLCanvasElement; stream?: MediaStream; key: string; gain?: GainNode; stop?: () => void };
 type ReplayPart = { start: number; end: number; blob: Blob };
+/** Ланцюжок фільтрів каналу: затримка → EQ (3 смуги) → компресор → лімітер → gate → гучність каналу. */
+type FxChain = { input: GainNode; delay: DelayNode; eq: BiquadFilterNode[]; comp: DynamicsCompressorNode; limiter: DynamicsCompressorNode; gate: GainNode; sense: AnalyserNode; buf: Float32Array<ArrayBuffer>; state: { open: boolean; loudAt: number } };
 type Meter = { analyser: AnalyserNode; data: Uint8Array<ArrayBuffer> };
 
 /**
@@ -113,6 +115,7 @@ export class StudioEngine {
     private micGain = this.audio.createGain();
     private deskGain = this.audio.createGain();
     meters: { mic: Meter; desktop: Meter };
+    private fx: { mic: FxChain; desktop: FxChain };
     private micStream: MediaStream | null = null;
     private deskStream: MediaStream | null = null;
     // Виходи.
@@ -146,6 +149,7 @@ export class StudioEngine {
         };
         this.micGain.connect(this.mix);
         this.deskGain.connect(this.mix);
+        this.fx = { mic: this.fxChain(this.micGain), desktop: this.fxChain(this.deskGain) };
         this.meters = { mic: meter(this.micGain), desktop: meter(this.deskGain) };
         this.applyAudio();
         void this.startAudio();
@@ -396,6 +400,7 @@ export class StudioEngine {
     // ───────── Компонування ─────────
 
     private loop(now: number): void {
+        this.updateGates(now);
         const { width, height } = this.canvas;
         const ctx = this.ctx;
         ctx.fillStyle = '#000';
@@ -605,8 +610,8 @@ export class StudioEngine {
         const { mic, desktop } = this.config;
         if (mic.enabled) {
             try {
-                this.micStream = await navigator.mediaDevices.getUserMedia({ audio: { deviceId: mic.deviceId ? { exact: mic.deviceId } : undefined, echoCancellation: true, noiseSuppression: true, autoGainControl: false }, video: false });
-                this.audio.createMediaStreamSource(this.micStream).connect(this.micGain);
+                this.micStream = await navigator.mediaDevices.getUserMedia({ audio: { deviceId: mic.deviceId ? { exact: mic.deviceId } : undefined, echoCancellation: true, noiseSuppression: mic.fx?.noise !== false, autoGainControl: false }, video: false });
+                this.audio.createMediaStreamSource(this.micStream).connect(this.fx.mic.input);
             } catch {
                 this.micStream = null;
             }
@@ -620,7 +625,7 @@ export class StudioEngine {
                 });
                 both.getVideoTracks().forEach((t) => t.stop());
                 this.deskStream = new MediaStream(both.getAudioTracks());
-                if (this.deskStream.getAudioTracks().length) this.audio.createMediaStreamSource(this.deskStream).connect(this.deskGain);
+                if (this.deskStream.getAudioTracks().length) this.audio.createMediaStreamSource(this.deskStream).connect(this.fx.desktop.input);
             } catch {
                 this.deskStream = null;
             }
@@ -632,6 +637,65 @@ export class StudioEngine {
         const { mic, desktop } = this.config;
         this.micGain.gain.value = mic.muted ? 0 : mic.gain;
         this.deskGain.gain.value = desktop.muted ? 0 : desktop.gain;
+        for (const ch of ['mic', 'desktop'] as const) {
+            const chain = this.fx[ch];
+            const p = fxParams(this.config[ch].fx);
+            chain.delay.delayTime.value = p.delay;
+            chain.eq.forEach((f, i) => (f.gain.value = p.eq[i]));
+            chain.comp.threshold.value = p.comp.threshold;
+            chain.comp.ratio.value = p.comp.ratio;
+            chain.limiter.threshold.value = p.limiter.threshold;
+            chain.limiter.ratio.value = p.limiter.ratio;
+            if (!p.gate.on) chain.gate.gain.value = 1;
+        }
+    }
+
+    private fxChain(out: GainNode): FxChain {
+        const a = this.audio;
+        const input = a.createGain();
+        const delay = a.createDelay(1);
+        delay.delayTime.value = 0;
+        const eq = (
+            [
+                ['lowshelf', 120],
+                ['peaking', 1000],
+                ['highshelf', 6000],
+            ] as const
+        ).map(([type, freq]) => {
+            const f = a.createBiquadFilter();
+            f.type = type;
+            f.frequency.value = freq;
+            f.gain.value = 0;
+            return f;
+        });
+        const comp = a.createDynamicsCompressor();
+        const limiter = a.createDynamicsCompressor();
+        limiter.attack.value = 0.002;
+        limiter.release.value = 0.1;
+        limiter.knee.value = 0;
+        const gate = a.createGain();
+        // Gate слухає сигнал до себе (після компресора) — аналізатор не йде у вихід.
+        const sense = a.createAnalyser();
+        sense.fftSize = 1024;
+        input.connect(delay);
+        let node: AudioNode = delay;
+        for (const f of eq) node = node.connect(f);
+        node.connect(comp).connect(limiter).connect(gate).connect(out);
+        limiter.connect(sense);
+        return { input, delay, eq, comp, limiter, gate, sense, buf: new Float32Array(new ArrayBuffer(sense.fftSize * 4)), state: { open: true, loudAt: 0 } };
+    }
+
+    /** Noise gate: раз на кадр міряємо гучність і плавно відкриваємо/закриваємо (атака 5 мс, спад 50 мс). */
+    private updateGates(now: number): void {
+        for (const ch of ['mic', 'desktop'] as const) {
+            const g = this.config[ch].fx?.gate;
+            if (!g?.on) continue;
+            const chain = this.fx[ch];
+            chain.sense.getFloatTimeDomainData(chain.buf);
+            const next = gateStep(chain.state, rmsDb(chain.buf), g.threshold, now);
+            if (next.open !== chain.state.open) chain.gate.gain.setTargetAtTime(next.open ? 1 : 0, this.audio.currentTime, next.open ? 0.005 : 0.05);
+            chain.state = next;
+        }
     }
 
     /** Рівень каналу 0..1 (для індикатора). */
