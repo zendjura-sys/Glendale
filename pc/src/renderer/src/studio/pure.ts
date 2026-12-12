@@ -180,3 +180,91 @@ export function replayKeep(seconds: number, segmentMs = REPLAY_SEGMENT_MS): numb
     const s = Math.max(10, Math.min(300, Number.isFinite(seconds) ? seconds : 30));
     return Math.ceil((s * 1000) / segmentMs) + 1;
 }
+
+// ───────── Фільтри відео ─────────
+
+/**
+ * Фільтри джерела (як в OBS): обрізка країв (частки 0…0.45), кольорокорекція (100 = як є), розмиття (px),
+ * прозорість (0…1) і хромакей (колір фону, схожість і м’якість краю 0…1).
+ */
+export type VideoFilters = {
+    crop?: { l: number; t: number; r: number; b: number };
+    brightness?: number;
+    contrast?: number;
+    saturate?: number;
+    hue?: number;
+    blur?: number;
+    opacity?: number;
+    chroma?: { on: boolean; color: string; similarity: number; smoothness: number };
+};
+
+export const CHROMA_DEFAULT = { on: true, color: '#00ff00', similarity: 0.4, smoothness: 0.08 };
+
+const clamp = (v: number | undefined, lo: number, hi: number, d: number): number => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);
+
+/** Рядок для ctx.filter; 'none', коли все як є (не гальмуємо зайвим фільтром). */
+export function cssFilter(f: VideoFilters | undefined): string {
+    if (!f) return 'none';
+    const parts: string[] = [];
+    const b = clamp(f.brightness, 0, 300, 100);
+    const c = clamp(f.contrast, 0, 300, 100);
+    const s = clamp(f.saturate, 0, 300, 100);
+    const h = clamp(f.hue, -180, 180, 0);
+    const blur = clamp(f.blur, 0, 50, 0);
+    if (b !== 100) parts.push(`brightness(${b}%)`);
+    if (c !== 100) parts.push(`contrast(${c}%)`);
+    if (s !== 100) parts.push(`saturate(${s}%)`);
+    if (h !== 0) parts.push(`hue-rotate(${h}deg)`);
+    if (blur > 0) parts.push(`blur(${blur}px)`);
+    return parts.length ? parts.join(' ') : 'none';
+}
+
+/** Частина кадру після обрізки (у пікселях джерела); ніколи не порожня. */
+export function cropRect(sw: number, sh: number, crop: VideoFilters['crop']): { sx: number; sy: number; sw: number; sh: number } {
+    const l = clamp(crop?.l, 0, 0.45, 0);
+    const t = clamp(crop?.t, 0, 0.45, 0);
+    const r = clamp(crop?.r, 0, 0.45, 0);
+    const b = clamp(crop?.b, 0, 0.45, 0);
+    const sx = Math.round(sw * l);
+    const sy = Math.round(sh * t);
+    return { sx, sy, sw: Math.max(1, Math.round(sw * (1 - l - r))), sh: Math.max(1, Math.round(sh * (1 - t - b))) };
+}
+
+export function hexRgb(hex: string): [number, number, number] {
+    const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
+    const n = m ? parseInt(m[1], 16) : 0x00ff00;
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+/**
+ * Хромакей на RGBA-пікселях (на місці): відстань за кольоровістю (Cb/Cr, без яскравості — тінь на тлі теж зникає).
+ * Ближче similarity — прозоро; у смузі smoothness — плавний край; далі — як є. Зелений відсвіт по краях приглушуємо.
+ */
+export function chromaKey(data: Uint8ClampedArray, key: [number, number, number], similarity: number, smoothness: number): void {
+    const toCbCr = (r: number, g: number, b: number): [number, number] => [(-0.168736 * r - 0.331264 * g + 0.5 * b) / 255, (0.5 * r - 0.418688 * g - 0.081312 * b) / 255];
+    const [kb, kr] = toCbCr(key[0], key[1], key[2]);
+    const sim = clamp(similarity, 0.01, 1, 0.4) * 0.5;
+    const smooth = Math.max(0.0001, clamp(smoothness, 0, 1, 0.08) * 0.5);
+    const greenish = key[1] >= key[0] && key[1] >= key[2];
+    for (let i = 0; i < data.length; i += 4) {
+        const [cb, cr] = toCbCr(data[i], data[i + 1], data[i + 2]);
+        const d = Math.hypot(cb - kb, cr - kr);
+        if (d < sim) {
+            data[i + 3] = 0;
+            continue;
+        }
+        if (d < sim + smooth) {
+            const a = (d - sim) / smooth;
+            data[i + 3] = Math.round(data[i + 3] * a);
+            // Приглушити відсвіт ключового кольору на краях.
+            if (greenish) data[i + 1] = Math.min(data[i + 1], Math.max(data[i], data[i + 2]));
+        }
+    }
+}
+
+/** Чи є в джерела хоч один фільтр, що змінює картинку. */
+export function hasFilters(f: VideoFilters | undefined): boolean {
+    if (!f) return false;
+    const c = f.crop;
+    return cssFilter(f) !== 'none' || clamp(f.opacity, 0, 1, 1) < 1 || !!f.chroma?.on || !!(c && (c.l || c.t || c.r || c.b));
+}

@@ -3,7 +3,7 @@ import { api } from '@/lib/api';
 import { type Destination, rtmpTarget } from '../../../main/restream-pure';
 import type { Collection } from './collections';
 import { mediaStore } from './media-store';
-import { type AutoSwitch, bgraToRgba, counterText, nextIndex, REPLAY_SEGMENT_MS, replayKeep, resolveTransition, type TimerMode, timerText, type TransitionKind, transitionFrame } from './pure';
+import { type AutoSwitch, bgraToRgba, counterText, nextIndex, REPLAY_SEGMENT_MS, replayKeep, resolveTransition, type TimerMode, timerText, type TransitionKind, transitionFrame, chromaKey, cropRect, cssFilter, hexRgb, type VideoFilters } from './pure';
 
 export type SourceKind = 'screen' | 'window' | 'camera' | 'image' | 'media' | 'browser' | 'text' | 'color' | 'goals' | 'poll' | 'timer' | 'counter';
 /** Дані ефіру для живих джерел «Цілі ефіру» й «Ставка ефіру». */
@@ -22,6 +22,8 @@ export type Source = {
     y: number;
     w: number;
     h: number;
+    /** Фільтри відео (обрізка, колір, розмиття, прозорість, хромакей). */
+    filters?: VideoFilters;
     props: { captureId?: string; deviceId?: string; src?: string; text?: string; color?: string; size?: number; font?: string; bold?: boolean; fit?: 'contain' | 'cover'; mirror?: boolean; background?: string;
         /** Таймер: режим, тривалість (с), коли запущено й де зупинено (мс). Лічильник: значення. */
         mode?: TimerMode; duration?: number; startedAt?: number | null; pausedAt?: number | null; value?: number;
@@ -97,6 +99,8 @@ export class StudioEngine {
     readonly previewCanvas = document.createElement('canvas');
     private previewCtx = this.previewCanvas.getContext('2d', { alpha: false })!;
     private media = new Map<string, Media>();
+    /** Робочі полотна хромакею (по одному на джерело). */
+    private keyCanvases = new Map<string, HTMLCanvasElement>();
     private frame = 0;
     private previous: Scene | null = null;
     private transitionAt = 0;
@@ -254,6 +258,7 @@ export class StudioEngine {
                 m.stream?.getTracks().forEach((t) => t.stop());
                 m.stop?.();
                 this.media.delete(id);
+                this.keyCanvases.delete(id);
             }
         }
         for (const [id, s] of needed) if (!this.media.has(id)) void this.acquire(id, s);
@@ -539,26 +544,56 @@ export class StudioEngine {
             const m = this.media.get(s.id);
             if (!m) continue;
             const el = m.el;
-            const sw = el instanceof HTMLVideoElement ? el.videoWidth : el instanceof HTMLCanvasElement ? el.width : el.naturalWidth;
-            const sh = el instanceof HTMLVideoElement ? el.videoHeight : el instanceof HTMLCanvasElement ? el.height : el.naturalHeight;
-            if (!sw || !sh) continue;
+            const fullW = el instanceof HTMLVideoElement ? el.videoWidth : el instanceof HTMLCanvasElement ? el.width : el.naturalWidth;
+            const fullH = el instanceof HTMLVideoElement ? el.videoHeight : el instanceof HTMLCanvasElement ? el.height : el.naturalHeight;
+            if (!fullW || !fullH) continue;
+            const f = s.filters;
+            const { sx, sy, sw, sh } = cropRect(fullW, fullH, f?.crop);
             const fit = s.props.fit ?? 'contain';
             const scale = fit === 'cover' ? Math.max(s.w / sw, s.h / sh) : Math.min(s.w / sw, s.h / sh);
             const dw = sw * scale;
             const dh = sh * scale;
+            const image = f?.chroma?.on ? this.keyed(s.id, el, sx, sy, sw, sh, dw, dh, f.chroma) : null;
             ctx.save();
             ctx.beginPath();
             ctx.rect(s.x, s.y, s.w, s.h);
             ctx.clip();
+            ctx.filter = cssFilter(f);
+            ctx.globalAlpha = typeof f?.opacity === 'number' ? Math.min(1, Math.max(0, f.opacity)) : 1;
+            const dx = s.props.mirror ? s.w - (s.w - dw) / 2 - dw : s.x + (s.w - dw) / 2;
             if (s.props.mirror) {
                 ctx.translate(s.x + s.w, 0);
                 ctx.scale(-1, 1);
-                ctx.drawImage(el, s.w - (s.w - dw) / 2 - dw, s.y + (s.h - dh) / 2, dw, dh);
-            } else {
-                ctx.drawImage(el, s.x + (s.w - dw) / 2, s.y + (s.h - dh) / 2, dw, dh);
             }
+            if (image) ctx.drawImage(image, dx, s.y + (s.h - dh) / 2, dw, dh);
+            else ctx.drawImage(el, sx, sy, sw, sh, dx, s.y + (s.h - dh) / 2, dw, dh);
             ctx.restore();
         }
+    }
+
+    /**
+     * Хромакей: обрізаний кадр — на робоче полотно (не більше 960 px завширшки, щоб не їсти процесор),
+     * пікселі з кольором фону стають прозорими, далі полотно малюється як звичайне джерело.
+     */
+    private keyed(id: string, el: CanvasImageSource, sx: number, sy: number, sw: number, sh: number, dw: number, dh: number, chroma: NonNullable<VideoFilters['chroma']>): HTMLCanvasElement | null {
+        const k = Math.min(1, 960 / Math.max(1, dw));
+        const w = Math.max(1, Math.round(dw * k));
+        const h = Math.max(1, Math.round(dh * k));
+        let canvas = this.keyCanvases.get(id);
+        if (!canvas) {
+            canvas = document.createElement('canvas');
+            this.keyCanvases.set(id, canvas);
+        }
+        if (canvas.width !== w) canvas.width = w;
+        if (canvas.height !== h) canvas.height = h;
+        const kctx = canvas.getContext('2d', { willReadFrequently: true });
+        if (!kctx) return null;
+        kctx.clearRect(0, 0, w, h);
+        kctx.drawImage(el, sx, sy, sw, sh, 0, 0, w, h);
+        const img = kctx.getImageData(0, 0, w, h);
+        chromaKey(img.data, hexRgb(chroma.color), chroma.similarity, chroma.smoothness);
+        kctx.putImageData(img, 0, 0);
+        return canvas;
     }
 
     // ───────── Звук ─────────

@@ -35,8 +35,9 @@ import {
     RotateCcw,
     ArrowRightLeft,
     History,
+    SlidersHorizontal,
 } from 'lucide-react';
-import { type PointerEvent as ReactPointerEvent, type ReactNode, useEffect, useReducer, useRef, useState } from 'react';
+import { Fragment, type PointerEvent as ReactPointerEvent, type ReactNode, useEffect, useReducer, useRef, useState } from 'react';
 import type { CaptureSource, ChatLine, ChatStatus } from '../../../preload';
 import { DEFAULT_SERVERS, type Destination, type Platform, PLATFORM_NAMES } from '../../../main/restream-pure';
 import { CostreamInvites, PLATFORM_COLORS } from '@/pages/live/CoStream';
@@ -48,7 +49,7 @@ import { defaultConfig, migrateRestream, type Scene, type Source, type SourceKin
 import { addCollection, ensureCollections, removeCollection, switchCollection } from './collections';
 import { mediaStore } from './media-store';
 import { importObs, type ObsCollection } from './obs-import';
-import { type AutoSwitch, autoScene, type FfmpegProgress, healthWarnings, parseFfmpegProgress, REPLAY_CHOICES, resetTimer, type TimerMode, toggleTimer, TRANSITIONS, type TransitionKind } from './pure';
+import { type AutoSwitch, autoScene, type FfmpegProgress, CHROMA_DEFAULT, hasFilters, healthWarnings, parseFfmpegProgress, REPLAY_CHOICES, type VideoFilters, resetTimer, type TimerMode, toggleTimer, TRANSITIONS, type TransitionKind } from './pure';
 import { hotkeyLabel, parseStudioAction, STUDIO_HOTKEYS } from '../../../main/studio-hotkeys';
 
 const KIND: Record<SourceKind, { label: string; icon: typeof Monitor }> = {
@@ -379,7 +380,7 @@ function StudioBody({ engine }: { engine: StudioEngine }) {
                 <Preview engine={engine} selected={selected} onSelect={setSelected} onChange={commit} />
 
                 {/* Джерела й властивості. */}
-                <div className={`grid min-h-0 min-w-0 gap-3 ${engine.broadcastId || engine.rtmp ? 'grid-rows-[minmax(0,1fr)_auto_minmax(220px,1fr)]' : 'grid-rows-[minmax(0,1fr)_auto] [&>*]:min-w-0'}`}>
+                <div className={`grid min-h-0 min-w-0 gap-3 ${engine.broadcastId || engine.rtmp ? 'grid-rows-[minmax(200px,1fr)_minmax(0,auto)_minmax(220px,1fr)]' : 'grid-rows-[minmax(260px,1fr)_minmax(0,auto)] [&>*]:min-w-0'}`}>
                     <NotchedCard title="Джерела" subtitle={scene.name} glow="violet" badge={<NotchBadge tone="violet">{scene.sources.length}</NotchBadge>} badgeWidth={40}>
                         <div className="mb-2 grid grid-cols-3 gap-1">
                             <AddButton icon={Monitor} label="Екран" onClick={() => setPicker('screen')} />
@@ -416,7 +417,7 @@ function StudioBody({ engine }: { engine: StudioEngine }) {
                         </ul>
                     </NotchedCard>
                     {source && (
-                        <div className="rounded-2xl bg-obsidian p-3 ring-1 ring-white/10">
+                        <div className="min-h-0 overflow-y-auto rounded-2xl bg-obsidian p-3 ring-1 ring-white/10">
                             <div className="mb-2 flex items-center gap-1">
                                 <input value={source.name} onChange={(e) => ((source.name = e.target.value), commit())} className="min-w-0 flex-1 rounded-lg bg-white/5 px-2 py-1 text-sm outline-none" />
                                 <IconButton label="Вище" onClick={() => move(1)}>
@@ -702,10 +703,68 @@ function Properties({ engine, source, onChange }: { engine: StudioEngine; source
                     </select>,
                 )}
             {source.kind === 'camera' && row('Дзеркало', <input type="checkbox" checked={!!p.mirror} onChange={(e) => set({ mirror: e.target.checked })} className="accent-[#a855f7]" />)}
+            {['screen', 'window', 'camera', 'image', 'media', 'browser'].includes(source.kind) && <FiltersPanel source={source} onChange={onChange} />}
             <p className="mt-1 text-[11px] text-white/35">
                 {source.w}×{source.h} у ({source.x}, {source.y}) · Shift — довільні пропорції
             </p>
         </div>
+    );
+}
+
+/** Фільтри відео джерела: хромакей, кольорокорекція, обрізка, розмиття, прозорість. */
+function FiltersPanel({ source, onChange }: { source: Source; onChange: () => void }) {
+    const f = source.filters ?? {};
+    const update = (patch: Partial<VideoFilters>): void => {
+        source.filters = { ...f, ...patch };
+        onChange();
+    };
+    const crop = f.crop ?? { l: 0, t: 0, r: 0, b: 0 };
+    const chroma = f.chroma ?? { ...CHROMA_DEFAULT, on: false };
+    const slider = (label: string, value: number, min: number, max: number, step: number, apply: (v: number) => void, unit = ''): ReactNode => (
+        <label className="mb-1 flex items-center gap-2 text-xs text-white/60">
+            <span className="w-20 shrink-0">{label}</span>
+            <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => apply(Number(e.target.value))} className="min-w-0 flex-1 accent-[#a855f7]" />
+            <span className="w-10 text-right text-[11px] text-white/40 tabular-nums">
+                {Math.round(value * (unit === '%' && max <= 1 ? 100 : 1))}
+                {unit}
+            </span>
+        </label>
+    );
+    return (
+        <details className="mt-1 mb-1.5 rounded-lg bg-white/[0.03] px-2 py-1.5" open={hasFilters(source.filters)}>
+            <summary className="flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-white/75 select-none">
+                <SlidersHorizontal size={12} /> Фільтри {hasFilters(source.filters) && <span className="text-[10px] font-normal text-neon-cyan">увімкнено</span>}
+            </summary>
+            <div className="mt-2">
+                <label className="mb-1 flex items-center gap-2 text-xs text-white/75">
+                    <input type="checkbox" checked={chroma.on} onChange={(e) => update({ chroma: { ...chroma, on: e.target.checked } })} className="accent-[#a855f7]" />
+                    Хромакей (прибрати фон)
+                    {chroma.on && <input type="color" value={chroma.color} onChange={(e) => update({ chroma: { ...chroma, color: e.target.value } })} className="ml-auto h-5 w-7" aria-label="Колір фону" />}
+                </label>
+                {chroma.on && (
+                    <>
+                        {slider('Схожість', chroma.similarity, 0.05, 1, 0.01, (v) => update({ chroma: { ...chroma, similarity: v } }), '%')}
+                        {slider('Згладжування', chroma.smoothness, 0, 0.5, 0.01, (v) => update({ chroma: { ...chroma, smoothness: v } }), '%')}
+                    </>
+                )}
+                <div className="mt-1.5 mb-1 text-[10px] font-semibold tracking-wide text-white/40 uppercase">Колір</div>
+                {slider('Яскравість', f.brightness ?? 100, 0, 200, 1, (v) => update({ brightness: v }), '%')}
+                {slider('Контраст', f.contrast ?? 100, 0, 200, 1, (v) => update({ contrast: v }), '%')}
+                {slider('Насиченість', f.saturate ?? 100, 0, 200, 1, (v) => update({ saturate: v }), '%')}
+                {slider('Відтінок', f.hue ?? 0, -180, 180, 1, (v) => update({ hue: v }), '°')}
+                {slider('Розмиття', f.blur ?? 0, 0, 30, 1, (v) => update({ blur: v }), 'px')}
+                {slider('Прозорість', f.opacity ?? 1, 0, 1, 0.01, (v) => update({ opacity: v }), '%')}
+                <div className="mt-1.5 mb-1 text-[10px] font-semibold tracking-wide text-white/40 uppercase">Обрізка країв</div>
+                {(['l', 't', 'r', 'b'] as const).map((side) => (
+                    <Fragment key={side}>{slider({ l: 'Ліворуч', t: 'Зверху', r: 'Праворуч', b: 'Знизу' }[side], crop[side], 0, 0.45, 0.01, (v) => update({ crop: { ...crop, [side]: v } }), '%')}</Fragment>
+                ))}
+                {hasFilters(source.filters) && (
+                    <button type="button" onClick={() => ((source.filters = undefined), onChange())} className="mt-1 flex items-center gap-1 text-xs text-white/50 hover:text-white">
+                        <RotateCcw size={11} /> Скинути фільтри
+                    </button>
+                )}
+            </div>
+        </details>
     );
 }
 
