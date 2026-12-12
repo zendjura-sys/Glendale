@@ -631,12 +631,14 @@ class Swap extends StatelessWidget {
   Widget build(BuildContext context) {
     final reduce = MediaQuery.disableAnimationsOf(context);
     return AnimatedSwitcher(
-      duration: reduce ? Duration.zero : const Duration(milliseconds: 320),
-      switchInCurve: Curves.easeOutCubic,
-      switchOutCurve: Curves.easeInCubic,
+      // Токени руху: поява — standard, зникнення коротше (exit).
+      duration: reduce ? Duration.zero : MotionDurations.standard,
+      reverseDuration: reduce ? Duration.zero : MotionDurations.exit,
+      switchInCurve: MotionCurves.easeOutCubic,
+      switchOutCurve: MotionCurves.emphasizedAccelerate,
       layoutBuilder: (current, previous) => Stack(alignment: Alignment.topCenter, children: [...previous, ?current]),
       transitionBuilder: (child, animation) {
-        final curved = CurvedAnimation(parent: animation, curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic);
+        final curved = CurvedAnimation(parent: animation, curve: MotionCurves.easeOutCubic, reverseCurve: MotionCurves.emphasizedAccelerate);
         return FadeTransition(
           opacity: curved,
           child: SlideTransition(

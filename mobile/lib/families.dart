@@ -1475,7 +1475,7 @@ class _ReportFormState extends State<_ReportForm> {
   @override
   Widget build(BuildContext context) {
     final data = page;
-    if (data == null) return const Center(child: CircularProgressIndicator(strokeWidth: 2));
+    if (data == null) return const ListSkeleton(rows: 4);
     final config = mapOf(data['config']);
     final types = mapOf(config['types']);
     final tiers = mapOf(config['tiers']);

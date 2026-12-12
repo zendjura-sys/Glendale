@@ -1108,11 +1108,20 @@ class _CommentsThreadState extends State<CommentsThread> {
     try {
       final path = widget.likePath?.call(comment['id']) ?? Api.site('/comments/${comment['id']}/like');
       final data = await api.post(path);
+      if (!mounted) return;
       setState(() {
         comment['liked'] = data['liked'] == true;
         comment['likes_count'] = intOf(data['likes_count'], intOf(comment['likes_count']));
       });
-    } catch (_) {}
+    } catch (e) {
+      // Оптимістичний лайк: сервер не прийняв — повертаємо як було й кажемо чому.
+      if (!mounted) return;
+      setState(() {
+        comment['liked'] = was;
+        comment['likes_count'] = intOf(comment['likes_count']) + (was ? 1 : -1);
+      });
+      toast(context, e);
+    }
   }
 
   @override
@@ -2142,7 +2151,7 @@ class _MusicPickerState extends State<_MusicPicker> {
           const SizedBox(height: 10),
           Expanded(
             child: loading
-                ? const Center(child: CircularProgressIndicator(strokeWidth: 2))
+                ? const ListSkeleton(rows: 5)
                 : error != null
                 ? QuietEmpty(icon: LucideIcons.circleAlert, text: error!)
                 : tracks.isEmpty
@@ -2831,9 +2840,9 @@ class _CameraPostScreenState extends State<CameraPostScreen> {
     final shot = photo;
     return ScreenScroll(children: [
       PageTitle(tr('Новий пост')),
-      if (shot == null)
-        Center(child: Padding(padding: const EdgeInsets.all(32), child: asked ? const SizedBox.shrink() : const CircularProgressIndicator()))
-      else
+      if (shot == null) ...[
+        if (!asked) const PostSkeleton(),
+      ] else
         Composer(initialImages: [shot], onPosted: () => context.go('/feed')),
     ]);
   }
