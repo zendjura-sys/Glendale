@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'skeletons.dart';
 import 'dart:io';
 import 'dart:math' as math;
 
@@ -963,7 +964,7 @@ class _AlertPlacePickerPageState extends State<AlertPlacePickerPage> {
                     ),
                 ])
               : places == null
-                  ? const Center(child: CircularProgressIndicator())
+                  ? const LoadingSkeleton()
                   : ListView(children: [
                       if (parent != null)
                         ListTile(

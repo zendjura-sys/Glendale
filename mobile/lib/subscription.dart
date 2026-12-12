@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'skeletons.dart';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -371,7 +372,7 @@ class _StyleEditorState extends State<_StyleEditor> {
   @override
   Widget build(BuildContext context) {
     if (error != null) return Padding(padding: const EdgeInsets.only(top: 6), child: Text(error!, style: body(12, color: dangerSoft)));
-    if (options == null) return const Padding(padding: EdgeInsets.all(16), child: Center(child: CircularProgressIndicator(strokeWidth: 2)));
+    if (options == null) return const LoadingSkeleton();
     final names = _palette('names');
     final frames = _palette('frames');
     final accents = _palette('accents');
@@ -528,7 +529,7 @@ class _StoreSection extends StatelessWidget {
       );
     }
     if (billing.loading) {
-      return const Padding(padding: EdgeInsets.only(top: 18), child: Center(child: CircularProgressIndicator(strokeWidth: 2)));
+      return const LoadingSkeleton();
     }
     if (!billing.available) {
       // Тарифів немає — коротко чому (без посилань на інші способи оплати: правила Google Play).

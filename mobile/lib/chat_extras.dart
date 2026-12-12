@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'skeletons.dart';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -179,7 +180,7 @@ class _ThreadSheetState extends State<ThreadSheet> {
     final r = root;
     return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       if (r == null)
-        const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator(strokeWidth: 2)))
+        const LoadingSkeleton()
       else ...[
         _line(r),
         Padding(
@@ -523,7 +524,7 @@ class _ChatSharedPanelState extends State<ChatSharedPanel> {
 
   Widget _body() {
     if (items.isEmpty && loading) {
-      return const Center(child: CircularProgressIndicator(strokeWidth: 2));
+      return const LoadingSkeleton();
     }
     if (items.isEmpty) {
       return Center(child: Text(tr('Тут поки нічого немає.'), style: body(14, color: muted)));
@@ -1236,7 +1237,7 @@ class _ChatBotsBodyState extends State<_ChatBotsBody> {
   @override
   Widget build(BuildContext context) {
     final overview = data;
-    if (overview == null) return const Center(child: CircularProgressIndicator());
+    if (overview == null) return const LoadingSkeleton();
     final tabs = [
       if (welcomeFlag) SegmentOption('welcome', tr('Привітання')),
       if (postsFlag) SegmentOption('posts', tr('Автопости'), count: maps(overview['posts']).isEmpty ? null : maps(overview['posts']).length),

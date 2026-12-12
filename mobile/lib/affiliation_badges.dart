@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'skeletons.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -235,7 +236,7 @@ class _BadgeOrderState extends State<_BadgeOrder> {
   @override
   Widget build(BuildContext context) {
     final list = groups;
-    if (list == null) return const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator()));
+    if (list == null) return const LoadingSkeleton();
     if (list.isEmpty) {
       return Padding(padding: const EdgeInsets.fromLTRB(20, 4, 20, 16), child: Text(tr('Вступіть у сім’ю, клан чи гільдію — їхні логотипи з’являться біля вашого ніка.'), style: body(14, color: soft)));
     }

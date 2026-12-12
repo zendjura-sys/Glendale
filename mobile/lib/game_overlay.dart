@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'skeletons.dart';
 import 'dart:convert';
 import 'dart:ui' as ui;
 
@@ -671,7 +672,7 @@ class _OverlayRootState extends State<_OverlayRoot> with WidgetsBindingObserver 
     }
     if (view == 'voice') return _voice(voiceGroups);
     final a = app;
-    if (a == null) return const Center(child: CircularProgressIndicator(strokeWidth: 2));
+    if (a == null) return const LoadingSkeleton();
     // Сам застосунок: усі розділи й дії. Ключ — щоб після збирання не перебудовувався з нуля.
     return ClipRect(child: KeyedSubtree(key: const ValueKey('overlay-app'), child: a.app));
   }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'skeletons.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'api.dart';
@@ -86,7 +87,7 @@ class _CommunityAmaScreenState extends State<CommunityAmaScreen> {
     if (data == null) {
       return error != null
           ? ScreenScroll(onRefresh: _load, children: [EmptyState(icon: LucideIcons.lock, title: tr('AMA доступне учасникам спільноти'), text: '$error')])
-          : const Center(child: CircularProgressIndicator());
+          : const LoadingSkeleton();
     }
     final amas = maps(data!['amas']);
     final manage = data!['can_manage'] == true;

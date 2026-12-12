@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'skeletons.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'api.dart';
@@ -58,7 +59,7 @@ class _EpisodeTalkState extends State<EpisodeTalk> {
   Widget build(BuildContext context) {
     final api = AppScope.read(context).session.api;
     final s = state;
-    if (s == null) return const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator()));
+    if (s == null) return const LoadingSkeleton();
     final mine = s['mine'] is int ? s['mine'] as int : null;
     final comments = s['comments'] is List ? maps(s['comments']) : null;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [

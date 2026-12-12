@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'skeletons.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -332,7 +333,7 @@ class _CommunityGrowthScreenState extends State<CommunityGrowthScreen> {
     if (roles == null) {
       return error != null
           ? ScreenScroll(onRefresh: _load, children: [EmptyState(icon: LucideIcons.lock, title: tr('Доступно учасникам спільноти'), text: '$error')])
-          : const Center(child: CircularProgressIndicator());
+          : const LoadingSkeleton();
     }
     return ScreenScroll(onRefresh: _load, children: [
       PageTitle(tr('Ролі й партнери'), subtitle: tr('Оберіть свої ролі, дивіться анонси дружніх спільнот.')),

@@ -450,7 +450,7 @@ class _PlayingTogetherState extends State<PlayingTogether> {
         ]),
         const SizedBox(height: 8),
         if (list == null)
-          const SizedBox(height: 32, child: Center(child: CircularProgressIndicator(strokeWidth: 2)))
+          const LoadingSkeleton(rows: 1)
         else if (list.isEmpty)
           Text(tr('Друзів у цій грі зараз немає. Голосову все одно можна створити й поділитися посиланням.'), style: body(12.5, color: muted))
         else

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'skeletons.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:just_audio/just_audio.dart';
@@ -286,7 +287,7 @@ class _SoundBoardState extends State<SoundBoard> {
   @override
   Widget build(BuildContext context) {
     final board = data;
-    if (board == null) return const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator()));
+    if (board == null) return const LoadingSkeleton();
     final sounds = [...maps(board['builtin']), ...maps(board['group']), ...maps(board['mine'])];
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 0, 12, 20),
@@ -354,7 +355,7 @@ class _KaraokeViewState extends State<KaraokeView> {
   Widget build(BuildContext context) {
     final lines = (data?['lines'] as List?)?.map((e) => '$e').toList() ?? const <String>[];
     final current = intOf(data?['line']);
-    if (data == null) return const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator()));
+    if (data == null) return const LoadingSkeleton();
     if (lines.isEmpty) return Padding(padding: const EdgeInsets.all(20), child: Text(tr('Для цього треку немає тексту.'), style: body(14, color: muted)));
     final from = (current - 2).clamp(0, lines.length);
     final to = (current + 4).clamp(0, lines.length);

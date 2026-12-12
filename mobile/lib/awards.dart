@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'skeletons.dart';
 import 'package:flutter/material.dart';
 
 import 'core/widgets/arctic_glass/arctic_fit_text.dart';
@@ -246,7 +247,7 @@ class _PickerState extends State<_Picker> {
         const SizedBox(height: 8),
         Expanded(
           child: games == null
-              ? const Center(child: CircularProgressIndicator(strokeWidth: 2))
+              ? const LoadingSkeleton()
               : games!.isEmpty
                   ? QuietEmpty(icon: LucideIcons.search, text: tr('Нічого не знайдено.'))
                   : ListView(children: [

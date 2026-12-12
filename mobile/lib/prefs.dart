@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'skeletons.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'api.dart';
@@ -127,7 +128,7 @@ class _NotifyPrefsScreenState extends State<NotifyPrefsScreen> {
   @override
   Widget build(BuildContext context) {
     final d = base;
-    if (d == null) return const ScreenScroll(children: [SizedBox(height: 200, child: Center(child: CircularProgressIndicator()))]);
+    if (d == null) return const ScreenSkeleton();
     final session = AppScope.of(context).session;
     final prefs = mapOf(session.me?['prefs']);
     final labels = {

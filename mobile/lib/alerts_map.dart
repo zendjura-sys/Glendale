@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'skeletons.dart';
 import 'dart:convert';
 import 'dart:math' as math;
 
@@ -315,7 +316,7 @@ class _AlertMapViewState extends State<AlertMapView> with SingleTickerProviderSt
     final g = geo;
     return LayoutBuilder(builder: (context, box) {
       final size = Size(box.maxWidth, box.maxHeight);
-      if (g == null) return const Center(child: CircularProgressIndicator());
+      if (g == null) return const LoadingSkeleton();
       return GestureDetector(
         onTapUp: (d) => _tap(d.localPosition, size),
         child: AnimatedBuilder(

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'skeletons.dart';
 import 'dart:io';
 import 'dart:math' as math;
 
@@ -1000,7 +1001,7 @@ Future<void> showLyricsSheet(BuildContext context, Map<String, dynamic> track) {
     builder: (sheet) => FutureBuilder<Lyrics?>(
       future: future,
       builder: (context, snapshot) {
-        if (snapshot.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator(strokeWidth: 2));
+        if (snapshot.connectionState != ConnectionState.done) return const LoadingSkeleton();
         final lyrics = snapshot.data;
         if (lyrics == null) return NoLyrics(color: muted);
         return SingleChildScrollView(

@@ -438,7 +438,7 @@ class _NewConversationState extends State<_NewConversation> {
           const SizedBox(height: 8),
           Expanded(
             child: loading
-                ? const Center(child: CircularProgressIndicator(strokeWidth: 2))
+                ? const LoadingSkeleton()
                 : shown.isEmpty
                     ? QuietEmpty(icon: LucideIcons.usersRound, text: tr('Друзів не знайдено. Писати можна друзям і тим, хто приймає повідомлення від усіх.'))
                     : ListView(

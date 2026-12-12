@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'skeletons.dart';
 import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -216,7 +217,7 @@ class _ProfileLookScreenState extends State<ProfileLookScreen> {
   @override
   Widget build(BuildContext context) {
     final d = base;
-    if (d == null) return const ScreenScroll(children: [SizedBox(height: 200, child: Center(child: CircularProgressIndicator()))]);
+    if (d == null) return const ScreenSkeleton();
     final theme = mapOf(d['gameTheme']);
     final game = mapOf(theme['game']);
     return ScreenScroll(children: [

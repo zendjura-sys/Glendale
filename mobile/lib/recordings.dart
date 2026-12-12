@@ -61,7 +61,7 @@ class _RecordingsListState extends State<RecordingsList> {
   Widget build(BuildContext context) {
     final list = items;
     if (list == null) {
-      return widget.hideEmpty ? const SizedBox.shrink() : const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator.adaptive()));
+      return widget.hideEmpty ? const SizedBox.shrink() : const LoadingSkeleton();
     }
     if (list.isEmpty) {
       return widget.hideEmpty

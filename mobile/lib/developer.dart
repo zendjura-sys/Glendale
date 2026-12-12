@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'skeletons.dart';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -78,7 +79,7 @@ class _ConnectedAppsScreenState extends State<ConnectedAppsScreen> {
       children: [
         PageTitle(tr('Підключені застосунки'), subtitle: tr('Сайти, боти й програми, яким ви дозволили доступ через «Увійти через GameCon».')),
         if (list == null)
-          const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator()))
+          const LoadingSkeleton()
         else if (list.isEmpty)
           Glass(child: Text(tr('Ви ще не підключали жодного застосунку.'), style: body(14, color: muted)))
         else
@@ -561,7 +562,7 @@ class _OverlayCompanionSheetState extends State<OverlayCompanionSheet> {
 
   @override
   Widget build(BuildContext context) {
-    if (data == null) return const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator()));
+    if (data == null) return const LoadingSkeleton();
     final p = _prefs;
     final density = ((p['density'] ?? (data!['defaults'] as Map?)?['density'] ?? 84) as num).toDouble();
     return Padding(

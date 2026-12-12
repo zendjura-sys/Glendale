@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'skeletons.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -87,7 +88,7 @@ class _CommunityMeetupScreenState extends State<CommunityMeetupScreen> {
     if (d == null) {
       return error != null
           ? ScreenScroll(onRefresh: _load, children: [EmptyState(icon: LucideIcons.lock, title: tr('Зустріч доступна учасникам спільноти'), text: '$error')])
-          : const Center(child: CircularProgressIndicator());
+          : const LoadingSkeleton();
     }
     final event = mapOf(d['event']);
     final ticket = d['ticket'] is Map ? mapOf(d['ticket']) : null;

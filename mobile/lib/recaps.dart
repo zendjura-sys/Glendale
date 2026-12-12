@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'skeletons.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'api.dart';
@@ -43,7 +44,7 @@ class _SmartNotifySettingsState extends State<SmartNotifySettings> {
 
   @override
   Widget build(BuildContext context) {
-    if (data == null) return const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator()));
+    if (data == null) return const LoadingSkeleton();
     return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text(tr('Розумні сповіщення'), style: display(17)),
       const SizedBox(height: 6),

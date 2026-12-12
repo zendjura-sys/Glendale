@@ -347,3 +347,16 @@ class ScreenSkeleton extends StatelessWidget {
     );
   }
 }
+
+/// Скелет на місці спінера: працює і в списку (без меж висоти), і на весь екран — тоді не розтягується.
+class LoadingSkeleton extends StatelessWidget {
+  const LoadingSkeleton({this.rows = 3, super.key});
+  final int rows;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+        builder: (context, constraints) => constraints.hasBoundedHeight
+            ? SingleChildScrollView(physics: const NeverScrollableScrollPhysics(), padding: const EdgeInsets.all(12), child: ListSkeleton(rows: rows))
+            : Padding(padding: const EdgeInsets.symmetric(vertical: 12), child: ListSkeleton(rows: rows)),
+      );
+}

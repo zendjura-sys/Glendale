@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'skeletons.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -89,7 +90,7 @@ class _CommunityQuizScreenState extends State<CommunityQuizScreen> {
     if (data == null) {
       return error != null
           ? ScreenScroll(onRefresh: _load, children: [EmptyState(icon: LucideIcons.lock, title: tr('Вікторина доступна учасникам спільноти'), text: '$error')])
-          : const Center(child: CircularProgressIndicator());
+          : const LoadingSkeleton();
     }
     final q = quiz;
     final host = data!['can_host'] == true;
