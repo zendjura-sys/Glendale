@@ -2,7 +2,9 @@ import { Head, Link } from '@inertiajs/react';
 import {
     CalendarHeart,
     Clapperboard,
+    Film,
     Gamepad2,
+    Music,
     PenLine,
     Sparkles,
     UserPlus,
@@ -21,7 +23,85 @@ type Week = {
     xp: number;
     xp_gained: number | null;
     level: number;
+    month?: Month | null;
 };
+
+type Genre = { name: string; count: number };
+type Month = {
+    month: string;
+    cinema: { watched: number; hours: number; genres: Genre[] } | null;
+    music: {
+        plays: number;
+        hours: number;
+        genres: Genre[];
+        top_artist: string | null;
+    } | null;
+};
+
+/** Підсумок місяця в кіно й музиці: скільки, ≈ годин, улюблені жанри. */
+function MonthCard({ month }: { month: Month }) {
+    const title = new Date(`${month.month}-01`).toLocaleDateString(undefined, {
+        month: 'long',
+        year: 'numeric',
+    });
+    const genres = (list: Genre[]) =>
+        list.length > 0 && (
+            <div className="mt-2 flex flex-wrap gap-1.5">
+                {list.map((g) => (
+                    <span
+                        key={g.name}
+                        className="rounded-full bg-white/[0.07] px-2.5 py-0.5 text-xs text-white/75"
+                    >
+                        {g.name}
+                    </span>
+                ))}
+            </div>
+        );
+
+    return (
+        <section className="gc-solid rounded-2xl p-5">
+            <h2 className="mb-3 font-semibold text-white">
+                {tr('Підсумок місяця · {month}', { month: title })}
+            </h2>
+            <div className="grid gap-3 sm:grid-cols-2">
+                {month.cinema && (
+                    <div className="rounded-xl bg-white/[0.04] p-4">
+                        <p className="flex items-center gap-2 text-sm text-white/60">
+                            <Film className="size-4 text-primary" />
+                            {tr('Кіно')}
+                        </p>
+                        <p className="mt-1 font-display text-2xl font-bold text-white tabular-nums">
+                            {tr('{n} переглянуто', { n: month.cinema.watched })}
+                        </p>
+                        <p className="text-sm text-white/55">
+                            {tr('≈ {h} год', { h: month.cinema.hours })}
+                        </p>
+                        {genres(month.cinema.genres)}
+                    </div>
+                )}
+                {month.music && (
+                    <div className="rounded-xl bg-white/[0.04] p-4">
+                        <p className="flex items-center gap-2 text-sm text-white/60">
+                            <Music className="size-4 text-primary" />
+                            {tr('Музика')}
+                        </p>
+                        <p className="mt-1 font-display text-2xl font-bold text-white tabular-nums">
+                            {tr('{n} прослуховувань', {
+                                n: month.music.plays,
+                            })}
+                        </p>
+                        <p className="text-sm text-white/55">
+                            {tr('≈ {h} год', { h: month.music.hours })}
+                            {month.music.top_artist &&
+                                ` · ${tr('найчастіше — {artist}', { artist: month.music.top_artist })}`}
+                        </p>
+                        {genres(month.music.genres)}
+                    </div>
+                )}
+            </div>
+        </section>
+    );
+}
 
 function Tile({
     icon,
@@ -128,6 +208,7 @@ export default function MyWeekPage({ week }: { week: Week }) {
                         </ol>
                     )}
                 </section>
+                {week.month && <MonthCard month={week.month} />}
                 <Link href="/notifications" className="gc-ghost-btn">
                     {tr('До сповіщень')}
                 </Link>

@@ -249,6 +249,7 @@ class YearInReview
             'top_artist' => $artist ? ['name' => $artist->artist, 'plays' => (int) $artist->plays] : null,
             'added' => DB::table('music_library')->where('user_id', $user->id)
                 ->where('created_at', '>=', $range[0])->where('created_at', '<', $range[1])->count(),
+            ...array_intersect_key(app(MediaMonth::class)->music($user, $range), ['hours' => 1, 'genres' => 1]),
             'listen_parties' => DB::table('listen_party_members as m')->join('listen_parties as p', 'p.id', '=', 'm.listen_party_id')
                 ->where('m.user_id', $user->id)->where('p.created_at', '>=', $range[0])->where('p.created_at', '<', $range[1])->count(),
         ];
@@ -275,6 +276,7 @@ class YearInReview
             'favorites' => $favoriteIds->map(fn ($id) => $movies->get($id))->filter()
                 ->map(fn (Movie $m) => ['title' => $m->title, 'slug' => $m->slug, 'poster' => $m->poster, 'year' => $m->year])
                 ->values()->all(),
+            ...array_intersect_key(app(MediaMonth::class)->cinema($user, $range), ['hours' => 1, 'genres' => 1]),
             'watch_parties' => DB::table('watch_party_members as m')->join('watch_parties as p', 'p.id', '=', 'm.watch_party_id')
                 ->where('m.user_id', $user->id)->where('p.created_at', '>=', $range[0])->where('p.created_at', '<', $range[1])->count(),
         ];

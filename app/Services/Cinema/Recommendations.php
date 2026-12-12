@@ -4,6 +4,8 @@ namespace App\Services\Cinema;
 
 use App\Models\Movie;
 use App\Models\User;
+use App\Services\FriendshipService;
+use App\Support\Plugins\Plugins;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -13,6 +15,7 @@ use Illuminate\Support\Facades\DB;
  *  1) спільний смак — що високо оцінили глядачі, яким сподобалося те саме, що й вам;
  *  2) жанри — вага жанрів із ваших оцінок і переглядів, мінус жанри кинутих тайтлів;
  *  3) якість і популярність — як легка добавка, щоб не пропонувати слабке.
+ *  4) друзі — що сподобалося другу, з яким у вас схожі оцінки (плагін friend_recs).
  * Без уже позначених і без «Не цікаво». Кожен тайтл має пояснення «Бо вам сподобалося …».
  */
 class Recommendations
@@ -112,11 +115,13 @@ class Recommendations
                 });
         }
         $maxCf = $cf === [] ? 1.0 : max($cf);
+        [$fromFriends, $friendReason] = $this->friends($user, $mine, $seen);
+        $maxFriends = $fromFriends === [] ? 1.0 : max($fromFriends);
 
         // Кандидати: з колаборативного сигналу + тайтли улюблених жанрів.
         $topGenres = array_slice(array_keys(array_filter($genres, fn ($w) => $w > 0)), 0, 5);
         arsort($cf);
-        $candidateIds = array_slice(array_keys($cf), 0, 300);
+        $candidateIds = array_unique([...array_slice(array_keys($cf), 0, 300), ...array_keys($fromFriends)]);
         $byGenre = Movie::query()->published()->whereNotIn('id', $seen)
             ->where(function ($q) use ($topGenres) {
                 foreach ($topGenres as $g) {
@@ -139,13 +144,66 @@ class Recommendations
             $score = 2.0 * (($cf[$movie->id] ?? 0) / $maxCf)
                 + 1.2 * min(1.0, $g / ($maxGenre * 2))
                 + 0.4 * max(0, ($rating - 5) / 5)
-                + 0.3 * log(1 + $movie->views_count) / log(1 + $maxViews);
+                + 0.3 * log(1 + $movie->views_count) / log(1 + $maxViews)
+                + 1.6 * (($fromFriends[$movie->id] ?? 0) / $maxFriends);
             $scores[$movie->id] = round($score, 4);
-            $reasons[$movie->id] = $this->reason($movie, $seedMovies, $seedWeight);
+            $reasons[$movie->id] = isset($friendReason[$movie->id]) && ($fromFriends[$movie->id] ?? 0) >= $maxFriends * 0.5
+                ? $friendReason[$movie->id]
+                : $this->reason($movie, $seedMovies, $seedWeight);
         }
         arsort($scores);
 
         return ['scores' => array_slice($scores, 0, 120, true), 'reasons' => $reasons];
+    }
+
+    /**
+     * Друзі зі схожим смаком: схожість — скільки спільних тайтлів обидва оцінили з різницею до 2 балів
+     * (мінус розбіжності). Що такий друг оцінив від 7 і чого ви ще не бачили — отримує бонус.
+     *
+     * @param  Collection<int, \stdClass>  $mine
+     * @param  list<int>  $seen
+     * @return array{0: array<int, float>, 1: array<int, string>}
+     */
+    private function friends(User $user, Collection $mine, array $seen): array
+    {
+        if (! app(Plugins::class)->on('friend_recs')) {
+            return [[], []];
+        }
+        $myRatings = $mine->filter(fn ($r) => $r->rating !== null)->mapWithKeys(fn ($r) => [(int) $r->movie_id => (int) $r->rating])->all();
+        $friendIds = app(FriendshipService::class)->friendIds($user);
+        if (count($myRatings) < 2 || $friendIds === []) {
+            return [[], []];
+        }
+        $similarity = [];
+        DB::table('movie_user')->whereIn('user_id', $friendIds)->whereIn('movie_id', array_keys($myRatings))->whereNotNull('rating')
+            ->get(['user_id', 'movie_id', 'rating'])
+            ->each(function ($row) use (&$similarity, $myRatings) {
+                $delta = abs($myRatings[(int) $row->movie_id] - (int) $row->rating);
+                $similarity[(int) $row->user_id] = ($similarity[(int) $row->user_id] ?? 0) + ($delta <= 2 ? 1 : -1);
+            });
+        $similar = array_filter($similarity, fn ($v) => $v >= 2);
+        if ($similar === []) {
+            return [[], []];
+        }
+        $names = User::query()->whereIn('id', array_keys($similar))->pluck('name', 'id');
+        $bonus = [];
+        $who = [];
+        DB::table('movie_user')->whereIn('user_id', array_keys($similar))->whereNotIn('movie_id', $seen)->where('rating', '>=', self::LIKED_RATING)
+            ->get(['user_id', 'movie_id', 'rating'])
+            ->each(function ($row) use (&$bonus, &$who, $similar) {
+                $id = (int) $row->movie_id;
+                $weight = $similar[(int) $row->user_id] * ((int) $row->rating / 10);
+                $bonus[$id] = ($bonus[$id] ?? 0) + $weight;
+                if (! isset($who[$id]) || $weight > $who[$id][1]) {
+                    $who[$id] = [(int) $row->user_id, $weight];
+                }
+            });
+        $reasons = [];
+        foreach ($who as $id => [$friend]) {
+            $reasons[$id] = 'Бо '.($names[$friend] ?? 'друг').' дивився — у вас схожі оцінки';
+        }
+
+        return [$bonus, $reasons];
     }
 
     /**

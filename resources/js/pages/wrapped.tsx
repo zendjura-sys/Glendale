@@ -71,11 +71,15 @@ type Wrapped = {
         top_artist: { name: string; plays: number } | null;
         added: number;
         listen_parties: number;
+        hours?: number;
+        genres?: { name: string; count: number }[];
     };
     cinema: {
         watched: number;
         favorites: { title: string; slug: string; poster: string | null }[];
         watch_parties: number;
+        hours?: number;
+        genres?: { name: string; count: number }[];
     };
     games: {
         play_days: number;
@@ -442,6 +446,7 @@ function buildSlides(w: Wrapped): Slide[] {
                             ])}
                         />
                     </Rise>
+                    <HoursGenres hours={mu.hours} genres={mu.genres} />
                     {mu.top_artist && (
                         <Rise i={2}>
                             <p className="text-lg text-white/75">
@@ -507,6 +512,7 @@ function buildSlides(w: Wrapped): Slide[] {
                             ])}
                         />
                     </Rise>
+                    <HoursGenres hours={c.hours} genres={c.genres} />
                     {c.favorites.length > 0 && (
                         <Rise i={2}>
                             <div className="grid grid-cols-3 gap-3">
@@ -1146,5 +1152,28 @@ function Story({ w, preview }: { w: Wrapped; preview: boolean }) {
                 </div>
             </div>
         </div>
+    );
+}
+
+/** Години й улюблені жанри року (кіно чи музика). */
+function HoursGenres({
+    hours,
+    genres = [],
+}: {
+    hours?: number;
+    genres?: { name: string; count: number }[];
+}) {
+    if (!hours && genres.length === 0) {
+        return null;
+    }
+
+    return (
+        <Rise i={1}>
+            <p className="text-lg text-white/75">
+                {hours ? tr('≈ {h} год', { h: hours }) : null}
+                {hours && genres.length > 0 ? ' · ' : null}
+                {genres.map((g) => g.name).join(', ')}
+            </p>
+        </Rise>
     );
 }

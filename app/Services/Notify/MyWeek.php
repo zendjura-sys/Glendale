@@ -8,6 +8,7 @@ use App\Models\PlayedPlace;
 use App\Models\Post;
 use App\Models\User;
 use App\Services\Achievements;
+use App\Services\Wrapped\MediaMonth;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
@@ -15,7 +16,7 @@ use Illuminate\Support\Facades\DB;
 class MyWeek
 {
     /**
-     * @return array{from: string, to: string, games: list<array{name: string, days: int}>, play_days: int, friends: int, moments: int, posts: int, xp: int, xp_gained: int|null, level: int}
+     * @return array{from: string, to: string, games: list<array{name: string, days: int}>, play_days: int, friends: int, moments: int, posts: int, xp: int, xp_gained: int|null, level: int, month: array<string, mixed>|null}
      */
     public function for(User $user): array
     {
@@ -53,6 +54,8 @@ class MyWeek
             // Скільки XP за тиждень: від знімка минулої неділі (перший тиждень — невідомо).
             'xp_gained' => is_numeric($start) ? max(0, (int) $level['xp'] - (int) $start) : null,
             'level' => (int) $level['level'],
+            // Підсумок місяця в кіно й музиці (жанри, години).
+            'month' => app(MediaMonth::class)->for($user),
         ];
     }
 

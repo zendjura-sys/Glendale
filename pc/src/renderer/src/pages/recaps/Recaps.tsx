@@ -2,7 +2,51 @@ import { Hourglass, Lock, Mail, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Button, Card, Loading, PageHeader, Select, StatTile, TextArea, useAction, useSite, when } from '@/components/kit';
 
-type Week = { play_days: number; friends: number; moments: number; posts: number; xp: number; xp_gained: number | null; level: number; games: { name: string; days: number }[] };
+type Week = { play_days: number; friends: number; moments: number; posts: number; xp: number; xp_gained: number | null; level: number; games: { name: string; days: number }[]; month?: Month | null };
+type Genre = { name: string; count: number };
+type Month = {
+    month: string;
+    cinema: { watched: number; hours: number; genres: Genre[] } | null;
+    music: { plays: number; hours: number; genres: Genre[]; top_artist: string | null } | null;
+};
+
+/** Підсумок місяця в кіно й музиці: скільки, ≈ годин, улюблені жанри. */
+function MonthCard({ month }: { month: Month }) {
+    const chips = (list: Genre[]) =>
+        list.length > 0 && (
+            <div className="mt-2 flex flex-wrap gap-1.5">
+                {list.map((g) => (
+                    <span key={g.name} className="rounded-full bg-white/[0.07] px-2.5 py-0.5 text-xs text-white/75">
+                        {g.name}
+                    </span>
+                ))}
+            </div>
+        );
+    return (
+        <Card title="Підсумок місяця">
+            <div className="grid gap-3 min-[820px]:grid-cols-2">
+                {month.cinema && (
+                    <div className="rounded-xl bg-white/[0.04] p-3">
+                        <p className="text-sm text-white/55">Кіно</p>
+                        <p className="text-xl font-bold text-white">{month.cinema.watched} переглянуто</p>
+                        <p className="text-sm text-white/55">≈ {month.cinema.hours} год</p>
+                        {chips(month.cinema.genres)}
+                    </div>
+                )}
+                {month.music && (
+                    <div className="rounded-xl bg-white/[0.04] p-3">
+                        <p className="text-sm text-white/55">Музика</p>
+                        <p className="text-xl font-bold text-white">{month.music.plays} прослуховувань</p>
+                        <p className="text-sm text-white/55">
+                            ≈ {month.music.hours} год{month.music.top_artist ? ` · найчастіше — ${month.music.top_artist}` : ''}
+                        </p>
+                        {chips(month.music.genres)}
+                    </div>
+                )}
+            </div>
+        </Card>
+    );
+}
 
 /** «Мій тиждень»: дні в грі, нові друзі, моменти, записи, XP і ігри тижня — як на сайті. */
 export function MyWeekPage() {
@@ -33,6 +77,7 @@ export function MyWeekPage() {
                             ))}
                         </ol>
                     </Card>
+                    {w.month && <MonthCard month={w.month} />}
                 </div>
             )}
         </div>

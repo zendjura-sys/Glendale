@@ -129,9 +129,60 @@ class MyWeekScreen extends StatelessWidget {
                 Text(tr('{n} дн.', {'n': intOf(g['days'])}), style: body(12.5, color: muted)),
               ]),
             ),
+          if (week['month'] is Map) ...[
+            const SizedBox(height: 14),
+            _MonthCard(month: mapOf(week['month'])),
+          ],
         ]);
       },
     );
+  }
+}
+
+/// Підсумок місяця в кіно й музиці: скільки, ≈ годин, улюблені жанри.
+class _MonthCard extends StatelessWidget {
+  const _MonthCard({required this.month});
+  final Map<String, dynamic> month;
+
+  @override
+  Widget build(BuildContext context) {
+    final cinema = month['cinema'] is Map ? mapOf(month['cinema']) : null;
+    final music = month['music'] is Map ? mapOf(month['music']) : null;
+    Widget part(IconData icon, String label, String value, String sub, List<Map<String, dynamic>> genres) => Glass(
+          padding: const EdgeInsets.all(14),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [Icon(icon, size: 16, color: primary), const SizedBox(width: 6), Text(label, style: body(13, color: muted))]),
+            const SizedBox(height: 6),
+            Text(value, style: display(20)),
+            Text(sub, style: body(12.5, color: muted)),
+            if (genres.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Wrap(spacing: 6, runSpacing: 6, children: [
+                for (final g in genres)
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                    decoration: BoxDecoration(color: soft, borderRadius: BorderRadius.circular(99)),
+                    child: Text(text(g['name']) ?? '', style: body(12)),
+                  ),
+              ]),
+            ],
+          ]),
+        );
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Text(tr('Підсумок місяця'), style: body(14, weight: FontWeight.w600)),
+      const SizedBox(height: 8),
+      if (cinema != null)
+        part(LucideIcons.film, tr('Кіно'), tr('{n} переглянуто', {'n': intOf(cinema['watched'])}), tr('≈ {h} год', {'h': intOf(cinema['hours'])}), maps(cinema['genres'])),
+      if (cinema != null && music != null) const SizedBox(height: 8),
+      if (music != null)
+        part(
+          LucideIcons.music,
+          tr('Музика'),
+          tr('{n} прослуховувань', {'n': intOf(music['plays'])}),
+          [tr('≈ {h} год', {'h': intOf(music['hours'])}), if (text(music['top_artist']) != null) tr('найчастіше — {artist}', {'artist': text(music['top_artist'])!})].join(' · '),
+          maps(music['genres']),
+        ),
+    ]);
   }
 }
 
