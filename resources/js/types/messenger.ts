@@ -167,6 +167,8 @@ export type ChatMessage = {
         hint: string;
         href: string;
         image: string | null;
+        /** Жанри гри чи тайтлу. */
+        tags?: string[];
     } | null;
     /** Локальний стан оптимістичної відправки. */
     /** sending — іде; failed — не вийшло; queued — чекає мережі (у черзі браузера). */

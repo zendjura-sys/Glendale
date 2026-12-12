@@ -1,4 +1,12 @@
 import { usePage } from '@inertiajs/react';
+import {
+    MentionMenu,
+    mentionInsert,
+    mentionOptions,
+    mentionQuery,
+    useChatRooms,
+} from './chat-mentions';
+import type { MentionOption } from './chat-mentions';
 import { GifPicker } from '@/components/gc/gif-picker';
 import {
     BarChart3,
@@ -7,7 +15,10 @@ import {
     Clock,
     FileUp,
     ImagePlus,
+    Clapperboard,
+    Gamepad2,
     LayoutGrid,
+    Music2,
     Lock,
     Mic,
     Paperclip,
@@ -30,7 +41,7 @@ import { formatBytes, formatDuration } from '@/lib/format';
 import { usePlayer } from '@/lib/player';
 import { fitTextarea } from '@/lib/textarea';
 import { cn, dockedAboveNav } from '@/lib/utils';
-import type { ChatMessage, OutgoingMessage } from '@/types';
+import type { ChatMessage, OutgoingMessage, UserCard } from '@/types';
 import { CreatePollDialog } from './chat-poll';
 import { ContactShareDialog } from './contact-share-dialog';
 import { AiWriter } from './ai-writer';
@@ -67,6 +78,8 @@ type Props = {
     /** Групова бесіда, де можна створити опитування (null — пункт ховається). */
     pollConversationId?: number | null;
     onPollCreated?: (message: ChatMessage) => void;
+    /** Учасники бесіди — підказки після @. */
+    people?: UserCard[];
 };
 
 function useOutsideClose(
@@ -99,15 +112,9 @@ export function Composer({
     draftKey = null,
     pollConversationId = null,
     onPollCreated,
+    people = [],
 }: Props) {
     const { site, modules } = usePage().props;
-    // Картки — лише розділів режиму (гра, фільм, сервер); без жодного пункт ховається.
-    const cardWords = [
-        modules.includes('games') && tr('гра'),
-        modules.includes('cinema') && tr('фільм'),
-        modules.includes('servers') && tr('сервер'),
-    ].filter((word): word is string => Boolean(word));
-    const cardScope = cardWords.join(', ');
     const vanishOn = usePlugin('disappearing_messages');
     const scheduleOn = usePlugin('scheduled_messages');
     const markupOn = usePlugin('screenshot_editor');
@@ -134,7 +141,8 @@ export function Composer({
     } | null>(null);
     const [cardQuery, setCardQuery] = useState('');
     const [cardHits, setCardHits] = useState<NonNullable<typeof card>[]>([]);
-    const [pickingCard, setPickingCard] = useState(false);
+    // Скріпка → «Кіно» / «Музика» / «Гра» / «Сервер»: пошук свого виду.
+    const [pickingCard, setPickingCard] = useState<string | null>(null);
     const gifOn = usePlugin('gif_search');
     const [pickingGif, setPickingGif] = useState(false);
     const [images, setImages] = useState<File[]>([]);
@@ -148,6 +156,31 @@ export function Composer({
     const [contactOpen, setContactOpen] = useState(false);
     const [pollOpen, setPollOpen] = useState(false);
     const textRef = useRef<HTMLTextAreaElement>(null);
+    // @ і #: підказки учасників і кімнат біля курсора.
+    const rooms = useChatRooms();
+    const [mention, setMention] = useState<{
+        kind: '@' | '#';
+        query: string;
+        start: number;
+    } | null>(null);
+    const [mentionActive, setMentionActive] = useState(0);
+    const mentionList = mention
+        ? mentionOptions(mention.kind, mention.query, people, rooms)
+        : [];
+    const pickMention = (option: MentionOption) => {
+        const el = textRef.current;
+        if (!el || !mention) return;
+        const caret = el.selectionStart ?? body.length;
+        const insert = mentionInsert(option);
+        const next = body.slice(0, mention.start) + insert + body.slice(caret);
+        setBody(next);
+        setMention(null);
+        requestAnimationFrame(() => {
+            const at = mention.start + insert.length;
+            el.focus();
+            el.setSelectionRange(at, at);
+        });
+    };
     const imageRef = useRef<HTMLInputElement>(null);
     const docRef = useRef<HTMLInputElement>(null);
     const emojiRef = useRef<HTMLDivElement>(null);
@@ -270,7 +303,7 @@ export function Composer({
         setPublishAt('');
         setVanish(false);
         setCard(null);
-        setPickingCard(false);
+        setPickingCard(null);
         setCardQuery('');
         requestAnimationFrame(resize);
     };
@@ -444,27 +477,55 @@ export function Composer({
                             }
                             void api<{ cards: NonNullable<typeof card>[] }>(
                                 'GET',
-                                `/messages/cards?q=${encodeURIComponent(value.trim())}`,
+                                `/messages/cards?kind=${pickingCard}&q=${encodeURIComponent(value.trim())}`,
                             ).then((response) => setCardHits(response.cards));
                         }}
+                        autoFocus
                         placeholder={
-                            cardScope.charAt(0).toUpperCase() +
-                            cardScope.slice(1)
+                            pickingCard === 'movie'
+                                ? tr('Назва фільму чи серіалу')
+                                : pickingCard === 'track'
+                                  ? tr('Назва пісні чи виконавець')
+                                  : pickingCard === 'server'
+                                    ? tr('Назва сервера')
+                                    : tr('Назва гри')
                         }
                         className="input-glass h-10 w-full rounded-xl px-3 text-sm text-white"
                     />
-                    <div className="mt-1 max-h-36 overflow-y-auto">
+                    <div className="mt-1 max-h-60 overflow-y-auto">
                         {cardHits.map((hit) => (
                             <button
                                 key={`${hit.kind}-${hit.id}`}
                                 type="button"
                                 onClick={() => {
                                     setCard(hit);
-                                    setPickingCard(false);
+                                    setPickingCard(null);
                                 }}
-                                className="flex min-h-10 w-full items-center rounded-lg px-2 text-left text-sm text-white hover:bg-[var(--gc-l3)]"
+                                className="flex min-h-12 w-full items-center gap-2.5 rounded-lg px-2 py-1 text-left text-sm text-white hover:bg-[var(--gc-l3)]"
                             >
-                                {hit.title}
+                                {hit.image ? (
+                                    <img
+                                        src={hit.image}
+                                        alt=""
+                                        loading="lazy"
+                                        className={cn(
+                                            'shrink-0 rounded-md object-cover',
+                                            hit.kind === 'track'
+                                                ? 'size-10'
+                                                : 'h-14 w-10',
+                                        )}
+                                    />
+                                ) : (
+                                    <span className="size-10 shrink-0 rounded-md bg-white/[0.06]" />
+                                )}
+                                <span className="min-w-0">
+                                    <span className="block truncate font-medium">
+                                        {hit.title}
+                                    </span>
+                                    <span className="block truncate text-xs text-white/45">
+                                        {tr(hit.hint)}
+                                    </span>
+                                </span>
                             </button>
                         ))}
                     </div>
@@ -788,22 +849,40 @@ export function Composer({
                                             tone: 'from-gc-mint to-gc-cyan',
                                             run: () => setContactOpen(true),
                                         },
-                                        ...(cardWords.length > 0
-                                            ? [
-                                                  {
-                                                      label: tr('Картка'),
-                                                      hint:
-                                                          cardScope
-                                                              .charAt(0)
-                                                              .toUpperCase() +
-                                                          cardScope.slice(1),
-                                                      icon: LayoutGrid,
-                                                      tone: 'from-gc-amber to-gc-coral',
-                                                      run: () =>
-                                                          setPickingCard(true),
-                                                  },
-                                              ]
-                                            : []),
+                                        {
+                                            label: tr('Кіно'),
+                                            hint: tr(
+                                                'Фільм чи серіал з постером',
+                                            ),
+                                            icon: Clapperboard,
+                                            tone: 'from-gc-coral to-gc-purple',
+                                            run: () => setPickingCard('movie'),
+                                            hide: !modules.includes('cinema'),
+                                        },
+                                        {
+                                            label: tr('Музика'),
+                                            hint: tr('Пісня з обкладинкою'),
+                                            icon: Music2,
+                                            tone: 'from-gc-purple to-gc-coral',
+                                            run: () => setPickingCard('track'),
+                                            hide: !modules.includes('music'),
+                                        },
+                                        {
+                                            label: tr('Гра'),
+                                            hint: tr('Назва, жанри й постер'),
+                                            icon: Gamepad2,
+                                            tone: 'from-gc-mint to-gc-blue',
+                                            run: () => setPickingCard('game'),
+                                            hide: !modules.includes('games'),
+                                        },
+                                        {
+                                            label: tr('Сервер'),
+                                            hint: tr('Картка сервера'),
+                                            icon: LayoutGrid,
+                                            tone: 'from-gc-amber to-gc-coral',
+                                            run: () => setPickingCard('server'),
+                                            hide: !modules.includes('servers'),
+                                        },
                                     ]
                                         .filter((item) => !item.hide)
                                         .map((item) => (
@@ -840,7 +919,15 @@ export function Composer({
                     )}
 
                     {/* 2. Єдина капсула тексту — без подвійної блакитної рамки */}
-                    <div className="flex min-h-[42px] min-w-0 flex-1 items-end gap-1.5 rounded-[22px] border border-white/[0.12] bg-[#12151E]/90 px-3.5 py-1.5 transition-all focus-within:border-white/[0.24] focus-within:bg-[#161A25]">
+                    <div className="relative flex min-h-[42px] min-w-0 flex-1 items-end gap-1.5 rounded-[22px] border border-white/[0.12] bg-[#12151E]/90 px-3.5 py-1.5 transition-all focus-within:border-white/[0.24] focus-within:bg-[#161A25]">
+                        <MentionMenu
+                            options={mentionList}
+                            active={Math.min(
+                                mentionActive,
+                                Math.max(mentionList.length - 1, 0),
+                            )}
+                            onPick={pickMention}
+                        />
                         <textarea
                             ref={textRef}
                             value={body}
@@ -850,7 +937,16 @@ export function Composer({
                                 setBody(event.target.value);
                                 resize();
                                 if (event.target.value) onTyping();
+                                setMention(
+                                    mentionQuery(
+                                        event.target.value,
+                                        event.target.selectionStart ??
+                                            event.target.value.length,
+                                    ),
+                                );
+                                setMentionActive(0);
                             }}
+                            onBlur={() => setMention(null)}
                             onPaste={(event) => {
                                 const pasted = Array.from(
                                     event.clipboardData.files,
@@ -861,6 +957,49 @@ export function Composer({
                                 }
                             }}
                             onKeyDown={(event) => {
+                                if (mentionList.length > 0) {
+                                    if (event.key === 'ArrowDown') {
+                                        event.preventDefault();
+                                        setMentionActive(
+                                            (i) => (i + 1) % mentionList.length,
+                                        );
+
+                                        return;
+                                    }
+                                    if (event.key === 'ArrowUp') {
+                                        event.preventDefault();
+                                        setMentionActive(
+                                            (i) =>
+                                                (i - 1 + mentionList.length) %
+                                                mentionList.length,
+                                        );
+
+                                        return;
+                                    }
+                                    if (
+                                        (event.key === 'Enter' ||
+                                            event.key === 'Tab') &&
+                                        !event.nativeEvent.isComposing
+                                    ) {
+                                        event.preventDefault();
+                                        pickMention(
+                                            mentionList[
+                                                Math.min(
+                                                    mentionActive,
+                                                    mentionList.length - 1,
+                                                )
+                                            ],
+                                        );
+
+                                        return;
+                                    }
+                                    if (event.key === 'Escape') {
+                                        event.preventDefault();
+                                        setMention(null);
+
+                                        return;
+                                    }
+                                }
                                 if (
                                     event.key === 'Enter' &&
                                     !event.shiftKey &&

@@ -110,6 +110,8 @@ type Props = {
         onBack: () => void;
         onSettings?: () => void;
     };
+    /** Куди веде «Назад» на телефоні (Хаб повертає до свого списку). */
+    backHref?: string;
 };
 
 type Pending = { message: OutgoingMessage; replyTo: number | null };
@@ -157,6 +159,7 @@ export function ChatView({
     onOpenInfo,
     onTypingChange,
     channel,
+    backHref = '/messages',
 }: Props) {
     const { auth, modules } = usePage().props;
     const unreadOn = usePlugin('mark_unread');
@@ -925,7 +928,7 @@ export function ChatView({
                     </button>
                 ) : (
                     <Link
-                        href="/messages"
+                        href={backHref}
                         className="flex size-9 items-center justify-center rounded-xl text-white/70 hover:bg-[var(--gc-l3)] md:hidden"
                         aria-label={tr('Назад')}
                     >
@@ -1715,6 +1718,7 @@ export function ChatView({
                 onEdit={saveEdit}
                 onTyping={onTyping}
                 onEditLast={onEditLast}
+                people={active.members}
             />
 
             {lightbox && (

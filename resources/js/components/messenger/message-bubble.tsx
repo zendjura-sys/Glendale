@@ -1,4 +1,6 @@
 import { StickerMedia } from '@/components/gc/stickers';
+import { ChatText } from './chat-mentions';
+import { LinkCard } from './link-card';
 import { Link, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import {
@@ -28,7 +30,7 @@ import { RankBadge } from '@/components/families/ui';
 import { UserAvatar } from '@/components/gc/user-avatar';
 import { clockTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
-import { GameCard, withEmoji } from './chat-game';
+import { GameCard } from './chat-game';
 import { PollCard } from './chat-poll';
 import type { ChatAttachment, ChatMessage } from '@/types';
 import {
@@ -540,31 +542,7 @@ export function MessageBubble({
                         />
                     )}
                     {message.card && message.card.kind !== 'gif' && (
-                        <Link
-                            href={message.card.href}
-                            className={cn(
-                                'mb-1.5 flex items-center gap-2 rounded-xl p-2',
-                                own ? 'bg-white/15' : 'bg-black/20',
-                            )}
-                        >
-                            {message.card.image && (
-                                <img
-                                    loading="lazy"
-                                    decoding="async"
-                                    src={message.card.image}
-                                    alt=""
-                                    className="size-10 rounded-lg object-cover"
-                                />
-                            )}
-                            <span className="min-w-0">
-                                <span className="block text-[11px] opacity-60">
-                                    {tr(message.card.hint)}
-                                </span>
-                                <span className="block truncate text-sm font-medium">
-                                    {message.card.title}
-                                </span>
-                            </span>
-                        </Link>
+                        <LinkCard card={message.card} own={own} />
                     )}
 
                     {!onlyImages && (
@@ -616,13 +594,13 @@ export function MessageBubble({
                                     </span>
                                 ) : (
                                     <span className="break-words whitespace-pre-wrap">
-                                        {withEmoji(
-                                            mask(
+                                        <ChatText
+                                            text={mask(
                                                 translation.text ??
                                                     message.body,
-                                            ),
-                                            message.emoji,
-                                        )}
+                                            )}
+                                            emoji={message.emoji}
+                                        />
                                     </span>
                                 ))
                             )}
