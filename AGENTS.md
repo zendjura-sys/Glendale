@@ -5,6 +5,8 @@ Android‑приложение (Flutter, папка `mobile/`) на **одном
 
 Прочитай перед работой:
 
+- [docs/CODEX_WORKLOG.md](docs/CODEX_WORKLOG.md) — журнал змін Codex, виконані перевірки та відкриті питання. Codex оновлює запис разом зі змінами завдання.
+
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — устройство, структура и карта связей;
 - [docs/SECRETS.md](docs/SECRETS.md) — где секреты и как ими пользоваться;
 - [docs/web-vs-app-checklist.md](docs/web-vs-app-checklist.md) — сверка функций сайта и приложения.
