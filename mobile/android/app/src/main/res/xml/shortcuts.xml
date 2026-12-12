@@ -25,4 +25,40 @@
             android:targetClass="online.gamecon.gamecon.MainActivity"
             android:targetPackage="online.gamecon.gamecon" />
     </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/shortcut_gamepad"
+        android:shortcutId="ready"
+        android:shortcutLongLabel="@string/shortcut_ready_long"
+        android:shortcutShortLabel="@string/shortcut_ready_short">
+        <intent
+            android:action="es.antonborri.home_widget.action.LAUNCH"
+            android:data="gamecon://widget/ready"
+            android:targetClass="online.gamecon.gamecon.MainActivity"
+            android:targetPackage="online.gamecon.gamecon" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/shortcut_report"
+        android:shortcutId="report"
+        android:shortcutLongLabel="@string/shortcut_report_long"
+        android:shortcutShortLabel="@string/shortcut_report_short">
+        <intent
+            android:action="es.antonborri.home_widget.action.LAUNCH"
+            android:data="gamecon://widget/report"
+            android:targetClass="online.gamecon.gamecon.MainActivity"
+            android:targetPackage="online.gamecon.gamecon" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/shortcut_camera"
+        android:shortcutId="camera"
+        android:shortcutLongLabel="@string/shortcut_camera_long"
+        android:shortcutShortLabel="@string/shortcut_camera_short">
+        <intent
+            android:action="es.antonborri.home_widget.action.LAUNCH"
+            android:data="gamecon://widget/camera-post"
+            android:targetClass="online.gamecon.gamecon.MainActivity"
+            android:targetPackage="online.gamecon.gamecon" />
+    </shortcut>
 </shortcuts>

@@ -6,6 +6,12 @@
     <string name="shortcut_shelter_long">Позначити «Я в укритті»</string>
     <string name="shortcut_alerts_short">Мапа тривог</string>
     <string name="shortcut_alerts_long">Відкрити мапу тривог</string>
+    <string name="shortcut_ready_short">Хочу грати</string>
+    <string name="shortcut_ready_long">Позначити «Готовий грати» на годину</string>
+    <string name="shortcut_report_short">Звіт</string>
+    <string name="shortcut_report_long">Новий звіт у сім’ї</string>
+    <string name="shortcut_camera_short">Камера в пост</string>
+    <string name="shortcut_camera_long">Зняти фото й одразу в пост</string>
     <string name="tile_shelter">Я в укритті</string>
     <string name="alert_widget_label">Тривога в моєму місці</string>
     <string name="alert_widget_description">Чи є зараз тривога у вашому місці, її тип і скільки триває</string>

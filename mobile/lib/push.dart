@@ -14,6 +14,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'alerts.dart';
 import 'alert_widget.dart';
+import 'live_cards.dart';
 import 'api.dart';
 import 'shell.dart';
 import 'state.dart';
@@ -451,6 +452,7 @@ class Push {
       settings: _initSettings,
       onDidReceiveNotificationResponse: (response) async {
         if (await _callNotes.act(response)) return;
+        if (await LiveCards.instance.act(response)) return;
         if (await AlertNotifications(_local).act(response)) return;
         if (await ActionNotifications(_local).act(response)) return;
         if (_answer(response)) return;
@@ -464,6 +466,7 @@ class Push {
     await android?.createNotificationChannel(_activity);
     await android?.createNotificationChannel(_calls);
     await android?.createNotificationChannel(_alerts);
+    await LiveCards.instance.attach(_local);
     for (final channel in notifyChannels.values) {
       await android?.createNotificationChannel(channel);
     }

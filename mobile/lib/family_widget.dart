@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'api.dart';
 import 'alert_widget.dart';
+import 'live_cards.dart';
 import 'pulse_widget.dart';
 import 'state.dart';
 import 'theme.dart';
@@ -103,6 +104,15 @@ class FamilyWidget {
       if (from == null || to == null) return '';
       String hm(DateTime d) => '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
       return shift['active'] == true ? tr('⏱ Зміна до {t}', {'t': hm(to)}) : tr('⏱ Зміна о {t}', {'t': hm(from)});
+    }
+
+    // Почав зміну — жива картка з відліком у шторці; закінчив — картку прибрано.
+    final liveShift = w['shift'] is Map ? mapOf(w['shift']) : null;
+    final liveEnds = DateTime.tryParse(text(liveShift?['ends_at']) ?? '');
+    if (liveShift != null && liveShift['checked_in_at'] != null && liveShift['checked_out_at'] == null && liveEnds != null) {
+      unawaited(LiveCards.instance.shift(slug: text(family['slug']) ?? '', id: intOf(liveShift['id']), title: text(liveShift['title']) ?? '', endsAt: liveEnds));
+    } else {
+      unawaited(LiveCards.instance.cancelShift());
     }
 
     final extras = [

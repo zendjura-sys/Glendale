@@ -15,6 +15,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'api.dart';
 import 'i18n.dart';
+import 'live_cards.dart';
 import 'media_pick.dart';
 import 'state.dart';
 import 'theme.dart';
@@ -110,6 +111,8 @@ class ActionNotifications {
     } catch (e) {
       done = tr('Не вдалося: {error}', {'error': '$e'});
     }
+    // Жива картка зміни після «Закінчив» більше не потрібна.
+    if (payload['id'] == 'live-shift') await local.cancel(id: LiveCards.shiftId);
     // Підтвердження на місці сповіщення — тихо, щоб видно було й на годиннику.
     await local.show(
       id: idFor(payload),

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import 'core/widgets/arctic_glass/arctic_fit_text.dart';
@@ -8,6 +10,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'alerts.dart' show AlertPlacePickerPage;
 import 'api.dart';
 import 'families.dart';
+import 'live_cards.dart';
 import 'posts.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -2041,11 +2044,30 @@ class ShiftsTab extends StatelessWidget {
                               if (s['swap'] is Map) _ShiftSwap(ctx: ctx, shift: s),
                               const SizedBox(height: 8),
                               if (s['can_check_in'] == true) ...[
-                                PrimaryButton(label: tr('Почав'), icon: LucideIcons.play, compact: true, onPressed: () => ctx.act(context, () => ctx.api.post(ctx.path('shifts/${s['id']}/check-in')))),
+                                PrimaryButton(
+                                  label: tr('Почав'),
+                                  icon: LucideIcons.play,
+                                  compact: true,
+                                  onPressed: () => ctx.act(context, () async {
+                                    final res = await ctx.api.post(ctx.path('shifts/${s['id']}/check-in'));
+                                    final ends = DateTime.tryParse(text(s['ends_at']) ?? '');
+                                    if (ends != null) unawaited(LiveCards.instance.shift(slug: ctx.slug, id: intOf(s['id']), title: text(s['title']) ?? '', endsAt: ends));
+                                    return res;
+                                  }),
+                                ),
                                 const SizedBox(height: 4),
                               ],
                               if (s['can_check_out'] == true) ...[
-                                PrimaryButton(label: tr('Закінчив'), icon: LucideIcons.square, compact: true, onPressed: () => ctx.act(context, () => ctx.api.post(ctx.path('shifts/${s['id']}/check-out')))),
+                                PrimaryButton(
+                                  label: tr('Закінчив'),
+                                  icon: LucideIcons.square,
+                                  compact: true,
+                                  onPressed: () => ctx.act(context, () async {
+                                    final res = await ctx.api.post(ctx.path('shifts/${s['id']}/check-out'));
+                                    unawaited(LiveCards.instance.cancelShift());
+                                    return res;
+                                  }),
+                                ),
                                 const SizedBox(height: 4),
                               ],
                               if (s['member'] == null)

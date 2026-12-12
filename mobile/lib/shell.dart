@@ -231,6 +231,25 @@ class _AppShellState extends State<AppShell> {
       context.push('/alerts');
       return;
     }
+    // Ярлики іконки: «Хочу грати», «Звіт», «Камера в пост».
+    if (uri.host == 'widget' && uri.path == '/ready') {
+      widget.session.consumeLink();
+      unawaited(widget.session.api.put(Api.site('/ready'), {'minutes': 60})
+          .then((_) => mounted ? toast(context, tr('Ви готові грати — друзі бачать це годину.')) : null, onError: (_) => null));
+      context.push('/party');
+      return;
+    }
+    if (uri.host == 'widget' && uri.path == '/report') {
+      widget.session.consumeLink();
+      final slug = FamilyWidget.chosenFamily(widget.session.prefs);
+      context.push(slug == null || slug.isEmpty ? '/families' : '/families/$slug?tab=reports');
+      return;
+    }
+    if (uri.host == 'widget' && uri.path == '/camera-post') {
+      widget.session.consumeLink();
+      context.push('/post/camera');
+      return;
+    }
     final fromWidget = FamilyWidget.routeFor(uri) ?? PulseWidget.routeFor(uri);
     if (fromWidget != null) {
       widget.session.consumeLink();

@@ -72,7 +72,7 @@ import 'screenshots.dart';
 import 'parity.dart';
 import 'play_extras.dart';
 import 'links_data.dart';
-import 'posts.dart' show SeriesScreen;
+import 'posts.dart' show CameraPostScreen, SeriesScreen;
 import 'prefs.dart';
 import 'start.dart';
 import 'playing.dart';
@@ -281,6 +281,7 @@ GoRouter buildRouter({required Session session, required TrackPlayer player, req
         routes: [
           GoRoute(path: '/home', builder: (_, _) => const FeedScreen()),
           GoRoute(path: '/feed', builder: (_, _) => const FeedScreen()),
+          GoRoute(path: '/post/camera', builder: (_, _) => const CameraPostScreen()),
           GoRoute(path: '/photos/map', builder: (_, _) => const MemoryMapScreen()),
           GoRoute(
             path: '/search',

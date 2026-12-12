@@ -1300,7 +1300,10 @@ class _CommentsThreadState extends State<CommentsThread> {
 
 /// «Що нового, Tonny?» — як PostComposer сайту: текст, фото, музика, видимість, стіна друга або спільноти.
 class Composer extends StatefulWidget {
-  const Composer({this.wall, this.wallName, this.community, this.communityName, this.canPostAsCommunity = false, this.communityAvatar, required this.onPosted, super.key});
+  const Composer({this.wall, this.wallName, this.community, this.communityName, this.canPostAsCommunity = false, this.communityAvatar, this.initialImages = const [], required this.onPosted, super.key});
+
+  /// Фото, з якими композер відкривається (ярлик «Камера в пост»).
+  final List<XFile> initialImages;
 
   /// Стіна друга (username) — пишемо йому на стіну.
   final String? wall;
@@ -1319,7 +1322,7 @@ class Composer extends StatefulWidget {
 
 class _ComposerState extends State<Composer> {
   final input = TextEditingController();
-  final images = <XFile>[];
+  late final images = <XFile>[...widget.initialImages];
   Map<String, dynamic>? track;
   Map<String, dynamic>? gif;
   Map<String, dynamic>? card;
@@ -2786,3 +2789,53 @@ class _EmojiPanelState extends State<_EmojiPanel> {
     );
   }
 }
+
+/// «Камера в пост» одним жестом (ярлик іконки): одразу камера, потім композер із цим фото.
+class CameraPostScreen extends StatefulWidget {
+  const CameraPostScreen({super.key});
+
+  @override
+  State<CameraPostScreen> createState() => _CameraPostScreenState();
+}
+
+class _CameraPostScreenState extends State<CameraPostScreen> {
+  XFile? photo;
+  bool asked = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _shoot());
+  }
+
+  Future<void> _shoot() async {
+    XFile? file;
+    try {
+      file = await MediaPick.image(source: ImageSource.camera, imageQuality: 88);
+    } catch (_) {
+      if (mounted) toast(context, tr('Немає доступу до камери.'));
+    }
+    if (!mounted) return;
+    if (file == null) {
+      context.go('/feed');
+      return;
+    }
+    setState(() {
+      photo = file;
+      asked = true;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final shot = photo;
+    return ScreenScroll(children: [
+      PageTitle(tr('Новий пост')),
+      if (shot == null)
+        Center(child: Padding(padding: const EdgeInsets.all(32), child: asked ? const SizedBox.shrink() : const CircularProgressIndicator()))
+      else
+        Composer(initialImages: [shot], onPosted: () => context.go('/feed')),
+    ]);
+  }
+}
+
