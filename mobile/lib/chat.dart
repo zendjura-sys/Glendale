@@ -157,6 +157,11 @@ class _MessagesScreenState extends State<MessagesScreen> {
             children: [
               Row(children: [
                 Expanded(child: Text(tr('Повідомлення'), style: display(20))),
+                if (AppScope.of(context).session.pluginOn('hub'))
+                  Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: RoundIcon(icon: LucideIcons.layoutPanelLeft, tooltip: tr('Хаб'), color: soft, onTap: () => context.push('/hub')),
+                  ),
                 RoundIcon(icon: LucideIcons.squarePen, tooltip: tr('Нове повідомлення'), color: soft, onTap: () => showNewConversation(context)),
               ]),
               const SizedBox(height: 12),

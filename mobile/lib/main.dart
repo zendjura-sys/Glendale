@@ -18,6 +18,7 @@ import 'audio.dart';
 import 'full_player.dart' show showFullPlayer, fullPlayerOpen;
 import 'auth_screen.dart';
 import 'chat.dart';
+import 'hub.dart';
 import 'cinema.dart';
 import 'movie_screen.dart';
 import 'clan_league.dart';
@@ -313,6 +314,17 @@ GoRouter buildRouter({required Session session, required TrackPlayer player, req
                 },
               ),
             ],
+          ),
+          // Хаб: рейка просторів і кімнати; посилання зі сповіщення `/hub/{простір}?room=ID` відкриває бесіду.
+          GoRoute(path: '/hub', builder: (_, _) => const HubScreen()),
+          GoRoute(
+            path: '/hub/:space',
+            builder: (_, state) {
+              final room = int.tryParse(state.uri.queryParameters['room'] ?? '');
+              if (room != null) return ChatScreen(key: ValueKey('hub-$room'), id: room);
+              final space = state.pathParameters['space']!;
+              return HubScreen(space: space == 'dm' ? null : space);
+            },
           ),
           GoRoute(
             path: '/friends',
