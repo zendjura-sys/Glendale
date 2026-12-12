@@ -71,6 +71,7 @@ return [
         ]],
         'photos' => ['label' => 'Фото', 'module' => 'photos', 'subs' => [
             'friends' => 'Нові альбоми друзів', 'mine' => 'Мої альбоми',
+            'photo_sort' => ['label' => 'Фото без альбомів і ШІ-сортування', 'added' => '2026-12-12'],
         ]],
         'families' => ['label' => 'Сім’я', 'module' => 'families', 'subs' => [
             'shifts' => ['label' => 'Зміни', 'added' => '2026-11-20'], 'events' => 'Події сім’ї', 'reports' => 'Звіти', 'queue' => 'Перевірка звітів',

@@ -267,6 +267,7 @@ class PhotoService
             'comments_enabled' => $album->comments_enabled,
             'photos_count' => $album->photos_count,
             'cover_url' => $album->cover?->url,
+            'kind' => $album->kind,
             'game' => $album->game_id ? Game::query()->whereKey($album->game_id)->first(['id', 'slug', 'name'])?->only(['id', 'slug', 'name']) : null,
             'updated_at' => $album->updated_at->toIso8601String(),
         ];

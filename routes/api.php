@@ -1302,6 +1302,9 @@ Route::prefix('v1')->group(function () {
             Route::middleware('module:photos')->group(function () {
                 Route::get('photos', [PhotoController::class, 'index']);
                 Route::get('photos/u/{user}', [PhotoController::class, 'user']);
+                Route::post('photos/upload', [PhotoController::class, 'quickUpload'])->middleware('throttle:30,1');
+                Route::post('photos/sort', [PhotoController::class, 'sort'])->middleware('throttle:6,1');
+                Route::post('photos/sort/apply', [PhotoController::class, 'applySort'])->middleware('throttle:20,1');
                 Route::get('screenshots', [ScreenshotController::class, 'index']);
                 Route::post('albums', [PhotoAlbumController::class, 'store'])->middleware('throttle:20,1');
             });

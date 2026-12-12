@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, Globe, Heart, ImagePlus, Images, Lock, MessageCircle, Pencil, Plus, Star, Trash2, Upload, Users, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Globe, Heart, ImagePlus, Images, Lock, MessageCircle, Pencil, Plus, Sparkles, Star, Trash2, Upload, Users, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Button, Card, Cover, Field, Input, Loading, Masonry, Modal, PageHeader, Select, SmartImage, StatTile, TextArea, useAction, useSite, useToast, when } from '@/components/kit';
 import { Avatar } from '@/components/ui';
@@ -50,10 +50,97 @@ function Grid({ photos, onOpen }: { photos: Thumb[]; onOpen: (id: number) => voi
 }
 
 /** «Фотографії»: альбоми людини чи спільноти та всі її фото. */
+type Suggestion = { photo_id: number; thumb: string; from: string; to: string };
+
+/** Фото без альбомів і ШІ-сортування: завантаження в «Без альбому» й «Розкласти ШІ». */
+function PhotoSortActions({ reload }: { reload: () => Promise<unknown> }) {
+    const toast = useToast();
+    const [busy, setBusy] = useState<'upload' | 'sort' | null>(null);
+    const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
+    const [picked, setPicked] = useState<number[]>([]);
+    const upload = async (files: File[]): Promise<void> => {
+        if (files.length === 0) return;
+        setBusy('upload');
+        try {
+            const data = await Promise.all(files.slice(0, 30).map(async (f) => ({ field: 'photos[]', name: f.name, type: f.type, data: await f.arrayBuffer() })));
+            const r = await api<{ message: string }>('POST', '/api/v1/site/photos/upload', { __form: true, fields: {}, files: data });
+            toast(r.message);
+            await reload();
+        } catch (e) {
+            toast((e as Error).message, 'error');
+        } finally {
+            setBusy(null);
+        }
+    };
+    const sort = async (): Promise<void> => {
+        setBusy('sort');
+        try {
+            const r = await api<{ message: string; suggestions: Suggestion[] }>('POST', '/api/v1/site/photos/sort', {});
+            toast(r.message);
+            setSuggestions(r.suggestions);
+            setPicked(r.suggestions.map((x) => x.photo_id));
+            await reload();
+        } catch (e) {
+            toast((e as Error).message, 'error');
+        } finally {
+            setBusy(null);
+        }
+    };
+    const apply = async (): Promise<void> => {
+        try {
+            const moves = suggestions.filter((x) => picked.includes(x.photo_id)).map((x) => ({ photo_id: x.photo_id, to: x.to }));
+            const r = await api<{ message: string }>('POST', '/api/v1/site/photos/sort/apply', { moves });
+            toast(r.message);
+            setSuggestions([]);
+            await reload();
+        } catch (e) {
+            toast((e as Error).message, 'error');
+        }
+    };
+    return (
+        <>
+            <label className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-white/[0.06] px-3 py-2 text-sm font-semibold hover:bg-white/10 ${busy ? 'pointer-events-none opacity-50' : ''}`}>
+                <Upload size={15} /> {busy === 'upload' ? 'Завантажуємо…' : 'Завантажити фото'}
+                <input type="file" accept="image/*" multiple hidden onChange={(e) => e.target.files && void upload([...e.target.files])} />
+            </label>
+            <Button tone="ghost" disabled={busy !== null} onClick={() => void sort()}>
+                <Sparkles size={15} /> {busy === 'sort' ? 'Розкладаємо…' : 'Розкласти ШІ'}
+            </Button>
+            {suggestions.length > 0 && (
+                <Modal title="Перемістити зі своїх альбомів?" onClose={() => setSuggestions([])}>
+                    <p className="mb-3 text-sm text-white/55">Свої альбоми ШІ не чіпає. Позначте фото, які варто перенести до запропонованих альбомів.</p>
+                    <ul className="max-h-80 space-y-2 overflow-y-auto">
+                        {suggestions.map((x) => (
+                            <li key={x.photo_id}>
+                                <label className="flex cursor-pointer items-center gap-3 rounded-xl p-1.5 hover:bg-white/5">
+                                    <input
+                                        type="checkbox"
+                                        checked={picked.includes(x.photo_id)}
+                                        onChange={(e) => setPicked((p) => (e.target.checked ? [...p, x.photo_id] : p.filter((id) => id !== x.photo_id)))}
+                                    />
+                                    <img src={x.thumb} alt="" className="size-12 rounded-lg object-cover" />
+                                    <span className="text-sm text-white/80">
+                                        {x.from} → <b className="text-white">{x.to}</b>
+                                    </span>
+                                </label>
+                            </li>
+                        ))}
+                    </ul>
+                    <div className="mt-3 flex justify-end">
+                        <Button tone="primary" disabled={picked.length === 0} onClick={() => void apply()}>
+                            Перемістити ({picked.length})
+                        </Button>
+                    </div>
+                </Modal>
+            )}
+        </>
+    );
+}
+
 export function PhotosPage({ username }: { username: string | null }) {
     const { me } = useMe();
     const who = username ?? me?.username ?? null;
-    const page = useSite<{ owner: Owner; albums: Album[]; photos: Paged<Thumb>; total: number; can: { create: boolean }; privacyOptions: string[] }>(who ? `/photos/u/${who}` : null);
+    const page = useSite<{ owner: Owner; albums: Album[]; photos: Paged<Thumb>; total: number; can: { create: boolean; sort?: boolean }; privacyOptions: string[] }>(who ? `/photos/u/${who}` : null);
     const nav = useNav();
     const [create, setCreate] = useState(false);
     const [open, setOpen] = useState<number | null>(null);
@@ -66,11 +153,14 @@ export function PhotosPage({ username }: { username: string | null }) {
                 subtitle={`${d.total} фото · ${d.albums.length} альбомів`}
                 image={d.owner.user ? <Avatar user={d.owner.user} size={44} /> : undefined}
                 actions={
-                    d.can.create && (
-                        <Button tone="primary" onClick={() => setCreate(true)}>
-                            <Plus size={15} /> Новий альбом
-                        </Button>
-                    )
+                    <div className="flex gap-2">
+                        {d.can.sort && <PhotoSortActions reload={page.reload} />}
+                        {d.can.create && (
+                            <Button tone="primary" onClick={() => setCreate(true)}>
+                                <Plus size={15} /> Новий альбом
+                            </Button>
+                        )}
+                    </div>
                 }
             />
             <div className="min-h-0 flex-1 overflow-y-auto p-5">

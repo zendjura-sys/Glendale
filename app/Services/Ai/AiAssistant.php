@@ -250,6 +250,39 @@ class AiAssistant
         return $out;
     }
 
+    /** Категорії ШІ-сортування фото (назви альбомів). */
+    public const PHOTO_CATEGORIES = ['Скриншоти з ігор', 'Друзі й компанія', 'Події', 'Поїздки', 'Природа', 'Їжа', 'Тварини', 'Меми', 'Сетап і техніка', 'Селфі', 'Інше'];
+
+    /** Категорія фото для ШІ-сортування: одна назва з PHOTO_CATEGORIES або null, якщо ШІ недоступний. */
+    public function photoCategory(string $path, ?string $caption = null): ?string
+    {
+        $disk = Storage::disk('public');
+        if (! $this->ai->configured() || ! $disk->exists($path)) {
+            return null;
+        }
+        $mime = (string) $disk->mimeType($path);
+        if (! in_array($mime, ['image/jpeg', 'image/png', 'image/gif', 'image/webp'], true)) {
+            return null;
+        }
+        try {
+            $raw = $this->ask('vision',
+                'Ти розкладаєш фото геймера по альбомах. Обери рівно одну категорію з переліку: '.implode(', ', self::PHOTO_CATEGORIES).'. Відповідай лише назвою категорії.',
+                [['role' => 'user', 'content' => $caption ? 'Підпис: '.$caption : 'Без підпису.']],
+                20,
+                [['mime' => $mime, 'data' => base64_encode((string) $disk->get($path))]],
+            );
+        } catch (AiException) {
+            return null;
+        }
+        foreach (self::PHOTO_CATEGORIES as $category) {
+            if (mb_stripos($raw, $category) !== false) {
+                return $category;
+            }
+        }
+
+        return 'Інше';
+    }
+
     /** Ймовірність відвертого вмісту на фото 0..1 (запасний варіант до Sightengine). */
     public function imageScore(string $path): ?float
     {

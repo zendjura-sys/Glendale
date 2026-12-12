@@ -39,6 +39,7 @@ class _PhotosScreenState extends State<PhotosScreen> {
   bool more = false;
   String tab = 'albums';
   Object? error;
+  String? busy;
 
   String get path => widget.community != null
       ? '/c/${widget.community}/photos'
@@ -77,6 +78,79 @@ class _PhotosScreenState extends State<PhotosScreen> {
     }
   }
 
+  /// Вільне завантаження без вибору альбому — у «Без альбому».
+  Future<void> _quickUpload() async {
+    final api = AppScope.read(context).session.api;
+    final picked = await MediaPick.images(imageQuality: 90, limit: 30);
+    if (picked.isEmpty || !mounted) return;
+    setState(() => busy = 'upload');
+    try {
+      final files = [for (final image in picked.take(30)) await http.MultipartFile.fromPath('photos[]', image.path, filename: image.name)];
+      final result = await api.upload(Api.site('/photos/upload'), {}, files);
+      if (mounted) toast(context, tr(text(result['message']) ?? 'Фото завантажено.'));
+      await _load(reset: true);
+    } catch (e) {
+      if (mounted) toast(context, e);
+    } finally {
+      if (mounted) setState(() => busy = null);
+    }
+  }
+
+  /// ШІ розкладає фото по альбомах; для фото зі своїх альбомів — пропозиції переміщення.
+  Future<void> _sort() async {
+    final api = AppScope.read(context).session.api;
+    setState(() => busy = 'sort');
+    try {
+      final result = mapOf(await api.post(Api.site('/photos/sort'), {}));
+      if (!mounted) return;
+      toast(context, tr(text(result['message']) ?? ''));
+      await _load(reset: true);
+      final suggestions = maps(result['suggestions']);
+      if (suggestions.isNotEmpty && mounted) await _suggest(suggestions);
+    } catch (e) {
+      if (mounted) toast(context, e);
+    } finally {
+      if (mounted) setState(() => busy = null);
+    }
+  }
+
+  Future<void> _suggest(List<Map<String, dynamic>> suggestions) async {
+    final api = AppScope.read(context).session.api;
+    final picked = {for (final s in suggestions) intOf(s['photo_id'])};
+    final ok = await showGcSheet<bool>(
+      context,
+      title: tr('Перемістити зі своїх альбомів?'),
+      subtitle: tr('Свої альбоми ШІ не чіпає. Позначте фото, які варто перенести до запропонованих альбомів.'),
+      builder: (sheet) => StatefulBuilder(
+        builder: (context, setSheet) => Column(mainAxisSize: MainAxisSize.min, children: [
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxHeight: 360),
+            child: ListView(shrinkWrap: true, children: [
+              for (final s in suggestions)
+                CheckboxListTile(
+                  value: picked.contains(intOf(s['photo_id'])),
+                  onChanged: (v) => setSheet(() => v == true ? picked.add(intOf(s['photo_id'])) : picked.remove(intOf(s['photo_id']))),
+                  secondary: NetImage(absolute(s['thumb']), width: 48, height: 48, radius: 10),
+                  title: Text('${text(s['from'])} → ${text(s['to'])}', style: body(13.5)),
+                ),
+            ]),
+          ),
+          const SizedBox(height: 10),
+          PrimaryButton(label: tr('Перемістити ({n})', {'n': '${picked.length}'}), onPressed: picked.isEmpty ? null : () => Navigator.of(sheet).pop(true)),
+        ]),
+      ),
+    );
+    if (ok != true || !mounted) return;
+    try {
+      final moves = [for (final s in suggestions) if (picked.contains(intOf(s['photo_id']))) {'photo_id': s['photo_id'], 'to': s['to']}];
+      final result = mapOf(await api.post(Api.site('/photos/sort/apply'), {'moves': moves}));
+      if (mounted) toast(context, tr(text(result['message']) ?? ''));
+      await _load(reset: true);
+    } catch (e) {
+      if (mounted) toast(context, e);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final data = page;
@@ -89,6 +163,7 @@ class _PhotosScreenState extends State<PhotosScreen> {
     final albums = maps(data['albums']);
     final total = intOf(data['total']);
     final canCreate = mapOf(data['can'])['create'] == true;
+    final canSort = mapOf(data['can'])['sort'] == true;
     final viewerUrls = [for (final p in photos) absolute(p['url'])!];
 
     return ScreenScroll(
@@ -117,8 +192,16 @@ class _PhotosScreenState extends State<PhotosScreen> {
                 ]),
               ),
             ]),
-            if (canCreate) ...[
+            if (canSort) ...[
               const SizedBox(height: 14),
+              Row(children: [
+                Expanded(child: GhostButton(label: busy == 'upload' ? tr('Завантажуємо…') : tr('Завантажити фото'), icon: LucideIcons.upload, onPressed: busy == null ? _quickUpload : null)),
+                const SizedBox(width: 8),
+                Expanded(child: GhostButton(label: busy == 'sort' ? tr('Розкладаємо…') : tr('Розкласти ШІ'), icon: LucideIcons.sparkles, onPressed: busy == null ? _sort : null)),
+              ]),
+            ],
+            if (canCreate) ...[
+              const SizedBox(height: 10),
               PrimaryButton(label: tr('Створити альбом'), icon: LucideIcons.folderPlus, onPressed: _create),
             ],
           ]),

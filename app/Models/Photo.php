@@ -28,12 +28,13 @@ use Illuminate\Support\Facades\Storage;
  * @property int $comments_count
  * @property int $views_count
  * @property int|null $game_id Гра скриншота
+ * @property string|null $ai_category Категорія від ШІ-сортування (кеш)
  * @property Carbon $created_at
  * @property-read string $url
  * @property-read PhotoAlbum $album
  * @property-read User|null $user
  */
-#[Fillable(['user_id', 'path', 'width', 'height', 'size', 'caption', 'alt', 'is_sensitive', 'game_id'])]
+#[Fillable(['user_id', 'path', 'width', 'height', 'size', 'caption', 'alt', 'is_sensitive', 'game_id', 'ai_category'])]
 class Photo extends Model
 {
     use SoftDeletes;
