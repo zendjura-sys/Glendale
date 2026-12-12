@@ -5,6 +5,7 @@ namespace App\Services\Communities;
 use App\Models\Community;
 use App\Models\CommunityMember;
 use App\Models\VoiceRoom;
+use App\Support\Plugins\Plugins;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\DB;
@@ -69,6 +70,14 @@ class CommunityExplore
             ['key' => 'growing', 'title' => 'Ростуть', 'items' => array_values($base()->whereExists($this->newMembers())->orderByDesc('growth_week')->limit(self::SECTION_SIZE)->get()->all())],
             ['key' => 'new', 'title' => 'Нові', 'items' => array_values($base()->where('communities.created_at', '>=', now()->subDays(30))->orderByDesc('communities.id')->limit(self::SECTION_SIZE)->get()->all())],
         ];
+        // Призери сезону запрошень минулого місяця — окреме місце в огляді.
+        if (app(Plugins::class)->on('community_invite_seasons')) {
+            $winners = app(InviteSeasons::class)->winners();
+            if ($winners !== []) {
+                $items = $base()->whereIn('communities.id', array_keys($winners))->get()->sortBy(fn (Community $c) => $winners[$c->id] ?? 9)->values()->all();
+                array_unshift($sections, ['key' => 'season', 'title' => 'Лідери сезону запрошень', 'items' => array_values($items)]);
+            }
+        }
 
         return array_values(array_filter($sections, fn (array $s) => $s['items'] !== []));
     }

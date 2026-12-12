@@ -371,6 +371,11 @@ export default function CommunityShow({
                                 {community.is_verified && (
                                     <VerifiedBadge className="size-6" />
                                 )}
+                                {community.invite_badge && (
+                                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/15 px-2 py-0.5 text-xs font-semibold text-amber-300">
+                                        🏆 {community.invite_badge}
+                                    </span>
+                                )}
                             </div>
                             {community.status && (
                                 <p className="mt-1.5 text-[15px] text-white/75">

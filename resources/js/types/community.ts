@@ -18,6 +18,8 @@ export type CommunityCard = {
     cover_url: string | null;
     members_count: number;
     is_verified: boolean;
+    /** Призер сезону запрошень минулого місяця. */
+    invite_badge?: string | null;
     has_password?: boolean;
     join_questions?: string[];
 };

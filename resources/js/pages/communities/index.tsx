@@ -11,6 +11,7 @@ import {
     Sparkles,
     TrendingUp,
     Megaphone,
+    Trophy,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -30,12 +31,13 @@ type Tab = 'mine' | 'managed' | 'discover';
 type Sort = 'popular' | 'active' | 'growing' | 'new';
 
 type Section = {
-    key: 'active' | 'growing' | 'new';
+    key: 'season' | 'active' | 'growing' | 'new';
     title: string;
     items: CommunityListItem[];
 };
 
 const SECTION_ICONS: Record<Section['key'], LucideIcon> = {
+    season: Trophy,
     active: Flame,
     growing: TrendingUp,
     new: Sparkles,
@@ -368,6 +370,7 @@ export default function Communities({
 function ExploreSection({ section }: { section: Section }) {
     const Icon = SECTION_ICONS[section.key];
     const title = {
+        season: tr('Лідери сезону запрошень'),
         active: tr('Зараз активні'),
         growing: tr('Ростуть'),
         new: tr('Нові'),

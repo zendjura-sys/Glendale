@@ -43,6 +43,12 @@ class CommunityLog extends Model
         'ama.delete' => 'Прибрав питання AMA',
         'meetup.check_in' => 'Відмітив гостя на зустрічі',
         'meetup.album' => 'Створив альбом зустрічі',
+        'role.create' => 'Створив роль',
+        'role.delete' => 'Видалив роль',
+        'discord.import' => 'Переніс сервер Discord',
+        'partner.request' => 'Запропонував партнерство',
+        'partner.accept' => 'Прийняв партнерство',
+        'partner.remove' => 'Розірвав партнерство',
     ];
 
     protected function casts(): array

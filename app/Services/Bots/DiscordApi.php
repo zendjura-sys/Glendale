@@ -114,6 +114,73 @@ class DiscordApi
     }
 
     /**
+     * Уся структура сервера для перенесення в спільноту: категорії (4), текстові (0), голосові (2) й анонси (5).
+     *
+     * @return list<array{id: string, name: string, type: int, parent_id: string|null, position: int, topic: string|null}>
+     */
+    public function structure(string $guild): array
+    {
+        $rows = $this->request('get', "/guilds/{$guild}/channels")?->json();
+        if (! is_array($rows)) {
+            return [];
+        }
+        $out = [];
+        foreach ($rows as $c) {
+            if (is_array($c) && in_array($c['type'] ?? null, [0, 2, 4, 5], true) && isset($c['id'], $c['name'])) {
+                $out[] = [
+                    'id' => (string) $c['id'],
+                    'name' => (string) $c['name'],
+                    'type' => (int) $c['type'],
+                    'parent_id' => isset($c['parent_id']) ? (string) $c['parent_id'] : null,
+                    'position' => (int) ($c['position'] ?? 0),
+                    'topic' => isset($c['topic']) && is_string($c['topic']) ? $c['topic'] : null,
+                ];
+            }
+        }
+        usort($out, fn ($a, $b) => $a['position'] <=> $b['position']);
+
+        return $out;
+    }
+
+    /**
+     * Ролі з кольором і порядком (для перенесення сервера).
+     *
+     * @return list<array{id: string, name: string, color: string|null, position: int}>
+     */
+    public function rolesFull(string $guild): array
+    {
+        $rows = $this->request('get', "/guilds/{$guild}/roles")?->json();
+        $out = [];
+        foreach (is_array($rows) ? $rows : [] as $r) {
+            if (is_array($r) && ($r['name'] ?? '') !== '@everyone' && empty($r['managed']) && isset($r['id'])) {
+                $color = (int) ($r['color'] ?? 0);
+                $out[] = ['id' => (string) $r['id'], 'name' => (string) $r['name'], 'color' => $color > 0 ? sprintf('#%06x', $color) : null, 'position' => (int) ($r['position'] ?? 0)];
+            }
+        }
+        usort($out, fn ($a, $b) => $b['position'] <=> $a['position']);
+
+        return $out;
+    }
+
+    /**
+     * Закріплені повідомлення каналу.
+     *
+     * @return list<array{author: string, content: string, at: string|null}>
+     */
+    public function pins(string $channel): array
+    {
+        $rows = $this->request('get', "/channels/{$channel}/pins")?->json();
+        $out = [];
+        foreach (is_array($rows) ? $rows : [] as $m) {
+            if (is_array($m) && filled($m['content'] ?? null)) {
+                $out[] = ['author' => (string) ($m['author']['global_name'] ?? $m['author']['username'] ?? 'Discord'), 'content' => (string) $m['content'], 'at' => isset($m['timestamp']) ? (string) $m['timestamp'] : null];
+            }
+        }
+
+        return $out;
+    }
+
+    /**
      * @param  array<string, mixed>  $payload
      */
     public function send(string $channel, array $payload): ?string

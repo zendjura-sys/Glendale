@@ -1,4 +1,9 @@
 import { CommunityAma } from '@/components/communities/community-ama';
+import {
+    CommunityInsights,
+    CommunityPartners,
+    CommunityRoles,
+} from '@/components/communities/community-growth';
 import { LiveQuiz } from '@/components/communities/live-quiz';
 import { Link } from '@inertiajs/react';
 import { BookOpenText, CalendarDays, Medal, Sticker } from 'lucide-react';
@@ -48,6 +53,9 @@ export function CommunityHub({ slug }: { slug: string }) {
     const stickersOn = usePlugin('community_stickers');
     const quizOn = usePlugin('community_quiz');
     const amaOn = usePlugin('community_ama');
+    const rolesOn = usePlugin('community_roles');
+    const partnersOn = usePlugin('community_partners');
+    const insightsOn = usePlugin('community_insights');
 
     useEffect(() => {
         void api<Hub>('GET', `/c/${slug}/hub`)
@@ -62,8 +70,13 @@ export function CommunityHub({ slug }: { slug: string }) {
 
     return (
         <>
+            {rolesOn && <CommunityRoles slug={slug} />}
+            {insightsOn && hub.can_manage && (
+                <CommunityInsights slug={slug} canManage />
+            )}
             {quizOn && <LiveQuiz slug={slug} />}
             {amaOn && <CommunityAma slug={slug} />}
+            {partnersOn && <CommunityPartners slug={slug} />}
             {showEvents && (
                 <Widget
                     title={tr('Події')}

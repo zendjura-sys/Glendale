@@ -20,6 +20,7 @@ use App\Models\FamilyReportProof;
 use App\Models\FamilyTransaction;
 use App\Models\GtaServer;
 use App\Models\Post;
+use App\Services\Communities\InviteSeasons;
 use App\Services\CommunityService;
 use App\Services\Families\Discipline;
 use App\Services\Families\FamilyAudit;
@@ -115,6 +116,7 @@ class GroupsApiController extends ApiController
             'community' => [
                 ...$community->toCard(),
                 'description' => $community->description,
+                'invite_badge' => app(Plugins::class)->on('community_invite_seasons') ? app(InviteSeasons::class)->badge($community) : null,
                 'membership' => $membership?->status,
                 'managed' => $membership?->isManager() ?? false,
                 'rules' => $community->rules,

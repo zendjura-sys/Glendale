@@ -32,6 +32,7 @@ use App\Http\Controllers\CommentController;
 use App\Http\Controllers\CommunityAmaController;
 use App\Http\Controllers\CommunityChannelController;
 use App\Http\Controllers\CommunityController;
+use App\Http\Controllers\CommunityGrowthController;
 use App\Http\Controllers\CommunityGuestController;
 use App\Http\Controllers\CommunityHubController;
 use App\Http\Controllers\CommunityMeetupController;
@@ -801,6 +802,7 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
 
     Route::middleware('module:communities')->group(function () {
         Route::post('communities', [CommunityController::class, 'store'])->middleware('throttle:10,1')->name('communities.store');
+        Route::get('community-season', [CommunityGrowthController::class, 'season'])->name('communities.season');
 
         Route::prefix('c/{community}')->name('communities.')->group(function () {
             Route::get('/', [CommunityController::class, 'show'])->name('show');
@@ -823,6 +825,18 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
             Route::post('quiz/{quiz}/advance', [CommunityQuizController::class, 'advance'])->whereNumber('quiz')->withoutScopedBindings()->middleware('throttle:120,1')->name('quiz.advance');
             Route::post('quiz/{quiz}/answer', [CommunityQuizController::class, 'answer'])->whereNumber('quiz')->withoutScopedBindings()->middleware('throttle:120,1')->name('quiz.answer');
             // AMA (група 15): питання заздалегідь, голоси, закріплені відповіді.
+            Route::get('roles', [CommunityGrowthController::class, 'roles'])->name('roles.index');
+            Route::put('roles/mine', [CommunityGrowthController::class, 'saveMine'])->middleware('throttle:30,1')->name('roles.mine');
+            Route::post('roles', [CommunityGrowthController::class, 'storeRole'])->middleware('throttle:30,1')->name('roles.store');
+            Route::post('roles/{role}/assign', [CommunityGrowthController::class, 'assign'])->whereNumber('role')->withoutScopedBindings()->middleware('throttle:120,1')->name('roles.assign');
+            Route::delete('roles/{role}', [CommunityGrowthController::class, 'destroyRole'])->whereNumber('role')->withoutScopedBindings()->name('roles.destroy');
+            Route::get('discord', [CommunityGrowthController::class, 'discordStatus'])->name('discord.status');
+            Route::post('discord/import', [CommunityGrowthController::class, 'discordImport'])->middleware('throttle:3,1')->name('discord.import');
+            Route::get('insights', [CommunityGrowthController::class, 'insights'])->name('insights');
+            Route::get('partners', [CommunityGrowthController::class, 'partners'])->name('partners.index');
+            Route::post('partners', [CommunityGrowthController::class, 'proposePartner'])->middleware('throttle:10,1')->name('partners.store');
+            Route::post('partners/{partnership}/accept', [CommunityGrowthController::class, 'acceptPartner'])->whereNumber('partnership')->withoutScopedBindings()->name('partners.accept');
+            Route::delete('partners/{partnership}', [CommunityGrowthController::class, 'destroyPartner'])->whereNumber('partnership')->withoutScopedBindings()->name('partners.destroy');
             Route::get('ama', [CommunityAmaController::class, 'index'])->name('ama.index');
             Route::post('ama', [CommunityAmaController::class, 'store'])->middleware('throttle:10,1')->name('ama.store');
             Route::put('ama/{ama}/status', [CommunityAmaController::class, 'status'])->whereNumber('ama')->withoutScopedBindings()->name('ama.status');

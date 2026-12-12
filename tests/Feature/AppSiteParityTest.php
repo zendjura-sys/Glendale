@@ -197,6 +197,18 @@ class AppSiteParityTest extends TestCase
         $this->withToken($this->app_token($owner))->getJson("/api/v1/site/c/{$community->slug}/ama")->assertOk()->assertJsonPath('can_manage', true);
     }
 
+    public function test_app_and_site_get_community_growth(): void
+    {
+        $owner = User::factory()->create();
+        $community = app(CommunityService::class)->create($owner, ['name' => 'Ріст', 'type' => 'group', 'privacy' => 'open', 'wall' => 'open', 'category' => 'games']);
+        $token = $this->app_token($owner);
+        foreach (['roles' => 'can_manage', 'insights' => 'numbers.members', 'partners' => 'can_manage', 'discord' => 'linked'] as $path => $key) {
+            $this->actingAs($owner)->getJson("/c/{$community->slug}/{$path}")->assertOk()->assertJsonStructure([explode('.', $key)[0]]);
+            $this->withToken($token)->getJson("/api/v1/site/c/{$community->slug}/{$path}")->assertOk()->assertJsonStructure([explode('.', $key)[0]]);
+        }
+        $this->withToken($token)->getJson('/api/v1/site/community-season')->assertOk()->assertJsonStructure(['board', 'winners']);
+    }
+
     public function test_app_and_site_get_community_meetup(): void
     {
         $owner = User::factory()->create();

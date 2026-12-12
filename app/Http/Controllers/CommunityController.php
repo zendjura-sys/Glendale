@@ -12,6 +12,7 @@ use App\Services\Analytics\PageAnalytics;
 use App\Services\Billing\CommunityPromotion;
 use App\Services\Communities\CommunityExplore;
 use App\Services\Communities\CommunityGuests;
+use App\Services\Communities\InviteSeasons;
 use App\Services\CommunityService;
 use App\Services\CommunityWall;
 use App\Services\Donations\MonobankJar;
@@ -572,6 +573,7 @@ class CommunityController extends Controller
         return [
             ...$community->toCard(),
             'description' => $community->description,
+            'invite_badge' => app(Plugins::class)->on('community_invite_seasons') ? app(InviteSeasons::class)->badge($community) : null,
             'website' => $community->website,
             'city' => $community->city,
             'wall' => $community->wall,
