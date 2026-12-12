@@ -28,9 +28,7 @@ class LinkCards
      */
     public function fromText(string $text, User $viewer): ?array
     {
-        $host = preg_quote((string) parse_url((string) config('app.url'), PHP_URL_HOST), '#');
-        $hosts = $host !== '' ? "(?:{$host}|gamecon\\.online)" : 'gamecon\\.online';
-        if (preg_match('#(?:^|\s)(?:https?://(?:www\.)?'.$hosts.')?(/[A-Za-z0-9_\-./?=&%]+)#u', $text, $m)) {
+        if (preg_match(self::linkPattern(), $text, $m)) {
             if ($card = $this->fromPath($m[1], $viewer)) {
                 return $card;
             }
@@ -44,6 +42,41 @@ class LinkCards
         }
 
         return null;
+    }
+
+    /**
+     * Текст без внутрішнього посилання, з якого зроблено картку: у чаті лишається тільки блок.
+     * Повертає null, якщо після посилання нічого не лишилось.
+     *
+     * @param  array<string, mixed>|null  $card
+     */
+    public static function withoutLink(?string $text, ?array $card): ?string
+    {
+        if ($text === null || ! is_array($card) || ! is_string($card['href'] ?? null)) {
+            return $text;
+        }
+        $paths = [$card['href']];
+        if (($card['kind'] ?? null) === 'track') {
+            $paths[] = '/music?track='.(int) ($card['id'] ?? 0);
+        }
+        $result = preg_replace_callback(self::linkPattern(true), function (array $m) use ($paths) {
+            $path = rtrim($m[2], '/.?');
+
+            return in_array($path, $paths, true) ? $m[1] : $m[0];
+        }, $text);
+        $result = trim((string) preg_replace('/[ \t]{2,}/u', ' ', (string) $result));
+
+        return $result === '' ? null : $result;
+    }
+
+    /** Внутрішнє посилання: шлях або повна адреса сайту (свій домен чи gamecon.online). */
+    private static function linkPattern(bool $capturePrefix = false): string
+    {
+        $host = preg_quote((string) parse_url((string) config('app.url'), PHP_URL_HOST), '#');
+        $hosts = $host !== '' ? "(?:{$host}|gamecon\\.online)" : 'gamecon\\.online';
+        $lead = $capturePrefix ? '(^|\s)' : '(?:^|\s)';
+
+        return '#'.$lead.'(?:https?://(?:www\.)?'.$hosts.')?(/[A-Za-z0-9_\-./?=&%]+)#u';
     }
 
     /**

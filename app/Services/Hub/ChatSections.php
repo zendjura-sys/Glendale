@@ -64,6 +64,7 @@ class ChatSections
     {
         $label = preg_split('/[:—(]| - /u', $label)[0] ?? $label;
         $label = trim((string) preg_replace('/[^\p{L}\p{N}\s’\'+-]/u', '', $label));
+        $label = (string) preg_replace('/\s+/u', ' ', $label);
 
         return Str::limit($label, 40, '');
     }

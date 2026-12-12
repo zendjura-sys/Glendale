@@ -14,6 +14,7 @@ use App\Models\MessagePin;
 use App\Models\User;
 use App\Services\Chat\ChatBackgrounds;
 use App\Services\Chat\ChatGames;
+use App\Services\Chat\LinkCards;
 use App\Services\Communities\CommunityChannels;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -48,7 +49,7 @@ class MessengerPresenter
             'id' => $message->id,
             'conversation_id' => $message->conversation_id,
             'type' => $message->type,
-            'body' => $message->body,
+            'body' => LinkCards::withoutLink($message->body, is_array($meta['card'] ?? null) ? $meta['card'] : null),
             'user' => $this->author($message->conversation_id, $message->user),
             'guest' => is_array($meta['guest'] ?? null) ? ['name' => (string) ($meta['guest']['name'] ?? 'Гість')] : null,
             'bot' => is_array($meta['bot'] ?? null) ? ['name' => (string) ($meta['bot']['name'] ?? 'Бот')] : null,

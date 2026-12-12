@@ -71,12 +71,19 @@ export function useChatRooms(): ChatRoomLink[] {
     const sections = useSections();
 
     return useMemo(() => {
-        const taken = new Set(rooms.map((r) => roomSlug(r.name)));
+        const taken = new Set<string>();
 
-        return [
-            ...rooms,
-            ...sections.filter((s) => !taken.has(roomSlug(s.name))),
-        ];
+        return [...rooms, ...sections].filter((r) => {
+            const slug = roomSlug(r.name);
+
+            if (taken.has(slug)) {
+                return false;
+            }
+
+            taken.add(slug);
+
+            return true;
+        });
     }, [rooms, sections]);
 }
 

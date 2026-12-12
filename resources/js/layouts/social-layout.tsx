@@ -385,6 +385,7 @@ function isChatImmersive(url: string): boolean {
         /^\/messages\/\d+/.test(url) ||
         url.startsWith('/messages/with/') ||
         url.startsWith('/messages/saved') ||
+        url.startsWith('/hub') ||
         /^\/c\/[^/]+\/channels(\/|$)/.test(url)
     );
 }

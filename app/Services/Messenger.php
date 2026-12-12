@@ -269,6 +269,10 @@ class Messenger
         // Внутрішнє посилання GameCon чи #розділ у тексті — картка з назвою, постером і кнопкою.
         if ($card === null && $body !== null && (str_contains($body, '/') || str_contains($body, '#'))) {
             $card = app(LinkCards::class)->fromText($body, $sender);
+            // Посилання не дублюємо текстом: у чаті лишається тільки блок.
+            if ($card !== null) {
+                $attributes['body'] = LinkCards::withoutLink($attributes['body'], $card);
+            }
         }
         if ($card !== null) {
             $attributes['meta'] = ['card' => $card];

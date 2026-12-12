@@ -87,6 +87,11 @@ class ChatHubTest extends TestCase
         $this->assertSame('game', $message->meta['card']['kind'] ?? null);
         $this->assertSame('/games/cs2', $message->meta['card']['href']);
         $this->assertSame(['Шутер', 'Тактика'], $message->meta['card']['tags']);
+        // Посилання не дублюється текстом — лишається тільки блок.
+        $this->assertSame('Го в сьогодні', $message->body);
+        $only = app(Messenger::class)->send($dm, $alice, '/games/cs2');
+        $this->assertNull($only->body);
+        $this->assertSame('game', $only->meta['card']['kind'] ?? null);
 
         $sections = $this->getJson('/hub/sections')->assertOk()->json('sections');
         $this->assertNotEmpty($sections);
