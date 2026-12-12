@@ -11,6 +11,7 @@ use App\Services\Cinema\MovieNights;
 use App\Services\Cinema\Waiting;
 use App\Services\Edge\EdgeNode;
 use App\Services\Feed\PostArchive;
+use App\Services\ParentalControl;
 use App\Services\Profile\UserRoles;
 use App\Services\Quality\PageVitals;
 use App\Services\Support\SupportDesk;
@@ -159,6 +160,7 @@ Schedule::command('notify:recaps digest')->dailyAt('19:07')->timezone('Europe/Ky
 Schedule::command('notify:recaps missed')->dailyAt('12:13')->timezone('Europe/Kyiv')->withoutOverlapping(30)->runInBackground();
 Schedule::command('notify:recaps memories')->dailyAt('10:23')->timezone('Europe/Kyiv')->withoutOverlapping(30)->runInBackground();
 Schedule::command('notify:recaps week')->weeklyOn(0, '18:11')->timezone('Europe/Kyiv')->withoutOverlapping(60)->runInBackground();
+Schedule::call(fn () => app(ParentalControl::class)->sendWeeklyReports())->name('parental-weekly')->weeklyOn(0, '19:07')->timezone('Europe/Kyiv')->withoutOverlapping(60);
 Schedule::command('notify:recaps capsules')->everyFiveMinutes()->withoutOverlapping(10);
 Schedule::command('voice:tick streaks')->dailyAt('20:17')->timezone('Europe/Kyiv')->withoutOverlapping(30)->runInBackground();
 Schedule::command('voice:tick purge')->hourlyAt(23)->withoutOverlapping(10);

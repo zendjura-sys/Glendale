@@ -5,6 +5,7 @@ import 'api.dart';
 import 'engagement.dart';
 import 'i18n.dart';
 import 'notify_actions.dart';
+import 'site_parity.dart' show askParentPin;
 import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -226,7 +227,17 @@ class _NotifyPrefsScreenState extends State<NotifyPrefsScreen> {
                     : tr('Писати в особисті зможуть лише друзі, незнайомі дорослі не бачитимуть вас у пошуку, образливі слова й паті 18+ буде приховано.'),
                 style: body(12.5, color: muted),
               ),
-              onChanged: locked ? null : (v) => _instant('/settings/account/teen-mode', {'on': v}),
+              onChanged: locked
+                  ? null
+                  : (v) async {
+                      // Якщо батьки задали PIN, без нього режим не вимкнути.
+                      String? pin;
+                      if (!v) {
+                        pin = await askParentPin(context, title: tr('Батьківський PIN (якщо батьки його задали)'));
+                        if (pin == null) return;
+                      }
+                      await _instant('/settings/account/teen-mode', {'on': v, if (pin != null && pin.isNotEmpty) 'parent_pin': pin});
+                    },
             ),
           ]),
         );

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\ParentalControl;
 use App\Services\Partners\Partners;
 use App\Services\Pc\GameFocus;
 use App\Services\Profile\Affiliations;
@@ -12,6 +13,7 @@ use App\Support\Palette;
 use App\Support\Plugins\Plugins;
 use App\Support\PlusStyle;
 use App\Support\Seasons;
+use App\Support\TeenMode;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Contracts\Translation\HasLocalePreference;
@@ -163,6 +165,20 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
                 $user->verification_kind = null;
                 $user->verified_at = null;
                 Log::info('verification: revoked after rename', ['user' => $user->id]);
+            }
+        });
+        // Батьківський PIN: без нього підліток не послабить безпечний режим (дата народження, вимкнення режиму).
+        static::updating(function (User $user) {
+            if (! $user->isDirty(['birthday', 'preferences'])) {
+                return;
+            }
+            $was = $user->getOriginal('birthday');
+            $wasLocked = $was !== null && Carbon::parse($was)->age < TeenMode::AGE;
+            $birthdayLoosened = $user->isDirty('birthday') && $wasLocked && ! TeenMode::locked($user);
+            $oldPrefs = $user->getOriginal('preferences');
+            $teenOff = $user->isDirty('preferences') && (bool) (is_array($oldPrefs) ? ($oldPrefs['teen_mode'] ?? false) : false) && ! $user->pref('teen_mode', false);
+            if ($birthdayLoosened || $teenOff) {
+                app(ParentalControl::class)->guard($user, request()->string('parent_pin')->toString());
             }
         });
         // Історія ніків: стара адреса лишається в журналі (і 30 днів не віддається іншим).

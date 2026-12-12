@@ -10,6 +10,7 @@ use App\Services\Billing\Checkout;
 use App\Services\Billing\CommunityPromotion;
 use App\Services\Billing\InsufficientFunds;
 use App\Support\Plugins\Plugins;
+use App\Support\TeenMode;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -74,6 +75,7 @@ class AuthorSubscriptionController extends Controller
     public function subscribe(Request $request): JsonResponse
     {
         app(Plugins::class)->ensure('author_subscriptions');
+        TeenMode::denyPayments($request->user());
         $data = $request->validate(['tier_id' => ['required', 'integer']]);
         try {
             $this->subs->subscribe($request->user(), (int) $data['tier_id']);

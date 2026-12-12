@@ -11,10 +11,13 @@ type Rules = {
     night_from?: string | null;
     night_to?: string | null;
     friends_of_friends?: boolean;
+    weekly_report?: boolean;
+    has_pin?: boolean;
 };
 
 type State = {
     teen_mode: { on: boolean; locked: boolean };
+    pin_protected?: boolean;
     children: {
         id: number;
         status: 'invited' | 'active';
@@ -112,12 +115,32 @@ export default function Parental(initial: State) {
                                     <button
                                         type="button"
                                         disabled={busy}
-                                        onClick={() =>
+                                        onClick={() => {
+                                            // Захищено PIN батьків: без нього від’єднати не вийде.
+                                            const pin =
+                                                p.status === 'active' &&
+                                                state.pin_protected
+                                                    ? window.prompt(
+                                                          tr(
+                                                              'Батьківський PIN',
+                                                          ),
+                                                      )
+                                                    : null;
+                                            if (
+                                                p.status === 'active' &&
+                                                state.pin_protected &&
+                                                !pin
+                                            ) {
+                                                return;
+                                            }
                                             call(
                                                 'DELETE',
                                                 `/settings/parental/${p.id}`,
-                                            )
-                                        }
+                                                pin
+                                                    ? { parent_pin: pin }
+                                                    : undefined,
+                                            );
+                                        }}
                                         className="gc-ghost-btn"
                                     >
                                         {p.status === 'invited'
@@ -153,6 +176,13 @@ export default function Parental(initial: State) {
                                         `/settings/parental/${child.id}`,
                                     )
                                 }
+                                onPin={(pin) =>
+                                    call(
+                                        'PUT',
+                                        `/settings/parental/${child.id}/pin`,
+                                        { pin },
+                                    )
+                                }
                             />
                         ))}
                         <form onSubmit={invite} className="flex gap-2">
@@ -183,12 +213,15 @@ function ChildRow({
     busy,
     onUpdate,
     onRemove,
+    onPin,
 }: {
     child: State['children'][number];
     busy: boolean;
     onUpdate: (rules: Record<string, unknown>) => void;
     onRemove: () => void;
+    onPin: (pin: string | null) => void;
 }) {
+    const [pin, setPin] = useState('');
     const [from, setFrom] = useState(child.rules.night_from ?? '23:00');
     const [to, setTo] = useState(child.rules.night_to ?? '07:00');
 
@@ -259,6 +292,56 @@ function ChildRow({
                 />
                 {tr('Заявки в друзі — лише від друзів друзів')}
             </label>
+            <label className="flex items-center gap-2 text-sm text-white/75">
+                <input
+                    type="checkbox"
+                    checked={child.rules.weekly_report ?? false}
+                    onChange={(e) =>
+                        onUpdate({ weekly_report: e.target.checked })
+                    }
+                    className="size-4 accent-[var(--gc-accent)]"
+                />
+                {tr('Тижневий звіт у неділю (без листування)')}
+            </label>
+            <div className="flex flex-wrap items-center gap-2 text-sm text-white/75">
+                {child.rules.has_pin
+                    ? tr('PIN задано — без нього безпечний режим не послабити.')
+                    : tr(
+                          'PIN (4–6 цифр) не дасть вимкнути безпечний режим без вас.',
+                      )}
+                <input
+                    value={pin}
+                    onChange={(e) =>
+                        setPin(e.target.value.replace(/\D/g, '').slice(0, 6))
+                    }
+                    inputMode="numeric"
+                    type="password"
+                    aria-label={tr('Батьківський PIN')}
+                    placeholder="••••"
+                    className="gc-field h-9 w-24"
+                />
+                <button
+                    type="button"
+                    disabled={busy || pin.length < 4}
+                    onClick={() => {
+                        onPin(pin);
+                        setPin('');
+                    }}
+                    className="gc-ghost-btn"
+                >
+                    {child.rules.has_pin ? tr('Змінити PIN') : tr('Задати PIN')}
+                </button>
+                {child.rules.has_pin && (
+                    <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => onPin(null)}
+                        className="text-xs text-white/45 hover:text-red-300"
+                    >
+                        {tr('Прибрати PIN')}
+                    </button>
+                )}
+            </div>
         </div>
     );
 }

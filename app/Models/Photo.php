@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\TeenMode;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
@@ -97,7 +98,15 @@ class Photo extends Model
      */
     protected function url(): Attribute
     {
-        return Attribute::get(fn () => Storage::disk('public')->url($this->path));
+        return Attribute::get(function () {
+            // Безпечний режим: фото 18+ чужих людей підлітку не віддаємо навіть розмитими.
+            $viewer = auth()->user();
+            if ($this->is_sensitive && $viewer instanceof User && $viewer->id !== $this->user_id && TeenMode::on($viewer)) {
+                return asset('images/hidden-18.png');
+            }
+
+            return Storage::disk('public')->url($this->path);
+        });
     }
 
     /**

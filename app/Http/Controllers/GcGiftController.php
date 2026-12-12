@@ -11,6 +11,7 @@ use App\Services\Billing\Wallet;
 use App\Services\Shows\GiftPacks;
 use App\Support\Plugins\Plugins;
 use App\Support\Shows\GiftRarities;
+use App\Support\TeenMode;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -41,6 +42,7 @@ class GcGiftController extends Controller
     public function buy(Request $request, GcGiftPack $pack): JsonResponse
     {
         app(Plugins::class)->ensure('live_shows');
+        TeenMode::denyPayments($request->user());
         try {
             return response()->json($this->gifts->buy($request->user(), $pack));
         } catch (InsufficientFunds $e) {
@@ -59,6 +61,7 @@ class GcGiftController extends Controller
     public function gift(Request $request, LiveShow $show, User $user): JsonResponse
     {
         app(Plugins::class)->ensure('live_shows');
+        TeenMode::denyPayments($request->user());
         $data = $request->validate([
             'user_gift_id' => ['required', 'integer'],
         ]);

@@ -53,8 +53,18 @@ class ParentalController extends Controller
             'night_from' => ['nullable', 'date_format:H:i', 'required_with:night_to'],
             'night_to' => ['nullable', 'date_format:H:i', 'required_with:night_from'],
             'friends_of_friends' => ['sometimes', 'boolean'],
+            'weekly_report' => ['sometimes', 'boolean'],
         ]);
         $this->parental->update($request->user(), $link, $data);
+
+        return response()->json($this->parental->state($request->user()));
+    }
+
+    /** Батьківський PIN: задати (4–6 цифр) або прибрати (pin = null). */
+    public function pin(Request $request, int $link): JsonResponse
+    {
+        $data = $request->validate(['pin' => ['nullable', 'string', 'regex:/^\d{4,6}$/']]);
+        $this->parental->setPin($request->user(), $link, $data['pin'] ?? null);
 
         return response()->json($this->parental->state($request->user()));
     }

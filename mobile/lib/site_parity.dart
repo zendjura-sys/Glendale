@@ -148,6 +148,29 @@ class HouseholdScreen extends StatelessWidget {
   }
 }
 
+/// Запит батьківського PIN (4–6 цифр). null — людина скасувала.
+Future<String?> askParentPin(BuildContext context, {String? title}) {
+  final controller = TextEditingController();
+  return showDialog<String>(
+    context: context,
+    builder: (dialog) => AlertDialog(
+      title: Text(title ?? tr('Батьківський PIN')),
+      content: TextField(
+        controller: controller,
+        autofocus: true,
+        obscureText: true,
+        keyboardType: TextInputType.number,
+        maxLength: 6,
+        decoration: InputDecoration(hintText: tr('4–6 цифр')),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialog), child: Text(tr('Скасувати'))),
+        TextButton(onPressed: () => Navigator.pop(dialog, controller.text.trim()), child: Text(tr('Готово'))),
+      ],
+    ),
+  );
+}
+
 /// Батьківський контроль (№227): дорослий запрошує підлітка, правила (нічна пауза, заявки лише
 /// від друзів друзів) і загальна картина без листування; підліток бачить запрошення.
 class ParentalScreen extends StatelessWidget {
@@ -178,7 +201,20 @@ class ParentalScreen extends StatelessWidget {
                   PrimaryButton(label: tr('Погодитися'), compact: true, expand: false, onPressed: () => act(() => api.post(Api.site('/settings/parental/${p['id']}/accept')))),
                   const SizedBox(width: 6),
                   GhostButton(label: tr('Відхилити'), compact: true, expand: false, onPressed: () => act(() => api.delete(Api.site('/settings/parental/${p['id']}')))),
-                ],
+                ] else if (teen['locked'] != true)
+                  GhostButton(
+                    label: tr('Вимкнути'),
+                    compact: true,
+                    expand: false,
+                    onPressed: () async {
+                      String? pin;
+                      if (data['pin_protected'] == true) {
+                        pin = await askParentPin(context);
+                        if (pin == null || pin.isEmpty) return;
+                      }
+                      await act(() => api.delete(Api.site('/settings/parental/${p['id']}'), pin == null ? null : {'parent_pin': pin}));
+                    },
+                  ),
               ]),
             ),
           for (final c in children) ...[
@@ -235,6 +271,39 @@ class _ChildCard extends StatelessWidget {
           title: Text(tr('Заявки в друзі лише від друзів друзів'), style: body(14, weight: FontWeight.w600)),
           onChanged: (v) => save({'friends_of_friends': v}),
         ),
+        SwitchListTile(
+          value: rules['weekly_report'] == true,
+          contentPadding: EdgeInsets.zero,
+          title: Text(tr('Тижневий звіт у неділю (без листування)'), style: body(14, weight: FontWeight.w600)),
+          onChanged: (v) => save({'weekly_report': v}),
+        ),
+        Text(
+          rules['has_pin'] == true ? tr('PIN задано — без нього безпечний режим не послабити.') : tr('PIN (4–6 цифр) не дасть вимкнути безпечний режим без вас.'),
+          style: body(12.5, color: muted),
+        ),
+        const SizedBox(height: 6),
+        Wrap(spacing: 8, children: [
+          GhostButton(
+            label: rules['has_pin'] == true ? tr('Змінити PIN') : tr('Задати PIN'),
+            icon: LucideIcons.keyRound,
+            compact: true,
+            expand: false,
+            onPressed: () async {
+              final pin = await askParentPin(context, title: tr('Новий батьківський PIN'));
+              if (pin == null || pin.isEmpty || !context.mounted) return;
+              if (await attempt(context, () => api.put(Api.site('/settings/parental/${link['id']}/pin'), {'pin': pin}))) await onChanged();
+            },
+          ),
+          if (rules['has_pin'] == true)
+            GhostButton(
+              label: tr('Прибрати PIN'),
+              compact: true,
+              expand: false,
+              onPressed: () async {
+                if (await attempt(context, () => api.put(Api.site('/settings/parental/${link['id']}/pin'), {'pin': null}))) await onChanged();
+              },
+            ),
+        ]),
         Align(
           alignment: Alignment.centerLeft,
           child: GhostButton(label: tr('Прибрати контроль'), compact: true, expand: false, onPressed: () async {

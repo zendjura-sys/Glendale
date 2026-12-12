@@ -33,6 +33,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('settings/parental', [ParentalController::class, 'edit'])->name('parental.edit');
     Route::post('settings/parental', [ParentalController::class, 'invite'])->middleware('throttle:10,1')->name('parental.invite');
     Route::post('settings/parental/{link}/accept', [ParentalController::class, 'accept'])->whereNumber('link')->name('parental.accept');
+    Route::put('settings/parental/{link}/pin', [ParentalController::class, 'pin'])->whereNumber('link')->middleware('throttle:10,1')->name('parental.pin');
     Route::put('settings/parental/{link}', [ParentalController::class, 'update'])->whereNumber('link')->name('parental.update');
     Route::delete('settings/parental/{link}', [ParentalController::class, 'destroy'])->whereNumber('link')->name('parental.destroy');
     Route::put('settings/simple-ui', [AppearanceController::class, 'simple'])->middleware('throttle:30,1')->name('appearance.simple');

@@ -940,6 +940,7 @@ Route::prefix('v1')->group(function () {
             Route::post('settings/parental', [ParentalController::class, 'invite'])->middleware('throttle:10,1');
             Route::post('settings/parental/{link}/accept', [ParentalController::class, 'accept'])->whereNumber('link');
             Route::put('settings/parental/{link}', [ParentalController::class, 'update'])->whereNumber('link');
+            Route::put('settings/parental/{link}/pin', [ParentalController::class, 'pin'])->whereNumber('link')->middleware('throttle:10,1');
             Route::delete('settings/parental/{link}', [ParentalController::class, 'destroy'])->whereNumber('link');
             Route::put('settings/simple-ui', [AppearanceController::class, 'simple'])->middleware('throttle:30,1');
             Route::put('settings/accent', [AppearanceController::class, 'accent'])->middleware('throttle:30,1');

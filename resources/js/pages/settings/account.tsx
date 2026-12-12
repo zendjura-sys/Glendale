@@ -426,13 +426,21 @@ export default function Account({
                         label={tr('Підлітковий режим')}
                         checked={teenMode.on}
                         disabled={teenMode.locked}
-                        onChange={(on) =>
+                        onChange={(on) => {
+                            // Якщо батьки задали PIN, без нього режим не вимкнути.
+                            const pin = on
+                                ? null
+                                : window.prompt(
+                                      tr(
+                                          'Батьківський PIN (якщо батьки його задали)',
+                                      ),
+                                  );
                             router.put(
                                 '/settings/account/teen-mode',
-                                { on },
+                                pin ? { on, parent_pin: pin } : { on },
                                 options,
-                            )
-                        }
+                            );
+                        }}
                     />
                 </SettingsCard>
 

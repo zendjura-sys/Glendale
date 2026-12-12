@@ -53,6 +53,16 @@ class TeenMode
     }
 
     /**
+     * Безпечний режим: без подарунків, донатів і платних підписок на авторів (реклами на GameCon немає).
+     */
+    public static function denyPayments(?User $user): void
+    {
+        if ($user !== null && self::on($user)) {
+            abort(403, 'У безпечному режимі подарунки, донати й платні підписки вимкнено.');
+        }
+    }
+
+    /**
      * @return array{on: bool, locked: bool}
      */
     public static function state(User $user): array

@@ -9,6 +9,7 @@ use App\Notifications\AccountNotice;
 use App\Support\TeenMode;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -71,11 +72,14 @@ class ParentalControl
         if ($teenSide && $link->status === self::ACTIVE && TeenMode::locked($actor)) {
             throw ValidationException::withMessages(['link' => 'До 18 років вимкнути контроль можуть лише батьки.']);
         }
+        if ($teenSide && $link->status === self::ACTIVE) {
+            $this->guard($actor, request()->string('parent_pin')->toString());
+        }
         DB::table('parent_links')->where('id', $linkId)->delete();
     }
 
     /**
-     * @param  array{night_from?: string|null, night_to?: string|null, friends_of_friends?: bool}  $rules
+     * @param  array{night_from?: string|null, night_to?: string|null, friends_of_friends?: bool, weekly_report?: bool}  $rules
      */
     public function update(User $parent, int $linkId, array $rules): void
     {
@@ -83,6 +87,88 @@ class ParentalControl
             ?? throw ValidationException::withMessages(['link' => 'Не знайдено.']);
         $current = (array) json_decode((string) $link->rules, true);
         DB::table('parent_links')->where('id', $linkId)->update(['rules' => json_encode([...$current, ...$rules]), 'updated_at' => now()]);
+    }
+
+    /**
+     * Батьківський PIN (4–6 цифр): без нього підліток не вимкне безпечний режим, не змінить дату
+     * народження й не від’єднає батьків. null — прибрати PIN. Зберігаємо лише хеш.
+     */
+    public function setPin(User $parent, int $linkId, ?string $pin): void
+    {
+        $link = DB::table('parent_links')->where('id', $linkId)->where('parent_id', $parent->id)->first()
+            ?? throw ValidationException::withMessages(['link' => 'Не знайдено.']);
+        $current = (array) json_decode((string) $link->rules, true);
+        $current['pin'] = $pin === null ? null : Hash::make($pin);
+        DB::table('parent_links')->where('id', $linkId)->update(['rules' => json_encode($current), 'updated_at' => now()]);
+    }
+
+    /** Чи захищений підліток PIN-кодом хоча б одного з батьків. */
+    public function hasPin(User $teen): bool
+    {
+        return $this->pinHashes($teen) !== [];
+    }
+
+    /**
+     * Перевірка PIN перед зміною, що послаблює безпечний режим. Без PIN — нічого не вимагаємо.
+     *
+     * @throws ValidationException
+     */
+    public function guard(User $teen, ?string $pin): void
+    {
+        $hashes = $this->pinHashes($teen);
+        if ($hashes === []) {
+            return;
+        }
+        foreach ($hashes as $hash) {
+            if ($pin !== null && $pin !== '' && Hash::check($pin, $hash)) {
+                return;
+            }
+        }
+        throw ValidationException::withMessages(['parent_pin' => $pin ? 'Невірний батьківський PIN.' : 'Потрібен батьківський PIN — попросіть батьків.']);
+    }
+
+    /** @return list<string> */
+    private function pinHashes(User $teen): array
+    {
+        $out = [];
+        foreach (DB::table('parent_links')->where('teen_id', $teen->id)->where('status', self::ACTIVE)->pluck('rules') as $rules) {
+            $hash = ((array) json_decode((string) $rules, true))['pin'] ?? null;
+            if (is_string($hash) && $hash !== '') {
+                $out[] = $hash;
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * Тижневий звіт батькам (хто ввімкнув): загальна картина без листування.
+     */
+    public function sendWeeklyReports(): int
+    {
+        $sent = 0;
+        foreach (DB::table('parent_links')->where('status', self::ACTIVE)->get() as $link) {
+            $rules = (array) json_decode((string) $link->rules, true);
+            if (! ($rules['weekly_report'] ?? false)) {
+                continue;
+            }
+            $parent = User::query()->find((int) $link->parent_id);
+            $teen = User::query()->find((int) $link->teen_id);
+            if ($parent === null || $teen === null) {
+                continue;
+            }
+            $s = $this->summary((int) $teen->id);
+            $parent->notify(new AccountNotice(
+                'parental_weekly',
+                $teen,
+                'тиждень на GameCon',
+                "Друзів: {$s['friends']} (нових за тиждень: {$s['new_friends']}), спільнот: {$s['communities']}. Листування батьки не бачать.",
+                '/settings/parental',
+            ));
+            $sent++;
+        }
+
+        return $sent;
     }
 
     /**
@@ -144,18 +230,33 @@ class ParentalControl
 
         return [
             'teen_mode' => TeenMode::state($user),
+            'pin_protected' => $this->hasPin($user),
             'children' => DB::table('parent_links')->where('parent_id', $user->id)->orderBy('id')->get()
                 ->map(fn ($link) => [
                     'id' => (int) $link->id,
                     'status' => $link->status,
                     'user' => $card((int) $link->teen_id),
-                    'rules' => (array) json_decode((string) $link->rules, true),
+                    'rules' => $this->publicRules((string) $link->rules),
                     'summary' => $link->status === self::ACTIVE ? $this->summary((int) $link->teen_id) : null,
                 ])->filter(fn ($row) => $row['user'] !== null)->values()->all(),
             'parents' => DB::table('parent_links')->where('teen_id', $user->id)->orderBy('id')->get()
                 ->map(fn ($link) => ['id' => (int) $link->id, 'status' => $link->status, 'user' => $card((int) $link->parent_id)])
                 ->filter(fn ($row) => $row['user'] !== null)->values()->all(),
         ];
+    }
+
+    /**
+     * Правила для екрана батьків: замість хешу PIN — лише позначка, що він є.
+     *
+     * @return array<string, mixed>
+     */
+    private function publicRules(string $json): array
+    {
+        $rules = (array) json_decode($json, true);
+        $rules['has_pin'] = is_string($rules['pin'] ?? null) && $rules['pin'] !== '';
+        unset($rules['pin']);
+
+        return $rules;
     }
 
     /**
