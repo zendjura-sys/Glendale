@@ -23,6 +23,7 @@ use App\Support\Plugins\Plugins;
 use App\Support\Seasons;
 use App\Support\Skins;
 use App\Support\TeenMode;
+use App\Support\TrustLevel;
 
 class AccountPresenter
 {
@@ -112,6 +113,7 @@ class AccountPresenter
             // Застосунок ховає мат зірочками сам, якщо людина це ввімкнула.
             'profanity_mask' => TeenMode::hidesProfanity($user) ? app(ContentFilter::class)->clientPattern() : null,
             'teen_mode' => TeenMode::state($user),
+            'trust' => TrustLevel::state($user),
             // Активний збій зі сторінки статусу — застосунок показує банер.
             'incident' => StatusPageController::banner(),
             'streak' => app(Streaks::class)->state($user),

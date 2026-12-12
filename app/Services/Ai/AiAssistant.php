@@ -7,7 +7,9 @@ use App\Models\Community;
 use App\Models\Conversation;
 use App\Models\Message;
 use App\Models\MessageReport;
+use App\Models\Post;
 use App\Models\User;
+use App\Models\UserReport;
 use App\Services\Cards\CardCollection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\RateLimiter;
@@ -119,6 +121,36 @@ class AiAssistant
             $raw = $this->ask('moderation',
                 'Ти допомагаєш модераторам соцмережі геймерів. Оціни повідомлення, на яке поскаржились: чи порушує воно правила (образи, погрози, переслідування, спам, шахрайство, відвертий вміст, загроза дітям). Відповідай лише JSON без пояснень: {"severity":"low|medium|high","reason":"до 120 символів українською"}. high — погрози, загроза дітям, шахрайство, жорсткі образи; medium — грубість, спам; low — порушення не видно.',
                 [['role' => 'user', 'content' => "Причина скарги: {$report->reason}\nКонтекст:\n{$context}\n\nПовідомлення: ".Str::limit((string) $message->body, 1500)]],
+                300,
+            );
+        } catch (AiException) {
+            return null;
+        }
+        $json = json_decode((string) Str::of($raw)->after('{')->beforeLast('}')->prepend('{')->append('}'), true);
+        if (! is_array($json) || ! in_array($json['severity'] ?? null, ['low', 'medium', 'high'], true)) {
+            return null;
+        }
+
+        return ['severity' => (string) $json['severity'], 'reason' => Str::limit((string) ($json['reason'] ?? ''), 160)];
+    }
+
+    /**
+     * Скарга на людину: серйозність і коротке зведення (останні записи й повідомлення в групах — для контексту).
+     *
+     * @return array{severity: string, reason: string}|null
+     */
+    public function assessUserReport(UserReport $report): ?array
+    {
+        $target = $report->user;
+        if ($target === null) {
+            return null;
+        }
+        $posts = Post::query()->where('user_id', $target->id)->latest('id')->limit(5)->pluck('body')
+            ->map(fn ($b) => Str::limit((string) $b, 200))->filter()->implode("\n");
+        try {
+            $raw = $this->ask('moderation',
+                'Ти допомагаєш модераторам соцмережі геймерів. Оціни скаргу на людину. Відповідай лише JSON без пояснень: {"severity":"low|medium|high","reason":"коротке зведення до 120 символів українською"}. high — погрози, загроза дітям, шахрайство, жорсткі образи; medium — грубість, спам, фейк; low — порушення не видно.',
+                [['role' => 'user', 'content' => "Причина скарги: {$report->reason}\nКоментар скаржника: ".Str::limit((string) $report->comment, 600)."\nОстанні записи людини:\n{$posts}"]],
                 300,
             );
         } catch (AiException) {

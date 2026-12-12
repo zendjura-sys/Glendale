@@ -14,12 +14,13 @@ use Illuminate\Support\Carbon;
  * @property int $user_id
  * @property int|null $moderator_id
  * @property string $reason
+ * @property string|null $rule Ключ правила з CommunityRules
  * @property string $source manual | message_report | user_report
  * @property Carbon $expires_at
  * @property Carbon|null $revoked_at
  * @property Carbon $created_at
  */
-#[Fillable(['user_id', 'moderator_id', 'reason', 'source', 'expires_at', 'revoked_at'])]
+#[Fillable(['user_id', 'moderator_id', 'reason', 'rule', 'source', 'expires_at', 'revoked_at'])]
 class UserStrike extends Model
 {
     protected function casts(): array

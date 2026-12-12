@@ -22,6 +22,7 @@ import {
     Reply,
     RotateCw,
     Trash2,
+    ShieldAlert,
 } from 'lucide-react';
 import { RankBadge } from '@/components/families/ui';
 import { UserAvatar } from '@/components/gc/user-avatar';
@@ -210,6 +211,8 @@ export function MessageBubble({
     const invite = parsePartyInvite(message.body);
     const mask = useProfanityMask();
     const [toolsOpen, setToolsOpen] = useState(false);
+    const [scamShown, setScamShown] = useState(false);
+    const scamHidden = !!message.scam && !own && !scamShown;
 
     const meta = (
         <span
@@ -588,7 +591,30 @@ export function MessageBubble({
                             ) : invite ? (
                                 <PartyInvite invite={invite} />
                             ) : (
-                                message.body && (
+                                message.body &&
+                                (scamHidden ? (
+                                    <span className="block max-w-72 space-y-1.5">
+                                        <span className="flex items-start gap-1.5 text-[13px] font-medium text-amber-200">
+                                            <ShieldAlert className="mt-0.5 size-4 shrink-0" />
+                                            {tr('Схоже на шахрайство')}
+                                            {': '}
+                                            {message.scam}
+                                        </span>
+                                        <span
+                                            aria-hidden
+                                            className="block blur-sm select-none"
+                                        >
+                                            {message.body.slice(0, 80)}
+                                        </span>
+                                        <button
+                                            type="button"
+                                            onClick={() => setScamShown(true)}
+                                            className="text-xs text-white/60 underline hover:text-white"
+                                        >
+                                            {tr('Однаково показати')}
+                                        </button>
+                                    </span>
+                                ) : (
                                     <span className="break-words whitespace-pre-wrap">
                                         {withEmoji(
                                             mask(
@@ -598,7 +624,7 @@ export function MessageBubble({
                                             message.emoji,
                                         )}
                                     </span>
-                                )
+                                ))
                             )}
                             <span className="float-right mt-1.5 ml-2.5 translate-y-0.5">
                                 {meta}

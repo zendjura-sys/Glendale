@@ -1,5 +1,5 @@
-import { BellOff, Check, Gamepad2, Phone, Video, CornerUpLeft, Download, FileText, ImagePlus, MessageSquarePlus, PenLine, Pencil, Pin, Search, SendHorizontal, Smile, Sticker, Trash2, X } from 'lucide-react';
-import { type DragEvent, type KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { BellOff, Check, Gamepad2, Phone, Video, CornerUpLeft, Download, FileText, ImagePlus, MessageSquarePlus, PenLine, Pencil, Pin, Search, SendHorizontal, ShieldAlert, Smile, Sticker, Trash2, X } from 'lucide-react';
+import { type DragEvent, type ReactNode, type KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Button, Input, Loading, Modal, PageHeader, SmartImage, downloadFile, useToast, when } from '@/components/kit';
 import { ScreenshotEditor } from '@/components/ScreenshotEditor';
 import { DirectCall, IncomingCall, useConversationCall } from '@/components/DirectCall';
@@ -21,6 +21,8 @@ type Message = {
     sticker: { id: number; url: string; emoji: string | null; group?: { name: string } | null } | null;
     game?: ChatGame | null;
     emoji?: Record<string, string> | null;
+    /** Схоже на шахрайство: пояснення, отримувач бачить розмитим. */
+    scam?: string | null;
     reactions: { emoji: string; count: number; user_ids: number[] }[];
     edited_at: string | null;
     created_at: string;
@@ -361,9 +363,11 @@ function Chat({ id, onChanged, answer }: { id: number; onChanged: () => Promise<
                                         ) : null,
                                     )}
                                     {m.body && m.type !== 'game' && (
-                                        <p className="break-words whitespace-pre-wrap">
-                                            <EmojiText text={m.body} emoji={m.emoji} />
-                                        </p>
+                                        <ScamGate warning={mine ? null : (m.scam ?? null)}>
+                                            <p className="break-words whitespace-pre-wrap">
+                                                <EmojiText text={m.body} emoji={m.emoji} />
+                                            </p>
+                                        </ScamGate>
                                     )}
                                     {!m.body && !m.sticker && m.attachments.length === 0 && <p className="text-white/60">{m.preview}</p>}
                                     <span className="mt-0.5 block text-right text-[10px] text-white/45">
@@ -504,7 +508,7 @@ function Chat({ id, onChanged, answer }: { id: number; onChanged: () => Promise<
     );
 }
 
-function MsgAction({ label, onClick, children }: { label: string; onClick: () => void; children: React.ReactNode }) {
+function MsgAction({ label, onClick, children }: { label: string; onClick: () => void; children: ReactNode }) {
     return (
         <button type="button" aria-label={label} title={label} onClick={onClick} className="grid h-8 w-8 place-items-center rounded-lg text-white/55 hover:bg-white/10 hover:text-white">
             {children}
@@ -512,7 +516,7 @@ function MsgAction({ label, onClick, children }: { label: string; onClick: () =>
     );
 }
 
-function ComposerButton({ label, onClick, children }: { label: string; onClick: () => void; children: React.ReactNode }) {
+function ComposerButton({ label, onClick, children }: { label: string; onClick: () => void; children: ReactNode }) {
     return (
         <button type="button" aria-label={label} title={label} onClick={onClick} className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-white/65 ring-1 ring-white/10 hover:bg-white/10 hover:text-white">
             {children}
@@ -578,4 +582,23 @@ function SmartAudio({ src }: { src: string }) {
         if (!src.startsWith('http')) void window.gamecon.blob(src.startsWith('/api/') ? src : `/api/v1${src}`).then(setUrl);
     }, [src]);
     return url ? <audio controls src={url} className="my-1 h-9" /> : <span className="text-xs text-white/50">Голосове…</span>;
+}
+
+/** Повідомлення, схоже на шахрайство: розмите з поясненням, відкривається на вимогу. */
+function ScamGate({ warning, children }: { warning: string | null; children: ReactNode }) {
+    const [shown, setShown] = useState(false);
+    if (!warning || shown) return <>{children}</>;
+    return (
+        <div className="max-w-80 space-y-1.5">
+            <p className="flex items-start gap-1.5 text-[13px] font-medium text-amber-200">
+                <ShieldAlert size={15} className="mt-0.5 shrink-0" /> Схоже на шахрайство: {warning}
+            </p>
+            <div aria-hidden className="pointer-events-none blur-sm select-none">
+                {children}
+            </div>
+            <button type="button" onClick={() => setShown(true)} className="text-xs text-white/60 underline hover:text-white">
+                Однаково показати
+            </button>
+        </div>
+    );
 }

@@ -12,6 +12,9 @@ use App\Models\UserReport;
 use App\Models\UserSession;
 use App\Services\Auth\AccountSecurity;
 use App\Services\Moderation\PeopleModeration;
+use App\Services\Moderation\Strikes;
+use App\Support\Plugins\Plugins;
+use App\Support\TrustLevel;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -62,6 +65,9 @@ class AccountApiController extends Controller
                     'created_at' => $a->created_at->toIso8601String(),
                 ])->all()),
             'appeal_kinds' => array_diff_key(Appeal::KINDS, ['ban' => true]),
+            // Прозорість модерації: страйки з правилом і станом оскарження.
+            'strikes' => app(Plugins::class)->on('strikes') ? app(Strikes::class)->history($user) : [],
+            'trust' => TrustLevel::state($user),
             'mute' => $user->isMuted() ? ['until' => $user->muted_until?->toIso8601String(), 'reason' => $user->mute_reason] : null,
             'hide_profanity' => (bool) $user->pref('hide_profanity', false),
             'report_reasons' => UserReport::REASONS,

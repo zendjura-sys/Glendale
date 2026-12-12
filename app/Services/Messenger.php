@@ -18,6 +18,8 @@ use App\Models\MessageReaction;
 use App\Models\Sticker;
 use App\Models\User;
 use App\Models\UserBlock;
+use App\Services\Antispam\LinkFilter;
+use App\Services\Antispam\ScamGuard;
 use App\Services\Chat\ChatBots;
 use App\Services\Chat\ChatStreaks;
 use App\Services\Chat\GroupStickers;
@@ -25,6 +27,7 @@ use App\Services\Communities\CommunityChannels;
 use App\Services\Push\PushNotifier;
 use App\Support\Plugins\Plugins;
 use App\Support\TeenMode;
+use App\Support\TrustLevel;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
@@ -201,6 +204,33 @@ class Messenger
         $this->broadcastUpdated($conversation);
     }
 
+    /**
+     * Рівні довіри: новачок не надсилає посилань незнайомим в особистих і починає не більше
+     * кількох нових діалогів з незнайомими на добу.
+     */
+    private function checkTrust(Conversation $conversation, User $sender, ?string $body): void
+    {
+        if ($conversation->isGroup() || ! TrustLevel::newcomer($sender)) {
+            return;
+        }
+        $otherId = $conversation->participants()->where('user_id', '!=', $sender->id)->value('user_id');
+        $other = $otherId ? User::query()->find((int) $otherId) : null;
+        if ($other === null || $this->friendships->status($sender, $other) === FriendshipService::FRIENDS) {
+            return;
+        }
+        if ($body !== null && LinkFilter::hosts($body) !== []) {
+            throw ValidationException::withMessages(['body' => 'Новачки поки не можуть надсилати посилання незнайомим — це захист від спаму. Обмеження зникне за кілька днів активності.']);
+        }
+        if (! Message::query()->where('conversation_id', $conversation->id)->where('user_id', $sender->id)->exists()) {
+            $started = Message::query()->where('user_id', $sender->id)->where('created_at', '>=', now()->subDay())
+                ->whereIn('conversation_id', Conversation::query()->whereNotNull('direct_key')->select('id'))
+                ->distinct()->count('conversation_id');
+            if ($started >= TrustLevel::NEWCOMER_DAILY_DMS) {
+                throw ValidationException::withMessages(['body' => 'Новачки можуть почати до '.TrustLevel::NEWCOMER_DAILY_DMS.' нових розмов з незнайомими на добу. Спробуйте завтра або додайте людину в друзі.']);
+            }
+        }
+    }
+
     public function rename(Conversation $conversation, User $actor, string $title): void
     {
         $this->ensureGroup($conversation);
@@ -241,6 +271,11 @@ class Messenger
                 $attributes['meta'] = [...($attributes['meta'] ?? []), 'emoji' => $emoji];
             }
         }
+        // Схоже на шахрайство: не блокуємо, а розмиваємо в отримувача з поясненням.
+        if (($scam = app(ScamGuard::class)->warning($body)) !== null) {
+            $attributes['meta'] = [...($attributes['meta'] ?? []), 'scam' => $scam];
+        }
+        $this->checkTrust($conversation, $sender, $body);
         if ($publishAt?->isFuture()) {
             $attributes['publish_at'] = $publishAt;
         }

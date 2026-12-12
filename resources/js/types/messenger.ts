@@ -133,6 +133,8 @@ export type ChatMessage = {
     guest?: { name: string } | null;
     /** Повідомлення бота бесіди (привітання, автопост). */
     bot?: { name: string } | null;
+    /** Схоже на шахрайство: пояснення, отримувач бачить розмитим. */
+    scam?: string | null;
     sticker?: StickerItem | null;
     contact?: ContactCard | null;
     poll?: ChatPoll | null;

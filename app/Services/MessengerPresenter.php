@@ -52,6 +52,7 @@ class MessengerPresenter
             'user' => $this->author($message->conversation_id, $message->user),
             'guest' => is_array($meta['guest'] ?? null) ? ['name' => (string) ($meta['guest']['name'] ?? 'Гість')] : null,
             'bot' => is_array($meta['bot'] ?? null) ? ['name' => (string) ($meta['bot']['name'] ?? 'Бот')] : null,
+            'scam' => is_string($meta['scam'] ?? null) ? $meta['scam'] : null,
             'reply_to' => $reply ? [
                 'id' => $reply->id,
                 'body' => $reply->trashed() ? null : Str::limit((string) $reply->body, 120),

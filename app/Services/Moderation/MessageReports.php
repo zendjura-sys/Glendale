@@ -71,7 +71,7 @@ class MessageReports
         }
 
         if (in_array($action, ['delete', 'mute'], true) && $author instanceof User) {
-            app(Strikes::class)->add($author, $moderator, $reason ?? (MessageReport::REASONS[$report->reason] ?? null), 'message_report');
+            app(Strikes::class)->add($author, $moderator, $reason ?? (MessageReport::REASONS[$report->reason] ?? null), 'message_report', $report->reason);
         }
 
         MessageReport::query()->where('message_id', $report->message_id)->where('status', MessageReport::PENDING)->update([

@@ -58,9 +58,17 @@ type Props = {
         created_at: string;
         due_at?: string;
     }[];
+    trust?: {
+        level: number;
+        label: string;
+        limits: string[];
+        next: string | null;
+    };
     strikes?: {
         id: number;
         reason: string;
+        rule?: string | null;
+        appeal?: 'pending' | 'accepted' | 'rejected' | null;
         active: boolean;
         expires_at: string;
         created_at: string;
@@ -121,6 +129,7 @@ export default function Account({
     loginAlerts = true,
     teenMode,
     strikes = [],
+    trust,
 }: Props) {
     const appeal = useForm({
         kind: mute ? 'mute' : 'content',
@@ -444,6 +453,29 @@ export default function Account({
                     />
                 </SettingsCard>
 
+                {trust && (
+                    <SettingsCard
+                        title={tr('Рівень довіри')}
+                        description={tr(
+                            'Права ростуть з активністю: так ми захищаємо всіх від спаму й шахраїв.',
+                        )}
+                    >
+                        <p className="text-sm font-semibold text-white">
+                            {trust.label}
+                        </p>
+                        {trust.limits.map((l) => (
+                            <p key={l} className="text-xs text-white/55">
+                                • {l}
+                            </p>
+                        ))}
+                        {trust.next && (
+                            <p className="mt-1 text-xs text-white/45">
+                                {tr('Далі: {next}', { next: trust.next })}
+                            </p>
+                        )}
+                    </SettingsCard>
+                )}
+
                 <SettingsCard
                     title={tr('Оскарження рішення модерації')}
                     description={tr(
@@ -483,7 +515,30 @@ export default function Account({
                                         )}
                                     >
                                         <span className="min-w-0 flex-1">
+                                            {s.rule && (
+                                                <span className="block text-xs font-semibold text-amber-200/90">
+                                                    {tr('Правило {rule}', {
+                                                        rule: s.rule,
+                                                    })}
+                                                </span>
+                                            )}
                                             {s.reason}
+                                            {s.appeal && (
+                                                <span className="block text-xs text-white/50">
+                                                    {s.appeal === 'pending'
+                                                        ? tr(
+                                                              'Оскарження розглядають',
+                                                          )
+                                                        : s.appeal ===
+                                                            'accepted'
+                                                          ? tr(
+                                                                'Оскарження прийнято',
+                                                            )
+                                                          : tr(
+                                                                'Оскарження відхилено',
+                                                            )}
+                                                </span>
+                                            )}
                                         </span>
                                         <span className="shrink-0 text-xs text-white/45">
                                             {s.active

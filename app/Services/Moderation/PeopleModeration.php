@@ -2,6 +2,7 @@
 
 namespace App\Services\Moderation;
 
+use App\Jobs\AssessUserReport;
 use App\Models\Appeal;
 use App\Models\User;
 use App\Models\UserReport;
@@ -18,10 +19,23 @@ class PeopleModeration
             throw ValidationException::withMessages(['reason' => 'На себе скаржитися не можна.']);
         }
 
-        return UserReport::query()->updateOrCreate(
+        $report = UserReport::query()->updateOrCreate(
             ['user_id' => $target->id, 'reporter_id' => $reporter->id],
             ['reason' => $reason, 'comment' => $comment !== null && trim($comment) !== '' ? Str::limit(trim($comment), 1000, '') : null, 'status' => UserReport::PENDING],
         );
+        // ШІ ставить першими погрози й шахрайство і пише коротке зведення для модератора.
+        AssessUserReport::dispatch($report->id)->afterResponse();
+
+        return $report;
+    }
+
+    /** Найчастіша причина відкритих скарг — правило, яке побачить людина. */
+    private function topReason(User $target): ?string
+    {
+        $reason = UserReport::query()->where('user_id', $target->id)->where('status', UserReport::PENDING)
+            ->selectRaw('reason, count(*) as c')->groupBy('reason')->orderByDesc('c')->value('reason');
+
+        return is_string($reason) ? $reason : null;
     }
 
     /**
@@ -36,9 +50,9 @@ class PeopleModeration
                 app(AccountSecurity::class)->revoke($target, null, null, null);
             } elseif ($action === 'mute') {
                 $target->forceFill(['muted_until' => now()->addHours(max(1, (int) $hours)), 'mute_reason' => $reasonText])->save();
-                app(Strikes::class)->add($target, $moderator, $reasonText, 'user_report');
+                app(Strikes::class)->add($target, $moderator, $reasonText, 'user_report', $this->topReason($target));
             } elseif ($action === 'strike') {
-                app(Strikes::class)->add($target, $moderator, $reasonText, 'user_report');
+                app(Strikes::class)->add($target, $moderator, $reasonText, 'user_report', $this->topReason($target));
             }
         }
 

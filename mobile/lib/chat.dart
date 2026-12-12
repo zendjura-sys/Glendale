@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
+import 'dart:ui' show ImageFilter;
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -2147,6 +2148,35 @@ class _ChatPollCardState extends State<_ChatPollCard> {
 }
 
 /// Повідомлення: текст, відповідь, фото, файли, голосове, відеокружок, стікер, контакт, системне.
+/// Повідомлення, схоже на шахрайство: розмите з поясненням, відкривається на вимогу.
+class _ScamGate extends StatefulWidget {
+  const _ScamGate({required this.warning, required this.child});
+  final String warning;
+  final Widget child;
+
+  @override
+  State<_ScamGate> createState() => _ScamGateState();
+}
+
+class _ScamGateState extends State<_ScamGate> {
+  bool shown = false;
+
+  @override
+  Widget build(BuildContext context) {
+    if (shown) return widget.child;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+      Row(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+        const Icon(LucideIcons.shieldAlert, size: 16, color: Color(0xFFFFC66B)),
+        const SizedBox(width: 6),
+        Flexible(child: Text('${tr('Схоже на шахрайство')}: ${widget.warning}', style: body(13, color: const Color(0xFFFFC66B), weight: FontWeight.w600))),
+      ]),
+      const SizedBox(height: 4),
+      ImageFiltered(imageFilter: ImageFilter.blur(sigmaX: 5, sigmaY: 5), child: ExcludeSemantics(child: widget.child)),
+      TextButton(onPressed: () => setState(() => shown = true), child: Text(tr('Однаково показати'))),
+    ]);
+  }
+}
+
 class _Bubble extends StatelessWidget {
   const _Bubble({
     required this.message,
@@ -2300,7 +2330,13 @@ class _Bubble extends StatelessWidget {
         else if (partyInvite(rawBody) case final invite?)
           _PartyInviteCard(invite: invite, own: own)
         else if (type != 'poll' && bodyText != null && bodyText.isNotEmpty)
-          emojiText(bodyText, mapOf(message['emoji']), body(15, color: own ? Colors.white : ink).copyWith(height: 1.35)),
+          if (!own && text(message['scam']) != null)
+            _ScamGate(
+              warning: text(message['scam'])!,
+              child: emojiText(bodyText, mapOf(message['emoji']), body(15, color: ink).copyWith(height: 1.35)),
+            )
+          else
+            emojiText(bodyText, mapOf(message['emoji']), body(15, color: own ? Colors.white : ink).copyWith(height: 1.35)),
         const SizedBox(height: 3),
         Align(alignment: Alignment.bottomRight, widthFactor: 1, child: meta),
       ],

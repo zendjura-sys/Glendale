@@ -290,6 +290,24 @@ class _AppealsState extends State<_Appeals> {
           const SizedBox(height: 10),
           Text(tr('Вам заборонено писати до {date}.', {'date': _until(mute['until'])}) + (text(mute['reason']) != null ? ' ${mute['reason']}' : ''), style: body(13, color: gold)),
         ],
+        // Прозорість модерації: за яке правило страйк і що з оскарженням.
+        for (final s in maps(widget.data['strikes'])) ...[
+          const SizedBox(height: 8),
+          Opacity(
+            opacity: s['active'] == true ? 1 : 0.45,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              if (text(s['rule']) != null) Text(tr('Правило {rule}', {'rule': text(s['rule'])!}), style: body(12, color: gold, weight: FontWeight.w700)),
+              Text(text(s['reason']) ?? '', style: body(13, color: soft)),
+              if (text(s['appeal']) != null) Text(_status(text(s['appeal'])), style: body(12, color: muted)),
+            ]),
+          ),
+        ],
+        if (widget.data['trust'] is Map) ...[
+          const SizedBox(height: 10),
+          Text('${tr('Рівень довіри')}: ${text(mapOf(widget.data['trust'])['label']) ?? ''}', style: body(13, weight: FontWeight.w600)),
+          for (final l in (mapOf(widget.data['trust'])['limits'] as List? ?? const [])) Text('• $l', style: body(12, color: muted)),
+          if (text(mapOf(widget.data['trust'])['next']) != null) Text(tr('Далі: {next}', {'next': text(mapOf(widget.data['trust'])['next'])!}), style: body(12, color: muted)),
+        ],
         const SizedBox(height: 12),
         GcSelect<String>(
           value: kind,

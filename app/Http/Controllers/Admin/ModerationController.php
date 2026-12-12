@@ -105,7 +105,7 @@ class ModerationController extends Controller
                     'strikes' => $first->user ? app(Strikes::class)->activeCount($first->user) : 0,
                     'created_at' => $first->created_at->toIso8601String(),
                 ];
-            })->filter(fn (array $row) => $row['user'] !== null)->sortByDesc(fn (array $row) => ($row['urgent'] ? 10 : 0) + ($row['trusted'] ? 4 : 0))->values();
+            })->filter(fn (array $row) => $row['user'] !== null)->sortByDesc(fn (array $row) => ($row['urgent'] ? 10 : 0) + ($row['trusted'] ? 4 : 0) + (['high' => 3, 'medium' => 2, 'low' => 1][$row['ai']['severity'] ?? ''] ?? 0))->values();
 
         $appeals = Appeal::query()->where('status', Appeal::PENDING)->with('user')->oldest('id')->limit(100)->get()
             ->map(fn (Appeal $a) => [

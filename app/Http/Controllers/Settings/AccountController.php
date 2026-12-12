@@ -23,6 +23,7 @@ use App\Services\Moderation\Strikes;
 use App\Services\Servers\ServerOAuth;
 use App\Support\Plugins\Plugins;
 use App\Support\TeenMode;
+use App\Support\TrustLevel;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -96,6 +97,7 @@ class AccountController extends Controller
             'exports' => DataExport::query()->where('user_id', $user->id)->latest('id')->limit(3)->get()->map(fn (DataExport $e) => $e->toCard())->values(),
             'loginAlerts' => $user->pref('notify_new_login') !== false,
             'teenMode' => TeenMode::state($user),
+            'trust' => TrustLevel::state($user),
         ]);
     }
 

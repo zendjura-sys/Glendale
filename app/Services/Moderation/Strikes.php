@@ -2,9 +2,11 @@
 
 namespace App\Services\Moderation;
 
+use App\Models\Appeal;
 use App\Models\User;
 use App\Models\UserStrike;
 use App\Notifications\AccountNotice;
+use App\Support\CommunityRules;
 use App\Support\Plugins\Plugins;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -21,7 +23,7 @@ class Strikes
     /** Скільки активних страйків → на скільки годин заборона писати. */
     public const THRESHOLDS = [5 => 168, 3 => 24];
 
-    public function add(User $target, ?User $moderator, ?string $reason, string $source = 'manual'): ?UserStrike
+    public function add(User $target, ?User $moderator, ?string $reason, string $source = 'manual', ?string $rule = null): ?UserStrike
     {
         if ($target->isStaff() || ! app(Plugins::class)->on('strikes')) {
             return null;
@@ -31,6 +33,7 @@ class Strikes
             'moderator_id' => $moderator?->id,
             'reason' => Str::limit(trim((string) $reason) !== '' ? trim((string) $reason) : 'Порушення правил спільноти', 200, ''),
             'source' => $source,
+            'rule' => $rule !== null && isset(CommunityRules::RULES[$rule]) ? $rule : null,
             'expires_at' => now()->addDays(self::DAYS),
         ]);
         $active = $this->activeCount($target);
@@ -47,7 +50,8 @@ class Strikes
             $target->forceFill(['muted_until' => now()->addHours($hours), 'mute_reason' => "Активних страйків: {$active}"])->save();
         }
 
-        $target->notify(new AccountNotice('strike', null, 'Ви отримали страйк ('.$active.' з 5)', $strike->reason.($hours ? ' Писати не можна '.($hours >= 168 ? 'тиждень' : 'добу').'.' : ''), '/settings/account'));
+        $ruleText = CommunityRules::label($strike->rule);
+        $target->notify(new AccountNotice('strike', null, 'Ви отримали страйк ('.$active.' з 5)', ($ruleText ? "Правило {$ruleText}. " : '').$strike->reason.($hours ? ' Писати не можна '.($hours >= 168 ? 'тиждень' : 'добу').'.' : ''), '/settings/account'));
 
         return $strike;
     }
@@ -58,12 +62,24 @@ class Strikes
     }
 
     /**
-     * @return list<array{id: int, reason: string, active: bool, expires_at: string, created_at: string}>
+     * Прозорість модерації: за що страйк (правило й пояснення) і стан оскарження.
+     *
+     * @return list<array{id: int, reason: string, rule: string|null, active: bool, expires_at: string, created_at: string, appeal: string|null}>
      */
     public function history(User $user): array
     {
+        $appeals = Appeal::query()->where('user_id', $user->id)->where('kind', 'strike')->latest('id')->limit(20)->get(['status', 'created_at']);
+
         return array_values(UserStrike::query()->where('user_id', $user->id)->latest('id')->limit(20)->get()
-            ->map(fn (UserStrike $s) => ['id' => $s->id, 'reason' => $s->reason, 'active' => $s->isActive(), 'expires_at' => $s->expires_at->toIso8601String(), 'created_at' => $s->created_at->toIso8601String()])->all());
+            ->map(fn (UserStrike $s) => [
+                'id' => $s->id,
+                'reason' => $s->reason,
+                'rule' => CommunityRules::label($s->rule),
+                'active' => $s->isActive(),
+                'expires_at' => $s->expires_at->toIso8601String(),
+                'created_at' => $s->created_at->toIso8601String(),
+                'appeal' => $appeals->first(fn (Appeal $a) => $a->created_at->gte($s->created_at))?->status,
+            ])->all());
     }
 
     public function revoke(UserStrike $strike, User $moderator): void
