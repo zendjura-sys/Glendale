@@ -1,4 +1,5 @@
 import {
+    Activity,
     ArrowDown,
     ArrowUp,
     Camera,
@@ -43,7 +44,7 @@ import { IconButton } from '@/components/ui';
 import { api } from '@/lib/api';
 import { defaultConfig, migrateRestream, type Scene, type Source, type SourceKind, type StudioConfig, StudioEngine, uid } from './engine';
 import { mediaStore } from './media-store';
-import { type AutoSwitch, autoScene, resetTimer, type TimerMode, toggleTimer, TRANSITIONS, type TransitionKind } from './pure';
+import { type AutoSwitch, autoScene, type FfmpegProgress, healthWarnings, parseFfmpegProgress, resetTimer, type TimerMode, toggleTimer, TRANSITIONS, type TransitionKind } from './pure';
 import { hotkeyLabel, parseStudioAction, STUDIO_HOTKEYS } from '../../../main/studio-hotkeys';
 
 const KIND: Record<SourceKind, { label: string; icon: typeof Monitor }> = {
@@ -262,6 +263,7 @@ function StudioBody({ engine }: { engine: StudioEngine }) {
                 {engine.recording && <span className="flex items-center gap-1 text-[11px] font-bold text-rose-300"><Circle size={9} fill="currentColor" /> REC</span>}
                 {(engine.live || engine.rtmp) && <span className="font-mono text-xs text-white/60">{clock}</span>}
                 <span className="font-mono text-xs text-white/40">{engine.stats.fps} FPS · {config.output.width}×{config.output.height}</span>
+                <StatsButton engine={engine} />
                 <div className="flex-1" />
                 <div className="flex h-full">
                     <button type="button" className="grid h-full w-12 place-items-center text-white/60 hover:bg-white/10" onClick={() => void window.gamecon.window.minimize()} aria-label="Згорнути">
@@ -1261,6 +1263,83 @@ function BrowserProps({ engine, source, set }: { engine: StudioEngine; source: S
                 </button>
             </div>
             <textarea value={css} onChange={(e) => setCss(e.target.value)} onBlur={apply} rows={2} placeholder="Свій CSS, напр. body { background: transparent }" aria-label="Свій CSS" className={`${field} w-full font-mono text-[11px]`} />
+        </div>
+    );
+}
+
+/** Кнопка й панель статистики: кадри, бітрейт, процесор, диск і попередження до того, як ефір посиплеться. */
+function StatsButton({ engine }: { engine: StudioEngine }) {
+    const [open, setOpen] = useState(false);
+    const [system, setSystem] = useState<{ cpu: number; diskFreeGb: number | null } | null>(null);
+    const [ffmpeg, setFfmpeg] = useState<FfmpegProgress | null>(null);
+    useEffect(() => {
+        const api = window.gamecon.studio;
+        const poll = (): void => void api.system().then(setSystem, () => undefined);
+        poll();
+        const timer = window.setInterval(poll, 2000);
+        const off = api.onRtmpLog((line) => {
+            const p = parseFfmpegProgress(line);
+            if (p) setFfmpeg(p);
+        });
+        return () => {
+            window.clearInterval(timer);
+            off();
+        };
+    }, []);
+    const streaming = engine.rtmp;
+    const out = engine.config.output;
+    const warnings = healthWarnings({
+        fps: engine.stats.fps,
+        targetFps: out.fps,
+        lagFrames: engine.stats.lagFrames,
+        cpu: system?.cpu ?? null,
+        diskFreeGb: system?.diskFreeGb ?? null,
+        recording: engine.recording,
+        streaming,
+        sendKbps: engine.stats.sendKbps,
+        targetKbps: out.bitrate,
+        ffmpeg: streaming ? ffmpeg : null,
+    });
+    const rows: [string, string][] = [
+        ['Кадри студії', `${engine.stats.fps} / ${out.fps} к/с`],
+        ['Ривки картинки', String(engine.stats.lagFrames)],
+        ['Відправлення', streaming ? (engine.stats.sendKbps != null ? `${engine.stats.sendKbps} кбіт/с з ${out.bitrate}` : 'рахуємо…') : '—'],
+        ['Пропущено (ffmpeg)', streaming && ffmpeg?.drop != null ? String(ffmpeg.drop) : '—'],
+        ['Швидкість кодування', streaming && ffmpeg?.speed != null ? `${ffmpeg.speed.toFixed(2)}×` : '—'],
+        ['Процесор', system ? `${system.cpu}%` : '—'],
+        ['Вільно на диску', system?.diskFreeGb != null ? `${system.diskFreeGb.toFixed(1)} ГБ` : '—'],
+    ];
+    return (
+        <div className="no-drag relative">
+            <button
+                type="button"
+                onClick={() => setOpen((v) => !v)}
+                aria-expanded={open}
+                className={`flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs ${warnings.length ? 'text-amber-300' : 'text-white/50'} hover:bg-white/10`}
+            >
+                <Activity size={13} /> Статистика{warnings.length > 0 && ` · ${warnings.length}`}
+            </button>
+            {open && (
+                <div className="absolute top-full left-0 z-30 mt-1 w-80 rounded-xl bg-obsidian-solid/95 p-3 text-xs ring-1 ring-white/10 backdrop-blur-xl">
+                    <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1">
+                        {rows.map(([k, v]) => (
+                            <div key={k} className="contents">
+                                <dt className="text-white/50">{k}</dt>
+                                <dd className="text-right font-mono tabular-nums">{v}</dd>
+                            </div>
+                        ))}
+                    </dl>
+                    {warnings.length > 0 ? (
+                        <ul className="mt-2 space-y-1 border-t border-white/10 pt-2 text-amber-200">
+                            {warnings.map((w) => (
+                                <li key={w}>· {w}</li>
+                            ))}
+                        </ul>
+                    ) : (
+                        <p className="mt-2 border-t border-white/10 pt-2 text-emerald-300">Усе стабільно.</p>
+                    )}
+                </div>
+            )}
         </div>
     );
 }

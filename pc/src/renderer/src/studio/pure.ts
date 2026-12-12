@@ -129,3 +129,41 @@ export function bgraToRgba(src: Uint8Array, dst: Uint8ClampedArray): void {
         dst[i + 3] = src[i + 3];
     }
 }
+
+/** Рядок прогресу ffmpeg (`frame= … bitrate=2500.0kbits/s … drop=3 speed=0.98x`). */
+export type FfmpegProgress = { drop: number | null; dup: number | null; speed: number | null; kbps: number | null };
+
+export function parseFfmpegProgress(line: string): FfmpegProgress | null {
+    if (!/frame=\s*\d+/.test(line)) return null;
+    const num = (re: RegExp): number | null => {
+        const m = re.exec(line);
+        return m ? Number(m[1]) : null;
+    };
+    return { drop: num(/drop=\s*(\d+)/), dup: num(/dup=\s*(\d+)/), speed: num(/speed=\s*([\d.]+)x/), kbps: num(/bitrate=\s*([\d.]+)kbits\/s/) };
+}
+
+/** Стан ефіру для панелі статистики. */
+export type StudioHealth = {
+    fps: number;
+    targetFps: number;
+    lagFrames: number;
+    cpu: number | null;
+    diskFreeGb: number | null;
+    recording: boolean;
+    streaming: boolean;
+    sendKbps: number | null;
+    targetKbps: number;
+    ffmpeg: FfmpegProgress | null;
+};
+
+/** Попередження до того, як ефір почне сипатися: від найважливішого. */
+export function healthWarnings(h: StudioHealth): string[] {
+    const out: string[] = [];
+    if (h.streaming && h.ffmpeg?.speed != null && h.ffmpeg.speed < 0.95) out.push('Кодування не встигає (швидкість ffmpeg нижче 1×) — знизьте роздільність, FPS або бітрейт.');
+    if (h.streaming && (h.ffmpeg?.drop ?? 0) > 0) out.push(`Пропущено кадрів у трансляції: ${h.ffmpeg!.drop}.`);
+    if (h.streaming && h.sendKbps != null && h.sendKbps < h.targetKbps * 0.6) out.push('Відправлення відстає від бітрейту — перевірте інтернет або знизьте бітрейт.');
+    if (h.fps < Math.min(h.targetFps, 60) * 0.8) out.push(`Студія малює ${h.fps} кадр./с замість ${h.targetFps} — забагато джерел або перевантажено відеокарту.`);
+    if (h.cpu != null && h.cpu >= 90) out.push(`Процесор завантажено на ${h.cpu}% — закрийте зайві програми.`);
+    if (h.recording && h.diskFreeGb != null && h.diskFreeGb < 5) out.push(`На диску лишилося ${h.diskFreeGb.toFixed(1)} ГБ — запис може обірватися.`);
+    return out;
+}

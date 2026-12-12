@@ -116,7 +116,10 @@ export class StudioEngine {
     private recordChunks: Blob[] = [];
     private rtmpRecorder: MediaRecorder | null = null;
     // Статистика.
-    stats = { fps: 0, frames: 0, startedAt: 0 };
+    stats = { fps: 0, frames: 0, startedAt: 0, lagFrames: 0, sendKbps: null as number | null };
+    private lastFrameAt = 0;
+    private sentBytes = 0;
+    private sentWindowAt = 0;
     private fpsWindow: number[] = [];
     onChange: () => void = () => undefined;
 
@@ -351,6 +354,19 @@ export class StudioEngine {
         }
     }
 
+    /** Реальний бітрейт відправлення в RTMP (кбіт/с), рахується по шматках MediaRecorder. */
+    private countSent(bytes: number): void {
+        const now = performance.now();
+        if (!this.sentWindowAt) this.sentWindowAt = now;
+        this.sentBytes += bytes;
+        const span = now - this.sentWindowAt;
+        if (span >= 2000) {
+            this.stats.sendKbps = Math.round((this.sentBytes * 8) / span);
+            this.sentBytes = 0;
+            this.sentWindowAt = now;
+        }
+    }
+
     /** Гучність джерела «Медіа» без перезапуску. */
     setMediaVolume(s: Source): void {
         const g = this.media.get(s.id)?.gain;
@@ -389,6 +405,9 @@ export class StudioEngine {
             p.fillRect(0, 0, width, height);
             this.draw(this.previewScene, p);
         }
+        // Кадри, що загаялися понад 50 мс (ривок картинки у глядачів).
+        if (this.lastFrameAt && now - this.lastFrameAt > 50) this.stats.lagFrames++;
+        this.lastFrameAt = now;
         // FPS за останню секунду.
         this.fpsWindow.push(now);
         while (this.fpsWindow.length && now - this.fpsWindow[0] > 1000) this.fpsWindow.shift();
@@ -693,7 +712,9 @@ export class StudioEngine {
         if (!res.ok) throw new Error(res.message ?? 'Не вдалося почати трансляцію.');
         const recorder = new MediaRecorder(this.output(), { mimeType: 'video/webm;codecs=h264,opus', videoBitsPerSecond: this.config.output.bitrate * 1000 });
         recorder.ondataavailable = async (e) => {
-            if (e.data.size) window.gamecon.studio.rtmpChunk(await e.data.arrayBuffer());
+            if (!e.data.size) return;
+            this.countSent(e.data.size);
+            window.gamecon.studio.rtmpChunk(await e.data.arrayBuffer());
         };
         recorder.start(500);
         this.rtmpRecorder = recorder;
@@ -705,6 +726,9 @@ export class StudioEngine {
     async stopRtmp(): Promise<void> {
         this.rtmpRecorder?.stop();
         this.rtmpRecorder = null;
+        this.stats.sendKbps = null;
+        this.sentBytes = 0;
+        this.sentWindowAt = 0;
         await window.gamecon.studio.rtmpStop();
         await this.reportRestream();
         this.onChange();

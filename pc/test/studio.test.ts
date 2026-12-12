@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { browserSourceUrl, hotkeyLabel, parseStudioAction, STUDIO_HOTKEYS } from '../src/main/studio-hotkeys';
-import { autoScene, bgraToRgba, counterText, nextIndex, resolveTransition, formatClock, resetTimer, timerSeconds, timerText, toggleTimer, transitionFrame } from '../src/renderer/src/studio/pure';
+import { autoScene, bgraToRgba, counterText, healthWarnings, parseFfmpegProgress, nextIndex, resolveTransition, formatClock, resetTimer, timerSeconds, timerText, toggleTimer, transitionFrame } from '../src/renderer/src/studio/pure';
 
 describe('студія: таймер і лічильник', () => {
     it('формат часу', () => {
@@ -142,5 +142,28 @@ describe('джерело «Браузер»', () => {
         const dst = new Uint8ClampedArray(8);
         bgraToRgba(new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8]), dst);
         expect([...dst]).toEqual([3, 2, 1, 4, 7, 6, 5, 8]);
+    });
+});
+
+describe('панель статистики', () => {
+    it('розбирає рядок ffmpeg', () => {
+        expect(parseFfmpegProgress('frame= 1200 fps= 60 q=-1.0 size= 4096kB time=00:00:20.00 bitrate=2500.4kbits/s dup=0 drop=3 speed=0.97x')).toEqual({ drop: 3, dup: 0, speed: 0.97, kbps: 2500.4 });
+        expect(parseFfmpegProgress('Input #0, matroska,webm')).toBeNull();
+    });
+
+    const ok = { fps: 60, targetFps: 60, lagFrames: 0, cpu: 30, diskFreeGb: 200, recording: false, streaming: true, sendKbps: 6000, targetKbps: 6000, ffmpeg: { drop: 0, dup: 0, speed: 1, kbps: 6000 } };
+
+    it('усе добре — без попереджень', () => {
+        expect(healthWarnings(ok)).toEqual([]);
+    });
+
+    it('попереджає про кодування, мережу, FPS, процесор і диск', () => {
+        const w = healthWarnings({ ...ok, fps: 30, cpu: 95, recording: true, diskFreeGb: 2, sendKbps: 2000, ffmpeg: { drop: 12, dup: 0, speed: 0.8, kbps: 2000 } });
+        expect(w).toHaveLength(6);
+        expect(w[0]).toContain('не встигає');
+    });
+
+    it('без ефіру не лякає мережею', () => {
+        expect(healthWarnings({ ...ok, streaming: false, sendKbps: 0, ffmpeg: null })).toEqual([]);
     });
 });

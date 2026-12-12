@@ -125,6 +125,7 @@ const api = {
         onHotkey: (listener: (action: string) => void) => on('studio:hotkey', listener),
         /** Джерело «Браузер»: сторінка поза екраном, кадри BGRA приходять у onBrowserFrame. */
         browserOpen: (id: string, url: string, width: number, height: number, css: string) => ipcRenderer.invoke('browser-source:open', id, url, width, height, css) as Promise<boolean>,
+        system: () => ipcRenderer.invoke('studio:system') as Promise<{ cpu: number; diskFreeGb: number | null }>,
         browserClose: (id: string) => ipcRenderer.invoke('browser-source:close', id),
         browserReload: (id: string) => ipcRenderer.invoke('browser-source:reload', id),
         onBrowserFrame: (listener: (frame: { id: string; width: number; height: number; data: Uint8Array }) => void) => on('browser-source:frame', listener),

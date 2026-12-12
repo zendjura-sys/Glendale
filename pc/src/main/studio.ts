@@ -1,10 +1,12 @@
 import { type ChildProcessWithoutNullStreams, spawn } from 'node:child_process';
-import { writeFile } from 'node:fs/promises';
+import { statfs, writeFile } from 'node:fs/promises';
+import { cpus } from 'node:os';
 import { join } from 'node:path';
 import { app, BrowserWindow, desktopCapturer, dialog, globalShortcut, ipcMain, session, type WebContents } from 'electron';
 import { registerChatHub } from './restream';
 import { outputArgs } from './restream-pure';
 import { STUDIO_HOTKEYS } from './studio-hotkeys';
+import { cpuPercent, cpuTimes } from './pure';
 
 /**
  * Студія LiveCast (як OBS): захоплення екранів і вікон, запис у файл і трансляція по RTMP
@@ -18,6 +20,16 @@ export function registerStudio(openStudio: () => void): void {
     });
 
     ipcMain.handle('studio:open', () => openStudio());
+
+    // Панель статистики: завантаження процесора з минулого запиту й вільне місце там, куди пишеться запис.
+    let prevCpu = cpuTimes(cpus());
+    ipcMain.handle('studio:system', async () => {
+        const next = cpuTimes(cpus());
+        const cpu = cpuPercent(prevCpu, next);
+        prevCpu = next;
+        const disk = await statfs(app.getPath('videos')).catch(() => null);
+        return { cpu, diskFreeGb: disk ? (disk.bavail * disk.bsize) / 1024 ** 3 : null };
+    });
 
     // Гарячі клавіші студії (Ctrl+Alt+…): діють і з гри, але лише поки студія відкрита й їх увімкнено.
     let hotkeysOwner: WebContents | null = null;
