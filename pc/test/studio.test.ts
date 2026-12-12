@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { hotkeyLabel, parseStudioAction, STUDIO_HOTKEYS } from '../src/main/studio-hotkeys';
 import { counterText, formatClock, resetTimer, timerSeconds, timerText, toggleTimer, transitionFrame } from '../src/renderer/src/studio/pure';
 
 describe('студія: таймер і лічильник', () => {
@@ -48,5 +49,27 @@ describe('студія: переходи', () => {
 
     it('зріз — одразу нова сцена', () => {
         expect(transitionFrame('cut', 0, 1920)).toEqual({ from: { x: 0, alpha: 0 }, to: { x: 0, alpha: 1 } });
+    });
+});
+
+describe('гарячі клавіші студії', () => {
+    it('без повторів і не перетинаються з клавішами програми (Ctrl+Shift)', () => {
+        const keys = STUDIO_HOTKEYS.map((h) => h.accelerator);
+        expect(new Set(keys).size).toBe(keys.length);
+        expect(keys.every((k) => k.includes('+Alt+'))).toBe(true);
+    });
+
+    it('кожна дія розбирається', () => {
+        for (const h of STUDIO_HOTKEYS) expect(parseStudioAction(h.action)).not.toBeNull();
+        expect(parseStudioAction('scene:3')).toEqual({ kind: 'scene', index: 2 });
+        expect(parseStudioAction('source:1')).toEqual({ kind: 'source', index: 0 });
+        expect(parseStudioAction('mic')).toEqual({ kind: 'mic' });
+        expect(parseStudioAction('scene:0')).toBeNull();
+        expect(parseStudioAction('rm -rf')).toBeNull();
+    });
+
+    it('підпис для людини', () => {
+        expect(hotkeyLabel('CommandOrControl+Alt+1')).toBe('Ctrl+Alt+1');
+        expect(hotkeyLabel('CommandOrControl+Alt+T', true)).toBe('⌘+Alt+T');
     });
 });

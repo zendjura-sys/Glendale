@@ -1,9 +1,10 @@
 import { type ChildProcessWithoutNullStreams, spawn } from 'node:child_process';
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { app, BrowserWindow, desktopCapturer, dialog, ipcMain, session } from 'electron';
+import { app, BrowserWindow, desktopCapturer, dialog, globalShortcut, ipcMain, session, type WebContents } from 'electron';
 import { registerChatHub } from './restream';
 import { outputArgs } from './restream-pure';
+import { STUDIO_HOTKEYS } from './studio-hotkeys';
 
 /**
  * Студія LiveCast (як OBS): захоплення екранів і вікон, запис у файл і трансляція по RTMP
@@ -17,6 +18,22 @@ export function registerStudio(openStudio: () => void): void {
     });
 
     ipcMain.handle('studio:open', () => openStudio());
+
+    // Гарячі клавіші студії (Ctrl+Alt+…): діють і з гри, але лише поки студія відкрита й їх увімкнено.
+    let hotkeysOwner: WebContents | null = null;
+    const releaseHotkeys = (): void => {
+        for (const h of STUDIO_HOTKEYS) if (globalShortcut.isRegistered(h.accelerator)) globalShortcut.unregister(h.accelerator);
+        hotkeysOwner = null;
+    };
+    ipcMain.handle('studio:hotkeys', (e, on: boolean) => {
+        releaseHotkeys();
+        if (!on) return [];
+        const owner = e.sender;
+        hotkeysOwner = owner;
+        owner.once('destroyed', () => hotkeysOwner === owner && releaseHotkeys());
+        // Зайняті іншою програмою клавіші пропускаємо — повертаємо, які спрацюють.
+        return STUDIO_HOTKEYS.filter((h) => globalShortcut.register(h.accelerator, () => owner.isDestroyed() || owner.send('studio:hotkey', h.action))).map((h) => h.accelerator);
+    });
 
     // Екрани й вікна для джерела «Захоплення» (з мініатюрами для вибору).
     ipcMain.handle('capture:sources', async () => {

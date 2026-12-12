@@ -41,6 +41,7 @@ import { IconButton } from '@/components/ui';
 import { api } from '@/lib/api';
 import { defaultConfig, migrateRestream, type Source, type SourceKind, type StudioConfig, StudioEngine, uid } from './engine';
 import { resetTimer, type TimerMode, toggleTimer, TRANSITIONS, type TransitionKind } from './pure';
+import { hotkeyLabel, parseStudioAction, STUDIO_HOTKEYS } from '../../../main/studio-hotkeys';
 
 const KIND: Record<SourceKind, { label: string; icon: typeof Monitor }> = {
     screen: { label: 'Екран', icon: Monitor },
@@ -119,6 +120,36 @@ function StudioBody({ engine }: { engine: StudioEngine }) {
         window.addEventListener('keydown', onKey);
         return () => window.removeEventListener('keydown', onKey);
     }, [engine, config.scenes]);
+    // Ctrl+Alt+… — ті самі дії з гри, коли студія у фоні.
+    const [hotkeysTaken, setHotkeysTaken] = useState<string[]>([]);
+    const hotkeysOn = config.hotkeys !== false;
+    useEffect(() => {
+        const api = window.gamecon.studio;
+        void api.hotkeys(hotkeysOn).then(setHotkeysTaken, () => setHotkeysTaken([]));
+        const off = api.onHotkey((action) => {
+            const a = parseStudioAction(action);
+            if (!a) return;
+            const sc = engine.editScene;
+            if (a.kind === 'scene') {
+                const target = engine.config.scenes[a.index];
+                if (target) engine.pickScene(target.id);
+            } else if (a.kind === 'source') {
+                // Нумерація як у списку джерел: зверху вниз.
+                const s = [...sc.sources].reverse()[a.index];
+                if (s) s.visible = !s.visible;
+            } else if (a.kind === 'transition') engine.transition();
+            else if (a.kind === 'mic' || a.kind === 'desktop') {
+                const ch = engine.config[a.kind];
+                ch.muted = !ch.muted;
+                engine.applyAudio();
+            } else if (a.kind === 'record') void (engine.recording ? engine.stopRecording() : Promise.resolve(engine.startRecording())).catch(() => undefined);
+            commit();
+        });
+        return () => {
+            off();
+            void api.hotkeys(false);
+        };
+    }, [engine, hotkeysOn]);
 
     const addSource = (kind: SourceKind, props: Source['props'] = {}, name?: string): void => {
         const { width, height } = config.output;
@@ -274,6 +305,14 @@ function StudioBody({ engine }: { engine: StudioEngine }) {
                     <label className="mt-4 flex items-center gap-2 text-xs text-white/60">
                         <input type="checkbox" checked={!!config.studioMode} onChange={(e) => (engine.setStudioMode(e.target.checked), commit())} className="accent-[#22d3ee]" />
                         Режим студії
+                    </label>
+                    <label
+                        className="mt-1 flex items-center gap-2 text-xs text-white/60"
+                        title={STUDIO_HOTKEYS.filter((h) => !h.action.startsWith('scene:') && !h.action.startsWith('source:')).map((h) => `${hotkeyLabel(h.accelerator)} — ${h.label}`).concat('Ctrl+Alt+1…9 — сцени', 'Ctrl+Alt+Shift+1…9 — показати/сховати джерело').join('\n')}
+                    >
+                        <input type="checkbox" checked={hotkeysOn} onChange={(e) => ((config.hotkeys = e.target.checked), commit())} className="accent-[#22d3ee]" />
+                        Клавіші з гри (Ctrl+Alt)
+                        {hotkeysOn && hotkeysTaken.length < STUDIO_HOTKEYS.length && <span className="text-amber-300">· {STUDIO_HOTKEYS.length - hotkeysTaken.length} зайнято</span>}
                     </label>
                     {config.studioMode && (
                         <button type="button" onClick={() => (engine.transition(), commit())} disabled={scene.id === config.active} className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-lg bg-neon-cyan/20 py-1.5 text-sm font-semibold ring-1 ring-neon-cyan/50 hover:bg-neon-cyan/30 disabled:opacity-40">

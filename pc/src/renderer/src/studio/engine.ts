@@ -32,6 +32,8 @@ export type StudioConfig = { scenes: Scene[]; active: string; output: Output; mi
     transitionKind?: TransitionKind;
     /** Режим студії: правиш «Попередній перегляд», глядачі бачать «Ефір» до кнопки «Перехід». */
     studioMode?: boolean;
+    /** Глобальні гарячі клавіші Ctrl+Alt+… (типово увімкнені). */
+    hotkeys?: boolean;
     preview?: string };
 
 export const uid = (): string => Math.random().toString(36).slice(2, 10);

@@ -120,6 +120,9 @@ const api = {
     },
     studio: {
         open: () => ipcRenderer.invoke('studio:open'),
+        /** Глобальні гарячі клавіші студії (Ctrl+Alt+…); повертає ті, що вдалося зайняти. */
+        hotkeys: (on: boolean) => ipcRenderer.invoke('studio:hotkeys', on) as Promise<string[]>,
+        onHotkey: (listener: (action: string) => void) => on('studio:hotkey', listener),
         load: <T>(key: string) => ipcRenderer.invoke('store:get', key) as Promise<T | null>,
         persist: (key: string, value: unknown) => ipcRenderer.invoke('store:set', key, value),
         sources: () => ipcRenderer.invoke('capture:sources') as Promise<CaptureSource[]>,
