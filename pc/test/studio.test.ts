@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { hotkeyLabel, parseStudioAction, STUDIO_HOTKEYS } from '../src/main/studio-hotkeys';
-import { autoScene, counterText, formatClock, resetTimer, timerSeconds, timerText, toggleTimer, transitionFrame } from '../src/renderer/src/studio/pure';
+import { autoScene, counterText, resolveTransition, formatClock, resetTimer, timerSeconds, timerText, toggleTimer, transitionFrame } from '../src/renderer/src/studio/pure';
 
 describe('студія: таймер і лічильник', () => {
     it('формат часу', () => {
@@ -95,5 +95,26 @@ describe('автоперемикач сцен', () => {
     it('без гри — «Перерва» або нічого', () => {
         expect(autoScene(auto, null, ids)).toBe('b');
         expect(autoScene({ ...auto, idle: '' }, null, ids)).toBeNull();
+    });
+});
+
+describe('переходи: стінгер і свій для сцени', () => {
+    it('стінгер змінює сцену в точці зрізу', () => {
+        expect(transitionFrame('stinger', 0.2, 1920, 0.4)).toEqual({ from: { x: 0, alpha: 1 }, to: { x: 0, alpha: 0 } });
+        expect(transitionFrame('stinger', 0.5, 1920, 0.4)).toEqual({ from: { x: 0, alpha: 0 }, to: { x: 0, alpha: 1 } });
+    });
+
+    it('свій перехід сцени важливіший за загальний', () => {
+        const global = { kind: 'slide' as const, duration: 400 };
+        expect(resolveTransition(global, undefined, false)).toEqual({ kind: 'slide', duration: 400 });
+        expect(resolveTransition(global, { transitionKind: 'fade', transitionMs: 900 }, false)).toEqual({ kind: 'fade', duration: 900 });
+        expect(resolveTransition(global, { transitionKind: 'cut' }, false)).toEqual({ kind: 'cut', duration: 400 });
+        // Тривалість без свого виду — не враховується.
+        expect(resolveTransition(global, { transitionMs: 900 }, false)).toEqual({ kind: 'slide', duration: 400 });
+    });
+
+    it('стінгер без відео — затемнення', () => {
+        expect(resolveTransition({ kind: 'stinger', duration: 400 }, undefined, false).kind).toBe('fade');
+        expect(resolveTransition({ kind: 'stinger', duration: 400 }, undefined, true).kind).toBe('stinger');
     });
 });

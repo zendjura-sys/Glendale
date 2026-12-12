@@ -1,13 +1,14 @@
 /** Чиста логіка студії без DOM — таймери, лічильники й переходи (покрита тестами). */
 
 export type TimerMode = 'down' | 'up' | 'clock';
-export type TransitionKind = 'fade' | 'slide' | 'swipe' | 'cut';
+export type TransitionKind = 'fade' | 'slide' | 'swipe' | 'cut' | 'stinger';
 
 export const TRANSITIONS: Record<TransitionKind, string> = {
     fade: 'Затемнення',
     slide: 'Зсув',
     swipe: 'Виїзд',
     cut: 'Зріз',
+    stinger: 'Стінгер (своє відео)',
 };
 
 /** Стан таймера: скільки триває (s), коли запущено (ms) і де зупинено (ms). */
@@ -63,9 +64,12 @@ export function resetTimer(t: TimerState): TimerState {
 export const easeInOut = (t: number): number => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 
 /** Кадр переходу: зсув по X (у пікселях полотна) і прозорість старої й нової сцени. */
-export function transitionFrame(kind: TransitionKind, t: number, width: number): { from: { x: number; alpha: number }; to: { x: number; alpha: number } } {
+export function transitionFrame(kind: TransitionKind, t: number, width: number, cut = 0.5): { from: { x: number; alpha: number }; to: { x: number; alpha: number } } {
     const p = easeInOut(Math.min(1, Math.max(0, t)));
     switch (kind) {
+        // Стінгер: відео поверх, а сцена змінюється миттєво в точці зрізу (коли відео закриває екран).
+        case 'stinger':
+            return t < cut ? { from: { x: 0, alpha: 1 }, to: { x: 0, alpha: 0 } } : { from: { x: 0, alpha: 0 }, to: { x: 0, alpha: 1 } };
         case 'cut':
             return { from: { x: 0, alpha: 0 }, to: { x: 0, alpha: 1 } };
         case 'slide':
@@ -94,4 +98,16 @@ export function autoScene(auto: AutoSwitch | undefined, game: string | null, sce
         return exists(auto.game) ? auto.game : null;
     }
     return exists(auto.idle) ? auto.idle : null;
+}
+
+/** Перехід для сцени: свій (якщо задано), інакше загальний. Стінгер без відео — затемнення. */
+export function resolveTransition(
+    global: { kind?: TransitionKind; duration: number },
+    scene: { transitionKind?: TransitionKind; transitionMs?: number } | undefined,
+    stingerReady: boolean,
+): { kind: TransitionKind; duration: number } {
+    const kind = scene?.transitionKind ?? global.kind ?? 'fade';
+    const duration = scene?.transitionKind && scene.transitionMs != null ? scene.transitionMs : global.duration;
+    if (kind === 'stinger' && !stingerReady) return { kind: 'fade', duration };
+    return { kind, duration };
 }

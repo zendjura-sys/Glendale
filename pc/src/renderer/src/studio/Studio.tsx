@@ -39,7 +39,8 @@ import { HostExtras, StreamSummary } from '@/pages/live/LiveExtras';
 import { NotchBadge, NotchedCard } from '@/components/NotchedCard';
 import { IconButton } from '@/components/ui';
 import { api } from '@/lib/api';
-import { defaultConfig, migrateRestream, type Source, type SourceKind, type StudioConfig, StudioEngine, uid } from './engine';
+import { defaultConfig, migrateRestream, type Scene, type Source, type SourceKind, type StudioConfig, StudioEngine, uid } from './engine';
+import { mediaStore } from './media-store';
 import { type AutoSwitch, autoScene, resetTimer, type TimerMode, toggleTimer, TRANSITIONS, type TransitionKind } from './pure';
 import { hotkeyLabel, parseStudioAction, STUDIO_HOTKEYS } from '../../../main/studio-hotkeys';
 
@@ -101,6 +102,9 @@ function StudioBody({ engine }: { engine: StudioEngine }) {
         if (save.current) window.clearTimeout(save.current);
         save.current = window.setTimeout(() => void window.gamecon.studio.persist('studio', engine.config), 500);
     };
+    useEffect(() => {
+        if (engine.config.stinger) void mediaStore.get('stinger').then((blob) => (engine.setStinger(blob), rerender()));
+    }, [engine]);
     useEffect(() => {
         engine.onChange = rerender;
         engine.syncMedia();
@@ -345,6 +349,7 @@ function StudioBody({ engine }: { engine: StudioEngine }) {
                         Тривалість: {config.transition} мс
                         <input type="range" min={0} max={1500} step={50} value={config.transition} onChange={(e) => ((config.transition = Number(e.target.value)), commit())} className="mt-1 w-full accent-[#22d3ee]" />
                     </label>
+                    <SceneTransition engine={engine} scene={scene} onChange={commit} />
                 </NotchedCard>
 
                 {/* Превʼю. */}
@@ -1057,6 +1062,76 @@ function AutoSwitchPanel({ config, onChange }: { config: StudioConfig; onChange:
                         + Правило для гри
                     </button>
                 </div>
+            )}
+        </div>
+    );
+}
+
+/** Стінгер (відео з файлу) і свій перехід для сцени, яку зараз правлять. */
+function SceneTransition({ engine, scene, onChange }: { engine: StudioEngine; scene: Scene; onChange: () => void }) {
+    const config = engine.config;
+    const usesStinger = config.transitionKind === 'stinger' || config.scenes.some((s) => s.transitionKind === 'stinger');
+    const select = 'mt-1 w-full rounded-lg bg-white/5 px-2 py-1 text-sm text-white outline-none';
+    const pick = (file: File | undefined): void => {
+        if (!file) return;
+        void mediaStore.put('stinger', file).then(() => {
+            engine.setStinger(file);
+            config.stinger = { name: file.name, cutAt: config.stinger?.cutAt ?? 500 };
+            onChange();
+        });
+    };
+    const length = engine.stingerLength;
+    return (
+        <div className="mt-3 space-y-2 text-xs text-white/50">
+            {usesStinger && (
+                <div className="rounded-lg bg-white/[0.03] p-2">
+                    <div className="flex items-center gap-2">
+                        <span className="min-w-0 flex-1 truncate text-white/70">{config.stinger?.name ?? 'Відео не обрано'}</span>
+                        <label className="cursor-pointer text-neon-cyan hover:underline">
+                            {config.stinger ? 'Змінити' : 'Обрати відео'}
+                            <input type="file" accept="video/webm,video/mp4,video/quicktime" className="hidden" onChange={(e) => pick(e.target.files?.[0])} />
+                        </label>
+                    </div>
+                    {config.stinger && length > 0 && (
+                        <label className="mt-1.5 block">
+                            Зміна сцени на {config.stinger.cutAt} мс із {length}
+                            <input
+                                type="range"
+                                min={0}
+                                max={length}
+                                step={20}
+                                value={Math.min(config.stinger.cutAt, length)}
+                                onChange={(e) => ((config.stinger = { ...config.stinger!, cutAt: Number(e.target.value) }), onChange())}
+                                className="mt-1 w-full accent-[#22d3ee]"
+                            />
+                        </label>
+                    )}
+                </div>
+            )}
+            <label className="block">
+                Перехід до «{scene.name}»
+                <select
+                    value={scene.transitionKind ?? ''}
+                    onChange={(e) => {
+                        scene.transitionKind = (e.target.value || undefined) as TransitionKind | undefined;
+                        if (!scene.transitionKind) delete scene.transitionMs;
+                        onChange();
+                    }}
+                    className={select}
+                >
+                    <option value="">Як для всіх</option>
+                    {(Object.keys(TRANSITIONS) as TransitionKind[]).map((k) => (
+                        <option key={k} value={k}>
+                            {TRANSITIONS[k]}
+                        </option>
+                    ))}
+                </select>
+            </label>
+            {scene.transitionKind && scene.transitionKind !== 'cut' && scene.transitionKind !== 'stinger' && (
+                <label className="block">
+                    Тривалість: {scene.transitionMs ?? config.transition} мс
+                    <input type="range" min={0} max={1500} step={50} value={scene.transitionMs ?? config.transition} onChange={(e) => ((scene.transitionMs = Number(e.target.value)), onChange())} className="mt-1 w-full accent-[#22d3ee]" />
+                </label>
             )}
         </div>
     );

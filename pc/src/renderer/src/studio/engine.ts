@@ -1,7 +1,7 @@
 import { Room, RoomEvent, Track } from 'livekit-client';
 import { api } from '@/lib/api';
 import { type Destination, rtmpTarget } from '../../../main/restream-pure';
-import { type AutoSwitch, counterText, type TimerMode, timerText, type TransitionKind, transitionFrame } from './pure';
+import { type AutoSwitch, counterText, resolveTransition, type TimerMode, timerText, type TransitionKind, transitionFrame } from './pure';
 
 export type SourceKind = 'screen' | 'window' | 'camera' | 'image' | 'text' | 'color' | 'goals' | 'poll' | 'timer' | 'counter';
 /** Дані ефіру для живих джерел «Цілі ефіру» й «Ставка ефіру». */
@@ -24,7 +24,12 @@ export type Source = {
         /** Таймер: режим, тривалість (с), коли запущено й де зупинено (мс). Лічильник: значення. */
         mode?: TimerMode; duration?: number; startedAt?: number | null; pausedAt?: number | null; value?: number };
 };
-export type Scene = { id: string; name: string; sources: Source[] };
+export type Scene = { id: string; name: string; sources: Source[];
+    /** Свій перехід, коли ця сцена виходить в ефір (замість загального). */
+    transitionKind?: TransitionKind;
+    transitionMs?: number };
+/** Стінгер: відео з файлу (саме відео — в IndexedDB, тут лише назва) і момент зрізу сцени, мс. */
+export type Stinger = { name: string; cutAt: number };
 export type Output = { width: number; height: number; fps: number; bitrate: number };
 export type Channel = { deviceId?: string; gain: number; muted: boolean; enabled: boolean };
 export type StudioConfig = { scenes: Scene[]; active: string; output: Output; mic: Channel; desktop: Channel; rtmp: { url: string; key: string }; restream: Destination[]; transition: number;
@@ -36,6 +41,7 @@ export type StudioConfig = { scenes: Scene[]; active: string; output: Output; mi
     hotkeys?: boolean;
     /** Автоперемикач сцен за грою у фокусі. */
     autoSwitch?: AutoSwitch;
+    stinger?: Stinger;
     preview?: string };
 
 export const uid = (): string => Math.random().toString(36).slice(2, 10);
@@ -82,6 +88,8 @@ export class StudioEngine {
     private frame = 0;
     private previous: Scene | null = null;
     private transitionAt = 0;
+    private running: { kind: TransitionKind; duration: number; cut: number } = { kind: 'fade', duration: 0, cut: 0.5 };
+    private stingerVideo: HTMLVideoElement | null = null;
     config: StudioConfig;
     // Звук.
     private audio = new AudioContext({ sampleRate: 48000 });
@@ -159,7 +167,17 @@ export class StudioEngine {
     /** Перемкнути сцену в ефірі з переходом (затемнення, зсув, виїзд чи зріз). */
     switchScene(id: string): void {
         if (id === this.config.active) return;
-        this.previous = this.config.transitionKind === 'cut' ? null : this.scene;
+        const video = this.stingerVideo;
+        const ready = !!video && video.readyState >= 1 && Number.isFinite(video.duration) && video.duration > 0;
+        const target = this.config.scenes.find((s) => s.id === id);
+        const { kind, duration } = resolveTransition({ kind: this.config.transitionKind, duration: this.config.transition }, target, ready);
+        if (kind === 'stinger' && video) {
+            const length = video.duration * 1000;
+            this.running = { kind, duration: length, cut: Math.min(1, Math.max(0, (this.config.stinger?.cutAt ?? length / 2) / length)) };
+            video.currentTime = 0;
+            void video.play().catch(() => undefined);
+        } else this.running = { kind, duration, cut: 0.5 };
+        this.previous = kind === 'cut' || duration <= 0 ? null : this.scene;
         this.transitionAt = performance.now();
         this.config.active = id;
         this.syncMedia();
@@ -253,9 +271,9 @@ export class StudioEngine {
         const ctx = this.ctx;
         ctx.fillStyle = '#000';
         ctx.fillRect(0, 0, width, height);
-        const t = this.previous ? Math.min(1, (now - this.transitionAt) / Math.max(1, this.config.transition)) : 1;
+        const t = this.previous ? Math.min(1, (now - this.transitionAt) / Math.max(1, this.running.duration)) : 1;
         if (this.previous && t < 1) {
-            const f = transitionFrame(this.config.transitionKind ?? 'fade', t, width);
+            const f = transitionFrame(this.running.kind, t, width, this.running.cut);
             for (const [scene, part] of [[this.previous, f.from], [this.scene, f.to]] as const) {
                 if (part.alpha <= 0) continue;
                 ctx.save();
@@ -264,6 +282,7 @@ export class StudioEngine {
                 this.draw(scene, ctx);
                 ctx.restore();
             }
+            if (this.running.kind === 'stinger' && this.stingerVideo) ctx.drawImage(this.stingerVideo, 0, 0, width, height);
         } else {
             if (this.previous) {
                 this.previous = null;
@@ -605,7 +624,35 @@ export class StudioEngine {
         await api('PUT', `/api/v1/site/livecast/${this.broadcastId}/restream`, { platforms }).catch(() => undefined);
     }
 
+    /** Відео стінгера (Blob з IndexedDB або щойно обраний файл); його звук іде в ефір, не в колонки. */
+    setStinger(blob: Blob | null): void {
+        if (this.stingerVideo) {
+            this.stingerVideo.pause();
+            URL.revokeObjectURL(this.stingerVideo.src);
+            this.stingerVideo = null;
+        }
+        if (!blob) return;
+        const video = document.createElement('video');
+        video.src = URL.createObjectURL(blob);
+        video.preload = 'auto';
+        video.playsInline = true;
+        try {
+            this.audio.createMediaElementSource(video).connect(this.mix);
+        } catch {
+            video.muted = true;
+        }
+        video.load();
+        this.stingerVideo = video;
+    }
+
+    /** Тривалість стінгера, мс (0 — ще не завантажено). */
+    get stingerLength(): number {
+        const d = this.stingerVideo?.duration;
+        return d && Number.isFinite(d) ? Math.round(d * 1000) : 0;
+    }
+
     dispose(): void {
+        this.setStinger(null);
         cancelAnimationFrame(this.frame);
         window.clearInterval(this.liveTimer);
         for (const m of this.media.values()) m.stream?.getTracks().forEach((t) => t.stop());
