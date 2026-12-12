@@ -31,8 +31,11 @@ class _HubScreenState extends State<HubScreen> {
       load: () => api.get(Api.site('/hub/data')),
       builder: (data, reload) {
         final rail = maps(data['rail']);
-        return SafeArea(
-          bottom: false,
+        // Шапка застосунку прозора й плаває зверху: рейка й списки стартують під нею,
+        // а прокручуються під скляні кнопки (як решта екранів).
+        return MediaQuery.removePadding(
+          context: context,
+          removeTop: true,
           child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             _Rail(rail: rail, active: space, onPick: (key) => setState(() => space = key)),
             Expanded(
@@ -59,7 +62,7 @@ class _Rail extends StatelessWidget {
     return Container(
       width: 68,
       decoration: BoxDecoration(border: Border(right: BorderSide(color: Colors.white.withValues(alpha: 0.06)))),
-      child: ListView(padding: const EdgeInsets.symmetric(vertical: 10), children: [
+      child: ListView(padding: EdgeInsets.only(top: siteHeaderInset(context), bottom: ShellChrome.bottomOf(context) + 10), children: [
         _RailButton(
           active: active == null,
           tooltip: tr('Особисті повідомлення'),
@@ -160,7 +163,7 @@ class _Direct extends StatelessWidget {
   Widget build(BuildContext context) {
     return RefreshIndicator(
       onRefresh: onRefresh,
-      child: ListView(padding: const EdgeInsets.fromLTRB(12, 14, 12, 120), children: [
+      child: ListView(padding: EdgeInsets.fromLTRB(12, siteHeaderInset(context), 12, ShellChrome.bottomOf(context) + 16), children: [
         _Heading(tr('Особисті повідомлення')),
         if (conversations.isEmpty) QuietEmpty(icon: LucideIcons.messageCircle, text: tr('Ще немає бесід.')),
         for (final c in conversations)
@@ -193,7 +196,7 @@ class _Space extends StatelessWidget {
         final href = text(tree['href']);
         return RefreshIndicator(
           onRefresh: reload,
-          child: ListView(padding: const EdgeInsets.fromLTRB(12, 14, 12, 120), children: [
+          child: ListView(padding: EdgeInsets.fromLTRB(12, siteHeaderInset(context), 12, ShellChrome.bottomOf(context) + 16), children: [
             GestureDetector(
               onTap: href == null ? null : () => context.push(appPathFor(href)),
               child: Row(children: [

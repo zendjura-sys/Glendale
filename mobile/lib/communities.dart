@@ -129,7 +129,7 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
           trailing: PrimaryButton(label: tr('Створити'), icon: LucideIcons.plus, expand: false, onPressed: _create),
         ),
         CatalogStatsCard(
-          title: tr('Сервери за інтересами'),
+          title: tr('Спільноти за інтересами'),
           text: tr('Фандоми, команди й сторінки улюблених ігор: стіна з новинами, як у групі, і канали з голосом, як на сервері.'),
           tiles: [
             (compact(stats['communities'] ?? 0), tr('Спільнот')),
