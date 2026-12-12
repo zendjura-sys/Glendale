@@ -7,6 +7,7 @@ import {
     ShieldCheck,
 } from 'lucide-react';
 import { useState } from 'react';
+import { GcIdLogo } from '@/components/gc/gc-id';
 import { UserAvatar } from '@/components/gc/user-avatar';
 import { timeAgo } from '@/lib/format';
 import { tr } from '@/lib/i18n';
@@ -72,6 +73,9 @@ export default function DeveloperAuthorize({
             <Head title={tr('Увійти через GameCon')} />
             <div className="mx-auto max-w-md py-4">
                 <section className="gc-solid space-y-3.5 rounded-2xl p-6">
+                    <div className="flex justify-center">
+                        <GcIdLogo size="sm" />
+                    </div>
                     <div className="flex items-center justify-center gap-3">
                         <span className="grid size-14 place-items-center rounded-2xl bg-primary/15 text-primary">
                             <AppWindow className="size-7" />
