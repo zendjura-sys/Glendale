@@ -7,8 +7,7 @@ import 'i18n.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-/// Лого GC ID (новий дизайн, Android): знак «G з людиною» та напис «GC ID».
-/// На світлій темі напис темно-синій, на темній — білий.
+/// Щит і фірмовий напис GC ID для обох тем.
 class GcIdLogo extends StatelessWidget {
   const GcIdLogo({this.size = 28, this.color, super.key});
 
@@ -24,13 +23,10 @@ class GcIdLogo extends StatelessWidget {
     return Semantics(
       label: 'GC ID',
       excludeSemantics: true,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Image.asset('assets/gcid/gcid-shield.png', height: size * 1.5, width: size * 1.5, filterQuality: FilterQuality.medium),
-          SizedBox(width: size * 0.3),
-          Text('GC ID', style: display(size * 0.78, color: light ? const Color(0xFF0F1115) : Colors.white)),
-        ],
+      child: Image.asset(
+        light ? 'assets/gcid/gcid-logo.png' : 'assets/gcid/gcid-logo-dark.png',
+        height: size * 1.5,
+        filterQuality: FilterQuality.medium,
       ),
     );
   }

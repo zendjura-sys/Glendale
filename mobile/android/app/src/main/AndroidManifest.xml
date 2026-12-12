@@ -36,6 +36,7 @@
     <application
         android:label="GameCon"
         android:name="${applicationName}"
+        android:roundIcon="@mipmap/ic_launcher_round"
         android:icon="@mipmap/ic_launcher">
         <!-- Android Auto (№263): музика GameCon на екрані машини (дерево медіа — GcAudioHandler.getChildren). -->
         <meta-data
