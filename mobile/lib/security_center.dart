@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'api.dart';
+import 'gcid.dart';
 import 'i18n.dart';
 import 'state.dart';
 import 'theme.dart';
@@ -23,7 +24,7 @@ class SecurityCheckScreen extends StatelessWidget {
       builder: (data, reload) {
         final check = mapOf(data['check']);
         return ScreenScroll(onRefresh: reload, children: [
-          PageTitle('GC ID Guard', subtitle: tr('Перевірка безпеки: виконано {score} з {total}', {'score': '${check['score']}', 'total': '${check['total']}'})),
+          PageTitle('GC ID Protect', trailing: const GcIdShield(size: 44), subtitle: tr('Перевірка безпеки: виконано {score} з {total}', {'score': '${check['score']}', 'total': '${check['total']}'})),
           Glass(
             padding: const EdgeInsets.all(12),
             child: Column(children: [

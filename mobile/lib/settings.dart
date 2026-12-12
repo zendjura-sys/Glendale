@@ -21,6 +21,7 @@ import 'shell.dart';
 import 'state.dart';
 import 'theme_controller.dart';
 import 'account.dart';
+import 'gcid.dart';
 import 'theme.dart';
 import 'widgets.dart';
 import 'i18n.dart';
@@ -290,7 +291,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     _link(LucideIcons.appWindow, tr('Підключені застосунки'), '/settings/connected-apps'),
                     _link(LucideIcons.usersRound, tr('Сімейний план GameCon+'), '/settings/household'),
                     _link(LucideIcons.shieldCheck, tr('Батьківський контроль'), '/settings/parental'),
-                    _link(LucideIcons.shieldAlert, 'GC ID Guard', '/settings/security-check', hint: tr('Перевірка безпеки, 2FA, входи, довірені друзі')),
+                    ListTile(
+                      leading: const GcIdShield(size: 26),
+                      title: Text('GC ID Protect', style: body(14.5, weight: FontWeight.w600)),
+                      subtitle: Text(tr('Перевірка безпеки, 2FA, входи, довірені друзі'), style: body(12, color: faint)),
+                      trailing: Icon(LucideIcons.chevronRight, color: faint),
+                      onTap: () => context.push('/settings/security-check'),
+                    ),
                   ]),
                 ),
                 const SizedBox(height: 12),

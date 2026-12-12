@@ -2,6 +2,7 @@ import { Link } from '@inertiajs/react';
 import { CheckCircle2, CircleAlert, ShieldAlert } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
+import { GcIdShield } from '@/components/gc/gc-id';
 import { UserAvatar } from '@/components/gc/user-avatar';
 import { SettingsCard } from '@/layouts/settings/layout';
 import { api } from '@/lib/api';
@@ -38,7 +39,8 @@ export function SecurityCheckCard() {
 
     return (
         <SettingsCard
-            title="GC ID Guard"
+            title="GC ID Protect"
+            icon={<GcIdShield className="h-6" />}
             description={tr('Перевірка безпеки: виконано {score} з {total}', {
                 score: check.score,
                 total: check.total,

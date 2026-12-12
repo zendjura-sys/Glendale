@@ -296,8 +296,11 @@ export function SettingsCard({
     children,
     tone = 'default',
     list = false,
+    icon,
 }: PropsWithChildren<{
     title: string;
+    /** Значок перед заголовком (напр. щит GC ID Protect). */
+    icon?: ReactNode;
     description?: string;
     tone?: 'default' | 'danger';
     list?: boolean;
@@ -307,10 +310,11 @@ export function SettingsCard({
             <div className="mb-2 px-1">
                 <h2
                     className={cn(
-                        'text-[15px] font-semibold',
+                        'flex items-center gap-2 text-[15px] font-semibold',
                         tone === 'danger' ? 'text-rose-300' : 'text-white',
                     )}
                 >
+                    {icon}
                     {title}
                 </h2>
                 {description && (
