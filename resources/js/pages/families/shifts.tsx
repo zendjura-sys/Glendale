@@ -6,8 +6,10 @@ import {
     Check,
     Crown,
     Hand,
+    Play,
     Plus,
     Repeat2,
+    Square,
     Target,
     Trash2,
     Undo2,
@@ -33,6 +35,10 @@ type Shift = {
     ends_at: string;
     member: { id: number; display: string } | null;
     mine: boolean;
+    checked_in_at?: string | null;
+    checked_out_at?: string | null;
+    can_check_in?: boolean;
+    can_check_out?: boolean;
     partners: {
         id: number;
         member_id: number;
@@ -444,6 +450,62 @@ export default function Shifts(props: Props) {
                                                                   'Вийти зі зміни',
                                                               )}
                                                     </button>
+                                                )}
+                                                {s.can_check_in && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            post(
+                                                                `${base}/shifts/${s.id}/check-in`,
+                                                            )
+                                                        }
+                                                        className="inline-flex h-8 items-center gap-1 rounded-lg bg-emerald-500/20 px-2.5 text-xs font-semibold text-emerald-200"
+                                                    >
+                                                        <Play className="size-3.5" />
+                                                        {tr('Почав')}
+                                                    </button>
+                                                )}
+                                                {s.can_check_out && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            post(
+                                                                `${base}/shifts/${s.id}/check-out`,
+                                                            )
+                                                        }
+                                                        className="inline-flex h-8 items-center gap-1 rounded-lg bg-amber-500/20 px-2.5 text-xs font-semibold text-amber-200"
+                                                    >
+                                                        <Square className="size-3.5" />
+                                                        {tr('Закінчив')}
+                                                    </button>
+                                                )}
+                                                {s.checked_out_at && (
+                                                    <span className="inline-flex h-8 items-center text-xs text-white/50">
+                                                        {tr(
+                                                            'Відмічено: {from}–{to}',
+                                                            {
+                                                                from: new Date(
+                                                                    s.checked_in_at ??
+                                                                        s.starts_at,
+                                                                ).toLocaleTimeString(
+                                                                    [],
+                                                                    {
+                                                                        hour: '2-digit',
+                                                                        minute: '2-digit',
+                                                                    },
+                                                                ),
+                                                                to: new Date(
+                                                                    s.checked_out_at,
+                                                                ).toLocaleTimeString(
+                                                                    [],
+                                                                    {
+                                                                        hour: '2-digit',
+                                                                        minute: '2-digit',
+                                                                    },
+                                                                ),
+                                                            },
+                                                        )}
+                                                    </span>
                                                 )}
                                                 {s.mine &&
                                                     new Date(s.starts_at) >

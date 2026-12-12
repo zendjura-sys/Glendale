@@ -1652,6 +1652,8 @@ Route::prefix('v1')->group(function () {
                     Route::post('shifts', [Families\FamilyShiftController::class, 'store'])->middleware('family.section:shifts')->middleware('throttle:30,1');
                     Route::post('shifts/{shift}/assign', [Families\FamilyShiftController::class, 'assign'])->middleware('family.section:shifts')->whereNumber('shift');
                     Route::post('shifts/{shift}/claim', [Families\FamilyShiftController::class, 'claim'])->middleware('family.section:shifts')->whereNumber('shift')->middleware('throttle:30,1');
+                    Route::post('shifts/{shift}/check-in', [Families\FamilyShiftController::class, 'checkIn'])->middleware('family.section:shifts')->whereNumber('shift')->middleware('throttle:30,1');
+                    Route::post('shifts/{shift}/check-out', [Families\FamilyShiftController::class, 'checkOut'])->middleware('family.section:shifts')->whereNumber('shift')->middleware('throttle:30,1');
                     Route::post('shifts/{shift}/release', [Families\FamilyShiftController::class, 'release'])->middleware('family.section:shifts')->whereNumber('shift');
                     Route::post('shifts/{shift}/join', [Families\FamilyShiftController::class, 'join'])->middleware('family.section:shifts')->whereNumber('shift')->middleware('throttle:30,1');
                     Route::post('shifts/{shift}/partners/{partner}', [Families\FamilyShiftController::class, 'partner'])->middleware('family.section:shifts')->whereNumber(['shift', 'partner']);

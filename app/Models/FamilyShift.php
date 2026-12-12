@@ -30,6 +30,9 @@ use Illuminate\Support\Carbon;
  * @property int|null $swap_member_id
  * @property Carbon|null $reminded_soon_at
  * @property Carbon|null $summarized_at
+ * @property Carbon|null $checked_in_at
+ * @property Carbon|null $checked_out_at
+ * @property Carbon|null $reminded_end_at
  * @property-read FamilyMember|null $swapMember
  * @property-read FamilyMember|null $member
  * @property-read Collection<int, FamilyShiftPartner> $partners
@@ -39,7 +42,7 @@ class FamilyShift extends Model
 {
     protected function casts(): array
     {
-        return ['starts_at' => 'datetime', 'ends_at' => 'datetime', 'goal' => 'array', 'completed_at' => 'datetime', 'reminded_at' => 'datetime', 'swap_requested_at' => 'datetime', 'reminded_soon_at' => 'datetime', 'summarized_at' => 'datetime'];
+        return ['starts_at' => 'datetime', 'ends_at' => 'datetime', 'goal' => 'array', 'completed_at' => 'datetime', 'reminded_at' => 'datetime', 'swap_requested_at' => 'datetime', 'reminded_soon_at' => 'datetime', 'summarized_at' => 'datetime', 'checked_in_at' => 'datetime', 'checked_out_at' => 'datetime', 'reminded_end_at' => 'datetime'];
     }
 
     /** @return BelongsTo<FamilyMember, $this> */
@@ -62,5 +65,15 @@ class FamilyShift extends Model
     public function partners(): HasMany
     {
         return $this->hasMany(FamilyShiftPartner::class, 'shift_id')->orderBy('id');
+    }
+
+    /** Скільки хвилин бригадир відпрацював за відмітками «почав / закінчив» (0 — не відмічався). */
+    public function workedMinutes(): int
+    {
+        if ($this->checked_in_at === null) {
+            return 0;
+        }
+
+        return max(0, (int) $this->checked_in_at->diffInMinutes($this->checked_out_at ?? now()));
     }
 }

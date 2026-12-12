@@ -7,11 +7,14 @@ use App\Models\FamilyMember;
 use App\Models\FamilyReport;
 use App\Models\FamilyShift;
 use App\Models\FamilyShiftPartner;
+use App\Notifications\EventReminder;
 use App\Services\Families\FamilyAudit;
 use App\Services\Families\FamilyChat;
 use App\Services\Families\FamilyNotifier;
 use App\Services\Families\ShiftGoals;
+use App\Services\Shifts\ShiftReminders;
 use Carbon\CarbonImmutable;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -46,6 +49,11 @@ class FamilyShiftController extends FamilyBaseController
                 'ends_at' => $s->ends_at->toIso8601String(),
                 'member' => $s->member ? ['id' => $s->member->id, 'display' => $s->member->displayName()] : null,
                 'mine' => $s->member_id === $member->id,
+                // «Почав / закінчив»: бригадир відмічається з годинника, телефона чи сайту.
+                'checked_in_at' => $s->checked_in_at?->toIso8601String(),
+                'checked_out_at' => $s->checked_out_at?->toIso8601String(),
+                'can_check_in' => $s->member_id === $member->id && $s->checked_in_at === null && ! $s->ends_at->isPast() && $s->starts_at->lte(now()->addMinutes(30)),
+                'can_check_out' => $s->member_id === $member->id && $s->checked_in_at !== null && $s->checked_out_at === null,
                 // Обмін: бригадир шукає заміну, хтось зголосився — керівництво підтверджує.
                 'swap' => $s->swap_requested_at !== null ? [
                     'note' => $s->swap_note,
@@ -175,6 +183,56 @@ class FamilyShiftController extends FamilyBaseController
         $shift->update(['member_id' => $member->id]);
         $audit->log($family, 'SHIFT_CLAIM', $member, null, ['shift_id' => $shift->id, 'title' => $shift->title]);
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Зміна ваша.']);
+
+        return back();
+    }
+
+    /** «Почав зміну» — з годинника, телефона чи сайту. За 10 хв до кінця прийде нагадування. */
+    public function checkIn(Request $request, Family $family, FamilyShift $shift, FamilyAudit $audit): JsonResponse|RedirectResponse
+    {
+        $member = $this->member($request, $family, write: true);
+        abort_unless($shift->family_id === $family->id && $shift->member_id === $member->id, 403, 'Відмічатися може бригадир зміни.');
+        abort_if($shift->ends_at->isPast(), 422, 'Зміна вже минула.');
+        abort_if($shift->starts_at->gt(now()->addMinutes(30)), 422, 'Почати можна не раніше ніж за 30 хвилин до зміни.');
+        if ($shift->checked_in_at === null) {
+            $shift->forceFill(['checked_in_at' => now(), 'checked_out_at' => null])->save();
+            $audit->log($family, 'SHIFT_CHECK_IN', $member, null, ['shift_id' => $shift->id, 'title' => $shift->title]);
+        }
+
+        return $this->shiftResponse($request, $shift, 'Зміну почато. За 10 хвилин до кінця нагадаємо.');
+    }
+
+    /** «Закінчив зміну» — відпрацьований час одразу йде в підсумок зміни. */
+    public function checkOut(Request $request, Family $family, FamilyShift $shift, FamilyAudit $audit, ShiftReminders $reminders): JsonResponse|RedirectResponse
+    {
+        $member = $this->member($request, $family, write: true);
+        abort_unless($shift->family_id === $family->id && $shift->member_id === $member->id, 403, 'Відмічатися може бригадир зміни.');
+        abort_if($shift->checked_in_at === null, 422, 'Спершу почніть зміну.');
+        if ($shift->checked_out_at === null) {
+            $shift->forceFill(['checked_out_at' => now(), 'summarized_at' => now()])->save();
+            $audit->log($family, 'SHIFT_CHECK_OUT', $member, null, ['shift_id' => $shift->id, 'title' => $shift->title, 'minutes' => $shift->workedMinutes()]);
+            $shift->load(['partners.member']);
+            $member->user?->notify(new EventReminder($reminders->summary($shift), '/f/'.$family->slug.'/shifts', $family->id));
+        }
+
+        return $this->shiftResponse($request, $shift, 'Зміну завершено: '.$shift->workedMinutes().' хв. Підсумок — у сповіщеннях.');
+    }
+
+    private function shiftResponse(Request $request, FamilyShift $shift, string $message): JsonResponse|RedirectResponse
+    {
+        if ($request->expectsJson()) {
+            return response()->json([
+                'message' => $message,
+                'shift' => [
+                    'id' => $shift->id,
+                    'checked_in_at' => $shift->checked_in_at?->toIso8601String(),
+                    'checked_out_at' => $shift->checked_out_at?->toIso8601String(),
+                    'ends_at' => $shift->ends_at->toIso8601String(),
+                    'worked_minutes' => $shift->workedMinutes(),
+                ],
+            ]);
+        }
+        Inertia::flash('toast', ['type' => 'success', 'message' => $message]);
 
         return back();
     }

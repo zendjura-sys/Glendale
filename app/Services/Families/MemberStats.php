@@ -86,7 +86,10 @@ class MemberStats
                 'events' => (int) ($score['events'] ?? 0),
             ],
             'shift' => $shift ? [
+                'id' => $shift->id,
                 'title' => $shift->title,
+                'checked_in_at' => $shift->checked_in_at?->toIso8601String(),
+                'checked_out_at' => $shift->checked_out_at?->toIso8601String(),
                 'starts_at' => $shift->starts_at->toIso8601String(),
                 'ends_at' => $shift->ends_at->toIso8601String(),
                 'active' => $shift->starts_at->isPast(),

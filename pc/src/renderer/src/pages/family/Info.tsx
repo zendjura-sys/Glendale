@@ -343,7 +343,7 @@ export function FamilyAudit({ slug }: FamilyTabProps) {
     );
 }
 
-type Shift = { id: number; title: string; note: string | null; starts_at: string; ends_at: string; member: { id: number; display: string } | null; mine: boolean; partners: { id: number; member_id: number; display: string; status: string; me: boolean }[]; goal: { label: string; count: number; progress: number; done: boolean; missed?: boolean } | null; can_lead: boolean; can_join: boolean };
+type Shift = { id: number; title: string; note: string | null; starts_at: string; ends_at: string; member: { id: number; display: string } | null; mine: boolean; can_check_in?: boolean; can_check_out?: boolean; partners: { id: number; member_id: number; display: string; status: string; me: boolean }[]; goal: { label: string; count: number; progress: number; done: boolean; missed?: boolean } | null; can_lead: boolean; can_join: boolean };
 type ShiftsPage = { week: { offset: number; start: string }; shifts: Shift[]; roster: Roster; rules: { self_claim: boolean; week_limit: number; remind: boolean }; goal_types: Record<string, string>; tiers: Record<string, string>; my_week: unknown };
 
 /** Зміни: тиждень, взяти / звільнити / приєднатися, ціль зміни; для організаторів — створити й призначити. */
@@ -396,6 +396,16 @@ export function FamilyShifts({ slug, shell }: FamilyTabProps) {
                             {!s.member && d.rules.self_claim && (
                                 <Button small tone="ok" disabled={busy} onClick={() => act(s, 'claim')}>
                                     Взяти
+                                </Button>
+                            )}
+                            {s.can_check_in && (
+                                <Button small tone="ok" disabled={busy} onClick={() => act(s, 'check-in')}>
+                                    Почав
+                                </Button>
+                            )}
+                            {s.can_check_out && (
+                                <Button small tone="ok" disabled={busy} onClick={() => act(s, 'check-out')}>
+                                    Закінчив
                                 </Button>
                             )}
                             {s.mine && (

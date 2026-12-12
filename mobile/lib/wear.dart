@@ -1,6 +1,9 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:http/http.dart' as http;
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -10,6 +13,7 @@ import 'api.dart';
 import 'i18n.dart';
 import 'state.dart';
 import 'theme.dart';
+import 'voice_note.dart';
 import 'voice_room.dart' show VoiceCall;
 import 'widgets.dart';
 
@@ -277,7 +281,16 @@ class _WearHomeState extends State<WearHome> {
                         value: tr('рівень {v}', {'v': mapOf(data!['season'])['level'] ?? 0}),
                         onTap: () => context.go('/season'),
                       ),
-                    if (family != null && on('families')) _WearFamily(widget: family!),
+                    if (family != null && on('families')) ...[
+                      if (family!['shift'] is Map)
+                        _WearShift(
+                          api: widget.session.api,
+                          slug: text(mapOf(family!['family'])['slug']) ?? '',
+                          shift: mapOf(family!['shift']),
+                          onDone: () => unawaited(_reload(quiet: true)),
+                        ),
+                      _WearFamily(widget: family!),
+                    ],
                     _WearTile(
                       icon: LucideIcons.usersRound,
                       label: friends.isEmpty ? tr('Друзі онлайн') : friends.map((f) => text(f['first_name']) ?? text(f['name']) ?? '').join(', '),
@@ -567,6 +580,53 @@ class _WearChatState extends State<WearChat> {
   bool sending = false;
   int? meId;
 
+  /// Голосове з годинника: дотик — запис, ще дотик — надіслати (утримувати палець на малому екрані незручно).
+  final recorder = VoiceRecorder();
+
+  @override
+  void dispose() {
+    recorder.dispose();
+    super.dispose();
+  }
+
+  Future<void> _voice() async {
+    if (sending) return;
+    if (!recorder.active) {
+      // На годиннику — менший бітрейт: файл легший для мобільного зв’язку.
+      recorder.onLimit = _voice;
+      final ok = await recorder.start(bitRate: 32000);
+      if (!mounted) return;
+      if (!ok) {
+        toast(context, tr('Дозвольте доступ до мікрофона в налаштуваннях годинника.'));
+        return;
+      }
+      unawaited(HapticFeedback.mediumImpact());
+      setState(() {});
+      return;
+    }
+    if (recorder.elapsed < const Duration(milliseconds: 700)) {
+      await recorder.cancel();
+      if (mounted) setState(() {});
+      return;
+    }
+    final note = await recorder.finish();
+    if (note == null || !mounted) return;
+    setState(() => sending = true);
+    try {
+      await widget.api.upload(
+        '/api/v1/messages/$id',
+        {'voice_duration': '${note.seconds}', 'voice_waveform': jsonEncode(note.waveform)},
+        [await http.MultipartFile.fromPath('voice', note.path, filename: 'voice.m4a')],
+      );
+      unawaited(HapticFeedback.lightImpact());
+      await _load();
+    } catch (e) {
+      if (mounted) toast(context, e, kind: ToastKind.error);
+    } finally {
+      if (mounted) setState(() => sending = false);
+    }
+  }
+
   int get id => intOf(widget.chat['id']);
 
   static List<String> replies() => [tr('Так'), tr('Ок'), tr('Вже йду'), tr('Зараз не можу'), tr('Наберу пізніше')];
@@ -632,6 +692,30 @@ class _WearChatState extends State<WearChat> {
                 );
               }),
             const SizedBox(height: 6),
+            ListenableBuilder(
+              listenable: recorder,
+              builder: (context, _) => Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                if (recorder.active)
+                  IconButton(
+                    tooltip: tr('Скасувати'),
+                    icon: const Icon(LucideIcons.x, size: 18),
+                    onPressed: () async {
+                      await recorder.cancel();
+                      if (mounted) setState(() {});
+                    },
+                  ),
+                FilledButton.icon(
+                  onPressed: sending ? null : _voice,
+                  style: FilledButton.styleFrom(backgroundColor: recorder.active ? const Color(0xFFEF4444) : primary, visualDensity: VisualDensity.compact),
+                  icon: Icon(recorder.active ? LucideIcons.send : LucideIcons.mic, size: 16),
+                  label: Text(
+                    recorder.active ? '${recorder.elapsed.inMinutes}:${(recorder.elapsed.inSeconds % 60).toString().padLeft(2, '0')}' : tr('Голосом'),
+                    style: body(11.5, weight: FontWeight.w700),
+                  ),
+                ),
+              ]),
+            ),
+            const SizedBox(height: 4),
             Wrap(alignment: WrapAlignment.center, spacing: 4, runSpacing: 4, children: [
               for (final r in replies())
                 ActionChip(
@@ -686,3 +770,104 @@ class _WearFamily extends StatelessWidget {
     );
   }
 }
+
+/// Зміна на годиннику: «Почав / Закінчив» одним дотиком, таймер до кінця і вібрація за 10 хвилин.
+/// Сервер теж надсилає пуш за 10 хв (якщо годинник у кишені екраном вниз), а «Закінчив» одразу пише час у підсумок.
+class _WearShift extends StatefulWidget {
+  const _WearShift({required this.api, required this.slug, required this.shift, required this.onDone});
+  final Api api;
+  final String slug;
+  final Map<String, dynamic> shift;
+  final VoidCallback onDone;
+
+  @override
+  State<_WearShift> createState() => _WearShiftState();
+}
+
+class _WearShiftState extends State<_WearShift> {
+  Timer? _tick;
+  bool _busy = false;
+  bool _buzzed = false;
+
+  DateTime? get _ends => DateTime.tryParse(text(widget.shift['ends_at']) ?? '')?.toLocal();
+  DateTime? get _starts => DateTime.tryParse(text(widget.shift['starts_at']) ?? '')?.toLocal();
+  bool get _checkedIn => widget.shift['checked_in_at'] != null && widget.shift['checked_out_at'] == null;
+
+  @override
+  void initState() {
+    super.initState();
+    _tick = Timer.periodic(const Duration(seconds: 20), (_) => _check());
+    _check();
+  }
+
+  void _check() {
+    final ends = _ends;
+    if (ends != null && _checkedIn && !_buzzed) {
+      final left = ends.difference(DateTime.now());
+      if (left <= const Duration(minutes: 10) && left > Duration.zero) {
+        _buzzed = true;
+        unawaited(HapticFeedback.heavyImpact());
+        Future<void>.delayed(const Duration(milliseconds: 400), HapticFeedback.heavyImpact);
+      }
+    }
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    _tick?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _act(String what) async {
+    if (_busy || widget.slug.isEmpty) return;
+    setState(() => _busy = true);
+    try {
+      final res = await widget.api.post(Api.site('/f/${widget.slug}/shifts/${widget.shift['id']}/$what'));
+      unawaited(HapticFeedback.mediumImpact());
+      if (mounted && text(res['message']) != null) toast(context, text(res['message'])!);
+      widget.onDone();
+    } catch (e) {
+      if (mounted) toast(context, e, kind: ToastKind.error);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ends = _ends;
+    final starts = _starts;
+    final now = DateTime.now();
+    String hm(Duration d) => d.inHours > 0 ? '${d.inHours}:${(d.inMinutes % 60).toString().padLeft(2, '0')}' : tr('{m} хв', {'m': d.inMinutes.clamp(0, 59)});
+    final status = ends == null
+        ? ''
+        : _checkedIn
+            ? tr('до кінця {t}', {'t': hm(ends.difference(now))})
+            : (starts != null && starts.isAfter(now) ? tr('за {t}', {'t': hm(starts.difference(now))}) : tr('йде зараз'));
+    final soon = _checkedIn && ends != null && ends.difference(now) <= const Duration(minutes: 10);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        decoration: BoxDecoration(color: soon ? const Color(0xFF3B2A10) : card, borderRadius: BorderRadius.circular(14)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            Icon(LucideIcons.timer, size: 15, color: soon ? gold : primary),
+            const SizedBox(width: 6),
+            Expanded(child: Text(text(widget.shift['title']) ?? tr('Зміна'), style: body(12, weight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis)),
+          ]),
+          if (status.isNotEmpty) Text(status, style: body(11, color: soon ? gold : muted)),
+          const SizedBox(height: 6),
+          if (widget.shift['checked_out_at'] != null)
+            Text(tr('Зміну завершено ✅'), style: body(11, color: muted))
+          else if (_checkedIn)
+            GhostButton(label: tr('Закінчив'), icon: LucideIcons.square, compact: true, onPressed: _busy ? null : () => _act('check-out'))
+          else
+            PrimaryButton(label: tr('Почав'), icon: LucideIcons.play, compact: true, busy: _busy, onPressed: _busy ? null : () => _act('check-in')),
+        ]),
+      ),
+    );
+  }
+}
+

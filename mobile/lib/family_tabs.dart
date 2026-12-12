@@ -2040,6 +2040,14 @@ class ShiftsTab extends StatelessWidget {
                               ]),
                               if (s['swap'] is Map) _ShiftSwap(ctx: ctx, shift: s),
                               const SizedBox(height: 8),
+                              if (s['can_check_in'] == true) ...[
+                                PrimaryButton(label: tr('Почав'), icon: LucideIcons.play, compact: true, onPressed: () => ctx.act(context, () => ctx.api.post(ctx.path('shifts/${s['id']}/check-in')))),
+                                const SizedBox(height: 4),
+                              ],
+                              if (s['can_check_out'] == true) ...[
+                                PrimaryButton(label: tr('Закінчив'), icon: LucideIcons.square, compact: true, onPressed: () => ctx.act(context, () => ctx.api.post(ctx.path('shifts/${s['id']}/check-out')))),
+                                const SizedBox(height: 4),
+                              ],
                               if (s['member'] == null)
                                 PrimaryButton(label: tr('Взяти'), compact: true, onPressed: () => ctx.act(context, () => ctx.api.post(ctx.path('shifts/${s['id']}/claim'))))
                               else if (s['mine'] == true)
