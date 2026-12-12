@@ -15,6 +15,7 @@ import 'color_vision.dart';
 import 'api.dart';
 import 'app_login.dart' show appLoginIdFrom;
 import 'family_widget.dart';
+import 'offline.dart';
 import 'pulse_widget.dart';
 import 'seasonal.dart';
 import 'player_view.dart';
@@ -367,6 +368,8 @@ class _AppShellState extends State<AppShell> {
                     ),
                     // Вогники над шапкою, гірлянда й стрічка під нею.
                     Positioned.fill(child: SeasonHeader(season: season, headerBottom: topInset + siteBarHeight)),
+                    // Без мережі: «показуємо збережене», скільки чекає в черзі.
+                    Positioned(top: topInset + siteBarHeight + 6, left: 0, right: 0, child: const Center(child: OfflinePill())),
                     if (rail)
                       Positioned(
                         top: topInset + siteBarHeight + 10,

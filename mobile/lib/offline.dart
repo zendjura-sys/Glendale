@@ -1,0 +1,344 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+import 'package:path_provider/path_provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'api.dart';
+import 'i18n.dart';
+import 'theme.dart';
+
+/// Застосунок без мережі (група 14D): останні відповіді стрічки, чатів і сім’ї лежать на диску.
+/// Немає зв’язку — `Api.get` віддає збережене з позначкою `_offline` замість помилки.
+class OfflineCache {
+  OfflineCache._();
+
+  /// Тека кешу; у тестах підміняється тимчасовою.
+  static Directory? dir;
+
+  /// Чий кеш: короткий відбиток токена, щоб акаунти не бачили чуже.
+  static String owner = 'guest';
+
+  static const _limit = 160;
+
+  /// Що варто тримати без мережі: стрічка, пости, чати, сім’ї, профіль.
+  static bool cacheable(String path) {
+    final p = path.split('?').first;
+    if (p.contains('/history')) return false;
+    return p == '/api/v1/me' ||
+        p.startsWith('/api/v1/feed') ||
+        p.startsWith('/api/v1/posts') ||
+        p.startsWith('/api/v1/messages') ||
+        p.startsWith('/api/v1/site/feed') ||
+        p.startsWith('/api/v1/site/families') ||
+        p.startsWith('/api/v1/site/f/');
+  }
+
+  /// Стабільний відбиток рядка (FNV-1a 32) — для імен файлів і власника.
+  static String fingerprint(String value) {
+    var hash = 0x811c9dc5;
+    for (final unit in utf8.encode(value)) {
+      hash ^= unit;
+      hash = (hash * 0x01000193) & 0xffffffff;
+    }
+    return hash.toRadixString(16).padLeft(8, '0');
+  }
+
+  static void setOwner(String? token) => owner = token == null || token.isEmpty ? 'guest' : fingerprint(token);
+
+  static Future<Directory?> _root() async {
+    try {
+      final base = dir ?? Directory('${(await getApplicationSupportDirectory()).path}/offline');
+      final mine = Directory('${base.path}/$owner');
+      if (!mine.existsSync()) mine.createSync(recursive: true);
+      return mine;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<void> save(String path, Map<String, dynamic> json) async {
+    if (!cacheable(path)) return;
+    final root = await _root();
+    if (root == null) return;
+    try {
+      await File('${root.path}/${fingerprint(path)}.json').writeAsString(jsonEncode({'at': DateTime.now().toIso8601String(), 'data': json}));
+      _prune(root);
+    } catch (_) {}
+  }
+
+  static Future<Map<String, dynamic>?> read(String path) async {
+    if (!cacheable(path)) return null;
+    final root = await _root();
+    if (root == null) return null;
+    try {
+      final file = File('${root.path}/${fingerprint(path)}.json');
+      if (!file.existsSync()) return null;
+      final stored = jsonDecode(await file.readAsString());
+      if (stored is! Map || stored['data'] is! Map) return null;
+      return {...Map<String, dynamic>.from(stored['data'] as Map), '_offline': true, '_cached_at': stored['at']};
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static int _writes = 0;
+  static void _prune(Directory root) {
+    if (++_writes % 20 != 0) return;
+    try {
+      final files = root.listSync().whereType<File>().toList()..sort((a, b) => b.lastModifiedSync().compareTo(a.lastModifiedSync()));
+      for (final old in files.skip(_limit)) {
+        old.deleteSync();
+      }
+    } catch (_) {}
+  }
+
+  /// Вихід з акаунта — кеш цього акаунта стирається.
+  static Future<void> clear() async {
+    final root = await _root();
+    try {
+      if (root != null && root.existsSync()) root.deleteSync(recursive: true);
+    } catch (_) {}
+  }
+}
+
+/// Що чекає відправлення: повідомлення й звіти, написані без мережі.
+class OutboxJob {
+  OutboxJob({required this.id, required this.kind, required this.path, required this.fields, required this.files, required this.label, required this.created, this.owner = ''});
+
+  factory OutboxJob.fromJson(Map<String, dynamic> json) => OutboxJob(
+        id: '${json['id']}',
+        kind: '${json['kind']}',
+        path: '${json['path']}',
+        fields: Map<String, String>.from((json['fields'] as Map?)?.map((k, v) => MapEntry('$k', '$v')) ?? const {}),
+        files: [for (final f in (json['files'] as List? ?? const [])) if (f is Map) Map<String, String>.from(f.map((k, v) => MapEntry('$k', '$v')))],
+        label: '${json['label'] ?? ''}',
+        created: DateTime.tryParse('${json['created']}') ?? DateTime.now(),
+        owner: '${json['owner'] ?? ''}',
+      );
+
+  final String id;
+
+  /// message | report
+  final String kind;
+  final String path;
+  final Map<String, String> fields;
+
+  /// [{field, path, name}] — копії файлів у теці застосунку.
+  final List<Map<String, String>> files;
+  final String label;
+  final DateTime created;
+
+  /// Відбиток акаунта: з черги йде лише від того, хто писав.
+  final String owner;
+
+  Map<String, dynamic> toJson() => {'id': id, 'kind': kind, 'path': path, 'fields': fields, 'files': files, 'label': label, 'created': created.toIso8601String(), 'owner': owner};
+}
+
+class Outbox extends ChangeNotifier {
+  Outbox._();
+  static final instance = Outbox._();
+
+  static const _key = 'gc_outbox_v1';
+
+  final List<OutboxJob> jobs = [];
+  Api? _api;
+  SharedPreferences? _prefs;
+  Timer? _timer;
+  StreamSubscription<List<ConnectivityResult>>? _net;
+  bool _flushing = false;
+
+  /// Що відповів сервер на відкладене (показує оболонка): «Звіт надіслано», «не прийнято: …».
+  final results = ValueNotifier<String?>(null);
+
+  Iterable<OutboxJob> of(String kind, [String? path]) => jobs.where((j) => j.kind == kind && (path == null || j.path == path));
+
+  Future<void> attach(Api api, SharedPreferences prefs, {bool listen = true}) async {
+    _api = api;
+    _prefs = prefs;
+    jobs
+      ..clear()
+      ..addAll(_load(prefs));
+    notifyListeners();
+    if (!listen) return;
+    Api.online.addListener(_onOnline);
+    _timer ??= Timer.periodic(const Duration(seconds: 30), (_) => _tick());
+    try {
+      _net ??= Connectivity().onConnectivityChanged.listen((r) {
+        if (!r.contains(ConnectivityResult.none)) unawaited(flush());
+      });
+    } catch (_) {}
+    unawaited(flush());
+  }
+
+  static List<OutboxJob> _load(SharedPreferences prefs) {
+    try {
+      final raw = jsonDecode(prefs.getString(_key) ?? '[]');
+      return [for (final j in raw as List) if (j is Map) OutboxJob.fromJson(Map<String, dynamic>.from(j))];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  Future<void> _store() async => _prefs?.setString(_key, jsonEncode([for (final j in jobs) j.toJson()]));
+
+  void _onOnline() {
+    if (Api.online.value) unawaited(flush());
+  }
+
+  /// Без мережі раз на 30 с пробуємо: є черга — відправляємо, нема — легкий запит, щоб помітити зв’язок.
+  Future<void> _tick() async {
+    if (Api.online.value && jobs.isEmpty) return;
+    if (jobs.isNotEmpty) {
+      await flush();
+      return;
+    }
+    try {
+      await _api?.get('/api/v1/me');
+    } catch (_) {}
+  }
+
+  /// Покласти в чергу. Файли копіюються, бо тимчасові знімки камери можуть зникнути.
+  Future<OutboxJob> add({required String kind, required String path, required Map<String, String> fields, List<({String field, String path, String name})> files = const [], String label = ''}) async {
+    final id = '${DateTime.now().microsecondsSinceEpoch}';
+    final kept = <Map<String, String>>[];
+    for (final (i, f) in files.indexed) {
+      kept.add({'field': f.field, 'path': await _keep(f.path, '$id-$i-${f.name}'), 'name': f.name});
+    }
+    final job = OutboxJob(id: id, kind: kind, path: path, fields: fields, files: kept, label: label, created: DateTime.now(), owner: OfflineCache.owner);
+    jobs.add(job);
+    await _store();
+    notifyListeners();
+    return job;
+  }
+
+  static Future<String> _keep(String source, String name) async {
+    try {
+      final base = OfflineCache.dir ?? Directory('${(await getApplicationSupportDirectory()).path}/offline');
+      final dir = Directory('${base.path}/outbox');
+      if (!dir.existsSync()) dir.createSync(recursive: true);
+      return (await File(source).copy('${dir.path}/${name.replaceAll(RegExp(r'[^\w.-]'), '_')}')).path;
+    } catch (_) {
+      return source;
+    }
+  }
+
+  Future<void> remove(OutboxJob job) async {
+    jobs.removeWhere((j) => j.id == job.id);
+    for (final f in job.files) {
+      try {
+        if (f['path']!.contains('/outbox/')) File(f['path']!).deleteSync();
+      } catch (_) {}
+    }
+    await _store();
+    notifyListeners();
+  }
+
+  /// Відправити все по черзі. Немає зв’язку — зупиняємось і чекаємо; сервер відмовив — прибираємо й кажемо чому.
+  Future<int> flush() async {
+    final api = _api;
+    if (api == null || _flushing || jobs.isEmpty) return 0;
+    _flushing = true;
+    var sent = 0;
+    try {
+      for (final job in [...jobs]) {
+        if (job.owner.isNotEmpty && job.owner != OfflineCache.owner) continue;
+        try {
+          final parts = <http.MultipartFile>[
+            for (final f in job.files)
+              if (File(f['path']!).existsSync()) await http.MultipartFile.fromPath(f['field']!, f['path']!, filename: f['name']),
+          ];
+          final result = await api.upload(job.path, job.fields, parts);
+          sent++;
+          await remove(job);
+          if (job.kind == 'report') results.value = text(result['message']) ?? tr('Звіт із черги надіслано.');
+        } on ApiException catch (e) {
+          if (e.status == null) break; // досі без мережі
+          await remove(job);
+          results.value = tr('Не надіслано «{what}»: {why}', {'what': job.label.isEmpty ? tr('з черги') : job.label, 'why': e.message});
+        }
+      }
+      if (sent > 0 && jobs.isEmpty && results.value == null) results.value = tr('Усе з черги надіслано.');
+    } finally {
+      _flushing = false;
+    }
+    return sent;
+  }
+
+  /// Вихід з акаунта: його черга зникає разом із ним.
+  Future<void> dropOwner(String owner) async {
+    for (final job in [...jobs.where((j) => j.owner == owner)]) {
+      await remove(job);
+    }
+  }
+
+  @visibleForTesting
+  void reset() {
+    jobs.clear();
+    _api = null;
+    _prefs = null;
+  }
+}
+
+/// Пігулка під шапкою: немає мережі — «показуємо збережене», у черзі N; результати черги — тостом.
+class OfflinePill extends StatefulWidget {
+  const OfflinePill({super.key});
+
+  @override
+  State<OfflinePill> createState() => _OfflinePillState();
+}
+
+class _OfflinePillState extends State<OfflinePill> {
+  @override
+  void initState() {
+    super.initState();
+    Outbox.instance.results.addListener(_onResult);
+  }
+
+  @override
+  void dispose() {
+    Outbox.instance.results.removeListener(_onResult);
+    super.dispose();
+  }
+
+  void _onResult() {
+    final message = Outbox.instance.results.value;
+    if (message == null || !mounted) return;
+    Outbox.instance.results.value = null;
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(message), behavior: SnackBarBehavior.floating));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: Listenable.merge([Api.online, Outbox.instance]),
+      builder: (context, _) {
+        final offline = !Api.online.value;
+        final queued = Outbox.instance.jobs.length;
+        if (!offline && queued == 0) return const SizedBox.shrink();
+        final label = offline
+            ? (queued > 0 ? tr('Без мережі · у черзі {n}', {'n': queued}) : tr('Без мережі · показуємо збережене'))
+            : tr('Надсилаємо з черги: {n}', {'n': queued});
+        return Semantics(
+          liveRegion: true,
+          child: GestureDetector(
+            onTap: () => unawaited(Outbox.instance.flush()),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: BoxDecoration(color: popover, borderRadius: BorderRadius.circular(999), border: Border.all(color: line)),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(offline ? Icons.cloud_off_rounded : Icons.cloud_upload_outlined, size: 15, color: offline ? muted : accent),
+                const SizedBox(width: 6),
+                Text(label, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: fg)),
+              ]),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}

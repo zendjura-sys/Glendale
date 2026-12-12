@@ -28,6 +28,7 @@ import 'rp_dossier.dart';
 import 'widgets.dart';
 import 'sound_fx.dart';
 import 'sections.dart';
+import 'offline.dart';
 
 // Хром застосунку — той самий, що на сайті (layouts/social-layout.tsx):
 //  - шапка на всю ширину з матового скла: логотип, пошук і кнопки;
@@ -375,6 +376,10 @@ Future<void> showLanguageSheet(BuildContext context, Session session) {
 }
 
 Future<void> signOut(Session session, TrackPlayer player) async {
+  OfflineCache.setOwner(session.token);
+  final owner = OfflineCache.owner;
+  await OfflineCache.clear();
+  await Outbox.instance.dropOwner(owner);
   try {
     await session.api.post('/api/v1/logout');
   } catch (_) {}

@@ -8,6 +8,7 @@ import 'package:http/http.dart' as http;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'api.dart';
+import 'offline.dart';
 import 'profile_social.dart';
 import 'discussions.dart';
 import 'core/widgets/arctic_glass/arctic_glass.dart';
@@ -1428,7 +1429,23 @@ class _ReportFormState extends State<_ReportForm> {
         }
       }
       final files = [for (final p in proofs) await http.MultipartFile.fromPath('proofs[]', p.path, filename: p.name)];
-      final result = await api.upload(familyPath(widget.slug, 'reports'), fields, files);
+      final Map<String, dynamic> result;
+      try {
+        result = await api.upload(familyPath(widget.slug, 'reports'), fields, files);
+      } on ApiException catch (e) {
+        if (e.status != null) rethrow;
+        // Немає зв’язку — звіт чекає в черзі з усіма скріншотами (група 14D).
+        await Outbox.instance.add(
+          kind: 'report',
+          path: familyPath(widget.slug, 'reports'),
+          fields: fields,
+          files: [for (final p in proofs) (field: 'proofs[]', path: p.path, name: p.name)],
+          label: tr('Звіт за {date}', {'date': _iso(date)}),
+        );
+        if (mounted) toast(context, tr('Немає мережі — звіт у черзі, надішлемо, щойно з’явиться зв’язок.'));
+        widget.onDone();
+        return;
+      }
       if (mounted) toast(context, text(result['message']) ?? tr('Звіт надіслано.'));
       widget.onDone();
     } catch (e) {

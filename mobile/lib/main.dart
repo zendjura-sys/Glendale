@@ -72,6 +72,7 @@ import 'screenshots.dart';
 import 'parity.dart';
 import 'play_extras.dart';
 import 'links_data.dart';
+import 'offline.dart';
 import 'posts.dart' show CameraPostScreen, SeriesScreen;
 import 'prefs.dart';
 import 'start.dart';
@@ -157,6 +158,9 @@ Future<void> main() async {
   Downloads.instance = downloads;
   TrackPlayer.localFile = downloads.fileFor;
   session.logoutHooks.add(downloads.clearAll);
+  // Без мережі (група 14D): повідомлення й звіти чекають у черзі й ідуть, щойно з’явиться зв’язок.
+  OfflineCache.setOwner(session.token);
+  unawaited(Outbox.instance.attach(session.api, prefs));
   try {
     await downloads.load();
   } catch (_) {}

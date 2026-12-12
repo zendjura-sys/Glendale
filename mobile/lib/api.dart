@@ -1,9 +1,11 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart' show ValueNotifier;
 import 'package:http/http.dart' as http;
 
 import 'i18n.dart';
+import 'offline.dart';
 
 class ApiException implements Exception {
   ApiException(this.message, [this.status, this.hiddenSection]);
@@ -138,9 +140,11 @@ class Api {
       response = await http.Response.fromStream(streamed);
     } catch (e) {
       if (e is ApiException) rethrow;
+      online.value = false;
       throw ApiException(tr('Немає зв’язку з GameCon.'));
     }
-    if (response.statusCode >= 400) throw ApiException(_explain(response.body));
+    online.value = true;
+    if (response.statusCode >= 400) throw ApiException(_explain(response.body), response.statusCode);
     if (response.body.isEmpty) return {};
     final decoded = jsonDecode(response.body);
     if (decoded is Map<String, dynamic>) return decoded;
@@ -180,6 +184,12 @@ class Api {
     } catch (e) {
       if (e is ApiException) rethrow;
       online.value = false;
+      // Без мережі — останнє збережене (стрічка, чати, сім’я) з позначкою `_offline`.
+      if (method == 'GET') {
+        OfflineCache.setOwner(token());
+        final cached = await OfflineCache.read(path);
+        if (cached != null) return cached;
+      }
       throw ApiException(tr('Немає зв’язку з GameCon.'));
     }
     online.value = true;
@@ -188,9 +198,12 @@ class Api {
     }
     if (response.body.isEmpty) return {};
     final decoded = jsonDecode(response.body);
-    if (decoded is Map<String, dynamic>) return decoded;
-    if (decoded is Map) return Map<String, dynamic>.from(decoded);
-    return {};
+    final json = decoded is Map<String, dynamic> ? decoded : (decoded is Map ? Map<String, dynamic>.from(decoded) : <String, dynamic>{});
+    if (method == 'GET' && OfflineCache.cacheable(path)) {
+      OfflineCache.setOwner(token());
+      unawaited(OfflineCache.save(path, json));
+    }
+    return json;
   }
 
   Map<String, dynamic>? _hiddenSection(String raw) {

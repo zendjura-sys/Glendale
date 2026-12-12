@@ -21,6 +21,7 @@ import 'catch_up.dart';
 import 'chat_extras.dart';
 import 'chat_fun.dart';
 import 'listen_together.dart';
+import 'offline.dart';
 import 'screenshot_editor.dart';
 import 'posts.dart';
 import 'push.dart';
@@ -667,7 +668,34 @@ class _ChatScreenState extends State<ChatScreen> {
           for (final file in files)
             if (file.path != null) await http.MultipartFile.fromPath('files[]', file.path!, filename: file.name),
       ];
-      final data = await api.upload('/api/v1/messages/${widget.id}', fields, parts);
+      final Map<String, dynamic> data;
+      try {
+        data = await api.upload('/api/v1/messages/${widget.id}', fields, parts);
+      } on ApiException catch (e) {
+        // Немає зв’язку — у чергу: піде саме, щойно з’явиться мережа (група 14D).
+        if (e.status != null || extra != null) rethrow;
+        await Outbox.instance.add(
+          kind: 'message',
+          path: '/api/v1/messages/${widget.id}',
+          fields: fields,
+          files: [
+            for (final image in images) (field: 'images[]', path: image.path, name: image.name),
+            for (final file in files)
+              if (file.path != null) (field: 'files[]', path: file.path!, name: file.name),
+          ],
+          label: value.isEmpty ? tr('Вкладення') : value,
+        );
+        if (!mounted) return;
+        setState(() {
+          input.clear();
+          images.clear();
+          files.clear();
+          _flushDraft();
+          replyTo = null;
+        });
+        toast(context, tr('Немає мережі — повідомлення в черзі, надішлемо саме.'));
+        return;
+      }
       if (!mounted) return;
       setState(() {
         if (data['message'] is Map) messages.add(mapOf(data['message']));

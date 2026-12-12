@@ -1,0 +1,76 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:gamecon/api.dart';
+import 'package:gamecon/offline.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+void main() {
+  late Directory tmp;
+
+  setUp(() {
+    tmp = Directory.systemTemp.createTempSync('gc_offline');
+    OfflineCache.dir = tmp;
+    OfflineCache.setOwner('token-a');
+    Api.online.value = true;
+    Outbox.instance.reset();
+  });
+
+  tearDown(() => tmp.deleteSync(recursive: true));
+
+  test('стрічка, чати й сім’я кешуються, решта — ні', () {
+    expect(OfflineCache.cacheable('/api/v1/feed?page=1'), isTrue);
+    expect(OfflineCache.cacheable('/api/v1/messages/5'), isTrue);
+    expect(OfflineCache.cacheable('/api/v1/site/f/clan/reports'), isTrue);
+    expect(OfflineCache.cacheable('/api/v1/messages/5/history?before=3'), isFalse);
+    expect(OfflineCache.cacheable('/api/v1/search?q=x'), isFalse);
+    expect(OfflineCache.fingerprint('abc'), OfflineCache.fingerprint('abc'));
+  });
+
+  test('без мережі GET віддає збережене з позначкою _offline', () async {
+    final api = Api(() => 'token-a');
+    await http.runWithClient(() => api.get('/api/v1/feed'), () => MockClient((_) async => http.Response('{"posts":[{"id":1}]}', 200, headers: {'content-type': 'application/json'})));
+    final cached = await http.runWithClient(() => api.get('/api/v1/feed'), () => MockClient((_) async => throw const SocketException('offline')));
+    expect(cached['posts'], [
+      {'id': 1},
+    ]);
+    expect(cached['_offline'], isTrue);
+    expect(Api.online.value, isFalse);
+
+    // Інший акаунт чужого кешу не бачить.
+    final other = Api(() => 'token-b');
+    expect(
+      () => http.runWithClient(() => other.get('/api/v1/feed'), () => MockClient((_) async => throw const SocketException('offline'))),
+      throwsA(isA<ApiException>()),
+    );
+  });
+
+  test('черга: без мережі чекає, зі зв’язком надсилає, відмову сервера прибирає', () async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final api = Api(() => 'token-a');
+    await Outbox.instance.attach(api, prefs, listen: false);
+    final proof = File('${tmp.path}/proof.png')..writeAsBytesSync([1, 2, 3]);
+    await Outbox.instance.add(kind: 'report', path: '/api/v1/site/f/clan/reports', fields: {'type': 'contract'}, files: [(field: 'proofs[]', path: proof.path, name: 'proof.png')], label: 'Звіт');
+    await Outbox.instance.add(kind: 'message', path: '/api/v1/messages/7', fields: {'body': 'привіт'});
+    expect(prefs.getString('gc_outbox_v1'), contains('привіт'));
+
+    var sent = await http.runWithClient(() => Outbox.instance.flush(), () => MockClient((_) async => throw const SocketException('offline')));
+    expect(sent, 0);
+    expect(Outbox.instance.jobs, hasLength(2));
+
+    final seen = <String>[];
+    sent = await http.runWithClient(Outbox.instance.flush, () => MockClient((request) async {
+          seen.add(request.url.path);
+          if (request.url.path.endsWith('/messages/7')) return http.Response.bytes(utf8.encode('{"message":"Чат закрито"}'), 403, headers: {'content-type': 'application/json'});
+          return http.Response.bytes(utf8.encode('{"message":"Звіт надіслано."}'), 200);
+        }));
+    expect(sent, 1);
+    expect(seen, ['/api/v1/site/f/clan/reports', '/api/v1/messages/7']);
+    expect(Outbox.instance.jobs, isEmpty);
+    expect(Outbox.instance.results.value, contains('Чат закрито'));
+  });
+}
