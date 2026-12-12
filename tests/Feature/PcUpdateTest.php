@@ -21,4 +21,14 @@ class PcUpdateTest extends TestCase
             ->assertJsonPath('url', 'https://cdn.example.com/pc/GameCon-Setup-1.2611.2.exe')
             ->assertJsonPath('version', '1.2611.2');
     }
+
+    public function test_speed_test_counts_uploaded_bytes_and_rejects_huge_bodies(): void
+    {
+        $body = str_repeat('x', 256 * 1024);
+        $this->call('POST', '/api/v1/pc/speedtest', [], [], [], ['CONTENT_TYPE' => 'application/octet-stream', 'HTTP_ACCEPT' => 'application/json'], $body)
+            ->assertOk()->assertJsonPath('bytes', 256 * 1024);
+
+        $this->call('POST', '/api/v1/pc/speedtest', [], [], [], ['CONTENT_TYPE' => 'application/octet-stream', 'HTTP_ACCEPT' => 'application/json', 'CONTENT_LENGTH' => (string) (64 * 1024 * 1024)], 'x')
+            ->assertStatus(413);
+    }
 }

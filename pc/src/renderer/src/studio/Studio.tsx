@@ -44,6 +44,7 @@ import {
     AlignEndVertical,
     AlignStartHorizontal,
     AlignEndHorizontal,
+    Gauge,
 } from 'lucide-react';
 import { Fragment, type PointerEvent as ReactPointerEvent, type ReactNode, useEffect, useReducer, useRef, useState } from 'react';
 import type { CaptureSource, ChatLine, ChatStatus } from '../../../preload';
@@ -58,6 +59,7 @@ import { addCollection, ensureCollections, removeCollection, switchCollection } 
 import { mediaStore } from './media-store';
 import { importObs, type ObsCollection } from './obs-import';
 import { type AutoSwitch, autoScene, type FfmpegProgress, CHROMA_DEFAULT, hasFilters, healthWarnings, parseFfmpegProgress, REPLAY_CHOICES, canNest, type Rect, type Guide, snapMove, cropByDrag, normAngle, type VideoFilters, type AudioFx, fxParams, resetTimer, type TimerMode, toggleTimer, TRANSITIONS, type TransitionKind } from './pure';
+import { PRESETS, recommendBitrate } from '../../../main/encoders';
 import { hotkeyLabel, parseStudioAction, STUDIO_HOTKEYS } from '../../../main/studio-hotkeys';
 
 const KIND: Record<SourceKind, { label: string; icon: typeof Monitor }> = {
@@ -1173,6 +1175,7 @@ function Outputs({ engine, onChange, run }: { engine: StudioEngine; onChange: ()
                     {out.bitrate} кбіт/с
                     <input type="range" min={1500} max={12000} step={500} value={out.bitrate} onChange={(e) => ((out.bitrate = Number(e.target.value)), onChange())} className="min-w-0 flex-1 accent-[#22d3ee]" disabled={engine.live || engine.rtmp} aria-label="Бітрейт" />
                 </label>
+                <EncoderRow engine={engine} onChange={onChange} />
                 <div className="flex gap-1.5">
                     <button
                         type="button"
@@ -1200,6 +1203,65 @@ function Outputs({ engine, onChange, run }: { engine: StudioEngine; onChange: ()
 }
 
 /** Буфер повтору: студія весь час тримає останні 30–120 с виходу; Ctrl+Alt+B — у файл і в «Моменти». */
+/** Кодувальник RTMP: процесор чи відеокарта (лише ті, що справді працюють), пресет і тест швидкості інтернету. */
+function EncoderRow({ engine, onChange }: { engine: StudioEngine; onChange: () => void }): React.JSX.Element {
+    const [list, setList] = useState<{ id: string; label: string }[]>([{ id: 'x264', label: 'Процесор' }]);
+    const [test, setTest] = useState<string | null>(null);
+    useEffect(() => {
+        void window.gamecon.studio.encoders().then((l) => {
+            setList(l);
+            // Уперше — найкраща відеокарта, якщо є (вона знімає навантаження з процесора в грі).
+            if (!engine.config.encoder && l.length > 0) {
+                engine.config.encoder = { id: l[0].id, preset: 'balanced' };
+                onChange();
+            }
+        });
+    }, [engine, onChange]);
+    const enc = engine.config.encoder ?? { id: 'x264', preset: 'balanced' };
+    const set = (patch: Partial<typeof enc>): void => {
+        engine.config.encoder = { ...enc, ...patch };
+        onChange();
+    };
+    const busy = engine.rtmp;
+    const input = 'min-w-0 rounded-lg bg-white/5 px-2 py-1.5 text-sm text-white outline-none ring-1 ring-white/10 focus:ring-neon-cyan/50';
+    const speedTest = async (): Promise<void> => {
+        setTest('Міряємо…');
+        const r = await window.gamecon.studio.speedTest();
+        if (!r.ok || !r.kbps) return setTest(r.message ?? 'Не вдалося.');
+        const out = engine.config.output;
+        const kbps = recommendBitrate(r.kbps, out.height, out.fps);
+        if (!busy && !engine.live) {
+            out.bitrate = kbps;
+            onChange();
+        }
+        setTest(`${(r.kbps / 1000).toFixed(1)} Мбіт/с → ${kbps} кбіт/с`);
+    };
+    return (
+        <>
+            <div className="flex gap-1.5">
+                <select className={`${input} min-w-0 flex-1`} value={enc.id} disabled={busy} onChange={(e) => set({ id: e.target.value })} aria-label="Кодувальник" title="Чим кодувати трансляцію: відеокарта (NVENC — NVIDIA, AMF — AMD, QSV — Intel) не навантажує процесор у грі">
+                    {list.map((e) => (
+                        <option key={e.id} value={e.id}>
+                            {e.label}
+                        </option>
+                    ))}
+                </select>
+                <select className={input} value={enc.preset} disabled={busy} onChange={(e) => set({ preset: e.target.value })} aria-label="Пресет кодування">
+                    {PRESETS.map((p) => (
+                        <option key={p.id} value={p.id}>
+                            {p.label}
+                        </option>
+                    ))}
+                </select>
+                <IconButton label="Тест швидкості: підібрати бітрейт під інтернет" onClick={() => void speedTest()}>
+                    <Gauge size={14} />
+                </IconButton>
+            </div>
+            {test && <p className="-mt-1 truncate text-[11px] text-white/40">Інтернет: {test}</p>}
+        </>
+    );
+}
+
 function ReplayRow({ engine, onChange, run }: { engine: StudioEngine; onChange: () => void; run: (task: () => Promise<unknown>) => Promise<void> }) {
     const replay = (engine.config.replay ??= { on: false, seconds: 30 });
     return (

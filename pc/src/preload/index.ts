@@ -136,7 +136,9 @@ const api = {
         /** Буфер повтору: склеїти шматки, лишити останні seconds с — у «Відео/GameCon» і в «Моменти». */
         replay: (segments: { start: number; end: number; data: ArrayBuffer }[], seconds: number, title: string) =>
             ipcRenderer.invoke('studio:replay', segments, seconds, title) as Promise<{ ok: boolean; path: string | null; moment: boolean; message?: string }>,
-        rtmpStart: (url: string | string[], bitrate: number, fps: number) => ipcRenderer.invoke('rtmp:start', url, bitrate, fps) as Promise<{ ok: boolean; message?: string }>,
+        rtmpStart: (url: string | string[], bitrate: number, fps: number, codec?: { encoder?: string; preset?: string }) => ipcRenderer.invoke('rtmp:start', url, bitrate, fps, codec) as Promise<{ ok: boolean; message?: string }>,
+        encoders: () => ipcRenderer.invoke('studio:encoders') as Promise<{ id: string; label: string }[]>,
+        speedTest: () => ipcRenderer.invoke('studio:speedtest') as Promise<{ ok: boolean; kbps?: number; message?: string }>,
         rtmpChunk: (bytes: ArrayBuffer) => ipcRenderer.send('rtmp:chunk', bytes),
         rtmpStop: () => ipcRenderer.invoke('rtmp:stop'),
         onRtmpClosed: (listener: (code: number | null) => void) => on('rtmp:closed', listener),

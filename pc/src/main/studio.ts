@@ -5,6 +5,8 @@ import { join } from 'node:path';
 import { app, BrowserWindow, desktopCapturer, dialog, globalShortcut, ipcMain, session, type WebContents } from 'electron';
 import { registerChatHub } from './restream';
 import { outputArgs } from './restream-pure';
+import { ENCODERS, type EncoderId, encoderOf, parseEncoders, presetOf, probeArgs, uploadKbps, videoArgs } from './encoders';
+import { API_ROOT } from './session';
 import { STUDIO_HOTKEYS } from './studio-hotkeys';
 import { cpuPercent, cpuTimes } from './pure';
 
@@ -73,7 +75,42 @@ export function registerStudio(openStudio: () => void): void {
         return app.isPackaged ? bin.replace('app.asar', 'app.asar.unpacked') : bin;
     };
     // Одна адреса чи кілька (рестрім: Twitch, YouTube, Kick… одночасно через tee-муксер).
-    ipcMain.handle('rtmp:start', (e, urls: string | string[], bitrate: number, fps: number) => {
+    // Які кодувальники справді працюють на цьому ПК: є у ffmpeg і кодують пробний кадр (драйвер, відеокарта).
+    let encoders: Promise<EncoderId[]> | null = null;
+    const run = (args: string[], ms: number): Promise<{ code: number | null; out: string }> =>
+        new Promise((resolve) => {
+            let out = '';
+            const p = spawn(ffmpegPath(), args, { windowsHide: true });
+            const t = setTimeout(() => p.kill(), ms);
+            p.stdout.on('data', (c: Buffer) => (out += c.toString()));
+            p.on('error', () => (clearTimeout(t), resolve({ code: -1, out })));
+            p.on('close', (code) => (clearTimeout(t), resolve({ code, out })));
+        });
+    ipcMain.handle('studio:encoders', () => {
+        encoders ??= run(['-hide_banner', '-encoders'], 8000).then(async ({ out }) => {
+            const listed = parseEncoders(out);
+            const works = await Promise.all(listed.map(async (id) => (id === 'x264' || (await run(probeArgs(id), 8000)).code === 0 ? id : null)));
+            const ok = works.filter((id): id is EncoderId => id !== null);
+            return ok.length > 0 ? ok : ['x264'];
+        });
+        return encoders.then((ids) => ENCODERS.filter((e) => ids.includes(e.id)).map(({ id, label }) => ({ id, label })));
+    });
+
+    // Тест швидкості: вивантажуємо 4 МБ на сервер GameCon і міряємо час — для поради бітрейту.
+    ipcMain.handle('studio:speedtest', async () => {
+        const body = new Uint8Array(4 * 1024 * 1024);
+        for (let i = 0; i < body.length; i += 4096) body[i] = (i * 31) & 255;
+        const started = performance.now();
+        try {
+            const res = await fetch(`${API_ROOT}/api/v1/pc/speedtest`, { method: 'POST', body, headers: { 'Content-Type': 'application/octet-stream' }, signal: AbortSignal.timeout(30000) });
+            if (!res.ok) return { ok: false, message: res.status === 429 ? 'Забагато тестів — спробуйте за хвилину.' : 'Сервер не прийняв тест.' };
+            return { ok: true, kbps: uploadKbps(body.length, performance.now() - started) };
+        } catch {
+            return { ok: false, message: 'Немає з’єднання із сервером або занадто повільно.' };
+        }
+    });
+
+    ipcMain.handle('rtmp:start', (e, urls: string | string[], bitrate: number, fps: number, codec?: { encoder?: string; preset?: string }) => {
         if (ffmpeg) return { ok: false, message: 'Трансляція вже йде.' };
         const targets = (Array.isArray(urls) ? urls : [urls]).filter((u) => typeof u === 'string').slice(0, 8);
         if (targets.length === 0 || targets.some((u) => !/^rtmps?:\/\//.test(u))) return { ok: false, message: 'Адреса сервера має починатися з rtmp:// або rtmps://.' };
@@ -81,8 +118,7 @@ export function registerStudio(openStudio: () => void): void {
         ffmpeg = spawn(ffmpegPath(), [
             '-hide_banner', '-loglevel', 'error',
             '-i', 'pipe:0',
-            '-c:v', 'libx264', '-preset', 'veryfast', '-tune', 'zerolatency', '-pix_fmt', 'yuv420p',
-            '-b:v', `${kbps}k`, '-maxrate', `${kbps}k`, '-bufsize', `${kbps * 2}k`, '-g', String(fps * 2), '-r', String(fps),
+            ...videoArgs(encoderOf(codec?.encoder), presetOf(codec?.preset), kbps, Math.max(10, Math.min(120, Math.round(fps)))),
             '-c:a', 'aac', '-b:a', '160k', '-ar', '48000',
             ...outputArgs(targets),
         ]);

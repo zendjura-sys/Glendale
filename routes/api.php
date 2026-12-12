@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\FeedApiController;
 use App\Http\Controllers\Api\GooglePlayController;
 use App\Http\Controllers\Api\GroupsApiController;
 use App\Http\Controllers\Api\MediaApiController;
+use App\Http\Controllers\Api\PcSpeedTestController;
 use App\Http\Controllers\Api\PcUpdateController;
 use App\Http\Controllers\Api\PushApiController;
 use App\Http\Controllers\Api\SocialApiController;
@@ -288,6 +289,8 @@ Route::post('vitals', [VitalsController::class, 'store'])->middleware('throttle:
 Route::prefix('v1')->group(function () {
     // Автооновлення ПК-програми — з того ж посилання, що й завантаження установника.
     Route::get('pc/update', PcUpdateController::class)->middleware('throttle:60,1');
+    // Тест швидкості інтернету для ПК-студії (порада бітрейту трансляції).
+    Route::post('pc/speedtest', PcSpeedTestController::class)->middleware('throttle:6,1');
     // Мова застосунку: словник його рядків (мова — з X-Locale або Accept-Language).
     Route::get('i18n', [LocaleController::class, 'app'])->middleware('throttle:60,1');
     // Фони екрана входу застосунку (Адмінка → Дизайн) — без авторизації.

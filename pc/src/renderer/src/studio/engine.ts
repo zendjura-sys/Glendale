@@ -61,6 +61,8 @@ export type StudioConfig = { scenes: Scene[]; active: string; output: Output; mi
     collection?: string;
     /** Вертикальний вихід 9:16 паралельно з основним (своє розташування джерел). */
     vertical?: { on: boolean };
+    /** Кодувальник трансляції по RTMP (процесор або відеокарта) і пресет. */
+    encoder?: { id: string; preset: string };
     /** Буфер повтору ефіру: останні seconds секунд за Ctrl+Alt+B. */
     replay?: { on: boolean; seconds: number };
     preview?: string };
@@ -1007,7 +1009,7 @@ export class StudioEngine {
     async startRtmp(): Promise<void> {
         const targets = this.destinations.map((d) => rtmpTarget(d)!);
         if (targets.length === 0) throw new Error('Додайте хоча б одну адресу трансляції.');
-        const res = await window.gamecon.studio.rtmpStart(targets, this.config.output.bitrate, this.config.output.fps);
+        const res = await window.gamecon.studio.rtmpStart(targets, this.config.output.bitrate, this.config.output.fps, { encoder: this.config.encoder?.id, preset: this.config.encoder?.preset });
         if (!res.ok) throw new Error(res.message ?? 'Не вдалося почати трансляцію.');
         const recorder = new MediaRecorder(this.output(), { mimeType: 'video/webm;codecs=h264,opus', videoBitsPerSecond: this.config.output.bitrate * 1000 });
         recorder.ondataavailable = async (e) => {
