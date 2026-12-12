@@ -66,7 +66,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     final session = Session(await SharedPreferences.getInstance());
     final key = await pump(tester, AuthScreen(session: session));
-    expect(find.bySemanticsLabel('GC ID'), findsOneWidget);
+    expect(find.bySemanticsLabel('GC ID Protect'), findsOneWidget);
     await shot(tester, key, 'app-login');
 
     await tester.tap(find.text('Реєстрація'));

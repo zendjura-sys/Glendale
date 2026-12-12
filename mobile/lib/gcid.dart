@@ -7,21 +7,21 @@ import 'i18n.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-/// Щит і фірмовий напис GC ID для обох тем.
+/// Щит GC ID і напис PROTECT для обох тем.
 class GcIdLogo extends StatelessWidget {
   const GcIdLogo({this.size = 28, this.color, super.key});
 
   /// Приблизна висота літер; картинка — у 1,5 раза вища.
   final double size;
 
-  /// Колір фону під лого задає варіант: темний колір напису — для світлого фону, і навпаки.
+  /// Бажаний колір напису визначає світлий або темний варіант.
   final Color? color;
 
   @override
   Widget build(BuildContext context) {
     final light = color == null ? palette.isLight : color!.computeLuminance() < 0.5;
     return Semantics(
-      label: 'GC ID',
+      label: 'GC ID Protect',
       excludeSemantics: true,
       child: Image.asset(
         light ? 'assets/gcid/gcid-logo.png' : 'assets/gcid/gcid-logo-dark.png',
@@ -134,23 +134,23 @@ class GcIdCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
             children: [
               const GcIdLogo(size: 26),
-              const Spacer(),
               if (id.isNotEmpty)
-                Flexible(
-                  child: TextButton.icon(
-                    onPressed: () {
-                      Clipboard.setData(ClipboardData(text: id));
-                      ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(tr('Номер GC ID скопійовано'))));
-                    },
-                    icon: Icon(LucideIcons.copy, size: 14, color: muted),
-                    label: Text(
-                      id,
-                      overflow: TextOverflow.ellipsis,
-                      style: body(13, color: muted, weight: FontWeight.w600),
-                    ),
+                TextButton.icon(
+                  onPressed: () {
+                    Clipboard.setData(ClipboardData(text: id));
+                    ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(tr('Номер GC ID скопійовано'))));
+                  },
+                  icon: Icon(LucideIcons.copy, size: 14, color: muted),
+                  label: Text(
+                    id,
+                    overflow: TextOverflow.ellipsis,
+                    style: body(13, color: muted, weight: FontWeight.w600),
                   ),
                 ),
             ],

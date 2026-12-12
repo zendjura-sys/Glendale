@@ -1,7 +1,7 @@
 import { cn } from '@/lib/utils';
 
 /**
- * Лого GC ID — готовий значок (щит із неоновою «G») і напис «GC ID».
+ * Щит із «GC» та «ID» і напис PROTECT.
  * Синій градієнт напису адаптований до теми. Щит однаковий. Ті самі файли — у застосунку й ПК-програмі.
  */
 export function GcIdLogo({
@@ -16,26 +16,26 @@ export function GcIdLogo({
     return (
         <span
             role="img"
-            aria-label="GC ID"
-            className={cn('inline-flex shrink-0 select-none', className)}
+            aria-label="GC ID Protect"
+            className={cn('inline-flex max-w-full select-none', className)}
         >
             <img
                 src="/images/gcid/gcid-logo.png"
                 alt=""
                 draggable={false}
-                className={cn('gcid-for-light w-auto', height)}
+                className={cn('gcid-for-light w-auto object-contain', height)}
             />
             <img
                 src="/images/gcid/gcid-logo-dark.png"
                 alt=""
                 draggable={false}
-                className={cn('gcid-for-dark w-auto', height)}
+                className={cn('gcid-for-dark w-auto object-contain', height)}
             />
         </span>
     );
 }
 
-/** Лише щит GC ID — для тісних місць (картка входу на смартфоні, футер). */
+/** Лише щит GC ID — для тісних місць (футер, компактні кнопки). */
 export function GcIdShield({ className }: { className?: string }) {
     return (
         <img

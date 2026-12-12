@@ -3,7 +3,7 @@ import shield from '@/assets/gcid/gcid-shield.png';
 
 /** Лого GC ID — готовий значок (щит + напис), як на сайті; для темної теми — світлий градієнт. */
 export function GcIdLogo({ size = 28, className = '' }: { size?: number; className?: string }) {
-    return <img src={logo} alt="GC ID" draggable={false} className={`w-auto shrink-0 select-none ${className}`} style={{ height: size * 1.5 }} />;
+    return <img src={logo} alt="GC ID Protect" draggable={false} className={`w-auto shrink-0 select-none ${className}`} style={{ height: size * 1.5 }} />;
 }
 
 /** Лише щит GC ID — для тісних місць. */

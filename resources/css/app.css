@@ -10646,7 +10646,7 @@ html:root[data-theme='light'] :is(.gc-pill-primary, .gc-tour__next) {
     color: var(--home-sub);
 }
 
-/* GC ID: напис лого під тему (темно-синій на світлій, білий на темній). */
+/* GC ID: градієнт напису PROTECT для відповідної теми. */
 .gcid-for-light {
     display: none;
 }

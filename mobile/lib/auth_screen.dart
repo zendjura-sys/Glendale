@@ -249,16 +249,10 @@ class _AuthScreenState extends State<AuthScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          // «G × щит GC ID» — посередині між верхом екрана й першим полем форми.
                           const Spacer(),
-                                                    Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                            LogoMark(size: tablet ? 88 : 76),
-                            Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 16),
-                              child: Text('×', style: body(26, color: Colors.white54, weight: FontWeight.w300)),
-                            ),
-                            GcIdShield(size: tablet ? 96 : 84),
-                          ]),
+                          Center(
+                            child: GcIdLogo(size: tablet ? 56 : 44, color: Colors.white),
+                          ),
                           const Spacer(),
                           ..._form(),
                           const SizedBox(height: 24),

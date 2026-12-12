@@ -7,7 +7,7 @@ import { PaletteSync } from '@/components/gc/palette-sync';
 import { Seasonal } from '@/components/gc/seasonal';
 import { SiteFooter } from '@/components/gc/site-footer';
 import { GuestHeader } from '@/components/guest/guest-header';
-import { GcIdLogo, GcIdShield } from '@/components/gc/gc-id';
+import { GcIdLogo } from '@/components/gc/gc-id';
 import { tr } from '@/lib/i18n';
 import { blurSwap } from '@/lib/motion';
 
@@ -134,21 +134,9 @@ export default function AuthLayout({
                     />
                     <AnimatePresence mode="wait" initial={false}>
                         <m.div key={component} {...fade}>
-                            {/* Лого GC ID — у лівому куті картки, заголовок — у правому. На смартфоні
-                                тісно: лише щит, тонкий «×» і заголовок одним рядком. */}
-                            <div className="flex items-center gap-3 sm:items-start sm:justify-between sm:gap-4">
-                                <GcIdLogo
-                                    size="md"
-                                    className="-mt-3 -ml-1 hidden sm:inline-flex"
-                                />
-                                <GcIdShield className="h-12 sm:hidden" />
-                                <span
-                                    aria-hidden
-                                    className="text-lg font-light text-white/35 sm:hidden"
-                                >
-                                    ×
-                                </span>
-                                <h1 className="font-display text-[26px] leading-tight font-semibold tracking-[-0.04em] text-white sm:text-right sm:text-[28px]">
+                            <div className="flex flex-col items-start gap-3">
+                                <GcIdLogo size="md" className="-mt-3 -ml-1" />
+                                <h1 className="font-display text-[26px] leading-tight font-semibold tracking-[-0.04em] text-white sm:text-[28px]">
                                     {title}
                                 </h1>
                             </div>
