@@ -35,7 +35,7 @@ export default function OAuthAuthorize({ app, server, scopes, query }: Props) {
                 />
             }
             details={
-                <p className="mt-1 text-sm text-white/55">
+                <p className="mt-1 text-sm text-(color:--gc-text-secondary)">
                     {tr('Сервер {server} · {host}', {
                         server: server.name,
                         host: app.host ?? '',

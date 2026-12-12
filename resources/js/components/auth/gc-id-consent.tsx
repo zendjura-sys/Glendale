@@ -37,11 +37,13 @@ export function GcIdConsent({
                     </div>
                     <div className="flex items-center justify-center gap-3">
                         {icon}
-                        <span className="text-white/30">⇄</span>
+                        <span className="text-(color:--gc-text-secondary)">
+                            ⇄
+                        </span>
                         <UserAvatar user={auth.user} size="lg" />
                     </div>
                     <div className="text-center">
-                        <h1 className="font-display text-xl font-bold text-white">
+                        <h1 className="font-display text-xl font-bold text-(color:--gc-text-primary)">
                             {tr('{app} просить доступ', { app: name })}
                         </h1>
                         {details}
@@ -50,15 +52,15 @@ export function GcIdConsent({
                         {scopes.map((scope) => (
                             <li
                                 key={scope.key}
-                                className="gc-solid-2 flex items-center gap-3 rounded-2xl px-4 py-3 text-sm text-white/80"
+                                className="gc-solid-2 flex items-center gap-3 rounded-2xl px-4 py-3 text-sm text-(color:--gc-text-primary)"
                             >
                                 <Check className="size-4 shrink-0 text-emerald-300" />
                                 {scope.label}
                             </li>
                         ))}
                     </ul>
-                    <p className="flex gap-2 text-xs leading-relaxed text-white/45">
-                        <ShieldCheck className="size-4 shrink-0 text-white/40" />
+                    <p className="flex gap-2 text-xs leading-relaxed text-(color:--gc-text-secondary)">
+                        <ShieldCheck className="size-4 shrink-0 text-(color:--gc-text-secondary)" />
                         {notice}
                     </p>
                     {website && (
@@ -77,7 +79,7 @@ export function GcIdConsent({
                             type="button"
                             disabled={busy}
                             onClick={() => onDecision(false)}
-                            className="gc-solid-2 h-11 rounded-xl text-sm font-medium text-white/75 transition hover:bg-white/10 disabled:opacity-50"
+                            className="gc-solid-2 h-11 rounded-xl text-sm font-medium text-(color:--gc-text-primary) transition hover:bg-foreground/10 disabled:opacity-50"
                         >
                             {tr('Відмовити')}
                         </button>
@@ -90,7 +92,7 @@ export function GcIdConsent({
                             {tr('Дозволити')}
                         </button>
                     </div>
-                    <p className="text-center text-xs text-white/35">
+                    <p className="text-center text-xs text-(color:--gc-text-secondary)">
                         {tr('Ви увійшли як {name}', { name: auth.user.name })}
                     </p>
                 </section>

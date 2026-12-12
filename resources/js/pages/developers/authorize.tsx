@@ -45,11 +45,13 @@ export default function DeveloperAuthorize({
                 <div className="mx-auto max-w-md py-4">
                     <section className="gc-solid space-y-3 rounded-2xl p-6 text-center">
                         <ShieldAlert className="mx-auto size-10 text-rose-300" />
-                        <h1 className="font-display text-xl font-bold text-white">
+                        <h1 className="font-display text-xl font-bold text-(color:--gc-text-primary)">
                             {tr('Не вдалося продовжити')}
                         </h1>
-                        <p className="text-sm text-white/60">{error}</p>
-                        <p className="text-xs text-white/40">
+                        <p className="text-sm text-(color:--gc-text-secondary)">
+                            {error}
+                        </p>
+                        <p className="text-xs text-(color:--gc-text-secondary)">
                             {tr(
                                 'Повідомте розробника застосунку. Нічого з вашого акаунта не передано.',
                             )}
@@ -72,13 +74,13 @@ export default function DeveloperAuthorize({
             }
             details={
                 <>
-                    <p className="mt-1 text-sm text-white/55">
+                    <p className="mt-1 text-sm text-(color:--gc-text-secondary)">
                         {tr('Розробник: {author}', { author: app.author })}
                         {app.created_at &&
                             ` · ${tr('з {time}', { time: timeAgo(app.created_at) })}`}
                     </p>
                     {app.description && (
-                        <p className="mt-2 text-sm text-white/65">
+                        <p className="mt-2 text-sm text-(color:--gc-text-secondary)">
                             {app.description}
                         </p>
                     )}
