@@ -111,6 +111,7 @@ import 'wrapped.dart';
 import 'shake_report.dart';
 import 'game_overlay.dart';
 import 'media_pick.dart';
+import 'wear_actions.dart';
 
 /// Слухач життєвого циклу для ігрового оверлею (тримаємо посилання, щоб не зібрав GC).
 // ignore: unused_element
@@ -162,6 +163,7 @@ Future<void> main() async {
   Downloads.instance = downloads;
   TrackPlayer.localFile = downloads.fileFor;
   session.logoutHooks.add(downloads.clearAll);
+  session.logoutHooks.add(() => updateWearTiles({}));
   // Без мережі (група 14D): повідомлення й звіти чекають у черзі й ідуть, щойно з’явиться зв’язок.
   OfflineCache.setOwner(session.token);
   unawaited(Outbox.instance.attach(session.api, prefs));

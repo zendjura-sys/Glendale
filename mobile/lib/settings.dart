@@ -24,6 +24,7 @@ import 'account.dart';
 import 'gcid.dart';
 import 'theme.dart';
 import 'widgets.dart';
+import 'window_mode.dart';
 import 'i18n.dart';
 import 'profile_skins.dart';
 import 'language_picker.dart';
@@ -316,6 +317,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 SettingsGroupLabel(tr('Звуки й керування')),
                 Glass(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    WindowModeSwitch(session: session),
                     const _UiSoundsSwitch(),
                     // Вимкнені плагіни — без їхніх перемикачів (підтримка, тривоги).
                     if (session.pluginOn('support_tickets')) const _ShakeReportSwitch(),

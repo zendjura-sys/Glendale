@@ -29,6 +29,13 @@ class Session extends ChangeNotifier {
   final SharedPreferences prefs;
   final Api api;
 
+  bool get singleWindow => prefs.getBool('layout.singleWindow') ?? false;
+
+  void setSingleWindow(bool value) {
+    unawaited(prefs.setBool('layout.singleWindow', value));
+    notifyListeners();
+  }
+
   /// Застосунок у ігровому оверлеї (окремий рушій поруч із головним): вхід і вихід — лише в самому
   /// GameCon, тож тут збій перевірки сесії не стирає токен, а підписку перевіряє головний застосунок.
   final bool embedded;

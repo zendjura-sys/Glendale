@@ -21,6 +21,7 @@ import 'state.dart';
 import 'theme.dart';
 import 'track_edit.dart';
 import 'widgets.dart';
+import 'window_mode.dart';
 
 // «Зараз грає» в стилі iOS 26 — як components/am/now-playing.tsx на сайті: обкладинка на всю
 // ширину вгорі тане в тло кольору обкладинки; назва, виконавець (дотик — сторінка виконавця),
@@ -200,7 +201,7 @@ class _FullPlayerState extends State<FullPlayer> {
         final track = player.current;
         if (track == null) return const SizedBox.shrink();
         final media = MediaQuery.of(context);
-        final wide = media.size.width >= tabletWidth;
+        final wide = useSideNavigation(media.size.width, player.session?.singleWindow ?? false);
         final base = Color.lerp(tint ?? const Color(0xFF1A2F7A), Colors.black, 0.35)!;
         final reduce = media.disableAnimations;
         final live = track.live;

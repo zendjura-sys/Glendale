@@ -11,9 +11,9 @@ import 'package:gamecon/theme.dart';
 import 'support/fonts.dart';
 
 void main() {
+  setUpAll(loadTestFonts);
   for (final light in [false, true]) {
     testWidgets('liquid glass medium: ${light ? 'light' : 'dark'}', (tester) async {
-      await loadTestFonts();
       palette = light ? arcticPalette : neonPalette;
       tester.view.physicalSize = const Size(1200, 900);
       tester.view.devicePixelRatio = 2;

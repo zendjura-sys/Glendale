@@ -30,6 +30,7 @@ import 'voice_room.dart';
 import 'rail.dart';
 import 'wear.dart';
 import 'widgets.dart';
+import 'window_mode.dart';
 import 'i18n.dart';
 
 /// Переводить посилання сайту (`/f/black`, `/c/clan`, `/tonny.morales`) у маршрути застосунку.
@@ -203,7 +204,7 @@ class _AppShellState extends State<AppShell> {
       // Новачок — спершу перші кроки (номер, режим, ігри), як на сайті.
       if (mounted && text(widget.session.me?['onboarding']) != null) {
         context.go('/start');
-      } else if (mounted && widget.session.me != null) {
+      } else if (mounted && widget.session.me != null && !isWearFormFactor(context)) {
         showWhatsNew(context, widget.session.prefs);
       }
     });
@@ -275,7 +276,7 @@ class _AppShellState extends State<AppShell> {
       return AppScope(
         session: widget.session,
         player: widget.player,
-        child: WearHome(session: widget.session),
+        child: WearHome(key: ValueKey(widget.session.myId), session: widget.session),
       );
     }
     final uri = GoRouterState.of(context).uri;
@@ -301,7 +302,7 @@ class _AppShellState extends State<AppShell> {
             // Широкий екран (планшет): як сайт на комп'ютері — шапка на всю ширину, ліворуч список розділів.
             // Телефон і вертикальний планшет: як сайт на телефоні — шапка й острів-меню внизу.
             final screen = MediaQuery.sizeOf(context);
-            final wide = screen.width >= tabletWidth;
+            final wide = useSideNavigation(screen.width, widget.session.singleWindow);
             final tabletPortrait = !wide && screen.shortestSide >= 600;
             final contentWidth = wide ? tabletContentWidth : tabletPortraitWidth;
             final systemBottom = MediaQuery.viewPaddingOf(context).bottom;

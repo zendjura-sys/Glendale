@@ -14,7 +14,20 @@ class MainActivity : AudioServiceActivity() {
     // відступи під системні панелі Flutter бере з MediaQuery (viewPadding), див. main.dart (SystemUiMode.edgeToEdge).
     override fun onCreate(savedInstanceState: Bundle?) {
         WindowCompat.setDecorFitsSystemWindows(window, false)
+        routeTile(intent)
         super.onCreate(savedInstanceState)
+    }
+
+    private fun routeTile(intent: android.content.Intent) {
+        val key = intent.getStringExtra("gc_tile") ?: return
+        if (key !in setOf("party", "event", "shift")) return
+        intent.action = android.content.Intent.ACTION_VIEW
+        intent.data = android.net.Uri.parse("gamecon://wear/$key")
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        routeTile(intent)
+        super.onNewIntent(intent)
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -24,6 +37,10 @@ class MainActivity : AudioServiceActivity() {
         // SHA-1 підпису встановленого застосунку — для діагностики входу через Google (DEVELOPER_ERROR).
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "gamecon/app").setMethodCallHandler { call, result ->
             when (call.method) {
+                "wearTiles" -> {
+                    WearTiles.update(this, call.arguments<Map<String, String>>() ?: emptyMap())
+                    result.success(null)
+                }
                 "signingSha1" -> result.success(signingSha1())
                 // «Граю в…» з телефона: доступ до використання й фонова перевірка гри на екрані.
                 "usageAccess" -> result.success(PlayingDetector.hasUsageAccess(this))
