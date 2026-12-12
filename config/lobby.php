@@ -104,6 +104,7 @@ return [
         ]],
         'music' => ['label' => 'Музика', 'module' => 'music', 'subs' => [
             'player' => ['label' => 'Грає зараз', 'added' => '2026-11-20'], 'new' => 'Нове', 'friends' => 'Що слухають друзі', 'playlists' => 'Плейлисти', 'together' => 'Слухати разом',
+            'friends_radio' => ['label' => 'Радіо друзів', 'added' => '2026-12-12'],
         ]],
         'cinema' => ['label' => 'Кіно', 'module' => 'cinema', 'subs' => [
             'continue' => ['label' => 'Продовжити перегляд', 'added' => '2026-11-20'], 'watch' => 'Що подивитися', 'new' => 'Нові серії', 'together' => 'Дивитися разом', 'picks' => 'Добірки', 'episodes' => ['label' => 'Обговорення серій', 'added' => '2026-11-21'],

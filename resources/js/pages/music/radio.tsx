@@ -16,6 +16,7 @@ type Data = {
     by_genre: { genre: string; stations: RadioTrack[] }[];
     genre_stations: StationCard[];
     group_stations?: StationCard[];
+    friends_station?: (StationCard & { listening?: number }) | null;
 };
 
 /** Велика картка ефірної станції: логотип, «НАЖИВО», назва, опис і кнопка відтворення. */
@@ -156,6 +157,24 @@ export default function MusicRadio({ data }: { data: Data }) {
                     </Shelf>
                 </div>
             ))}
+
+            {data.friends_station && (
+                <>
+                    <SectionHeader
+                        title={tr('Радіо друзів')}
+                        subtitle={
+                            data.friends_station.listening
+                                ? tr('Зараз слухають друзів: {n}', {
+                                      n: data.friends_station.listening,
+                                  })
+                                : tr('Що друзі слухали нещодавно')
+                        }
+                    />
+                    <Shelf>
+                        <StationTile station={data.friends_station} />
+                    </Shelf>
+                </>
+            )}
 
             {(data.group_stations ?? []).length > 0 && (
                 <>

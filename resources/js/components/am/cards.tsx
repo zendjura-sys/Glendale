@@ -73,6 +73,12 @@ export function stationTitle(station: StationCard): {
             subtitle: tr('На основі того, що ти слухаєш'),
         };
     }
+    if (station.key === 'friends') {
+        return {
+            title: tr('Радіо друзів'),
+            subtitle: tr('Що друзі слухають зараз і нещодавно'),
+        };
+    }
     if (station.key.startsWith('group:')) {
         return {
             title: tr('Станція «{name}»', { name: station.name }),

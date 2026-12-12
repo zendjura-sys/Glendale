@@ -9,6 +9,7 @@ use App\Models\Track;
 use App\Models\User;
 use App\Services\FriendshipService;
 use App\Services\MusicService;
+use App\Support\Plugins\Plugins;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -488,6 +489,57 @@ class MusicCatalog
                 ->values()->all(),
             'genre_stations' => $this->genreStations(),
             'group_stations' => $this->groupStations($user),
+            'friends_station' => $this->friendsStation($user),
+        ];
+    }
+
+    /**
+     * «Радіо друзів»: картка станції, якщо хтось із друзів (що не приховав «Зараз слухаю») щось слухав.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function friendsStation(User $user): ?array
+    {
+        if (! app(Plugins::class)->on('friends_radio')) {
+            return null;
+        }
+        $taste = $this->friendsTaste($user);
+        if ($taste['now'] === [] && $taste['tracks'] === []) {
+            return null;
+        }
+        $listening = MusicStatus::query()->whereIn('user_id', $this->listeningFriendIds($user))->where('expires_at', '>', now())
+            ->where('source', 'local')->whereNotNull('track_id')->with('user')->latest('updated_at')->limit(4)->get();
+
+        return [
+            'kind' => 'station',
+            'key' => 'friends',
+            'name' => 'Радіо друзів',
+            'colors' => ['#f472b6', '#8b5cf6'],
+            'listening' => $listening->count(),
+            'covers' => $listening->map(fn (MusicStatus $s) => $s->user?->avatar_url)->filter()->values()->all(),
+        ];
+    }
+
+    /**
+     * Чим живуть друзі: що грає в них зараз (першим у станції) і найчастіше за 14 днів.
+     *
+     * @return array{now: list<int>, tracks: list<int>, artists: list<string>}
+     */
+    private function friendsTaste(User $user): array
+    {
+        $ids = $this->listeningFriendIds($user);
+        if ($ids === []) {
+            return ['now' => [], 'tracks' => [], 'artists' => []];
+        }
+        $plays = DB::table('music_plays')->whereIn('user_id', $ids)->where('played_at', '>=', now()->subDays(14));
+
+        return [
+            'now' => array_values(array_map('intval', MusicStatus::query()->whereIn('user_id', $ids)->where('expires_at', '>', now())
+                ->where('source', 'local')->whereNotNull('track_id')->latest('updated_at')->pluck('track_id')->unique()->all())),
+            'tracks' => array_values(array_map('intval', (clone $plays)->whereNotNull('track_id')->groupBy('track_id')->selectRaw('track_id, COUNT(*) as total')
+                ->orderByDesc('total')->limit(300)->pluck('track_id')->all())),
+            'artists' => array_values(array_map('strval', (clone $plays)->where('artist', '!=', '')->groupBy('artist')->selectRaw('artist, COUNT(*) as total')
+                ->orderByDesc('total')->limit(20)->pluck('artist')->all())),
         ];
     }
 
@@ -583,6 +635,18 @@ class MusicCatalog
     {
         [$kind, $value] = array_pad(explode(':', $key, 2), 2, '');
         $query = $this->ready()->whereNotIn('id', array_slice($exclude, -500));
+
+        if ($kind === 'friends') {
+            $taste = app(Plugins::class)->on('friends_radio') ? $this->friendsTaste($user) : ['now' => [], 'tracks' => [], 'artists' => []];
+            // Спершу те, що друзі слухають просто зараз, далі — їхнє нещодавнє вперемішку.
+            $now = array_slice(array_values(array_diff($taste['now'], $exclude)), 0, self::STATION_BATCH);
+            $first = $now === [] ? collect() : $this->ready()->whereIn('id', $now)->get()->sortBy(fn (Track $t) => array_search($t->id, $now, true))->values();
+            $rest = $taste['tracks'] === [] && $taste['artists'] === [] ? collect() : $query->whereNotIn('id', $now)
+                ->where(fn (Builder $q) => $q->whereIn('id', $taste['tracks'])->orWhereIn('artist', $taste['artists']))
+                ->inRandomOrder()->limit(self::STATION_BATCH - $first->count())->get();
+
+            return $this->cards($first->concat($rest), $user);
+        }
 
         match ($kind) {
             'me' => ($genres = $this->topGenres($user, 6)) !== []

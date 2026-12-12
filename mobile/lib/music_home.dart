@@ -222,6 +222,7 @@ class _RadioTab extends StatelessWidget {
       final byGenre = maps(data['by_genre']);
       final genres = maps(data['genre_stations']);
       final groups = maps(data['group_stations']);
+      final friends = mapOf(data['friends_station']);
       final width = MediaQuery.sizeOf(context).width - gutter * 2;
       return MusicList(onRefresh: reload, children: [
         LargeTitle(tr('Радіо')),
@@ -251,6 +252,13 @@ class _RadioTab extends StatelessWidget {
               return Shelf(children: [for (var i = 0; i < stations.length; i++) TrackTile(tracks: stations, index: i)]);
             }),
           ],
+        if (friends.isNotEmpty) ...[
+          SectionHeader(
+            tr('Радіо друзів'),
+            subtitle: intOf(friends['listening']) > 0 ? tr('Зараз слухають друзів: {n}', {'n': intOf(friends['listening'])}) : tr('Що друзі слухали нещодавно'),
+          ),
+          Shelf(children: [StationTile(station: friends)]),
+        ],
         if (groups.isNotEmpty) ...[
           SectionHeader(tr('Станції твоїх груп'), subtitle: tr('Що слухають у твоїх сім’ях, кланах і спільнотах')),
           Shelf(children: [for (final s in groups) StationTile(station: s)]),

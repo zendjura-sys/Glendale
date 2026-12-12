@@ -23,10 +23,18 @@ const MIX: Record<string, [string, string]> = {
     'mood-night': ['Нічний стрім', 'Синтвейв і нічні вайби'],
 };
 const tileTitle = (t: Tile): string => {
-    if (t.kind === 'station') return t.key === 'me' ? `Станція ${t.name ?? ''}` : t.key?.startsWith('group:') ? `Станція «${t.name}»` : `Станція ${t.name ?? ''}`;
+    if (t.kind === 'station')
+        return t.key === 'friends' ? 'Радіо друзів' : t.key === 'me' ? `Станція ${t.name ?? ''}` : t.key?.startsWith('group:') ? `Станція «${t.name}»` : `Станція ${t.name ?? ''}`;
     return MIX[t.key ?? '']?.[0] ?? t.name ?? t.title ?? t.key ?? '';
 };
-const tileSub = (t: Tile): string | undefined => (t.kind === 'station' ? (t.key === 'me' ? 'На основі того, що ти слухаєш' : 'Нескінченна станція') : (MIX[t.key ?? '']?.[1] ?? t.artist));
+const tileSub = (t: Tile): string | undefined =>
+    t.kind === 'station'
+        ? t.key === 'friends'
+            ? 'Що друзі слухають зараз і нещодавно'
+            : t.key === 'me'
+              ? 'На основі того, що ти слухаєш'
+              : 'Нескінченна станція'
+        : (MIX[t.key ?? '']?.[1] ?? t.artist);
 
 /** Список треків: номер / грати, назва й виконавець, альбом, тривалість, вподобати, у медіатеку. */
 export function TrackList({ tracks, numbered = true }: { tracks: Track[]; numbered?: boolean }) {
@@ -39,7 +47,10 @@ export function TrackList({ tracks, numbered = true }: { tracks: Track[]; number
         await api(on ? 'POST' : 'DELETE', `/api/v1/site/music/tracks/${t.id}/favorite`).catch(() => undefined);
     };
     const add = async (t: Track): Promise<void> => {
-        await api('POST', `/api/v1/site/music/tracks/${t.id}/library`).then(() => toast('Додано в медіатеку.'), (e: Error) => toast(e.message, 'error'));
+        await api('POST', `/api/v1/site/music/tracks/${t.id}/library`).then(
+            () => toast('Додано в медіатеку.'),
+            (e: Error) => toast(e.message, 'error'),
+        );
     };
     if (!tracks.length) return <p className="py-6 text-center text-sm text-white/45">Треків немає.</p>;
     return (
@@ -48,7 +59,10 @@ export function TrackList({ tracks, numbered = true }: { tracks: Track[]; number
                 const now = p.current?.key === t.key;
                 const liked = fav[t.id] ?? t.favorite;
                 return (
-                    <div key={`${t.key}-${i}`} className={`group grid grid-cols-[36px_44px_minmax(0,1fr)_minmax(0,0.7fr)_60px_76px] items-center gap-3 rounded-xl px-2 py-1.5 ${now ? 'bg-neon-cyan/[0.08]' : 'hover:bg-white/[0.05]'}`}>
+                    <div
+                        key={`${t.key}-${i}`}
+                        className={`group grid grid-cols-[36px_44px_minmax(0,1fr)_minmax(0,0.7fr)_60px_76px] items-center gap-3 rounded-xl px-2 py-1.5 ${now ? 'bg-neon-cyan/[0.08]' : 'hover:bg-white/[0.05]'}`}
+                    >
                         <button type="button" onClick={() => (now ? player.toggle() : player.play(tracks, i))} className="grid h-8 w-8 place-items-center text-sm text-white/45" aria-label="Грати">
                             {now && p.playing ? <Pause size={15} className="text-neon-cyan" /> : <span className="group-hover:hidden">{numbered ? i + 1 : <Play size={14} />}</span>}
                             {!(now && p.playing) && <Play size={15} className="hidden text-white group-hover:block" />}
@@ -61,7 +75,12 @@ export function TrackList({ tracks, numbered = true }: { tracks: Track[]; number
                         <span className="truncate text-xs text-white/40">{t.album}</span>
                         <span className="text-right text-xs text-white/40">{t.duration ? mmss(t.duration) : ''}</span>
                         <span className="flex justify-end gap-0.5 opacity-60 group-hover:opacity-100">
-                            <button type="button" onClick={() => void like(t)} aria-label="Улюблене" className={`grid h-8 w-8 place-items-center rounded-lg hover:bg-white/10 ${liked ? 'text-rose-400' : 'text-white/50'}`}>
+                            <button
+                                type="button"
+                                onClick={() => void like(t)}
+                                aria-label="Улюблене"
+                                className={`grid h-8 w-8 place-items-center rounded-lg hover:bg-white/10 ${liked ? 'text-rose-400' : 'text-white/50'}`}
+                            >
                                 <Heart size={15} fill={liked ? 'currentColor' : 'none'} />
                             </button>
                             {!t.in_library && (
@@ -83,7 +102,10 @@ function TileCard({ t, onOpen }: { t: Tile; onOpen: () => void }) {
     const cover = t.cover_url ?? t.covers?.[0] ?? null;
     return (
         <button type="button" onClick={onOpen} className="group text-left">
-            <div className="relative aspect-square overflow-hidden rounded-2xl ring-1 ring-white/10 transition group-hover:-translate-y-0.5" style={{ background: `linear-gradient(135deg, ${a}, ${b})` }}>
+            <div
+                className="relative aspect-square overflow-hidden rounded-2xl ring-1 ring-white/10 transition group-hover:-translate-y-0.5"
+                style={{ background: `linear-gradient(135deg, ${a}, ${b})` }}
+            >
                 {cover && <Cover src={cover} className="absolute inset-0 h-full w-full opacity-70 mix-blend-luminosity" />}
                 <span className="absolute right-3 bottom-3 grid h-11 w-11 translate-y-2 place-items-center rounded-full bg-white text-black opacity-0 shadow-xl transition group-hover:translate-y-0 group-hover:opacity-100">
                     <Play size={18} fill="currentColor" className="ml-0.5" />
@@ -153,12 +175,12 @@ export function MusicPage() {
             />
             <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_340px] gap-5 px-5 pt-5 max-[1100px]:grid-cols-1">
                 <div className="min-h-0 overflow-y-auto pb-5">
-                {tab === 'home' && <Home open={open} />}
-                {tab === 'new' && <New open={open} />}
-                {tab === 'radio' && <RadioTab open={open} />}
-                {tab === 'charts' && <Charts />}
-                {tab === 'library' && <Library />}
-                {tab === 'search' && <SearchTab q={query} />}
+                    {tab === 'home' && <Home open={open} />}
+                    {tab === 'new' && <New open={open} />}
+                    {tab === 'radio' && <RadioTab open={open} />}
+                    {tab === 'charts' && <Charts />}
+                    {tab === 'library' && <Library />}
+                    {tab === 'search' && <SearchTab q={query} />}
                 </div>
                 {/* Праворуч — великий плеєр, швидкі дії й черга. */}
                 <div className="min-h-0 overflow-y-auto pb-5 max-[1100px]:hidden">
@@ -205,12 +227,17 @@ function New({ open }: { open: (t: Tile) => void }) {
 }
 
 function RadioTab({ open }: { open: (t: Tile) => void }) {
-    const page = useSite<{ data: { my_station: Tile; genre_stations: Tile[]; group_stations: Tile[]; live: Tile[] } }>('/music/radio');
+    const page = useSite<{ data: { my_station: Tile; genre_stations: Tile[]; group_stations: Tile[]; live: Tile[]; friends_station?: Tile | null } }>('/music/radio');
     if (!page.data) return <Loading error={page.error} />;
     const d = page.data.data;
     return (
         <div className="space-y-8">
-            <button type="button" onClick={() => open(d.my_station)} className="flex w-full items-center gap-5 rounded-3xl p-6 text-left ring-1 ring-white/10 transition hover:brightness-110" style={{ background: `linear-gradient(120deg, ${(d.my_station.colors ?? ['#2f7bff', '#22d3ee']).join(', ')})` }}>
+            <button
+                type="button"
+                onClick={() => open(d.my_station)}
+                className="flex w-full items-center gap-5 rounded-3xl p-6 text-left ring-1 ring-white/10 transition hover:brightness-110"
+                style={{ background: `linear-gradient(120deg, ${(d.my_station.colors ?? ['#2f7bff', '#22d3ee']).join(', ')})` }}
+            >
                 <span className="grid h-16 w-16 place-items-center rounded-full bg-white text-black">
                     <Play size={26} fill="currentColor" className="ml-1" />
                 </span>
@@ -219,6 +246,7 @@ function RadioTab({ open }: { open: (t: Tile) => void }) {
                     <span className="text-sm text-white/80">Нескінченна станція за вашим смаком</span>
                 </span>
             </button>
+            {d.friends_station && <Shelf title="Радіо друзів" tiles={[d.friends_station]} onOpen={open} />}
             <Shelf title="Наживо" tiles={d.live} onOpen={open} />
             <Shelf title="Станції за жанрами" tiles={d.genre_stations} onOpen={open} />
             <Shelf title="Станції спільнот" tiles={d.group_stations} onOpen={open} />
@@ -232,10 +260,26 @@ function Charts() {
     const c = page.data.charts;
     return (
         <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-5 max-[1100px]:grid-cols-1">
-            <Card title="Топ тижня" actions={<Button small tone="primary" onClick={() => player.play(c.week)}><Play size={13} /> Слухати все</Button>}>
+            <Card
+                title="Топ тижня"
+                actions={
+                    <Button small tone="primary" onClick={() => player.play(c.week)}>
+                        <Play size={13} /> Слухати все
+                    </Button>
+                }
+            >
                 <TrackList tracks={c.week} />
             </Card>
-            <Card title={`Топ: ${c.country_name ?? 'Україна'}`} actions={c.country.length > 0 && <Button small tone="primary" onClick={() => player.play(c.country)}><Play size={13} /> Слухати все</Button>}>
+            <Card
+                title={`Топ: ${c.country_name ?? 'Україна'}`}
+                actions={
+                    c.country.length > 0 && (
+                        <Button small tone="primary" onClick={() => player.play(c.country)}>
+                            <Play size={13} /> Слухати все
+                        </Button>
+                    )
+                }
+            >
                 <TrackList tracks={c.country} />
             </Card>
         </div>
@@ -267,7 +311,16 @@ function Library() {
             </div>
             {!page.data && <Loading error={page.error} />}
             {page.data?.songs?.data && (
-                <Card title={SECTIONS.find(([k]) => k === section)?.[1]} actions={page.data.songs.data.length > 0 && <Button small tone="primary" onClick={() => player.play(page.data!.songs!.data)}><Play size={13} /> Слухати</Button>}>
+                <Card
+                    title={SECTIONS.find(([k]) => k === section)?.[1]}
+                    actions={
+                        page.data.songs.data.length > 0 && (
+                            <Button small tone="primary" onClick={() => player.play(page.data!.songs!.data)}>
+                                <Play size={13} /> Слухати
+                            </Button>
+                        )
+                    }
+                >
                     <TrackList tracks={page.data.songs.data} />
                 </Card>
             )}
@@ -307,7 +360,15 @@ export function MusicCollection({ path }: { path: string }) {
         tracks?: Track[];
     };
     const title = d.album?.title ?? d.artist?.name ?? d.genre?.name ?? d.playlist?.title ?? (d.mix ? tileTitle(d.mix) : 'Музика');
-    const sub = d.album ? `${d.album.artist}${d.album.year ? ` · ${d.album.year}` : ''}` : d.artist ? `${d.artist.genre ?? ''} · ${d.artist.tracks_count} треків` : d.playlist ? `${d.playlist.owner?.name ?? ''} · ${d.playlist.tracks_count} треків` : d.genre ? 'Жанр' : 'Мікс';
+    const sub = d.album
+        ? `${d.album.artist}${d.album.year ? ` · ${d.album.year}` : ''}`
+        : d.artist
+          ? `${d.artist.genre ?? ''} · ${d.artist.tracks_count} треків`
+          : d.playlist
+            ? `${d.playlist.owner?.name ?? ''} · ${d.playlist.tracks_count} треків`
+            : d.genre
+              ? 'Жанр'
+              : 'Мікс';
     const cover = d.album?.cover_url ?? d.artist?.cover_url ?? d.playlist?.cover_url ?? null;
     const tracks = d.album?.tracks ?? d.artist?.top_songs ?? d.tracks ?? d.genre?.popular ?? [];
     const colors = d.mix?.colors ?? ['#2f7bff', '#a855f7'];
@@ -325,7 +386,9 @@ export function MusicCollection({ path }: { path: string }) {
                             <Button tone="primary" disabled={!tracks.length} onClick={() => player.play(tracks)}>
                                 <Play size={15} fill="currentColor" /> Слухати
                             </Button>
-                            <Button disabled={!tracks.length} onClick={() => player.play([...tracks].sort(() => Math.random() - 0.5))}>Перемішати</Button>
+                            <Button disabled={!tracks.length} onClick={() => player.play([...tracks].sort(() => Math.random() - 0.5))}>
+                                Перемішати
+                            </Button>
                             {d.album?.artist_href && <Button onClick={() => nav.go(d.album!.artist_href!)}>До виконавця</Button>}
                         </div>
                     </div>

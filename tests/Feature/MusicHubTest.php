@@ -3,11 +3,13 @@
 namespace Tests\Feature;
 
 use App\Models\Community;
+use App\Models\MusicStatus;
 use App\Models\Playlist;
 use App\Models\RadioStation;
 use App\Models\Track;
 use App\Models\User;
 use App\Services\CommunityService;
+use App\Services\FriendshipService;
 use App\Services\MusicService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -236,5 +238,25 @@ class MusicHubTest extends TestCase
         $this->actingAs($outsider)->getJson("/music/station?key={$key}")->assertOk()->assertJsonCount(0, 'tracks');
         $member->forceFill(['preferences' => ['show_listening' => false]])->save();
         $this->actingAs($owner)->getJson("/music/station?key={$key}")->assertOk()->assertJsonCount(0, 'tracks');
+    }
+
+    public function test_friends_radio_plays_what_friends_listen_now_first(): void
+    {
+        [$me, $friend, $stranger] = User::factory()->count(3)->create();
+        $friendships = app(FriendshipService::class);
+        $friendships->request($me, $friend);
+        $friendships->accept($friend, $me);
+        $now = $this->track(['title' => 'Зараз', 'artist' => 'Друг Бенд', 'genre' => 'Indie']);
+        $recent = $this->track(['title' => 'Нещодавно', 'artist' => 'Інший', 'genre' => 'Rock']);
+        $this->track(['title' => 'Чуже', 'artist' => 'Хтось', 'genre' => 'Pop']);
+        DB::table('music_plays')->insert(['user_id' => $friend->id, 'track_id' => $recent->id, 'title' => 'Нещодавно', 'artist' => 'Інший', 'played_at' => now()->subDays(2)]);
+        MusicStatus::query()->create(['user_id' => $friend->id, 'source' => 'local', 'track_id' => $now->id, 'payload' => [], 'expires_at' => now()->addMinutes(5)]);
+
+        $this->actingAs($me)->get('/music/radio')->assertInertia(fn (AssertableInertia $page) => $page->where('data.friends_station.key', 'friends')->where('data.friends_station.listening', 1));
+        $tracks = $this->actingAs($me)->getJson('/music/station?key=friends')->assertOk()->json('tracks');
+        $this->assertSame(['Зараз', 'Нещодавно'], array_column($tracks, 'title'));
+        $this->actingAs($me)->getJson('/music/station?key=friends&exclude[]='.$now->id.'&exclude[]='.$recent->id)->assertOk()->assertJsonCount(0, 'tracks');
+        // Без друзів — станції немає.
+        $this->actingAs($stranger)->get('/music/radio')->assertInertia(fn (AssertableInertia $page) => $page->where('data.friends_station', null));
     }
 }
