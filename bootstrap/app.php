@@ -12,6 +12,7 @@ use App\Http\Middleware\EnsureModuleEnabled;
 use App\Http\Middleware\EnsureUserIsAdmin;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\ParentalRestTime;
+use App\Http\Middleware\RecordRequestHealth;
 use App\Http\Middleware\RequireLeader2fa;
 use App\Http\Middleware\SetLocale;
 use App\Http\Middleware\ThrottlePerRoute;
@@ -39,6 +40,8 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Панель здоров'я: час і код кожної відповіді (у terminate, після відправки).
+        $middleware->prepend(RecordRequestHealth::class);
         $middleware->web(append: [
             CanonicalUrl::class,
             'throttle:web-global',

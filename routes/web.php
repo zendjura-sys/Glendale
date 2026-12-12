@@ -1962,6 +1962,8 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
         Route::put('banners/{banner}/winner/{variant}', [Admin\PromoBannerController::class, 'winner'])->whereNumber(['banner', 'variant'])->name('banners.winner');
         Route::delete('banners/{banner}', [Admin\PromoBannerController::class, 'destroy'])->whereNumber('banner')->name('banners.destroy');
         Route::get('vitals', [Admin\VitalsController::class, 'index'])->name('vitals.index');
+        Route::get('health', [Admin\HealthController::class, 'index'])->name('health.index');
+        Route::put('health/threshold', [Admin\HealthController::class, 'threshold'])->name('health.threshold');
         Route::get('alerts', [Admin\AlertsController::class, 'index'])->name('alerts.index');
         Route::get('developer-apps', [Admin\DeveloperAppsController::class, 'index'])->name('developer-apps.index');
         Route::get('push-stats', [Admin\PushStatsController::class, 'index'])->name('push-stats.index');

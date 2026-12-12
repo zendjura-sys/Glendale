@@ -6,6 +6,7 @@ import {
     ChartLine,
     Unlink,
     Gauge,
+    HeartPulse,
     Activity,
     Filter,
     DatabaseBackup,
@@ -280,6 +281,11 @@ function groups(): { title: string; items: Item[] }[] {
             items: [
                 { label: tr('Статус'), href: '/admin/status', icon: Activity },
                 { label: tr('Тривоги'), href: '/admin/alerts', icon: Siren },
+                {
+                    label: tr('Здоров’я сайту'),
+                    href: '/admin/health',
+                    icon: HeartPulse,
+                },
                 { label: tr('Швидкість'), href: '/admin/vitals', icon: Gauge },
                 {
                     label: tr('Доставка пушів'),

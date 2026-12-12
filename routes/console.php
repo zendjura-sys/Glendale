@@ -16,6 +16,7 @@ use App\Services\Profile\UserRoles;
 use App\Services\Quality\PageVitals;
 use App\Services\Support\SupportDesk;
 use App\Services\System\AdminAlerts;
+use App\Services\System\SiteHealth;
 use App\Support\Plugins\Plugins;
 use App\Support\RecentSearches;
 use Illuminate\Foundation\Inspiring;
@@ -129,6 +130,7 @@ Schedule::call(fn () => app(ActivityMetrics::class)->prune())->name('metrics:pru
 Schedule::call(fn () => RecentSearches::prune())->name('search-queries:prune')->dailyAt('05:12')->withoutOverlapping();
 
 // Алерти адміністраторам у Telegram: черга, пуші, тривоги, скарги.
+Schedule::call(fn () => app(SiteHealth::class)->collect())->name('site-health:collect')->everyFiveMinutes()->withoutOverlapping();
 Schedule::call(fn () => app(AdminAlerts::class)->health())->name('admin-alerts:health')->everyTenMinutes()->withoutOverlapping();
 
 // Фавікони рушіїв для каталогу плагінів: бракує — щодня, усі — щотижня.
