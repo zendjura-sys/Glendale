@@ -23,6 +23,12 @@ class AuthenticateOAuthToken
 
     public function __construct(private readonly OAuthServer $oauth) {}
 
+    /** Ключ кешу ліміту застосунку (адмінка скидає його після зміни). */
+    public static function limitKey(int $appId): string
+    {
+        return 'devapp.limit.'.$appId;
+    }
+
     public function handle(Request $request, Closure $next, string ...$scopes): Response
     {
         if (! app(Plugins::class)->on('developers')) {
@@ -43,7 +49,9 @@ class AuthenticateOAuthToken
         $key = 'oauth-api:'.$token->id;
         // Dev Pro (№305): у застосунків власника з пакетом — вищий ліміт.
         $owner = (int) Cache::remember('devapp.owner.'.$token->developer_app_id, 600, fn () => (int) DeveloperApp::query()->whereKey($token->developer_app_id)->value('user_id'));
-        $limit = app(DeveloperPro::class)->rateFor($owner, self::PER_MINUTE);
+        // Ліміт, який задав адмін для цього застосунку, важливіший за звичайний і Dev Pro.
+        $custom = (int) Cache::remember(self::limitKey($token->developer_app_id), 600, fn () => (int) DeveloperApp::query()->whereKey($token->developer_app_id)->value('rate_limit'));
+        $limit = $custom > 0 ? $custom : app(DeveloperPro::class)->rateFor($owner, self::PER_MINUTE);
         if (RateLimiter::tooManyAttempts($key, $limit)) {
             return response()->json(['error' => 'rate_limited', 'message' => 'Забагато запитів. Спробуйте за хвилину.'], 429)
                 ->header('Retry-After', (string) RateLimiter::availableIn($key));
@@ -58,6 +66,9 @@ class AuthenticateOAuthToken
         $response = $next($request);
         $response->headers->set('X-RateLimit-Limit', (string) $limit);
         $response->headers->set('X-RateLimit-Remaining', (string) RateLimiter::remaining($key, $limit));
+        // Загальний ліміт API може перезаписати X-RateLimit-*: ліміт застосунку дублюємо у власних заголовках.
+        $response->headers->set('X-GameCon-RateLimit-Limit', (string) $limit);
+        $response->headers->set('X-GameCon-RateLimit-Remaining', (string) RateLimiter::remaining($key, $limit));
 
         return $response;
     }

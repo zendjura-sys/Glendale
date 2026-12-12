@@ -1633,6 +1633,9 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
         Route::put('apps/{app}/overlay', [Developer\DeveloperPortalController::class, 'overlay'])->whereNumber('app')->middleware('throttle:30,1')->name('apps.overlay');
         Route::post('apps/{app}/rotate', [Developer\DeveloperPortalController::class, 'rotate'])->whereNumber('app')->middleware('throttle:10,1')->name('apps.rotate');
         Route::post('apps/{app}/personal-token', [Developer\DeveloperPortalController::class, 'personal'])->whereNumber('app')->middleware('throttle:10,1')->name('apps.personal');
+        Route::put('apps/{app}/webhook', [Developer\DeveloperPortalController::class, 'webhook'])->whereNumber('app')->middleware('throttle:20,1')->name('apps.webhook');
+        Route::post('apps/{app}/webhook/secret', [Developer\DeveloperPortalController::class, 'webhookSecret'])->whereNumber('app')->middleware('throttle:10,1')->name('apps.webhook.secret');
+        Route::post('apps/{app}/webhook/test', [Developer\DeveloperPortalController::class, 'webhookTest'])->whereNumber('app')->middleware('throttle:10,1')->name('apps.webhook.test');
         Route::delete('apps/{app}', [Developer\DeveloperPortalController::class, 'destroy'])->whereNumber('app')->name('apps.destroy');
     });
     // OAuth: екран згоди (лише для тих, хто увійшов).
@@ -1963,6 +1966,7 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
         Route::get('developer-apps', [Admin\DeveloperAppsController::class, 'index'])->name('developer-apps.index');
         Route::get('push-stats', [Admin\PushStatsController::class, 'index'])->name('push-stats.index');
         Route::post('developer-apps/{app}/block', [Admin\DeveloperAppsController::class, 'block'])->whereNumber('app')->name('developer-apps.block');
+        Route::put('developer-apps/{app}/limit', [Admin\DeveloperAppsController::class, 'limit'])->whereNumber('app')->name('developer-apps.limit');
         Route::post('alerts/check', [Admin\AlertsController::class, 'check'])->middleware('throttle:10,1')->name('alerts.check');
         Route::post('alerts/webhook', [Admin\AlertsController::class, 'webhook'])->middleware('throttle:10,1')->name('alerts.webhook');
         Route::get('links', [Admin\LinkCheckController::class, 'index'])->name('links.index');

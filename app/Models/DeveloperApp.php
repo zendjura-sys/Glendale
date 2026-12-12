@@ -29,6 +29,10 @@ use Illuminate\Support\Carbon;
  * @property list<string> $scopes
  * @property Carbon|null $blocked_at
  * @property string|null $blocked_reason
+ * @property string|null $webhook_url
+ * @property string|null $webhook_secret секрет підпису вебхуків (зашифровано)
+ * @property list<string>|null $webhook_events
+ * @property int|null $rate_limit запитів на хвилину на токен (задає адмін; null — звичайний)
  * @property Carbon|null $created_at
  * @property-read User $user
  */
@@ -108,9 +112,9 @@ class DeveloperApp extends Model
         return $this->overlayConfig($this->overlay_draft ?? $this->overlay ?? []);
     }
 
-    protected $fillable = ['user_id', 'name', 'description', 'website', 'client_id', 'client_secret', 'public_key', 'bot_token', 'bot_token_at', 'confidential', 'redirect_uris', 'scopes', 'blocked_at', 'blocked_reason', 'overlay', 'overlay_draft', 'overlay_versions', 'overlay_published_at'];
+    protected $fillable = ['user_id', 'name', 'description', 'website', 'client_id', 'client_secret', 'public_key', 'bot_token', 'bot_token_at', 'confidential', 'redirect_uris', 'scopes', 'blocked_at', 'blocked_reason', 'overlay', 'overlay_draft', 'overlay_versions', 'overlay_published_at', 'webhook_url', 'webhook_secret', 'webhook_events', 'rate_limit'];
 
-    protected $hidden = ['client_secret', 'bot_token'];
+    protected $hidden = ['client_secret', 'bot_token', 'webhook_secret'];
 
     protected function casts(): array
     {
@@ -124,6 +128,9 @@ class DeveloperApp extends Model
             'scopes' => 'array',
             'blocked_at' => 'datetime',
             'bot_token_at' => 'datetime',
+            'webhook_secret' => 'encrypted',
+            'webhook_events' => 'array',
+            'rate_limit' => 'integer',
         ];
     }
 

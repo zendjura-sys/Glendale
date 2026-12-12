@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Developer\DeveloperWebhooks;
 use App\Services\Games\GameTags;
 use Database\Factories\PostFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -15,6 +16,7 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 
 /**
  * @property int $id
@@ -65,6 +67,15 @@ class Post extends Model
         static::saved(function (Post $post) {
             if ($post->wasChanged('body') || $post->wasRecentlyCreated) {
                 app(GameTags::class)->sync($post);
+            }
+        });
+        // Вебхук post.created підключеним застосункам: лише опубліковані публічні дописи на своїй стіні.
+        static::created(function (Post $post) {
+            if ($post->visibility === self::VISIBILITY_PUBLIC && ! $post->is_draft && ! $post->is_pending && $post->publish_at === null && $post->wall_type === (new User)->getMorphClass() && (int) $post->wall_id === (int) $post->author_id && ($author = User::query()->find($post->author_id))) {
+                app(DeveloperWebhooks::class)->forUser($author, 'post.created', [
+                    'post' => ['id' => $post->id, 'body' => Str::limit((string) $post->body, 2000), 'url' => url('/posts/'.$post->id), 'created_at' => $post->created_at?->toIso8601String()],
+                    'user' => ['id' => $author->id, 'username' => $author->username],
+                ], 'posts:read');
             }
         });
     }

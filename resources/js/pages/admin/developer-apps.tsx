@@ -1,5 +1,5 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { AppWindow, Ban, CheckCircle2 } from 'lucide-react';
+import { AppWindow, Ban, CheckCircle2, Gauge, Webhook } from 'lucide-react';
 import { PageHeader, Pagination } from '@/components/gc/admin';
 import { EmptyState } from '@/components/gc/widget';
 import { timeAgo } from '@/lib/format';
@@ -18,10 +18,34 @@ type Item = {
     blocked: boolean;
     blocked_reason: string | null;
     created_at: string | null;
+    rate_limit: number | null;
+    webhook: boolean;
+    webhook_failed: number;
 };
 
 /** Адмінка → Застосунки розробників: хто створив, скільки людей підключили, блокування (у журналі). */
-export default function DeveloperApps({ apps }: { apps: Paginated<Item> }) {
+export default function DeveloperApps({
+    apps,
+    default_limit,
+}: {
+    apps: Paginated<Item>;
+    default_limit: number;
+}) {
+    const setLimit = (app: Item) => {
+        const value = prompt(
+            tr(
+                'Запитів на хвилину для «{name}» (10–100000). Порожньо — звичайний ліміт {n}.',
+                { name: app.name, n: default_limit },
+            ),
+            app.rate_limit ? String(app.rate_limit) : '',
+        );
+        if (value === null) return;
+        router.put(
+            `/admin/developer-apps/${app.id}/limit`,
+            { rate_limit: value.trim() === '' ? null : Number(value) },
+            { preserveScroll: true },
+        );
+    };
     const toggle = (app: Item) => {
         const reason = app.blocked
             ? null
@@ -40,7 +64,7 @@ export default function DeveloperApps({ apps }: { apps: Paginated<Item> }) {
             <PageHeader
                 title={tr('Застосунки розробників')}
                 description={tr(
-                    'OAuth-застосунки й боти з /developers. Блокування одразу відкликає всі токени застосунку.',
+                    'OAuth-застосунки й боти з /developers. Блокування одразу відкликає всі токени застосунку. Ліміт запитів можна змінити для кожного (у журналі).',
                 )}
             />
             {apps.data.length === 0 ? (
@@ -81,6 +105,20 @@ export default function DeveloperApps({ apps }: { apps: Paginated<Item> }) {
                                         {app.scopes.join(' ')}
                                     </span>
                                 </p>
+                                {(app.webhook || app.webhook_failed > 0) && (
+                                    <p className="flex items-center gap-1 text-xs text-white/50">
+                                        <Webhook className="size-3" />
+                                        {tr('Вебхук')}
+                                        {app.webhook_failed > 0 && (
+                                            <span className="text-rose-300">
+                                                {' · '}
+                                                {tr('збоїв за добу: {n}', {
+                                                    n: app.webhook_failed,
+                                                })}
+                                            </span>
+                                        )}
+                                    </p>
+                                )}
                                 {app.blocked && (
                                     <p className="text-xs text-rose-300">
                                         {tr('Заблоковано')}
@@ -90,6 +128,16 @@ export default function DeveloperApps({ apps }: { apps: Paginated<Item> }) {
                                     </p>
                                 )}
                             </div>
+                            <button
+                                type="button"
+                                onClick={() => setLimit(app)}
+                                className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium text-white/75 hover:bg-white/[0.06]"
+                            >
+                                <Gauge className="size-4 text-primary" />
+                                {tr('{n}/хв', {
+                                    n: app.rate_limit ?? default_limit,
+                                })}
+                            </button>
                             <button
                                 type="button"
                                 onClick={() => toggle(app)}

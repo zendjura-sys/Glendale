@@ -154,7 +154,12 @@ class OAuthServer
                 return 'invalid_grant';
             }
 
-            return $this->issueTokens($app, (int) $row->user_id, json_decode($row->scopes, true));
+            $tokens = $this->issueTokens($app, (int) $row->user_id, json_decode($row->scopes, true));
+            if (($user = User::query()->find((int) $row->user_id)) instanceof User) {
+                app(DeveloperWebhooks::class)->emit($app, 'app.authorized', ['user' => ['id' => $user->id, 'username' => $user->username], 'scopes' => json_decode($row->scopes, true)]);
+            }
+
+            return $tokens;
         });
     }
 
@@ -386,7 +391,10 @@ class OAuthServer
     /** Людина відкликає доступ застосунку повністю. */
     public function disconnect(User $user, int $appId): void
     {
-        DeveloperToken::query()->where('user_id', $user->id)->where('developer_app_id', $appId)->update(['revoked_at' => now()]);
+        $revoked = DeveloperToken::query()->where('user_id', $user->id)->where('developer_app_id', $appId)->whereNull('revoked_at')->update(['revoked_at' => now()]);
+        if ($revoked > 0 && ($app = DeveloperApp::query()->find($appId)) !== null) {
+            app(DeveloperWebhooks::class)->emit($app, 'app.revoked', ['user' => ['id' => $user->id, 'username' => $user->username]]);
+        }
         DB::table('developer_oauth_codes')->where('user_id', $user->id)->where('developer_app_id', $appId)->delete();
     }
 }

@@ -18,6 +18,10 @@ import {
     OverlayEditor,
     type OverlayConfig,
 } from '@/components/developers/overlay-editor';
+import {
+    WebhookPanel,
+    type WebhookInfo,
+} from '@/components/developers/webhook-panel';
 import { tr } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
@@ -41,6 +45,8 @@ type DevApp = {
     overlay_dirty: boolean;
     overlay_published_at: string | null;
     overlay_versions: { published_at: string | null }[];
+    rate_limit: number | null;
+    webhook: WebhookInfo;
 };
 
 type Props = {
@@ -55,6 +61,7 @@ type Props = {
         bot_token?: string;
         access_token?: string;
         refresh_token?: string;
+        webhook_secret?: string;
     } | null;
 };
 
@@ -677,6 +684,13 @@ function AppCard({
                             secret
                         />
                     )}
+                    {reveal.webhook_secret && (
+                        <KeyLine
+                            label={tr('Секрет вебхука')}
+                            value={reveal.webhook_secret}
+                            secret
+                        />
+                    )}
                 </div>
             )}
 
@@ -781,6 +795,16 @@ function AppCard({
                     {tr('Видати токен')}
                 </button>
             </div>
+
+            <WebhookPanel appId={app.id} webhook={app.webhook} />
+
+            {app.rate_limit && (
+                <p className="text-xs text-white/45">
+                    {tr('Ліміт від адміністрації: {n} запитів на хвилину', {
+                        n: app.rate_limit,
+                    })}
+                </p>
+            )}
 
             <p className="text-xs text-white/45">
                 {tr('Адреси повернення')}:{' '}
@@ -967,10 +991,25 @@ function ApiDocs({ base, limits }: { base: string; limits: Props['limits'] }) {
             <Code>{`curl ${base}/api/developer/v1/me -H "Authorization: Bearer gca_…"`}</Code>
             <p className="text-white/60">
                 {tr(
-                    'Ліміт — {n} запитів на хвилину на токен (заголовки X-RateLimit-*). Помилки: 401 invalid_token, 403 insufficient_scope, 429 rate_limited.',
+                    'Ліміт — {n} запитів на хвилину на токен (заголовки X-GameCon-RateLimit-*). Помилки: 401 invalid_token, 403 insufficient_scope, 429 rate_limited.',
                     { n: limits.user },
                 )}
             </p>
+            <h3 className="pt-2 font-display text-lg font-bold text-white">
+                {tr('Вебхуки')}
+            </h3>
+            <p>
+                {tr(
+                    'Події: app.authorized, app.revoked, post.created і тестова webhook.test. Невдалу доставку повторимо тричі (10 с, 1 хв, 5 хв). Перевіряйте підпис і відкидайте запити старші за 5 хвилин.',
+                )}
+            </p>
+            <Code>{`POST /your/webhook
+X-GameCon-Event: post.created
+X-GameCon-Delivery: 5f0c…-uuid
+X-GameCon-Timestamp: 1765500000
+X-GameCon-Signature: sha256=hex(hmac_sha256(secret, timestamp + "." + body))
+
+{"id":"5f0c…","event":"post.created","created_at":"…","data":{"user":{"id":7,"username":"…"},"post":{"id":123,"body":"…","url":"…"}}}`}</Code>
         </section>
     );
 }

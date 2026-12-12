@@ -7,9 +7,11 @@ use App\Http\Middleware\AuthenticateAppKey;
 use App\Http\Middleware\AuthenticateOAuthToken;
 use App\Models\DeveloperApp;
 use App\Models\DeveloperToken;
+use App\Models\DeveloperWebhookDelivery;
 use App\Models\PaymentOrder;
 use App\Services\Billing\Checkout;
 use App\Services\Developer\DeveloperPro;
+use App\Services\Developer\DeveloperWebhooks;
 use App\Services\Developer\OAuthServer;
 use App\Services\Geo\CountryRestrictions;
 use App\Services\Voice\LiveKit;
@@ -224,6 +226,51 @@ class DeveloperPortalController extends Controller
             ->with('success', 'Токен створено: діє годину, refresh — 30 днів.');
     }
 
+    /** Вебхук: адреса й події. Перший збережений вебхук отримує секрет підпису (показуємо один раз). */
+    public function webhook(Request $request, DeveloperApp $app, DeveloperWebhooks $webhooks): RedirectResponse
+    {
+        $this->mine($request, $app);
+        $data = $request->validate([
+            'url' => ['nullable', 'string', 'max:500', 'url:https'],
+            'events' => ['array'],
+            'events.*' => [Rule::in(array_keys(DeveloperWebhooks::EVENTS))],
+        ]);
+        $url = trim((string) ($data['url'] ?? ''));
+        if ($url !== '' && ! $webhooks->validUrl($url)) {
+            throw ValidationException::withMessages(['url' => 'Потрібна публічна адреса https:// вашого сервера.']);
+        }
+        $reveal = null;
+        $fill = ['webhook_url' => $url !== '' ? $url : null, 'webhook_events' => array_values(array_unique($data['events'] ?? []))];
+        if ($url !== '' && $app->webhook_secret === null) {
+            $fill['webhook_secret'] = $reveal = $webhooks->newSecret();
+        }
+        $app->forceFill($fill)->save();
+        Log::info('developer.app.webhook', ['by' => $request->user()->id, 'app' => $app->id, 'events' => $fill['webhook_events'], 'on' => $url !== '']);
+        $back = back()->with('success', $url !== '' ? 'Вебхук збережено.' : 'Вебхук вимкнено.');
+
+        return $reveal !== null ? $back->with('developer_reveal', ['app' => $app->id, 'webhook_secret' => $reveal]) : $back;
+    }
+
+    /** Новий секрет підпису вебхуків — старий одразу перестає діяти. */
+    public function webhookSecret(Request $request, DeveloperApp $app, DeveloperWebhooks $webhooks): RedirectResponse
+    {
+        $this->mine($request, $app);
+        $secret = $webhooks->newSecret();
+        $app->forceFill(['webhook_secret' => $secret])->save();
+        Log::info('developer.app.webhook_secret', ['by' => $request->user()->id, 'app' => $app->id]);
+
+        return back()->with('developer_reveal', ['app' => $app->id, 'webhook_secret' => $secret])->with('success', 'Новий секрет вебхука — скопіюйте зараз.');
+    }
+
+    /** Тестовий виклик: подія webhook.test на адресу застосунку. */
+    public function webhookTest(Request $request, DeveloperApp $app, DeveloperWebhooks $webhooks): RedirectResponse
+    {
+        $this->mine($request, $app);
+        $delivery = $webhooks->emit($app, 'webhook.test', ['message' => 'Привіт від GameCon! Вебхук працює.', 'app' => ['id' => $app->id, 'name' => $app->name]]);
+
+        return back()->with($delivery ? 'success' : 'error', $delivery ? 'Тестовий виклик надіслано — результат з’явиться в журналі.' : 'Спершу збережіть адресу вебхука.');
+    }
+
     public function destroy(Request $request, DeveloperApp $app): RedirectResponse
     {
         $this->mine($request, $app);
@@ -284,6 +331,14 @@ class DeveloperPortalController extends Controller
             'blocked_reason' => $app->blocked_reason,
             'users' => DeveloperToken::query()->where('developer_app_id', $app->id)->whereNull('revoked_at')->distinct()->count('user_id'),
             'created_at' => $app->created_at?->toIso8601String(),
+            'rate_limit' => $app->rate_limit,
+            'webhook' => [
+                'url' => $app->webhook_url,
+                'events' => $app->webhook_events ?? [],
+                'has_secret' => $app->webhook_secret !== null,
+                'deliveries' => DeveloperWebhookDelivery::query()->where('developer_app_id', $app->id)->latest('id')->limit(10)->get()
+                    ->map(fn (DeveloperWebhookDelivery $d) => ['id' => $d->id, 'event' => $d->event, 'status' => $d->status, 'code' => $d->response_code, 'attempts' => $d->attempts, 'error' => $d->error, 'at' => $d->created_at?->toIso8601String()])->values(),
+            ],
         ];
     }
 
