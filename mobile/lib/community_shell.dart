@@ -3,6 +3,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:share_plus/share_plus.dart';
 import 'api.dart';
 import 'core/widgets/arctic_glass/arctic_fit_text.dart';
+import 'core/theme/glass_theme.dart';
+import 'core/theme/motion_tokens.dart';
 import 'core/widgets/notched_card.dart';
 import 'i18n.dart';
 import 'state.dart';
@@ -201,21 +203,30 @@ class SubSectionChips extends StatelessWidget {
         itemBuilder: (context, i) {
           final (key, label, icon, count) = items[i];
           final on = key == selected;
-          return Material(
-            color: on ? indigo.withValues(alpha: 0.16) : Colors.transparent,
-            shape: StadiumBorder(side: BorderSide(color: on ? indigo.withValues(alpha: 0.45) : line)),
-            child: InkWell(
-              customBorder: const StadiumBorder(),
-              onTap: () => onSelect(key),
-              child: Padding(
+          final glass = GlassThemeExtension.of(context);
+          final onInk = palette.isLight ? Colors.white : const Color(0xFF0F1115);
+          // Пласка пігулка як SelectPill: активна — інвертована ахроматична, решта — вкладене скло, без обводки.
+          return Semantics(
+            button: true,
+            selected: on,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () {
+                if (!on) Haptics.select();
+                onSelect(key);
+              },
+              child: AnimatedContainer(
+                duration: context.motion(MotionDurations.standard),
+                curve: MotionCurves.easeOutCubic,
                 padding: const EdgeInsets.symmetric(horizontal: 12),
+                decoration: BoxDecoration(color: on ? glass.textPrimary : glass.nestedFill, borderRadius: BorderRadius.circular(999)),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
                   if (loading == key)
-                    SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: accent))
+                    SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: on ? onInk : muted))
                   else
-                    Icon(icon, size: 15, color: on ? accent : muted),
+                    Icon(icon, size: 15, color: on ? onInk : muted),
                   const SizedBox(width: 6),
-                  Text(label, style: body(13, color: on ? ink : soft, weight: on ? FontWeight.w600 : FontWeight.w500)),
+                  Text(label, style: body(13, color: on ? onInk : soft, weight: on ? FontWeight.w600 : FontWeight.w500)),
                   if (count > 0) ...[
                     const SizedBox(width: 6),
                     Container(

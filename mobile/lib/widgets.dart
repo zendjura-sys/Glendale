@@ -567,6 +567,7 @@ class Segmented extends StatelessWidget {
                   onTap: () {
                     final box = tabContext.findRenderObject();
                     if (box != null) Scrollable.of(tabContext).position.ensureVisible(box, alignment: 0.5, duration: _motion, curve: Curves.easeOutCubic);
+                    if (option.id != selected) Haptics.select();
                     onSelect(option.id);
                   },
                   child: AnimatedContainer(
@@ -607,7 +608,10 @@ class Segmented extends StatelessWidget {
               Expanded(
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
-                  onTap: () => onSelect(option.id),
+                  onTap: () {
+                    if (option.id != selected) Haptics.select();
+                    onSelect(option.id);
+                  },
                   child: Padding(
                     padding: EdgeInsets.symmetric(horizontal: 8, vertical: 11),
                     child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: content(option, option.id == selected))),
