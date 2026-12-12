@@ -2,9 +2,9 @@ import { Room, RoomEvent, Track } from 'livekit-client';
 import { api } from '@/lib/api';
 import { type Destination, rtmpTarget } from '../../../main/restream-pure';
 import { mediaStore } from './media-store';
-import { type AutoSwitch, counterText, nextIndex, resolveTransition, type TimerMode, timerText, type TransitionKind, transitionFrame } from './pure';
+import { type AutoSwitch, bgraToRgba, counterText, nextIndex, resolveTransition, type TimerMode, timerText, type TransitionKind, transitionFrame } from './pure';
 
-export type SourceKind = 'screen' | 'window' | 'camera' | 'image' | 'media' | 'text' | 'color' | 'goals' | 'poll' | 'timer' | 'counter';
+export type SourceKind = 'screen' | 'window' | 'camera' | 'image' | 'media' | 'browser' | 'text' | 'color' | 'goals' | 'poll' | 'timer' | 'counter';
 /** Дані ефіру для живих джерел «Цілі ефіру» й «Ставка ефіру». */
 export type LiveOverlay = {
     goals: { label: string; value: number; target: number; done: boolean }[];
@@ -25,7 +25,9 @@ export type Source = {
         /** Таймер: режим, тривалість (с), коли запущено й де зупинено (мс). Лічильник: значення. */
         mode?: TimerMode; duration?: number; startedAt?: number | null; pausedAt?: number | null; value?: number;
         /** Медіа: файли плейлиста (самі файли — в IndexedDB за key), повтор і гучність. */
-        files?: { key: string; name: string }[]; loop?: boolean; volume?: number };
+        files?: { key: string; name: string }[]; loop?: boolean; volume?: number;
+        /** Браузер: посилання і свій CSS. */
+        url?: string; css?: string; pw?: number; ph?: number };
 };
 export type Scene = { id: string; name: string; sources: Source[];
     /** Свій перехід, коли ця сцена виходить в ефір (замість загального). */
@@ -73,7 +75,7 @@ export function migrateRestream(config: StudioConfig): StudioConfig {
     return config;
 }
 
-type Media = { el: HTMLVideoElement | HTMLImageElement; stream?: MediaStream; key: string; gain?: GainNode; stop?: () => void };
+type Media = { el: HTMLVideoElement | HTMLImageElement | HTMLCanvasElement; stream?: MediaStream; key: string; gain?: GainNode; stop?: () => void };
 type Meter = { analyser: AnalyserNode; data: Uint8Array<ArrayBuffer> };
 
 /**
@@ -217,6 +219,7 @@ export class StudioEngine {
     // ───────── Джерела ─────────
 
     private mediaKey(s: Source): string {
+        if (s.kind === 'browser') return `browser:${s.props.url ?? ''}:${s.props.pw ?? 800}x${s.props.ph ?? 600}:${s.props.css ?? ''}`;
         if (s.kind === 'media') return `media:${(s.props.files ?? []).map((f) => f.key).join(',')}:${s.props.loop ? 1 : 0}`;
         return `${s.kind}:${s.props.captureId ?? s.props.deviceId ?? s.props.src ?? ''}`;
     }
@@ -225,7 +228,7 @@ export class StudioEngine {
     syncMedia(): void {
         const needed = new Map<string, Source>();
         for (const scene of [this.scene, this.previous, this.config.studioMode ? this.previewScene : null]) {
-            for (const s of scene?.sources ?? []) if (s.visible && ['screen', 'window', 'camera', 'image', 'media'].includes(s.kind)) needed.set(s.id, s);
+            for (const s of scene?.sources ?? []) if (s.visible && ['screen', 'window', 'camera', 'image', 'media', 'browser'].includes(s.kind)) needed.set(s.id, s);
         }
         for (const [id, m] of this.media) {
             const s = needed.get(id);
@@ -244,6 +247,10 @@ export class StudioEngine {
         try {
             if (s.kind === 'media') {
                 await this.acquireMedia(id, s, key);
+                return;
+            }
+            if (s.kind === 'browser') {
+                await this.acquireBrowser(id, s, key);
                 return;
             }
             if (s.kind === 'image' && s.props.src) {
@@ -315,6 +322,33 @@ export class StudioEngine {
         };
         this.media.set(id, { el: video, key, gain, stop });
         await playAt(0);
+    }
+
+    /** «Браузер»: кадри зі сторінки поза екраном (BGRA) — у свій canvas, далі як звичайне зображення. */
+    private async acquireBrowser(id: string, s: Source, key: string): Promise<void> {
+        const api = window.gamecon.studio;
+        const canvas = document.createElement('canvas');
+        const ctx = canvas.getContext('2d')!;
+        const off = api.onBrowserFrame((f) => {
+            if (f.id !== id) return;
+            if (canvas.width !== f.width || canvas.height !== f.height) {
+                canvas.width = f.width;
+                canvas.height = f.height;
+            }
+            const img = ctx.createImageData(f.width, f.height);
+            bgraToRgba(f.data, img.data);
+            ctx.putImageData(img, 0, 0);
+        });
+        const stop = (): void => {
+            off();
+            void api.browserClose(id);
+        };
+        this.media.set(id, { el: canvas, key, stop });
+        const ok = await api.browserOpen(id, s.props.url ?? '', s.props.pw ?? 800, s.props.ph ?? 600, s.props.css ?? '');
+        if (!ok) {
+            stop();
+            this.media.delete(id);
+        }
     }
 
     /** Гучність джерела «Медіа» без перезапуску. */
@@ -471,8 +505,8 @@ export class StudioEngine {
             const m = this.media.get(s.id);
             if (!m) continue;
             const el = m.el;
-            const sw = el instanceof HTMLVideoElement ? el.videoWidth : el.naturalWidth;
-            const sh = el instanceof HTMLVideoElement ? el.videoHeight : el.naturalHeight;
+            const sw = el instanceof HTMLVideoElement ? el.videoWidth : el instanceof HTMLCanvasElement ? el.width : el.naturalWidth;
+            const sh = el instanceof HTMLVideoElement ? el.videoHeight : el instanceof HTMLCanvasElement ? el.height : el.naturalHeight;
             if (!sw || !sh) continue;
             const fit = s.props.fit ?? 'contain';
             const scale = fit === 'cover' ? Math.max(s.w / sw, s.h / sh) : Math.min(s.w / sw, s.h / sh);

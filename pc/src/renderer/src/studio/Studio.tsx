@@ -26,6 +26,7 @@ import {
     Vote,
     Timer,
     Film,
+    Globe,
     Hash,
     Play,
     Pause,
@@ -51,6 +52,7 @@ const KIND: Record<SourceKind, { label: string; icon: typeof Monitor }> = {
     camera: { label: 'Камера', icon: Camera },
     image: { label: 'Картинка', icon: ImageIcon },
     media: { label: 'Медіа', icon: Film },
+    browser: { label: 'Браузер', icon: Globe },
     text: { label: 'Текст', icon: Type },
     color: { label: 'Колір', icon: Palette },
     goals: { label: 'Цілі ефіру', icon: Target },
@@ -182,6 +184,8 @@ function StudioBody({ engine }: { engine: StudioEngine }) {
             w: full ? width : kind === 'camera' ? 480 : width / 2,
             h: full ? height : kind === 'camera' ? 270 : kind === 'text' ? 140 : height / 3,
             ...(kind === 'goals' || kind === 'poll' ? { x: 40, y: kind === 'goals' ? 40 : height - 380, w: 560, h: kind === 'goals' ? 300 : 340 } : {}),
+            // Браузер: 1:1 зі сторінкою, по центру.
+            ...(kind === 'browser' ? { x: (width - (props.pw ?? 800)) / 2, y: (height - (props.ph ?? 600)) / 2, w: props.pw ?? 800, h: props.ph ?? 600 } : {}),
             ...(kind === 'timer' || kind === 'counter' ? { x: width / 4, y: kind === 'timer' ? height / 2 - 80 : 40, w: width / 2, h: 160 } : {}),
             props: { fit: kind === 'camera' ? 'cover' : 'contain', ...(kind === 'text' ? { text: 'Новий напис', color: '#ffffff', size: 72, bold: true } : {}), ...(kind === 'color' ? { color: '#0f121c' } : {}), ...(kind === 'timer' ? { mode: 'down' as TimerMode, duration: 300, text: 'Початок через {t}', color: '#ffffff', size: 96, bold: true } : {}), ...(kind === 'counter' ? { value: 0, text: 'Перемог: {n}', color: '#ffffff', size: 72, bold: true } : {}), ...props },
         };
@@ -371,6 +375,7 @@ function StudioBody({ engine }: { engine: StudioEngine }) {
                             <AddButton icon={Camera} label="Камера" onClick={() => void addCamera()} />
                             <AddButton icon={ImageIcon} label="Картинка" onClick={pickImage} />
                             <AddButton icon={Film} label="Медіа" onClick={pickMedia} />
+                            <AddButton icon={Globe} label="Браузер" onClick={() => addSource('browser', { url: '', pw: 800, ph: 600, fit: 'contain' })} />
                             <AddButton icon={Type} label="Текст" onClick={() => addSource('text')} />
                             <AddButton icon={Palette} label="Колір" onClick={() => addSource('color')} />
                             <AddButton icon={Target} label="Цілі" onClick={() => addSource('goals', { color: '#8fa6ff' })} />
@@ -675,7 +680,8 @@ function Properties({ engine, source, onChange }: { engine: StudioEngine; source
                     <p className="mb-1.5 text-[11px] text-white/45">Щоразу, як сцена виходить в ефір, медіа грає з початку. Звук іде в ефір.</p>
                 </>
             )}
-            {['screen', 'window', 'camera', 'image', 'media'].includes(source.kind) &&
+            {source.kind === 'browser' && <BrowserProps engine={engine} source={source} set={set} />}
+            {['screen', 'window', 'camera', 'image', 'media', 'browser'].includes(source.kind) &&
                 row(
                     'Масштаб',
                     <select className={input} value={p.fit ?? 'contain'} onChange={(e) => set({ fit: e.target.value as 'contain' | 'cover' })}>
@@ -1208,4 +1214,53 @@ function chooseMediaFiles(): Promise<{ key: string; name: string }[]> {
         };
         input.click();
     });
+}
+
+/** «Браузер»: посилання застосовується кнопкою (а не на кожну літеру), розмір сторінки, свій CSS і готові віджети GameCon. */
+function BrowserProps({ engine, source, set }: { engine: StudioEngine; source: Source; set: (patch: Partial<Source['props']>) => void }) {
+    const p = source.props;
+    const [url, setUrl] = useState(p.url ?? '');
+    const [css, setCss] = useState(p.css ?? '');
+    useEffect(() => {
+        setUrl(p.url ?? '');
+        setCss(p.css ?? '');
+    }, [source.id, p.url, p.css]);
+    const field = 'min-w-0 rounded-lg bg-white/5 px-2 py-1 text-sm text-white outline-none';
+    const presets = engine.broadcastId ? [{ label: 'Цілі ефіру', url: `https://gamecon.online/embed/livecast/${engine.broadcastId}/goals` }] : [];
+    const apply = (): void => set({ url: url.trim(), css });
+    return (
+        <div className="mb-1.5 space-y-1.5 text-xs text-white/60">
+            <form
+                className="flex gap-1"
+                onSubmit={(e) => {
+                    e.preventDefault();
+                    apply();
+                }}
+            >
+                <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://… (алерти, чат, віджет донатів)" aria-label="Посилання" className={`${field} flex-1`} />
+                <button type="submit" className="rounded-lg bg-neon-cyan/20 px-2 text-xs font-semibold ring-1 ring-neon-cyan/40 hover:bg-neon-cyan/30">
+                    Відкрити
+                </button>
+            </form>
+            {presets.length > 0 && (
+                <div className="flex flex-wrap gap-1">
+                    {presets.map((x) => (
+                        <button key={x.url} type="button" onClick={() => (setUrl(x.url), set({ url: x.url }))} className="rounded-full bg-white/5 px-2 py-0.5 hover:bg-white/10">
+                            GameCon · {x.label}
+                        </button>
+                    ))}
+                </div>
+            )}
+            <div className="flex items-center gap-1.5">
+                <span className="shrink-0">Сторінка</span>
+                <input type="number" min={64} max={1920} value={p.pw ?? 800} onChange={(e) => set({ pw: Number(e.target.value) })} aria-label="Ширина сторінки" className={`${field} w-20`} />
+                ×
+                <input type="number" min={64} max={1080} value={p.ph ?? 600} onChange={(e) => set({ ph: Number(e.target.value) })} aria-label="Висота сторінки" className={`${field} w-20`} />
+                <button type="button" onClick={() => void window.gamecon.studio.browserReload(source.id)} className="ml-auto text-neon-cyan hover:underline">
+                    Оновити
+                </button>
+            </div>
+            <textarea value={css} onChange={(e) => setCss(e.target.value)} onBlur={apply} rows={2} placeholder="Свій CSS, напр. body { background: transparent }" aria-label="Свій CSS" className={`${field} w-full font-mono text-[11px]`} />
+        </div>
+    );
 }

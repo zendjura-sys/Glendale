@@ -118,3 +118,14 @@ export function nextIndex(current: number, count: number, loop: boolean): number
     if (current + 1 < count) return current + 1;
     return loop ? 0 : null;
 }
+
+/** Кадр Electron (BGRA) → ImageData (RGBA). */
+export function bgraToRgba(src: Uint8Array, dst: Uint8ClampedArray): void {
+    const n = Math.min(src.length, dst.length);
+    for (let i = 0; i + 3 < n; i += 4) {
+        dst[i] = src[i + 2];
+        dst[i + 1] = src[i + 1];
+        dst[i + 2] = src[i];
+        dst[i + 3] = src[i + 3];
+    }
+}

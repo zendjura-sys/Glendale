@@ -123,6 +123,11 @@ const api = {
         /** Глобальні гарячі клавіші студії (Ctrl+Alt+…); повертає ті, що вдалося зайняти. */
         hotkeys: (on: boolean) => ipcRenderer.invoke('studio:hotkeys', on) as Promise<string[]>,
         onHotkey: (listener: (action: string) => void) => on('studio:hotkey', listener),
+        /** Джерело «Браузер»: сторінка поза екраном, кадри BGRA приходять у onBrowserFrame. */
+        browserOpen: (id: string, url: string, width: number, height: number, css: string) => ipcRenderer.invoke('browser-source:open', id, url, width, height, css) as Promise<boolean>,
+        browserClose: (id: string) => ipcRenderer.invoke('browser-source:close', id),
+        browserReload: (id: string) => ipcRenderer.invoke('browser-source:reload', id),
+        onBrowserFrame: (listener: (frame: { id: string; width: number; height: number; data: Uint8Array }) => void) => on('browser-source:frame', listener),
         load: <T>(key: string) => ipcRenderer.invoke('store:get', key) as Promise<T | null>,
         persist: (key: string, value: unknown) => ipcRenderer.invoke('store:set', key, value),
         sources: () => ipcRenderer.invoke('capture:sources') as Promise<CaptureSource[]>,

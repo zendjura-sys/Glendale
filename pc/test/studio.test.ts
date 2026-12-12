@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { hotkeyLabel, parseStudioAction, STUDIO_HOTKEYS } from '../src/main/studio-hotkeys';
-import { autoScene, counterText, nextIndex, resolveTransition, formatClock, resetTimer, timerSeconds, timerText, toggleTimer, transitionFrame } from '../src/renderer/src/studio/pure';
+import { browserSourceUrl, hotkeyLabel, parseStudioAction, STUDIO_HOTKEYS } from '../src/main/studio-hotkeys';
+import { autoScene, bgraToRgba, counterText, nextIndex, resolveTransition, formatClock, resetTimer, timerSeconds, timerText, toggleTimer, transitionFrame } from '../src/renderer/src/studio/pure';
 
 describe('студія: таймер і лічильник', () => {
     it('формат часу', () => {
@@ -126,5 +126,21 @@ describe('медіа: плейлист', () => {
         expect(nextIndex(2, 3, true)).toBe(0);
         expect(nextIndex(0, 1, true)).toBe(0);
         expect(nextIndex(0, 0, true)).toBeNull();
+    });
+});
+
+describe('джерело «Браузер»', () => {
+    it('лише http(s), без схеми — https', () => {
+        expect(browserSourceUrl('streamelements.com/overlay/1')).toBe('https://streamelements.com/overlay/1');
+        expect(browserSourceUrl('http://localhost:3000/a')).toBe('http://localhost:3000/a');
+        expect(browserSourceUrl('file:///C:/secret.txt')).toBeNull();
+        expect(browserSourceUrl('javascript:alert(1)')).toBeNull();
+        expect(browserSourceUrl('   ')).toBeNull();
+    });
+
+    it('кадр BGRA → RGBA', () => {
+        const dst = new Uint8ClampedArray(8);
+        bgraToRgba(new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8]), dst);
+        expect([...dst]).toEqual([3, 2, 1, 4, 7, 6, 5, 8]);
     });
 });

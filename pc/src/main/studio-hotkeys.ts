@@ -31,3 +31,15 @@ export function parseStudioAction(action: string): { kind: 'scene' | 'source'; i
 export function hotkeyLabel(accelerator: string, mac = false): string {
     return accelerator.replace('CommandOrControl', mac ? '⌘' : 'Ctrl');
 }
+
+/** Посилання для джерела «Браузер»: лише http(s); без схеми — https. Інше (file:, javascript:) — ні. */
+export function browserSourceUrl(input: string): string | null {
+    const raw = input.trim();
+    if (!raw) return null;
+    try {
+        const url = new URL(/^[a-z][a-z0-9+.-]*:/i.test(raw) ? raw : `https://${raw}`);
+        return url.protocol === 'https:' || url.protocol === 'http:' ? url.toString() : null;
+    } catch {
+        return null;
+    }
+}

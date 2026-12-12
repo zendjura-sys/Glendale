@@ -13,6 +13,7 @@ import { ReplayBuffer } from './replay';
 import { API_ROOT } from './session';
 import { Session } from './session';
 import { registerStudio } from './studio';
+import { registerBrowserSources } from './browser-source';
 import { isModuleId as isModule, type Mode, type ModuleId, WindowManager } from './windows';
 
 /**
@@ -640,6 +641,7 @@ app.whenReady().then(() => {
     windows = new WindowManager(core, store, () => settings().modules, join(__dirname, '../preload/index.js'), process.env.ELECTRON_RENDERER_URL, join(__dirname, '../renderer/index.html'));
     registerIpc();
     registerStudio(() => windows.openStudio());
+    registerBrowserSources();
     createTray();
     registerHotkeys();
     watchGames();
