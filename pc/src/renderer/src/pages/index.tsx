@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { FamiliesList } from './family/FamiliesList';
 import { FamilyPage } from './family/FamilyPage';
 import { MessagesPage } from './messages/MessagesPage';
+import { HubPage } from './hub/HubPage';
 import { FeedPage } from './social/FeedPage';
 import { DiscussionsPage } from './discussions/DiscussionsPage';
 import { GamePage, GamesList } from './games/Games';
@@ -82,6 +83,12 @@ export function resolvePage(path: string): ReactNode | null {
     const meName = (window as unknown as { gcUsername?: string }).gcUsername;
     if (p === '/profile' && meName) return <ProfilePage key="me" username={meName} />;
     if ((m = p.match(/^\/(?:u|users)\/([^/]+)$/))) return <ProfilePage key={m[1]} username={decodeURIComponent(m[1])} />;
+    // Хаб; посилання зі сповіщення /hub/{простір}?room=ID відкриває бесіду.
+    if ((m = p.match(/^\/hub(?:\/([a-z]+-\d+|dm))?$/))) {
+        const room = Number(new URLSearchParams(query).get('room'));
+        if (room) return <MessagesPage key={path} initial={room} />;
+        return <HubPage key={path} initial={m[1] && m[1] !== 'dm' ? m[1] : null} />;
+    }
     if ((m = p.match(/^\/messages(?:\/(\d+))?$/))) return <MessagesPage key={path} initial={m[1] ? Number(m[1]) : undefined} answer={Number(new URLSearchParams(query).get('answer')) || undefined} />;
     if ((m = p.match(/^\/(?:families|f)\/([^/]+)/))) return <FamilyPage key={path} slug={m[1]} initialTab={tab} />;
     return null;

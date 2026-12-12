@@ -1,7 +1,8 @@
-import { BellOff, Check, Gamepad2, Phone, Video, CornerUpLeft, Download, FileText, ImagePlus, MessageSquarePlus, PenLine, Pencil, Pin, Search, SendHorizontal, ShieldAlert, Smile, Sticker, Trash2, X } from 'lucide-react';
+import { BellOff, Check, Clapperboard, Gamepad2, Phone, Video, CornerUpLeft, Download, FileText, ImagePlus, MessageSquarePlus, PenLine, Pencil, Pin, Search, SendHorizontal, ShieldAlert, Smile, Sticker, Trash2, X } from 'lucide-react';
 import { type DragEvent, type ReactNode, type KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Button, Input, Loading, Modal, PageHeader, SmartImage, downloadFile, useToast, when } from '@/components/kit';
 import { ScreenshotEditor } from '@/components/ScreenshotEditor';
+import { CARD_KINDS, type CardKind, type ChatCard, ChatCardBlock, ChatCardPicker } from '@/components/ChatCards';
 import { DirectCall, IncomingCall, useConversationCall } from '@/components/DirectCall';
 import { Avatar } from '@/components/ui';
 import { api, type User } from '@/lib/api';
@@ -21,6 +22,8 @@ type Message = {
     sticker: { id: number; url: string; emoji: string | null; group?: { name: string } | null } | null;
     game?: ChatGame | null;
     emoji?: Record<string, string> | null;
+    /** Блок кіно, музики, гри чи розділу замість посилання. */
+    card?: ChatCard | null;
     /** Схоже на шахрайство: пояснення, отримувач бачить розмитим. */
     scam?: string | null;
     reactions: { emoji: string; count: number; user_ids: number[] }[];
@@ -115,7 +118,8 @@ export function MessagesPage({ initial, answer }: { initial?: number; answer?: n
 }
 
 function Chat({ id, onChanged, answer }: { id: number; onChanged: () => Promise<void>; answer?: number }) {
-    const { me, plugins } = useMe();
+    const { me, plugins, sections } = useMe();
+    const cardKinds = CARD_KINDS.filter((k) => !sections || sections.includes(k.module));
     const canEdit = plugins?.screenshot_editor !== false;
     const toast = useToast();
     const [detail, setDetail] = useState<Detail | null>(null);
@@ -128,6 +132,8 @@ function Chat({ id, onChanged, answer }: { id: number; onChanged: () => Promise<
     const [shotEdit, setShotEdit] = useState<number | null>(null);
     const [stickers, setStickers] = useState<Packs | null>(null);
     const [showStickers, setShowStickers] = useState(false);
+    const [cardMenu, setCardMenu] = useState(false);
+    const [cardKind, setCardKind] = useState<CardKind | null>(null);
     const [zoom, setZoom] = useState<string | null>(null);
     const [sending, setSending] = useState(false);
     const [searching, setSearching] = useState(false);
@@ -189,7 +195,7 @@ function Chat({ id, onChanged, answer }: { id: number; onChanged: () => Promise<
             setSending(false);
             return;
         }
-        if (!body && files.length === 0 && !extra.sticker_id) return;
+        if (!body && files.length === 0 && !extra.sticker_id && !extra['card[kind]']) return;
         setSending(true);
         try {
             const images = files.filter((f) => f.type.startsWith('image/'));
@@ -362,6 +368,7 @@ function Chat({ id, onChanged, answer }: { id: number; onChanged: () => Promise<
                                             </button>
                                         ) : null,
                                     )}
+                                    {m.card && <ChatCardBlock card={m.card} />}
                                     {m.body && m.type !== 'game' && (
                                         <ScamGate warning={mine ? null : (m.scam ?? null)}>
                                             <p className="break-words whitespace-pre-wrap">
@@ -369,7 +376,7 @@ function Chat({ id, onChanged, answer }: { id: number; onChanged: () => Promise<
                                             </p>
                                         </ScamGate>
                                     )}
-                                    {!m.body && !m.sticker && m.attachments.length === 0 && <p className="text-white/60">{m.preview}</p>}
+                                    {!m.body && !m.sticker && !m.card && m.attachments.length === 0 && <p className="text-white/60">{m.preview}</p>}
                                     <span className="mt-0.5 block text-right text-[10px] text-white/45">
                                         {m.edited_at ? 'змінено · ' : ''}
                                         {new Date(m.created_at).toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' })}
@@ -470,10 +477,44 @@ function Chat({ id, onChanged, answer }: { id: number; onChanged: () => Promise<
                         </div>
                     )}
                     {plugins?.smart_replies !== false && <SmartReplies conversationId={id} lastId={[...messages].reverse().find((m) => m.user && m.user.id !== me?.id && m.type !== 'system')?.id ?? 0} onPick={setText} />}
+                    <div className="relative">
+                        {cardKind && (
+                            <ChatCardPicker
+                                kind={cardKind}
+                                onClose={() => setCardKind(null)}
+                                onPick={(c) => {
+                                    setCardKind(null);
+                                    void send({ 'card[kind]': c.kind, 'card[id]': c.id });
+                                }}
+                            />
+                        )}
+                        {cardMenu && !cardKind && (
+                            <div className="absolute bottom-2 left-12 z-10 w-40 rounded-xl bg-[#171a22] p-1 shadow-xl ring-1 ring-white/10">
+                                {cardKinds.map((k) => (
+                                    <button
+                                        key={k.kind}
+                                        type="button"
+                                        onClick={() => {
+                                            setCardMenu(false);
+                                            setCardKind(k.kind);
+                                        }}
+                                        className="block w-full rounded-lg px-2.5 py-1.5 text-left text-sm hover:bg-white/5"
+                                    >
+                                        {k.label}
+                                    </button>
+                                ))}
+                            </div>
+                        )}
+                    </div>
                     <div className="flex items-end gap-2">
                         <ComposerButton label="Фото чи файл" onClick={pick}>
                             <ImagePlus size={19} />
                         </ComposerButton>
+                        {cardKinds.length > 0 && (
+                            <ComposerButton label="Кіно, музика чи гра" onClick={() => (setCardKind(null), setCardMenu((v) => !v))}>
+                                <Clapperboard size={19} />
+                            </ComposerButton>
+                        )}
                         <ComposerButton label="Стікери" onClick={() => void openStickers()}>
                             <Sticker size={19} />
                         </ComposerButton>

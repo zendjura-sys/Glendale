@@ -22,12 +22,15 @@ describe('resolvePage — адреси сайту → сторінки прог�
         ['/photos', 'PhotosPage'],
         ['/notifications', 'NotificationsPage'],
         ['/messages', 'MessagesPage'],
+        ['/hub', 'HubPage'],
     ])('%s → %s', (path, name) => expect(page(path)?.name).toBe(name));
 
     it('параметри зі шляху', () => {
         expect(page('/cinema/dune')).toMatchObject({ name: 'MovieView', props: { slug: 'dune' } });
         expect(page('/albums/14')).toMatchObject({ name: 'AlbumPage', props: { id: 14 } });
         expect(page('/messages/7?answer=3')).toMatchObject({ name: 'MessagesPage', props: { initial: 7, answer: 3 } });
+        expect(page('/hub/guild-2')).toMatchObject({ name: 'HubPage', props: { initial: 'guild-2' } });
+        expect(page('/hub/clan-3?room=41')).toMatchObject({ name: 'MessagesPage', props: { initial: 41 } });
         expect(page('/u/olena.kovalenko')).toMatchObject({ name: 'ProfilePage', props: { username: 'olena.kovalenko' } });
         expect(page('/families/alpha?tab=events')).toMatchObject({ name: 'FamilyPage', props: { slug: 'alpha', initialTab: 'events' } });
         expect(page('/articles/new')).toMatchObject({ name: 'ArticleEditor', props: { slug: null } });

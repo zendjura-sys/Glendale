@@ -1,5 +1,5 @@
 import { ArrowLeft, Paperclip, Send } from 'lucide-react';
-import { Maximize } from 'lucide-react';
+import { LayoutPanelLeft, Maximize } from 'lucide-react';
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 import { CARD_KINDS, type CardKind, type ChatCard, ChatCardBlock, ChatCardPicker } from '@/components/ChatCards';
 import { NotchBadge, NotchedCard } from '@/components/NotchedCard';
@@ -22,6 +22,7 @@ export function MessengerModule({ header }: { header?: ReactNode }) {
     const unread = list.data?.unread ?? 0;
     const current = conversations.find((c) => c.id === open) ?? null;
     const nav = useNav();
+    const { plugins } = useMe();
     return (
         <NotchedCard
             title="Повідомлення"
@@ -29,6 +30,11 @@ export function MessengerModule({ header }: { header?: ReactNode }) {
             glow="violet"
             header={
                 <>
+                    {plugins?.hub !== false && (
+                        <IconButton label="Хаб: простори й кімнати" onClick={() => nav.go('/hub')}>
+                            <LayoutPanelLeft size={15} strokeWidth={1.6} />
+                        </IconButton>
+                    )}
                     <IconButton label="Відкрити повністю" onClick={() => nav.go(current ? `/messages/${current.id}` : '/messages')}>
                         <Maximize size={15} strokeWidth={1.6} />
                     </IconButton>
