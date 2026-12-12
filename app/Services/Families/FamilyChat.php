@@ -19,7 +19,7 @@ class FamilyChat
 
     public function ensure(Family $family): ?Conversation
     {
-        if (! $family->isVerified()) {
+        if (! $family->isActive()) {
             return null;
         }
 

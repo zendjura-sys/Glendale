@@ -5,7 +5,10 @@ namespace App\Jobs;
 use App\Models\PushDevice;
 use App\Models\User;
 use App\Models\WebPushSubscription;
+use App\Services\Notify\NotifySounds;
 use App\Services\Push\FcmClient;
+use App\Services\Push\PushNotifier;
+use App\Services\Push\PushStats;
 use App\Services\Push\WebPush;
 use App\Support\I18n\Locales;
 use App\Support\I18n\Translations;
@@ -38,11 +41,22 @@ class SendPushNotification implements ShouldQueue
         public readonly string $channel,
         public readonly ?string $tag = null,
         public readonly bool $dataOnly = false,
+        /** Лише в застосунок (без push у браузери). */
+        public readonly bool $appOnly = false,
+        /** Скільки секунд пуш актуальний (тривоги): пізніше — не надсилається й не доставляється. */
+        public readonly ?int $ttl = null,
     ) {}
 
     public function handle(FcmClient $fcm, ?WebPush $web = null): void
     {
         $web ??= app(WebPush::class);
+        // Застаріле термінове сповіщення (тривога, відбій) не надсилаємо «заднім числом».
+        $expires = $this->data['expires_at'] ?? null;
+        if (is_string($expires) && is_numeric($expires) && (int) $expires < now()->getTimestamp()) {
+            PushStats::hit('app', 'expired', $this->kind());
+
+            return;
+        }
 
         // Заголовок і текст — мовою отримувача.
         $user = User::query()->find($this->userId);
@@ -51,19 +65,33 @@ class SendPushNotification implements ShouldQueue
         $title = $translations->line($this->title, $locale);
         $body = $translations->line($this->body, $locale);
 
-        $this->toBrowsers($web, $title, $body);
+        if (! $this->appOnly) {
+            $this->toBrowsers($web, $title, $body);
+        }
         if (! $fcm->configured()) {
             return;
         }
 
         PushDevice::query()->where('user_id', $this->userId)->latest('id')->limit(10)->get()
             ->each(function (PushDevice $device) use ($fcm, $title, $body) {
-                $result = $fcm->send($device->token, $title, $body, $this->data, $this->channel, $this->tag, $this->dataOnly && $device->local_render && $device->platform === 'android');
+                // Тривогу data-повідомленням — лише застосунку, що вміє її малювати (alert_render), іншим — звичайний пуш.
+                $alert = str_starts_with((string) ($this->data['kind'] ?? ''), 'air_alert');
+                $actions = isset($this->data['actions']);
+                $local = $this->dataOnly && $device->local_render && $device->platform === 'android'
+                    && (! $alert || $device->alert_render) && (! $actions || $device->action_render);
+                // Канали звуків за категоріями є лише в новому застосунку; старому — загальний канал.
+                $channel = in_array($this->channel, NotifySounds::CHANNELS, true) && ! $device->action_render ? PushNotifier::CHANNEL_ACTIVITY : $this->channel;
+                $result = $fcm->send($device->token, $title, $body, $this->data, $channel, $this->tag, $local, $this->ttl);
                 match ($result) {
                     FcmClient::GONE => $device->delete(),
                     FcmClient::SENT => $device->forceFill(['last_used_at' => now()])->saveQuietly(),
                     default => null,
                 };
+                PushStats::hit('app', match ($result) {
+                    FcmClient::SENT => 'sent',
+                    FcmClient::GONE => 'gone',
+                    default => 'failed',
+                }, $this->kind());
             });
     }
 
@@ -83,6 +111,16 @@ class SendPushNotification implements ShouldQueue
                     WebPush::SENT => $subscription->forceFill(['last_used_at' => now()])->saveQuietly(),
                     default => null,
                 };
+                PushStats::hit('web', match ($result) {
+                    WebPush::SENT => 'sent',
+                    WebPush::GONE => 'gone',
+                    default => 'failed',
+                }, $this->kind());
             });
+    }
+
+    private function kind(): string
+    {
+        return (string) ($this->data['kind'] ?? $this->data['type'] ?? 'other');
     }
 }

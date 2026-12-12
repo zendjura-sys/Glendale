@@ -8,14 +8,26 @@ use App\Events\Messenger\InboxUpdated;
 use App\Events\Messenger\MessageDeleted;
 use App\Events\Messenger\MessageSent;
 use App\Events\Messenger\MessageUpdated;
+use App\Jobs\TranscribeVoiceMessage;
+use App\Models\CommunityChannel;
 use App\Models\Conversation;
 use App\Models\ConversationParticipant;
 use App\Models\Message;
 use App\Models\MessageAttachment;
+use App\Models\MessageReaction;
 use App\Models\Sticker;
 use App\Models\User;
 use App\Models\UserBlock;
+use App\Services\Antispam\LinkFilter;
+use App\Services\Antispam\ScamGuard;
+use App\Services\Chat\ChatBots;
+use App\Services\Chat\ChatStreaks;
+use App\Services\Chat\GroupStickers;
+use App\Services\Communities\CommunityChannels;
 use App\Services\Push\PushNotifier;
+use App\Support\Plugins\Plugins;
+use App\Support\TeenMode;
+use App\Support\TrustLevel;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
@@ -39,7 +51,7 @@ class Messenger
             return false;
         }
 
-        if ($to->message_privacy === User::MESSAGES_FRIENDS) {
+        if ($to->message_privacy === User::MESSAGES_FRIENDS || TeenMode::on($to)) {
             return $this->friendships->status($from, $to) === FriendshipService::FRIENDS;
         }
 
@@ -123,6 +135,12 @@ class Messenger
 
         $alreadyIn = $conversation->activeParticipants()->pluck('user_id')->all();
         $ids = array_values(array_diff($this->invitableFriends($actor, $userIds), $alreadyIn));
+        // Виключених на час не можна повернути, доки строк не мине.
+        $banned = $conversation->participants()->whereIn('user_id', $ids)->where('banned_until', '>', now())->pluck('user_id')->all();
+        if ($banned !== [] && count($banned) === count($ids)) {
+            throw ValidationException::withMessages(['user_ids' => 'Цю людину виключено з бесіди на час — додати її можна буде пізніше.']);
+        }
+        $ids = array_values(array_diff($ids, $banned));
 
         if (count($alreadyIn) + count($ids) > Conversation::MAX_MEMBERS) {
             throw ValidationException::withMessages(['user_ids' => 'У бесіді може бути не більше '.Conversation::MAX_MEMBERS.' учасників.']);
@@ -145,6 +163,7 @@ class Messenger
         });
 
         $this->broadcastUpdated($conversation);
+        app(ChatBots::class)->greet($conversation, User::query()->whereIn('id', $ids)->get());
 
         return count($ids);
     }
@@ -185,6 +204,33 @@ class Messenger
         $this->broadcastUpdated($conversation);
     }
 
+    /**
+     * Рівні довіри: новачок не надсилає посилань незнайомим в особистих і починає не більше
+     * кількох нових діалогів з незнайомими на добу.
+     */
+    private function checkTrust(Conversation $conversation, User $sender, ?string $body): void
+    {
+        if ($conversation->isGroup() || ! TrustLevel::newcomer($sender)) {
+            return;
+        }
+        $otherId = $conversation->participants()->where('user_id', '!=', $sender->id)->value('user_id');
+        $other = $otherId ? User::query()->find((int) $otherId) : null;
+        if ($other === null || $this->friendships->status($sender, $other) === FriendshipService::FRIENDS) {
+            return;
+        }
+        if ($body !== null && LinkFilter::hosts($body) !== []) {
+            throw ValidationException::withMessages(['body' => 'Новачки поки не можуть надсилати посилання незнайомим — це захист від спаму. Обмеження зникне за кілька днів активності.']);
+        }
+        if (! Message::query()->where('conversation_id', $conversation->id)->where('user_id', $sender->id)->exists()) {
+            $started = Message::query()->where('user_id', $sender->id)->where('created_at', '>=', now()->subDay())
+                ->whereIn('conversation_id', Conversation::query()->whereNotNull('direct_key')->select('id'))
+                ->distinct()->count('conversation_id');
+            if ($started >= TrustLevel::NEWCOMER_DAILY_DMS) {
+                throw ValidationException::withMessages(['body' => 'Новачки можуть почати до '.TrustLevel::NEWCOMER_DAILY_DMS.' нових розмов з незнайомими на добу. Спробуйте завтра або додайте людину в друзі.']);
+            }
+        }
+    }
+
     public function rename(Conversation $conversation, User $actor, string $title): void
     {
         $this->ensureGroup($conversation);
@@ -203,7 +249,7 @@ class Messenger
      * @param  list<UploadedFile>  $documents
      * @param  array{kind: string, id: int, title: string, hint: string, href: string, image: string|null}|null  $card
      */
-    public function send(Conversation $conversation, User $sender, ?string $body, array $images = [], ?int $replyToId = null, array $documents = [], ?CarbonInterface $publishAt = null, ?CarbonInterface $expiresAt = null, ?array $card = null): Message
+    public function send(Conversation $conversation, User $sender, ?string $body, array $images = [], ?int $replyToId = null, array $documents = [], ?CarbonInterface $publishAt = null, ?CarbonInterface $expiresAt = null, ?array $card = null, bool $viewOnce = false): Message
     {
         $body = $body !== null ? trim($body) : null;
 
@@ -218,6 +264,18 @@ class Messenger
         if ($card !== null) {
             $attributes['meta'] = ['card' => $card];
         }
+        // :код: — власні емодзі сім'ї/клану/сервера, доступні відправнику.
+        if ($body !== null && str_contains($body, ':')) {
+            $emoji = app(GroupStickers::class)->emojiIn($sender, $body);
+            if ($emoji !== []) {
+                $attributes['meta'] = [...($attributes['meta'] ?? []), 'emoji' => $emoji];
+            }
+        }
+        // Схоже на шахрайство: не блокуємо, а розмиваємо в отримувача з поясненням.
+        if (($scam = app(ScamGuard::class)->warning($body)) !== null) {
+            $attributes['meta'] = [...($attributes['meta'] ?? []), 'scam' => $scam];
+        }
+        $this->checkTrust($conversation, $sender, $body);
         if ($publishAt?->isFuture()) {
             $attributes['publish_at'] = $publishAt;
         }
@@ -225,8 +283,28 @@ class Messenger
             $attributes['expires_at'] = $expiresAt;
         }
 
-        return $this->deliver($conversation, $sender, $attributes, $replyToId, function (Message $message) use ($images, $documents) {
+        $message = $this->deliver($conversation, $sender, $attributes, $replyToId, function (Message $message) use ($images, $documents, $viewOnce) {
             $position = 0;
+
+            // Фото «на один перегляд»: оригінал у приватному сховищі, віддається лише через одноразове відкриття.
+            if ($viewOnce) {
+                foreach ($images as $file) {
+                    [$width, $height] = @getimagesize($file->getRealPath()) ?: [null, null];
+                    $message->attachments()->create([
+                        'type' => MessageAttachment::TYPE_IMAGE,
+                        'disk' => MessageAttachment::PRIVATE_DISK,
+                        'path' => $file->store('message-once/'.now()->format('Y/m'), MessageAttachment::PRIVATE_DISK),
+                        'mime' => Str::limit((string) $file->getMimeType(), 64, ''),
+                        'size' => $file->getSize(),
+                        'width' => $width,
+                        'height' => $height,
+                        'meta' => ['view_once' => true],
+                        'position' => $position++,
+                    ]);
+                }
+
+                return;
+            }
 
             foreach ($images as $file) {
                 $message->attachments()->create([
@@ -248,14 +326,83 @@ class Messenger
                 ]);
             }
         });
+        app(ChatBots::class)->maybeAiReply($conversation, $message);
+
+        return $message;
+    }
+
+    /**
+     * Повідомлення гостя без акаунта (гостьовий чат каналу спільноти): без автора, з іменем у meta.
+     * Відбиток IP — лише хеш, щоб адміністрація могла відсікти спамера.
+     */
+    public function sendAsGuest(Conversation $conversation, string $name, string $body, string $ipHash): Message
+    {
+        $message = DB::transaction(function () use ($conversation, $name, $body, $ipHash) {
+            $message = $conversation->messages()->create([
+                'type' => Message::TYPE_TEXT,
+                'body' => trim($body),
+                'user_id' => null,
+                'meta' => ['guest' => ['name' => $name, 'ip' => $ipHash]],
+            ]);
+            $this->touch($conversation, $message);
+
+            return $message;
+        });
+        $this->broadcastNew($conversation, $message);
+
+        return $message;
+    }
+
+    /** Повідомлення від бота бесіди (привітання, автопост): без автора-людини, з іменем бота в meta. */
+    public function sendAsBot(Conversation $conversation, string $botName, string $body): Message
+    {
+        $message = DB::transaction(function () use ($conversation, $botName, $body) {
+            $message = $conversation->messages()->create([
+                'type' => Message::TYPE_TEXT,
+                'body' => trim($body),
+                'user_id' => null,
+                'meta' => ['bot' => ['name' => $botName]],
+            ]);
+            $this->touch($conversation, $message);
+
+            return $message;
+        });
+        $this->broadcastNew($conversation, $message);
+
+        return $message;
     }
 
     public function sendSticker(Conversation $conversation, User $sender, Sticker $sticker, ?int $replyToId = null): Message
     {
+        $group = app(GroupStickers::class)->badge($sticker);
+
         return $this->deliver($conversation, $sender, [
             'type' => Message::TYPE_STICKER,
-            'meta' => ['sticker' => ['id' => $sticker->id, 'path' => $sticker->path, 'emoji' => $sticker->emoji]],
+            'meta' => ['sticker' => ['id' => $sticker->id, 'path' => $sticker->path, 'emoji' => $sticker->emoji, ...($group !== null ? ['group' => $group] : [])]],
         ], $replyToId);
+    }
+
+    /**
+     * Міні-гра в чаті (стан — у meta.game).
+     *
+     * @param  array<string, mixed>  $game
+     */
+    public function sendGame(Conversation $conversation, User $sender, string $title, array $game): Message
+    {
+        return $this->deliver($conversation, $sender, ['type' => Message::TYPE_GAME, 'body' => $title, 'meta' => ['game' => $game]], null);
+    }
+
+    /**
+     * Новий стан гри — усім учасникам чату.
+     *
+     * @param  array<string, mixed>  $game
+     */
+    public function updateGame(Message $message, array $game): void
+    {
+        $meta = $message->meta ?? [];
+        $meta['game'] = $game;
+        $message->forceFill(['meta' => $meta])->save();
+        $this->broadcast(new MessageUpdated($message->conversation_id, $this->presenter->message($this->presenter->load($message))));
     }
 
     /**
@@ -270,7 +417,7 @@ class Messenger
             default => 'webm',
         };
 
-        return $this->deliver($conversation, $sender, ['type' => Message::TYPE_VOICE], $replyToId, function (Message $message) use ($audio, $duration, $waveform, $extension) {
+        $message = $this->deliver($conversation, $sender, ['type' => Message::TYPE_VOICE], $replyToId, function (Message $message) use ($audio, $duration, $waveform, $extension) {
             $message->attachments()->create([
                 'type' => MessageAttachment::TYPE_VOICE,
                 'path' => $audio->storeAs('voice/'.now()->format('Y/m'), Str::random(32).'.'.$extension, 'public'),
@@ -280,6 +427,71 @@ class Messenger
                 'meta' => ['waveform' => array_map(fn ($v) => max(0, min(100, (int) $v)), array_slice($waveform, 0, 64))],
             ]);
         });
+        // Пошук по голосових: розшифровка у фоні, якщо підключено ключ.
+        if (app(Plugins::class)->onForSite('voice_search')) {
+            $attachment = $message->attachments()->first();
+            if ($attachment !== null) {
+                TranscribeVoiceMessage::dispatch($attachment->id);
+            }
+        }
+
+        return $message;
+    }
+
+    /** Відеоповідомлення-кружок (до хвилини, з камери). */
+    public function sendVideoNote(Conversation $conversation, User $sender, UploadedFile $video, int $duration, ?int $replyToId = null): Message
+    {
+        $mime = (string) $video->getMimeType();
+        $extension = match (true) {
+            str_contains($mime, 'mp4') => 'mp4',
+            str_contains($mime, 'quicktime') => 'mov',
+            default => 'webm',
+        };
+
+        return $this->deliver($conversation, $sender, ['type' => Message::TYPE_VIDEO_NOTE], $replyToId, function (Message $message) use ($video, $duration, $extension) {
+            $message->attachments()->create([
+                'type' => MessageAttachment::TYPE_VIDEO_NOTE,
+                'path' => $video->storeAs('video-notes/'.now()->format('Y/m'), Str::random(32).'.'.$extension, 'public'),
+                'mime' => Str::limit((string) $video->getMimeType(), 64, ''),
+                'size' => $video->getSize(),
+                'duration' => $duration,
+            ]);
+        });
+    }
+
+    /**
+     * Відповідь у гілці під повідомленням групи: окремо від основної стрічки, лічильник — у кореня.
+     */
+    public function sendInThread(Conversation $conversation, User $sender, Message $root, string $body): Message
+    {
+        $body = trim($body);
+        if ($body === '') {
+            throw ValidationException::withMessages(['body' => 'Повідомлення порожнє.']);
+        }
+        abort_unless($conversation->isGroup() && $root->conversation_id === $conversation->id && $root->thread_root_id === null && ! $root->trashed() && $root->type !== Message::TYPE_SYSTEM, 404);
+
+        $reply = $this->deliver($conversation, $sender, ['type' => Message::TYPE_TEXT, 'body' => $body, 'thread_root_id' => $root->id], null);
+        $root->forceFill(['thread_count' => $root->thread_count + 1, 'thread_last_at' => $reply->created_at])->save();
+        $this->broadcast(new MessageUpdated($conversation->id, $this->presenter->message($this->presenter->load($root))));
+
+        return $reply;
+    }
+
+    /**
+     * Реакція на повідомлення: одна на людину; та сама ще раз — прибрати. Усім у бесіді — оновлене повідомлення.
+     */
+    public function react(Message $message, User $user, ?string $emoji): Message
+    {
+        $current = MessageReaction::query()->where('message_id', $message->id)->where('user_id', $user->id)->value('emoji');
+        MessageReaction::query()->where('message_id', $message->id)->where('user_id', $user->id)->delete();
+        if ($emoji !== null && $emoji !== $current) {
+            MessageReaction::query()->create(['message_id' => $message->id, 'user_id' => $user->id, 'emoji' => $emoji, 'created_at' => now()]);
+        }
+        $message->unsetRelation('reactions');
+        $payload = $this->presenter->message($this->presenter->load($message));
+        $this->broadcast(new MessageUpdated($message->conversation_id, $payload));
+
+        return $message;
     }
 
     public function sendContact(Conversation $conversation, User $sender, User $contact, ?int $replyToId = null): Message
@@ -288,6 +500,52 @@ class Messenger
             'type' => Message::TYPE_CONTACT,
             'meta' => ['contact_id' => $contact->id],
         ], $replyToId);
+    }
+
+    /**
+     * Опитування в груповому чаті.
+     *
+     * @param  list<string>  $options
+     */
+    public function sendPoll(Conversation $conversation, User $sender, string $question, array $options, bool $multiple, bool $anonymous): Message
+    {
+        return $this->deliver($conversation, $sender, [
+            'type' => Message::TYPE_POLL,
+            'body' => $question,
+            'meta' => ['poll' => ['options' => array_values($options), 'multiple' => $multiple, 'anonymous' => $anonymous, 'closed' => false]],
+        ], null);
+    }
+
+    /**
+     * Голос в опитуванні: список обраних варіантів (порожній — забрати голос). Усім — оновлене повідомлення.
+     *
+     * @param  list<int>  $choices
+     */
+    public function votePoll(Message $message, User $user, array $choices): void
+    {
+        $poll = $message->meta['poll'] ?? [];
+        abort_if($poll === [] || ($poll['closed'] ?? false), 422, 'Опитування закрито.');
+        $count = count($poll['options'] ?? []);
+        $choices = array_values(array_unique(array_filter($choices, fn (int $i) => $i >= 0 && $i < $count)));
+        if (! ($poll['multiple'] ?? false)) {
+            $choices = array_slice($choices, 0, 1);
+        }
+        DB::transaction(function () use ($message, $user, $choices) {
+            DB::table('message_poll_votes')->where('message_id', $message->id)->where('user_id', $user->id)->delete();
+            foreach ($choices as $i) {
+                DB::table('message_poll_votes')->insert(['message_id' => $message->id, 'user_id' => $user->id, 'option' => $i, 'created_at' => now()]);
+            }
+        });
+        $this->broadcast(new MessageUpdated($message->conversation_id, $this->presenter->message($this->presenter->load($message))));
+    }
+
+    /** Закрити опитування: голосувати більше не можна, підсумок лишається. */
+    public function closePoll(Message $message): void
+    {
+        $meta = $message->meta ?? [];
+        $meta['poll']['closed'] = true;
+        $message->forceFill(['meta' => $meta])->save();
+        $this->broadcast(new MessageUpdated($message->conversation_id, $this->presenter->message($this->presenter->load($message))));
     }
 
     public function forward(Conversation $target, User $sender, Message $source): Message
@@ -346,6 +604,7 @@ class Messenger
 
         if (! $scheduled) {
             $this->broadcastNew($conversation, $message);
+            rescue(fn () => app(ChatStreaks::class)->touch($conversation, $sender), report: true);
         }
 
         return $message;
@@ -502,6 +761,27 @@ class Messenger
         $conversation->forceFill(['slow_seconds' => $seconds])->save();
     }
 
+    /**
+     * Автомодерація групи (керують власник і адміни): посилання, капс, флуд, свої заборонені слова.
+     *
+     * @param  array{links?: bool, caps?: bool, flood?: bool, words?: list<string>}  $settings
+     */
+    public function setAutomod(Conversation $conversation, User $actor, array $settings): void
+    {
+        $this->ensureGroup($conversation);
+        abort_unless($conversation->participantFor($actor)?->canManage(), 403);
+        $words = array_values(array_unique(array_filter(array_map(
+            fn ($w) => mb_strtolower(trim((string) $w)),
+            array_slice($settings['words'] ?? [], 0, 50),
+        ), fn (string $w) => $w !== '' && mb_strlen($w) <= 40)));
+        $conversation->forceFill(['automod' => [
+            'links' => (bool) ($settings['links'] ?? false),
+            'caps' => (bool) ($settings['caps'] ?? false),
+            'flood' => (bool) ($settings['flood'] ?? false),
+            'words' => $words,
+        ]])->save();
+    }
+
     public function setMemberRole(Conversation $conversation, User $actor, User $target, string $role): void
     {
         $this->ensureGroup($conversation);
@@ -514,6 +794,16 @@ class Messenger
 
     public function assertCanSend(Conversation $conversation, User $user): void
     {
+        // Канал спільноти: «Оголошення» — лише адміністратори, приватний — лише ті, хто має доступ.
+        if ($conversation->community_channel_id !== null) {
+            $channel = CommunityChannel::query()->with('community')->find($conversation->community_channel_id);
+            abort_unless($channel !== null && app(CommunityChannels::class)->canPost($channel, $user), 403, 'У цьому каналі пишуть лише адміністратори.');
+        }
+        // Тайм-аут від адміністраторів: читати можна, писати — ні до вказаного часу.
+        $me = $conversation->participantFor($user);
+        if ($me?->timedOut() && $me->timeout_until !== null) {
+            abort(403, 'Вам тимчасово заборонено писати тут — до '.$me->timeout_until->timezone('Europe/Kyiv')->format('d.m H:i').'.');
+        }
         $seconds = (int) $conversation->slow_seconds;
         if ($seconds <= 0 || ! $conversation->isGroup()) {
             return;
@@ -536,6 +826,7 @@ class Messenger
             ->where('user_id', $user->id)
             ->whereNull('left_at')
             ->where('is_muted', false)
+            ->whereIn('conversation_id', Conversation::query()->whereNull('community_channel_id')->select('id'))
             ->where(fn ($query) => $query
                 ->where('marked_unread', true)
                 ->orWhereExists(fn ($q) => $this->unreadMessages($q, $user->id, 'conversation_participants')))
@@ -565,8 +856,14 @@ class Messenger
     private function invitableFriends(User $actor, array $userIds): array
     {
         $friendIds = $this->friendships->friendIds($actor);
+        $ids = array_values(array_unique(array_map('intval', array_intersect($userIds, $friendIds))));
+        if ($ids === []) {
+            return [];
+        }
+        // «Хто може додавати мене в бесіди: ніхто» — таких лише за посиланням-запрошенням.
+        $closed = User::query()->whereIn('id', $ids)->where('preferences->group_add', 'nobody')->pluck('id')->map(fn ($id) => (int) $id)->all();
 
-        return array_values(array_unique(array_map('intval', array_intersect($userIds, $friendIds))));
+        return array_values(array_diff($ids, $closed));
     }
 
     private function ensureGroup(Conversation $conversation): void
@@ -593,6 +890,20 @@ class Messenger
         DB::afterCommit(fn () => $this->broadcastNew($conversation, $message));
 
         return $message;
+    }
+
+    /** Службовий рядок у бесіді від імені людини («… обмежив …») і оновлення бесіди в усіх. */
+    public function noticeBy(Conversation $conversation, User $actor, string $text): Message
+    {
+        $message = DB::transaction(fn () => $this->system($conversation, $actor, $text));
+        $this->broadcastUpdated($conversation);
+
+        return $message;
+    }
+
+    public function genderVerb(User $user, string $male, string $female): string
+    {
+        return $this->verb($user, $male, $female);
     }
 
     private function system(Conversation $conversation, User $actor, string $text): Message

@@ -5,9 +5,11 @@ namespace App\Http\Controllers\Families;
 use App\Models\Family;
 use App\Models\FamilyMember;
 use App\Models\FamilyPunishment;
+use App\Models\FamilyReport;
 use App\Models\User;
 use App\Notifications\ComeBackNudge;
 use App\Services\Families\FamilyAudit;
+use App\Services\Families\FamilyNewbies;
 use App\Services\Families\FamilyService;
 use App\Services\Voice\VoiceRooms;
 use Illuminate\Http\RedirectResponse;
@@ -18,7 +20,7 @@ use Inertia\Response;
 
 class FamilyMemberController extends FamilyBaseController
 {
-    public function index(Request $request, Family $family, VoiceRooms $voice): Response
+    public function index(Request $request, Family $family, VoiceRooms $voice, FamilyNewbies $newbies): Response
     {
         $member = $this->member($request, $family);
         $can = $this->gate->abilities($member, $family);
@@ -27,6 +29,9 @@ class FamilyMemberController extends FamilyBaseController
         $warns = FamilyPunishment::query()->active()->where('family_id', $family->id)->where('type', FamilyPunishment::TYPE_WARN)
             ->selectRaw('member_id, count(*) as total')->groupBy('member_id')->pluck('total', 'member_id');
 
+        $graduates = $newbies->graduates($family);
+        $approved = FamilyReport::query()->where('family_id', $family->id)->where('status', FamilyReport::STATUS_APPROVED)
+            ->selectRaw('beneficiary_id, count(*) as total')->groupBy('beneficiary_id')->pluck('total', 'beneficiary_id');
         $members = FamilyMember::query()->with('user')
             ->where('family_id', $family->id)
             ->where('status', FamilyMember::STATUS_ACTIVE)
@@ -40,6 +45,10 @@ class FamilyMemberController extends FamilyBaseController
                 'warns' => (int) ($warns[$m->id] ?? 0),
                 'manageable' => $can['members.manage'] && $member->outranks($m, $family),
                 'last_seen_at' => $m->user->last_seen_at?->toIso8601String(),
+                // Новачки: XP і наставник; досвідченим — скільки новачків довели до рангу.
+                'newbie' => $newbies->isNewbie($family, $m) ? ['xp' => $newbies->xp($m, (int) ($approved[$m->id] ?? 0)), 'need_xp' => (int) $family->setting('newbies.xp', 100)] : null,
+                'mentor_id' => $m->mentor_id,
+                'mentees' => (int) ($graduates[$m->id] ?? 0),
             ]);
 
         $access = $can['ranks.manage'] ? $voice->familyAccess($family) : ['labels' => [], 'matrix' => []];
@@ -49,13 +58,29 @@ class FamilyMemberController extends FamilyBaseController
             'members' => $members,
             'applications' => $can['members.manage']
                 ? FamilyMember::query()->with('user')->where('family_id', $family->id)->where('status', FamilyMember::STATUS_PENDING)->oldest('updated_at')->get()
-                    ->map(fn (FamilyMember $m) => [...$m->toCard($family), 'note' => $m->application_note, 'applied_at' => $m->updated_at->toIso8601String()])
+                    ->map(fn (FamilyMember $m) => [...$m->toCard($family), 'note' => $m->application_note, 'applied_at' => $m->updated_at->toIso8601String(),
+                        'answers' => collect($family->applicationQuestions())->map(fn (array $q) => ['question' => $q['text'], 'answer' => $m->answers[$q['id']] ?? null])
+                            ->filter(fn (array $a) => $a['answer'] !== null)->values()])
                 : [],
             'permissions' => Family::PERMISSIONS,
             'voice_rooms' => $access['labels'],
             'matrix' => [...$family->permissionMatrix(), ...$access['matrix']],
             'warn_limit' => (int) $family->setting('discipline.warn_limit', 3),
         ]);
+    }
+
+    /** Призначити новачку наставника (чи зняти: mentor_id = null). */
+    public function mentor(Request $request, Family $family, FamilyMember $member, FamilyNewbies $newbies): RedirectResponse
+    {
+        $actor = $this->member($request, $family, 'members.manage', write: true);
+        abort_unless($member->family_id === $family->id, 404);
+        $data = $request->validate(['mentor_id' => ['present', 'nullable', 'integer']]);
+        $mentor = $data['mentor_id'] ? FamilyMember::query()->where('family_id', $family->id)->whereKey((int) $data['mentor_id'])->first() : null;
+        abort_if($data['mentor_id'] && ! $mentor, 404);
+        $newbies->assignMentor($family, $actor, $member, $mentor);
+        Inertia::flash('toast', ['type' => 'success', 'message' => $mentor ? "Наставник — {$mentor->displayName()}." : 'Наставника знято.']);
+
+        return back();
     }
 
     public function accept(Request $request, Family $family, FamilyMember $member, FamilyService $families): RedirectResponse

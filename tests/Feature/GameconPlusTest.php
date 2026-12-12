@@ -7,8 +7,10 @@ use App\Models\GtaServer;
 use App\Models\PartyPost;
 use App\Models\PlusCode;
 use App\Models\PlusGrant;
+use App\Models\PlusPayment;
 use App\Models\ServerPromotion;
 use App\Models\User;
+use App\Services\Billing\Shop;
 use App\Services\Billing\Wallet;
 use App\Services\Families\FamilyService;
 use App\Services\Plus\Plus;
@@ -93,7 +95,7 @@ class GameconPlusTest extends TestCase
         app(Wallet::class)->credit($leader, 100000, 'topup', 'Тест');
 
         // GameCon+ отримує сім’я, не лідер; лідер платить і може ввімкнути автопродовження.
-        $this->actingAs($leader)->postJson('/plus/billing/purchase', ['product' => 'family_month', 'family_id' => $family->id, 'renew' => true])->assertOk();
+        $this->actingAs($leader)->postJson('/plus/billing/purchase', ['consent' => true, 'product' => 'family_month', 'family_id' => $family->id, 'renew' => true])->assertOk();
         $this->assertTrue($family->fresh()->isPlus());
         $this->assertFalse($leader->fresh()->isPlus());
         $this->assertNotNull($family->fresh()->toCard()['plus']);
@@ -102,12 +104,18 @@ class GameconPlusTest extends TestCase
         // Чужа сім’я — ні.
         $stranger = User::factory()->create();
         app(Wallet::class)->credit($stranger, 100000, 'topup', 'Тест');
-        $this->actingAs($stranger)->postJson('/plus/billing/purchase', ['product' => 'family_month', 'family_id' => $family->id])->assertStatus(422);
-        $this->actingAs($stranger)->postJson('/plus/billing/purchase', ['product' => 'promo_top_7', 'server_id' => $server->id])->assertStatus(422);
+        $this->actingAs($stranger)->postJson('/plus/billing/purchase', ['consent' => true, 'product' => 'family_month', 'family_id' => $family->id])->assertStatus(422);
+        $this->actingAs($stranger)->postJson('/plus/billing/purchase', ['consent' => true, 'product' => 'promo_top_7', 'server_id' => $server->id])->assertStatus(422);
 
-        $this->actingAs($leader)->postJson('/plus/billing/purchase', ['product' => 'promo_top_7', 'server_id' => $server->id])->assertOk();
+        // Просування сервера — лише карткою (GC на нього не йдуть): тут monobank не налаштовано.
+        $this->actingAs($leader)->postJson('/plus/billing/purchase', ['consent' => true, 'product' => 'promo_top_7', 'server_id' => $server->id])->assertStatus(422);
+        $this->assertSame(100000 - 39900, $leader->fresh()->balance);
+        // Оплата карткою пройшла — Shop вмикає просування.
+        $shop = app(Shop::class);
+        $payment = PlusPayment::query()->create(['provider' => 'monobank', 'provider_id' => 'inv-promo-top', 'user_id' => $leader->id, 'product' => 'promo_top_7',
+            'target_type' => 'server', 'target_id' => $server->id, 'amount' => 49900, 'currency' => 'UAH', 'status' => PlusPayment::PAID]);
+        $shop->grantPaid($payment, $leader, $server);
         $this->assertSame(1, ServerPromotion::query()->live()->count());
-        $this->assertSame(100000 - 39900 - 49900, $leader->fresh()->balance);
 
         // Просуваний сервер — першим, попри менший онлайн.
         $this->actingAs($leader)->get('/servers?lang=all')->assertInertia(fn (Assert $page) => $page

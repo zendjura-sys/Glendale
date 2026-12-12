@@ -33,6 +33,23 @@ class Wallet
         return $this->move($user, $amount, 'adjust', $description, null, null, $by);
     }
 
+    /** GC на балансі (зберігаються в сотих частках, як копійки): «250 GC». */
+    public static function units(int $hundredths): string
+    {
+        return self::amount($hundredths).' GC';
+    }
+
+    /** GC Coin коротко, коли мало місця: «250 🪙». */
+    public static function unitsShort(int $hundredths): string
+    {
+        return self::amount($hundredths).' 🪙';
+    }
+
+    private static function amount(int $hundredths): string
+    {
+        return rtrim(rtrim(number_format($hundredths / 100, 2, '.', ''), '0'), '.');
+    }
+
     public static function uah(int $kopecks): string
     {
         return rtrim(rtrim(number_format($kopecks / 100, 2, '.', ''), '0'), '.').' ₴';

@@ -34,6 +34,12 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+          # Кеш Gradle (дистрибутив обгортки й залежності): збірка менше залежить від того, чи відповідає
+          # github.com з архівом Gradle (8.11.2026 він двічі віддав 504 й зірвав збірку).
+          cache: gradle
+          cache-dependency-path: |
+            mobile/android/*.gradle.kts
+            mobile/android/gradle/wrapper/gradle-wrapper.properties
 
       - uses: subosito/flutter-action@v2
         with:
@@ -59,12 +65,12 @@ jobs:
         working-directory: mobile
         run: |
           flutter pub get
-          flutter build apk --release --dart-define=GC_AUDIO_TEST_URL=https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3
+          flutter build apk --release --flavor phone --dart-define=GC_AUDIO_TEST_URL=https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3
 
       - uses: actions/upload-artifact@v4
         with:
           name: audio-check-apk
-          path: mobile/build/app/outputs/flutter-apk/app-release.apk
+          path: mobile/build/app/outputs/flutter-apk/app-phone-release.apk
           retention-days: 1
 
   emulator:
@@ -94,7 +100,7 @@ jobs:
           ram-size: 3072M
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot
-          script: APK=${{ runner.temp }}/apk/app-release.apk bash mobile/tool/audio_check.sh
+          script: APK=${{ runner.temp }}/apk/app-phone-release.apk bash mobile/tool/audio_check.sh
 
       - uses: actions/upload-artifact@v4
         if: always()

@@ -16,9 +16,11 @@ use App\Models\ServerNews;
 use App\Models\ServerPlayer;
 use App\Models\ServerPromotion;
 use App\Models\ServerReview;
+use App\Models\Tournament;
 use App\Models\User;
 use App\Notifications\GroupInvite;
 use App\Services\Billing\Shop;
+use App\Services\Crosspost\Crossposting;
 use App\Services\EventCalendar;
 use App\Services\Events\DiscordEventSync;
 use App\Services\Families\FamilyRating;
@@ -29,9 +31,12 @@ use App\Services\Presence\PlayingStatus;
 use App\Services\SavedItems;
 use App\Services\Servers\DiscordInvites;
 use App\Services\Servers\ServerAnalytics;
+use App\Services\Servers\ServerCommunity;
 use App\Services\Servers\ServerDirectory;
 use App\Services\Servers\ServerIconFetcher;
+use App\Services\Servers\ServerVerification;
 use App\Services\Servers\ServerVotes;
+use App\Services\Servers\Tournaments;
 use App\Support\I18n\Locales;
 use App\Support\Plugins\Plugins;
 use Illuminate\Database\Eloquent\Builder;
@@ -79,7 +84,7 @@ class ServerController extends Controller
         $byLanguage = fn (Builder $q) => $lang === 'all' ? $q : $q->where('language', $lang);
 
         $servers = GtaServer::query()->published()->tap($byLanguage)
-            ->withCount(['families' => fn (Builder $q) => $q->where('status', Family::STATUS_VERIFIED)])
+            ->withCount(['families' => fn (Builder $q) => $q->whereIn('status', Family::WORKING)])
             ->when($filters['platform'] ?? null, fn (Builder $q, string $p) => $q->where('platform', $p))
             ->when($filters['q'] ?? null, fn (Builder $q, string $term) => $q->where('name', 'like', '%'.str_replace(['%', '_'], ['\%', '\_'], $term).'%'))
             ->when($savedOnly, fn (Builder $q) => $q->whereIn('id', $favoriteIds))
@@ -130,7 +135,7 @@ class ServerController extends Controller
                 'pc' => (clone $all)->where('platform', 'pc')->count(),
                 'mobile' => (clone $all)->where('platform', 'mobile')->count(),
                 'online' => (int) (clone $all)->sum('players_online'),
-                'families' => Family::query()->where('status', Family::STATUS_VERIFIED)->count(),
+                'families' => Family::query()->whereIn('status', Family::WORKING)->count(),
             ],
             'my_suggestions' => GtaServer::query()
                 ->where('suggested_by', $request->user()->id)
@@ -172,13 +177,13 @@ class ServerController extends Controller
         $families = Family::query()
             ->with('server')
             ->where('server_id', $server->id)
-            ->where('status', Family::STATUS_VERIFIED)
+            ->whereIn('status', Family::WORKING)
             ->get()
             ->map(fn (Family $f) => [...$f->toCard(), 'score' => Cache::remember("family.score.{$f->id}", now()->addMinutes(15), fn () => $rating->familyScore($f))])
             ->sortByDesc('score')
             ->values();
 
-        app(ServerAnalytics::class)->view($server, $request->user());
+        app(ServerAnalytics::class)->view($server, $request->user(), $request->headers->get('referer'));
 
         return Inertia::render('servers/show', [
             'server' => [
@@ -208,6 +213,14 @@ class ServerController extends Controller
             'similar' => $this->similarServers($server),
             'votes' => app(Plugins::class)->on('server_votes') ? app(ServerVotes::class)->forServer($server, $request->user()) : null,
             'characters' => CharacterController::cards(server: $server),
+            'tournaments' => app(Plugins::class)->on('server_tournaments') ? [
+                'list' => array_values(Tournament::query()->with('server')->withCount('entries')->where('gta_server_id', $server->id)
+                    ->whereIn('status', [Tournament::OPEN, Tournament::RUNNING, Tournament::FINISHED])
+                    ->orderByRaw("CASE status WHEN 'running' THEN 0 WHEN 'open' THEN 1 ELSE 2 END")->latest('starts_at')->limit(6)->get()
+                    ->map(fn (Tournament $t) => app(Tournaments::class)->card($t))->all()),
+                'can_host' => app(Tournaments::class)->canHost($server, $request->user()),
+                'sizes' => Tournament::SIZES,
+            ] : null,
             'apps' => $server->owner_id === $request->user()->id || $request->user()->isAdmin() ? $this->apps($server) : null,
             'analytics' => $server->owner_id === $request->user()->id || $request->user()->isStaff() ? Inertia::defer(fn () => app(ServerAnalytics::class)->summary($server)) : null,
             'promotion' => $server->owner_id === $request->user()->id ? [
@@ -215,12 +228,32 @@ class ServerController extends Controller
                 'free_at' => collect(ServerPromotion::KINDS)->mapWithKeys(fn (string $kind) => [$kind => app(ServerPromotions::class)->freeAt($kind)->toIso8601String()]),
                 'available' => collect(Shop::catalog())->filter(fn (array $p) => $p['kind'] === 'promo' && $p['available'])->keys()->values(),
             ] : null,
+            'verification' => app(ServerVerification::class)->card($server, $request->user()),
             'verified' => [
                 'players' => ServerPlayer::query()->where('gta_server_id', $server->id)->count(),
                 'online' => ServerPlayer::query()->where('gta_server_id', $server->id)->where('online', true)->count(),
                 'me' => ($mine = ServerPlayer::query()->where('gta_server_id', $server->id)->where('user_id', $request->user()->id)->first()) ? ['nickname' => $mine->nickname] : null,
             ],
         ]);
+    }
+
+    /** Значок перевіреного сервера: check — власник перевіряє метатег на сайті, request — ручна перевірка, grant/revoke — персонал. */
+    public function verify(Request $request, GtaServer $server): RedirectResponse
+    {
+        $data = $request->validate(['action' => ['required', Rule::in(['check', 'request', 'grant', 'revoke'])]]);
+        $user = $request->user();
+        $service = app(ServerVerification::class);
+        match ($data['action']) {
+            'check' => $service->check($server, $user),
+            'request' => $service->request($server, $user),
+            default => (function () use ($service, $server, $user, $data) {
+                abort_unless($user->isStaff(), 403);
+                $service->set($server, $user, $data['action'] === 'grant');
+            })(),
+        };
+        $messages = ['check' => 'Сервер перевірено — значок уже на сторінці.', 'request' => 'Запит надіслано команді GameCon.', 'grant' => 'Значок видано.', 'revoke' => 'Значок знято.'];
+
+        return back()->with('success', $messages[$data['action']]);
     }
 
     public function tags(Request $request, GtaServer $server): RedirectResponse
@@ -320,6 +353,13 @@ class ServerController extends Controller
             'user_id' => $request->user()->id,
             'body' => trim($data['body']),
         ]);
+        // Новину — і в Discord / Telegram сервера (автопостинг власника).
+        app(Crossposting::class)->dispatch('server', $server->id, 'news', [
+            'title' => 'Новина сервера '.$server->name,
+            'text' => Str::limit(trim($data['body']), 900),
+            'url' => url('/servers/'.$server->slug),
+            'image' => $server->icon,
+        ]);
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Новину опубліковано.']);
 
         return back();
@@ -336,10 +376,19 @@ class ServerController extends Controller
         $data = $request->validate([
             'stars' => ['required', 'integer', 'min:1', 'max:5'],
             'body' => ['required', 'string', 'max:500'],
+            // Оцінки за категоріями — необов’язкові, поруч із загальною зіркою.
+            'rating_admin' => ['nullable', 'integer', 'min:1', 'max:5'],
+            'rating_economy' => ['nullable', 'integer', 'min:1', 'max:5'],
+            'rating_optimization' => ['nullable', 'integer', 'min:1', 'max:5'],
         ]);
         ServerReview::query()->updateOrCreate(
             ['user_id' => $user->id, 'gta_server_id' => $server->id],
-            ['stars' => (int) $data['stars'], 'body' => trim($data['body'])],
+            [
+                'stars' => (int) $data['stars'], 'body' => trim($data['body']),
+                'rating_admin' => $data['rating_admin'] ?? null,
+                'rating_economy' => $data['rating_economy'] ?? null,
+                'rating_optimization' => $data['rating_optimization'] ?? null,
+            ],
         );
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Відгук збережено.']);
 
@@ -347,7 +396,7 @@ class ServerController extends Controller
     }
 
     /**
-     * @return array{average: float|null, count: int, can_review: bool, items: list<array{name: string, username: string, stars: int, body: string}>}
+     * @return array{average: float|null, count: int, can_review: bool, categories: array<string, mixed>, items: list<array{name: string, username: string, stars: int, body: string, ratings: array<string, int|null>}>}
      */
     private function reviews(GtaServer $server, User $viewer): array
     {
@@ -357,11 +406,13 @@ class ServerController extends Controller
             'average' => $rows->isEmpty() ? null : round((float) ServerReview::query()->where('gta_server_id', $server->id)->avg('stars'), 1),
             'count' => ServerReview::query()->where('gta_server_id', $server->id)->count(),
             'can_review' => PlayedPlace::query()->where('user_id', $viewer->id)->where('kind', PlayedPlace::SERVER)->where('subject_id', $server->id)->exists(),
+            'categories' => app(ServerCommunity::class)->categories($server),
             'items' => array_values($rows->map(fn (ServerReview $review) => [
                 'name' => $review->user->name,
                 'username' => $review->user->username,
                 'stars' => $review->stars,
                 'body' => $review->body,
+                'ratings' => ['admin' => $review->rating_admin, 'economy' => $review->rating_economy, 'optimization' => $review->rating_optimization],
             ])->all()),
         ];
     }
@@ -394,7 +445,7 @@ class ServerController extends Controller
             ->where('user_id', $user->id)
             ->where('status', FamilyMember::STATUS_ACTIVE)
             ->where('rank', '>=', Family::LEADER_RANK)
-            ->whereHas('family', fn (Builder $q) => $q->where('server_id', $server->id)->where('status', Family::STATUS_VERIFIED))
+            ->whereHas('family', fn (Builder $q) => $q->where('server_id', $server->id)->whereIn('status', Family::WORKING))
             ->with('family')
             ->get()
             ->map(fn (FamilyMember $member) => [

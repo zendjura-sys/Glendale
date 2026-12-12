@@ -1,13 +1,20 @@
+import 'dart:math' as math;
 import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
-import 'package:image_picker/image_picker.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'api.dart';
+import 'profile_social.dart';
+import 'discussions.dart';
+import 'core/widgets/arctic_glass/arctic_glass.dart';
+import 'community_shell.dart';
+import 'family_chat_card.dart';
+import 'family_extras.dart';
+import 'family_cards.dart';
 import 'family_tabs.dart';
 import 'feed.dart';
 import 'posts.dart';
@@ -15,8 +22,11 @@ import 'shell.dart';
 import 'state.dart';
 import 'theme.dart';
 import 'voice_room.dart';
+import 'listen_rooms.dart';
 import 'widgets.dart';
 import 'i18n.dart';
+import 'skeletons.dart';
+import 'media_pick.dart';
 
 /// Шлях сторінки сім’ї на мосту сайту: `/api/v1/site/f/{slug}/{section}`.
 String familyPath(String slug, [String section = '']) => Api.site('/f/$slug${section.isEmpty || section == 'overview' ? '' : '/$section'}');
@@ -34,7 +44,7 @@ class RankPill extends StatelessWidget {
     final color = rankColors[r] ?? soft;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-      decoration: BoxDecoration(color: color.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(8), border: Border.all(color: color.withValues(alpha: 0.3))),
+      decoration: BoxDecoration(color: color.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(8)),
       child: Text('$r ${title ?? ''}'.trim(), style: body(11, color: color, weight: FontWeight.w700)),
     );
   }
@@ -102,7 +112,7 @@ class _AuthImageState extends State<AuthImage> {
           return Container(
             color: raised,
             alignment: Alignment.center,
-            child: snapshot.hasError ? const Icon(LucideIcons.imageOff, color: faint) : const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
+            child: snapshot.hasError ? Icon(LucideIcons.imageOff, color: faint) : const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
           );
         },
       ),
@@ -118,7 +128,8 @@ void openAuthImages(BuildContext context, List<String> paths, int index) {
     fullscreenDialog: true,
     builder: (_) => Scaffold(
       backgroundColor: Colors.black,
-      appBar: AppBar(backgroundColor: Colors.black, foregroundColor: Colors.white),
+      extendBodyBehindAppBar: true,
+      appBar: const ArcticGlassAppBar(),
       body: PageView(
         controller: PageController(initialPage: index),
         children: [for (final p in paths) InteractiveViewer(maxScale: 5, child: Center(child: AuthImage(path: p, fit: BoxFit.contain, radius: 0)))],
@@ -187,7 +198,7 @@ class _FamiliesScreenState extends State<FamiliesScreen> {
   @override
   Widget build(BuildContext context) {
     final data = page;
-    if (data == null) return const Center(child: CircularProgressIndicator(strokeWidth: 2.4));
+    if (data == null) return const ScreenSkeleton();
     final mine = maps(data['mine']);
     final servers = maps(data['servers']);
     return ScreenScroll(
@@ -234,7 +245,7 @@ class _FamiliesScreenState extends State<FamiliesScreen> {
         ),
         const SizedBox(height: 12),
         if (loading && families.isEmpty)
-          const Padding(padding: EdgeInsets.all(30), child: Center(child: CircularProgressIndicator(strokeWidth: 2)))
+          const ListSkeleton(rows: 5)
         else if (families.isEmpty)
           EmptyState(icon: LucideIcons.crown, title: tr('Сімей не знайдено'), text: tr('Спробуйте інший запит або створіть свою.'))
         else ...[
@@ -267,8 +278,6 @@ class _MyFamilyCard extends StatelessWidget {
                 TextSpan(text: '[${family['tag']}] ', style: body(15, color: gold, weight: FontWeight.w800)),
                 TextSpan(text: text(family['name']) ?? '', style: body(15, weight: FontWeight.w700)),
               ]),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
             ),
             Text(text(membership['display']) ?? '', style: body(12, color: muted).copyWith(fontFamily: 'monospace')),
             const SizedBox(height: 6),
@@ -302,7 +311,7 @@ class FamilyCard extends StatelessWidget {
             borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
             child: text(family['cover_url']) != null
                 ? NetImage(text(family['cover_url']))
-                : Container(decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF3B2A6E), Color(0xFF1A1F3D)]))),
+                : Container(decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF0B2942), Color(0xFF0B1220)]))),
           ),
         ),
         Padding(
@@ -319,15 +328,13 @@ class FamilyCard extends StatelessWidget {
                       TextSpan(text: '[${family['tag']}] ', style: body(15, color: gold, weight: FontWeight.w800)),
                       TextSpan(text: text(family['name']) ?? '', style: body(15, weight: FontWeight.w700)),
                     ]),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                if (family['status'] == 'verified') const Icon(LucideIcons.shieldCheck, size: 18, color: green),
+                if (family['status'] == 'verified') Icon(LucideIcons.shieldCheck, size: 18, color: green),
               ]),
             ),
             if (text(family['description']) != null)
-              Transform.translate(offset: const Offset(0, -14), child: Text(text(family['description'])!, maxLines: 2, overflow: TextOverflow.ellipsis, style: body(13, color: soft))),
+              Transform.translate(offset: const Offset(0, -14), child: FitText(text(family['description'])!, style: body(13, color: soft), maxLines: 2)),
             Row(children: [
               if (server != null) ...[
                 if (text(server['icon']) != null) SizedBox(width: 16, height: 16, child: NetImage(text(server['icon']), radius: 4)),
@@ -335,7 +342,7 @@ class FamilyCard extends StatelessWidget {
                 Text(text(server['name']) ?? '', style: body(12, color: muted)),
                 const SizedBox(width: 10),
               ],
-              const Icon(LucideIcons.usersRound, size: 14, color: muted),
+              Icon(LucideIcons.usersRound, size: 14, color: muted),
               const SizedBox(width: 4),
               Text(compact(family['members_count']), style: body(12, color: muted)),
               const Spacer(),
@@ -441,7 +448,7 @@ class _CreateFamilyScreenState extends State<CreateFamilyScreen> {
             Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               GestureDetector(
                 onTap: () async {
-                  final picked = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1000, imageQuality: 90);
+                  final picked = await MediaPick.image(maxWidth: 1000, imageQuality: 90);
                   if (picked != null) setState(() => logo = picked);
                 },
                 child: SizedBox(
@@ -449,7 +456,7 @@ class _CreateFamilyScreenState extends State<CreateFamilyScreen> {
                   height: 76,
                   child: logo == null
                       ? Container(
-                          decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.05), borderRadius: BorderRadius.circular(18), border: Border.all(color: line)),
+                          decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(18)),
                           child: Icon(LucideIcons.imagePlus, color: muted),
                         )
                       : ClipRRect(borderRadius: BorderRadius.circular(18), child: Image(image: XFileImage(logo!), fit: BoxFit.cover)),
@@ -500,6 +507,13 @@ final familySections = [
   ('members', tr('Учасники'), LucideIcons.usersRound),
   ('discipline', tr('Дисципліна'), LucideIcons.gavel),
   ('events', tr('Події'), LucideIcons.calendarDays),
+  ('shifts', tr('Зміни'), LucideIcons.calendarClock),
+  ('charter', tr('Статут'), LucideIcons.scale),
+  ('wiki', tr('Вікі'), LucideIcons.bookOpen),
+  ('polls', tr('Голосування'), LucideIcons.vote),
+  ('assets', tr('Майно'), LucideIcons.keyRound),
+  ('relations', tr('Союзи й війни'), LucideIcons.handshake),
+  ('history', tr('Історія'), LucideIcons.history),
   ('rating', tr('Рейтинг'), LucideIcons.chartNoAxesColumnIncreasing),
   ('audit', tr('Аудит'), LucideIcons.receipt),
   ('settings', tr('Налаштування'), LucideIcons.settings),
@@ -519,8 +533,17 @@ class _FamilyScreenState extends State<FamilyScreen> {
   String? pending;
   Map<String, String> params = {};
   Map<String, dynamic>? data;
+  /// Обкладинка огляду (цифри тижня) — лишається й коли розкрито розділ.
+  Map<String, dynamic>? hero;
+  Map<String, dynamic>? chatPreview;
+  /// Розкрита жива картка (чат, голос, музика разом): вміст уже є, без завантаження розділу.
+  String? live;
   Object? error;
   bool loading = false;
+  /// Готові розділи (без фільтрів) на хвилину: повторне відкриття — миттєве.
+  final Map<String, (DateTime, Map<String, dynamic>)> _cache = {};
+  final Map<String, Future<Map<String, dynamic>>> _inflight = {};
+  bool _prefetched = false;
   final scroll = ScrollController();
 
   Api get api => AppScope.read(context).session.api;
@@ -537,6 +560,41 @@ class _FamilyScreenState extends State<FamilyScreen> {
     super.dispose();
   }
 
+  Future<Map<String, dynamic>> _get(String key, Map<String, String> query) async {
+    final path = familyPath(widget.slug, key);
+    // Дія в розділі (збереження, фільтр) — готові розділи застаріли.
+    _cache.clear();
+    final result = mapOf(await api.get(query.isEmpty ? path : '$path?${Uri(queryParameters: query).query}'));
+    if (query.isEmpty) _cache[key] = (DateTime.now(), result);
+    return result;
+  }
+
+  /// Розділ із кешу (свіжий — до хвилини) або з мережі; повторні виклики — один запит.
+  Future<Map<String, dynamic>> _fetch(String key) {
+    final hit = _cache[key];
+    if (hit != null && DateTime.now().difference(hit.$1) < const Duration(minutes: 1)) return Future.value(hit.$2);
+    return _inflight[key] ??= api.get(familyPath(widget.slug, key)).then((r) {
+      final result = mapOf(r);
+      _cache[key] = (DateTime.now(), result);
+      return result;
+    }).whenComplete(() => _inflight.remove(key));
+  }
+
+  /// Поки людина дивиться на огляд — тихо довантажуємо щоденні й «гарячі» розділи.
+  Future<void> _prefetch(List<String> keys) async {
+    if (_prefetched) return;
+    _prefetched = true;
+    await Future<void>.delayed(const Duration(milliseconds: 1200));
+    for (final key in keys.take(6)) {
+      if (!mounted) return;
+      try {
+        await _fetch(key);
+      } catch (_) {
+        // Не вдалось — завантажиться під час відкриття.
+      }
+    }
+  }
+
   /// Завантажує розділ; [extra] — фільтри розділу (status, scope, tab, period, action…).
   Future<void> load({String? to, Map<String, String>? extra}) async {
     final next = to ?? section;
@@ -546,11 +604,27 @@ class _FamilyScreenState extends State<FamilyScreen> {
       if (next != section) pending = next;
     });
     try {
-      final path = familyPath(widget.slug, next);
-      final result = await api.get(query.isEmpty ? path : '$path?${Uri(queryParameters: query).query}');
+      final result = query.isEmpty && to != null ? await _fetch(next) : await _get(next, query);
       if (!mounted) return;
       setState(() {
-        data = result;
+        // Зберігаємо family/me/can/badges з попереднього розділу, якщо відповідь без оболонки
+        // (захист від «голого» JSON без page() — вкладка інакше падає в FamilyPublic).
+        final prev = data;
+        if (prev != null && prev['me'] != null && result['me'] == null) {
+          data = {
+            ...prev,
+            ...result,
+            'family': prev['family'],
+            'me': prev['me'],
+            'can': prev['can'],
+            'badges': result['badges'] ?? prev['badges'],
+            'section': result['section'] ?? next,
+          };
+        } else {
+          data = result;
+        }
+        if (result['hero'] is Map) hero = mapOf(result['hero']);
+        if (result['chat'] is Map) chatPreview = mapOf(result['chat']);
         section = next;
         params = query;
         error = null;
@@ -581,6 +655,22 @@ class _FamilyScreenState extends State<FamilyScreen> {
     }
   }
 
+  Widget _liveBody(String key, Map<String, dynamic> family) => switch (key) {
+        'chat' => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            if (chatPreview != null) FamilyChatCard(chat: chatPreview!, tag: text(family['tag']) ?? ''),
+            const SizedBox(height: 8),
+            PrimaryButton(label: tr('Відкрити чат'), icon: LucideIcons.messagesSquare, onPressed: _chat),
+          ]),
+        'voice' => VoiceRoomsPanel(
+            key: ValueKey('voice-family-${family['id']}'),
+            type: 'family',
+            id: intOf(family['id']),
+            label: '[${text(family['tag']) ?? ''}] ${text(family['name']) ?? ''}',
+            route: '/families/${widget.slug}',
+          ),
+        _ => ListenRoomPanel(key: ValueKey('listen-family-${family['id']}'), type: 'family', id: intOf(family['id'])),
+      };
+
   Future<void> _report() async {
     final sent = await showReportSheet(context, widget.slug);
     if (sent == true) load();
@@ -591,7 +681,7 @@ class _FamilyScreenState extends State<FamilyScreen> {
     final page = data;
     if (page == null) {
       return error == null
-          ? const Center(child: CircularProgressIndicator(strokeWidth: 2.4))
+          ? const ListSkeleton(rows: 6)
           : Center(child: Padding(padding: const EdgeInsets.all(20), child: EmptyState(icon: LucideIcons.crown, title: tr('Сім’я недоступна'), text: '$error', action: tr('Спробувати знову'), onAction: load)));
     }
     if (page['me'] == null) return FamilyPublic(slug: widget.slug, data: page, onChanged: load);
@@ -604,232 +694,148 @@ class _FamilyScreenState extends State<FamilyScreen> {
           'queue' => can['reports.review'] == true || can['treasury.manage'] == true,
           'audit' => can['audit.view'] == true,
           'settings' => can['settings.manage'] == true,
+          'shifts' => mapOf(family['sections'])['shifts'] == true || family['shifts_enabled'] == true,
+          'assets' => family['assets_enabled'] == true,
           _ => true,
         });
-    final ctx = FamilyContext(slug: widget.slug, data: page, can: can, reload: ({Map<String, String>? extra}) => load(extra: extra), api: api);
+    if (section == 'overview' && !_prefetched) {
+      final pulse = mapOf(page['pulse']);
+      final keys = [
+        for (final s in visible)
+          if (s.$1 != 'overview' && (const ['reports', 'queue', 'bank', 'shifts', 'events'].contains(s.$1) || sectionLive(s.$1, family, badges, pulse).hot)) s.$1,
+      ];
+      WidgetsBinding.instance.addPostFrameCallback((_) => _prefetch(keys));
+    }
+    final ctx = FamilyContext(slug: widget.slug, data: page, can: can, reload: ({Map<String, String>? extra}) => load(extra: extra), api: api, open: (section, extra) => load(to: section, extra: extra));
 
-    return Stack(children: [
-      ScreenScroll(
-        controller: scroll,
-        onRefresh: load,
-        padding: const EdgeInsets.fromLTRB(14, 6, 14, 96),
-        children: [
-          _FamilyHeader(family: family, me: me, onChat: family['conversation_id'] != null ? _chat : null),
-          const SizedBox(height: 10),
-          SizedBox(
-            height: 44,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              children: [
-                for (final s in visible)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 6),
-                    child: _SectionTab(
-                      label: s.$2,
-                      icon: s.$3,
-                      selected: (pending ?? section) == s.$1,
-                      badge: switch (s.$1) {
-                        'queue' => intOf(badges['queue']),
-                        'members' => intOf(badges['applications']),
-                        'warehouse' => intOf(badges['alerts']),
-                        'reports' => intOf(badges['my_pending']),
-                        _ => 0,
-                      },
-                      onTap: () => load(to: s.$1, extra: const {}),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          if (loading) const LinearProgressIndicator(minHeight: 2, color: primary, backgroundColor: Colors.transparent) else const SizedBox(height: 2),
-          const SizedBox(height: 10),
-          if (family['status'] == 'pending') ...[
-            Glass(
-              border: gold,
-              child: Row(children: [
-                Icon(LucideIcons.hourglass, color: gold),
-                SizedBox(width: 10),
-                Expanded(child: Text(tr('Сім’я очікує верифікації платформою. Чат і набір відкриються після перевірки.'))),
-              ]),
-            ),
-            const SizedBox(height: 10),
-          ],
-          if (family['status'] == 'suspended') ...[
-            Glass(
-              border: danger,
-              child: Text(tr('Сім’ю призупинено платформою{v}. Зміни недоступні.', {'v': text(family['status_reason']) != null ? ': ${family['status_reason']}' : ''}), style: body(13.5, color: dangerSoft)),
-            ),
-            const SizedBox(height: 10),
-          ],
-          Swap(
-            id: section,
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: switch (section) {
-            'overview' => overviewTab(ctx, onReport: _report, go: (s) => load(to: s, extra: const {})),
-            'reports' => reportsTab(ctx, onReport: _report),
-            'queue' => [QueueTab(ctx: ctx)],
-            'bank' => [BankTab(ctx: ctx)],
-            'warehouse' => [WarehouseTab(ctx: ctx)],
-            'members' => [MembersTab(ctx: ctx)],
-            'discipline' => [DisciplineTab(ctx: ctx)],
-            'events' => [EventsTab(ctx: ctx)],
-            'rating' => ratingTab(ctx),
-            'audit' => auditTab(ctx),
-            'settings' => [SettingsTab(ctx: ctx)],
-            _ => const <Widget>[],
-          }),
-          ),
-        ],
-      ),
-      Positioned(
-        right: 16,
-        bottom: 16 + ShellChrome.bottomOf(context),
-        child: DecoratedBox(
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), boxShadow: [BoxShadow(color: indigo.withValues(alpha: 0.5), blurRadius: 24, offset: const Offset(0, 10), spreadRadius: -8)]),
-          child: PrimaryButton(label: tr('Звіт'), icon: LucideIcons.filePlus, expand: false, onPressed: _report),
-        ),
-      ),
-    ]);
-  }
-}
+    final List<Widget> sectionBody = switch (section) {
+      'reports' => reportsTab(ctx, onReport: _report),
+      'queue' => [QueueTab(ctx: ctx)],
+      'bank' => [BankTab(ctx: ctx)],
+      'warehouse' => [WarehouseTab(ctx: ctx)],
+      'members' => [MembersTab(ctx: ctx)],
+      'discipline' => [DisciplineTab(ctx: ctx)],
+      'events' => [EventsTab(ctx: ctx)],
+      'shifts' => [ShiftsTab(ctx: ctx)],
+      'charter' => [CharterTab(ctx: ctx)],
+      'wiki' => [WikiTab(ctx: ctx)],
+      'polls' => [PollsTab(ctx: ctx)],
+      'assets' => [AssetsTab(ctx: ctx)],
+      'relations' => [RelationsTab(ctx: ctx)],
+      'history' => [HistoryTab(ctx: ctx)],
+      'rating' => ratingTab(ctx),
+      'audit' => auditTab(ctx),
+      'settings' => [SettingsTab(ctx: ctx)],
+      _ => const <Widget>[],
+    };
 
-class _SectionTab extends StatelessWidget {
-  const _SectionTab({required this.label, required this.icon, required this.selected, required this.onTap, this.badge = 0});
-  final String label;
-  final IconData icon;
-  final bool selected;
-  final VoidCallback onTap;
-  final int badge;
-
-  @override
-  Widget build(BuildContext context) {
-    const motion = Duration(milliseconds: 260);
-    return Material(
-      color: Colors.transparent,
-      borderRadius: BorderRadius.circular(14),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: () {
-          final box = context.findRenderObject();
-          if (box != null) Scrollable.of(context).position.ensureVisible(box, alignment: 0.5, duration: motion, curve: Curves.easeOutCubic);
-          onTap();
-        },
-        child: AnimatedContainer(
-          duration: motion,
-          curve: Curves.easeOutCubic,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          decoration: BoxDecoration(
-            color: selected ? Colors.white.withValues(alpha: 0.09) : Colors.white.withValues(alpha: 0),
-            borderRadius: BorderRadius.circular(14),
-            border: Border(bottom: BorderSide(color: selected ? primary : primary.withValues(alpha: 0), width: 2)),
-          ),
-          child: Row(children: [
-            TweenAnimationBuilder<Color?>(
-              tween: ColorTween(end: selected ? const Color(0xFF9AA6FF) : muted),
-              duration: motion,
-              builder: (_, color, _) => Icon(icon, size: 16, color: color),
-            ),
-            const SizedBox(width: 6),
-            AnimatedDefaultTextStyle(duration: motion, style: body(13, color: selected ? ink : muted, weight: FontWeight.w600), child: Text(label, maxLines: 1, softWrap: false)),
-            if (badge > 0) ...[const SizedBox(width: 6), CountBadge(count: badge)],
-          ]),
-        ),
-      ),
-    );
-  }
-}
-
-class _FamilyHeader extends StatelessWidget {
-  const _FamilyHeader({required this.family, required this.me, this.onChat});
-  final Map<String, dynamic> family;
-  final Map<String, dynamic> me;
-  final VoidCallback? onChat;
-
-  @override
-  Widget build(BuildContext context) {
+    // «Лобі v2»: 4 вкладки з підрозділами замість стіни з плиток; головна дія — перша швидка.
+    final pulse = mapOf(page['pulse']);
+    final allowed = {for (final s in visible) s.$1: s};
+    List<SubSection> pick(List<String> keys) => [
+          for (final k in keys)
+            if (allowed[k] != null)
+              (k, allowed[k]!.$2, allowed[k]!.$3, switch (k) {
+                'queue' => intOf(badges['queue']),
+                'members' => intOf(badges['applications']),
+                'warehouse' => intOf(badges['alerts']),
+                'polls' => intOf(pulse['polls']),
+                _ => 0,
+              }),
+        ];
+    final groups = <String, (String, List<SubSection>)>{
+      'overview': (tr('Огляд'), const []),
+      'economy': (tr('Економіка'), pick(['reports', 'queue', 'bank', 'warehouse', 'assets', 'shifts'])),
+      'team': (tr('Команда'), pick(['members', 'events', 'discipline', 'polls', 'rating', 'relations'])),
+      'base': (tr('База'), pick(['charter', 'wiki', 'history', 'audit', 'settings'])),
+    };
+    final group = groups.entries.firstWhere((g) => g.value.$2.any((sub) => sub.$1 == section), orElse: () => groups.entries.first).key;
     final server = family['server'] is Map ? mapOf(family['server']) : null;
-    return Glass(
-      padding: EdgeInsets.zero,
-      radius: 26,
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        SizedBox(
-          height: 64,
-          width: double.infinity,
-          child: ClipRRect(
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
-            child: text(family['cover_url']) != null
-                ? NetImage(text(family['cover_url']))
-                : Container(decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF4A3A1A), Color(0xFF2A2350), Color(0xFF151A30)]))),
+    final shift = pulse['shift'] is Map ? mapOf(pulse['shift']) : null;
+    final onShift = shift != null && (DateTime.tryParse(text(shift['starts_at']) ?? '')?.isBefore(DateTime.now()) ?? false);
+    final hasChat = family['conversation_id'] != null;
+
+    return ScreenScroll(
+      controller: scroll,
+      onRefresh: load,
+      padding: const EdgeInsets.fromLTRB(14, 6, 14, 110),
+      children: [
+        CommunityIdentity(
+          logo: FamilyLogo(family: family, size: 52),
+          tag: text(family['tag']),
+          name: text(family['name']) ?? '',
+          verified: family['verified'] == true || family['status'] == 'verified',
+          meta: [
+            if (server != null) text(server['name']) ?? '',
+            tr('{n} учасників', {'n': compact(family['members_count'])}),
+            tr('Скарбниця {v}', {'v': hryvniaShort(family['treasury'])}),
+          ].where((v) => v.isNotEmpty).join(' · '),
+          shareUrl: '${Api.root}/families/${widget.slug}',
+          onSettings: allowed['settings'] != null ? () => load(to: 'settings') : null,
+        ),
+        const SizedBox(height: 10),
+        CommunityPersonalPanel(
+          nick: text(me['display']) ?? '',
+          rank: RankPill(rank: me['rank'], title: text(me['rank_title'])),
+          balance: hryvniaShort(me['balance']),
+          status: allowed['shifts'] != null ? (onShift ? tr('На зміні') : tr('Поза зміною')) : null,
+          statusLive: onShift,
+          onChat: hasChat ? _chat : null,
+        ),
+        const SizedBox(height: 10),
+        QuickActionsRow(actions: [
+          QuickAction(tr('Звіт'), LucideIcons.filePlus, _report, count: intOf(badges['my_pending'])),
+          if (hasChat) QuickAction(tr('Чат'), LucideIcons.messagesSquare, () => setState(() => live = live == 'chat' ? null : 'chat'), count: intOf(chatPreview?['today'])),
+          QuickAction(tr('Голос'), LucideIcons.mic, () => setState(() => live = live == 'voice' ? null : 'voice')),
+          if (allowed['shifts'] != null)
+            QuickAction(tr('Зміна'), LucideIcons.calendarClock, () => load(to: 'shifts', extra: const {}), hint: onShift ? tr('йде') : null)
+          else
+            QuickAction(tr('Події'), LucideIcons.calendarDays, () => load(to: 'events', extra: const {})),
+        ]),
+        if (live != null) ...[
+          const SizedBox(height: 10),
+          Swap(id: live!, child: _liveBody(live!, family)),
+        ],
+        const SizedBox(height: 14),
+        Segmented(
+          options: [for (final g in groups.entries) SegmentOption(g.key, g.value.$1)],
+          selected: group,
+          onSelect: (g) {
+            if (g == group) return;
+            final first = groups[g]!.$2;
+            load(to: first.isEmpty ? 'overview' : first.first.$1, extra: const {});
+          },
+        ),
+        if (groups[group]!.$2.length > 1) ...[
+          const SizedBox(height: 10),
+          SubSectionChips(items: groups[group]!.$2, selected: section, loading: pending, onSelect: (k) => load(to: k, extra: const {})),
+        ],
+        const SizedBox(height: 4),
+        if (loading && pending == null) LinearProgressIndicator(minHeight: 2, color: primary, backgroundColor: Colors.transparent) else const SizedBox(height: 2),
+        const SizedBox(height: 8),
+        if (family['status'] == 'suspended') ...[
+          Glass(
+            border: danger,
+            child: Text(tr('Сім’ю призупинено платформою{v}. Зміни недоступні.', {'v': text(family['status_reason']) != null ? ': ${family['status_reason']}' : ''}), style: body(13.5, color: dangerSoft)),
           ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Transform.translate(
-              offset: const Offset(0, -26),
-              child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                FamilyLogo(family: family, size: 84),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('[${family['tag']}]', style: display(18, color: gold)),
-                    Row(children: [
-                      Flexible(child: Text(text(family['name']) ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: display(19))),
-                      if (family['status'] == 'verified') const Padding(padding: EdgeInsets.only(left: 6), child: Icon(LucideIcons.shieldCheck, size: 18, color: green)),
-                    ]),
-                    const SizedBox(height: 2),
-                    Wrap(spacing: 10, crossAxisAlignment: WrapCrossAlignment.center, children: [
-                      if (server != null)
-                        GestureDetector(
-                          onTap: () => context.push('/servers/${server['slug']}'),
-                          child: Row(mainAxisSize: MainAxisSize.min, children: [
-                            if (text(server['icon']) != null) SizedBox(width: 14, height: 14, child: NetImage(text(server['icon']), radius: 3)),
-                            const SizedBox(width: 4),
-                            Text(text(server['name']) ?? '', style: body(12, color: muted)),
-                          ]),
-                        ),
-                      Row(mainAxisSize: MainAxisSize.min, children: [
-                        const Icon(LucideIcons.usersRound, size: 13, color: muted),
-                        const SizedBox(width: 3),
-                        Text(compact(family['members_count']), style: body(12, color: muted)),
-                      ]),
-                      Text(tr('Скарбниця: {v}', {'v': hryvnia(family['treasury'])}), style: body(12, color: muted)),
-                    ]),
-                  ]),
-                ),
-              ]),
-            ),
-            Transform.translate(
-              offset: const Offset(0, -12),
-              child: Row(children: [
-                Expanded(
-                  child: Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.04), borderRadius: BorderRadius.circular(14), border: Border.all(color: line)),
-                    child: Row(children: [
-                      Expanded(
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text(text(me['display']) ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: body(13, weight: FontWeight.w600).copyWith(fontFamily: 'monospace')),
-                          const SizedBox(height: 4),
-                          RankPill(rank: me['rank'], title: text(me['rank_title'])),
-                        ]),
-                      ),
-                      Container(width: 1, height: 32, color: line, margin: const EdgeInsets.symmetric(horizontal: 10)),
-                      Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(tr('БАЛАНС'), style: body(11, color: muted, weight: FontWeight.w700)),
-                        Text(hryvniaShort(me['balance']), maxLines: 1, softWrap: false, style: body(15, color: green, weight: FontWeight.w800)),
-                      ]),
-                    ]),
-                  ),
-                ),
-                if (onChat != null) ...[
-                  const SizedBox(width: 8),
-                  GhostButton(label: tr('Чат'), icon: LucideIcons.messagesSquare, compact: true, expand: false, onPressed: onChat),
-                ],
-              ]),
-            ),
-          ]),
-        ),
-      ]),
+          const SizedBox(height: 10),
+        ],
+        if (section == 'overview') ...[
+          if (hero != null) ...[
+            FamilyHeroCard(family: family, hero: hero!),
+            const SizedBox(height: 10),
+          ],
+          ...overviewTab(ctx, onReport: _report, go: (s) => load(to: s, extra: const {})),
+          const SizedBox(height: 10),
+          DiscussionsButton(type: 'family', id: intOf(family['id']), title: text(family['name'])),
+          const SizedBox(height: 10),
+          SharedCollectionsCard(scope: 'family', id: intOf(family['id'])),
+        ] else ...[
+          if (group == 'base' && intOf(family['owner_id']) == AppScope.read(context).session.myId)
+            CommunityVerificationCard(type: 'family', id: intOf(family['id'])),
+          Swap(id: section, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: sectionBody)),
+        ],
+      ],
     );
   }
 }
@@ -846,13 +852,35 @@ class FamilyPublic extends StatelessWidget {
     final nickname = TextEditingController();
     final staticId = TextEditingController();
     final note = TextEditingController();
+    // Тест за статутом: відповіді — індекси варіантів, сервер перевіряє й не пустить без проходження.
+    final quiz = maps(mapOf(data['charter'])['quiz']);
+    final pass = intOf(mapOf(data['charter'])['pass'], 80);
+    final answers = List<int?>.filled(quiz.length, null);
     final sent = await showGcSheet<bool>(
       context,
       title: tr('Заявка на вступ'),
       subtitle: tr('Офіцери сім’ї побачать ваш RP-нікнейм і Static ID.'),
-      builder: (sheet) => SingleChildScrollView(
+      builder: (sheet) => StatefulBuilder(
+        builder: (sheet, setSheet) => SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          if (quiz.isNotEmpty) ...[
+            Text(tr('Тест за статутом'), style: body(15, weight: FontWeight.w700)),
+            Text(tr('Потрібно {pass}% правильних відповідей. Статут — у вкладці «Статут» сім’ї.', {'pass': pass}), style: body(12, color: muted)),
+            const SizedBox(height: 8),
+            for (var i = 0; i < quiz.length; i++) ...[
+              Text('${i + 1}. ${text(quiz[i]['q']) ?? ''}', style: body(13.5, weight: FontWeight.w600)),
+              RadioGroup<int>(
+                groupValue: answers[i],
+                onChanged: (v) => setSheet(() => answers[i] = v),
+                child: Column(children: [
+                  for (final (j, option) in (quiz[i]['options'] is List ? quiz[i]['options'] as List : const []).indexed)
+                    RadioListTile<int>(value: j, dense: true, contentPadding: EdgeInsets.zero, title: Text('$option', style: body(13))),
+                ]),
+              ),
+            ],
+            const SizedBox(height: 10),
+          ],
           GcField(controller: nickname, label: tr('Нікнейм: Ім’я_Прізвище')),
           const SizedBox(height: 10),
           GcField(controller: staticId, label: 'Static ID', keyboard: TextInputType.number),
@@ -866,11 +894,13 @@ class FamilyPublic extends StatelessWidget {
                     'rp_nickname': nickname.text.trim(),
                     'static_id': staticId.text.trim(),
                     'note': note.text.trim(),
+                    if (quiz.isNotEmpty) 'quiz': [for (final a in answers) a],
                   }));
               if (ok && sheet.mounted) Navigator.pop(sheet, true);
             },
           ),
         ]),
+      ),
       ),
     );
     if (sent == true) await onChanged();
@@ -905,8 +935,8 @@ class FamilyPublic extends StatelessWidget {
                   if (await attempt(context, () => AppScope.read(context).session.api.delete(familyPath(slug, 'apply')))) await onChanged();
                 },
               ),
-            ] else if (family['status'] != 'verified')
-              Text(tr('Сім’я ще не пройшла верифікацію.'), style: body(13.5, color: muted))
+            ] else if (family['status'] == 'suspended')
+              Text(tr('Сім’ю призупинено.'), style: body(13.5, color: muted))
             else if (family['is_recruiting'] == true) ...[
               if (status == 'declined' || status == 'kicked' || status == 'left') Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(status == 'declined' ? tr('Попередню заявку відхилено.') : tr('Ви вже були в цій сім’ї.'), style: body(12.5, color: muted))),
               PrimaryButton(label: tr('Подати заявку'), icon: LucideIcons.userRoundCheck, onPressed: () => _apply(context)),
@@ -944,7 +974,7 @@ class MemberTile extends StatelessWidget {
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(text(member['display']) ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: body(14, weight: FontWeight.w600).copyWith(fontFamily: 'monospace')),
+              FitText(text(member['display']) ?? '', style: body(14, weight: FontWeight.w600).copyWith(fontFamily: 'monospace')),
               const SizedBox(height: 3),
               Wrap(spacing: 6, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
                 if (member['is_owner'] == true) const Icon(LucideIcons.crown, size: 14, color: gold),
@@ -971,15 +1001,7 @@ List<Widget> overviewTab(FamilyContext ctx, {required VoidCallback onReport, req
   final transactions = maps(data['transactions']);
   final lowStock = maps(data['low_stock']);
   final activity = maps(data['activity']);
-  final family = mapOf(data['family']);
   return [
-    VoiceRoomsPanel(
-      key: ValueKey('voice-family-${family['id']}'),
-      type: 'family',
-      id: intOf(family['id']),
-      label: '[${text(family['tag']) ?? ''}] ${text(family['name']) ?? ''}',
-      route: '/families/${ctx.slug}',
-    ),
     Row(children: [
       Expanded(child: MetricTile(caps: true, label: tr('Заробив за тиждень'), value: hryvniaShort(stats['week_earned']), icon: LucideIcons.trendingUp, color: green)),
       const SizedBox(width: 8),
@@ -998,8 +1020,8 @@ List<Widget> overviewTab(FamilyContext ctx, {required VoidCallback onReport, req
         Container(
           width: 52,
           height: 52,
-          decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFFF59E0B), Color(0xFFEF4444)]), borderRadius: BorderRadius.circular(16)),
-          child: const Icon(LucideIcons.filePlus, color: Colors.white),
+          decoration: BoxDecoration(color: const Color(0xFFFBBF24).withValues(alpha: 0.15), borderRadius: BorderRadius.circular(16)),
+          child: const Icon(LucideIcons.filePlus, color: Color(0xFFFBBF24)),
         ),
         const SizedBox(width: 12),
         Expanded(
@@ -1010,6 +1032,50 @@ List<Widget> overviewTab(FamilyContext ctx, {required VoidCallback onReport, req
           ]),
         ),
       ]),
+    ),
+    if (data['newbie'] is Map) ...[const SizedBox(height: 12), _NewbieCard(mapOf(data['newbie']))],
+    const SizedBox(height: 12),
+    // Тижневі завдання сім’ї: прогрес рахується сам зі звітів, балів і подій.
+    _OverviewCard(
+      title: tr('Завдання тижня'),
+      icon: LucideIcons.target,
+      empty: (LucideIcons.target, tr('Лідер ще не поставив завдань на тиждень')),
+      children: [
+        for (final g in maps(data['goals']))
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Expanded(child: Text(text(g['label']) ?? '', style: body(13.5))),
+                Text('${g['progress'] ?? 0} / ${g['target']}', style: body(12.5, color: g['done'] == true ? green : muted, weight: FontWeight.w700)),
+              ]),
+              const SizedBox(height: 6),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(99),
+                child: LinearProgressIndicator(
+                  minHeight: 6,
+                  value: (intOf(g['target']) > 0 ? intOf(g['progress']) / intOf(g['target']) : 0).clamp(0, 1).toDouble(),
+                  color: g['done'] == true ? green : accent,
+                  backgroundColor: fg.withValues(alpha: 0.08),
+                ),
+              ),
+              if (g['mine'] != null || maps(g['top']).isNotEmpty) ...[
+                const SizedBox(height: 4),
+                Text(
+                  [
+                    if (g['mine'] != null) tr('Ваш внесок: {n}', {'n': g['mine']}),
+                    if (maps(g['top']).isNotEmpty) tr('найбільше: {list}', {'list': maps(g['top']).map((t) => '${t['name']} (${t['value']})').join(', ')}),
+                  ].join(' · '),
+                  style: body(12, color: muted),
+                ),
+              ],
+              if (text(g['reward']) != null) ...[
+                const SizedBox(height: 4),
+                Text(tr('Нагорода: {reward}', {'reward': text(g['reward'])}), style: body(12, color: muted)),
+              ],
+            ]),
+          ),
+      ],
     ),
     const SizedBox(height: 12),
     _OverviewCard(
@@ -1024,8 +1090,8 @@ List<Widget> overviewTab(FamilyContext ctx, {required VoidCallback onReport, req
             padding: const EdgeInsets.symmetric(vertical: 5),
             child: Row(children: [
               SizedBox(width: 22, child: Text('${l['place']}', style: body(13, color: intOf(l['place']) <= 3 ? gold : muted, weight: FontWeight.w800))),
-              Expanded(child: Text(text(l['display']) ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: body(13.5).copyWith(fontFamily: 'monospace'))),
-              Text(tr('{v} балів', {'v': l['points']}), style: body(12.5, color: const Color(0xFF9AA6FF), weight: FontWeight.w700)),
+              Expanded(child: FitText(text(l['display']) ?? '', style: body(13.5).copyWith(fontFamily: 'monospace'))),
+              Text(tr('{v} балів', {'v': l['points']}), style: body(12.5, color: accent, weight: FontWeight.w700)),
             ]),
           ),
       ],
@@ -1051,7 +1117,7 @@ List<Widget> overviewTab(FamilyContext ctx, {required VoidCallback onReport, req
           ListTile(
             contentPadding: EdgeInsets.zero,
             dense: true,
-            leading: const Icon(LucideIcons.calendarDays, color: Color(0xFF9AA6FF)),
+            leading: Icon(LucideIcons.calendarDays, color: accent),
             title: Text(text(e['title']) ?? '', style: body(14, weight: FontWeight.w600)),
             subtitle: Text('${e['type_label']} · ${shortStamp(e['starts_at'])} ${clock(e['starts_at'])}', style: body(12, color: muted)),
           ),
@@ -1181,7 +1247,7 @@ class ReportCard extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.035), borderRadius: BorderRadius.circular(16), border: Border.all(color: line)),
+      decoration: BoxDecoration(color: fg.withValues(alpha: 0.035), borderRadius: BorderRadius.circular(16)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           Text('#${report['id']} ', style: body(12, color: faint)),
@@ -1198,7 +1264,7 @@ class ReportCard extends StatelessWidget {
           if (report['for_friend'] == true) Text(tr('За: {v}', {'v': mapOf(report['beneficiary'])['display']}), style: body(12, color: muted)),
           if (report['for_friend'] == true) Text(tr('Подав: {v}', {'v': mapOf(report['submitter'])['display']}), style: body(12, color: muted)),
           if (intOf(report['reward']) > 0) Text(hryvnia(report['reward']), style: body(12.5, color: green, weight: FontWeight.w700)),
-          if (intOf(report['points']) > 0) Text(tr('{v} балів', {'v': report['points']}), style: body(12, color: const Color(0xFF9AA6FF))),
+          if (intOf(report['points']) > 0) Text(tr('{v} балів', {'v': report['points']}), style: body(12, color: accent)),
         ]),
         if (flags['similar_reports'] != null) Padding(padding: const EdgeInsets.only(top: 6), child: Pill(label: tr('Скріншот схожий на попередні'), icon: LucideIcons.triangleAlert, color: gold)),
         if (paths.isNotEmpty) ...[
@@ -1289,6 +1355,53 @@ class _ReportFormState extends State<_ReportForm> {
 
   String _iso(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
+  /// Шаблон заповнює форму; дата й скріншоти лишаються поточні.
+  void _apply(Map<String, dynamic> t, Map<String, dynamic> types) {
+    setState(() {
+      if (types.containsKey(t['type'])) type = '${t['type']}';
+      forWhom = text(t['for']) ?? forWhom;
+      beneficiary = t['beneficiary_id'] == null ? beneficiary : intOf(t['beneficiary_id']);
+      wins = intOf(t['wins'], 0);
+      losses = intOf(t['losses'], 0);
+      hours
+        ..clear()
+        ..addAll([for (final h in (t['hours'] as List? ?? const [])) intOf(h)]);
+      tier = text(t['tier']) ?? tier;
+      count = intOf(t['count'], 1);
+      amount.text = t['amount'] == null ? '' : '${t['amount']}';
+      description.text = text(t['description']) ?? '';
+    });
+  }
+
+  Future<void> _reloadPage() async {
+    final data = await AppScope.read(context).session.api.get(familyPath(widget.slug, 'reports'));
+    if (mounted) setState(() => page = data);
+  }
+
+  Future<void> _saveTemplate() async {
+    final name = await askText(context, tr('Зберегти як шаблон'), hint: tr('Назва шаблону'), action: tr('Зберегти'));
+    if (name == null || name.trim().isEmpty || !mounted) return;
+    final ok = await attempt(
+      context,
+      () => AppScope.read(context).session.api.post(familyPath(widget.slug, 'reports/templates'), {
+        'name': name.trim(),
+        'type': type,
+        'for': forWhom,
+        if (forWhom == 'friend' && beneficiary != null) 'beneficiary_id': beneficiary,
+        if (type == 'bizwar') ...{'wins': wins, 'losses': losses, 'hours': (hours.toList()..sort())},
+        if (type == 'contract') ...{'tier': tier, 'count': count},
+        if (type == 'investment' && amount.text.trim().isNotEmpty) 'amount': amount.text.trim().replaceAll(' ', ''),
+        if (description.text.trim().isNotEmpty) 'description': description.text.trim(),
+      }),
+    );
+    if (ok && mounted) await _reloadPage();
+  }
+
+  Future<void> _deleteTemplate(int index) async {
+    final ok = await attempt(context, () => AppScope.read(context).session.api.delete(familyPath(widget.slug, 'reports/templates/$index')));
+    if (ok && mounted) await _reloadPage();
+  }
+
   Future<void> _submit() async {
     final config = mapOf(page?['config']);
     if (config['require_proof'] == true && proofs.isEmpty) {
@@ -1340,17 +1453,34 @@ class _ReportFormState extends State<_ReportForm> {
     final minDate = DateTime.tryParse(text(config['min_date']) ?? '') ?? today.subtract(const Duration(days: 2));
     final limit = intOf(config['contract_limit'], 10);
     final maxProofs = intOf(config['max_proofs'], 6);
+    final templates = maps(config['templates']);
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
+        Wrap(spacing: 6, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
+          for (final (i, t) in templates.indexed)
+            InputChip(
+              avatar: Icon(LucideIcons.bookmark, size: 14, color: primary),
+              label: Text(text(t['name']) ?? '', style: body(13)),
+              onPressed: () => _apply(t, types),
+              onDeleted: () => _deleteTemplate(i),
+              deleteButtonTooltipMessage: tr('Видалити шаблон {name}', {'name': text(t['name']) ?? ''}),
+            ),
+          ActionChip(
+            avatar: Icon(LucideIcons.bookmarkPlus, size: 14, color: muted),
+            label: Text(tr('Зберегти як шаблон'), style: body(13, color: muted)),
+            onPressed: _saveTemplate,
+          ),
+        ]),
+        const SizedBox(height: 10),
         GridView.count(
           crossAxisCount: 2,
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
           mainAxisSpacing: 8,
           crossAxisSpacing: 8,
-          childAspectRatio: 2.6,
+          childAspectRatio: cellAspect(context, 2.6),
           children: [
             for (final e in types.entries)
               _Choice(
@@ -1448,14 +1578,14 @@ class _ReportFormState extends State<_ReportForm> {
             if (proofs.length < maxProofs)
               GestureDetector(
                 onTap: () async {
-                  final picked = await ImagePicker().pickMultiImage(imageQuality: 90);
+                  final picked = await MediaPick.images(imageQuality: 90);
                   if (picked.isNotEmpty) setState(() => proofs.addAll(picked.take(maxProofs - proofs.length)));
                 },
                 child: Container(
                   width: 72,
                   height: 72,
-                  decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.05), borderRadius: BorderRadius.circular(12), border: Border.all(color: line)),
-                  child: const Icon(LucideIcons.imagePlus, color: muted),
+                  decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(12)),
+                  child: Icon(LucideIcons.imagePlus, color: muted),
                 ),
               ),
           ]),
@@ -1482,13 +1612,13 @@ class _Choice extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: selected ? primary.withValues(alpha: 0.14) : Colors.white.withValues(alpha: 0.04),
+      color: selected ? primary.withValues(alpha: 0.14) : fg.withValues(alpha: 0.04),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: BorderSide(color: selected ? primary.withValues(alpha: 0.6) : line)),
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
         onTap: onTap,
         child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Icon(icon, size: 18, color: selected ? const Color(0xFF9AA6FF) : muted),
+          Icon(icon, size: 18, color: selected ? accent : muted),
           const SizedBox(width: 8),
           Text(label, style: body(13.5, color: selected ? ink : soft, weight: FontWeight.w600)),
         ]),
@@ -1510,11 +1640,11 @@ class _Stepper extends StatelessWidget {
   Widget build(BuildContext context) {
     Widget step(IconData icon, VoidCallback? onPressed) => SizedBox.square(
           dimension: 34,
-          child: IconButton(padding: EdgeInsets.zero, onPressed: onPressed, icon: Icon(icon, size: 18), style: IconButton.styleFrom(backgroundColor: Colors.white.withValues(alpha: 0.05))),
+          child: IconButton(padding: EdgeInsets.zero, onPressed: onPressed, icon: Icon(icon, size: 18), style: IconButton.styleFrom(backgroundColor: fg.withValues(alpha: 0.05))),
         );
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
-      decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.04), borderRadius: BorderRadius.circular(14), border: Border.all(color: line)),
+      decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(14)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(label, maxLines: 1, softWrap: false, overflow: TextOverflow.fade, style: body(12.5, color: muted)),
         const SizedBox(height: 4),
@@ -1525,6 +1655,50 @@ class _Stepper extends StatelessWidget {
           step(LucideIcons.plus, value < max ? () => onChanged(value + 1) : null),
         ]),
         if (hint != null) ...[const SizedBox(height: 2), Text(hint!, maxLines: 1, softWrap: false, overflow: TextOverflow.fade, style: body(11, color: faint))],
+      ]),
+    );
+  }
+}
+
+
+/// «Шлях новачка»: XP і дні до авторангу, наставник (як на сайті).
+class _NewbieCard extends StatelessWidget {
+  const _NewbieCard(this.n);
+  final Map<String, dynamic> n;
+
+  @override
+  Widget build(BuildContext context) {
+    final mentor = n['mentor'] is Map ? mapOf(n['mentor']) : null;
+    Widget bar(String label, int value, int max) => Padding(
+          padding: const EdgeInsets.only(top: 10),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Expanded(child: Text(label, style: body(12.5, color: muted))),
+              Text('${math.min(value, max)} / $max', style: body(12.5, color: muted, weight: FontWeight.w700)),
+            ]),
+            const SizedBox(height: 6),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(99),
+              child: LinearProgressIndicator(minHeight: 6, value: (max > 0 ? value / max : 1).clamp(0, 1).toDouble(), color: accent, backgroundColor: fg.withValues(alpha: 0.08)),
+            ),
+          ]),
+        );
+    return Glass(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        CardTitle(tr('Шлях до рангу «{rank}»', {'rank': n['to_rank_title'] ?? ''}), icon: LucideIcons.sprout),
+        bar(tr('Досвід, XP'), intOf(n['xp']), intOf(n['need_xp'])),
+        if (intOf(n['need_days']) > 0) bar(tr('Днів у сім’ї'), intOf(n['days']), intOf(n['need_days'])),
+        const SizedBox(height: 10),
+        Text(
+          '${tr('XP дають схвалені звіти (+10), пройдений чек-лист (+20) і кожен день у сім’ї (+2, до 30 днів).')} ${n['auto'] == true ? tr('Ранг дадуть автоматично, щойно все набереться.') : tr('Ранг підвищує лідер.')}',
+          style: body(12, color: faint).copyWith(height: 1.4),
+        ),
+        const SizedBox(height: 10),
+        Row(children: [
+          Icon(LucideIcons.graduationCap, size: 16, color: accent),
+          const SizedBox(width: 8),
+          Expanded(child: Text(mentor == null ? tr('Наставника ще не призначили') : tr('Ваш наставник — {name}', {'name': mentor['display']}), style: body(13.5, color: mentor == null ? muted : ink))),
+        ]),
       ]),
     );
   }

@@ -1,11 +1,15 @@
 import { Head, router } from '@inertiajs/react';
 import { ArrowRight, Settings2 } from 'lucide-react';
-import { LayoutGroup, m, useReducedMotion } from 'motion/react';
+import { m, useReducedMotion } from 'motion/react';
 import { useState } from 'react';
 import { SiteBackground } from '@/components/backgrounds/site-background';
 import { Logo } from '@/components/gc/logo';
 import { PaletteSync } from '@/components/gc/palette-sync';
-import { ModeCard } from '@/components/modes/mode-card';
+import { SectionsPicker } from '@/components/modes/sections-picker';
+import type {
+    NetworkGoal,
+    SectionsChoice,
+} from '@/components/modes/sections-picker';
 import { tr } from '@/lib/i18n';
 import type { NetworkMode } from '@/lib/modes';
 import { EASE_OUT, motionOr, RISE } from '@/lib/motion';
@@ -18,16 +22,26 @@ export default function StartMode({
     modes,
     current,
     moduleNames,
+    goals,
+    choice,
 }: {
     modes: NetworkMode[];
     current: string;
     moduleNames: Record<string, string>;
+    goals: NetworkGoal[];
+    choice: SectionsChoice;
 }) {
     const reduce = useReducedMotion();
-    const [picked, setPicked] = useState(current);
+    const [value, setValue] = useState<SectionsChoice>({
+        ...choice,
+        mode: choice.mode || current,
+    });
     const [sending, setSending] = useState(false);
-    const allModules = Object.keys(moduleNames);
-    const chosen = modes.find((mode) => mode.id === picked) ?? modes[0];
+    const custom = value.mode === 'custom';
+    const chosenName = custom
+        ? tr('Мій GameCon')
+        : tr((modes.find((mode) => mode.id === value.mode) ?? modes[0]).name);
+    const canSubmit = !custom || value.goals.length > 0;
     const rise = (i: number) =>
         reduce
             ? {}
@@ -45,7 +59,11 @@ export default function StartMode({
         setSending(true);
         router.post(
             '/start/mode',
-            { mode: chosen.id },
+            {
+                mode: value.mode,
+                goals: value.goals,
+                extra: value.extra,
+            },
             { onFinish: () => setSending(false) },
         );
     };
@@ -82,40 +100,28 @@ export default function StartMode({
                         className="mx-auto mt-4 max-w-xl text-[15px] leading-relaxed text-pretty text-white/65 sm:text-base"
                     >
                         {tr(
-                            'Обери режим — і ми покажемо лише те, що тобі цікаво: без зайвих розділів у меню й стрічці. Нічого не видаляється, і змінити режим можна будь-коли.',
+                            'Обери готовий режим або збери свій — і ми покажемо лише те, що тобі цікаво. Нічого не видаляється, і змінити можна будь-коли.',
                         )}
                     </m.p>
                 </header>
 
-                <LayoutGroup>
-                    <div
-                        role="radiogroup"
-                        aria-label={tr('Режим соцмережі')}
-                        className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
-                    >
-                        {modes.map((mode, i) => (
-                            <m.div key={mode.id} {...rise(4 + i)}>
-                                <ModeCard
-                                    mode={mode}
-                                    active={mode.id === chosen.id}
-                                    onSelect={() => setPicked(mode.id)}
-                                    moduleNames={moduleNames}
-                                    allModules={allModules}
-                                    layoutId="start-mode"
-                                />
-                            </m.div>
-                        ))}
-                    </div>
-                </LayoutGroup>
+                <m.div {...rise(4)} className="mt-10">
+                    <SectionsPicker
+                        modes={modes}
+                        goals={goals}
+                        value={value}
+                        onChange={setValue}
+                        moduleNames={moduleNames}
+                        layoutId="start-mode"
+                    />
+                </m.div>
 
                 <m.p
-                    {...rise(5 + modes.length)}
+                    {...rise(5)}
                     className="mt-8 flex items-center justify-center gap-2 text-center text-sm text-white/50"
                 >
                     <Settings2 className="size-4 shrink-0" />
-                    {tr(
-                        'Передумаєш — Налаштування → Вигляд → Режим соцмережі.',
-                    )}
+                    {tr('Передумаєш — Налаштування → Вигляд → Мій GameCon.')}
                 </m.p>
             </main>
 
@@ -126,17 +132,17 @@ export default function StartMode({
                 transition={motionOr(reduce, { ...RISE, delay: 0.5 })}
                 className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)]"
             >
-                <div className="liquid-glass liquid-glass--dense pointer-events-auto flex w-full max-w-[560px] items-center gap-3 rounded-[24px] py-2.5 pr-2.5 pl-5">
+                <div className="liquid-glass liquid-glass--dense pointer-events-auto flex w-full max-w-[560px] items-center gap-3 rounded-2xl py-2.5 pr-2.5 pl-5">
                     <span className="min-w-0 flex-1 text-sm text-white/60">
                         {tr('Режим')}:{' '}
                         <span className="font-semibold text-white">
-                            {tr(chosen.name)}
+                            {chosenName}
                         </span>
                     </span>
                     <button
                         type="button"
                         onClick={submit}
-                        disabled={sending}
+                        disabled={sending || !canSubmit}
                         className="btn-glow inline-flex h-12 items-center gap-2 rounded-2xl px-6 text-[15px] font-semibold disabled:opacity-60"
                     >
                         {tr('Продовжити')}

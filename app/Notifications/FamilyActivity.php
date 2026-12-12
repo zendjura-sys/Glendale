@@ -13,6 +13,8 @@ class FamilyActivity extends Notification
         public readonly string $text,
         public readonly string $url,
         public readonly ?int $actorId = null,
+        /** @var array<string, int|string> додаткові поля (напр. shift_id для «Підмінити» зі шторки) */
+        public readonly array $extra = [],
     ) {}
 
     /**
@@ -34,6 +36,7 @@ class FamilyActivity extends Notification
             'family_id' => $this->family->id,
             'text' => $this->text,
             'url' => $this->url,
+            ...$this->extra,
         ];
     }
 }

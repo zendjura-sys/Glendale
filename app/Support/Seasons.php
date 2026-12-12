@@ -8,14 +8,14 @@ use Carbon\CarbonImmutable;
 
 /**
  * Сезонні прикраси сайту: Новий рік і Різдво, День закоханих, Великдень, День Незалежності,
- * Хелловін. Сезон визначається за датою в Києві; адміністратор може вимкнути прикраси
+ * Хелловін, річниця GameCon (дати — config/site_events.php). Сезон визначається за датою в Києві; адміністратор може вимкнути прикраси
  * або показати потрібний сезон уже зараз (Адмінка → Дизайн), людина — вимкнути в себе.
  */
 class Seasons
 {
     public const SETTING = 'seasonal';
 
-    public const ALL = ['newyear', 'valentine', 'easter', 'independence', 'halloween'];
+    public const ALL = ['newyear', 'valentine', 'easter', 'independence', 'halloween', 'anniversary'];
 
     public function __construct(private readonly SiteSettings $settings) {}
 
@@ -53,8 +53,17 @@ class Seasons
             $daysToEaster <= 7 && $daysToEaster >= -3 => 'easter',
             $md >= 820 && $md <= 825 => 'independence',
             $md >= 1028 && $md <= 1101 => 'halloween',
+            $md >= self::md('anniversary', 'start', 1001) && $md <= self::md('anniversary', 'end', 1008) => 'anniversary',
             default => null,
         };
+    }
+
+    /** «місяць-день» свята з календаря як число ММДД. */
+    private static function md(string $holiday, string $edge, int $fallback): int
+    {
+        $value = config("site_events.calendar.{$holiday}.{$edge}");
+
+        return is_string($value) && preg_match('/^\d{2}-\d{2}$/', $value) ? (int) str_replace('-', '', $value) : $fallback;
     }
 
     /** Православний Великдень (юліанський розрахунок, переведений у григоріанський календар). */

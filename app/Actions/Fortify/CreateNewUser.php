@@ -5,7 +5,11 @@ namespace App\Actions\Fortify;
 use App\Concerns\PasswordValidationRules;
 use App\Concerns\ProfileValidationRules;
 use App\Models\User;
+use App\Services\Antispam\FraudGuard;
+use App\Services\Auth\GcId;
+use App\Services\CommunityService;
 use App\Support\Settings\SiteSettings;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -14,6 +18,9 @@ use Laravel\Fortify\Contracts\CreatesNewUsers;
 class CreateNewUser implements CreatesNewUsers
 {
     use PasswordValidationRules, ProfileValidationRules;
+
+    /** Скільки акаунтів можна створити з однієї IP-адреси за годину. */
+    private const PER_HOUR = 5;
 
     public function __construct(private readonly SiteSettings $settings) {}
 
@@ -28,27 +35,47 @@ class CreateNewUser implements CreatesNewUsers
             throw ValidationException::withMessages(['email' => 'Реєстрацію тимчасово закрито.']);
         }
 
+        // Пастка для ботів: поле приховане від людей, боти його заповнюють.
+        if (filled($input['website'] ?? null)) {
+            throw ValidationException::withMessages(['email' => 'Не вдалося зареєструватися. Спробуйте ще раз.']);
+        }
+        // Не більше кількох нових акаунтів з однієї адреси за годину.
+        $key = 'register:'.request()->ip();
+        if (RateLimiter::tooManyAttempts($key, self::PER_HOUR)) {
+            throw ValidationException::withMessages(['email' => 'Забагато реєстрацій з вашої мережі. Спробуйте за годину.']);
+        }
+
+        // Антифрод (№229): одноразова пошта й миттєве заповнення форми.
+        app(FraudGuard::class)->checkSignup((string) ($input['email'] ?? ''), isset($input['form_ts']) ? (int) $input['form_ts'] : null, request()->ip());
+
+        // GC ID: та сама повноцінна реєстрація, що й через Google чи Discord — нік, дата народження, правила.
+        $gcid = app(GcId::class);
+        $rules = $gcid->rules(passwordRequired: true);
         Validator::make($input, [
             ...$this->profileRules(),
-            'last_name' => ['required', 'string', 'max:64'],
+            'last_name' => ['nullable', 'string', 'max:64'],
+            'username' => filled($input['username'] ?? null) ? $rules['username'] : ['nullable'],
+            'birthday' => $rules['birthday'],
+            'terms' => $rules['terms'],
             'password' => $this->passwordRules(),
-        ])->validate();
+        ], $gcid->messages())->validate();
 
         $isFirstUser = ! User::query()->exists();
 
         $user = User::create([
-            'username' => $this->uniqueUsername($input['first_name'], $input['last_name']),
+            'username' => filled($input['username'] ?? null) ? (string) $input['username'] : $this->uniqueUsername($input['first_name'], (string) ($input['last_name'] ?? '')),
             'first_name' => $input['first_name'],
-            'last_name' => $input['last_name'],
+            'last_name' => (string) ($input['last_name'] ?? ''),
             'email' => $input['email'],
             'password' => $input['password'],
         ]);
 
-        if ($isFirstUser) {
-            $user->forceFill(['role' => User::ROLE_ADMIN])->save();
-        }
+        $user->forceFill(['birthday' => $input['birthday'], ...($isFirstUser ? ['role' => User::ROLE_ADMIN] : [])])->save();
 
         $user->mergePref(['onboarded' => false]);
+        app(CommunityService::class)->autoJoin($user);
+        RateLimiter::hit($key, 3600);
+        app(FraudGuard::class)->flagEvasion($user, request()->ip());
 
         return $user;
     }

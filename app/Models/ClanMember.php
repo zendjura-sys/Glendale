@@ -17,12 +17,13 @@ use Illuminate\Support\Carbon;
  * @property string $status
  * @property string|null $nickname
  * @property string|null $note
+ * @property string|null $game_role
  * @property list<string>|null $answers
  * @property int $contributed
  * @property Carbon|null $joined_at
  * @property Carbon $created_at
  */
-#[Fillable(['clan_id', 'user_id', 'rank', 'status', 'nickname', 'note', 'joined_at', 'answers'])]
+#[Fillable(['clan_id', 'user_id', 'rank', 'status', 'nickname', 'note', 'joined_at', 'answers', 'game_role'])]
 class ClanMember extends Model
 {
     public const STATUS_PENDING = 'pending';

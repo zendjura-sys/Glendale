@@ -20,6 +20,7 @@ final navCatalog = [
   NavItem('/profile', tr('Сторінка'), tr('Моя сторінка'), LucideIcons.userRound, LucideIcons.userRound500),
   NavItem('/feed', tr('Новини'), tr('Новини'), LucideIcons.newspaper, LucideIcons.newspaper500),
   NavItem('/messages', tr('Чати'), tr('Повідомлення'), LucideIcons.messageCircle, LucideIcons.messageCircle500),
+  NavItem('/phone', tr('Телефон'), tr('Телефон'), LucideIcons.phone, LucideIcons.phone500),
   NavItem('/friends', tr('Друзі'), tr('Друзі'), LucideIcons.usersRound, LucideIcons.usersRound500),
   NavItem('/people', tr('Пошук'), tr('Пошук людей'), LucideIcons.search, LucideIcons.search500),
   NavItem('/communities', tr('Спільноти'), tr('Спільноти'), LucideIcons.shield, LucideIcons.shield500),
@@ -33,9 +34,34 @@ final navCatalog = [
   NavItem('/events', tr('Події'), tr('Календар подій'), LucideIcons.calendarDays, LucideIcons.calendarDays500),
   NavItem('/party', tr('Паті'), tr('Пошук паті'), LucideIcons.userRoundSearch, LucideIcons.userRoundSearch500),
   NavItem('/moments', tr('Моменти'), tr('Моменти'), LucideIcons.clapperboard, LucideIcons.clapperboard500),
+  NavItem('/discussions', tr('Обговорення'), tr('Обговорення'), LucideIcons.messagesSquare, LucideIcons.messagesSquare500),
   NavItem('/quests', tr('Завдання'), tr('Завдання й сезон'), LucideIcons.target, LucideIcons.target500),
+  NavItem('/cards', tr('Картки'), tr('Колекційні картки'), LucideIcons.layers, LucideIcons.layers500),
   NavItem('/saved', tr('Збережене'), tr('Збережене'), LucideIcons.bookmark, LucideIcons.bookmark500),
 ];
+
+/// Розділи, які є модулями сайту: їх ховає режим соцмережі («Геймер», «Мінімал»…) чи адміністратор.
+const _moduleKeys = {'profile', 'feed', 'friends', 'people', 'messages', 'phone', 'communities', 'photos', 'servers', 'music', 'cinema', 'families', 'games', 'clans', 'events', 'quests', 'moments', 'party', 'discussions'};
+
+/// Розділи меню з урахуванням увімкнених модулів акаунта (`modules` з /me); null — показуємо всі.
+List<NavItem> visibleNav(Set<String>? modules, [List<String> order = const []]) => orderNav([
+      for (final item in navCatalog)
+        if (modules == null || !_moduleKeys.contains(item.path.substring(1)) || modules.contains(item.path.substring(1))) item,
+    ], order);
+
+/// Свій порядок розділів (той самий, що на сайті й у ПК): названі розділи стають у вибраному
+/// порядку на свої місця, решта лишається там, де була.
+List<NavItem> orderNav(List<NavItem> items, List<String> order) {
+  if (order.isEmpty) return items;
+  int rank(NavItem item) => order.indexOf(item.path.substring(1));
+  final slots = [for (var i = 0; i < items.length; i++) if (rank(items[i]) >= 0) i];
+  final sorted = [for (final i in slots) items[i]]..sort((a, b) => rank(a).compareTo(rank(b)));
+  final out = [...items];
+  for (var i = 0; i < slots.length; i++) {
+    out[slots[i]] = sorted[i];
+  }
+  return out;
+}
 
 final navMenu = NavItem('/menu', tr('Меню'), tr('Меню'), LucideIcons.layoutGrid, LucideIcons.layoutGrid500);
 

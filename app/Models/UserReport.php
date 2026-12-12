@@ -18,6 +18,7 @@ use Illuminate\Support\Carbon;
  * @property string $status
  * @property int|null $resolved_by
  * @property string|null $resolution
+ * @property array{severity: string, reason: string}|null $ai_verdict Оцінка ШІ для модераторів
  * @property Carbon $created_at
  * @property-read User|null $user
  * @property-read User|null $reporter
@@ -25,12 +26,19 @@ use Illuminate\Support\Carbon;
 #[Fillable(['user_id', 'reporter_id', 'reason', 'comment', 'status', 'resolved_by', 'resolution'])]
 class UserReport extends Model
 {
+    protected function casts(): array
+    {
+        return ['ai_verdict' => 'array'];
+    }
+
     public const REASONS = [
         'spam' => 'Спам або реклама',
         'abuse' => 'Образи, цькування',
         'fake' => 'Фейкова сторінка',
         'scam' => 'Шахрайство',
         'cheat' => 'Читерство',
+        // Сексуальне насильство над дітьми чи їх експлуатація (CSAE) — першочергово, див. /child-safety.
+        'child_safety' => 'Загроза дитині, сексуальна експлуатація',
         'other' => 'Інше',
     ];
 

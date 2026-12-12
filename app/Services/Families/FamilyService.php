@@ -37,7 +37,7 @@ class FamilyService
                 'name' => $data['name'],
                 'tag' => Str::upper($data['tag']),
                 'description' => $data['description'] ?? null,
-                'status' => Family::STATUS_PENDING,
+                'status' => Family::STATUS_ACTIVE,
                 'rank_titles' => Family::DEFAULT_RANKS,
                 'permissions' => Family::DEFAULT_PERMISSIONS,
             ]);
@@ -59,6 +59,8 @@ class FamilyService
         });
 
         $this->gate->forget();
+        // Чат сім’ї — одразу: верифікація тепер лише для значка.
+        $this->chat->ensure($family);
 
         return $family;
     }
@@ -68,8 +70,8 @@ class FamilyService
      */
     public function apply(Family $family, User $user, array $data, bool $invited = false): FamilyMember
     {
-        if (! $family->isVerified()) {
-            throw ValidationException::withMessages(['family' => 'Сім’я ще не пройшла верифікацію — заявки поки не приймаються.']);
+        if (! $family->isActive()) {
+            throw ValidationException::withMessages(['family' => 'Сім’ю призупинено — заявки поки не приймаються.']);
         }
         if (! $family->is_recruiting && ! $invited) {
             throw ValidationException::withMessages(['family' => 'Набір у сім’ю закрито.']);
@@ -90,12 +92,25 @@ class FamilyService
 
         $this->ensureIdentityFree($family, $data['rp_nickname'], $data['static_id'], $existing);
 
+        // Тест за статутом: без проходження заявку не подати (запрошеним — не потрібно).
+        $score = $invited ? null : app(FamilyCharter::class)->grade($family, (array) ($data['quiz'] ?? []));
+        if ($score !== null) {
+            $data['note'] = trim('Тест за статутом: '.$score.'. '.($data['note'] ?? ''));
+        }
+
         $member = DB::transaction(function () use ($family, $user, $data, $existing) {
             $member = $existing ?? new FamilyMember(['family_id' => $family->id, 'user_id' => $user->id]);
             $member->fill([
                 'rp_nickname' => $data['rp_nickname'],
                 'static_id' => $data['static_id'],
                 'application_note' => $data['note'] ?? null,
+                // Відповіді анкети — лише на актуальні питання, без порожніх.
+                'answers' => array_filter(array_intersect_key(
+                    array_map(fn ($a) => trim((string) $a), (array) ($data['answers'] ?? [])),
+                    array_flip(array_column($family->applicationQuestions(), 'id')),
+                ), fn (string $a) => $a !== '') ?: null,
+                'onboarding_done' => null,
+                'onboarded_at' => null,
                 'status' => FamilyMember::STATUS_PENDING,
                 'rank' => 1,
                 'duties' => null,
@@ -274,14 +289,15 @@ class FamilyService
         ]);
         $this->audit->log($family, 'FAMILY_STATUS', null, null, ['from' => $before, 'to' => $status, 'reason' => $reason], $admin);
 
-        if ($status === Family::STATUS_VERIFIED) {
+        if (in_array($status, Family::WORKING, true)) {
             $this->chat->ensure($family);
         }
 
         $text = match ($status) {
             Family::STATUS_VERIFIED => "Сім’ю [{$family->tag}] {$family->name} верифіковано ✅ Чат сім’ї вже доступний.",
             Family::STATUS_SUSPENDED => "Сім’ю [{$family->tag}] {$family->name} призупинено".($reason ? ": {$reason}" : '.'),
-            default => "Сім’ю [{$family->tag}] {$family->name} повернуто на верифікацію".($reason ? ": {$reason}" : '.'),
+            Family::STATUS_ACTIVE => "Сім’ю [{$family->tag}] {$family->name} знову активна".($reason ? ": {$reason}" : '.'),
+            default => "Статус сім’ї [{$family->tag}] {$family->name} змінено".($reason ? ": {$reason}" : '.'),
         };
         $leaders = $family->activeMembers()->with('user')->where('rank', '>=', Family::DEPUTY_RANK)->get();
         $this->notifier->members($leaders, $family, 'status', $text, route('families.show', $family, absolute: false));

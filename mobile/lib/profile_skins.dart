@@ -1,0 +1,220 @@
+import 'dart:math' as math;
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:just_audio/just_audio.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+
+import 'api.dart';
+import 'i18n.dart';
+import 'music_ui.dart' show hexColor;
+import 'state.dart';
+import 'theme.dart';
+import 'widgets.dart';
+
+/// Як відкрити закритий скін — той самий текст, що на сайті й у ПК.
+String skinLockHint(Map<String, dynamic> skin) =>
+    skin['unlock'] == 'plus' ? tr('У GameCon+') : tr('З {n} рівня профілю', {'n': intOf(skin['level'])});
+
+/// «Скін профілю»: кольори сторінки, візерунок і живий банер (GET/PUT /settings/profile-skin).
+class ProfileSkinPicker extends StatefulWidget {
+  const ProfileSkinPicker({super.key});
+
+  @override
+  State<ProfileSkinPicker> createState() => _ProfileSkinPickerState();
+}
+
+class _ProfileSkinPickerState extends State<ProfileSkinPicker> {
+  Map<String, dynamic>? data;
+  bool failed = false;
+
+  Api get api => AppScope.read(context).session.api;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _load());
+  }
+
+  Future<void> _load() async {
+    try {
+      final d = await api.get(Api.site('/settings/profile-skin'));
+      if (mounted) {
+        setState(() {
+          data = mapOf(d);
+          failed = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => failed = true);
+    }
+  }
+
+  Future<void> _pick(String? id) async {
+    final prev = data!['selected'];
+    setState(() => data!['selected'] = id);
+    if (!await attempt(context, () => api.put(Api.site('/settings/profile-skin'), {'skin': id})) && mounted) {
+      setState(() => data!['selected'] = prev);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final d = data;
+    // Не мовчимо: якщо каталог не завантажився — видно, що сталось, і можна повторити.
+    if (d == null) {
+      return failed
+          ? Glass(child: ListTile(contentPadding: EdgeInsets.zero, title: Text(tr('Скін профілю'), style: body(14, weight: FontWeight.w600)), subtitle: Text(tr('Не вдалося завантажити скіни. Натисніть, щоб повторити.'), style: body(12.5, color: muted)), onTap: _load))
+          : const SizedBox.shrink();
+    }
+    final skins = [for (final s in (d['skins'] as List? ?? const [])) mapOf(s)];
+    final selected = text(d['selected']);
+
+    Widget tile({required String label, String? hint, required bool on, required bool locked, List<Color>? colors, String? image, VoidCallback? onTap, IconData? lockIcon, required double width}) {
+      return Semantics(
+        button: true,
+        selected: on,
+        enabled: !locked,
+        label: hint == null ? label : '$label. $hint',
+        child: GestureDetector(
+          onTap: onTap,
+          child: SizedBox(
+            width: width,
+            child: Column(children: [
+              Container(
+                height: width * 0.62,
+                clipBehavior: Clip.antiAlias,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(10),
+                  color: colors == null || colors.isEmpty ? palette.voidColor : null,
+                  gradient: colors == null || colors.length < 2 ? null : LinearGradient(colors: colors, begin: Alignment.topLeft, end: Alignment.bottomRight),
+                  // Частина картинки скіна — видно, яким стане профіль.
+                  image: image == null ? null : DecorationImage(image: NetworkImage(image), fit: BoxFit.cover),
+                  border: Border.all(color: on ? primary : lineStrong, width: on ? 2 : 1),
+                ),
+                foregroundDecoration: locked ? BoxDecoration(borderRadius: BorderRadius.circular(10), color: Colors.black.withValues(alpha: 0.45)) : null,
+                child: Stack(children: [
+                  if (colors == null && image == null) Center(child: Icon(LucideIcons.ban, size: 18, color: muted)),
+                  if (on) Positioned(top: 6, right: 6, child: CircleAvatar(radius: 10, backgroundColor: primary, child: const Icon(LucideIcons.check, size: 12, color: Colors.white))),
+                  if (lockIcon != null) Positioned(top: 6, right: 6, child: Icon(lockIcon, size: 15, color: Colors.white)),
+                ]),
+              ),
+              const SizedBox(height: 4),
+              Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: body(12, color: on ? ink : muted, weight: on ? FontWeight.w700 : FontWeight.w500)),
+              if (hint != null) Text(hint, maxLines: 1, overflow: TextOverflow.ellipsis, style: body(10.5, color: faint)),
+            ]),
+          ),
+        ),
+      );
+    }
+
+    return Glass(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(tr('Скін профілю'), style: body(16, weight: FontWeight.w600)),
+        const SizedBox(height: 4),
+        Text(tr('Кольори сторінки, візерунок і анімований банер. Ваш рівень: {n}', {'n': intOf(d['level'])}), style: body(13, color: muted)),
+        const SizedBox(height: 12),
+        LayoutBuilder(builder: (context, box) {
+          final cols = math.max(3, (box.maxWidth / 110).floor());
+          final w = (box.maxWidth - (cols - 1) * 8) / cols;
+          return Wrap(spacing: 8, runSpacing: 10, children: [
+            tile(label: tr('Без скіна'), on: selected == null, locked: false, onTap: () => _pick(null), width: w),
+            for (final s in skins)
+              tile(
+                width: w,
+                label: text(s['name']) ?? '',
+                hint: s['locked'] == true ? skinLockHint(s) : (s['header'] != null ? tr('Живий банер') : null),
+                on: selected == s['id'],
+                locked: s['locked'] == true,
+                lockIcon: s['locked'] == true ? (s['unlock'] == 'plus' ? LucideIcons.crown : LucideIcons.lock) : null,
+                colors: [for (final c in (s['colors'] as List? ?? const [])) hexColor(c, accent)],
+                image: absolute(s['thumb']),
+                onTap: s['locked'] == true ? () => toast(context, skinLockHint(s)) : () => _pick(text(s['id'])),
+              ),
+          ]);
+        }),
+        if (skins.any((s) => s['track'] != null)) ...[
+          const SizedBox(height: 8),
+          _musicSwitch(tr('Музика скіна на моїй сторінці'), tr('Гості чують саундтрек вашого скіна (якщо в нього є трек).'), 'music', d['music'] == true),
+          _musicSwitch(tr('Слухати музику скінів інших'), tr('Вимкніть — і на чужих сторінках буде тихо.'), 'listen', d['listen'] != false),
+          if (d['listen'] != false) _musicSwitch(tr('Автоплей'), tr('Музика вмикається сама, щойно відкрито сторінку; інакше — кнопкою ▶.'), 'autoplay', d['autoplay'] != false),
+        ],
+      ]),
+    );
+  }
+
+  Widget _musicSwitch(String title, String subtitle, String key, bool value) => SwitchListTile(
+        contentPadding: EdgeInsets.zero,
+        value: value,
+        title: Text(title, style: body(14.5, weight: FontWeight.w600)),
+        subtitle: Text(subtitle, style: body(12.5, color: muted)),
+        onChanged: (v) async {
+          setState(() => data![key] = v);
+          if (!await attempt(context, () => api.put(Api.site('/settings/profile-skin'), {key: v})) && mounted) setState(() => data![key] = !v);
+        },
+      );
+}
+
+/// Саундтрек скіна на сторінці людини: тихо по колу, з автоплеєм (якщо гість його не вимкнув).
+/// Іде з екрана — музика зупиняється.
+class SkinMusicChip extends StatefulWidget {
+  const SkinMusicChip({required this.track, super.key});
+  final Map<String, dynamic> track;
+
+  @override
+  State<SkinMusicChip> createState() => _SkinMusicChipState();
+}
+
+class _SkinMusicChipState extends State<SkinMusicChip> {
+  final player = AudioPlayer();
+  bool playing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    player.playingStream.listen((v) {
+      if (mounted) setState(() => playing = v);
+    });
+    _start();
+  }
+
+  Future<void> _start() async {
+    final url = absolute(widget.track['url']);
+    if (url == null) return;
+    try {
+      await player.setUrl(url);
+      await player.setLoopMode(LoopMode.one);
+      await player.setVolume(0.35);
+      if (widget.track['autoplay'] != false && mounted) unawaited(player.play());
+    } catch (_) {}
+  }
+
+  @override
+  void dispose() {
+    player.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final title = text(widget.track['title']) ?? tr('Музика скіна');
+    return Semantics(
+      button: true,
+      label: playing ? tr('Пауза: музика скіна') : tr('Грати музику скіна'),
+      child: GestureDetector(
+        onTap: () => playing ? player.pause() : player.play(),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(4, 4, 12, 4),
+          decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.35), borderRadius: BorderRadius.circular(99), border: Border.all(color: Colors.white.withValues(alpha: 0.15))),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            CircleAvatar(radius: 12, backgroundColor: Colors.white.withValues(alpha: 0.15), child: Icon(playing ? LucideIcons.pause : LucideIcons.play, size: 13, color: Colors.white)),
+            const SizedBox(width: 8),
+            const Icon(LucideIcons.music2, size: 13, color: Colors.white),
+            const SizedBox(width: 6),
+            ConstrainedBox(constraints: const BoxConstraints(maxWidth: 180), child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: body(12, color: Colors.white))),
+          ]),
+        ),
+      ),
+    );
+  }
+}

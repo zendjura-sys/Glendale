@@ -7,6 +7,7 @@ use App\Models\FamilyEvent;
 use App\Models\FamilyMember;
 use App\Models\FamilyPunishment;
 use App\Models\FamilyReport;
+use App\Models\FamilyShift;
 
 /**
  * Особиста статистика учасника сім’ї: той самий розрахунок для огляду сім’ї на сайті
@@ -60,6 +61,10 @@ class MemberStats
             ->where('starts_at', '>=', now())
             ->orderBy('starts_at')
             ->first();
+        // Моя зміна: та, що йде зараз, або найближча за добу.
+        $shift = FamilyShift::query()->where('family_id', $family->id)->where('member_id', $member->id)
+            ->where('ends_at', '>', now())->where('starts_at', '<', now()->addDay())
+            ->orderBy('starts_at')->first();
 
         return [
             'family' => $family->toCard(),
@@ -80,6 +85,15 @@ class MemberStats
                 'contracts' => (int) ($score['contracts'] ?? 0),
                 'events' => (int) ($score['events'] ?? 0),
             ],
+            'shift' => $shift ? [
+                'id' => $shift->id,
+                'title' => $shift->title,
+                'checked_in_at' => $shift->checked_in_at?->toIso8601String(),
+                'checked_out_at' => $shift->checked_out_at?->toIso8601String(),
+                'starts_at' => $shift->starts_at->toIso8601String(),
+                'ends_at' => $shift->ends_at->toIso8601String(),
+                'active' => $shift->starts_at->isPast(),
+            ] : null,
             'next_event' => $event ? ['title' => $event->title, 'type_label' => FamilyEvent::TYPES[$event->type] ?? $event->type, 'starts_at' => $event->starts_at->toIso8601String()] : null,
             'updated_at' => now()->toIso8601String(),
         ];

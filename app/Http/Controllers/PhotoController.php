@@ -9,10 +9,15 @@ use App\Models\Photo;
 use App\Models\PhotoAlbum;
 use App\Models\User;
 use App\Notifications\PhotoInteraction;
+use App\Services\Moderation\ToxicComments;
+use App\Services\Photos\PhotoInsights;
+use App\Services\Photos\PhotoSorter;
 use App\Services\PhotoService;
 use App\Services\PostPresenter;
 use App\Services\ReactionDigest;
 use App\Support\CommentOrder;
+use App\Support\Plugins\Plugins;
+use App\Support\Settings\SiteSettings;
 use App\Support\Stickers;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -108,8 +113,12 @@ class PhotoController extends Controller
             'caption' => ['sometimes', 'nullable', 'string', 'max:500'],
             'alt' => ['sometimes', 'nullable', 'string', 'max:200'],
             'is_sensitive' => ['sometimes', 'boolean'],
+            'game_id' => ['sometimes', 'nullable', 'integer', 'exists:games,id'],
         ]);
         $changes = [];
+        if (array_key_exists('game_id', $data)) {
+            $changes['game_id'] = $data['game_id'] !== null ? (int) $data['game_id'] : null;
+        }
         if (array_key_exists('caption', $data)) {
             $changes['caption'] = trim((string) $data['caption']) ?: null;
         }
@@ -223,8 +232,9 @@ class PhotoController extends Controller
             'sticker' => $data['sticker'] ?? null,
         ]);
         $photo->increment('comments_count');
+        app(ToxicComments::class)->check($comment);
 
-        if ($photo->user && $photo->user_id !== $user->id) {
+        if ($photo->user && $photo->user_id !== $user->id && $comment->hidden_at === null) {
             $excerpt = $comment->body !== '' ? Str::limit($comment->body, 80) : Stickers::emoji($comment->sticker);
             $photo->user->notify(new PhotoInteraction(PhotoInteraction::COMMENT, $user, $photo, $excerpt));
         }
@@ -233,6 +243,66 @@ class PhotoController extends Controller
             'comment' => $this->presenter->comment($comment->load('user'), $user),
             'comments_count' => $photo->fresh()->comments_count,
         ], 201);
+    }
+
+    /** Вільне завантаження без вибору альбому — у «Без альбому». */
+    public function quickUpload(Request $request, PhotoSorter $sorter, SiteSettings $settings): JsonResponse
+    {
+        app(Plugins::class)->ensure('photo_sort');
+        $request->validate([
+            'photos' => ['required', 'array', 'max:'.PhotoAlbumController::MAX_UPLOAD],
+            'photos.*' => ['image', 'mimes:jpg,jpeg,png,webp,gif', 'max:'.(int) $settings->get('max_upload_mb') * 1024],
+        ], ['photos.max' => 'За раз можна завантажити до '.PhotoAlbumController::MAX_UPLOAD.' фото.']);
+        $album = $sorter->inbox($request->user());
+        $created = $this->photos->upload($album, $request->user(), array_values($request->file('photos', [])));
+
+        return response()->json(['message' => 'Завантажено фото: '.count($created).'. Натисніть «Розкласти», і ШІ розкладе їх по альбомах.', 'album_id' => $album->id, 'count' => count($created)]);
+    }
+
+    /** ШІ розкладає фото по альбомах; для фото зі своїх альбомів — лише пропозиції. */
+    public function sort(Request $request, PhotoSorter $sorter): JsonResponse
+    {
+        app(Plugins::class)->ensure('photo_sort');
+        $result = $sorter->sort($request->user());
+        $message = $result['moved'] > 0 ? 'Розкладено фото: '.$result['moved'].'.' : 'Усі фото вже на своїх місцях.';
+        if ($result['pending'] > 0) {
+            $message .= ' Ще '.$result['pending'].' — натисніть «Розкласти» ще раз.';
+        }
+
+        return response()->json(['message' => $message, ...$result]);
+    }
+
+    /** Підтверджені переміщення зі своїх альбомів. */
+    public function applySort(Request $request, PhotoSorter $sorter): JsonResponse
+    {
+        app(Plugins::class)->ensure('photo_sort');
+        $data = $request->validate([
+            'moves' => ['required', 'array', 'max:100'],
+            'moves.*.photo_id' => ['required', 'integer'],
+            'moves.*.to' => ['required', 'string', 'max:80'],
+        ]);
+        $count = $sorter->apply($request->user(), array_values(array_map(fn (array $m) => ['photo_id' => (int) $m['photo_id'], 'to' => (string) $m['to']], $data['moves'])));
+
+        return response()->json(['message' => 'Переміщено фото: '.$count.'.', 'count' => $count]);
+    }
+
+    /** Дублікати й схожі фото: групи з позначкою «найкраще». Нічого не видаляємо — людина вирішує сама. */
+    public function duplicates(Request $request, PhotoInsights $insights): JsonResponse
+    {
+        app(Plugins::class)->ensure('photo_duplicates');
+
+        return response()->json($insights->duplicates($request->user()));
+    }
+
+    /** Карта спогадів: місця й дати з EXIF власних фото. Бачить лише автор. */
+    public function memoriesMap(Request $request, PhotoInsights $insights): JsonResponse|Response
+    {
+        app(Plugins::class)->ensure('memory_map');
+        $places = $insights->places($request->user());
+
+        return $request->expectsJson() && ! $request->header('X-Inertia')
+            ? response()->json(['places' => $places])
+            : Inertia::render('photos/map', ['places' => $places]);
     }
 
     private function overview(Request $request, User|Community $owner): Response
@@ -257,7 +327,7 @@ class PhotoController extends Controller
             'albums' => $albums->map(fn (PhotoAlbum $a) => $this->photos->albumCard($a))->values(),
             'photos' => Inertia::scroll(fn () => $photos),
             'total' => (int) $albums->sum('photos_count'),
-            'can' => ['create' => $this->photos->canCreateAlbum($owner, $viewer)],
+            'can' => ['create' => $this->photos->canCreateAlbum($owner, $viewer), 'sort' => $owner instanceof User && $owner->is($viewer) && app(Plugins::class)->on('photo_sort'), 'duplicates' => $owner instanceof User && $owner->is($viewer) && app(Plugins::class)->on('photo_duplicates'), 'map' => $owner instanceof User && $owner->is($viewer) && app(Plugins::class)->on('memory_map')],
             'privacyOptions' => $owner instanceof Community ? [PhotoAlbum::PRIVACY_PUBLIC, PhotoAlbum::PRIVACY_PRIVATE] : PhotoAlbum::PRIVACIES,
         ]);
     }

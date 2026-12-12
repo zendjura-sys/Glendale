@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\FamilyMember;
+use App\Models\FamilyShift;
 use App\Models\GtaServer;
 use App\Models\User;
 use App\Services\Families\FamilyService;
@@ -31,10 +32,13 @@ class FamilyWidgetTest extends TestCase
             'rp_nickname' => 'Marco_Scaletta', 'static_id' => '10001',
         ]);
         $user = User::factory()->create();
-        $family->members()->create([
+        $member = $family->members()->create([
             'user_id' => $user->id, 'rp_nickname' => 'Tony_Moretti', 'static_id' => '20002',
             'rank' => 3, 'status' => FamilyMember::STATUS_ACTIVE, 'joined_at' => now(),
-        ])->forceFill(['balance' => 150_000])->save();
+        ]);
+        $member->forceFill(['balance' => 150_000])->save();
+        // Моя зміна йде зараз — віджет показує, до котрої.
+        FamilyShift::query()->create(['family_id' => $family->id, 'member_id' => $member->id, 'title' => 'Патруль', 'starts_at' => now()->subHour(), 'ends_at' => now()->addHour()]);
 
         $this->withToken($this->token($user))->getJson('/api/v1/me/family-widget')
             ->assertOk()
@@ -42,7 +46,9 @@ class FamilyWidgetTest extends TestCase
             ->assertJsonPath('families.0.member.display', 'Tony_Moretti [20002]')
             ->assertJsonPath('families.0.balance', 150_000)
             ->assertJsonPath('families.0.treasury', null)
-            ->assertJsonPath('families.0.rating.of', 2);
+            ->assertJsonPath('families.0.rating.of', 2)
+            ->assertJsonPath('families.0.shift.title', 'Патруль')
+            ->assertJsonPath('families.0.shift.active', true);
 
         // Лідер бачить і казну.
         $this->withToken($this->token($leader))->getJson('/api/v1/me/family-widget')

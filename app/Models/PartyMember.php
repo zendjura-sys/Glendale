@@ -11,9 +11,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $party_post_id
  * @property int $user_id
  * @property string|null $role
+ * @property bool $summary_ok Згоден бути в підсумку паті в стрічці
  * @property-read User $user
  */
-#[Fillable(['party_post_id', 'user_id', 'role'])]
+#[Fillable(['party_post_id', 'user_id', 'role', 'summary_ok'])]
 class PartyMember extends Model
 {
     public const UPDATED_AT = null;

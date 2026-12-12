@@ -1,9 +1,19 @@
 import { Form, Head } from '@inertiajs/react';
+import { useState } from 'react';
+import { Mail } from 'lucide-react';
+import {
+    AuthField,
+    AuthSubmit,
+    AuthSwitch,
+} from '@/components/auth/auth-field';
+import {
+    GcIdConsent,
+    GcIdNames,
+    GcIdUsername,
+} from '@/components/auth/gcid-fields';
 import { SocialLogin } from '@/components/auth/social-login';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { store } from '@/routes/register';
@@ -14,6 +24,7 @@ type Props = {
 };
 
 export default function Register({ passwordRules }: Props) {
+    const [startedAt] = useState(() => Date.now());
     return (
         <>
             <Head title={tr('Реєстрація')} />
@@ -28,80 +39,67 @@ export default function Register({ passwordRules }: Props) {
             >
                 {({ processing, errors }) => (
                     <>
-                        <div className="grid gap-5">
-                            <div className="grid grid-cols-2 gap-3">
-                                <div className="grid gap-2">
-                                    <Label htmlFor="first_name">
-                                        {tr("Ім'я")}
-                                    </Label>
-                                    <Input
-                                        id="first_name"
-                                        name="first_name"
-                                        required
-                                        autoFocus
-                                        tabIndex={1}
-                                        autoComplete="given-name"
-                                        placeholder={tr('Олександр')}
-                                    />
-                                    <InputError message={errors.first_name} />
-                                </div>
-                                <div className="grid gap-2">
-                                    <Label htmlFor="last_name">
-                                        {tr('Прізвище')}
-                                    </Label>
-                                    <Input
-                                        id="last_name"
-                                        name="last_name"
-                                        required
-                                        tabIndex={2}
-                                        autoComplete="family-name"
-                                        placeholder={tr('Коваленко')}
-                                    />
-                                    <InputError message={errors.last_name} />
-                                </div>
-                            </div>
+                        {/* Пастка для ботів: людям не видно, боти заповнюють — таку реєстрацію сервер відхиляє. */}
+                        <input
+                            type="text"
+                            name="website"
+                            tabIndex={-1}
+                            autoComplete="off"
+                            aria-hidden
+                            className="pointer-events-none absolute -left-[9999px] size-px opacity-0"
+                        />
+                        {/* Коли відкрили форму: надто швидке надсилання — ознака бота (№229). */}
+                        <input type="hidden" name="form_ts" value={startedAt} />
+                        <div className="grid gap-4">
+                            <GcIdNames errors={errors} tabIndex={1} />
+                            <GcIdUsername errors={errors} tabIndex={3} />
 
-                            <div className="grid gap-2">
-                                <Label htmlFor="email">
-                                    {tr('Електронна пошта')}
-                                </Label>
-                                <Input
+                            <div className="grid gap-1.5">
+                                <AuthField
+                                    icon={Mail}
+                                    label={tr('Електронна пошта')}
                                     id="email"
                                     type="email"
                                     required
-                                    tabIndex={3}
+                                    tabIndex={4}
                                     autoComplete="email"
                                     name="email"
-                                    placeholder="you@gamecon.online"
                                 />
                                 <InputError message={errors.email} />
                             </div>
 
-                            <div className="grid gap-2">
-                                <Label htmlFor="password">{tr('Пароль')}</Label>
+                            <div className="grid gap-1.5">
+                                <Label htmlFor="password" className="sr-only">
+                                    {tr('Пароль')}
+                                </Label>
                                 <PasswordInput
                                     id="password"
                                     required
-                                    tabIndex={4}
+                                    tabIndex={5}
                                     autoComplete="new-password"
                                     name="password"
-                                    placeholder={tr('Мінімум 8 символів')}
+                                    placeholder={tr(
+                                        'Пароль (мінімум 8 символів)',
+                                    )}
                                     passwordrules={passwordRules}
                                 />
                                 <InputError message={errors.password} />
                             </div>
 
-                            <div className="grid gap-2">
-                                <Label htmlFor="password_confirmation">
+                            <div className="grid gap-1.5">
+                                <Label
+                                    htmlFor="password_confirmation"
+                                    className="sr-only"
+                                >
                                     {tr('Повторіть пароль')}
                                 </Label>
                                 <PasswordInput
                                     id="password_confirmation"
                                     required
-                                    tabIndex={5}
+                                    tabIndex={6}
                                     autoComplete="new-password"
                                     name="password_confirmation"
-                                    placeholder="••••••••"
+                                    placeholder={tr('Повторіть пароль')}
                                     passwordrules={passwordRules}
                                 />
                                 <InputError
@@ -109,16 +107,21 @@ export default function Register({ passwordRules }: Props) {
                                 />
                             </div>
 
-                            <Button
-                                type="submit"
-                                size="lg"
-                                className="mt-1 w-full"
-                                tabIndex={6}
-                                data-test="register-user-button"
-                            >
-                                {processing && <Spinner />}
-                                {tr('Створити акаунт')}
-                            </Button>
+                            <GcIdConsent errors={errors} tabIndex={7} />
+
+                            <div className="mt-3 flex flex-col items-center gap-4">
+                                <AuthSubmit
+                                    tabIndex={9}
+                                    disabled={processing}
+                                    data-test="register-user-button"
+                                >
+                                    {processing && <Spinner />}
+                                    {tr('Створити GC ID')}
+                                </AuthSubmit>
+                                <AuthSwitch href="/login">
+                                    {tr('Уже є акаунт? Увійти')}
+                                </AuthSwitch>
+                            </div>
                         </div>
                     </>
                 )}
@@ -128,8 +131,8 @@ export default function Register({ passwordRules }: Props) {
 }
 
 Register.layout = {
-    title: tr('Приєднуйся до GameCon'),
+    title: tr('Реєстрація'),
     description: tr(
-        'Створи акаунт за хвилину — і знаходь друзів, ігри та кіно',
+        'Один акаунт для сайту, застосунку, годинника й ПК-програми. Хвилина — і ви з друзями.',
     ),
 };

@@ -1,0 +1,671 @@
+import { spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { writeFile } from 'node:fs/promises';
+import { basename, dirname, join } from 'node:path';
+import { app, BrowserWindow, desktopCapturer, shell, globalShortcut, ipcMain, Menu, nativeImage, Notification, screen, session as session_, Tray } from 'electron';
+import { loadCore } from './native';
+import { cpus, totalmem } from 'node:os';
+import { launchGame, scanGames } from './launchers';
+import { MetricsSampler } from './metrics';
+import { pingServer } from './ping';
+import { deepLink, dotPixels, FpsSession, type GameProfile, gpuFromRenderer, isApiPath, isAppPath, type LibraryItem, newer, profileFor } from './pure';
+import { ReplayBuffer } from './replay';
+import { API_ROOT } from './session';
+import { Session } from './session';
+import { registerStudio } from './studio';
+import { isModuleId as isModule, type Mode, type ModuleId, WindowManager } from './windows';
+
+/**
+ * Установник Squirrel (як у Discord): під час встановлення, оновлення й видалення Windows запускає
+ * програму з --squirrel-*; створюємо чи прибираємо ярлики (Пуск, робочий стіл) і одразу виходимо.
+ */
+function handleSquirrel(): boolean {
+    const command = process.platform === 'win32' ? process.argv[1] : undefined;
+    if (!command?.startsWith('--squirrel-')) return false;
+    const update = join(dirname(process.execPath), '..', 'Update.exe');
+    const exe = basename(process.execPath);
+    const run = (args: string[]): void => {
+        spawn(update, args, { detached: true }).on('close', () => app.quit());
+    };
+    if (command === '--squirrel-install' || command === '--squirrel-updated') run(['--createShortcut', exe]);
+    else if (command === '--squirrel-uninstall') run(['--removeShortcut', exe]);
+    else app.quit();
+    return true;
+}
+
+const squirrel = handleSquirrel();
+// Один екземпляр: другий запуск лише показує вже відкрите вікно.
+if (!squirrel && !app.requestSingleInstanceLock()) app.quit();
+
+const core = loadCore();
+/** Режим стримера активний — приходить із вікон програми (`sync: streamer`). */
+let streamerActive = false;
+let store: InstanceType<typeof core.Store>;
+let session: Session;
+let windows: WindowManager;
+let tray: Tray | null = null;
+/** Гра на передньому плані (з ядра) — підпис до скриншота. */
+let currentGame: string | null = null;
+/** Останні скріни з гри цього запуску (до 6) — щоб одним кліком додати їх до звіту чи допису. */
+const recentShots: { name: string; game: string | null; at: number; data: Buffer }[] = [];
+let updateReady = false;
+let updatePath: string | null = null;
+let updateSha: string | null = null;
+
+/** Налаштування програми: оверлей, автозапуск і модулі, які людина сама обрала (з увімкнених їй розділів). */
+type Settings = {
+    overlay: 'auto' | 'always' | 'off';
+    launchAtLogin: boolean;
+    modules: ModuleId[];
+    sizes?: Record<string, 's' | 'm' | 'l'>;
+    /** Буфер повтору 30 с: вимкнено, лише в грі чи завжди. */
+    replay: 'off' | 'game' | 'always';
+    /** Легкий режим: поки йде гра, сховане головне вікно закривається, опитування рідше. */
+    lite: boolean;
+    /** Профілі оверлею для ігор (ключ — назва гри, «*» — для всіх). */
+    profiles: Record<string, Partial<GameProfile>>;
+};
+const defaults: Settings = { overlay: 'auto', launchAtLogin: false, modules: ['feed', 'messenger', 'friends', 'activity'], replay: 'off', lite: false, profiles: {} };
+const settings = (): Settings => ({ ...defaults, ...((store.get('settings') as Partial<Settings> | null) ?? {}) });
+
+function registerIpc(): void {
+    // Вікно.
+    ipcMain.handle('window:minimize', (e) => BrowserWindow.fromWebContents(e.sender)?.minimize());
+    ipcMain.handle('window:toggle-maximize', (e) => {
+        const win = BrowserWindow.fromWebContents(e.sender);
+        if (win) win.isMaximized() ? win.unmaximize() : win.maximize();
+    });
+    ipcMain.handle('window:close', (e) => {
+        const win = BrowserWindow.fromWebContents(e.sender);
+        // Хрестик головного вікна — у трей: чати, дзвінки й оверлей працюють далі.
+        if (win === windows.main) win?.hide();
+        else win?.close();
+    });
+
+    // Режими й віджети.
+    ipcMain.handle('layout:state', () => windows.snapshot());
+    ipcMain.handle('layout:mode', (_e, mode: Mode) => windows.setMode(mode === 'widgets' ? 'widgets' : 'unified'));
+    ipcMain.handle('layout:detach', (_e, id: unknown) => isModule(id) && windows.detach(id));
+    ipcMain.handle('layout:toggle', (_e, id: unknown) => isModule(id) && windows.toggleWidget(id));
+    ipcMain.handle('layout:hide', (_e, id: unknown) => isModule(id) && windows.hideWidget(id));
+    ipcMain.handle('layout:pin', (_e, id: unknown, on: boolean) => isModule(id) && windows.pin(id, !!on));
+    ipcMain.handle('layout:reset', () => windows.resetLayout());
+
+    // Сесія й API (токен лише в Main).
+    ipcMain.handle('session:signed-in', () => session.signedIn);
+    ipcMain.handle('session:save', (_e, token: string) => {
+        session.save(String(token));
+        windows.broadcast('session', true);
+    });
+    ipcMain.handle('session:logout', async () => {
+        await session.request('POST', '/api/v1/logout');
+        session.clear();
+        windows.broadcast('session', false);
+    });
+    ipcMain.handle('api', (_e, method: string, path: string, body?: unknown) => {
+        if (!isApiPath(path)) return { ok: false, status: 400, message: 'Недозволений запит.' };
+        return session.request(String(method).toUpperCase(), path, body);
+    });
+
+    ipcMain.handle('api:blob', (_e, path: string) => (isApiPath(path) ? session.blob(path) : null));
+    // Перехід на сторінку з віджета: показуємо єдине вікно й відкриваємо там сторінку.
+    ipcMain.handle('nav:open', (_e, path: string) => {
+        if (!isAppPath(path)) return;
+        if (windows.mode === 'widgets') windows.setMode('unified');
+        else windows.showMain();
+        const send = (): void => void windows.main?.webContents.send('nav:go', path);
+        if (windows.main?.webContents.isLoading()) windows.main.webContents.once('did-finish-load', send);
+        else send();
+    });
+
+    // Синхронізація: подія з одного вікна (нове повідомлення, лайк) — в усі інші.
+    ipcMain.on('sync', (e, topic: string, payload: unknown) => {
+        // Режим стримера (вручну чи сам під час ефіру): сповіщення без імен і текстів.
+        if (topic === 'streamer') streamerActive = payload === true;
+        windows.broadcast('sync', { topic, payload }, e.sender);
+    });
+
+    // Сховище студії (сцени, джерела, мікшер, вихід) — у Rust-ядрі, ключі лише з префіксом studio.
+    ipcMain.handle('store:get', (_e, key: string) => (String(key).startsWith('studio') ? store.get(String(key)) : null));
+    ipcMain.handle('store:set', (_e, key: string, value: unknown) => {
+        if (String(key).startsWith('studio')) store.set(String(key), value);
+    });
+
+    // Голосові кімнати: модуль просить зайти — вікно дзвінка бере кімнату й підключається.
+    let callRoom: unknown = null;
+    ipcMain.handle('call:join', (_e, room: unknown) => {
+        callRoom = room;
+        const fresh = !windows.call || windows.call.isDestroyed();
+        windows.openCall();
+        if (!fresh) windows.call?.webContents.send('call:room', room);
+    });
+    ipcMain.handle('call:room', () => callRoom);
+    ipcMain.handle('call:left', () => {
+        callRoom = null;
+        windows.broadcast('call:state', null);
+    });
+    ipcMain.on('call:state', (_e, state: unknown) => windows.broadcast('call:state', state));
+
+    // Ігри з лаунчерів: список з диска (і синхронізація з GameCon), запуск.
+    ipcMain.handle('games:scan', async () => {
+        const games = await scanGames();
+        void syncLibrary(games);
+        return games;
+    });
+    ipcMain.handle('games:launch', (_e, item: { launcher?: unknown; key?: unknown }) =>
+        typeof item?.launcher === 'string' && typeof item?.key === 'string' ? launchGame({ launcher: item.launcher, key: item.key }) : false,
+    );
+    // Показники в куті гри й повтор 30 с.
+    ipcMain.handle('hud:toggle', () => toggleHud());
+    ipcMain.handle('replay:save', () => saveReplay());
+    ipcMain.handle('shots:recent', () => recentShots.map((x) => ({ name: x.name, game: x.game, at: x.at, data: x.data })));
+    ipcMain.handle('game:state', () => ({ game: currentGame, focus: focusActive, hud: !!windows.hud, replay: !!windows.replay }));
+
+    // Оновлення: стан для шапки й «Перезапустити».
+    ipcMain.handle('net:ping', (_e, connect: unknown, multiplayer: unknown) => pingServer(connect, typeof multiplayer === 'string' ? multiplayer : undefined));
+    ipcMain.handle('update:state', () => updateState);
+    ipcMain.handle('update:install', () => installUpdate());
+
+    // Налаштування програми.
+    ipcMain.handle('settings:get', () => settings());
+    ipcMain.handle('settings:set', (_e, patch: Partial<Settings>) => {
+        const next = { ...settings(), ...patch, modules: (patch.modules ?? settings().modules).filter(isModule) };
+        store.set('settings', next);
+        app.setLoginItemSettings({ openAtLogin: next.launchAtLogin, args: ['--hidden'] });
+        if (next.overlay === 'always') windows.setGameOverlay(true);
+        if (next.overlay === 'off') windows.setGameOverlay(false);
+        applyGameState(currentGame, true);
+        windows.broadcast('settings', next);
+        windows.broadcast('state', windows.snapshot());
+        return next;
+    });
+}
+
+/** Ігровий оверлей і статус «Граю»: раз на 3 с ядро дивиться, що на передньому плані. */
+let lastSuggested: string | null = null;
+
+/** Голос під гру: друзі вже грають у це ж або є пошук пати — пропонуємо кімнату сповіщенням. */
+async function suggestGameRoom(): Promise<void> {
+    if (!session.signedIn) return;
+    const res = await session.request('GET', '/api/v1/voice/for-game');
+    const hint = res.ok ? (res.data as { suggestion?: { title: string; url: string | null; game: string } | null }).suggestion : null;
+    if (!hint) return;
+    const note = new Notification({ title: `Голос для ${hint.game}`, body: hint.url ? `${hint.title} — приєднатися?` : `${hint.title}. Зберіть кімнату в сім’ї чи клані.`, silent: true });
+    note.on('click', () => {
+        windows.setMode('unified');
+        windows.main?.webContents.send('nav:go', hint.url ?? '/party');
+    });
+    note.show();
+}
+
+function watchGames(): void {
+    let current: string | null = null;
+    let ticks = 0;
+    setInterval(() => {
+        const game = core.foregroundGame(process.pid);
+        const mode = settings().overlay;
+        windows.setGameOverlay(mode === 'always' || (mode === 'auto' && game !== null));
+        ticks++;
+        // Друзям — що за гра (сервер розпізнає гру чи сервер з каталогу); зміна — одразу, інакше раз на ~15 с.
+        currentGame = game;
+        if (game !== current) applyGameState(game);
+        if (session.signedIn && (game !== current || (game !== null && ticks % 5 === 0))) {
+            current = game;
+            void session.request('POST', '/api/v1/me/playing/pc', { title: game });
+            windows.broadcast('game', game);
+            if (game !== null && game !== lastSuggested) {
+                lastSuggested = game;
+                setTimeout(() => void suggestGameRoom(), 6000);
+            }
+        }
+    }, 3000);
+}
+
+/**
+ * Скриншот із гри (Ctrl+Shift+S, діє й у грі): знімок екрана, на якому курсор, у повній роздільності →
+ * альбом «Скріни з гри» з назвою гри. Сповіщення: клік відкриває альбом, звідти — у чат чи допис.
+ */
+async function captureGameShot(): Promise<void> {
+    if (!session.signedIn) return;
+    const display = screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
+    const size = { width: Math.round(display.size.width * display.scaleFactor), height: Math.round(display.size.height * display.scaleFactor) };
+    const sources = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: size }).catch(() => []);
+    const source = sources.find((s) => s.display_id === String(display.id)) ?? sources[0];
+    if (!source || source.thumbnail.isEmpty()) {
+        new Notification({ title: 'GameCon', body: 'Не вдалося зробити знімок екрана.' }).show();
+        return;
+    }
+    const jpeg = source.thumbnail.toJPEG(92);
+    const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+    recentShots.unshift({ name: `gamecon-${stamp}.jpg`, game: currentGame, at: Date.now(), data: jpeg });
+    recentShots.splice(6);
+    const res = await session.request('POST', '/api/v1/me/game-shots', {
+        __form: true,
+        fields: { game: currentGame },
+        files: [{ field: 'shot', name: `gamecon-${stamp}.jpg`, type: 'image/jpeg', data: jpeg }],
+    });
+    if (!res.ok) {
+        new Notification({ title: 'Скриншот не збережено', body: res.message }).show();
+        return;
+    }
+    const albumId = (res.data as { album_id?: number } | null)?.album_id;
+    const note = new Notification({
+        title: 'Скриншот збережено',
+        body: currentGame ? `${currentGame} · альбом «Скріни з гри»` : 'Альбом «Скріни з гри»',
+        icon: nativeImage.createFromBuffer(jpeg).resize({ width: 256 }),
+        silent: true,
+    });
+    note.on('click', () => {
+        windows.setMode('unified');
+        if (albumId) windows.main?.webContents.send('nav:go', `/albums/${albumId}`);
+    });
+    note.show();
+    windows.broadcast('sync', { topic: 'photos', payload: { albumId } });
+}
+
+type Conversation = { id: number; title: string; unread: number; last_message?: { body?: string | null; preview?: string | null } | null };
+
+/** Червона крапка для значка на панелі завдань (Windows), як у Discord. */
+function unreadDot(): Electron.NativeImage {
+    return nativeImage.createFromBitmap(dotPixels(16), { width: 16, height: 16 });
+}
+
+/**
+ * Непрочитане, як у Discord: раз на 20 с питаємо чати й сповіщення. Лічильник — у треї, на значку
+ * (Windows — червона крапка, macOS/Linux — число), нове повідомлення поки вікно не в фокусі — мигання
+ * на панелі завдань і системне сповіщення; клік відкриває саме цю розмову.
+ */
+function watchUnread(): void {
+    let last = new Map<number, number>();
+    let first = true;
+    const dot = unreadDot();
+    const tick = async (): Promise<void> => {
+        if (!session.signedIn) return;
+        const [chats, notes] = await Promise.all([session.request('GET', '/api/v1/messages'), session.request('GET', '/api/v1/notifications')]);
+        const list = chats.ok ? (((chats.data as { conversations?: Conversation[] } | null)?.conversations ?? []) as Conversation[]) : [];
+        const messages = list.reduce((n, c) => n + (c.unread > 0 ? 1 : 0), 0);
+        const notices = notes.ok ? Number((notes.data as { unread?: number } | null)?.unread ?? 0) : 0;
+        const total = messages + notices;
+        tray?.setToolTip(total ? `GameCon · непрочитаних: ${total}` : 'GameCon');
+        app.setBadgeCount(total);
+        windows.main?.setOverlayIcon(total ? dot : null, total ? `Непрочитаних: ${total}` : '');
+        const focused = BrowserWindow.getFocusedWindow() !== null;
+        const fresh = list.filter((c) => c.unread > (last.get(c.id) ?? 0));
+        last = new Map(list.map((c) => [c.id, c.unread]));
+        if (first || fresh.length === 0 || focused) {
+            first = false;
+            return;
+        }
+        // «Не турбувати» в грі: без спливаючих сповіщень — після гри прийде зведення.
+        if (focusActive) return;
+        windows.main?.flashFrame(true);
+        const c = fresh[0];
+        const note = streamerActive
+            ? new Notification({ title: 'GameCon', body: 'Нове повідомлення', silent: false })
+            : new Notification({ title: c.title, body: c.last_message?.preview ?? c.last_message?.body ?? 'Нове повідомлення', silent: false });
+        note.on('click', () => {
+            windows.setMode('unified');
+            windows.main?.webContents.send('nav:go', `/messages/${c.id}`);
+        });
+        note.show();
+    };
+    let n = 0;
+    // Легкий режим у грі — раз на хвилину замість 20 с.
+    setInterval(() => {
+        n++;
+        if (!(settings().lite && currentGame !== null) || n % 3 === 0) void tick();
+    }, 20_000);
+    void tick();
+}
+
+type UpdateInfo = { available: boolean; url?: string; name?: string; version?: string | null; sha256?: string | null };
+
+/** Стан оновлення для шапки вікна: качаємо (0–1) чи готово до перезапуску. */
+type UpdateState = { phase: 'downloading'; progress: number; version: string | null } | { phase: 'ready'; version: string | null } | null;
+let updateState: UpdateState = null;
+const setUpdate = (state: UpdateState): void => {
+    updateState = state;
+    windows.broadcast('update', state);
+};
+
+/**
+ * Автооновлення, як у Discord: перевірка одразу після запуску й раз на 4 год, із того ж посилання, що й
+ * завантаження (один установник на сайті). Нова версія (з назви файлу, інакше за sha256) качається у фоні
+ * з прогресом у шапці, хеш звіряється, і програма оновлюється сама: коли вікно сховане в трей (не в дзвінку
+ * й не в грі) чи під час виходу. Кнопка «Перезапустити» в шапці — для тих, хто хоче одразу.
+ */
+function watchUpdates(): void {
+    if (process.platform !== 'win32' || !app.isPackaged) return;
+    let busy = false;
+    const check = async (): Promise<void> => {
+        if (busy || updateReady) return;
+        busy = true;
+        try {
+            const res = await session.request('GET', '/api/v1/pc/update');
+            const info = res.ok ? (res.data as UpdateInfo) : null;
+            if (!info?.available || !info.url?.startsWith('https://')) return;
+            const known = store.get('update.sha256') as string | null;
+            const isNew = info.version ? newer(info.version, app.getVersion()) : !!info.sha256 && !!known && info.sha256 !== known;
+            // Без версії в назві: перший запуск запам’ятовує поточний установник як встановлений.
+            if (!info.version && info.sha256 && !known) store.set('update.sha256', info.sha256);
+            if (!isNew) return;
+            const version = info.version ?? null;
+            const file = await fetch(info.url, { signal: AbortSignal.timeout(30 * 60_000) });
+            if (!file.ok || !file.body) return;
+            const total = Number(file.headers.get('content-length') ?? 0);
+            const chunks: Uint8Array[] = [];
+            let got = 0;
+            let shown = -1;
+            setUpdate({ phase: 'downloading', progress: 0, version });
+            for await (const chunk of file.body as unknown as AsyncIterable<Uint8Array>) {
+                chunks.push(chunk);
+                got += chunk.length;
+                const progress = total ? Math.min(1, got / total) : 0;
+                if (Math.round(progress * 100) !== shown) {
+                    shown = Math.round(progress * 100);
+                    setUpdate({ phase: 'downloading', progress, version });
+                }
+            }
+            const data = Buffer.concat(chunks);
+            const sha = createHash('sha256').update(data).digest('hex');
+            if (info.sha256 && sha !== info.sha256) {
+                setUpdate(null);
+                return;
+            }
+            const path = join(app.getPath('temp'), 'GameCon-Update.exe');
+            await writeFile(path, data);
+            updatePath = path;
+            updateSha = sha;
+            updateReady = true;
+            setUpdate({ phase: 'ready', version });
+        } catch {
+            if (!updateReady) setUpdate(null);
+        } finally {
+            busy = false;
+        }
+    };
+    void check();
+    setInterval(() => void check(), 4 * 60 * 60 * 1000);
+    // Тихе оновлення: програма в треї, без дзвінка й гри — ставимо одразу.
+    setInterval(() => {
+        const visible = BrowserWindow.getAllWindows().some((w) => w.isVisible() && !w.isMinimized());
+        const inCall = !!windows.call && !windows.call.isDestroyed();
+        if (updateReady && !visible && !inCall && currentGame === null) installUpdate();
+    }, 60_000);
+}
+
+/** Запускає завантажений установник тихо (він закриє стару версію й відкриє нову) і виходить. */
+function installUpdate(): void {
+    if (!updatePath) return;
+    if (updateSha) store.set('update.sha256', updateSha);
+    spawn(updatePath, ['--silent'], { detached: true, stdio: 'ignore' }).unref();
+    app.exit(0);
+}
+
+/** Вихід: якщо оновлення вже завантажене — ставимо його дорогою. */
+function quit(): void {
+    if (updateReady) installUpdate();
+    else app.exit(0);
+}
+
+type AlertPrefs = { unit?: { name?: string } | null; status?: { name?: string; level?: string | null }[]; shelter?: boolean };
+
+/**
+ * Повітряна тривога в моєму місці (з налаштувань «Мапа тривог») — сповіщення Windows поверх гри:
+ * початок (зі звуком) і відбій. Раз на 30 с; немає розділу тривог (не Україна, вимкнено) — нічого.
+ * Клік відкриває мапу тривог на сайті.
+ */
+function watchAlerts(): void {
+    let active: string | null = null;
+    let first = true;
+    const tick = async (): Promise<void> => {
+        if (!session.signedIn) return;
+        const res = await session.request('GET', '/api/v1/site/alerts/state');
+        if (!res.ok) return;
+        const prefs = (res.data as { prefs?: AlertPrefs } | null)?.prefs;
+        const status = prefs?.status ?? [];
+        const now = status.length ? status.map((s) => s.name ?? '').join(', ') : null;
+        const place = prefs?.unit?.name ?? 'вашому місці';
+        if (!first && now !== active) {
+            const note = now
+                ? new Notification({ title: `🚨 ${now}`, body: `Тривога у ${place}. Пройдіть в укриття.`, urgency: 'critical' })
+                : new Notification({ title: 'Відбій тривоги', body: `У ${place} тривогу скасовано.`, silent: true });
+            // Мапа тривог — на сайті (у програмі окремої сторінки немає).
+            note.on('click', () => void shell.openExternal(`${API_ROOT}/alerts`));
+            note.show();
+        }
+        first = false;
+        active = now;
+    };
+    setInterval(() => void tick(), 30_000);
+    void tick();
+}
+
+let replay: ReplayBuffer;
+let sampler: MetricsSampler;
+let fpsSession: FpsSession | null = null;
+let focusActive = false;
+/** Ctrl+Shift+F у цій грі: показати/сховати показники всупереч профілю. */
+let hudForced: boolean | null = null;
+let lastGame: string | null = null;
+
+function openPage(path: string): void {
+    windows.setMode('unified');
+    const send = (): void => void windows.main?.webContents.send('nav:go', path);
+    if (windows.main?.webContents.isLoading()) windows.main.webContents.once('did-finish-load', send);
+    else send();
+}
+
+/**
+ * Гра почалась / закінчилась: профіль гри вирішує, що ввімкнути — показники в куті, буфер повтору,
+ * «Не турбувати»; легкий режим звільняє пам’ять. Після гри — FPS у «Чи потягне» і зведення пропущеного.
+ */
+function applyGameState(game: string | null, settingsChanged = false): void {
+    const s = settings();
+    const profile = profileFor(s.profiles, game);
+    if (game !== null) {
+        if (!settingsChanged) {
+            lastGame = game;
+            hudForced = null;
+            fpsSession = new FpsSession();
+            if (s.lite) windows.releaseHiddenMain();
+            if (profile.focus) void setFocus(true, game);
+        }
+        const hud = hudForced ?? profile.hud;
+        if (hud) windows.openHud(profile.corner, profile.opacity);
+        else windows.closeHud();
+        windows.hud?.webContents.send('hud:profile', profile);
+        if (!sampler.running) sampler.start();
+        if (s.replay !== 'off' || profile.replay) windows.openReplay();
+        return;
+    }
+    windows.closeHud();
+    sampler.stop();
+    if (s.replay !== 'always') windows.closeReplay();
+    if (settingsChanged) return;
+    const result = fpsSession?.result();
+    const last = lastGame;
+    fpsSession = null;
+    if (result && last && session.signedIn) void session.request('POST', '/api/v1/site/pc/fps', { title: last, ...result });
+    if (focusActive) void setFocus(false, null);
+}
+/** «Не турбувати» на час гри (на сервері: телефон мовчить, друзі бачать статус); після гри — зведення. */
+async function setFocus(on: boolean, game: string | null): Promise<void> {
+    if (!session.signedIn) return;
+    if (on) {
+        const state = await session.request('GET', '/api/v1/site/pc/focus');
+        const auto = state.ok ? (state.data as { settings?: { focus_auto?: boolean } }).settings?.focus_auto !== false : false;
+        if (!auto) return;
+        const res = await session.request('POST', '/api/v1/site/pc/focus', { on: true, game });
+        focusActive = res.ok;
+        windows.broadcast('focus', focusActive);
+        return;
+    }
+    focusActive = false;
+    windows.broadcast('focus', false);
+    const res = await session.request('POST', '/api/v1/site/pc/focus', { on: false });
+    type Summary = { minutes: number; notifications: number; messages: number; chats: number; people: string[] };
+    const sum = res.ok ? (res.data as { summary?: Summary | null }).summary : null;
+    if (!sum || (sum.notifications === 0 && sum.messages === 0)) return;
+    const parts = [
+        sum.messages ? `${sum.messages} повідомл. у ${sum.chats} бесідах${sum.people.length ? ` (${sum.people.join(', ')})` : ''}` : null,
+        sum.notifications ? `${sum.notifications} сповіщ.` : null,
+    ].filter(Boolean);
+    const note = new Notification({ title: `Поки ви грали ${sum.minutes} хв`, body: parts.join(' · ') });
+    note.on('click', () => openPage(sum.messages ? '/messages' : '/notifications'));
+    note.show();
+}
+
+function toggleHud(): boolean {
+    const profile = profileFor(settings().profiles, currentGame);
+    hudForced = !(windows.hud && !windows.hud.isDestroyed());
+    if (hudForced) {
+        windows.openHud(profile.corner, profile.opacity);
+        windows.hud?.webContents.once('did-finish-load', () => windows.hud?.webContents.send('hud:profile', profile));
+        if (!sampler.running) sampler.start();
+    } else {
+        windows.closeHud();
+        if (currentGame === null) sampler.stop();
+    }
+    return hudForced;
+}
+
+/** Ctrl+Shift+R: останні 30 секунд — кліпом у «Моменти». */
+async function saveReplay(): Promise<void> {
+    if (!session.signedIn) return;
+    if (!windows.replay) {
+        const note = new Notification({ title: 'Повтор вимкнено', body: 'Увімкніть «Повтор 30 секунд» у «Мої ігри» — програма почне тримати буфер гри.' });
+        note.on('click', () => openPage('/pc'));
+        note.show();
+        return;
+    }
+    const clip = await replay.clip();
+    if (!clip) {
+        new Notification({ title: 'GameCon', body: 'Буфер ще порожній — зачекайте кілька секунд після старту гри.' }).show();
+        return;
+    }
+    const game = currentGame ?? lastGame;
+    const stamp = new Date().toISOString().slice(0, 16).replace('T', ' ');
+    const res = await session.request('POST', '/api/v1/site/moments/upload', {
+        __form: true,
+        fields: { title: game ? `Повтор · ${game}`.slice(0, 140) : `Повтор · ${stamp}`, start: clip.start, end: clip.end },
+        files: [{ field: 'video', name: 'gamecon-replay.webm', type: 'video/webm', data: clip.data }],
+    });
+    const note = new Notification({
+        title: res.ok ? 'Повтор збережено' : 'Повтор не збережено',
+        body: res.ok ? 'Останні 30 секунд — у «Моментах» за хвилину.' : res.message,
+        silent: res.ok,
+    });
+    note.on('click', () => openPage('/moments'));
+    note.show();
+}
+
+/** Залізо для «Чи потягне мій ПК»: якщо людина ще не вказала — заповнюємо самі (процесор, відеокарта, пам’ять). */
+async function detectHardware(): Promise<void> {
+    if (!session.signedIn) return;
+    const mine = await session.request('GET', '/api/v1/site/games/pc');
+    const pc = mine.ok ? (mine.data as { pc?: { cpu?: string | null; gpu?: string | null } }).pc : null;
+    if (!mine.ok || pc?.cpu || pc?.gpu) return;
+    const info = (await app.getGPUInfo('complete').catch(() => null)) as { auxAttributes?: { glRenderer?: string } } | null;
+    const gpu = gpuFromRenderer(info?.auxAttributes?.glRenderer);
+    const cpu = cpus()[0]?.model.replace(/\s+/g, ' ').trim() ?? null;
+    await session.request('PUT', '/api/v1/site/games/pc', { cpu, gpu, ram: Math.round(totalmem() / 1024 ** 3) });
+}
+
+/** Бібліотека ігор → GameCon (друзі бачать, у кого гра є; на сайті й у телефоні — той самий список). */
+async function syncLibrary(games: LibraryItem[]): Promise<void> {
+    if (!session.signedIn || process.platform !== 'win32') return;
+    await session.request('PUT', '/api/v1/site/pc/library', { games: games.slice(0, 400) });
+}
+
+function createTray(): void {
+    const icon = nativeImage.createFromPath(join(__dirname, '../../resources/icon.png'));
+    tray = new Tray(icon.isEmpty() ? nativeImage.createEmpty() : icon.resize({ width: 16, height: 16 }));
+    tray.setToolTip('GameCon');
+    const menu = (): Menu =>
+        Menu.buildFromTemplate([
+            { label: 'Відкрити GameCon', click: () => windows.setMode('unified') },
+            { label: 'Режим віджетів', type: 'checkbox', checked: windows.mode === 'widgets', click: (i) => windows.setMode(i.checked ? 'widgets' : 'unified') },
+            { label: 'Скриншот гри (Ctrl+Shift+S)', click: () => void captureGameShot() },
+            { label: 'Повтор 30 секунд (Ctrl+Shift+R)', click: () => void saveReplay() },
+            { label: 'Показники в грі (Ctrl+Shift+F)', click: () => toggleHud() },
+            { label: 'Мої ігри', click: () => openPage('/pc') },
+            { type: 'separator' },
+            { label: 'Оверлей у грі: авто', type: 'radio', checked: settings().overlay === 'auto', click: () => store.set('settings', { ...settings(), overlay: 'auto' }) },
+            { label: 'Оверлей завжди поверх', type: 'radio', checked: settings().overlay === 'always', click: () => store.set('settings', { ...settings(), overlay: 'always' }) },
+            { label: 'Без оверлею', type: 'radio', checked: settings().overlay === 'off', click: () => store.set('settings', { ...settings(), overlay: 'off' }) },
+            { type: 'separator' },
+            ...(updateReady ? [{ label: 'Перезапустити й оновити', click: installUpdate }] : []),
+            { label: 'Вийти', click: quit },
+        ]);
+    tray.setContextMenu(menu());
+    tray.on('click', () => windows.setMode('unified'));
+    tray.on('right-click', () => tray?.setContextMenu(menu()));
+}
+
+/** Глобальні клавіші (діють і в грі): показати GameCon, перемкнути режим віджетів. */
+function registerHotkeys(): void {
+    globalShortcut.register('CommandOrControl+Shift+G', () => windows.setMode('unified'));
+    // Мікрофон у голосовій кімнаті — і просто з гри.
+    globalShortcut.register('CommandOrControl+Shift+M', () => windows.call?.webContents.send('call:toggle-mute'));
+    globalShortcut.register('CommandOrControl+Shift+T', () => windows.call?.webContents.send('call:ptt'));
+    globalShortcut.register('CommandOrControl+Shift+S', () => void captureGameShot());
+    globalShortcut.register('CommandOrControl+Shift+R', () => void saveReplay());
+    globalShortcut.register('CommandOrControl+Shift+F', () => toggleHud());
+    globalShortcut.register('CommandOrControl+Shift+O', () => windows.setMode(windows.mode === 'widgets' ? 'unified' : 'widgets'));
+}
+
+// Другий запуск: «GameCon.exe --shot» (макрос, Stream Deck) — лише скриншот гри, інакше показати вікно.
+app.on('second-instance', (_e, argv) => {
+    if (argv.includes('--shot')) void captureGameShot();
+    else windows?.setMode('unified');
+});
+
+app.whenReady().then(() => {
+    if (squirrel) return;
+    // Демонстрація екрана в дзвінках (getDisplayMedia): весь основний екран зі звуком системи.
+    session_.defaultSession.setDisplayMediaRequestHandler((_req, done) => {
+        void desktopCapturer.getSources({ types: ['screen'] }).then(
+            (sources) => done(sources[0] ? { video: sources[0], audio: process.platform === 'win32' ? 'loopback' : undefined } : {}),
+            () => done({}),
+        );
+    });
+    // Плеєри кіно (Kodik, Videoseed…) перевіряють, з якого сайту їх вбудовано: для них програма — це GameCon.
+    session_.defaultSession.webRequest.onBeforeSendHeaders({ urls: ['https://*/*'] }, (details, done) => {
+        if (details.resourceType === 'subFrame' && !details.requestHeaders.Referer) details.requestHeaders.Referer = 'https://gamecon.online/';
+        done({ requestHeaders: details.requestHeaders });
+    });
+    store = new core.Store(join(app.getPath('userData'), 'core'));
+    session = new Session(store);
+    windows = new WindowManager(core, store, () => settings().modules, join(__dirname, '../preload/index.js'), process.env.ELECTRON_RENDERER_URL, join(__dirname, '../renderer/index.html'));
+    registerIpc();
+    registerStudio(() => windows.openStudio());
+    createTray();
+    registerHotkeys();
+    watchGames();
+    watchUnread();
+    watchAlerts();
+    watchUpdates();
+    replay = new ReplayBuffer(() => windows.replay?.webContents ?? null);
+    sampler = new MetricsSampler((m) => {
+        windows.hud?.webContents.send('hud:metrics', m);
+        if (m.fps !== null && m.low !== null) fpsSession?.add({ fps: m.fps, low: m.low });
+    });
+    if (settings().replay === 'always') windows.openReplay();
+    setTimeout(() => void detectHardware(), 15_000);
+    setTimeout(() => void scanGames().then(syncLibrary), 30_000);
+    setInterval(() => void scanGames().then(syncLibrary), 6 * 60 * 60 * 1000);
+    const hidden = process.argv.includes('--hidden');
+    if (windows.mode === 'widgets') windows.setMode('widgets');
+    else if (!hidden) windows.showMain();
+    // --open=/families/<slug>: одразу відкрити сторінку в програмі (ярлики, сповіщення).
+    const deep = deepLink(process.argv);
+    if (deep) windows.main?.webContents.once('did-finish-load', () => setTimeout(() => windows.main?.webContents.send('nav:go', deep), 1500));
+    // --studio: одразу відкрити студію LiveCast (ярлик «GameCon Студія»).
+    if (process.argv.includes('--studio')) windows.openStudio();
+    if (process.argv.includes('--shot')) setTimeout(() => void captureGameShot(), 3000);
+});
+
+app.on('will-quit', () => globalShortcut.unregisterAll());
+// Програма живе в треї — закриття всіх вікон не завершує її.
+app.on('window-all-closed', () => undefined);

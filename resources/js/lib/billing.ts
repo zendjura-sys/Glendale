@@ -22,6 +22,19 @@ export function openPurchase(request: PurchaseRequest): void {
     );
 }
 
+/**
+ * GC Coin — одиниці балансу GameCon (зберігаються в сотих частках). Де місця вдосталь — «250 GC»,
+ * де мало (чипи, кнопки) — units(n, true) → «250 🪙».
+ * Це не гроші — лише обсяг передплачених послуг порталу (див. Публічну оферту).
+ */
+export function units(hundredths: number, short = false): string {
+    const n = (hundredths / 100).toLocaleString('uk-UA', {
+        maximumFractionDigits: 2,
+    });
+
+    return short ? `${n} 🪙` : `${n} GC`;
+}
+
 /** Тарифи з адмінки (ціни в гривнях). */
 export function useProducts(): Record<string, BillingProduct> {
     return usePage().props.billing?.products ?? {};

@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Support\Modules\ModuleManager;
 use App\Support\Plugins\Plugins;
 use App\Support\Settings\SiteSettings;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * Режими соцмережі («Геймер», «Класика», «Пригоди»…): яку частину сайту бачить людина.
@@ -13,7 +14,7 @@ use App\Support\Settings\SiteSettings;
  * для всього сайту лишається вимкненим у будь-якому режимі. Набір режимів налаштовується
  * в Адмінка → Режими й зберігається в налаштуваннях сайту (network_modes).
  *
- * @phpstan-type Mode array{id: string, name: string, description: string, icon: string, enabled: bool, builtin: bool, modules: list<string>, plugins_off: list<string>, features: array<string, bool>}
+ * @phpstan-type Mode array{id: string, name: string, description: string, icon: string, enabled: bool, builtin: bool, modules: list<string>, plugins_off: list<string>, features: array<string, bool>, look: array{theme: string, motion: bool}}
  */
 class NetworkModes
 {
@@ -27,6 +28,28 @@ class NetworkModes
 
     private const GAMING = ['servers', 'games', 'clans', 'quests', 'moments', 'party', 'families'];
 
+    /** Свій режим людини («Мій GameCon»): розділи з обраних цілей + додаткові функції. */
+    public const CUSTOM = 'custom';
+
+    /** Цілі, з яких людина збирає свій GameCon (Адмінка → Режими може їх змінити). */
+    public const GOALS_SETTING = 'network_goals';
+
+    /**
+     * Залежності: розділ без цих не має сенсу (сім’я без чатів і голосу) — вони вмикаються самі.
+     */
+    public const DEPENDS = [
+        'families' => ['messages', 'events'],
+        'clans' => ['messages'],
+        'party' => ['messages', 'people'],
+        'communities' => ['messages'],
+        'discussions' => ['communities'],
+    ];
+
+    /** Вигляд режиму: тема (auto, dark, light) і чи є анімації. «Кіноман» темніший, «Мінімал» без анімацій. */
+    public const LOOKS = ['cinema' => ['theme' => 'dark', 'motion' => true], 'minimal' => ['theme' => 'auto', 'motion' => false]];
+
+    public const THEMES = ['auto', 'dark', 'light'];
+
     /** Модулі, додані після появи режимів: у збережених раніше режимах їх ще не було. */
     private const ADDED_LATER = ['phone'];
 
@@ -34,6 +57,7 @@ class NetworkModes
         private readonly SiteSettings $settings,
         private readonly ModuleManager $modules,
         private readonly Plugins $plugins,
+        private readonly ModeRules $rules,
     ) {}
 
     /**
@@ -59,7 +83,7 @@ class NetworkModes
 
         // Через normalize(): ті самі правила, що й для збережених режимів.
         return array_values(array_filter(array_map(fn (array $item) => $this->normalize($item), [
-            $mode('all', 'Все включено', 'Усе, що вміє GameCon: ігри, кіно, музика, спільноти й історії.', 'layers', $all, []),
+            $mode('all', 'Усе включено', 'Усе, що вміє GameCon: ігри, кіно, музика, спільноти й історії.', 'layers', $all, []),
             $mode('gamer', 'Геймер', 'Ігри, сервери, клани, пошук паті, завдання й моменти. Без історій і кіно — лише гра.', 'gamepad-2', $without(['cinema']), ['stories' => false]),
             $mode('classic', 'Класика', 'Звична соцмережа: друзі, повідомлення, музика, фото, спільноти й події. Без кіно, ігрових розділів і моментів.', 'sparkles', $without(['cinema', ...self::GAMING]), ['live' => false, 'playing' => false]),
             $mode('adventure', 'Пригоди', 'Музика, кіно, фото, спільноти й події. Без ігрових розділів.', 'compass', $without(self::GAMING), ['live' => false, 'playing' => false]),
@@ -105,6 +129,7 @@ class NetworkModes
     {
         $modes = array_values(array_filter(array_map(fn ($mode) => $this->normalize($mode), $config['modes'])));
         $this->settings->put([self::SETTING => ['default' => $config['default'], 'modes' => $modes, 'known_modules' => $this->moduleKeys()]]);
+        $this->modules->flush();
     }
 
     /**
@@ -125,19 +150,29 @@ class NetworkModes
     public function for(?User $user): array
     {
         $config = $this->config();
-        $id = $user?->pref('network_mode');
+        // Режим за обставинами (ручне перемикання, правила, пристрій) — поверх вибору людини.
+        $id = $user === null ? null : ($this->rules->resolve($user)['id'] ?? $user->pref('network_mode'));
+        if ($user !== null && $id === self::CUSTOM && (array) $user->pref('network_goals', []) !== []) {
+            return $this->withExtras($this->customMode($user), $user);
+        }
+        $picked = null;
         foreach ($config['modes'] as $mode) {
             if ($mode['enabled'] && $mode['id'] === $id) {
-                return $mode;
+                $picked = $mode;
+                break;
             }
         }
-        foreach ($config['modes'] as $mode) {
-            if ($mode['id'] === $config['default']) {
-                return $mode;
+        if ($picked === null) {
+            foreach ($config['modes'] as $mode) {
+                if ($mode['id'] === $config['default']) {
+                    $picked = $mode;
+                    break;
+                }
             }
         }
+        $picked ??= $config['modes'][0];
 
-        return $config['modes'][0];
+        return $user === null ? $picked : $this->withExtras($picked, $user);
     }
 
     /**
@@ -184,6 +219,257 @@ class NetworkModes
     }
 
     /**
+     * Цілі за замовчуванням: «Для чого тобі GameCon?» — кожна вмикає набір розділів і функцій.
+     *
+     * @return list<array{id: string, name: string, description: string, icon: string, modules: list<string>, features: list<string>}>
+     */
+    public function defaultGoals(): array
+    {
+        return [
+            ['id' => 'family', 'name' => 'Сім’я та RP', 'description' => 'Сім’ї, звіти, події й сервери — разом із чатами й голосом.', 'icon' => 'users-round', 'modules' => ['families', 'servers', 'events', 'messages', 'phone'], 'features' => ['playing']],
+            ['id' => 'social', 'name' => 'Спілкування', 'description' => 'Друзі, чати, дзвінки, голосові кімнати й фото.', 'icon' => 'heart', 'modules' => ['people', 'messages', 'phone', 'photos'], 'features' => ['stories']],
+            ['id' => 'gaming', 'name' => 'Ігри й паті', 'description' => 'Ігри, пошук паті, клани, ліги, завдання й моменти.', 'icon' => 'gamepad-2', 'modules' => ['games', 'party', 'clans', 'quests', 'moments', 'servers'], 'features' => ['playing']],
+            ['id' => 'music', 'name' => 'Музика', 'description' => 'Музика, радіо й слухати разом.', 'icon' => 'music-2', 'modules' => ['music'], 'features' => []],
+            ['id' => 'cinema', 'name' => 'Кіно', 'description' => 'Фільми, серіали й аніме, перегляд разом.', 'icon' => 'clapperboard', 'modules' => ['cinema'], 'features' => []],
+            ['id' => 'communities', 'name' => 'Спільноти й події', 'description' => 'Спільноти, події, обговорення й статті.', 'icon' => 'compass', 'modules' => ['communities', 'events', 'discussions', 'articles'], 'features' => []],
+            ['id' => 'live', 'name' => 'Ефіри', 'description' => 'LiveCast і GameCast, записи ефірів і моменти.', 'icon' => 'sparkles', 'modules' => ['moments'], 'features' => ['live']],
+        ];
+    }
+
+    /**
+     * Цілі сайту (збережені адміністратором або типові), лише з наявними модулями.
+     *
+     * @return list<array{id: string, name: string, description: string, icon: string, modules: list<string>, features: list<string>}>
+     */
+    public function goals(): array
+    {
+        $stored = $this->settings->get(self::GOALS_SETTING);
+        $goals = is_array($stored) && $stored !== [] ? $stored : $this->defaultGoals();
+        $modules = $this->moduleKeys();
+        $out = [];
+        foreach ($goals as $goal) {
+            if (! is_array($goal) || ! is_string($goal['id'] ?? null) || preg_match('/^[a-z0-9-]{2,32}$/', $goal['id']) !== 1) {
+                continue;
+            }
+            $out[] = [
+                'id' => $goal['id'],
+                'name' => mb_substr(trim((string) ($goal['name'] ?? $goal['id'])), 0, 40),
+                'description' => mb_substr(trim((string) ($goal['description'] ?? '')), 0, 200),
+                'icon' => is_string($goal['icon'] ?? null) && in_array($goal['icon'], self::ICONS, true) ? $goal['icon'] : 'layers',
+                'modules' => array_values(array_intersect($modules, array_filter((array) ($goal['modules'] ?? []), 'is_string'))),
+                'features' => array_values(array_intersect(self::FEATURES, array_filter((array) ($goal['features'] ?? []), 'is_string'))),
+            ];
+        }
+
+        return $out;
+    }
+
+    /** @param  list<array<string, mixed>>  $goals */
+    public function saveGoals(array $goals): void
+    {
+        $this->settings->put([self::GOALS_SETTING => $goals]);
+        $this->settings->put([self::GOALS_SETTING => $this->goals()]);
+        $this->modules->flush();
+    }
+
+    /**
+     * Вибір людини: режим (готовий чи «custom»), обрані цілі й додаткові функції поверх режиму.
+     *
+     * @return array{mode: string, goals: list<string>, extra: list<string>}
+     */
+    public function choice(?User $user): array
+    {
+        $goals = $user?->pref('network_goals');
+        $extra = $user?->pref('network_extra');
+
+        return [
+            'mode' => $this->for($user)['id'],
+            'goals' => is_array($goals) ? array_values(array_intersect(array_column($this->goals(), 'id'), $goals)) : [],
+            'extra' => is_array($extra) ? $this->cleanExtra($extra) : [],
+        ];
+    }
+
+    /**
+     * Додаткові функції: модулі (ключ) і можливості («feature:live»), що є на сайті.
+     *
+     * @param  array<mixed>  $extra
+     * @return list<string>
+     */
+    public function cleanExtra(array $extra): array
+    {
+        $allowed = [...$this->moduleKeys(), ...array_map(fn (string $f) => 'feature:'.$f, self::FEATURES)];
+
+        return array_values(array_unique(array_intersect(array_filter($extra, 'is_string'), $allowed)));
+    }
+
+    /**
+     * Зберегти вибір людини. Режим «custom» — з цілей; готовий — як є. Додаткові функції — поверх.
+     *
+     * @param  list<string>|null  $goals
+     * @param  list<string>|null  $extra
+     */
+    public function choose(User $user, string $mode, ?array $goals = null, ?array $extra = null): void
+    {
+        $patch = ['network_mode' => $mode];
+        if ($goals !== null) {
+            $patch['network_goals'] = array_values(array_intersect(array_column($this->goals(), 'id'), $goals));
+        }
+        if ($extra !== null) {
+            $patch['network_extra'] = $this->cleanExtra($extra);
+        }
+        $user->mergePref($patch);
+        $this->modules->flush();
+    }
+
+    /**
+     * «Ще в GameCon»: розділи сайту, яких немає в наборі людини, — їх можна додати одним дотиком.
+     *
+     * @return list<array{key: string, name: string, description: string, icon: string}>
+     */
+    public function catalog(User $user): array
+    {
+        $mine = $this->modulesFor($user);
+        $out = [];
+        foreach ($this->modules->all() as $key => $module) {
+            if (in_array($key, $mine, true) || ! $this->modules->enabledForSite($key)) {
+                continue;
+            }
+            $out[] = ['key' => (string) $key, 'name' => (string) $module['name'], 'description' => (string) ($module['description'] ?? ''), 'icon' => (string) ($module['icon'] ?? 'layers')];
+        }
+
+        return $out;
+    }
+
+    /**
+     * Що обирають люди: режими, цілі «Зібрати свій» і розділи, додані поверх режиму. Для адмінки → Режими —
+     * щоб пресети відповідали тому, як GameCon використовують насправді. Кешується на 10 хвилин.
+     *
+     * @return array{total: int, chosen: int, custom: int, with_extra: int, modes: array<string, int>, goals: array<string, int>, extra: array<string, int>, extra_by_mode: array<string, array<string, int>>, misses: array<string, int>, rules: int, devices: int}
+     */
+    public function stats(): array
+    {
+        return Cache::remember('network-modes:stats:v2', 600, function (): array {
+            $out = ['total' => 0, 'chosen' => 0, 'custom' => 0, 'with_extra' => 0, 'modes' => [], 'goals' => [], 'extra' => [], 'extra_by_mode' => [], 'misses' => [], 'rules' => 0, 'devices' => 0];
+            User::query()->select(['id', 'preferences'])->lazyById(1000)->each(function (User $user) use (&$out): void {
+                $out['total']++;
+                // У що люди впираються (сховані режимом розділи) і хто налаштував режим за обставинами.
+                foreach ((array) $user->pref('mode_misses', []) as $key => $n) {
+                    if (is_string($key)) {
+                        $out['misses'][$key] = ($out['misses'][$key] ?? 0) + 1;
+                    }
+                }
+                if ((array) $user->pref('mode_rules', []) !== []) {
+                    $out['rules']++;
+                }
+                if ((array) $user->pref('device_modes', []) !== []) {
+                    $out['devices']++;
+                }
+                $mode = $user->pref('network_mode');
+                if (! is_string($mode)) {
+                    return;
+                }
+                $out['chosen']++;
+                $out['modes'][$mode] = ($out['modes'][$mode] ?? 0) + 1;
+                if ($mode === self::CUSTOM) {
+                    $out['custom']++;
+                    foreach ((array) $user->pref('network_goals', []) as $goal) {
+                        if (is_string($goal)) {
+                            $out['goals'][$goal] = ($out['goals'][$goal] ?? 0) + 1;
+                        }
+                    }
+                }
+                $extra = array_filter((array) $user->pref('network_extra', []), 'is_string');
+                if ($extra !== []) {
+                    $out['with_extra']++;
+                }
+                foreach ($extra as $key) {
+                    $out['extra'][$key] = ($out['extra'][$key] ?? 0) + 1;
+                    $out['extra_by_mode'][$mode][$key] = ($out['extra_by_mode'][$mode][$key] ?? 0) + 1;
+                }
+            });
+            foreach (['modes', 'goals', 'extra', 'misses'] as $key) {
+                arsort($out[$key]);
+            }
+
+            return $out;
+        });
+    }
+
+    /**
+     * Залежності: додає розділи, без яких обрані не мають сенсу (рекурсивно).
+     *
+     * @param  list<string>  $modules
+     * @return list<string>
+     */
+    public function withDependencies(array $modules): array
+    {
+        $out = $modules;
+        for ($i = 0; $i < count($out); $i++) {
+            foreach (self::DEPENDS[$out[$i]] ?? [] as $dep) {
+                if (! in_array($dep, $out, true)) {
+                    $out[] = $dep;
+                }
+            }
+        }
+
+        return array_values(array_intersect($this->moduleKeys(), $out));
+    }
+
+    /**
+     * Свій режим із цілей людини.
+     *
+     * @return Mode
+     */
+    private function customMode(User $user): array
+    {
+        $chosen = (array) $user->pref('network_goals', []);
+        $modules = [];
+        $features = array_fill_keys(self::FEATURES, false);
+        foreach ($this->goals() as $goal) {
+            if (in_array($goal['id'], $chosen, true)) {
+                $modules = [...$modules, ...$goal['modules']];
+                foreach ($goal['features'] as $f) {
+                    $features[$f] = true;
+                }
+            }
+        }
+
+        return [
+            'id' => self::CUSTOM,
+            'name' => 'Мій GameCon',
+            'description' => 'Зібраний з обраних цілей.',
+            'icon' => 'layers',
+            'enabled' => true,
+            'builtin' => true,
+            'modules' => array_values(array_unique($modules)),
+            'plugins_off' => [],
+            'features' => $features,
+            'look' => ['theme' => 'auto', 'motion' => true],
+        ];
+    }
+
+    /**
+     * Режим людини з додатковими функціями й залежностями.
+     *
+     * @param  Mode  $mode
+     * @return Mode
+     */
+    private function withExtras(array $mode, User $user): array
+    {
+        $extra = $this->cleanExtra((array) $user->pref('network_extra', []));
+        foreach ($extra as $key) {
+            if (str_starts_with($key, 'feature:')) {
+                $mode['features'][substr($key, 8)] = true;
+            } else {
+                $mode['modules'][] = $key;
+            }
+        }
+        $mode['modules'] = $this->withDependencies(array_values(array_unique($mode['modules'])));
+
+        return $mode;
+    }
+
+    /**
      * @return list<string>
      */
     public function moduleKeys(): array
@@ -215,7 +501,7 @@ class NetworkModes
             return null;
         }
         $modules = $this->moduleKeys();
-        $plugins = array_keys($this->plugins->flags());
+        $plugins = $this->plugins->keys();
         $features = is_array($mode['features'] ?? null) ? $mode['features'] : [];
         $icon = is_string($mode['icon'] ?? null) && in_array($mode['icon'], self::ICONS, true) ? $mode['icon'] : 'layers';
 
@@ -229,6 +515,108 @@ class NetworkModes
             'modules' => array_values(array_intersect($modules, array_filter((array) ($mode['modules'] ?? []), 'is_string'))),
             'plugins_off' => array_values(array_intersect($plugins, array_filter((array) ($mode['plugins_off'] ?? []), 'is_string'))),
             'features' => array_combine(self::FEATURES, array_map(fn (string $key) => (bool) ($features[$key] ?? true), self::FEATURES)),
+            'look' => $this->look($mode),
         ];
+    }
+
+    /**
+     * @param  array<mixed>  $mode
+     * @return array{theme: string, motion: bool}
+     */
+    private function look(array $mode): array
+    {
+        $default = self::LOOKS[$mode['id']] ?? ['theme' => 'auto', 'motion' => true];
+        $look = is_array($mode['look'] ?? null) ? $mode['look'] : [];
+
+        return [
+            'theme' => is_string($look['theme'] ?? null) && in_array($look['theme'], self::THEMES, true) ? $look['theme'] : $default['theme'],
+            'motion' => array_key_exists('motion', $look) ? (bool) $look['motion'] : $default['motion'],
+        ];
+    }
+
+    /**
+     * Вигляд, який зараз діє для людини (або null, якщо вона вимкнула «тема — частина режиму»).
+     *
+     * @return array{theme: string, motion: bool}|null
+     */
+    public function lookFor(User $user): ?array
+    {
+        return $user->pref('mode_look', true) === false ? null : $this->for($user)['look'];
+    }
+
+    /**
+     * Для перемикача в доці: доступні режими (з тим, що в них є) і чому зараз діє поточний.
+     *
+     * @return array{current: string, source: string, until: string|null, modes: list<array{id: string, name: string, icon: string, modules: int, look: array{theme: string, motion: bool}, gain: list<string>, lose: list<string>}>}
+     */
+    public function switcher(User $user): array
+    {
+        $r = $this->rules->resolve($user);
+        $current = $this->modulesFor($user);
+        $site = $this->modules->enabledKeys();
+        $names = $this->moduleNames();
+        $all = $this->available();
+        if ((array) $user->pref('network_goals', []) !== []) {
+            $all[] = $this->customMode($user);
+        }
+        // «Що зміниться»: які розділи з’являться й зникнуть (з урахуванням доданих людиною).
+        $modes = array_map(function (array $m) use ($user, $current, $site, $names): array {
+            $next = array_values(array_filter($site, fn (string $k) => in_array($k, $this->withExtras($m, $user)['modules'], true) || $this->isCore($k)));
+            $label = fn (array $keys): array => array_values(array_map(fn (string $k) => (string) ($names[$k] ?? $k), array_slice($keys, 0, 4)));
+
+            return [
+                'id' => $m['id'],
+                'name' => $m['name'],
+                'icon' => $m['icon'],
+                'modules' => count($next),
+                'look' => $m['look'],
+                'gain' => $label(array_values(array_diff($next, $current))),
+                'lose' => $label(array_values(array_diff($current, $next))),
+            ];
+        }, $all);
+
+        return ['current' => $this->for($user)['id'], 'source' => $r['source'], 'until' => $r['until'], 'modes' => $modes];
+    }
+
+    /**
+     * Перемикач у доці: якщо режим зараз вирішують правила чи пристрій — тимчасово (на кілька годин),
+     * інакше — це й є новий вибір людини.
+     */
+    public function quickSwitch(User $user, string $mode): void
+    {
+        if ($this->rules->automatic($user)) {
+            $user->mergePref(['mode_override' => ['mode' => $mode, 'until' => now()->addHours(ModeRules::OVERRIDE_HOURS)->toIso8601String()]]);
+        } else {
+            $user->mergePref(['network_mode' => $mode, 'mode_override' => null]);
+        }
+        $this->modules->flush();
+    }
+
+    /**
+     * Адміну: які пресети варто перекроїти — розділ, який додає собі помітна частка людей цього режиму.
+     *
+     * @return list<array{mode: string, name: string, module: string, module_name: string, users: int, share: int}>
+     */
+    public function suggestions(): array
+    {
+        $stats = $this->stats();
+        $names = $this->moduleNames();
+        $modes = array_column($this->config()['modes'], null, 'id');
+        $out = [];
+        foreach ($stats['extra_by_mode'] as $mode => $extras) {
+            $total = $stats['modes'][$mode] ?? 0;
+            if ($total < 3 || ! isset($modes[$mode])) {
+                continue;
+            }
+            foreach ($extras as $module => $count) {
+                $share = (int) round($count / $total * 100);
+                if ($count >= 3 && $share >= 20 && ! in_array($module, $modes[$mode]['modules'], true)) {
+                    $out[] = ['mode' => $mode, 'name' => $modes[$mode]['name'], 'module' => $module, 'module_name' => (string) ($names[$module] ?? $module), 'users' => $count, 'share' => $share];
+                }
+            }
+        }
+        usort($out, fn (array $a, array $b) => $b['share'] <=> $a['share']);
+
+        return array_slice($out, 0, 10);
     }
 }
