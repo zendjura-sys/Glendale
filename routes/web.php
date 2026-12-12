@@ -1962,6 +1962,10 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
         Route::put('banners/{banner}/winner/{variant}', [Admin\PromoBannerController::class, 'winner'])->whereNumber(['banner', 'variant'])->name('banners.winner');
         Route::delete('banners/{banner}', [Admin\PromoBannerController::class, 'destroy'])->whereNumber('banner')->name('banners.destroy');
         Route::get('vitals', [Admin\VitalsController::class, 'index'])->name('vitals.index');
+        Route::get('experiments', [Admin\ExperimentController::class, 'index'])->name('experiments.index');
+        Route::post('experiments', [Admin\ExperimentController::class, 'store'])->name('experiments.store');
+        Route::put('experiments/{experiment}/status', [Admin\ExperimentController::class, 'status'])->whereNumber('experiment')->name('experiments.status');
+        Route::delete('experiments/{experiment}', [Admin\ExperimentController::class, 'destroy'])->whereNumber('experiment')->name('experiments.destroy');
         Route::get('health', [Admin\HealthController::class, 'index'])->name('health.index');
         Route::put('health/threshold', [Admin\HealthController::class, 'threshold'])->name('health.threshold');
         Route::get('alerts', [Admin\AlertsController::class, 'index'])->name('alerts.index');
@@ -1980,6 +1984,7 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
         Route::delete('families/voice-rooms/{template}', [Admin\VoiceTemplateController::class, 'destroy'])->name('voice-templates.destroy');
         Route::get('plugins', [Admin\PluginController::class, 'index'])->name('plugins.index');
         Route::patch('plugins/{plugin}', [Admin\PluginController::class, 'update'])->name('plugins.update');
+        Route::put('plugins/{plugin}/rollout', [Admin\PluginController::class, 'rollout'])->name('plugins.rollout');
         Route::get('modules', [Admin\ModuleController::class, 'index'])->name('modules.index');
         Route::patch('modules/{module}', [Admin\ModuleController::class, 'update'])->name('modules.update');
         Route::put('modules/{module}/maintenance', [Admin\ModuleController::class, 'maintenance'])->name('modules.maintenance');

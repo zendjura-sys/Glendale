@@ -29,6 +29,7 @@ use App\Services\Families\FamilyGate;
 use App\Services\Feed\KeywordAlerts;
 use App\Services\FriendshipService;
 use App\Services\Geo\CountryRestrictions;
+use App\Services\Growth\Experiments;
 use App\Services\Moderation\NsfwCheck;
 use App\Services\Notify\SmartNotify;
 use App\Services\Profile\Affiliations;
@@ -96,6 +97,7 @@ class AppServiceProvider extends ServiceProvider
         // Значки біля ніка збираються раз на запит (і для черги — окремо на кожну задачу).
         $this->app->scoped(Affiliations::class);
         $this->app->scoped(UserRoles::class);
+        $this->app->scoped(Experiments::class);
         $this->app->singleton(ModuleManager::class, fn () => new ModuleManager(config('modules')));
         $this->app->singleton(SiteSettings::class);
         $this->app->scoped(Translations::class);

@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\User;
+use App\Services\Growth\Experiments;
 use App\Support\Modules\ModuleManager;
 use App\Support\Plugins\Plugins;
 use App\Support\Settings\SiteSettings;
@@ -152,6 +153,10 @@ class NetworkModes
         $config = $this->config();
         // Режим за обставинами (ручне перемикання, правила, пристрій) — поверх вибору людини.
         $id = $user === null ? null : ($this->rules->resolve($user)['id'] ?? $user->pref('network_mode'));
+        // A/B-тест пресета: новачок, що ще не обрав режим, бачить свій варіант замість типового.
+        if ($user !== null && $id === null) {
+            $id = app(Experiments::class)->variant('default_mode', $user);
+        }
         if ($user !== null && $id === self::CUSTOM && (array) $user->pref('network_goals', []) !== []) {
             return $this->withExtras($this->customMode($user), $user);
         }

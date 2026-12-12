@@ -9,6 +9,8 @@ export type NewcomerData = {
     done: number;
     total: number;
     steps: { key: string; done: boolean; href: string }[];
+    /** Свій заголовок з A/B-тесту адмінки (вже готовий текст, без перекладу). */
+    title?: string | null;
 };
 
 const LABELS: Record<string, () => string> = {
@@ -37,7 +39,7 @@ export function NewcomerWeek({ data }: { data: NewcomerData }) {
                         )}
                         {complete
                             ? tr('Тиждень новачка пройдено!')
-                            : tr('Тиждень новачка')}
+                            : (data.title ?? tr('Тиждень новачка'))}
                     </h2>
                     <p className="mt-0.5 text-sm text-white/50">
                         {complete

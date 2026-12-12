@@ -53,6 +53,10 @@ class Plugins
             return false;
         }
         $user = self::viewer();
+        // Поступове ввімкнення (5% → 50% → усім): гості бачать функцію лише на 100%.
+        if (! $this->inRollout($key, $user)) {
+            return false;
+        }
         if ($user === null) {
             return true;
         }
@@ -110,6 +114,53 @@ class Plugins
         $this->settings->put(['plugins' => $stored]);
     }
 
+    /** Сходинки поступового ввімкнення, у відсотках людей. */
+    public const ROLLOUT_STEPS = [5, 10, 25, 50, 100];
+
+    /** Відсоток людей, яким функцію вже ввімкнено (100 — усім). */
+    public function rollout(string $key): int
+    {
+        $stored = $this->settings->get('plugin_rollout');
+        $value = is_array($stored) && isset($stored[$key]) ? (int) $stored[$key] : 100;
+
+        return in_array($value, self::ROLLOUT_STEPS, true) ? $value : 100;
+    }
+
+    /**
+     * Чи потрапляє людина у відсоток: стабільний кошик 0–99 від ключа й id, тож при переході
+     * 5% → 50% ті, хто вже мав функцію, її не втрачають. Персонал бачить завжди; фонові задачі — теж.
+     */
+    public function inRollout(string $key, ?User $user): bool
+    {
+        $percent = $this->rollout($key);
+        if ($percent >= 100) {
+            return true;
+        }
+        if ($user === null) {
+            return app()->runningInConsole() && ! app()->runningUnitTests();
+        }
+
+        return $user->isStaff() || self::bucket($key, $user->id) < $percent;
+    }
+
+    public static function bucket(string $key, int $userId): int
+    {
+        return (int) (crc32('rollout|'.$key.'|'.$userId) % 100);
+    }
+
+    public function setRollout(string $key, int $percent): void
+    {
+        abort_unless($this->find($key) !== null && in_array($percent, self::ROLLOUT_STEPS, true), 404);
+        $stored = $this->settings->get('plugin_rollout');
+        $stored = is_array($stored) ? $stored : [];
+        if ($percent >= 100) {
+            unset($stored[$key]);
+        } else {
+            $stored[$key] = $percent;
+        }
+        $this->settings->put(['plugin_rollout' => $stored]);
+    }
+
     /**
      * Ключі всіх функцій (без перевірки стану) — для налаштувань режимів.
      *
@@ -134,13 +185,14 @@ class Plugins
     }
 
     /**
-     * @return list<array{key: string, group: string, name: string, description: string, enabled: bool}>
+     * @return list<array{key: string, group: string, name: string, description: string, enabled: bool, rollout: int}>
      */
     public function catalog(): array
     {
         return array_map(fn (array $item) => [
             'key' => $item['key'], 'group' => $item['group'], 'name' => $item['name'], 'description' => $item['description'],
             'enabled' => $this->onForSite($item['key']),
+            'rollout' => $this->rollout($item['key']),
         ], $this->items());
     }
 

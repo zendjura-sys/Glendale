@@ -3,6 +3,7 @@ import { NavigationSkeleton } from '@/components/gc/navigation-skeleton';
 import { Link, router, usePage } from '@inertiajs/react';
 import {
     FlaskConical,
+    Split,
     ChartLine,
     Unlink,
     Gauge,
@@ -273,6 +274,11 @@ function groups(): { title: string; items: Item[] }[] {
                     label: tr('Банери й A/B'),
                     href: '/admin/banners',
                     icon: FlaskConical,
+                },
+                {
+                    label: tr('A/B-тести новачків'),
+                    href: '/admin/experiments',
+                    icon: Split,
                 },
             ],
         },

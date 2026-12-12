@@ -10,7 +10,10 @@ type PluginItem = {
     name: string;
     description: string;
     enabled: boolean;
+    rollout: number;
 };
+
+const STEPS = [5, 10, 25, 50, 100];
 
 export default function AdminPlugins({ plugins }: { plugins: PluginItem[] }) {
     const [pending, setPending] = useState<string | null>(null);
@@ -25,13 +28,22 @@ export default function AdminPlugins({ plugins }: { plugins: PluginItem[] }) {
         );
     };
 
+    const setRollout = (plugin: PluginItem, percent: number) => {
+        setPending(plugin.key);
+        router.put(
+            `/admin/plugins/${plugin.key}/rollout`,
+            { percent },
+            { preserveScroll: true, onFinish: () => setPending(null) },
+        );
+    };
+
     return (
         <>
             <Head title={tr('Плагіни — Адмін-панель')} />
             <PageHeader
                 title={tr('Плагіни')}
                 description={tr(
-                    'Інтегровані функції всередині сайту. Вони не з’являються в меню: меню складають модулі. Вимкнений плагін ховає свою дію.',
+                    'Інтегровані функції всередині сайту. Вони не з’являються в меню: меню складають модулі. Вимкнений плагін ховає свою дію. Нову функцію можна вмикати поступово: 5% → 50% → усім (персонал бачить завжди).',
                 )}
             />
 
@@ -73,6 +85,50 @@ export default function AdminPlugins({ plugins }: { plugins: PluginItem[] }) {
                                                 label={plugin.name}
                                             />
                                         </div>
+                                        {plugin.enabled && (
+                                            <div
+                                                className="mt-3 flex flex-wrap items-center gap-1"
+                                                role="group"
+                                                aria-label={tr(
+                                                    'Кому ввімкнено',
+                                                )}
+                                            >
+                                                <span className="mr-1 text-xs text-white/45">
+                                                    {tr('Кому')}:
+                                                </span>
+                                                {STEPS.map((step) => (
+                                                    <button
+                                                        key={step}
+                                                        type="button"
+                                                        disabled={
+                                                            pending ===
+                                                            plugin.key
+                                                        }
+                                                        aria-pressed={
+                                                            plugin.rollout ===
+                                                            step
+                                                        }
+                                                        onClick={() =>
+                                                            setRollout(
+                                                                plugin,
+                                                                step,
+                                                            )
+                                                        }
+                                                        className={cn(
+                                                            'rounded-full px-2 py-0.5 text-xs tabular-nums',
+                                                            plugin.rollout ===
+                                                                step
+                                                                ? 'bg-primary/25 text-white'
+                                                                : 'bg-white/[0.05] text-white/50 hover:text-white',
+                                                        )}
+                                                    >
+                                                        {step === 100
+                                                            ? tr('усім')
+                                                            : `${step}%`}
+                                                    </button>
+                                                ))}
+                                            </div>
+                                        )}
                                         <div className="mt-4 flex items-center gap-2 text-xs text-white/35">
                                             <span
                                                 className={cn(
@@ -82,9 +138,16 @@ export default function AdminPlugins({ plugins }: { plugins: PluginItem[] }) {
                                                         : 'bg-white/25',
                                                 )}
                                             />
-                                            {plugin.enabled
-                                                ? tr('Увімкнено')
-                                                : tr('Вимкнено')}
+                                            {!plugin.enabled
+                                                ? tr('Вимкнено')
+                                                : plugin.rollout < 100
+                                                  ? tr(
+                                                        'Увімкнено для {n}% людей',
+                                                        {
+                                                            n: plugin.rollout,
+                                                        },
+                                                    )
+                                                  : tr('Увімкнено')}
                                             <code className="gc-solid-2 ml-auto rounded px-1.5 py-0.5 text-white/30">
                                                 {plugin.key}
                                             </code>

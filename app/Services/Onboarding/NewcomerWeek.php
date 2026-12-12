@@ -10,6 +10,7 @@ use App\Models\Post;
 use App\Models\TeammateProfile;
 use App\Models\User;
 use App\Services\FriendshipService;
+use App\Services\Growth\Experiments;
 use App\Support\Plugins\Plugins;
 use Illuminate\Support\Facades\DB;
 
@@ -24,7 +25,7 @@ class NewcomerWeek
     public function __construct(private readonly FriendshipService $friendships) {}
 
     /**
-     * @return array{day: int, days: int, done: int, total: int, steps: list<array{key: string, done: bool, href: string}>}|null
+     * @return array{day: int, days: int, done: int, total: int, steps: list<array{key: string, done: bool, href: string}>, title: string|null}|null
      */
     public function forUser(User $user): ?array
     {
@@ -44,6 +45,11 @@ class NewcomerWeek
             ['key' => 'party', 'done' => PartyPost::query()->where('user_id', $user->id)->exists()
                 || PartyMember::query()->where('user_id', $user->id)->exists(), 'href' => '/party'],
         ];
+        // A/B-тест онбордингу: коротка картка — лише три головні кроки.
+        $experiments = app(Experiments::class);
+        if ($experiments->variant('newcomer_steps', $user) === 'short') {
+            $steps = array_values(array_filter($steps, fn (array $s) => in_array($s['key'], ['avatar', 'games', 'friend'], true)));
+        }
         $done = count(array_filter($steps, fn (array $s) => $s['done']));
 
         return [
@@ -52,6 +58,8 @@ class NewcomerWeek
             'done' => $done,
             'total' => count($steps),
             'steps' => $steps,
+            // A/B-тест тексту: свій заголовок картки (null — звичайний).
+            'title' => $experiments->value('newcomer_title', $user),
         ];
     }
 }
