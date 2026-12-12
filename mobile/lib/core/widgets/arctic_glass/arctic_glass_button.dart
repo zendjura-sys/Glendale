@@ -76,7 +76,6 @@ class ArcticGlassButton extends StatelessWidget {
         radius: height / 2,
         enableBlur: false,
         specular: false,
-        rim: false,
         shadows: const [],
         fill: LinearGradient(colors: [glass.nestedFill, glass.nestedFill]),
         height: height,

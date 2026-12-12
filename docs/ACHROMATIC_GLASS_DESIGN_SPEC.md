@@ -10,11 +10,10 @@
 > - **Blur:** CSS `blur(20px) saturate(1.35)` (світла) / `blur(20px) saturate(1.25)` (темна); Flutter `ImageFilter.blur(sigma 16)` через `BackdropGroup` + `BackdropFilter.grouped`.
 > - **Світла заливка:** Hero/капсули/оверлеї `rgba(255,255,255,0.48)`, Bento `rgba(255,255,255,0.64)` поверх нейтрально-сірого полотна `#ECEEF2`.
 > - **Темна заливка:** Hero/капсули/оверлеї `rgba(34,36,40,0.50)` + frost `rgba(255,255,255,0.04)`, Bento `rgba(28,30,34,0.68)`.
-> - **Dual Diagonal Specular Rim 135°** (не рівномірний бордер): світла `0.92 → 0.20 → 0.60` + зовнішній hairline `rgba(15,23,42,0.07)`; темна `0.30 → 0.04 → 0.16` (білий з альфою, 0% / 50% / 100%).
-> - **Внутрішній об'єм:** `inset 0 0 14px` білий з мінімальною альфою (світла 0.35, темна 0.05).
-> - **Без зовнішніх тіней** у блоків, капсул і кнопок. Вкладені пілюлі й кнопки (Tier 3) — без кромки.
-> - **Кути:** Flutter — супереліпс (`RoundedSuperellipseBorder`, `ClipRSuperellipse`) із синхронним `SpecularRimPainter`; вкладені — `R_inner = R_outer − padding`.
-> - Реалізація: `GlassThemeExtension` + `AchromaticGlassSurface` + `SpecularRimPainter` (Flutter), `resources/css/foundation.css` `.gs-*` (сайт, копія в ПК).
+> - **Плаский вигляд (остання поправка власника):** у блоків, капсул і кнопок немає тіней, обводок, кромок-бліків, hairline й об'ємних деталей — лише заливка й матове розмиття. Токени `rim*`, `outerHairline`, `innerVolume` лишаються в `GlassThemeExtension`, але не малюються.
+> - **Охоплення:** новий дизайн — лише Android-застосунок. Сайт і ПК не змінюються.
+> - **Кути:** Flutter — супереліпс (`RoundedSuperellipseBorder`, `ClipRSuperellipse`); вкладені — `R_inner = R_outer − padding`.
+> - Реалізація: `GlassThemeExtension` + `AchromaticGlassSurface` + `ArcticGlassContainer` (Flutter).
 
 ---
 

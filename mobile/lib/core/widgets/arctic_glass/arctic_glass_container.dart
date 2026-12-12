@@ -4,8 +4,6 @@ import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
 
 import '../../theme/arctic_glass_theme.dart';
-import '../../theme/glass_theme.dart';
-import '../achromatic_glass_surface.dart' show SpecularRimPainter;
 import 'arctic_cascade.dart';
 import 'arctic_pressable.dart';
 
@@ -28,7 +26,6 @@ class ArcticGlassContainer extends StatefulWidget {
     this.color,
     this.borderColor,
     this.specular = true,
-    this.rim = true,
     this.shadows,
     this.onTap,
     this.onLongPress,
@@ -59,8 +56,6 @@ class ArcticGlassContainer extends StatefulWidget {
   final Color? borderColor;
 
   /// Дзеркальний блік по верхній грані.
-  /// Кромка «Liquid Glass — Medium» (діагональний блік + об'єм). Вимикають вкладені пілюлі й кнопки.
-  final bool rim;
   final bool specular;
 
   /// Свої тіні замість тіней теми (`const []` — без тіні).
@@ -147,14 +142,7 @@ class _ArcticGlassContainerState extends State<ArcticGlassContainer> {
       foregroundDecoration: edge == null ? null : ShapeDecoration(shape: RoundedSuperellipseBorder(borderRadius: shape, side: BorderSide(color: edge, width: w.glowing ? 1.2 : 1))),
       child: _InsideGlass(child: w.child),
     );
-    // Оптика «Liquid Glass — Medium»: подвійна діагональна кромка 135°, внутрішній об'єм і (світла
-    // тема) hairline — у карток і панелей; вкладені плашки, кнопки й кольорові поверхні — без неї.
-    if (w.rim && !inner && !solid && w.color == null && w.borderColor == null) {
-      body = CustomPaint(
-        foregroundPainter: SpecularRimPainter(glass: GlassThemeExtension.of(context), borderRadius: shape, strength: pressed ? 1.25 : 1),
-        child: body,
-      );
-    }
+    // Пласкі блоки (вказівка власника): без кромки, hairline, об'єму й тіней — лише заливка й розмиття.
     if (t < 1) body = Opacity(opacity: t.clamp(0, 1), child: body);
     if (w.enableBlur && !solid && t > 0) {
       // Радіус розмиття НЕ анімується (спека скла §5.2): поява — лише прозорістю вже розмитого шару.
@@ -193,68 +181,4 @@ class _OuterShadowPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_OuterShadowPainter old) => old.shape != shape || old.shadows != shadows || old.t != t;
-}
-
-/// Дзеркальний блік 1px по верхній грані (прозорий → [specular] → прозорий) і, у світлій темі,
-/// найтонший зовнішній контур 0.5px, щоб край картки читався на світлому тлі.
-class ArcticSpecularBorderPainter extends CustomPainter {
-  const ArcticSpecularBorderPainter({required this.borderRadius, this.specular, this.outline, this.rim, this.glow});
-  final BorderRadius borderRadius;
-  final Color? specular;
-  final Color? outline;
-  final Color? rim;
-  final Color? glow;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final rrect = borderRadius.toRRect(Offset.zero & size);
-    if (glow case final g?) {
-      // Внутрішнє світіння: розмита світла смуга вздовж країв, обрізана формою скла.
-      canvas.save();
-      canvas.clipRRect(rrect);
-      canvas.drawRRect(
-        rrect,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 10
-          ..color = g
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8),
-      );
-      canvas.restore();
-    }
-    if (rim case final r?) {
-      // Кант-блік 1px: яскравіший угорі ліворуч, тьмяніший унизу праворуч.
-      canvas.drawRRect(
-        rrect.deflate(0.5),
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1
-          ..shader = LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [r, r.withValues(alpha: r.a * 0.35), r.withValues(alpha: r.a * 0.6)],
-            stops: const [0, 0.55, 1],
-          ).createShader(Offset.zero & size),
-      );
-    }
-    if (outline case final o?) {
-      canvas.drawRRect(
-        rrect.deflate(0.25),
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 0.5
-          ..color = o,
-      );
-    }
-    if (specular case final s?) {
-      final left = borderRadius.topLeft.x * 0.6;
-      final right = size.width - borderRadius.topRight.x * 0.6;
-      if (right <= left) return;
-      final line = Rect.fromLTWH(left, 0, right - left, 1);
-      canvas.drawRect(line, Paint()..shader = LinearGradient(colors: [s.withValues(alpha: 0), s, s.withValues(alpha: 0)]).createShader(line));
-    }
-  }
-
-  @override
-  bool shouldRepaint(ArcticSpecularBorderPainter old) => old.borderRadius != borderRadius || old.specular != specular || old.outline != outline || old.rim != rim || old.glow != glow;
 }

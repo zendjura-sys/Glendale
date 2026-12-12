@@ -15,7 +15,7 @@
 | Сайт       | `resources/js/lib/motion-assets.ts`                     | реєстр `.riv/.lottie`, дедуплікований кеш, `warmMotionAssets()`                                   |
 | Застосунок | `mobile/lib/core/theme/motion_tokens.dart`              | `MotionDurations`, `MotionCurves`, `MotionSprings`, `context.motion()`, `Haptics`                 |
 | Застосунок | `mobile/lib/core/theme/glass_theme.dart`                | `GlassThemeExtension` (dark/light), зареєстровано в `theme.dart`                                  |
-| Застосунок | `mobile/lib/core/widgets/achromatic_glass_surface.dart` | `AchromaticGlassSurface` + `SpecularRimPainter`; розмиття лише в `optical`                        |
+| Застосунок | `mobile/lib/core/widgets/achromatic_glass_surface.dart` | `AchromaticGlassSurface`; розмиття лише в `optical`                        |
 | Застосунок | `mobile/lib/core/motion_assets.dart`                    | `MotionAssetPreloader` (rootBundle-кеш)                                                           |
 | ПК         | `pc/src/renderer/src/styles/foundation.css`             | та сама копія CSS (тест `pc/test/foundation.test.ts` стежить за збігом)                           |
 | ПК         | `pc/src/renderer/src/lib/motion.ts`                     | `DURATION`, криві, `ms()` з урахуванням reduced-motion                                            |
@@ -28,14 +28,14 @@
 
 - Пресет «Liquid Glass — Medium» у `GlassThemeExtension` і базовому `ArcticGlassContainer` (478 місць
   `Glass`): bento `rgba(28,30,34,.68)` / `rgba(255,255,255,.64)`, капсули `rgba(34,36,40,.50)+.04` /
-  `rgba(255,255,255,.48)`, sigma 16, подвійна діагональна кромка `SpecularRimPainter`, внутрішній об'єм,
-  супереліптичні кути; зовнішніх тіней немає. Кольорові свічення й неон прибрано.
+  `rgba(255,255,255,.48)`, sigma 16, супереліптичні кути; вигляд плаский — без тіней, кромок і об'єму. Кольорові свічення й неон прибрано.
 - `BackdropGroup` в `AppShell` + `BackdropFilter.grouped` + `RepaintBoundary`; радіус blur не анімується.
 - Шапка за макетом (лого, «GameCon», підпис, круглі скляні кнопки), рядок заголовка з кнопкою «Назад»,
   ковзна пілюля активної вкладки в доці, переходи екранів на токенах руху.
-- Сайт і ПК: `.gs-*` на тих самих значеннях Medium, `isolation: isolate` + `translateZ(0)`.
+- Новий дизайн лише для Android: сайт і ПК не змінюються (класи `.gs-*` у CSS не підключені до сторінок).
+- Нові логотипи GameCon і GC ID у застосунку, іконки лаунчера й сповіщень.
 - Відкладено: `StatefulShellRoute` (вкладки дока налаштовує людина — потрібна окрема міграція
-  маршрутів), кеш `useSite` на ПК, перенесення шапки/дока сайту на `.gs-optical`.
+  маршрутів).
 
 ## Карта екранів
 

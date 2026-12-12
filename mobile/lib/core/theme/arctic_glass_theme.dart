@@ -153,8 +153,8 @@ class ArcticGlassThemeExtension extends ThemeExtension<ArcticGlassThemeExtension
   // «Ахроматичне скло» (docs/ACHROMATIC_GLASS_DESIGN_SPEC.md): графітове полотно #090A0C з ледь
   // помітними МОНОХРОМНИМИ плямами світла; картки — напівпрозоре матове скло з розмиттям тла
   // (спільний прохід BackdropGroup), панелі — оптичне скло. Пресет «Liquid Glass — Medium»: bento
-  // rgba(28,30,34,.68), hero/капсули rgba(34,36,40,.50)+frost .04, sigma 16; без зовнішніх тіней,
-  // кромка — подвійний діагональний блік (SpecularRimPainter). Жодного кольору в склі.
+  // rgba(28,30,34,.68), hero/капсули rgba(34,36,40,.50)+frost .04, sigma 16. Вигляд плаский: без тіней,
+  // кромок і об'єму (вказівка власника). Жодного кольору в склі.
   static const dark = ArcticGlassThemeExtension(
     light: false,
     background: [Color(0xFF0C0D10), Color(0xFF090A0C)],

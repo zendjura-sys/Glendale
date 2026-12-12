@@ -7,7 +7,7 @@ import 'i18n.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-/// Лого GC ID — готовий значок (щит із «GC» і доріжками плати) та напис «GC ID», як на сайті й у ПК.
+/// Лого GC ID (новий дизайн, Android): знак «G з людиною» та напис «GC ID».
 /// На світлій темі напис темно-синій, на темній — білий.
 class GcIdLogo extends StatelessWidget {
   const GcIdLogo({this.size = 28, this.color, super.key});
@@ -24,7 +24,14 @@ class GcIdLogo extends StatelessWidget {
     return Semantics(
       label: 'GC ID',
       excludeSemantics: true,
-      child: Image.asset(light ? 'assets/gcid/gcid-logo.png' : 'assets/gcid/gcid-logo-dark.png', height: size * 1.5, filterQuality: FilterQuality.medium),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Image.asset('assets/gcid/gcid-shield.png', height: size * 1.5, width: size * 1.5, filterQuality: FilterQuality.medium),
+          SizedBox(width: size * 0.3),
+          Text('GC ID', style: display(size * 0.78, color: light ? const Color(0xFF0F1115) : Colors.white)),
+        ],
+      ),
     );
   }
 }
@@ -36,10 +43,10 @@ class GcIdShield extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Semantics(
-        label: 'GC ID',
-        excludeSemantics: true,
-        child: Image.asset('assets/gcid/gcid-shield.png', height: size, filterQuality: FilterQuality.medium),
-      );
+    label: 'GC ID',
+    excludeSemantics: true,
+    child: Image.asset('assets/gcid/gcid-shield.png', height: size, filterQuality: FilterQuality.medium),
+  );
 }
 
 /// Найпізніша дата народження для мінімального віку.
@@ -63,45 +70,56 @@ class GcIdConsent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final b = birthday;
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      OutlinedButton.icon(
-        onPressed: () async {
-          final last = latestBirthday(minAge);
-          final picked = await showDatePicker(
-            context: context,
-            initialDate: b ?? DateTime(last.year - 5, last.month, last.day),
-            firstDate: DateTime(1900),
-            lastDate: last,
-            helpText: tr('Дата народження'),
-          );
-          if (picked != null) onBirthday(picked);
-        },
-        icon: Icon(LucideIcons.cake, size: 18, color: color),
-        label: Text(
-          b == null ? tr('Дата народження') : '${b.day.toString().padLeft(2, '0')}.${b.month.toString().padLeft(2, '0')}.${b.year}',
-          style: body(15, color: color, weight: FontWeight.w600),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        OutlinedButton.icon(
+          onPressed: () async {
+            final last = latestBirthday(minAge);
+            final picked = await showDatePicker(
+              context: context,
+              initialDate: b ?? DateTime(last.year - 5, last.month, last.day),
+              firstDate: DateTime(1900),
+              lastDate: last,
+              helpText: tr('Дата народження'),
+            );
+            if (picked != null) onBirthday(picked);
+          },
+          icon: Icon(LucideIcons.cake, size: 18, color: color),
+          label: Text(
+            b == null ? tr('Дата народження') : '${b.day.toString().padLeft(2, '0')}.${b.month.toString().padLeft(2, '0')}.${b.year}',
+            style: body(15, color: color, weight: FontWeight.w600),
+          ),
+          style: OutlinedButton.styleFrom(
+            minimumSize: const Size.fromHeight(52),
+            shape: const StadiumBorder(),
+            side: BorderSide(color: color.withValues(alpha: 0.4)),
+            backgroundColor: color.withValues(alpha: 0.06),
+            alignment: Alignment.centerLeft,
+            padding: const EdgeInsets.symmetric(horizontal: 18),
+          ),
         ),
-        style: OutlinedButton.styleFrom(
-          minimumSize: const Size.fromHeight(52),
-          shape: const StadiumBorder(),
-          side: BorderSide(color: color.withValues(alpha: 0.4)),
-          backgroundColor: color.withValues(alpha: 0.06),
-          alignment: Alignment.centerLeft,
-          padding: const EdgeInsets.symmetric(horizontal: 18),
+        const SizedBox(height: 4),
+        Text(tr('GC ID — з {age} років.', {'age': minAge}), style: body(12, color: color.withValues(alpha: 0.7))),
+        const SizedBox(height: 8),
+        InkWell(
+          onTap: () => onTerms(!terms),
+          borderRadius: BorderRadius.circular(12),
+          child: Row(
+            children: [
+              Checkbox(
+                value: terms,
+                onChanged: (v) => onTerms(v ?? false),
+                side: BorderSide(color: color.withValues(alpha: 0.6)),
+              ),
+              Expanded(
+                child: Text(tr('Я приймаю правила й політику приватності GameCon'), style: body(13.5, color: color)),
+              ),
+            ],
+          ),
         ),
-      ),
-      const SizedBox(height: 4),
-      Text(tr('GC ID — з {age} років.', {'age': minAge}), style: body(12, color: color.withValues(alpha: 0.7))),
-      const SizedBox(height: 8),
-      InkWell(
-        onTap: () => onTerms(!terms),
-        borderRadius: BorderRadius.circular(12),
-        child: Row(children: [
-          Checkbox(value: terms, onChanged: (v) => onTerms(v ?? false), side: BorderSide(color: color.withValues(alpha: 0.6))),
-          Expanded(child: Text(tr('Я приймаю правила й політику приватності GameCon'), style: body(13.5, color: color))),
-        ]),
-      ),
-    ]);
+      ],
+    );
   }
 }
 
@@ -117,34 +135,49 @@ class GcIdCard extends StatelessWidget {
     final apps = (gcid['apps'] as List? ?? const []).map((e) => '$e').toList();
     return Glass(
       padding: const EdgeInsets.all(16),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(children: [
-          const GcIdLogo(size: 26),
-          const Spacer(),
-          if (id.isNotEmpty)
-            TextButton.icon(
-              onPressed: () {
-                Clipboard.setData(ClipboardData(text: id));
-                ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(tr('Номер GC ID скопійовано'))));
-              },
-              icon: Icon(LucideIcons.copy, size: 14, color: muted),
-              label: Text(id, style: body(13, color: muted, weight: FontWeight.w600)),
-            ),
-        ]),
-        const SizedBox(height: 8),
-        Text(tr('Один акаунт для всього GameCon: {apps}.', {'apps': apps.map(tr).join(', ')}), style: body(13, color: muted)),
-        const SizedBox(height: 12),
-        Wrap(spacing: 8, runSpacing: 8, children: [
-          for (final m in methods)
-            Chip(
-              avatar: Icon(m['connected'] == true ? LucideIcons.circleCheck : LucideIcons.circle, size: 16, color: m['connected'] == true ? primary : faint),
-              label: Text(tr(text(m['label']) ?? text(m['provider']) ?? ''), style: body(13, color: ink)),
-              backgroundColor: field,
-              side: BorderSide(color: line),
-              shape: const StadiumBorder(),
-            ),
-        ]),
-      ]),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              const GcIdLogo(size: 26),
+              const Spacer(),
+              if (id.isNotEmpty)
+                Flexible(
+                  child: TextButton.icon(
+                    onPressed: () {
+                      Clipboard.setData(ClipboardData(text: id));
+                      ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(tr('Номер GC ID скопійовано'))));
+                    },
+                    icon: Icon(LucideIcons.copy, size: 14, color: muted),
+                    label: Text(
+                      id,
+                      overflow: TextOverflow.ellipsis,
+                      style: body(13, color: muted, weight: FontWeight.w600),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(tr('Один акаунт для всього GameCon: {apps}.', {'apps': apps.map(tr).join(', ')}), style: body(13, color: muted)),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final m in methods)
+                Chip(
+                  avatar: Icon(m['connected'] == true ? LucideIcons.circleCheck : LucideIcons.circle, size: 16, color: m['connected'] == true ? primary : faint),
+                  label: Text(tr(text(m['label']) ?? text(m['provider']) ?? ''), style: body(13, color: ink)),
+                  backgroundColor: field,
+                  side: BorderSide(color: line),
+                  shape: const StadiumBorder(),
+                ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }
