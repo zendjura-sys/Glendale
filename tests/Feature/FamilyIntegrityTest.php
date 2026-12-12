@@ -48,7 +48,7 @@ class FamilyIntegrityTest extends TestCase
 
     public function test_deleted_family_frees_its_members_and_tag(): void
     {
-        $owner = User::factory()->create();
+        $owner = User::factory()->withTwoFactor()->create(); // лідер видаляє сім’ю лише з 2FA
         $family = $this->family($owner);
         $mate = User::factory()->create();
         $family->members()->create(['user_id' => $mate->id, 'rp_nickname' => 'Tony_Moretti', 'static_id' => '20002', 'rank' => 1, 'status' => FamilyMember::STATUS_ACTIVE, 'joined_at' => now()]);

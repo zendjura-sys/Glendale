@@ -8,6 +8,10 @@ import type { Props as ManagePasskeysProps } from '@/components/manage-passkeys'
 import ManagePasskeys from '@/components/manage-passkeys';
 import type { Props as ManageTwoFactorProps } from '@/components/manage-two-factor';
 import ManageTwoFactor from '@/components/manage-two-factor';
+import {
+    SecurityCheckCard,
+    TrustedFriendsCard,
+} from '@/components/settings/security-center';
 import { SettingsCard, SettingsRow } from '@/layouts/settings/layout';
 import { tr } from '@/lib/i18n';
 
@@ -26,6 +30,8 @@ export default function Security(props: Props) {
             <Head title={tr('Безпека')} />
 
             <h1 className="sr-only">{tr('Безпека')}</h1>
+
+            <SecurityCheckCard />
 
             <SettingsCard
                 list
@@ -134,6 +140,8 @@ export default function Security(props: Props) {
                 canManagePasskeys={props.canManagePasskeys}
                 passkeys={props.passkeys}
             />
+
+            <TrustedFriendsCard />
         </>
     );
 }

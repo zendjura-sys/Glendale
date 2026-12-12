@@ -159,6 +159,7 @@ use App\Http\Controllers\Settings\PartnerController;
 use App\Http\Controllers\Settings\ProfileController as SettingsProfileController;
 use App\Http\Controllers\Settings\ProfileSkinController;
 use App\Http\Controllers\Settings\SectionsController;
+use App\Http\Controllers\Settings\SecurityCenterController;
 use App\Http\Controllers\Settings\StreamController;
 use App\Http\Controllers\SetupController;
 use App\Http\Controllers\SiteEventController;
@@ -936,6 +937,12 @@ Route::prefix('v1')->group(function () {
             Route::post('settings/partner', [PartnerController::class, 'store'])->middleware('throttle:5,10');
             Route::put('settings/theme', [AppearanceController::class, 'theme']);
             Route::put('settings/density', [AppearanceController::class, 'density'])->middleware('throttle:30,1');
+            Route::get('settings/security-check', [SecurityCenterController::class, 'check']);
+            Route::post('settings/security/not-me', [SecurityCenterController::class, 'notMe'])->middleware('throttle:5,1');
+            Route::get('settings/trusted-friends', [SecurityCenterController::class, 'trusted']);
+            Route::put('settings/trusted-friends', [SecurityCenterController::class, 'saveTrusted'])->middleware('throttle:10,1');
+            Route::get('recovery/vouch/{recovery}', [SecurityCenterController::class, 'vouch'])->whereNumber('recovery');
+            Route::post('recovery/vouch/{recovery}', [SecurityCenterController::class, 'reveal'])->whereNumber('recovery')->middleware('throttle:10,1');
             Route::get('settings/parental', [ParentalController::class, 'show']);
             Route::post('settings/parental', [ParentalController::class, 'invite'])->middleware('throttle:10,1');
             Route::post('settings/parental/{link}/accept', [ParentalController::class, 'accept'])->whereNumber('link');
@@ -1667,7 +1674,7 @@ Route::prefix('v1')->group(function () {
                     Route::get('audit', [Families\FamilyAuditController::class, 'index']);
                     Route::get('settings', [Families\FamilySettingsController::class, 'index']);
                     Route::put('settings', [Families\FamilySettingsController::class, 'update']);
-                    Route::delete('/', [Families\FamilySettingsController::class, 'destroy']);
+                    Route::delete('/', [Families\FamilySettingsController::class, 'destroy'])->middleware('leader.2fa');
 
                     Route::delete('apply', [Families\FamilyController::class, 'withdraw']);
                     Route::post('leave', [Families\FamilyController::class, 'leave']);
@@ -1688,7 +1695,7 @@ Route::prefix('v1')->group(function () {
                         Route::post('members/{member}/decline', [Families\FamilyMemberController::class, 'decline']);
                         Route::patch('members/{member}', [Families\FamilyMemberController::class, 'update']);
                         Route::post('members/{member}/kick', [Families\FamilyMemberController::class, 'kick']);
-                        Route::post('members/{member}/transfer', [Families\FamilyMemberController::class, 'transfer']);
+                        Route::post('members/{member}/transfer', [Families\FamilyMemberController::class, 'transfer'])->middleware('leader.2fa');
                         Route::post('members/{member}/mentor', [Families\FamilyMemberController::class, 'mentor']);
 
                         Route::post('discipline/{punishment}/revoke', [Families\FamilyDisciplineController::class, 'revoke']);

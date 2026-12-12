@@ -149,6 +149,7 @@ use App\Http\Controllers\ServerOwnerController;
 use App\Http\Controllers\ServerStatusController;
 use App\Http\Controllers\Settings\BadgeOrderController;
 use App\Http\Controllers\Settings\NotifySoundController;
+use App\Http\Controllers\Settings\SecurityCenterController;
 use App\Http\Controllers\SetupController;
 use App\Http\Controllers\SiteEventController;
 use App\Http\Controllers\SitemapController;
@@ -269,6 +270,13 @@ Route::get('party/{party}/card.png', [PartyRoomController::class, 'card'])->wher
 Route::get('r/{code}', [ReferralController::class, 'visit'])->where('code', '[a-z0-9]{8}')->middleware('throttle:60,1')->name('referrals.visit');
 
 // GC ID: завершення реєстрації після входу через Google чи Discord (нік, ім’я, дата народження, правила).
+// Відновлення акаунта через довірених друзів (гість): нік чи пошта → коди друзів → новий пароль.
+Route::get('account-recovery', [SecurityCenterController::class, 'recoveryPage'])->name('recovery.friends');
+Route::post('account-recovery', [SecurityCenterController::class, 'startRecovery'])->middleware('throttle:5,1')->name('recovery.friends.start');
+Route::post('account-recovery/{token}', [SecurityCenterController::class, 'verifyRecovery'])->middleware('throttle:10,1')->name('recovery.friends.verify');
+// «Це не я» з листа про новий вхід — підписане посилання, працює без входу.
+Route::get('security/not-me/{user}', [SecurityCenterController::class, 'notMeSigned'])->middleware(['signed', 'throttle:10,1'])->name('security.not-me.signed');
+
 Route::middleware('guest')->group(function () {
     Route::get('register/complete', [SocialAuthController::class, 'gcidForm'])->name('gcid.register');
     Route::post('register/complete', [SocialAuthController::class, 'gcidStore'])->middleware('throttle:20,1')->name('gcid.register.store');
@@ -1464,7 +1472,7 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
                 Route::post('members/{member}/decline', [Families\FamilyMemberController::class, 'decline'])->name('members.decline');
                 Route::patch('members/{member}', [Families\FamilyMemberController::class, 'update'])->name('members.update');
                 Route::post('members/{member}/kick', [Families\FamilyMemberController::class, 'kick'])->name('members.kick');
-                Route::post('members/{member}/transfer', [Families\FamilyMemberController::class, 'transfer'])->name('members.transfer');
+                Route::post('members/{member}/transfer', [Families\FamilyMemberController::class, 'transfer'])->middleware('leader.2fa')->name('members.transfer');
                 Route::post('members/{member}/nudge', [Families\FamilyMemberController::class, 'nudge'])->middleware('throttle:20,1')->name('members.nudge');
                 Route::post('members/{member}/mentor', [Families\FamilyMemberController::class, 'mentor'])->name('members.mentor');
             });
@@ -1537,7 +1545,7 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
             Route::post('settings/profile', [Families\FamilySettingsController::class, 'profile'])->name('settings.profile');
             Route::put('settings/server', [Families\FamilySettingsController::class, 'server'])->middleware('throttle:10,1')->name('settings.server');
             Route::put('settings', [Families\FamilySettingsController::class, 'update'])->name('settings.update');
-            Route::delete('/', [Families\FamilySettingsController::class, 'destroy'])->name('destroy');
+            Route::delete('/', [Families\FamilySettingsController::class, 'destroy'])->middleware('leader.2fa')->name('destroy');
             Route::put('settings/webhooks', [Families\FamilySettingsController::class, 'webhooks'])->name('settings.webhooks');
             Route::put('settings/jar', [Families\FamilySettingsController::class, 'jar'])->name('settings.jar');
             Route::post('settings/webhooks/test', [Families\FamilySettingsController::class, 'test'])->middleware('throttle:6,1')->name('settings.webhooks.test');

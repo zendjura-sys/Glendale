@@ -38,6 +38,14 @@ class NotifyActions
             ]];
         }
 
+        // «Це не я» на новому вході: завершити інші входи й отримати лист для нового пароля.
+        if ($kind === 'new_login') {
+            return [[
+                'key' => 'not_me', 'label' => 'Це не я', 'method' => 'POST', 'path' => '/settings/security/not-me',
+                'body' => [], 'done' => 'Інші входи завершено — перевірте пошту.',
+            ]];
+        }
+
         if ($kind === 'event_reminder' && is_string($data['rsvp'] ?? null)) {
             return [[
                 'key' => 'going', 'label' => 'Піду', 'method' => 'POST', 'path' => $data['rsvp'],

@@ -32,6 +32,7 @@ import 'families.dart';
 import 'i18n.dart';
 import 'events.dart';
 import 'extras.dart';
+import 'security_center.dart';
 import 'site_parity.dart';
 import 'platform.dart';
 import 'community_quiz.dart';
@@ -597,6 +598,8 @@ GoRouter buildRouter({required Session session, required TrackPlayer player, req
           GoRoute(path: '/settings/my-look', builder: (_, _) => const MyLookScreen()),
           GoRoute(path: '/settings/household', builder: (_, _) => const HouseholdScreen()),
           GoRoute(path: '/settings/parental', builder: (_, _) => const ParentalScreen()),
+          GoRoute(path: '/settings/security-check', builder: (_, _) => const SecurityCheckScreen()),
+          GoRoute(path: '/recovery/vouch/:id', builder: (_, state) => RecoveryVouchScreen(id: int.tryParse(state.pathParameters['id'] ?? '') ?? 0)),
           GoRoute(path: '/settings/profile-look', builder: (_, _) => const ProfileLookScreen()),
           GoRoute(path: '/settings/notifications', builder: (_, _) => const NotifyPrefsScreen()),
           GoRoute(path: '/start', builder: (_, _) => const StartScreen()),

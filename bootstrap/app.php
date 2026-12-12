@@ -12,6 +12,7 @@ use App\Http\Middleware\EnsureModuleEnabled;
 use App\Http\Middleware\EnsureUserIsAdmin;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\ParentalRestTime;
+use App\Http\Middleware\RequireLeader2fa;
 use App\Http\Middleware\SetLocale;
 use App\Http\Middleware\ThrottlePerRoute;
 use App\Http\Middleware\TrackUserActivity;
@@ -76,6 +77,8 @@ return Application::configure(basePath: dirname(__DIR__))
             // Нічна пауза батьківського контролю (№227).
             'parental' => ParentalRestTime::class,
             'family.section' => EnsureFamilySection::class,
+            // Лідери сімей і власники серверів: небезпечні дії лише з 2FA.
+            'leader.2fa' => RequireLeader2fa::class,
             // Окремий лічильник throttle на кожен маршрут (див. ThrottlePerRoute).
             'throttle' => ThrottlePerRoute::class,
             'auth.api' => AuthenticateApiToken::class,

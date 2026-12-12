@@ -30,7 +30,7 @@ class SoftDeletedUniqueReuseTest extends TestCase
             'status' => GtaServer::STATUS_PUBLISHED,
             'origin' => 'seed',
         ]);
-        $owner = User::factory()->create();
+        $owner = User::factory()->withTwoFactor()->create(); // лідер видаляє сім’ю лише з 2FA
         $family = app(FamilyService::class)->create($owner, [
             'server_id' => $server->id,
             'name' => 'BlackRock',

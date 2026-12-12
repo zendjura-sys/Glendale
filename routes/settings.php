@@ -14,6 +14,7 @@ use App\Http\Controllers\Settings\PartnerController;
 use App\Http\Controllers\Settings\ProfileController;
 use App\Http\Controllers\Settings\ProfileSkinController;
 use App\Http\Controllers\Settings\SectionsController;
+use App\Http\Controllers\Settings\SecurityCenterController;
 use App\Http\Controllers\Settings\SecurityController;
 use App\Http\Controllers\Settings\StreamController;
 use Illuminate\Auth\Middleware\RequirePassword;
@@ -29,6 +30,13 @@ Route::middleware(['auth'])->group(function () {
     Route::put('settings/appearance', [AppearanceController::class, 'update'])->name('appearance.update');
     Route::put('settings/theme', [AppearanceController::class, 'theme'])->name('appearance.theme');
     Route::put('settings/density', [AppearanceController::class, 'density'])->middleware('throttle:30,1')->name('appearance.density');
+    // Безпека: перевірка одним екраном, «Це не я», довірені друзі (група 13).
+    Route::get('settings/security-check', [SecurityCenterController::class, 'check'])->name('security.check');
+    Route::post('settings/security/not-me', [SecurityCenterController::class, 'notMe'])->middleware('throttle:5,1')->name('security.not-me');
+    Route::get('settings/trusted-friends', [SecurityCenterController::class, 'trusted'])->name('security.trusted');
+    Route::put('settings/trusted-friends', [SecurityCenterController::class, 'saveTrusted'])->middleware('throttle:10,1')->name('security.trusted.save');
+    Route::get('recovery/vouch/{recovery}', [SecurityCenterController::class, 'vouch'])->whereNumber('recovery')->name('recovery.vouch');
+    Route::post('recovery/vouch/{recovery}', [SecurityCenterController::class, 'reveal'])->whereNumber('recovery')->middleware('throttle:10,1')->name('recovery.vouch.reveal');
     // Батьківський контроль (№227).
     Route::get('settings/parental', [ParentalController::class, 'edit'])->name('parental.edit');
     Route::post('settings/parental', [ParentalController::class, 'invite'])->middleware('throttle:10,1')->name('parental.invite');

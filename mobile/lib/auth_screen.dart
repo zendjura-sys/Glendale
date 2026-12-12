@@ -449,6 +449,18 @@ class _AuthScreenState extends State<AuthScreen> {
           ),
         ),
       ),
+      // Відновлення через довірених друзів (сторінка сайту: нік → коди друзів → новий пароль).
+      if (!register && ticket == null && regToken == null)
+        Align(
+          alignment: Alignment.centerRight,
+          child: Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: GestureDetector(
+              onTap: () => launchUrl(Uri.parse('${Api.root}/account-recovery'), mode: LaunchMode.externalApplication),
+              child: Text(tr('Відновити через друзів'), style: body(13, color: const Color(0x99FFFFFF), weight: FontWeight.w500)),
+            ),
+          ),
+        ),
       if (ticket == null && regToken == null) ...[
         const SizedBox(height: 24),
         Row(children: [

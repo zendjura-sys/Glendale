@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Support\Mail\AccountMail;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
+use Illuminate\Support\Facades\URL;
 
 /**
  * Вхід з нового пристрою: сповіщення в дзвіночку й лист (лист можна вимкнути в «Акаунті»).
@@ -34,9 +35,9 @@ class NewLoginNotice extends Notification
         return AccountMail::message(
             'Новий вхід в акаунт '.config('app.name'),
             "Хтось увійшов у ваш акаунт: {$this->device}".($this->ip ? ", IP {$this->ip}" : '').", {$this->at} (Київ). Якщо це ви — нічого робити не потрібно.",
-            'Переглянути пристрої',
-            url('/settings/account'),
-            'Не впізнаєте вхід? Змініть пароль і натисніть «Завершити всі інші сесії» в налаштуваннях акаунта.',
+            'Це не я — завершити всі входи',
+            URL::temporarySignedRoute('security.not-me.signed', now()->addDays(3), ['user' => $notifiable instanceof User ? $notifiable->id : 0]),
+            'Кнопка вище завершить усі входи й надішле посилання для нового пароля. Переглянути пристрої: '.url('/settings/account'),
         );
     }
 

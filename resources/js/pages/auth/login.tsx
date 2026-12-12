@@ -106,6 +106,16 @@ export default function Login({ status, canResetPassword }: Props) {
                                         {tr('Забули пароль?')}
                                     </TextLink>
                                 )}
+                                <TextLink
+                                    href="/account-recovery"
+                                    className={
+                                        canResetPassword
+                                            ? 'text-xs text-white/50'
+                                            : 'ml-auto text-xs text-white/50'
+                                    }
+                                >
+                                    {tr('Через друзів')}
+                                </TextLink>
                             </div>
 
                             <div className="mt-3 flex flex-col items-center gap-4">

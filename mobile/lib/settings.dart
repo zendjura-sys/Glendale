@@ -290,6 +290,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     _link(LucideIcons.appWindow, tr('Підключені застосунки'), '/settings/connected-apps'),
                     _link(LucideIcons.usersRound, tr('Сімейний план GameCon+'), '/settings/household'),
                     _link(LucideIcons.shieldCheck, tr('Батьківський контроль'), '/settings/parental'),
+                    _link(LucideIcons.shieldAlert, 'GC ID Guard', '/settings/security-check', hint: tr('Перевірка безпеки, 2FA, входи, довірені друзі')),
                   ]),
                 ),
                 const SizedBox(height: 12),
