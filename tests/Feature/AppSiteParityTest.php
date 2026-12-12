@@ -188,6 +188,14 @@ class AppSiteParityTest extends TestCase
         $this->withToken($this->app_token($owner))->getJson("/api/v1/site/c/{$community->slug}/quiz")->assertOk()->assertJsonPath('can_host', true);
     }
 
+    public function test_app_and_site_get_community_ama(): void
+    {
+        $owner = User::factory()->create();
+        $community = app(CommunityService::class)->create($owner, ['name' => 'AMA', 'type' => 'group', 'privacy' => 'open', 'wall' => 'open', 'category' => 'games']);
+        $this->actingAs($owner)->getJson("/c/{$community->slug}/ama")->assertOk()->assertJsonPath('amas', [])->assertJsonPath('can_manage', true);
+        $this->withToken($this->app_token($owner))->getJson("/api/v1/site/c/{$community->slug}/ama")->assertOk()->assertJsonPath('can_manage', true);
+    }
+
     public function test_site_tour_offered_to_new_accounts_once(): void
     {
         $fresh = User::factory()->create();

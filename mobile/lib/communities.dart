@@ -872,6 +872,11 @@ class _CommunityScreenState extends State<CommunityScreen> {
             const SizedBox(height: 8),
             GhostButton(label: tr('Вікторина'), icon: LucideIcons.circleHelp, compact: true, onPressed: () => context.push('/communities/${widget.slug}/quiz')),
           ],
+          // AMA: питання заздалегідь, голоси, закріплені відповіді (група 15).
+          if (membership?['status'] == 'active' && AppScope.read(context).session.pluginOn('community_ama')) ...[
+            const SizedBox(height: 8),
+            GhostButton(label: tr('AMA: питайте що завгодно'), icon: LucideIcons.messageCircleQuestion, compact: true, onPressed: () => context.push('/communities/${widget.slug}/ama')),
+          ],
           if (members.isNotEmpty) ...[
             const SizedBox(height: 12),
             Glass(

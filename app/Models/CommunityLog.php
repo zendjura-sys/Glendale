@@ -37,6 +37,10 @@ class CommunityLog extends Model
         'settings.rules' => 'Змінив правила й модерацію',
         'settings.access' => 'Змінив доступ',
         'settings.image' => 'Змінив аватар чи обкладинку',
+        'ama.create' => 'Оголосив AMA',
+        'ama.status' => 'Змінив стан AMA',
+        'ama.answer' => 'Відповів на питання AMA',
+        'ama.delete' => 'Прибрав питання AMA',
     ];
 
     protected function casts(): array

@@ -29,6 +29,7 @@ use App\Http\Controllers\ClanFollowController;
 use App\Http\Controllers\ClanLeagueController;
 use App\Http\Controllers\ClanTeamStatsController;
 use App\Http\Controllers\CommentController;
+use App\Http\Controllers\CommunityAmaController;
 use App\Http\Controllers\CommunityChannelController;
 use App\Http\Controllers\CommunityController;
 use App\Http\Controllers\CommunityGuestController;
@@ -814,6 +815,14 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
             Route::post('quiz', [CommunityQuizController::class, 'store'])->middleware('throttle:20,1')->name('quiz.store');
             Route::post('quiz/{quiz}/advance', [CommunityQuizController::class, 'advance'])->whereNumber('quiz')->withoutScopedBindings()->middleware('throttle:120,1')->name('quiz.advance');
             Route::post('quiz/{quiz}/answer', [CommunityQuizController::class, 'answer'])->whereNumber('quiz')->withoutScopedBindings()->middleware('throttle:120,1')->name('quiz.answer');
+            // AMA (група 15): питання заздалегідь, голоси, закріплені відповіді.
+            Route::get('ama', [CommunityAmaController::class, 'index'])->name('ama.index');
+            Route::post('ama', [CommunityAmaController::class, 'store'])->middleware('throttle:10,1')->name('ama.store');
+            Route::put('ama/{ama}/status', [CommunityAmaController::class, 'status'])->whereNumber('ama')->withoutScopedBindings()->name('ama.status');
+            Route::post('ama/{ama}/questions', [CommunityAmaController::class, 'ask'])->whereNumber('ama')->withoutScopedBindings()->middleware('throttle:20,1')->name('ama.ask');
+            Route::post('ama/{ama}/questions/{question}/vote', [CommunityAmaController::class, 'vote'])->whereNumber(['ama', 'question'])->withoutScopedBindings()->middleware('throttle:120,1')->name('ama.vote');
+            Route::post('ama/{ama}/questions/{question}/answer', [CommunityAmaController::class, 'answer'])->whereNumber(['ama', 'question'])->withoutScopedBindings()->middleware('throttle:60,1')->name('ama.answer');
+            Route::delete('ama/{ama}/questions/{question}', [CommunityAmaController::class, 'destroy'])->whereNumber(['ama', 'question'])->withoutScopedBindings()->name('ama.destroy');
             Route::get('stickers', [CommunityStickerController::class, 'show'])->name('stickers');
             Route::post('stickers', [CommunityStickerController::class, 'upload'])->middleware('throttle:10,1')->name('stickers.upload');
             Route::delete('stickers/{sticker}', [CommunityStickerController::class, 'destroy'])->whereNumber('sticker')->withoutScopedBindings()->name('stickers.destroy');

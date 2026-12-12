@@ -1,5 +1,5 @@
 import { Discussions } from '@/components/Discussions';
-import { BookOpen, CalendarDays, LogOut, MessagesSquare, Plus, ScrollText, Search, Settings, UsersRound } from 'lucide-react';
+import { BookOpen, CalendarDays, ChevronUp, LogOut, MessageCircleQuestion, MessagesSquare, Pin, Plus, ScrollText, Search, Settings, UsersRound } from 'lucide-react';
 import { useState } from 'react';
 import { Button, Card, Field, Input, Loading, Masonry, PageHeader, Select, StatTile, Tabs, TextArea, useAction, useSite, when } from '@/components/kit';
 import { Composer, type Post, PostCard } from '@/components/Post';
@@ -82,7 +82,7 @@ type Community = {
     posts: { data: Post[] };
     queue: Post[];
 };
-type TabId = 'posts' | 'talk' | 'members' | 'events' | 'wiki' | 'rules' | 'settings';
+type TabId = 'posts' | 'talk' | 'members' | 'events' | 'ama' | 'wiki' | 'rules' | 'settings';
 
 /** Спільнота повністю: записи (і від імені спільноти), учасники й заявки, події, вікі, правила, налаштування; вступ і вихід. */
 export function CommunityPage({ slug }: { slug: string }) {
@@ -106,6 +106,7 @@ export function CommunityPage({ slug }: { slug: string }) {
     const tabs: (SectionCard & { id: TabId; show: boolean })[] = [
         { id: 'members', label: 'Учасники', icon: UsersRound, show: d.can.view, ...(d.can.manage && d.stats.requests ? { value: String(d.stats.requests), note: 'заявок на вступ', hot: true } : { value: String(d.stats.members), note: 'учасників' }) },
         { id: 'events', label: 'Календар', icon: CalendarDays, art: 'events', show: d.can.view, note: 'Зустрічі й турніри' },
+        { id: 'ama', label: 'AMA', icon: MessageCircleQuestion, show: member, note: 'Питайте що завгодно' },
         { id: 'talk', label: 'Обговорення', icon: MessagesSquare, show: d.can.view, note: 'Теми й рішення спільноти' },
         { id: 'wiki', label: 'Вікі', icon: BookOpen, show: d.can.view, note: 'Довідник спільноти' },
         { id: 'rules', label: 'Правила', icon: ScrollText, art: 'charter', show: !!(d.rules.rules || d.rules.handbook), note: 'Правила й довідник' },
@@ -144,6 +145,7 @@ export function CommunityPage({ slug }: { slug: string }) {
                 {tab === 'members' && <CommunityMembers slug={slug} manage={d.can.manage} />}
                 {tab === 'events' && <CommunityEvents slug={slug} />}
                 {tab === 'wiki' && <CommunityWiki slug={slug} />}
+                {tab === 'ama' && <CommunityAma slug={slug} />}
                 {tab === 'rules' && (
                     <Masonry min={420}>
                         {d.rules.rules && (
@@ -356,6 +358,137 @@ function CommunityEvents({ slug }: { slug: string }) {
                     </Card>
                 ))}
             </div>
+        </div>
+    );
+}
+
+type AmaQuestion = { id: number; body: string; user: User; votes: number; voted: boolean; answer: string | null; pinned: boolean; can_delete: boolean };
+type Ama = { id: number; title: string; status: 'open' | 'live' | 'done'; host: User; can_answer: boolean; questions: AmaQuestion[] };
+const AMA_STATUS: Record<Ama['status'], string> = { open: 'Збираємо питання', live: 'Наживо', done: 'Завершено' };
+
+/** AMA (група 15): питання заздалегідь, голоси за найкращі, відповіді гостя закріплюються нагорі. */
+function CommunityAma({ slug }: { slug: string }) {
+    const page = useSite<{ amas: Ama[]; can_manage: boolean }>(`/c/${slug}/ama`);
+    const { run, busy } = useAction();
+    const [ask, setAsk] = useState<Record<number, string>>({});
+    const [create, setCreate] = useState<{ title: string; host: string } | null>(null);
+    if (!page.data) return <Loading error={page.error} />;
+    const d = page.data;
+    const base = `/c/${slug}/ama`;
+    return (
+        <div className="space-y-4">
+            {d.amas.length === 0 && <p className="text-sm text-white/45">Зараз AMA немає.</p>}
+            {d.amas.map((ama) => (
+                <Card
+                    key={ama.id}
+                    title={ama.title}
+                    actions={
+                        ama.can_answer &&
+                        ama.status !== 'done' && (
+                            <Button small onClick={() => void run('PUT', `${base}/${ama.id}/status`, { status: 'done' }, 'AMA завершено.', page.reload)}>
+                                Завершити
+                            </Button>
+                        )
+                    }
+                >
+                    <p className="mb-3 text-xs text-white/50">
+                        {ama.host.name} · <span className={ama.status === 'live' ? 'text-neon-cyan' : ''}>{AMA_STATUS[ama.status]}</span>
+                    </p>
+                    {ama.status !== 'done' && (
+                        <div className="mb-3 flex gap-2">
+                            <Input value={ask[ama.id] ?? ''} maxLength={500} placeholder="Ваше питання…" onChange={(e) => setAsk({ ...ask, [ama.id]: e.target.value })} />
+                            <Button
+                                tone="primary"
+                                disabled={busy || (ask[ama.id] ?? '').trim().length < 3}
+                                onClick={() =>
+                                    void run('POST', `${base}/${ama.id}/questions`, { body: ask[ama.id] }, 'Питання додано.', async () => (setAsk({ ...ask, [ama.id]: '' }), await page.reload()))
+                                }
+                            >
+                                Запитати
+                            </Button>
+                        </div>
+                    )}
+                    {ama.questions.length === 0 && <p className="text-sm text-white/45">Питань ще немає — будьте першими.</p>}
+                    <div className="space-y-2">
+                        {ama.questions.map((q) => (
+                            <div key={q.id} className={`flex gap-3 rounded-xl border p-3 ${q.pinned ? 'border-neon-cyan/40' : 'border-white/10'}`}>
+                                <button
+                                    type="button"
+                                    aria-pressed={q.voted}
+                                    disabled={busy || ama.status === 'done'}
+                                    onClick={() => void run('POST', `${base}/${ama.id}/questions/${q.id}/vote`, {}, undefined, page.reload)}
+                                    className={`flex w-10 shrink-0 flex-col items-center rounded-lg py-1 text-xs ${q.voted ? 'bg-neon-cyan/15 text-neon-cyan' : 'text-white/50 hover:text-white'}`}
+                                >
+                                    <ChevronUp size={16} />
+                                    {q.votes}
+                                </button>
+                                <div className="min-w-0 flex-1">
+                                    <p className="text-sm">{q.body}</p>
+                                    <p className="text-xs text-white/45">{q.user.name}</p>
+                                    {q.answer && (
+                                        <div className="mt-2 rounded-lg bg-white/5 p-2 text-sm whitespace-pre-line">
+                                            <span className="mb-1 flex items-center gap-1 text-xs font-semibold text-neon-cyan">
+                                                <Pin size={12} /> Відповідь {ama.host.name}
+                                            </span>
+                                            {q.answer}
+                                        </div>
+                                    )}
+                                    <div className="mt-1 flex gap-3 text-xs">
+                                        {ama.can_answer && (
+                                            <button
+                                                type="button"
+                                                className="text-neon-cyan"
+                                                onClick={() => {
+                                                    const answer = window.prompt('Відповідь', q.answer ?? '');
+                                                    if (answer?.trim()) void run('POST', `${base}/${ama.id}/questions/${q.id}/answer`, { answer }, 'Відповідь закріплено.', page.reload);
+                                                }}
+                                            >
+                                                {q.answer ? 'Змінити відповідь' : 'Відповісти'}
+                                            </button>
+                                        )}
+                                        {q.can_delete && (
+                                            <button
+                                                type="button"
+                                                className="text-white/45 hover:text-red-300"
+                                                onClick={() => void run('DELETE', `${base}/${ama.id}/questions/${q.id}`, undefined, 'Прибрано.', page.reload)}
+                                            >
+                                                Прибрати
+                                            </button>
+                                        )}
+                                    </div>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </Card>
+            ))}
+            {d.can_manage &&
+                (create ? (
+                    <Card title="Нове AMA">
+                        <div className="space-y-2">
+                            <Field label="Тема">
+                                <Input value={create.title} maxLength={160} onChange={(e) => setCreate({ ...create, title: e.target.value })} />
+                            </Field>
+                            <Field label="Хто відповідає (нік, порожньо — ви)">
+                                <Input value={create.host} placeholder="@nickname" onChange={(e) => setCreate({ ...create, host: e.target.value })} />
+                            </Field>
+                            <div className="flex justify-end gap-2">
+                                <Button onClick={() => setCreate(null)}>Скасувати</Button>
+                                <Button
+                                    tone="primary"
+                                    disabled={busy || create.title.trim().length < 3}
+                                    onClick={() => void run('POST', base, { title: create.title, host: create.host || null }, 'AMA оголошено.', async () => (setCreate(null), await page.reload()))}
+                                >
+                                    Оголосити
+                                </Button>
+                            </div>
+                        </div>
+                    </Card>
+                ) : (
+                    <Button onClick={() => setCreate({ title: '', host: '' })}>
+                        <Plus size={15} /> Оголосити AMA
+                    </Button>
+                ))}
         </div>
     );
 }

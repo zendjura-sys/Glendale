@@ -35,6 +35,7 @@ import 'extras.dart';
 import 'security_center.dart';
 import 'site_parity.dart';
 import 'platform.dart';
+import 'community_ama.dart';
 import 'community_quiz.dart';
 import 'family_widget.dart';
 import 'game_card.dart';
@@ -359,6 +360,10 @@ GoRouter buildRouter({required Session session, required TrackPlayer player, req
                   GoRoute(
                     path: 'calendar',
                     builder: (_, state) => CommunityCalendarScreen(slug: state.pathParameters['slug']!),
+                  ),
+                  GoRoute(
+                    path: 'ama',
+                    builder: (_, state) => CommunityAmaScreen(slug: state.pathParameters['slug']!),
                   ),
                   GoRoute(
                     path: 'quiz',

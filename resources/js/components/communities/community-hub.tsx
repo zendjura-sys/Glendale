@@ -1,3 +1,4 @@
+import { CommunityAma } from '@/components/communities/community-ama';
 import { LiveQuiz } from '@/components/communities/live-quiz';
 import { Link } from '@inertiajs/react';
 import { BookOpenText, CalendarDays, Medal, Sticker } from 'lucide-react';
@@ -43,6 +44,7 @@ export function CommunityHub({ slug }: { slug: string }) {
     const [hub, setHub] = useState<Hub | null>(null);
     const stickersOn = usePlugin('community_stickers');
     const quizOn = usePlugin('community_quiz');
+    const amaOn = usePlugin('community_ama');
 
     useEffect(() => {
         void api<Hub>('GET', `/c/${slug}/hub`)
@@ -58,6 +60,7 @@ export function CommunityHub({ slug }: { slug: string }) {
     return (
         <>
             {quizOn && <LiveQuiz slug={slug} />}
+            {amaOn && <CommunityAma slug={slug} />}
             {showEvents && (
                 <Widget
                     title={tr('Події')}
