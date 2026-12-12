@@ -40,7 +40,7 @@ import { NotchBadge, NotchedCard } from '@/components/NotchedCard';
 import { IconButton } from '@/components/ui';
 import { api } from '@/lib/api';
 import { defaultConfig, migrateRestream, type Source, type SourceKind, type StudioConfig, StudioEngine, uid } from './engine';
-import { resetTimer, type TimerMode, toggleTimer, TRANSITIONS, type TransitionKind } from './pure';
+import { type AutoSwitch, autoScene, resetTimer, type TimerMode, toggleTimer, TRANSITIONS, type TransitionKind } from './pure';
 import { hotkeyLabel, parseStudioAction, STUDIO_HOTKEYS } from '../../../main/studio-hotkeys';
 
 const KIND: Record<SourceKind, { label: string; icon: typeof Monitor }> = {
@@ -121,6 +121,17 @@ function StudioBody({ engine }: { engine: StudioEngine }) {
         return () => window.removeEventListener('keydown', onKey);
     }, [engine, config.scenes]);
     // Ctrl+Alt+… — ті самі дії з гри, коли студія у фоні.
+    // Автоперемикач: гра у фокусі — своя сцена, без гри — «Перерва». Клік у саму студію не рахується.
+    // Лише на зміну гри: повторні сигнали (раз на ~15 с) не скасовують сцену, яку людина обрала вручну.
+    useEffect(() => {
+        let last: string | null | undefined;
+        return window.gamecon.onGame((game) => {
+            if (game === last || (game === null && document.hasFocus())) return;
+            last = game;
+            const target = autoScene(engine.config.autoSwitch, game, engine.config.scenes.map((s) => s.id));
+            if (target && target !== engine.config.active) engine.switchScene(target);
+        });
+    }, [engine]);
     const [hotkeysTaken, setHotkeysTaken] = useState<string[]>([]);
     const hotkeysOn = config.hotkeys !== false;
     useEffect(() => {
@@ -311,9 +322,10 @@ function StudioBody({ engine }: { engine: StudioEngine }) {
                         title={STUDIO_HOTKEYS.filter((h) => !h.action.startsWith('scene:') && !h.action.startsWith('source:')).map((h) => `${hotkeyLabel(h.accelerator)} — ${h.label}`).concat('Ctrl+Alt+1…9 — сцени', 'Ctrl+Alt+Shift+1…9 — показати/сховати джерело').join('\n')}
                     >
                         <input type="checkbox" checked={hotkeysOn} onChange={(e) => ((config.hotkeys = e.target.checked), commit())} className="accent-[#22d3ee]" />
-                        Клавіші з гри (Ctrl+Alt)
-                        {hotkeysOn && hotkeysTaken.length < STUDIO_HOTKEYS.length && <span className="text-amber-300">· {STUDIO_HOTKEYS.length - hotkeysTaken.length} зайнято</span>}
+                        Клавіші Ctrl+Alt
+                        {hotkeysOn && hotkeysTaken.length < STUDIO_HOTKEYS.length && <span className="ml-auto text-amber-300" title="Ці поєднання вже зайняла інша програма">{STUDIO_HOTKEYS.length - hotkeysTaken.length} зайн.</span>}
                     </label>
+                    <AutoSwitchPanel config={config} onChange={commit} />
                     {config.studioMode && (
                         <button type="button" onClick={() => (engine.transition(), commit())} disabled={scene.id === config.active} className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-lg bg-neon-cyan/20 py-1.5 text-sm font-semibold ring-1 ring-neon-cyan/50 hover:bg-neon-cyan/30 disabled:opacity-40">
                             <ArrowRightLeft size={14} /> Перехід
@@ -987,6 +999,65 @@ function RestreamDialog({ dests, onChange, onClose }: { dests: Destination[]; on
                     ))}
                 </div>
             </div>
+        </div>
+    );
+}
+
+/** Автоперемикач сцен: що показувати, коли гра у фокусі, коли її немає, і правила для окремих ігор. */
+function AutoSwitchPanel({ config, onChange }: { config: StudioConfig; onChange: () => void }) {
+    const auto: AutoSwitch = config.autoSwitch ?? { enabled: false, game: config.scenes[0]?.id ?? '', idle: config.scenes.find((s) => /перерв/i.test(s.name))?.id ?? '', rules: [] };
+    const set = (patch: Partial<AutoSwitch>): void => {
+        config.autoSwitch = { ...auto, ...patch };
+        onChange();
+    };
+    const select = 'min-w-0 flex-1 rounded-md bg-white/5 px-1.5 py-1 text-xs text-white outline-none';
+    const scenes = (value: string, change: (id: string) => void, none?: string) => (
+        <select className={select} value={value} onChange={(e) => change(e.target.value)}>
+            {none && <option value="">{none}</option>}
+            {config.scenes.map((s) => (
+                <option key={s.id} value={s.id}>
+                    {s.name}
+                </option>
+            ))}
+        </select>
+    );
+    return (
+        <div className="mt-1">
+            <label className="flex items-center gap-2 text-xs text-white/60" title="Сцена змінюється сама, коли гра виходить у фокус або згортається">
+                <input type="checkbox" checked={auto.enabled} onChange={(e) => set({ enabled: e.target.checked })} className="accent-[#22d3ee]" />
+                Автоперемикання сцен
+            </label>
+            {auto.enabled && (
+                <div className="mt-1.5 space-y-1 text-[11px] text-white/50">
+                    <div className="flex items-center gap-1.5">
+                        <span className="w-16 shrink-0">Гра</span>
+                        {scenes(auto.game, (game) => set({ game }), 'не змінювати')}
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                        <span className="w-16 shrink-0">Без гри</span>
+                        {scenes(auto.idle, (idle) => set({ idle }), 'не змінювати')}
+                    </div>
+                    {auto.rules.map((r, i) => (
+                        <div key={i} className="flex items-center gap-1">
+                            <input
+                                value={r.match}
+                                placeholder="Назва гри"
+                                aria-label="Назва гри містить"
+                                onChange={(e) => set({ rules: auto.rules.map((x, j) => (j === i ? { ...x, match: e.target.value } : x)) })}
+                                className="min-w-0 flex-1 rounded-md bg-white/5 px-1.5 py-1 text-xs text-white outline-none"
+                            />
+                            <span className="text-white/30">→</span>
+                            {scenes(r.scene, (scene) => set({ rules: auto.rules.map((x, j) => (j === i ? { ...x, scene } : x)) }))}
+                            <button type="button" aria-label="Прибрати правило" onClick={() => set({ rules: auto.rules.filter((_, j) => j !== i) })} className="rounded p-1 text-white/40 hover:text-white">
+                                <X size={12} />
+                            </button>
+                        </div>
+                    ))}
+                    <button type="button" onClick={() => set({ rules: [...auto.rules, { match: '', scene: config.scenes[0]?.id ?? '' }] })} className="text-neon-cyan hover:underline">
+                        + Правило для гри
+                    </button>
+                </div>
+            )}
         </div>
     );
 }

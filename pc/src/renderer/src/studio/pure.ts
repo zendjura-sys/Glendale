@@ -76,3 +76,22 @@ export function transitionFrame(kind: TransitionKind, t: number, width: number):
             return { from: { x: 0, alpha: 1 }, to: { x: 0, alpha: p } };
     }
 }
+
+/** Автоперемикач сцен: правила за назвою гри, потім «гра у фокусі» / «без гри». */
+export type AutoSwitch = { enabled: boolean; game: string; idle: string; rules: { match: string; scene: string }[] };
+
+/**
+ * Яку сцену поставити для гри у фокусі (null — нічого не змінювати).
+ * Правила перевіряються по черзі (частина назви, без регістру); сцени, яких уже немає, пропускаються.
+ */
+export function autoScene(auto: AutoSwitch | undefined, game: string | null, sceneIds: string[]): string | null {
+    if (!auto?.enabled) return null;
+    const exists = (id: string): boolean => id !== '' && sceneIds.includes(id);
+    if (game !== null) {
+        const title = game.toLocaleLowerCase();
+        const rule = auto.rules.find((r) => r.match.trim() !== '' && title.includes(r.match.trim().toLocaleLowerCase()) && exists(r.scene));
+        if (rule) return rule.scene;
+        return exists(auto.game) ? auto.game : null;
+    }
+    return exists(auto.idle) ? auto.idle : null;
+}

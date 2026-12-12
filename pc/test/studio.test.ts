@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { hotkeyLabel, parseStudioAction, STUDIO_HOTKEYS } from '../src/main/studio-hotkeys';
-import { counterText, formatClock, resetTimer, timerSeconds, timerText, toggleTimer, transitionFrame } from '../src/renderer/src/studio/pure';
+import { autoScene, counterText, formatClock, resetTimer, timerSeconds, timerText, toggleTimer, transitionFrame } from '../src/renderer/src/studio/pure';
 
 describe('студія: таймер і лічильник', () => {
     it('формат часу', () => {
@@ -71,5 +71,29 @@ describe('гарячі клавіші студії', () => {
     it('підпис для людини', () => {
         expect(hotkeyLabel('CommandOrControl+Alt+1')).toBe('Ctrl+Alt+1');
         expect(hotkeyLabel('CommandOrControl+Alt+T', true)).toBe('⌘+Alt+T');
+    });
+});
+
+describe('автоперемикач сцен', () => {
+    const ids = ['g', 'b', 'cs'];
+    const auto = { enabled: true, game: 'g', idle: 'b', rules: [{ match: 'counter-strike', scene: 'cs' }, { match: 'dota', scene: 'gone' }] };
+
+    it('вимкнений — нічого не робить', () => {
+        expect(autoScene({ ...auto, enabled: false }, 'GTA V', ids)).toBeNull();
+        expect(autoScene(undefined, null, ids)).toBeNull();
+    });
+
+    it('правило за назвою гри важливіше за «гру у фокусі»', () => {
+        expect(autoScene(auto, 'Counter-Strike 2', ids)).toBe('cs');
+        expect(autoScene(auto, 'GTA V', ids)).toBe('g');
+    });
+
+    it('правило з видаленою сценою пропускається', () => {
+        expect(autoScene(auto, 'Dota 2', ids)).toBe('g');
+    });
+
+    it('без гри — «Перерва» або нічого', () => {
+        expect(autoScene(auto, null, ids)).toBe('b');
+        expect(autoScene({ ...auto, idle: '' }, null, ids)).toBeNull();
     });
 });

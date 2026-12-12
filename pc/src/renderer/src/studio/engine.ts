@@ -1,7 +1,7 @@
 import { Room, RoomEvent, Track } from 'livekit-client';
 import { api } from '@/lib/api';
 import { type Destination, rtmpTarget } from '../../../main/restream-pure';
-import { counterText, type TimerMode, timerText, type TransitionKind, transitionFrame } from './pure';
+import { type AutoSwitch, counterText, type TimerMode, timerText, type TransitionKind, transitionFrame } from './pure';
 
 export type SourceKind = 'screen' | 'window' | 'camera' | 'image' | 'text' | 'color' | 'goals' | 'poll' | 'timer' | 'counter';
 /** Дані ефіру для живих джерел «Цілі ефіру» й «Ставка ефіру». */
@@ -34,6 +34,8 @@ export type StudioConfig = { scenes: Scene[]; active: string; output: Output; mi
     studioMode?: boolean;
     /** Глобальні гарячі клавіші Ctrl+Alt+… (типово увімкнені). */
     hotkeys?: boolean;
+    /** Автоперемикач сцен за грою у фокусі. */
+    autoSwitch?: AutoSwitch;
     preview?: string };
 
 export const uid = (): string => Math.random().toString(36).slice(2, 10);
