@@ -18,6 +18,7 @@ import 'ai_tools.dart';
 import 'api.dart';
 import 'data_saver.dart';
 import 'catch_up.dart';
+import 'chat_cards.dart';
 import 'chat_extras.dart';
 import 'chat_fun.dart';
 import 'listen_together.dart';
@@ -922,6 +923,7 @@ class _ChatScreenState extends State<ChatScreen> {
 
   Future<void> _attach() async {
     final group = mapOf(conversation)['type'] == 'group';
+    final modules = AppScope.read(context).session.modules;
     final choice = await showGcSheet<String>(
       context,
       builder: (sheet) => Padding(
@@ -934,6 +936,12 @@ class _ChatScreenState extends State<ChatScreen> {
           _AttachOption(icon: LucideIcons.userRound, color: Color(0xFF2DD4BF), title: tr('Контакт'), subtitle: tr('Пошук на GameCon'), onTap: () => Navigator.pop(sheet, 'contact')),
           if (group)
             _AttachOption(icon: LucideIcons.chartBar, color: Color(0xFFFBBF24), title: tr('Опитування'), subtitle: tr('Голосування в групі'), onTap: () => Navigator.pop(sheet, 'poll')),
+          if (modules == null || modules.contains('cinema'))
+            _AttachOption(icon: LucideIcons.clapperboard, color: Color(0xFFF43F5E), title: tr('Кіно'), subtitle: tr('Фільм чи серіал з постером'), onTap: () => Navigator.pop(sheet, 'movie')),
+          if (modules == null || modules.contains('music'))
+            _AttachOption(icon: LucideIcons.music2, color: Color(0xFFEC4899), title: tr('Музика'), subtitle: tr('Пісня з обкладинкою'), onTap: () => Navigator.pop(sheet, 'track')),
+          if (modules == null || modules.contains('games'))
+            _AttachOption(icon: LucideIcons.gamepad2, color: Color(0xFF22C55E), title: tr('Гра'), subtitle: tr('Назва, жанри й постер'), onTap: () => Navigator.pop(sheet, 'game')),
         ]),
       ),
     );
@@ -953,6 +961,14 @@ class _ChatScreenState extends State<ChatScreen> {
         if (user != null) await _send(extra: {'contact_id': '${user['id']}'});
       case 'poll':
         await _createPoll();
+      case 'movie' || 'track' || 'game':
+        final card = await showGcSheet<Map<String, dynamic>>(
+          context,
+          title: switch (choice) { 'movie' => tr('Кіно в чат'), 'track' => tr('Музика в чат'), _ => tr('Гра в чат') },
+          height: MediaQuery.sizeOf(context).height * 0.75,
+          builder: (sheet) => ChatCardPicker(kind: choice, onPick: (card) => Navigator.pop(sheet, card)),
+        );
+        if (card != null) await _send(extra: {'card[kind]': '${card['kind']}', 'card[id]': '${card['id']}'});
     }
   }
 
@@ -2353,6 +2369,8 @@ class _Bubble extends StatelessWidget {
               ]),
             ]),
           ),
+        if (message['card'] is Map && mapOf(message['card'])['kind'] != 'gif')
+          ChatLinkCard(card: mapOf(message['card']), own: own),
         if (type == 'game' && message['game'] is Map)
           ChatGameCard(key: ValueKey('game-${message['id']}'), message: message, conversationId: conversationId, own: own)
         else if (partyInvite(rawBody) case final invite?)
