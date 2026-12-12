@@ -81,6 +81,8 @@ WearTiles.kt скомпільовано окремо з AndroidX Tiles 1.4.1 і 
 
 LUT і маска (скрін `lut-mask.webp`): у `pure.ts` — `parseCube`, `bakeLut` (таблиця 64³ один раз), `applyLut`, `maskPath`; поля `VideoFilters.lut` (файл .cube у `mediaStore` під ключем `lut:…`) і `VideoFilters.mask`. Рушій: `processed()` (замість `keyed()`) — спершу LUT, далі хромакей; маска — `ctx.clip` по видимій частині. Тести в `pc/test/filters.test.ts`.
 
-Лишилось у групі 17: звук окремої програми (потрібен нативний захоплювач процесу Windows); віртуальна камера (нативний драйвер). Часткове: LUT, маска, ШІ-фон, RNNoise, вертикальний рестрім.
+Вертикальний рестрім (скрін `restream-vertical.webp`): `Destination.vertical` і `splitTargets` у `restream-pure.ts` (тест у `restream.test.ts`); Main тримає два ffmpeg — «смуги» `main` / `vertical` (`rtmp:start` 5-й аргумент, `rtmp:chunk` / `rtmp:stop` з lane); рушій шле полотно 9:16 + мікс у смугу `vertical`. Справжній RTMP тут не перевірявся.
+
+Лишилось у групі 17: звук окремої програми (потрібен нативний захоплювач процесу Windows); віртуальна камера (нативний драйвер). Часткове: ШІ-фон камери, RNNoise (зараз шумодав Chromium).
 
 Нагадати власнику: `php artisan migrate` на сервері; Kotlin/XML не компілювалися тут; імпорт Discord не перевірено на справжньому API.

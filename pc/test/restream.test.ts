@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { kickSlug, outputArgs, parseKickEvent, parseTwitchLine, parseYoutubeChat, rtmpTarget, twitchChannel, youtubeBootstrap, youtubeTarget } from '../src/main/restream-pure';
+import { kickSlug, outputArgs, parseKickEvent, parseTwitchLine, parseYoutubeChat, rtmpTarget, splitTargets, twitchChannel, youtubeBootstrap, youtubeTarget } from '../src/main/restream-pure';
 
 describe('рестрім: адреси й ffmpeg', () => {
     it('склеює сервер і ключ, відкидає не-RTMP', () => {
@@ -64,5 +64,12 @@ describe('рестрім: спільний чат', () => {
         expect(parseKickEvent(JSON.stringify({ event: 'App\\Events\\ChatMessageEvent', data }), 9)).toEqual({ platform: 'kick', id: 'k1', author: 'streamfan', color: '#75FD46', text: 'топ KEKW', at: 9 });
         expect(parseKickEvent(JSON.stringify({ event: 'pusher:connection_established', data: '{}' }))).toBeNull();
         expect(parseKickEvent('не json')).toBeNull();
+    });
+});
+
+describe('вертикальний рестрім', () => {
+    it('розкладає адреси на 16:9 і 9:16, вимкнені й биті — пропускає', () => {
+        const d = (id: string, server: string, vertical?: boolean, enabled = true) => ({ id, platform: 'custom' as const, server, key: 'k', enabled, chat: '', vertical });
+        expect(splitTargets([d('a', 'rtmp://a/app'), d('b', 'rtmp://b/app', true), d('c', 'rtmp://c/app', true, false), d('e', 'http://bad')])).toEqual({ main: ['rtmp://a/app/k'], vertical: ['rtmp://b/app/k'] });
     });
 });

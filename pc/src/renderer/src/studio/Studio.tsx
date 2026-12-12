@@ -1615,6 +1615,9 @@ function RestreamDialog({ dests, onChange, onClose }: { dests: Destination[]; on
                                 <label className="flex items-center gap-1 text-xs text-white/60">
                                     <input type="checkbox" checked={d.enabled} onChange={(e) => ((d.enabled = e.target.checked), onChange())} /> Увімк.
                                 </label>
+                                <label className="flex items-center gap-1 text-xs text-white/60" title="Слати сюди вертикальний вихід 9:16 (Shorts, TikTok) замість основного">
+                                    <input type="checkbox" checked={!!d.vertical} onChange={(e) => ((d.vertical = e.target.checked || undefined), onChange())} /> 9:16
+                                </label>
                                 <IconButton
                                     label="Видалити адресу"
                                     onClick={() => {

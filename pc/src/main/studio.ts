@@ -122,7 +122,6 @@ export function registerStudio(openStudio: () => void): void {
     });
 
     // RTMP: рендерер шле шматки webm (MediaRecorder), ffmpeg перепаковує в FLV/H.264+AAC для сервера.
-    let ffmpeg: ChildProcessWithoutNullStreams | null = null;
     const ffmpegPath = (): string => {
         const bin = (require('ffmpeg-static') as string | null) ?? 'ffmpeg';
         return app.isPackaged ? bin.replace('app.asar', 'app.asar.unpacked') : bin;
@@ -163,34 +162,40 @@ export function registerStudio(openStudio: () => void): void {
         }
     });
 
-    ipcMain.handle('rtmp:start', (e, urls: string | string[], bitrate: number, fps: number, codec?: { encoder?: string; preset?: string }) => {
-        if (ffmpeg) return { ok: false, message: 'Трансляція вже йде.' };
+    // Дві «смуги» рестріму: основний вихід 16:9 і вертикальний 9:16 — кожна свій ffmpeg і свої адреси.
+    const lanes = new Map<string, ChildProcessWithoutNullStreams>();
+    const laneOf = (lane: unknown): 'main' | 'vertical' => (lane === 'vertical' ? 'vertical' : 'main');
+    ipcMain.handle('rtmp:start', (e, urls: string | string[], bitrate: number, fps: number, codec?: { encoder?: string; preset?: string }, laneRaw?: string) => {
+        const lane = laneOf(laneRaw);
+        if (lanes.has(lane)) return { ok: false, message: 'Трансляція вже йде.' };
         const targets = (Array.isArray(urls) ? urls : [urls]).filter((u) => typeof u === 'string').slice(0, 8);
         if (targets.length === 0 || targets.some((u) => !/^rtmps?:\/\//.test(u))) return { ok: false, message: 'Адреса сервера має починатися з rtmp:// або rtmps://.' };
         const kbps = Math.max(1000, Math.min(12000, Math.round(bitrate)));
-        ffmpeg = spawn(ffmpegPath(), [
+        const proc = spawn(ffmpegPath(), [
             '-hide_banner', '-loglevel', 'error',
             '-i', 'pipe:0',
             ...videoArgs(encoderOf(codec?.encoder), presetOf(codec?.preset), kbps, Math.max(10, Math.min(120, Math.round(fps)))),
             '-c:a', 'aac', '-b:a', '160k', '-ar', '48000',
             ...outputArgs(targets),
         ]);
+        lanes.set(lane, proc);
         const sender = e.sender;
-        ffmpeg.stderr.on('data', (chunk: Buffer) => {
-            if (!sender.isDestroyed()) sender.send('rtmp:log', chunk.toString());
+        proc.stderr.on('data', (chunk: Buffer) => {
+            if (!sender.isDestroyed()) sender.send('rtmp:log', chunk.toString(), lane);
         });
-        ffmpeg.on('close', (code) => {
-            ffmpeg = null;
-            if (!sender.isDestroyed()) sender.send('rtmp:closed', code);
+        proc.on('close', (code) => {
+            if (lanes.get(lane) === proc) lanes.delete(lane);
+            if (!sender.isDestroyed()) sender.send('rtmp:closed', code, lane);
         });
         return { ok: true };
     });
-    ipcMain.on('rtmp:chunk', (_e, bytes: ArrayBuffer) => {
-        ffmpeg?.stdin.write(Buffer.from(bytes));
+    ipcMain.on('rtmp:chunk', (_e, bytes: ArrayBuffer, lane?: string) => {
+        lanes.get(laneOf(lane))?.stdin.write(Buffer.from(bytes));
     });
-    ipcMain.handle('rtmp:stop', () => {
-        ffmpeg?.stdin.end();
-        ffmpeg = null;
+    ipcMain.handle('rtmp:stop', (_e, lane?: string) => {
+        const key = laneOf(lane);
+        lanes.get(key)?.stdin.end();
+        lanes.delete(key);
     });
 
     registerChatHub();

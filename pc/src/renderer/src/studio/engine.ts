@@ -1,6 +1,6 @@
 import { Room, RoomEvent, Track } from 'livekit-client';
 import { api } from '@/lib/api';
-import { type Destination, rtmpTarget } from '../../../main/restream-pure';
+import { type Destination, rtmpTarget, splitTargets } from '../../../main/restream-pure';
 import { type RecordingConfig, recordingOf, splitDue, TRACKS, type TrackId } from '../../../main/record-pure';
 import type { Collection } from './collections';
 import type { Theme } from './templates';
@@ -169,6 +169,7 @@ export class StudioEngine {
     /** Підсумок останнього збереження запису (показуємо під кнопкою). */
     recordNote: string | null = null;
     private rtmpRecorder: MediaRecorder | null = null;
+    private rtmpVertical: MediaRecorder | null = null;
     private replayBuf: { recorder: MediaRecorder | null; parts: ReplayPart[]; current: { start: number; chunks: Blob[] } | null; timer: number } | null = null;
     // Статистика.
     stats = { fps: 0, frames: 0, startedAt: 0, lagFrames: 0, sendKbps: null as number | null };
@@ -913,7 +914,7 @@ export class StudioEngine {
     }
 
     get rtmp(): boolean {
-        return this.rtmpRecorder !== null;
+        return this.rtmpRecorder !== null || this.rtmpVertical !== null;
     }
 
     /** Ефір у LiveCast: створити трансляцію, отримати токен LiveKit і опублікувати полотно й мікс. */
@@ -1154,18 +1155,31 @@ export class StudioEngine {
      * шматки webm ідуть у ffmpeg у Main, той розсилає їх tee-муксером.
      */
     async startRtmp(): Promise<void> {
-        const targets = this.destinations.map((d) => rtmpTarget(d)!);
-        if (targets.length === 0) throw new Error('Додайте хоча б одну адресу трансляції.');
-        const res = await window.gamecon.studio.rtmpStart(targets, this.config.output.bitrate, this.config.output.fps, { encoder: this.config.encoder?.id, preset: this.config.encoder?.preset });
-        if (!res.ok) throw new Error(res.message ?? 'Не вдалося почати трансляцію.');
-        const recorder = new MediaRecorder(this.output(), { mimeType: 'video/webm;codecs=h264,opus', videoBitsPerSecond: this.config.output.bitrate * 1000 });
-        recorder.ondataavailable = async (e) => {
-            if (!e.data.size) return;
-            this.countSent(e.data.size);
-            window.gamecon.studio.rtmpChunk(await e.data.arrayBuffer());
-        };
-        recorder.start(500);
-        this.rtmpRecorder = recorder;
+        const { main, vertical } = splitTargets(this.config.restream);
+        if (main.length + vertical.length === 0) throw new Error('Додайте хоча б одну адресу трансляції.');
+        if (vertical.length && !this.config.vertical?.on) throw new Error('Для адрес «9:16» увімкніть «Вихід 9:16 (вертикаль)».');
+        const codec = { encoder: this.config.encoder?.id, preset: this.config.encoder?.preset };
+        const { bitrate, fps } = this.config.output;
+        const lanes: { lane: 'main' | 'vertical'; targets: string[]; stream: () => MediaStream }[] = [
+            { lane: 'main', targets: main, stream: () => this.output() },
+            { lane: 'vertical', targets: vertical, stream: () => new MediaStream([...this.verticalCanvas.captureStream(fps).getVideoTracks(), ...this.mix.stream.getAudioTracks()]) },
+        ];
+        for (const l of lanes.filter((x) => x.targets.length)) {
+            const res = await window.gamecon.studio.rtmpStart(l.targets, bitrate, fps, codec, l.lane);
+            if (!res.ok) {
+                await this.stopRtmp();
+                throw new Error(res.message ?? 'Не вдалося почати трансляцію.');
+            }
+            const recorder = new MediaRecorder(l.stream(), { mimeType: 'video/webm;codecs=h264,opus', videoBitsPerSecond: bitrate * 1000 });
+            recorder.ondataavailable = async (e) => {
+                if (!e.data.size) return;
+                this.countSent(e.data.size);
+                window.gamecon.studio.rtmpChunk(await e.data.arrayBuffer(), l.lane);
+            };
+            recorder.start(500);
+            if (l.lane === 'main') this.rtmpRecorder = recorder;
+            else this.rtmpVertical = recorder;
+        }
         if (!this.stats.startedAt) this.stats.startedAt = Date.now();
         await this.reportRestream();
         this.onChange();
@@ -1173,11 +1187,13 @@ export class StudioEngine {
 
     async stopRtmp(): Promise<void> {
         this.rtmpRecorder?.stop();
-        this.rtmpRecorder = null;
+        this.rtmpVertical?.stop();
+        this.rtmpRecorder = this.rtmpVertical = null;
         this.stats.sendKbps = null;
         this.sentBytes = 0;
         this.sentWindowAt = 0;
-        await window.gamecon.studio.rtmpStop();
+        await window.gamecon.studio.rtmpStop('main');
+        await window.gamecon.studio.rtmpStop('vertical');
         await this.reportRestream();
         this.onChange();
     }
@@ -1185,7 +1201,7 @@ export class StudioEngine {
     /** Глядачам GameCon показуємо, де ще йде ефір (лише назви платформ, без адрес і ключів). */
     private async reportRestream(): Promise<void> {
         if (!this.broadcastId || this.cohostOf) return;
-        const platforms = this.rtmpRecorder ? [...new Set(this.destinations.map((d) => d.platform))] : [];
+        const platforms = this.rtmp ? [...new Set(this.destinations.map((d) => d.platform))] : [];
         await api('PUT', `/api/v1/site/livecast/${this.broadcastId}/restream`, { platforms }).catch(() => undefined);
     }
 

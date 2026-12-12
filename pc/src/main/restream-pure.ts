@@ -14,7 +14,19 @@ export type Destination = {
     enabled: boolean;
     /** Звідки читати чат: канал Twitch, @канал чи посилання на ефір YouTube, канал Kick. */
     chat: string;
+    /** Сюди йде вертикальний вихід 9:16 (Shorts, TikTok), а не основний 16:9. */
+    vertical?: boolean;
 };
+
+/** Увімкнені адреси, розкладені на основний вихід і вертикальний 9:16. */
+export function splitTargets(dests: Destination[]): { main: string[]; vertical: string[] } {
+    const out = { main: [] as string[], vertical: [] as string[] };
+    for (const d of dests) {
+        const t = d.enabled ? rtmpTarget(d) : null;
+        if (t) (d.vertical ? out.vertical : out.main).push(t);
+    }
+    return out;
+}
 
 export type ChatLine = { platform: Platform; id: string; author: string; color: string | null; text: string; at: number };
 
