@@ -1,0 +1,78 @@
+/** Чиста логіка студії без DOM — таймери, лічильники й переходи (покрита тестами). */
+
+export type TimerMode = 'down' | 'up' | 'clock';
+export type TransitionKind = 'fade' | 'slide' | 'swipe' | 'cut';
+
+export const TRANSITIONS: Record<TransitionKind, string> = {
+    fade: 'Затемнення',
+    slide: 'Зсув',
+    swipe: 'Виїзд',
+    cut: 'Зріз',
+};
+
+/** Стан таймера: скільки триває (s), коли запущено (ms) і де зупинено (ms). */
+export type TimerState = { mode?: TimerMode; duration?: number; startedAt?: number | null; pausedAt?: number | null };
+
+/** Секунди на табло: зворотний відлік не йде нижче нуля; не запущений — показує початок. */
+export function timerSeconds(t: TimerState, now: number): number {
+    const mode = t.mode ?? 'down';
+    if (mode === 'clock') {
+        const d = new Date(now);
+        return d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds();
+    }
+    const duration = Math.max(0, t.duration ?? 300);
+    const passed = t.startedAt != null ? Math.max(0, ((t.pausedAt ?? now) - t.startedAt) / 1000) : 0;
+    return mode === 'down' ? Math.max(0, Math.ceil(duration - passed)) : Math.floor(passed);
+}
+
+/** 75 → «1:15», 3725 → «1:02:05». Годинник завжди з годинами. */
+export function formatClock(seconds: number, hours = false): string {
+    const s = Math.max(0, Math.floor(seconds));
+    const h = Math.floor(s / 3600);
+    const m = Math.floor(s / 60) % 60;
+    const pad = (n: number): string => String(n).padStart(2, '0');
+    return h > 0 || hours ? `${h}:${pad(m)}:${pad(s % 60)}` : `${m}:${pad(s % 60)}`;
+}
+
+/** Підпис джерела: {t} — час, {n} — число; без мітки — саме значення. */
+export function fillTemplate(template: string | undefined, value: string, key: 't' | 'n'): string {
+    const tpl = template?.trim() ? template : `{${key}}`;
+    return tpl.includes(`{${key}}`) ? tpl.split(`{${key}}`).join(value) : `${tpl} ${value}`;
+}
+
+export function timerText(t: TimerState & { text?: string }, now: number): string {
+    const mode = t.mode ?? 'down';
+    return fillTemplate(t.text, formatClock(timerSeconds(t, now), mode === 'clock'), 't');
+}
+
+export function counterText(c: { value?: number; text?: string }): string {
+    return fillTemplate(c.text, String(c.value ?? 0), 'n');
+}
+
+/** Пуск / пауза таймера; повторний пуск після паузи продовжує з того ж місця. */
+export function toggleTimer(t: TimerState, now: number): TimerState {
+    if (t.startedAt == null) return { ...t, startedAt: now, pausedAt: null };
+    if (t.pausedAt != null) return { ...t, startedAt: t.startedAt + (now - t.pausedAt), pausedAt: null };
+    return { ...t, pausedAt: now };
+}
+
+export function resetTimer(t: TimerState): TimerState {
+    return { ...t, startedAt: null, pausedAt: null };
+}
+
+export const easeInOut = (t: number): number => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
+
+/** Кадр переходу: зсув по X (у пікселях полотна) і прозорість старої й нової сцени. */
+export function transitionFrame(kind: TransitionKind, t: number, width: number): { from: { x: number; alpha: number }; to: { x: number; alpha: number } } {
+    const p = easeInOut(Math.min(1, Math.max(0, t)));
+    switch (kind) {
+        case 'cut':
+            return { from: { x: 0, alpha: 0 }, to: { x: 0, alpha: 1 } };
+        case 'slide':
+            return { from: { x: -p * width, alpha: 1 }, to: { x: (1 - p) * width, alpha: 1 } };
+        case 'swipe':
+            return { from: { x: 0, alpha: 1 }, to: { x: (1 - p) * width, alpha: 1 } };
+        default:
+            return { from: { x: 0, alpha: 1 }, to: { x: 0, alpha: p } };
+    }
+}

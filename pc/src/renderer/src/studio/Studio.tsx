@@ -24,6 +24,12 @@ import {
     Mic,
     Target,
     Vote,
+    Timer,
+    Hash,
+    Play,
+    Pause,
+    RotateCcw,
+    ArrowRightLeft,
 } from 'lucide-react';
 import { type PointerEvent as ReactPointerEvent, type ReactNode, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import type { CaptureSource, ChatLine, ChatStatus } from '../../../preload';
@@ -34,6 +40,7 @@ import { NotchBadge, NotchedCard } from '@/components/NotchedCard';
 import { IconButton } from '@/components/ui';
 import { api } from '@/lib/api';
 import { defaultConfig, migrateRestream, type Source, type SourceKind, type StudioConfig, StudioEngine, uid } from './engine';
+import { resetTimer, type TimerMode, toggleTimer, TRANSITIONS, type TransitionKind } from './pure';
 
 const KIND: Record<SourceKind, { label: string; icon: typeof Monitor }> = {
     screen: { label: 'Екран', icon: Monitor },
@@ -44,6 +51,8 @@ const KIND: Record<SourceKind, { label: string; icon: typeof Monitor }> = {
     color: { label: 'Колір', icon: Palette },
     goals: { label: 'Цілі ефіру', icon: Target },
     poll: { label: '«Ставка ефіру»', icon: Vote },
+    timer: { label: 'Таймер', icon: Timer },
+    counter: { label: 'Лічильник', icon: Hash },
 };
 
 /**
@@ -66,7 +75,8 @@ function Studio({ initial }: { initial: StudioConfig }) {
     const [picker, setPicker] = useState<'screen' | 'window' | null>(null);
     const [error, setError] = useState<string | null>(null);
     const config = engine.config;
-    const scene = engine.scene;
+    // Правимо сцену попереднього перегляду (режим студії) або ту, що в ефірі.
+    const scene = engine.editScene;
     const source = scene.sources.find((s) => s.id === selected) ?? null;
 
     // Збереження (з невеликою затримкою) і перемалювання інтерфейсу.
@@ -91,7 +101,7 @@ function Studio({ initial }: { initial: StudioConfig }) {
         const onKey = (e: KeyboardEvent): void => {
             if (e.ctrlKey && /^[1-9]$/.test(e.key)) {
                 const target = config.scenes[Number(e.key) - 1];
-                if (target) engine.switchScene(target.id);
+                if (target) engine.pickScene(target.id);
             }
         };
         window.addEventListener('keydown', onKey);
@@ -112,7 +122,8 @@ function Studio({ initial }: { initial: StudioConfig }) {
             w: full ? width : kind === 'camera' ? 480 : width / 2,
             h: full ? height : kind === 'camera' ? 270 : kind === 'text' ? 140 : height / 3,
             ...(kind === 'goals' || kind === 'poll' ? { x: 40, y: kind === 'goals' ? 40 : height - 380, w: 560, h: kind === 'goals' ? 300 : 340 } : {}),
-            props: { fit: kind === 'camera' ? 'cover' : 'contain', ...(kind === 'text' ? { text: 'Новий напис', color: '#ffffff', size: 72, bold: true } : {}), ...(kind === 'color' ? { color: '#0f121c' } : {}), ...props },
+            ...(kind === 'timer' || kind === 'counter' ? { x: width / 4, y: kind === 'timer' ? height / 2 - 80 : 40, w: width / 2, h: 160 } : {}),
+            props: { fit: kind === 'camera' ? 'cover' : 'contain', ...(kind === 'text' ? { text: 'Новий напис', color: '#ffffff', size: 72, bold: true } : {}), ...(kind === 'color' ? { color: '#0f121c' } : {}), ...(kind === 'timer' ? { mode: 'down' as TimerMode, duration: 300, text: 'Початок через {t}', color: '#ffffff', size: 96, bold: true } : {}), ...(kind === 'counter' ? { value: 0, text: 'Перемог: {n}', color: '#ffffff', size: 72, bold: true } : {}), ...props },
         };
         // Тло — знизу, решта — зверху.
         if (kind === 'color') scene.sources.unshift(s);
@@ -198,13 +209,13 @@ function Studio({ initial }: { initial: StudioConfig }) {
 
             <div className="grid min-h-0 flex-1 grid-cols-[230px_1fr_290px] gap-3 px-3">
                 {/* Сцени. */}
-                <NotchedCard title="Сцени" subtitle="Ctrl+1…9 — перемкнути" glow="cyan" badge={<NotchBadge>{config.scenes.length}</NotchBadge>} badgeWidth={40}>
+                <NotchedCard title="Сцени" subtitle={config.studioMode ? 'Клік — у перегляд' : 'Ctrl+1…9 — перемкнути'} glow="cyan" badge={<NotchBadge>{config.scenes.length}</NotchBadge>} badgeWidth={40}>
                     <ul className="space-y-1">
                         {config.scenes.map((s, i) => (
                             <li key={s.id}>
                                 <button
                                     type="button"
-                                    onClick={() => engine.switchScene(s.id)}
+                                    onClick={() => engine.pickScene(s.id)}
                                     onDoubleClick={() => {
                                         const name = window.prompt('Назва сцени', s.name);
                                         if (name?.trim()) {
@@ -212,10 +223,11 @@ function Studio({ initial }: { initial: StudioConfig }) {
                                             commit();
                                         }
                                     }}
-                                    className={`flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm ${s.id === config.active ? 'bg-neon-cyan/15 text-white ring-1 ring-neon-cyan/40' : 'text-white/70 hover:bg-white/5'}`}
+                                    className={`flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm ${s.id === scene.id ? 'bg-neon-cyan/15 text-white ring-1 ring-neon-cyan/40' : s.id === config.active ? 'text-white ring-1 ring-rose-400/50' : 'text-white/70 hover:bg-white/5'}`}
                                 >
                                     <SquareStack size={14} strokeWidth={1.5} />
                                     <span className="flex-1 truncate">{s.name}</span>
+                                    {config.studioMode && s.id === config.active && <span className="rounded bg-rose-500/80 px-1 text-[9px] font-bold">ЕФІР</span>}
                                     <span className="text-[10px] text-white/30">Ctrl+{i + 1}</span>
                                 </button>
                             </li>
@@ -227,7 +239,7 @@ function Studio({ initial }: { initial: StudioConfig }) {
                             onClick={() => {
                                 const s = { id: uid(), name: `Сцена ${config.scenes.length + 1}`, sources: [] };
                                 config.scenes.push(s);
-                                engine.switchScene(s.id);
+                                engine.pickScene(s.id);
                                 commit();
                             }}
                         >
@@ -236,17 +248,38 @@ function Studio({ initial }: { initial: StudioConfig }) {
                         <IconButton
                             label="Видалити сцену"
                             onClick={() => {
-                                if (config.scenes.length < 2) return;
-                                config.scenes = config.scenes.filter((s) => s.id !== config.active);
-                                engine.switchScene(config.scenes[0].id);
+                                // Сцену в ефірі не видаляємо, поки вона в ефірі (у режимі студії видаляється переглядувана).
+                                if (config.scenes.length < 2 || (config.studioMode && scene.id === config.active)) return;
+                                config.scenes = config.scenes.filter((s) => s.id !== scene.id);
+                                if (config.studioMode) engine.pickScene(config.active);
+                                else engine.switchScene(config.scenes[0].id);
                                 commit();
                             }}
                         >
                             <Trash2 size={15} />
                         </IconButton>
                     </div>
-                    <label className="mt-4 block text-xs text-white/50">
-                        Перехід: {config.transition} мс
+                    <label className="mt-4 flex items-center gap-2 text-xs text-white/60">
+                        <input type="checkbox" checked={!!config.studioMode} onChange={(e) => (engine.setStudioMode(e.target.checked), commit())} className="accent-[#22d3ee]" />
+                        Режим студії
+                    </label>
+                    {config.studioMode && (
+                        <button type="button" onClick={() => (engine.transition(), commit())} disabled={scene.id === config.active} className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-lg bg-neon-cyan/20 py-1.5 text-sm font-semibold ring-1 ring-neon-cyan/50 hover:bg-neon-cyan/30 disabled:opacity-40">
+                            <ArrowRightLeft size={14} /> Перехід
+                        </button>
+                    )}
+                    <label className="mt-3 block text-xs text-white/50">
+                        Вид переходу
+                        <select value={config.transitionKind ?? 'fade'} onChange={(e) => ((config.transitionKind = e.target.value as TransitionKind), commit())} className="mt-1 w-full rounded-lg bg-white/5 px-2 py-1 text-sm text-white outline-none">
+                            {(Object.keys(TRANSITIONS) as TransitionKind[]).map((k) => (
+                                <option key={k} value={k}>
+                                    {TRANSITIONS[k]}
+                                </option>
+                            ))}
+                        </select>
+                    </label>
+                    <label className="mt-3 block text-xs text-white/50">
+                        Тривалість: {config.transition} мс
                         <input type="range" min={0} max={1500} step={50} value={config.transition} onChange={(e) => ((config.transition = Number(e.target.value)), commit())} className="mt-1 w-full accent-[#22d3ee]" />
                     </label>
                 </NotchedCard>
@@ -266,6 +299,8 @@ function Studio({ initial }: { initial: StudioConfig }) {
                             <AddButton icon={Palette} label="Колір" onClick={() => addSource('color')} />
                             <AddButton icon={Target} label="Цілі" onClick={() => addSource('goals', { color: '#8fa6ff' })} />
                             <AddButton icon={Vote} label="Ставка" onClick={() => addSource('poll', { color: '#8fa6ff' })} />
+                            <AddButton icon={Timer} label="Таймер" onClick={() => addSource('timer')} />
+                            <AddButton icon={Hash} label="Лічильник" onClick={() => addSource('counter')} />
                         </div>
                         <ul className="space-y-0.5">
                             {[...scene.sources].reverse().map((s) => {
@@ -353,16 +388,29 @@ function Preview({ engine, selected, onSelect, onChange }: { engine: StudioEngin
     const box = useRef<HTMLDivElement>(null);
     const [scale, setScale] = useState(1);
     const { width, height } = engine.config.output;
+    const program = useRef<HTMLDivElement>(null);
+    const studio = !!engine.config.studioMode;
     useEffect(() => {
         const el = box.current;
         if (!el) return;
-        engine.canvas.className = 'absolute inset-0 h-full w-full';
-        el.prepend(engine.canvas);
+        // Режим студії: праворуч «Ефір» (вихід), ліворуч редагований «Попередній перегляд».
+        const editable = studio ? engine.previewCanvas : engine.canvas;
+        editable.className = 'absolute inset-0 h-full w-full';
+        el.prepend(editable);
+        if (studio && program.current) {
+            engine.canvas.className = 'absolute inset-0 h-full w-full';
+            program.current.prepend(engine.canvas);
+        }
         const observer = new ResizeObserver(() => setScale(el.clientWidth / width));
         observer.observe(el);
-        return () => observer.disconnect();
-    }, [engine, width]);
-    const source = engine.scene.sources.find((s) => s.id === selected);
+        return () => {
+            observer.disconnect();
+            editable.remove();
+            if (studio) engine.canvas.remove();
+        };
+    }, [engine, width, studio]);
+    const scene = engine.editScene;
+    const source = scene.sources.find((s) => s.id === selected);
 
     const drag = (e: ReactPointerEvent, mode: 'move' | 'resize'): void => {
         if (!source || source.locked) return;
@@ -395,7 +443,7 @@ function Preview({ engine, selected, onSelect, onChange }: { engine: StudioEngin
         const rect = e.currentTarget.getBoundingClientRect();
         const x = (e.clientX - rect.left) / scale;
         const y = (e.clientY - rect.top) / scale;
-        const hit = [...engine.scene.sources].reverse().find((s) => s.visible && x >= s.x && x <= s.x + s.w && y >= s.y && y <= s.y + s.h);
+        const hit = [...scene.sources].reverse().find((s) => s.visible && x >= s.x && x <= s.x + s.w && y >= s.y && y <= s.y + s.h);
         onSelect(hit?.id ?? null);
         if (hit && !hit.locked) {
             const synthetic = e;
@@ -404,8 +452,7 @@ function Preview({ engine, selected, onSelect, onChange }: { engine: StudioEngin
         }
     };
 
-    return (
-        <div className="flex min-h-0 items-center justify-center">
+    const editor = (
             <div ref={box} onPointerDown={pick} className="relative w-full overflow-hidden rounded-xl bg-black shadow-[0_0_60px_rgba(34,211,238,0.12)] ring-1 ring-white/10" style={{ aspectRatio: `${width} / ${height}` }}>
                 {source && (
                     <div
@@ -416,6 +463,19 @@ function Preview({ engine, selected, onSelect, onChange }: { engine: StudioEngin
                         {!source.locked && <span onPointerDown={(e) => drag(e, 'resize')} className="absolute -right-1.5 -bottom-1.5 h-3 w-3 cursor-nwse-resize rounded-sm bg-neon-cyan" />}
                     </div>
                 )}
+            </div>
+    );
+    if (!studio) return <div className="flex min-h-0 items-center justify-center">{editor}</div>;
+    const label = 'mb-1 text-center text-[11px] font-semibold tracking-wide uppercase';
+    return (
+        <div className="grid min-h-0 grid-cols-2 items-center gap-3">
+            <div>
+                <div className={`${label} text-neon-cyan`}>Попередній перегляд · {scene.name}</div>
+                {editor}
+            </div>
+            <div>
+                <div className={`${label} text-rose-300`}>Ефір · {engine.scene.name}</div>
+                <div ref={program} className="relative w-full overflow-hidden rounded-xl bg-black ring-1 ring-rose-400/40" style={{ aspectRatio: `${width} / ${height}` }} />
             </div>
         </div>
     );
@@ -436,6 +496,54 @@ function Properties({ source, onChange }: { source: Source; onChange: () => void
     const input = 'min-w-0 flex-1 rounded-lg bg-white/5 px-2 py-1 text-sm text-white outline-none';
     return (
         <div>
+            {source.kind === 'timer' && (
+                <>
+                    {row(
+                        'Режим',
+                        <select className={input} value={p.mode ?? 'down'} onChange={(e) => set({ ...resetTimer(p), mode: e.target.value as TimerMode })}>
+                            <option value="down">Зворотний відлік</option>
+                            <option value="up">Секундомір</option>
+                            <option value="clock">Годинник</option>
+                        </select>,
+                    )}
+                    {(p.mode ?? 'down') === 'down' && row('Хвилин', <input type="number" min={0} max={600} step={0.5} className={input} value={(p.duration ?? 300) / 60} onChange={(e) => set({ duration: Math.max(0, Math.round(Number(e.target.value) * 60)) })} />)}
+                    {(p.mode ?? 'down') !== 'clock' && (
+                        <div className="mb-1.5 flex gap-1">
+                            <button type="button" onClick={() => set(toggleTimer(p, Date.now()))} className="flex flex-1 items-center justify-center gap-1 rounded-lg bg-white/5 py-1 text-xs hover:bg-white/10">
+                                {p.startedAt != null && p.pausedAt == null ? <Pause size={12} /> : <Play size={12} />}
+                                {p.startedAt == null ? 'Пуск' : p.pausedAt == null ? 'Пауза' : 'Далі'}
+                            </button>
+                            <button type="button" onClick={() => set(resetTimer(p))} className="flex flex-1 items-center justify-center gap-1 rounded-lg bg-white/5 py-1 text-xs hover:bg-white/10">
+                                <RotateCcw size={12} /> Скинути
+                            </button>
+                        </div>
+                    )}
+                    {row('Підпис', <input className={input} value={p.text ?? ''} placeholder="{t} — місце для часу" onChange={(e) => set({ text: e.target.value })} />)}
+                </>
+            )}
+            {source.kind === 'counter' && (
+                <>
+                    <div className="mb-1.5 flex gap-1">
+                        <button type="button" onClick={() => set({ value: (p.value ?? 0) - 1 })} className="flex-1 rounded-lg bg-white/5 py-1 text-sm hover:bg-white/10" aria-label="Мінус один">
+                            −1
+                        </button>
+                        <span className="grid min-w-12 place-items-center font-mono text-sm tabular-nums">{p.value ?? 0}</span>
+                        <button type="button" onClick={() => set({ value: (p.value ?? 0) + 1 })} className="flex-1 rounded-lg bg-white/5 py-1 text-sm hover:bg-white/10" aria-label="Плюс один">
+                            +1
+                        </button>
+                        <IconButton label="Скинути лічильник" onClick={() => set({ value: 0 })}>
+                            <RotateCcw size={13} />
+                        </IconButton>
+                    </div>
+                    {row('Підпис', <input className={input} value={p.text ?? ''} placeholder="{n} — місце для числа" onChange={(e) => set({ text: e.target.value })} />)}
+                </>
+            )}
+            {(source.kind === 'timer' || source.kind === 'counter') && (
+                <>
+                    {row('Розмір', <input type="range" min={16} max={240} value={p.size ?? 64} onChange={(e) => set({ size: Number(e.target.value) })} className="flex-1 accent-[#a855f7]" />)}
+                    {row('Колір', <input type="color" value={p.color ?? '#ffffff'} onChange={(e) => set({ color: e.target.value })} />)}
+                </>
+            )}
             {source.kind === 'text' && (
                 <>
                     {row('Текст', <input className={input} value={p.text ?? ''} onChange={(e) => set({ text: e.target.value })} />)}

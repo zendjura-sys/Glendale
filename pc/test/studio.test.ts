@@ -1,0 +1,52 @@
+import { describe, expect, it } from 'vitest';
+import { counterText, formatClock, resetTimer, timerSeconds, timerText, toggleTimer, transitionFrame } from '../src/renderer/src/studio/pure';
+
+describe('студія: таймер і лічильник', () => {
+    it('формат часу', () => {
+        expect(formatClock(75)).toBe('1:15');
+        expect(formatClock(3725)).toBe('1:02:05');
+        expect(formatClock(5, true)).toBe('0:00:05');
+        expect(formatClock(-3)).toBe('0:00');
+    });
+
+    it('зворотний відлік не йде нижче нуля, не запущений — показує початок', () => {
+        expect(timerSeconds({ mode: 'down', duration: 300 }, 1_000_000)).toBe(300);
+        expect(timerSeconds({ mode: 'down', duration: 300, startedAt: 1_000_000 }, 1_060_000)).toBe(240);
+        expect(timerSeconds({ mode: 'down', duration: 10, startedAt: 0 }, 60_000)).toBe(0);
+        expect(timerSeconds({ mode: 'up', startedAt: 0 }, 90_500)).toBe(90);
+    });
+
+    it('пауза зупиняє час, повторний пуск продовжує з того ж місця', () => {
+        let t = toggleTimer({ mode: 'up' }, 0);
+        t = toggleTimer(t, 10_000); // пауза на 10 с
+        expect(timerSeconds(t, 50_000)).toBe(10);
+        t = toggleTimer(t, 50_000); // продовжити
+        expect(timerSeconds(t, 55_000)).toBe(15);
+        expect(timerSeconds(resetTimer(t), 55_000)).toBe(0);
+    });
+
+    it('підписи з {t} і {n}', () => {
+        expect(timerText({ mode: 'down', duration: 300, text: 'Початок через {t}' }, 0)).toBe('Початок через 5:00');
+        expect(timerText({ mode: 'down', duration: 65 }, 0)).toBe('1:05');
+        expect(counterText({ value: 7, text: 'Перемог: {n}' })).toBe('Перемог: 7');
+        expect(counterText({ value: 3, text: 'Перемог' })).toBe('Перемог 3');
+        expect(counterText({})).toBe('0');
+    });
+});
+
+describe('студія: переходи', () => {
+    it('затемнення: нова сцена проявляється', () => {
+        expect(transitionFrame('fade', 0, 1920).to.alpha).toBe(0);
+        expect(transitionFrame('fade', 1, 1920).to.alpha).toBe(1);
+    });
+
+    it('зсув і виїзд: нова сцена заходить справа', () => {
+        expect(transitionFrame('slide', 0, 1920)).toEqual({ from: { x: -0, alpha: 1 }, to: { x: 1920, alpha: 1 } });
+        expect(transitionFrame('slide', 1, 1920)).toEqual({ from: { x: -1920, alpha: 1 }, to: { x: 0, alpha: 1 } });
+        expect(transitionFrame('swipe', 0.5, 1000)).toEqual({ from: { x: 0, alpha: 1 }, to: { x: 500, alpha: 1 } });
+    });
+
+    it('зріз — одразу нова сцена', () => {
+        expect(transitionFrame('cut', 0, 1920)).toEqual({ from: { x: 0, alpha: 0 }, to: { x: 0, alpha: 1 } });
+    });
+});

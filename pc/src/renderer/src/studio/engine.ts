@@ -1,8 +1,9 @@
 import { Room, RoomEvent, Track } from 'livekit-client';
 import { api } from '@/lib/api';
 import { type Destination, rtmpTarget } from '../../../main/restream-pure';
+import { counterText, type TimerMode, timerText, type TransitionKind, transitionFrame } from './pure';
 
-export type SourceKind = 'screen' | 'window' | 'camera' | 'image' | 'text' | 'color' | 'goals' | 'poll';
+export type SourceKind = 'screen' | 'window' | 'camera' | 'image' | 'text' | 'color' | 'goals' | 'poll' | 'timer' | 'counter';
 /** Дані ефіру для живих джерел «Цілі ефіру» й «Ставка ефіру». */
 export type LiveOverlay = {
     goals: { label: string; value: number; target: number; done: boolean }[];
@@ -19,12 +20,19 @@ export type Source = {
     y: number;
     w: number;
     h: number;
-    props: { captureId?: string; deviceId?: string; src?: string; text?: string; color?: string; size?: number; font?: string; bold?: boolean; fit?: 'contain' | 'cover'; mirror?: boolean; background?: string };
+    props: { captureId?: string; deviceId?: string; src?: string; text?: string; color?: string; size?: number; font?: string; bold?: boolean; fit?: 'contain' | 'cover'; mirror?: boolean; background?: string;
+        /** Таймер: режим, тривалість (с), коли запущено й де зупинено (мс). Лічильник: значення. */
+        mode?: TimerMode; duration?: number; startedAt?: number | null; pausedAt?: number | null; value?: number };
 };
 export type Scene = { id: string; name: string; sources: Source[] };
 export type Output = { width: number; height: number; fps: number; bitrate: number };
 export type Channel = { deviceId?: string; gain: number; muted: boolean; enabled: boolean };
-export type StudioConfig = { scenes: Scene[]; active: string; output: Output; mic: Channel; desktop: Channel; rtmp: { url: string; key: string }; restream: Destination[]; transition: number };
+export type StudioConfig = { scenes: Scene[]; active: string; output: Output; mic: Channel; desktop: Channel; rtmp: { url: string; key: string }; restream: Destination[]; transition: number;
+    /** Вид переходу між сценами. */
+    transitionKind?: TransitionKind;
+    /** Режим студії: правиш «Попередній перегляд», глядачі бачать «Ефір» до кнопки «Перехід». */
+    studioMode?: boolean;
+    preview?: string };
 
 export const uid = (): string => Math.random().toString(36).slice(2, 10);
 
@@ -63,6 +71,9 @@ type Meter = { analyser: AnalyserNode; data: Uint8Array<ArrayBuffer> };
 export class StudioEngine {
     readonly canvas = document.createElement('canvas');
     private ctx = this.canvas.getContext('2d', { alpha: false })!;
+    /** Полотно «Попереднього перегляду» в режимі студії (у вихід не йде). */
+    readonly previewCanvas = document.createElement('canvas');
+    private previewCtx = this.previewCanvas.getContext('2d', { alpha: false })!;
     private media = new Map<string, Media>();
     private frame = 0;
     private previous: Scene | null = null;
@@ -123,17 +134,57 @@ export class StudioEngine {
         return this.config.scenes.find((s) => s.id === this.config.active) ?? this.config.scenes[0];
     }
 
-    resize(): void {
-        this.canvas.width = this.config.output.width;
-        this.canvas.height = this.config.output.height;
+    /** Сцена «Попереднього перегляду» (у режимі студії), інакше — та, що в ефірі. */
+    get previewScene(): Scene {
+        if (!this.config.studioMode) return this.scene;
+        return this.config.scenes.find((s) => s.id === this.config.preview) ?? this.scene;
     }
 
-    /** Перемкнути сцену з плавним переходом (fade). */
+    /** Сцена, яку зараз правлять: у режимі студії — попередній перегляд. */
+    get editScene(): Scene {
+        return this.previewScene;
+    }
+
+    resize(): void {
+        for (const c of [this.canvas, this.previewCanvas]) {
+            c.width = this.config.output.width;
+            c.height = this.config.output.height;
+        }
+    }
+
+    /** Перемкнути сцену в ефірі з переходом (затемнення, зсув, виїзд чи зріз). */
     switchScene(id: string): void {
         if (id === this.config.active) return;
-        this.previous = this.scene;
+        this.previous = this.config.transitionKind === 'cut' ? null : this.scene;
         this.transitionAt = performance.now();
         this.config.active = id;
+        this.syncMedia();
+        this.onChange();
+    }
+
+    /** Клік по сцені: у режимі студії — у попередній перегляд, інакше — одразу в ефір. */
+    pickScene(id: string): void {
+        if (this.config.studioMode) {
+            this.config.preview = id;
+            this.syncMedia();
+            this.onChange();
+        } else this.switchScene(id);
+    }
+
+    /** «Перехід»: попередній перегляд іде в ефір, а те, що було в ефірі, — у перегляд (як в OBS). */
+    transition(): void {
+        if (!this.config.studioMode) return;
+        const live = this.config.active;
+        const next = this.previewScene.id;
+        if (next === live) return;
+        this.switchScene(next);
+        this.config.preview = live;
+        this.onChange();
+    }
+
+    setStudioMode(on: boolean): void {
+        this.config.studioMode = on;
+        if (on) this.config.preview = this.config.active;
         this.syncMedia();
         this.onChange();
     }
@@ -147,7 +198,7 @@ export class StudioEngine {
     /** Запустити потрібні медіа для активної й попередньої сцени, зупинити зайві. */
     syncMedia(): void {
         const needed = new Map<string, Source>();
-        for (const scene of [this.scene, this.previous]) {
+        for (const scene of [this.scene, this.previous, this.config.studioMode ? this.previewScene : null]) {
             for (const s of scene?.sources ?? []) if (s.visible && ['screen', 'window', 'camera', 'image'].includes(s.kind)) needed.set(s.id, s);
         }
         for (const [id, m] of this.media) {
@@ -200,17 +251,27 @@ export class StudioEngine {
         ctx.fillRect(0, 0, width, height);
         const t = this.previous ? Math.min(1, (now - this.transitionAt) / Math.max(1, this.config.transition)) : 1;
         if (this.previous && t < 1) {
-            ctx.globalAlpha = 1;
-            this.draw(this.previous);
-            ctx.globalAlpha = t;
-            this.draw(this.scene);
-            ctx.globalAlpha = 1;
+            const f = transitionFrame(this.config.transitionKind ?? 'fade', t, width);
+            for (const [scene, part] of [[this.previous, f.from], [this.scene, f.to]] as const) {
+                if (part.alpha <= 0) continue;
+                ctx.save();
+                ctx.globalAlpha = part.alpha;
+                ctx.translate(part.x, 0);
+                this.draw(scene, ctx);
+                ctx.restore();
+            }
         } else {
             if (this.previous) {
                 this.previous = null;
                 this.syncMedia();
             }
-            this.draw(this.scene);
+            this.draw(this.scene, ctx);
+        }
+        if (this.config.studioMode) {
+            const p = this.previewCtx;
+            p.fillStyle = '#000';
+            p.fillRect(0, 0, width, height);
+            this.draw(this.previewScene, p);
         }
         // FPS за останню секунду.
         this.fpsWindow.push(now);
@@ -220,8 +281,7 @@ export class StudioEngine {
         this.frame = requestAnimationFrame(this.loop);
     }
 
-    private panel(x: number, y: number, w: number, h: number, r: number): void {
-        const ctx = this.ctx;
+    private panel(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number): void {
         ctx.fillStyle = 'rgba(18,20,26,0.82)';
         ctx.beginPath();
         ctx.roundRect(x, y, w, h, r);
@@ -229,8 +289,7 @@ export class StudioEngine {
     }
 
     /** Живі джерела: прогрес цілей і «Ставка ефіру» (без ефіру — підказка). */
-    private drawLive(s: Source): void {
-        const ctx = this.ctx;
+    private drawLive(s: Source, ctx: CanvasRenderingContext2D): void {
         const font = s.props.font ?? 'Segoe UI';
         const accent = s.props.color ?? '#8fa6ff';
         const rows =
@@ -247,7 +306,7 @@ export class StudioEngine {
         if (!rows.length) {
             if (!this.broadcastId) {
                 // У превʼю до ефіру — рамка-підказка, у самому ефірі порожнє джерело не видно.
-                this.panel(s.x, s.y, s.w, Math.min(s.h, 90), 18);
+                this.panel(ctx, s.x, s.y, s.w, Math.min(s.h, 90), 18);
                 ctx.fillStyle = 'rgba(255,255,255,0.6)';
                 ctx.font = `500 26px "${font}", sans-serif`;
                 ctx.textAlign = 'center';
@@ -261,7 +320,7 @@ export class StudioEngine {
         const rowH = Math.max(48, Math.min(96, (s.h - head - gap * (rows.length - 1)) / rows.length));
         const size = Math.round(rowH * 0.32);
         if (title) {
-            this.panel(s.x, s.y, s.w, head - 8, 14);
+            this.panel(ctx, s.x, s.y, s.w, head - 8, 14);
             ctx.fillStyle = '#fff';
             ctx.font = `700 ${Math.round(head * 0.42)}px "${font}", sans-serif`;
             ctx.textAlign = 'left';
@@ -269,7 +328,7 @@ export class StudioEngine {
         }
         rows.forEach((r, i) => {
             const y = s.y + head + i * (rowH + gap);
-            this.panel(s.x, y, s.w, rowH, 16);
+            this.panel(ctx, s.x, y, s.w, rowH, 16);
             ctx.font = `600 ${size}px "${font}", sans-serif`;
             ctx.textAlign = 'left';
             ctx.fillStyle = '#fff';
@@ -293,8 +352,24 @@ export class StudioEngine {
         ctx.restore();
     }
 
-    private draw(scene: Scene): void {
-        const ctx = this.ctx;
+    /** Текстовий блок: тло, тінь, вирівнювання по центру (текст, таймер, лічильник). */
+    private drawText(s: Source, text: string, ctx: CanvasRenderingContext2D): void {
+        const size = s.props.size ?? 64;
+        if (s.props.background) {
+            ctx.fillStyle = s.props.background;
+            ctx.fillRect(s.x, s.y, s.w, s.h);
+        }
+        ctx.font = `${s.props.bold ? '700' : '500'} ${size}px "${s.props.font ?? 'Segoe UI'}", sans-serif`;
+        ctx.fillStyle = s.props.color ?? '#fff';
+        ctx.textBaseline = 'middle';
+        ctx.textAlign = 'center';
+        ctx.shadowColor = 'rgba(0,0,0,0.6)';
+        ctx.shadowBlur = size / 6;
+        ctx.fillText(text, s.x + s.w / 2, s.y + s.h / 2, s.w);
+        ctx.shadowBlur = 0;
+    }
+
+    private draw(scene: Scene, ctx: CanvasRenderingContext2D): void {
         for (const s of scene.sources) {
             if (!s.visible) continue;
             if (s.kind === 'color') {
@@ -302,24 +377,13 @@ export class StudioEngine {
                 ctx.fillRect(s.x, s.y, s.w, s.h);
                 continue;
             }
-            if (s.kind === 'text') {
-                const size = s.props.size ?? 64;
-                if (s.props.background) {
-                    ctx.fillStyle = s.props.background;
-                    ctx.fillRect(s.x, s.y, s.w, s.h);
-                }
-                ctx.font = `${s.props.bold ? '700' : '500'} ${size}px "${s.props.font ?? 'Segoe UI'}", sans-serif`;
-                ctx.fillStyle = s.props.color ?? '#fff';
-                ctx.textBaseline = 'middle';
-                ctx.textAlign = 'center';
-                ctx.shadowColor = 'rgba(0,0,0,0.6)';
-                ctx.shadowBlur = size / 6;
-                ctx.fillText(s.props.text ?? '', s.x + s.w / 2, s.y + s.h / 2, s.w);
-                ctx.shadowBlur = 0;
+            if (s.kind === 'text' || s.kind === 'timer' || s.kind === 'counter') {
+                const text = s.kind === 'timer' ? timerText(s.props, Date.now()) : s.kind === 'counter' ? counterText(s.props) : (s.props.text ?? '');
+                this.drawText(s, text, ctx);
                 continue;
             }
             if (s.kind === 'goals' || s.kind === 'poll') {
-                this.drawLive(s);
+                this.drawLive(s, ctx);
                 continue;
             }
             const m = this.media.get(s.id);
