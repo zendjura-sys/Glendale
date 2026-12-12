@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chromaKey, cropRect, cssFilter, hasFilters, hexRgb } from '../src/renderer/src/studio/pure';
+import { autoVertical, chromaKey, cropRect, cssFilter, hasFilters, hexRgb } from '../src/renderer/src/studio/pure';
 
 describe('фільтри відео', () => {
     it('без змін — без фільтра', () => {
@@ -27,5 +27,21 @@ describe('фільтри відео', () => {
         expect(px[7]).toBe(0); // темніший зелений (тінь) — теж тло
         expect(px[11]).toBe(255); // шкіра лишається
         expect(hasFilters({ chroma: { on: true, color: '#00ff00', similarity: 0.4, smoothness: 0.08 } })).toBe(true);
+    });
+});
+
+describe('вертикальний вихід 9:16', () => {
+    const out = { width: 1920, height: 1080 };
+    const vert = { width: 1080, height: 1920 };
+    it('повнокадрове джерело — на всю висоту з кропом по центру', () => {
+        const r = autoVertical({ x: 0, y: 0, w: 1920, h: 1080 }, out, vert);
+        expect(r.h).toBe(1920);
+        expect(r.y).toBe(0);
+        expect(Math.abs(r.x + r.w / 2 - 540)).toBeLessThanOrEqual(1);
+    });
+    it('центр кадру лишається в центрі', () => {
+        const r = autoVertical({ x: 860, y: 440, w: 200, h: 200 }, out, vert);
+        expect(Math.abs(r.x + r.w / 2 - 540)).toBeLessThanOrEqual(1);
+        expect(Math.abs(r.y + r.h / 2 - 960)).toBeLessThanOrEqual(1);
     });
 });

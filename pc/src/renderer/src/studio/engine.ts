@@ -3,7 +3,7 @@ import { api } from '@/lib/api';
 import { type Destination, rtmpTarget } from '../../../main/restream-pure';
 import type { Collection } from './collections';
 import { mediaStore } from './media-store';
-import { type AutoSwitch, bgraToRgba, counterText, nextIndex, REPLAY_SEGMENT_MS, replayKeep, resolveTransition, type TimerMode, timerText, type TransitionKind, transitionFrame, chromaKey, cropRect, cssFilter, hexRgb, type VideoFilters, type AudioFx, fxParams, gateStep, rmsDb } from './pure';
+import { type AutoSwitch, bgraToRgba, counterText, nextIndex, REPLAY_SEGMENT_MS, replayKeep, resolveTransition, type TimerMode, timerText, type TransitionKind, transitionFrame, chromaKey, cropRect, cssFilter, hexRgb, type VideoFilters, type AudioFx, autoVertical, type Rect, fxParams, gateStep, rmsDb } from './pure';
 
 export type SourceKind = 'screen' | 'window' | 'camera' | 'image' | 'media' | 'browser' | 'text' | 'color' | 'goals' | 'poll' | 'timer' | 'counter';
 /** Дані ефіру для живих джерел «Цілі ефіру» й «Ставка ефіру». */
@@ -24,6 +24,8 @@ export type Source = {
     h: number;
     /** Фільтри відео (обрізка, колір, розмиття, прозорість, хромакей). */
     filters?: VideoFilters;
+    /** Своє місце у вертикальному виході 9:16 (типово — центральний кроп) і чи показувати там. */
+    v?: Rect & { hidden?: boolean };
     props: { captureId?: string; deviceId?: string; src?: string; text?: string; color?: string; size?: number; font?: string; bold?: boolean; fit?: 'contain' | 'cover'; mirror?: boolean; background?: string;
         /** Таймер: режим, тривалість (с), коли запущено й де зупинено (мс). Лічильник: значення. */
         mode?: TimerMode; duration?: number; startedAt?: number | null; pausedAt?: number | null; value?: number;
@@ -53,6 +55,8 @@ export type StudioConfig = { scenes: Scene[]; active: string; output: Output; mi
     /** Колекції сцен (поточна — у scenes/active). */
     collections?: Collection[];
     collection?: string;
+    /** Вертикальний вихід 9:16 паралельно з основним (своє розташування джерел). */
+    vertical?: { on: boolean };
     /** Буфер повтору ефіру: останні seconds секунд за Ctrl+Alt+B. */
     replay?: { on: boolean; seconds: number };
     preview?: string };
@@ -100,6 +104,11 @@ export class StudioEngine {
     /** Полотно «Попереднього перегляду» в режимі студії (у вихід не йде). */
     readonly previewCanvas = document.createElement('canvas');
     private previewCtx = this.previewCanvas.getContext('2d', { alpha: false })!;
+    /** Вертикальний вихід 9:16 (Shorts, TikTok, Reels). */
+    readonly verticalCanvas = document.createElement('canvas');
+    private verticalCtx = this.verticalCanvas.getContext('2d', { alpha: false })!;
+    private vRecorder: MediaRecorder | null = null;
+    private vChunks: Blob[] = [];
     private media = new Map<string, Media>();
     /** Робочі полотна хромакею (по одному на джерело). */
     private keyCanvases = new Map<string, HTMLCanvasElement>();
@@ -186,6 +195,19 @@ export class StudioEngine {
             c.width = this.config.output.width;
             c.height = this.config.output.height;
         }
+        // 9:16 тієї ж якості: ширина вертикалі = висота основного виходу (1080p → 1080×1920, як для Shorts).
+        this.verticalCanvas.width = this.config.output.height;
+        this.verticalCanvas.height = Math.round((this.config.output.height * 16) / 9 / 2) * 2;
+    }
+
+    /** Розмір вертикального виходу. */
+    get verticalSize(): { width: number; height: number } {
+        return { width: this.verticalCanvas.width, height: this.verticalCanvas.height };
+    }
+
+    /** Місце джерела у вертикалі: своє або центральний кроп від основного. */
+    vrect(s: Source): Rect {
+        return s.v ? { x: s.v.x, y: s.v.y, w: s.v.w, h: s.v.h } : autoVertical(s, this.config.output, this.verticalSize);
     }
 
     /** Перемкнути сцену в ефірі з переходом (затемнення, зсув, виїзд чи зріз). */
@@ -263,6 +285,7 @@ export class StudioEngine {
                 m.stop?.();
                 this.media.delete(id);
                 this.keyCanvases.delete(id);
+                this.keyCanvases.delete(`${id}:v`);
             }
         }
         for (const [id, s] of needed) if (!this.media.has(id)) void this.acquire(id, s);
@@ -430,6 +453,12 @@ export class StudioEngine {
             p.fillRect(0, 0, width, height);
             this.draw(this.previewScene, p);
         }
+        if (this.config.vertical?.on) {
+            const v = this.verticalCtx;
+            v.fillStyle = '#000';
+            v.fillRect(0, 0, this.verticalCanvas.width, this.verticalCanvas.height);
+            this.draw(this.scene, v, true);
+        }
         // Кадри, що загаялися понад 50 мс (ривок картинки у глядачів).
         if (this.lastFrameAt && now - this.lastFrameAt > 50) this.stats.lagFrames++;
         this.lastFrameAt = now;
@@ -529,9 +558,10 @@ export class StudioEngine {
         ctx.shadowBlur = 0;
     }
 
-    private draw(scene: Scene, ctx: CanvasRenderingContext2D): void {
-        for (const s of scene.sources) {
-            if (!s.visible) continue;
+    private draw(scene: Scene, ctx: CanvasRenderingContext2D, vertical = false): void {
+        for (const src of scene.sources) {
+            if (!src.visible || (vertical && src.v?.hidden)) continue;
+            const s: Source = vertical ? { ...src, ...this.vrect(src) } : src;
             if (s.kind === 'color') {
                 ctx.fillStyle = s.props.color ?? '#101420';
                 ctx.fillRect(s.x, s.y, s.w, s.h);
@@ -546,7 +576,7 @@ export class StudioEngine {
                 this.drawLive(s, ctx);
                 continue;
             }
-            const m = this.media.get(s.id);
+            const m = this.media.get(src.id);
             if (!m) continue;
             const el = m.el;
             const fullW = el instanceof HTMLVideoElement ? el.videoWidth : el instanceof HTMLCanvasElement ? el.width : el.naturalWidth;
@@ -558,7 +588,7 @@ export class StudioEngine {
             const scale = fit === 'cover' ? Math.max(s.w / sw, s.h / sh) : Math.min(s.w / sw, s.h / sh);
             const dw = sw * scale;
             const dh = sh * scale;
-            const image = f?.chroma?.on ? this.keyed(s.id, el, sx, sy, sw, sh, dw, dh, f.chroma) : null;
+            const image = f?.chroma?.on ? this.keyed(vertical ? `${src.id}:v` : src.id, el, sx, sy, sw, sh, dw, dh, f.chroma) : null;
             ctx.save();
             ctx.beginPath();
             ctx.rect(s.x, s.y, s.w, s.h);
@@ -720,6 +750,38 @@ export class StudioEngine {
     get recording(): boolean {
         return this.recorder !== null;
     }
+    get recordingVertical(): boolean {
+        return this.vRecorder !== null;
+    }
+
+    /** Окремий запис вертикалі 9:16 (той самий звук) — для Shorts, TikTok і вертикальних «Моментів». */
+    startVerticalRecording(): void {
+        if (this.vRecorder) return;
+        if (!this.config.vertical?.on) throw new Error('Увімкніть вихід 9:16.');
+        void this.audio.resume();
+        this.vChunks = [];
+        const stream = new MediaStream([...this.verticalCanvas.captureStream(this.config.output.fps).getVideoTracks(), ...this.mix.stream.getAudioTracks()]);
+        const rec = new MediaRecorder(stream, { mimeType: 'video/webm;codecs=vp9,opus', videoBitsPerSecond: this.config.output.bitrate * 1000 });
+        rec.ondataavailable = (e) => e.data.size && this.vChunks.push(e.data);
+        rec.start(1000);
+        this.vRecorder = rec;
+        this.onChange();
+    }
+
+    async stopVerticalRecording(): Promise<string | null> {
+        const rec = this.vRecorder;
+        if (!rec) return null;
+        await new Promise<void>((resolve) => {
+            rec.onstop = () => resolve();
+            rec.stop();
+        });
+        this.vRecorder = null;
+        this.onChange();
+        const blob = new Blob(this.vChunks, { type: 'video/webm' });
+        const name = `GameCon 9x16 ${new Date().toLocaleString('uk-UA').replace(/[/:]/g, '-')}.webm`;
+        return window.gamecon.studio.save(await blob.arrayBuffer(), name);
+    }
+
     get rtmp(): boolean {
         return this.rtmpRecorder !== null;
     }

@@ -36,6 +36,7 @@ import {
     ArrowRightLeft,
     History,
     SlidersHorizontal,
+    Smartphone,
 } from 'lucide-react';
 import { Fragment, type PointerEvent as ReactPointerEvent, type ReactNode, useEffect, useReducer, useRef, useState } from 'react';
 import type { CaptureSource, ChatLine, ChatStatus } from '../../../preload';
@@ -49,7 +50,7 @@ import { defaultConfig, migrateRestream, type Scene, type Source, type SourceKin
 import { addCollection, ensureCollections, removeCollection, switchCollection } from './collections';
 import { mediaStore } from './media-store';
 import { importObs, type ObsCollection } from './obs-import';
-import { type AutoSwitch, autoScene, type FfmpegProgress, CHROMA_DEFAULT, hasFilters, healthWarnings, parseFfmpegProgress, REPLAY_CHOICES, type VideoFilters, type AudioFx, fxParams, resetTimer, type TimerMode, toggleTimer, TRANSITIONS, type TransitionKind } from './pure';
+import { type AutoSwitch, autoScene, type FfmpegProgress, CHROMA_DEFAULT, hasFilters, healthWarnings, parseFfmpegProgress, REPLAY_CHOICES, type Rect, type VideoFilters, type AudioFx, fxParams, resetTimer, type TimerMode, toggleTimer, TRANSITIONS, type TransitionKind } from './pure';
 import { hotkeyLabel, parseStudioAction, STUDIO_HOTKEYS } from '../../../main/studio-hotkeys';
 
 const KIND: Record<SourceKind, { label: string; icon: typeof Monitor }> = {
@@ -345,6 +346,19 @@ function StudioBody({ engine }: { engine: StudioEngine }) {
                         <input type="checkbox" checked={!!config.studioMode} onChange={(e) => (engine.setStudioMode(e.target.checked), commit())} className="accent-[#22d3ee]" />
                         Режим студії
                     </label>
+                    <label className="mt-1 flex items-center gap-2 text-xs text-white/60" title="Другий вихід для Shorts, TikTok і Reels: свої місця джерел, окремий запис">
+                        <input
+                            type="checkbox"
+                            checked={!!config.vertical?.on}
+                            disabled={engine.recordingVertical}
+                            onChange={(e) => {
+                                config.vertical = { on: e.target.checked };
+                                commit();
+                            }}
+                            className="accent-[#22d3ee]"
+                        />
+                        Вихід 9:16 (вертикаль)
+                    </label>
                     <label
                         className="mt-1 flex items-center gap-2 text-xs text-white/60"
                         title={STUDIO_HOTKEYS.filter((h) => !h.action.startsWith('scene:') && !h.action.startsWith('source:')).map((h) => `${hotkeyLabel(h.accelerator)} — ${h.label}`).concat('Ctrl+Alt+1…9 — сцени', 'Ctrl+Alt+Shift+1…9 — показати/сховати джерело').join('\n')}
@@ -482,14 +496,23 @@ function AddButton({ icon: Icon, label, onClick }: { icon: typeof Monitor; label
 function Preview({ engine, selected, onSelect, onChange }: { engine: StudioEngine; selected: string | null; onSelect: (id: string | null) => void; onChange: () => void }) {
     const box = useRef<HTMLDivElement>(null);
     const [scale, setScale] = useState(1);
-    const { width, height } = engine.config.output;
     const program = useRef<HTMLDivElement>(null);
     const studio = !!engine.config.studioMode;
+    const [orient, setOrient] = useState<'h' | 'v'>('h');
+    // 9:16 редагуємо поза режимом студії: вертикаль завжди показує сцену в ефірі.
+    const vert = orient === 'v' && !!engine.config.vertical?.on && !studio;
+    const { width, height } = vert ? engine.verticalSize : engine.config.output;
+    /** Положення джерела в тому виході, який зараз редагуємо. */
+    const geom = (s: Source): Rect => (vert ? engine.vrect(s) : s);
+    const setGeom = (s: Source, r: Partial<Rect>): void => {
+        if (vert) s.v = { ...engine.vrect(s), ...(s.v?.hidden ? { hidden: true } : {}), ...r };
+        else Object.assign(s, r);
+    };
     useEffect(() => {
         const el = box.current;
         if (!el) return;
         // Режим студії: праворуч «Ефір» (вихід), ліворуч редагований «Попередній перегляд».
-        const editable = studio ? engine.previewCanvas : engine.canvas;
+        const editable = vert ? engine.verticalCanvas : studio ? engine.previewCanvas : engine.canvas;
         editable.className = 'absolute inset-0 h-full w-full';
         el.prepend(editable);
         if (studio && program.current) {
@@ -503,26 +526,26 @@ function Preview({ engine, selected, onSelect, onChange }: { engine: StudioEngin
             editable.remove();
             if (studio) engine.canvas.remove();
         };
-    }, [engine, width, studio]);
-    const scene = engine.editScene;
+    }, [engine, width, studio, vert]);
+    const scene = vert ? engine.scene : engine.editScene;
     const source = scene.sources.find((s) => s.id === selected);
 
     const drag = (e: ReactPointerEvent, mode: 'move' | 'resize'): void => {
         if (!source || source.locked) return;
         e.stopPropagation();
-        const start = { x: e.clientX, y: e.clientY, sx: source.x, sy: source.y, sw: source.w, sh: source.h };
-        const ratio = source.w / source.h;
+        const g0 = geom(source);
+        const start = { x: e.clientX, y: e.clientY, sx: g0.x, sy: g0.y, sw: g0.w, sh: g0.h };
+        const ratio = g0.w / g0.h;
         const onMove = (ev: PointerEvent): void => {
             const dx = (ev.clientX - start.x) / scale;
             const dy = (ev.clientY - start.y) / scale;
             if (mode === 'move') {
                 // Прилипання до країв полотна (12 px).
                 const snap = (v: number, size: number, max: number): number => (Math.abs(v) < 12 ? 0 : Math.abs(v + size - max) < 12 ? max - size : v);
-                source.x = snap(Math.round(start.sx + dx), source.w, width);
-                source.y = snap(Math.round(start.sy + dy), source.h, height);
+                setGeom(source, { x: snap(Math.round(start.sx + dx), start.sw, width), y: snap(Math.round(start.sy + dy), start.sh, height) });
             } else {
-                source.w = Math.max(40, Math.round(start.sw + dx));
-                source.h = ev.shiftKey ? Math.max(20, Math.round(start.sh + dy)) : Math.round(source.w / ratio);
+                const w = Math.max(40, Math.round(start.sw + dx));
+                setGeom(source, { w, h: ev.shiftKey ? Math.max(20, Math.round(start.sh + dy)) : Math.round(w / ratio) });
             }
             onChange();
         };
@@ -538,7 +561,10 @@ function Preview({ engine, selected, onSelect, onChange }: { engine: StudioEngin
         const rect = e.currentTarget.getBoundingClientRect();
         const x = (e.clientX - rect.left) / scale;
         const y = (e.clientY - rect.top) / scale;
-        const hit = [...scene.sources].reverse().find((s) => s.visible && x >= s.x && x <= s.x + s.w && y >= s.y && y <= s.y + s.h);
+        const hit = [...scene.sources].reverse().find((s) => {
+            const g = geom(s);
+            return s.visible && !(vert && s.v?.hidden) && x >= g.x && x <= g.x + g.w && y >= g.y && y <= g.y + g.h;
+        });
         onSelect(hit?.id ?? null);
         if (hit && !hit.locked) {
             const synthetic = e;
@@ -547,20 +573,38 @@ function Preview({ engine, selected, onSelect, onChange }: { engine: StudioEngin
         }
     };
 
+    const sg = source ? geom(source) : null;
     const editor = (
-            <div ref={box} onPointerDown={pick} className="relative w-full overflow-hidden rounded-xl bg-black shadow-[0_0_60px_rgba(34,211,238,0.12)] ring-1 ring-white/10" style={{ aspectRatio: `${width} / ${height}` }}>
-                {source && (
+            <div ref={box} onPointerDown={pick} className={`relative overflow-hidden rounded-xl bg-black shadow-[0_0_60px_rgba(34,211,238,0.12)] ring-1 ring-white/10 ${vert ? 'h-full max-h-full' : 'w-full'}`} style={{ aspectRatio: `${width} / ${height}` }}>
+                {source && sg && !(vert && source.v?.hidden) && (
                     <div
                         onPointerDown={(e) => drag(e, 'move')}
                         className={`absolute ring-2 ${source.locked ? 'ring-white/40' : 'cursor-move ring-neon-cyan'}`}
-                        style={{ left: source.x * scale, top: source.y * scale, width: source.w * scale, height: source.h * scale }}
+                        style={{ left: sg.x * scale, top: sg.y * scale, width: sg.w * scale, height: sg.h * scale }}
                     >
                         {!source.locked && <span onPointerDown={(e) => drag(e, 'resize')} className="absolute -right-1.5 -bottom-1.5 h-3 w-3 cursor-nwse-resize rounded-sm bg-neon-cyan" />}
                     </div>
                 )}
             </div>
     );
-    if (!studio) return <div className="flex min-h-0 items-center justify-center">{editor}</div>;
+    if (!studio) {
+        if (!engine.config.vertical?.on) return <div className="flex min-h-0 items-center justify-center">{editor}</div>;
+        const tab = (o: 'h' | 'v', text: string): ReactNode => (
+            <button type="button" onClick={() => setOrient(o)} className={`rounded-md px-2.5 py-1 text-xs font-semibold ${orient === o ? 'bg-white/10 text-white' : 'text-white/45 hover:text-white/80'}`}>
+                {text}
+            </button>
+        );
+        return (
+            <div className="flex min-h-0 flex-col items-center gap-2">
+                <div className="flex shrink-0 gap-1 rounded-lg bg-white/[0.04] p-0.5 ring-1 ring-white/10">
+                    {tab('h', '16:9 · основний')}
+                    {tab('v', '9:16 · вертикаль')}
+                </div>
+                <div className="flex min-h-0 w-full flex-1 items-center justify-center">{editor}</div>
+                {vert && <p className="shrink-0 text-[11px] text-white/40">Вертикаль показує сцену в ефірі. Розташування тут не змінює основний вихід.</p>}
+            </div>
+        );
+    }
     const label = 'mb-1 text-center text-[11px] font-semibold tracking-wide uppercase';
     return (
         <div className="grid min-h-0 grid-cols-2 items-center gap-3">
@@ -704,6 +748,27 @@ function Properties({ engine, source, onChange }: { engine: StudioEngine; source
                 )}
             {source.kind === 'camera' && row('Дзеркало', <input type="checkbox" checked={!!p.mirror} onChange={(e) => set({ mirror: e.target.checked })} className="accent-[#a855f7]" />)}
             {['screen', 'window', 'camera', 'image', 'media', 'browser'].includes(source.kind) && <FiltersPanel source={source} onChange={onChange} />}
+            {engine.config.vertical?.on && (
+                <div className="mb-1.5 flex items-center gap-2 text-xs text-white/60">
+                    <label className="flex flex-1 items-center gap-2">
+                        <input
+                            type="checkbox"
+                            checked={!source.v?.hidden}
+                            onChange={(e) => {
+                                source.v = { ...engine.vrect(source), ...(source.v ?? {}), hidden: !e.target.checked };
+                                onChange();
+                            }}
+                            className="accent-[#a855f7]"
+                        />
+                        Показувати у 9:16
+                    </label>
+                    {source.v && !source.v.hidden && (
+                        <button type="button" onClick={() => ((source.v = undefined), onChange())} className="text-white/45 hover:text-white">
+                            Типове місце
+                        </button>
+                    )}
+                </div>
+            )}
             <p className="mt-1 text-[11px] text-white/35">
                 {source.w}×{source.h} у ({source.x}, {source.y}) · Shift — довільні пропорції
             </p>
@@ -992,13 +1057,25 @@ function Outputs({ engine, onChange, run }: { engine: StudioEngine; onChange: ()
                     {out.bitrate} кбіт/с
                     <input type="range" min={1500} max={12000} step={500} value={out.bitrate} onChange={(e) => ((out.bitrate = Number(e.target.value)), onChange())} className="min-w-0 flex-1 accent-[#22d3ee]" disabled={engine.live || engine.rtmp} aria-label="Бітрейт" />
                 </label>
-                <button
-                    type="button"
-                    onClick={() => void run(async () => (engine.recording ? setSaved(await engine.stopRecording()) : engine.startRecording()))}
-                    className={`flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-sm font-semibold ring-1 ${engine.recording ? 'bg-rose-500/80 ring-rose-400' : 'ring-white/15 hover:bg-white/5'}`}
-                >
-                    <Circle size={10} fill="currentColor" className="text-rose-400" /> {engine.recording ? 'Зупинити запис' : 'Почати запис'}
-                </button>
+                <div className="flex gap-1.5">
+                    <button
+                        type="button"
+                        onClick={() => void run(async () => (engine.recording ? setSaved(await engine.stopRecording()) : engine.startRecording()))}
+                        className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg py-1.5 text-sm font-semibold ring-1 ${engine.recording ? 'bg-rose-500/80 ring-rose-400' : 'ring-white/15 hover:bg-white/5'}`}
+                    >
+                        <Circle size={10} fill="currentColor" className="text-rose-400" /> {engine.recording ? 'Зупинити запис' : 'Почати запис'}
+                    </button>
+                    {engine.config.vertical?.on && (
+                        <button
+                            type="button"
+                            title={engine.recordingVertical ? 'Зупинити запис 9:16' : 'Записати вертикаль 9:16'}
+                            onClick={() => void run(async () => (engine.recordingVertical ? setSaved(await engine.stopVerticalRecording()) : engine.startVerticalRecording()))}
+                            className={`flex items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-semibold ring-1 ${engine.recordingVertical ? 'bg-rose-500/80 ring-rose-400' : 'ring-white/15 hover:bg-white/5'}`}
+                        >
+                            <Smartphone size={13} /> 9:16
+                        </button>
+                    )}
+                </div>
                 {saved && <p className="truncate text-[11px] text-white/40">Збережено: {saved}</p>}
                 <ReplayRow engine={engine} onChange={onChange} run={run} />
             </div>

@@ -316,3 +316,21 @@ export function gateStep(state: { open: boolean; loudAt: number }, db: number, t
     if (db >= threshold) return { open: true, loudAt: now };
     return { open: now - state.loudAt < holdMs, loudAt: state.loudAt };
 }
+
+// ───────── Вертикальний вихід 9:16 ─────────
+
+export type Rect = { x: number; y: number; w: number; h: number };
+
+/**
+ * Типове місце джерела у вертикальному кадрі, поки людина його не посунула: картинка 16:9 масштабується
+ * на всю висоту й обрізається по центру (як «центральний кроп» для Shorts/TikTok).
+ */
+export function autoVertical(r: Rect, out: { width: number; height: number }, vert: { width: number; height: number }): Rect {
+    const k = vert.height / out.height;
+    return {
+        x: Math.round((r.x - out.width / 2) * k + vert.width / 2),
+        y: Math.round(r.y * k),
+        w: Math.round(r.w * k),
+        h: Math.round(r.h * k),
+    };
+}
