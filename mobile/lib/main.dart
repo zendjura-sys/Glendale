@@ -1,3 +1,5 @@
+import 'kept_tabs.dart';
+import 'tab_screens.dart';
 import 'dart:async';
 
 import 'package:app_links/app_links.dart';
@@ -31,7 +33,6 @@ import 'developer.dart';
 import 'downloads.dart';
 import 'families.dart';
 import 'i18n.dart';
-import 'events.dart';
 import 'extras.dart';
 import 'security_center.dart';
 import 'site_parity.dart';
@@ -110,7 +111,6 @@ import 'wrapped.dart';
 import 'shake_report.dart';
 import 'game_overlay.dart';
 import 'media_pick.dart';
-import 'discussions.dart';
 
 /// Слухач життєвого циклу для ігрового оверлею (тримаємо посилання, щоб не зібрав GC).
 // ignore: unused_element
@@ -288,7 +288,7 @@ GoRouter buildRouter({required Session session, required TrackPlayer player, req
         builder: (_, _, child) => AppShell(session: session, player: player, child: child),
         routes: [
           GoRoute(path: '/home', builder: (_, _) => const FeedScreen()),
-          GoRoute(path: '/feed', builder: (_, _) => const FeedScreen()),
+          GoRoute(path: '/feed', builder: (_, state) => TabSlot.route(state, '/feed', keptTabScreens['/feed']!)),
           GoRoute(path: '/post/camera', builder: (_, _) => const CameraPostScreen()),
           GoRoute(path: '/photos/map', builder: (_, _) => const MemoryMapScreen()),
           GoRoute(
@@ -301,7 +301,7 @@ GoRouter buildRouter({required Session session, required TrackPlayer player, req
           ),
           GoRoute(
             path: '/messages',
-            builder: (_, _) => const MessagesScreen(),
+            builder: (_, state) => TabSlot.route(state, '/messages', keptTabScreens['/messages']!),
             routes: [
               // Планшет: бесіда відкривається праворуч від списку (дві панелі), телефон — окремим екраном.
               GoRoute(
@@ -328,13 +328,13 @@ GoRouter buildRouter({required Session session, required TrackPlayer player, req
           ),
           GoRoute(
             path: '/friends',
-            builder: (_, state) => FriendsScreen(tab: state.uri.queryParameters['tab'] ?? 'all'),
+            builder: (_, state) => TabSlot.route(state, '/friends', () => FriendsScreen(tab: state.uri.queryParameters['tab'] ?? 'all')),
           ),
           GoRoute(
             path: '/people',
-            builder: (_, state) => PeopleScreen(initial: state.uri.queryParameters['q'] ?? ''),
+            builder: (_, state) => TabSlot.route(state, '/people', () => PeopleScreen(initial: state.uri.queryParameters['q'] ?? '')),
           ),
-          GoRoute(path: '/profile', builder: (_, _) => const ProfileScreen()),
+          GoRoute(path: '/profile', builder: (_, state) => TabSlot.route(state, '/profile', keptTabScreens['/profile']!)),
           GoRoute(
             path: '/u/:username/card',
             builder: (_, state) => GameCardScreen(username: state.pathParameters['username']!),
@@ -346,7 +346,7 @@ GoRouter buildRouter({required Session session, required TrackPlayer player, req
           GoRoute(path: '/community-season', builder: (_, _) => const CommunitySeasonScreen()),
           GoRoute(
             path: '/communities',
-            builder: (_, _) => const CommunitiesScreen(),
+            builder: (_, state) => TabSlot.route(state, '/communities', keptTabScreens['/communities']!),
             routes: [
               GoRoute(
                 path: ':slug',
@@ -408,7 +408,7 @@ GoRouter buildRouter({required Session session, required TrackPlayer player, req
           ),
           GoRoute(
             path: '/photos',
-            builder: (_, state) => PhotosScreen(key: ValueKey(state.uri.queryParameters['user']), username: state.uri.queryParameters['user']),
+            builder: (_, state) => TabSlot.route(state, '/photos', () => PhotosScreen(key: ValueKey(state.uri.queryParameters['user']), username: state.uri.queryParameters['user'])),
           ),
           GoRoute(
             path: '/screenshots',
@@ -503,7 +503,7 @@ GoRouter buildRouter({required Session session, required TrackPlayer player, req
           ),
           GoRoute(
             path: '/cinema',
-            builder: (_, state) => CinemaScreen(key: ValueKey(state.uri.queryParameters['q']), query: state.uri.queryParameters['q']),
+            builder: (_, state) => TabSlot.route(state, '/cinema', () => CinemaScreen(key: ValueKey(state.uri.queryParameters['q']), query: state.uri.queryParameters['q'])),
             routes: [
               GoRoute(path: 'overview', builder: (_, _) => const CinemaOverviewScreen()),
               GoRoute(path: 'schedule', builder: (_, _) => const CinemaScheduleScreen()),
@@ -535,22 +535,22 @@ GoRouter buildRouter({required Session session, required TrackPlayer player, req
           ),
           GoRoute(
             path: '/events',
-            builder: (_, _) => const EventsScreen(),
+            builder: (_, state) => TabSlot.route(state, '/events', keptTabScreens['/events']!),
             routes: [GoRoute(path: 'releases', builder: (_, _) => const ReleasesScreen())],
           ),
-          GoRoute(path: '/moments', builder: (_, _) => const MomentsScreen()),
+          GoRoute(path: '/moments', builder: (_, state) => TabSlot.route(state, '/moments', keptTabScreens['/moments']!)),
           GoRoute(path: '/media-kit', builder: (_, _) => const MediaKitScreen()),
           GoRoute(
             path: '/phone',
-            builder: (_, state) => PhoneScreen(key: ValueKey(state.uri.queryParameters['dial']), dial: state.uri.queryParameters['dial']),
+            builder: (_, state) => TabSlot.route(state, '/phone', () => PhoneScreen(key: ValueKey(state.uri.queryParameters['dial']), dial: state.uri.queryParameters['dial'])),
           ),
-          GoRoute(path: '/quests', builder: (_, _) => const QuestsScreen()),
+          GoRoute(path: '/quests', builder: (_, state) => TabSlot.route(state, '/quests', keptTabScreens['/quests']!)),
           GoRoute(path: '/pc', builder: (_, _) => const PcProgramScreen()),
-          GoRoute(path: '/discussions', builder: (_, _) => const DiscussionsScreen()),
+          GoRoute(path: '/discussions', builder: (_, state) => TabSlot.route(state, '/discussions', keptTabScreens['/discussions']!)),
           GoRoute(path: '/season', builder: (_, _) => const SeasonScreen()),
           GoRoute(path: '/level', builder: (_, _) => const LevelScreen()),
           GoRoute(path: '/rewards', builder: (_, _) => const LoginRewardsScreen()),
-          GoRoute(path: '/cards', builder: (_, _) => const CardsScreen()),
+          GoRoute(path: '/cards', builder: (_, state) => TabSlot.route(state, '/cards', keptTabScreens['/cards']!)),
           GoRoute(path: '/season-events', builder: (_, _) => const SiteEventScreen()),
           GoRoute(
             path: '/season-events/:slug',
@@ -571,7 +571,7 @@ GoRouter buildRouter({required Session session, required TrackPlayer player, req
             path: '/tournaments/:id/players/:entry',
             builder: (_, state) => TournamentPlayerScreen(tournamentId: int.tryParse(state.pathParameters['id']!) ?? 0, entryId: int.tryParse(state.pathParameters['entry']!) ?? 0),
           ),
-          GoRoute(path: '/saved', builder: (_, _) => const SavedScreen()),
+          GoRoute(path: '/saved', builder: (_, state) => TabSlot.route(state, '/saved', keptTabScreens['/saved']!)),
           GoRoute(path: '/later', builder: (_, _) => const ReadLaterScreen()),
           GoRoute(path: '/archive', builder: (_, _) => const PostArchiveScreen()),
           GoRoute(path: '/today', builder: (_, _) => const TodayScreen()),
@@ -709,7 +709,7 @@ GoRouter buildRouter({required Session session, required TrackPlayer player, req
           ),
           GoRoute(
             path: '/families',
-            builder: (_, _) => const FamiliesScreen(),
+            builder: (_, state) => TabSlot.route(state, '/families', keptTabScreens['/families']!),
             routes: [
               GoRoute(
                 path: 'create',
@@ -723,7 +723,7 @@ GoRouter buildRouter({required Session session, required TrackPlayer player, req
           ),
           GoRoute(
             path: '/servers',
-            builder: (_, _) => const ServersScreen(),
+            builder: (_, state) => TabSlot.route(state, '/servers', keptTabScreens['/servers']!),
             routes: [
               GoRoute(
                 path: 'compare',
@@ -740,7 +740,7 @@ GoRouter buildRouter({required Session session, required TrackPlayer player, req
               ),
             ],
           ),
-          GoRoute(path: '/party', builder: (_, _) => const PartyBoardScreen()),
+          GoRoute(path: '/party', builder: (_, state) => TabSlot.route(state, '/party', keptTabScreens['/party']!)),
           GoRoute(path: '/party/match', builder: (_, _) => const TeammatesScreen()),
           GoRoute(path: '/party/hub', builder: (_, _) => const PartyHubScreen()),
           GoRoute(path: '/party/recruits', builder: (_, _) => const RecruitsScreen()),
@@ -770,7 +770,7 @@ GoRouter buildRouter({required Session session, required TrackPlayer player, req
           ),
           GoRoute(
             path: '/games',
-            builder: (_, _) => const GamesScreen(),
+            builder: (_, state) => TabSlot.route(state, '/games', keptTabScreens['/games']!),
             routes: [
               // Перед :slug — щоб «deals» і «backlog» не сприймались як гра.
               GoRoute(path: 'deals', builder: (_, _) => const DealsScreen()),
@@ -821,7 +821,7 @@ GoRouter buildRouter({required Session session, required TrackPlayer player, req
           ),
           GoRoute(
             path: '/clans',
-            builder: (_, state) => ClansScreen(game: state.uri.queryParameters['game']),
+            builder: (_, state) => TabSlot.route(state, '/clans', () => ClansScreen(game: state.uri.queryParameters['game'])),
             routes: [
               GoRoute(
                 path: 'create',

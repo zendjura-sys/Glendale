@@ -784,7 +784,10 @@ class _FamilyScreenState extends State<FamilyScreen> {
       'team': (tr('Команда'), pick(['members', 'events', 'discipline', 'polls', 'rating', 'relations'])),
       'base': (tr('База'), pick(['charter', 'wiki', 'history', 'audit', 'settings'])),
     };
-    final group = groups.entries.firstWhere((g) => g.value.$2.any((sub) => sub.$1 == section), orElse: () => groups.entries.first).key;
+    // Вкладка й чип підсвічуються одразу від дотику (pending), не чекаючи мережі — інакше здається,
+    // що дотик не спрацював, і людина тисне вдруге.
+    final shown = pending ?? section;
+    final group = groups.entries.firstWhere((g) => g.value.$2.any((sub) => sub.$1 == shown), orElse: () => groups.entries.first).key;
     final server = family['server'] is Map ? mapOf(family['server']) : null;
     final shift = pulse['shift'] is Map ? mapOf(pulse['shift']) : null;
     final onShift = shift != null && (DateTime.tryParse(text(shift['starts_at']) ?? '')?.isBefore(DateTime.now()) ?? false);
@@ -843,10 +846,10 @@ class _FamilyScreenState extends State<FamilyScreen> {
         ),
         if (groups[group]!.$2.length > 1) ...[
           const SizedBox(height: 10),
-          SubSectionChips(items: groups[group]!.$2, selected: section, loading: pending, onSelect: (k) => load(to: k, extra: const {})),
+          SubSectionChips(items: groups[group]!.$2, selected: shown, loading: pending, onSelect: (k) => load(to: k, extra: const {})),
         ],
         const SizedBox(height: 4),
-        if (loading && pending == null) LinearProgressIndicator(minHeight: 2, color: primary, backgroundColor: Colors.transparent) else const SizedBox(height: 2),
+        if (loading) LinearProgressIndicator(minHeight: 2, color: primary, backgroundColor: Colors.transparent) else const SizedBox(height: 2),
         const SizedBox(height: 8),
         if (family['status'] == 'suspended') ...[
           Glass(

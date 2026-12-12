@@ -49,10 +49,10 @@ void main() {
         tester.view.devicePixelRatio = 3;
         tester.view.padding = const FakeViewPadding(top: 120, bottom: 60);
         addTearDown(tester.view.reset);
-        final router = GoRouter(initialLocation: '/feed', routes: [
+        final router = GoRouter(initialLocation: '/composer-preview', routes: [
           ShellRoute(
             builder: (_, _, child) => AppShell(session: session, player: TrackPlayer()..session = session, child: child),
-            routes: [GoRoute(path: '/feed', builder: (_, _) => const _Feed())],
+            routes: [GoRoute(path: '/composer-preview', builder: (_, _) => const _Feed())],
           ),
         ]);
         final key = GlobalKey();

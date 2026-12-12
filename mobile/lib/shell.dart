@@ -1,3 +1,5 @@
+import 'kept_tabs.dart';
+import 'tab_screens.dart';
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -318,7 +320,11 @@ class _AppShellState extends State<AppShell> {
             if (colorVisionModes.contains(cvd)) colorVision = cvd;
             if (currentSeason.value != season) WidgetsBinding.instance.addPostFrameCallback((_) => currentSeason.value = season);
             // Новий акаунт — ті самі маршрути, але екрани з нуля (стрічка, чати, лічильники).
-            final page = KeyedSubtree(key: ValueKey(widget.session.shellEpoch), child: widget.child);
+            // Закріплені вкладки доку зберігають стан (KeptTabs): повернення — миттєве, з тією ж прокруткою.
+            final page = KeyedSubtree(
+              key: ValueKey(widget.session.shellEpoch),
+              child: KeptTabs(location: uri, tabs: widget.session.navTabs, screens: keptTabScreens, child: widget.child),
+            );
             return ShellChrome(
               bottom: bottom,
               child: Scaffold(

@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'color_vision.dart';
 import 'package:flutter/material.dart';
 
@@ -259,5 +260,24 @@ class ArcticScrollBehavior extends MaterialScrollBehavior {
   const ArcticScrollBehavior();
 
   @override
-  ScrollPhysics getScrollPhysics(BuildContext context) => const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics());
+  ScrollPhysics getScrollPhysics(BuildContext context) => const TapThroughScrollPhysics(parent: BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()));
+}
+
+/// Інерція прокрутки зупиняється, щойно рух стає непомітним (< 60 px/с). Поки список «доїжджає»,
+/// Flutter ігнорує дотики до вмісту — через довгий хвіст інерції перший дотик по розділу губився,
+/// і відкривати доводилося двічі.
+class TapThroughScrollPhysics extends ScrollPhysics {
+  const TapThroughScrollPhysics({super.parent});
+
+  /// Швидкість, нижче якої інерцію вважаємо завершеною (логічні пікселі за секунду).
+  static const settleVelocity = 60.0;
+
+  @override
+  TapThroughScrollPhysics applyTo(ScrollPhysics? ancestor) => TapThroughScrollPhysics(parent: buildParent(ancestor));
+
+  @override
+  Tolerance toleranceFor(ScrollMetrics metrics) {
+    final base = super.toleranceFor(metrics);
+    return Tolerance(velocity: math.max(base.velocity, settleVelocity), distance: math.max(base.distance, 0.5));
+  }
 }
