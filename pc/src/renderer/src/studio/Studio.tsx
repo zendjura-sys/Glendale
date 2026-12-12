@@ -46,6 +46,9 @@ import {
     AlignEndHorizontal,
     Gauge,
     LayoutTemplate,
+    Headphones,
+    FolderOpen,
+    FolderCog,
 } from 'lucide-react';
 import { Fragment, type PointerEvent as ReactPointerEvent, type ReactNode, useEffect, useReducer, useRef, useState } from 'react';
 import type { CaptureSource, ChatLine, ChatStatus } from '../../../preload';
@@ -62,6 +65,7 @@ import { TemplatesDialog } from './TemplatesDialog';
 import { importObs, type ObsCollection } from './obs-import';
 import { type AutoSwitch, autoScene, type FfmpegProgress, CHROMA_DEFAULT, hasFilters, healthWarnings, parseFfmpegProgress, REPLAY_CHOICES, canNest, type Rect, type Guide, snapMove, cropByDrag, normAngle, type VideoFilters, type AudioFx, fxParams, resetTimer, type TimerMode, toggleTimer, TRANSITIONS, type TransitionKind } from './pure';
 import { PRESETS, recommendBitrate } from '../../../main/encoders';
+import { RECORD_FORMATS, recordingOf, SPLIT_CHOICES, TRACKS } from '../../../main/record-pure';
 import { hotkeyLabel, parseStudioAction, STUDIO_HOTKEYS } from '../../../main/studio-hotkeys';
 
 const KIND: Record<SourceKind, { label: string; icon: typeof Monitor }> = {
@@ -285,7 +289,7 @@ function StudioBody({ engine }: { engine: StudioEngine }) {
                 <span className="text-sm font-semibold">Студія LiveCast</span>
                 {engine.live && <span className="rounded-full bg-rose-500 px-2 py-0.5 text-[11px] font-bold">ЕФІР</span>}
                 {engine.rtmp && <span className="rounded-full bg-neon-violet px-2 py-0.5 text-[11px] font-bold">RTMP</span>}
-                {engine.recording && <span className="flex items-center gap-1 text-[11px] font-bold text-rose-300"><Circle size={9} fill="currentColor" /> REC</span>}
+                {engine.recording && <span className="flex items-center gap-1 text-[11px] font-bold text-rose-300"><Circle size={9} fill="currentColor" /> REC{engine.recordPart > 1 ? ` · ч. ${engine.recordPart}` : ''}</span>}
                 {(engine.live || engine.rtmp) && <span className="font-mono text-xs text-white/60">{clock}</span>}
                 <span className="font-mono text-xs text-white/40">{engine.stats.fps} FPS · {config.output.width}×{config.output.height}</span>
                 <StatsButton engine={engine} />
@@ -972,6 +976,9 @@ function Channel({ label, icon, level, channel, onChange, onRestart, mic = false
             <IconButton label={channel.muted ? 'Увімкнути' : 'Вимкнути звук'} active={channel.muted} onClick={() => ((channel.muted = !channel.muted), onChange())}>
                 {channel.muted ? <VolumeX size={14} /> : <Volume2 size={14} />}
             </IconButton>
+            <IconButton label={channel.monitor ? `Не чути в навушниках: ${label}` : `Слухати в навушниках: ${label}`} active={!!channel.monitor} onClick={() => ((channel.monitor = !channel.monitor), onChange())}>
+                <Headphones size={14} />
+            </IconButton>
             {fxOpen && <AudioFxDialog label={label} channel={channel} mic={mic} onChange={onChange} onRestart={onRestart} onClose={() => setFxOpen(false)} />}
         </div>
     );
@@ -1198,10 +1205,60 @@ function Outputs({ engine, onChange, run }: { engine: StudioEngine; onChange: ()
                         </button>
                     )}
                 </div>
-                {saved && <p className="truncate text-[11px] text-white/40">Збережено: {saved}</p>}
+                <RecordingRow engine={engine} onChange={onChange} />
+                {engine.recordNote ? <p className="truncate text-[11px] text-white/40" title={engine.recordNote}>{engine.recordNote}</p> : saved && <p className="truncate text-[11px] text-white/40" title={saved}>Збережено: {saved}</p>}
                 <ReplayRow engine={engine} onChange={onChange} run={run} />
             </div>
         </div>
+    );
+}
+
+/** Запис у файл: формат, нарізка на частини, окремі доріжки звуку й папка (як в OBS). */
+function RecordingRow({ engine, onChange }: { engine: StudioEngine; onChange: () => void }): React.JSX.Element {
+    const rec = recordingOf(engine.config.recording);
+    const set = (patch: Partial<typeof rec>): void => {
+        engine.config.recording = { ...rec, ...patch };
+        onChange();
+    };
+    const busy = engine.recording;
+    const input = 'min-w-0 rounded-lg bg-white/5 px-2 py-1.5 text-sm text-white outline-none ring-1 ring-white/10 focus:ring-neon-cyan/50';
+    const format = RECORD_FORMATS.find((f) => f.id === rec.format);
+    return (
+        <>
+            <div className="flex gap-1.5">
+                <select className={input} value={rec.format} disabled={busy} onChange={(e) => set({ format: e.target.value as typeof rec.format })} aria-label="Формат запису" title={format?.hint}>
+                    {RECORD_FORMATS.map((f) => (
+                        <option key={f.id} value={f.id}>
+                            {f.label}
+                        </option>
+                    ))}
+                </select>
+                <select className={`${input} flex-1`} value={rec.splitMin} disabled={busy} onChange={(e) => set({ splitMin: Number(e.target.value) })} aria-label="Нарізка запису на частини">
+                    {SPLIT_CHOICES.map((m) => (
+                        <option key={m} value={m}>
+                            {m === 0 ? 'Одним файлом' : m < 60 ? `По ${m} хв` : `По ${m / 60} год`}
+                        </option>
+                    ))}
+                </select>
+                <IconButton label={rec.folder ? `Папка записів: ${rec.folder}` : 'Папка записів: Відео/GameCon'} onClick={() => void window.gamecon.studio.recShow(rec.folder)}>
+                    <FolderOpen size={14} />
+                </IconButton>
+                <IconButton
+                    label="Змінити папку записів"
+                    onClick={() =>
+                        void window.gamecon.studio.recFolder(rec.folder).then((dir) => {
+                            if (dir) set({ folder: dir });
+                        })
+                    }
+                >
+                    <FolderCog size={14} />
+                </IconButton>
+            </div>
+            <label className="flex items-center gap-2 text-xs whitespace-nowrap text-white/60" title={`Для монтажу: мікс + ${TRACKS.map((t) => t.label.toLowerCase()).join(', ')} — кожне окремою доріжкою`}>
+                <input type="checkbox" checked={rec.tracks} disabled={busy} onChange={(e) => set({ tracks: e.target.checked })} className="accent-[#22d3ee]" />
+                Окремі доріжки звуку
+            </label>
+        </>
     );
 }
 

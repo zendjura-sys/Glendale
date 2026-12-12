@@ -136,6 +136,13 @@ const api = {
         persist: (key: string, value: unknown) => ipcRenderer.invoke('store:set', key, value),
         sources: () => ipcRenderer.invoke('capture:sources') as Promise<CaptureSource[]>,
         save: (bytes: ArrayBuffer, name: string) => ipcRenderer.invoke('studio:save', bytes, name) as Promise<string | null>,
+        /** Запис потоком на диск: відкрити (кількість окремих доріжок), слати шматки, закрити — перепаковка в MKV/MP4. */
+        recOpen: (tracks: number) => ipcRenderer.invoke('studio:rec-open', tracks) as Promise<string>,
+        recChunk: (id: string, track: number, bytes: ArrayBuffer) => ipcRenderer.send('studio:rec-chunk', id, track, bytes),
+        recClose: (id: string, o: { format: string; titles: string[]; startedAt: number; part: number; folder?: string }) =>
+            ipcRenderer.invoke('studio:rec-close', id, o) as Promise<{ ok: boolean; path: string | null; message?: string }>,
+        recFolder: (current?: string) => ipcRenderer.invoke('studio:rec-folder', current) as Promise<string | null>,
+        recShow: (folder?: string) => ipcRenderer.invoke('studio:rec-show', folder),
         /** Буфер повтору: склеїти шматки, лишити останні seconds с — у «Відео/GameCon» і в «Моменти». */
         replay: (segments: { start: number; end: number; data: ArrayBuffer }[], seconds: number, title: string) =>
             ipcRenderer.invoke('studio:replay', segments, seconds, title) as Promise<{ ok: boolean; path: string | null; moment: boolean; message?: string }>,

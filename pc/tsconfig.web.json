@@ -28,6 +28,7 @@
     "src/preload/index.ts",
     "src/main/restream-pure.ts",
     "src/main/studio-hotkeys.ts",
-    "src/main/encoders.ts"
+    "src/main/encoders.ts",
+    "src/main/record-pure.ts"
   ]
 }

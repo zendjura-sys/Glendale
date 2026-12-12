@@ -1,11 +1,12 @@
 import { type ChildProcessWithoutNullStreams, spawn } from 'node:child_process';
-import { statfs, writeFile } from 'node:fs/promises';
-import { cpus } from 'node:os';
+import { appendFile, copyFile, mkdir, mkdtemp, rename, rm, statfs, writeFile } from 'node:fs/promises';
+import { cpus, tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { app, BrowserWindow, desktopCapturer, dialog, globalShortcut, ipcMain, session, type WebContents } from 'electron';
+import { app, BrowserWindow, desktopCapturer, dialog, globalShortcut, ipcMain, session, shell, type WebContents } from 'electron';
 import { registerChatHub } from './restream';
 import { registerRemote } from './remote';
 import { outputArgs } from './restream-pure';
+import { finalFormat, muxArgs, type RecordFormat, recordName } from './record-pure';
 import { ENCODERS, type EncoderId, encoderOf, parseEncoders, presetOf, probeArgs, uploadKbps, videoArgs } from './encoders';
 import { API_ROOT } from './session';
 import { STUDIO_HOTKEYS } from './studio-hotkeys';
@@ -67,6 +68,57 @@ export function registerStudio(openStudio: () => void): void {
         if (target.canceled || !target.filePath) return null;
         await writeFile(target.filePath, Buffer.from(bytes));
         return target.filePath;
+    });
+
+    // Запис потоком на диск (годинні записи не тримаємо в пам’яті): 0 — відео з міксом, далі — окремі доріжки звуку.
+    // Після зупинки ffmpeg без перекодування відео складає MKV/MP4 з названими доріжками.
+    const recDir = (folder?: string): string => folder || join(app.getPath('videos'), 'GameCon');
+    const recordings = new Map<string, { dir: string; files: string[]; queue: Promise<unknown> }>();
+    ipcMain.handle('studio:rec-open', async (_e, tracks: number) => {
+        const dir = await mkdtemp(join(tmpdir(), 'gamecon-rec-'));
+        const id = dir.slice(-12);
+        recordings.set(id, { dir, files: Array.from({ length: 1 + Math.max(0, Math.min(3, tracks)) }, (_, i) => join(dir, `${i}.webm`)), queue: Promise.resolve() });
+        return id;
+    });
+    ipcMain.on('studio:rec-chunk', (_e, id: string, track: number, bytes: ArrayBuffer) => {
+        const r = recordings.get(id);
+        const file = r?.files[track];
+        if (!r || !file) return;
+        r.queue = r.queue.then(() => appendFile(file, Buffer.from(bytes))).catch(() => undefined);
+    });
+    ipcMain.handle('studio:rec-close', async (_e, id: string, o: { format: RecordFormat; titles: string[]; startedAt: number; part: number; folder?: string }) => {
+        const r = recordings.get(id);
+        if (!r) return { ok: false, path: null, message: 'Запис не знайдено.' };
+        recordings.delete(id);
+        await r.queue;
+        const extra = r.files.slice(1).map((path, i) => ({ path, title: o.titles[i] ?? `Доріжка ${i + 2}` }));
+        const format = finalFormat(o.format, extra.length);
+        const dir = recDir(o.folder);
+        await mkdir(dir, { recursive: true });
+        const out = join(dir, recordName(new Date(o.startedAt), o.part, format));
+        const mux = format === 'webm' ? Promise.resolve(false) : new Promise<boolean>((resolve) => {
+            const p = spawn(ffmpegPath(), muxArgs(r.files[0], extra, format, out), { windowsHide: true });
+            p.on('error', () => resolve(false));
+            p.on('close', (code) => resolve(code === 0));
+        });
+        let ok = await mux;
+        let path = out;
+        if (!ok) {
+            // WebM або ffmpeg не впорався — зберігаємо сире відео, щоб запис не пропав.
+            path = format === 'webm' ? out : out.replace(/\.\w+$/, '.webm');
+            ok = await rename(r.files[0], path).then(() => true, () => copyFile(r.files[0], path).then(() => true, () => false));
+        }
+        await rm(r.dir, { recursive: true, force: true }).catch(() => undefined);
+        return ok ? { ok: true, path, message: path.endsWith(`.${format}`) ? undefined : 'Не вдалося перепакувати — збережено як WebM.' } : { ok: false, path: null, message: 'Не вдалося зберегти запис.' };
+    });
+    ipcMain.handle('studio:rec-folder', async (e, current?: string) => {
+        const win = BrowserWindow.fromWebContents(e.sender);
+        const r = await dialog.showOpenDialog(win!, { title: 'Куди зберігати записи', defaultPath: recDir(current), properties: ['openDirectory', 'createDirectory'] });
+        return r.canceled ? null : (r.filePaths[0] ?? null);
+    });
+    ipcMain.handle('studio:rec-show', async (_e, folder?: string) => {
+        await mkdir(recDir(folder), { recursive: true }).catch(() => undefined);
+        await shell.openPath(recDir(folder));
     });
 
     // RTMP: рендерер шле шматки webm (MediaRecorder), ffmpeg перепаковує в FLV/H.264+AAC для сервера.

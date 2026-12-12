@@ -1,6 +1,7 @@
 import { Room, RoomEvent, Track } from 'livekit-client';
 import { api } from '@/lib/api';
 import { type Destination, rtmpTarget } from '../../../main/restream-pure';
+import { type RecordingConfig, recordingOf, splitDue, TRACKS, type TrackId } from '../../../main/record-pure';
 import type { Collection } from './collections';
 import type { Theme } from './templates';
 import { mediaStore } from './media-store';
@@ -46,7 +47,8 @@ export type Scene = { id: string; name: string; sources: Source[];
 /** Стінгер: відео з файлу (саме відео — в IndexedDB, тут лише назва) і момент зрізу сцени, мс. */
 export type Stinger = { name: string; cutAt: number };
 export type Output = { width: number; height: number; fps: number; bitrate: number };
-export type Channel = { deviceId?: string; gain: number; muted: boolean; enabled: boolean; fx?: AudioFx };
+/** monitor — чути канал у навушниках (вихід звуку системи за замовчуванням). */
+export type Channel = { deviceId?: string; gain: number; muted: boolean; enabled: boolean; fx?: AudioFx; monitor?: boolean };
 export type StudioConfig = { scenes: Scene[]; active: string; output: Output; mic: Channel; desktop: Channel; rtmp: { url: string; key: string }; restream: Destination[]; transition: number;
     /** Вид переходу між сценами. */
     transitionKind?: TransitionKind;
@@ -68,6 +70,8 @@ export type StudioConfig = { scenes: Scene[]; active: string; output: Output; mi
     setup?: boolean;
     /** Кодувальник трансляції по RTMP (процесор або відеокарта) і пресет. */
     encoder?: { id: string; preset: string };
+    /** Запис у файл: формат, окремі доріжки звуку, нарізка на частини, папка. */
+    recording?: RecordingConfig;
     /** Буфер повтору ефіру: останні seconds секунд за Ctrl+Alt+B. */
     replay?: { on: boolean; seconds: number };
     preview?: string };
@@ -97,6 +101,9 @@ export function migrateRestream(config: StudioConfig): StudioConfig {
     }
     return config;
 }
+
+/** Частина запису: id на диску, рекордери (0 — відео з міксом, далі доріжки) і черга шматків. */
+type RecPart = { id: string; recorders: MediaRecorder[]; chain: Promise<void>; startedAt: number; no: number };
 
 type Media = { el: HTMLVideoElement | HTMLImageElement | HTMLCanvasElement; stream?: MediaStream; key: string; gain?: GainNode; stop?: () => void };
 type ReplayPart = { start: number; end: number; blob: Blob };
@@ -134,6 +141,14 @@ export class StudioEngine {
     private mix = this.audio.createMediaStreamDestination();
     private micGain = this.audio.createGain();
     private deskGain = this.audio.createGain();
+    /** Окремі доріжки для запису (мікрофон, звук ПК, медіа) — поруч із загальним міксом. */
+    private trackDest: Record<TrackId, MediaStreamAudioDestinationNode> = {
+        mic: this.audio.createMediaStreamDestination(),
+        desktop: this.audio.createMediaStreamDestination(),
+        media: this.audio.createMediaStreamDestination(),
+    };
+    /** Моніторинг у навушниках (типово вимкнено — гучність 0). */
+    private monitor = { mic: this.audio.createGain(), desktop: this.audio.createGain() };
     meters: { mic: Meter; desktop: Meter };
     private fx: { mic: FxChain; desktop: FxChain };
     private micStream: MediaStream | null = null;
@@ -146,8 +161,13 @@ export class StudioEngine {
     /** Живі дані ефіру для джерел «Цілі» й «Ставка» (оновлюються кожні 5 с під час ефіру). */
     overlay: LiveOverlay = { goals: [], poll: null };
     private liveTimer = 0;
-    private recorder: MediaRecorder | null = null;
-    private recordChunks: Blob[] = [];
+    private recSession: RecPart | null = null;
+    private recStarted = 0;
+    private recPart = 0;
+    private recTimer = 0;
+    private recBusy = false;
+    /** Підсумок останнього збереження запису (показуємо під кнопкою). */
+    recordNote: string | null = null;
     private rtmpRecorder: MediaRecorder | null = null;
     private replayBuf: { recorder: MediaRecorder | null; parts: ReplayPart[]; current: { start: number; chunks: Blob[] } | null; timer: number } | null = null;
     // Статистика.
@@ -169,6 +189,10 @@ export class StudioEngine {
         };
         this.micGain.connect(this.mix);
         this.deskGain.connect(this.mix);
+        this.micGain.connect(this.trackDest.mic);
+        this.deskGain.connect(this.trackDest.desktop);
+        this.micGain.connect(this.monitor.mic).connect(this.audio.destination);
+        this.deskGain.connect(this.monitor.desktop).connect(this.audio.destination);
         this.fx = { mic: this.fxChain(this.micGain), desktop: this.fxChain(this.deskGain) };
         this.meters = { mic: meter(this.micGain), desktop: meter(this.deskGain) };
         this.applyAudio();
@@ -363,6 +387,7 @@ export class StudioEngine {
             gain.gain.value = s.props.volume ?? 1;
             this.audio.createMediaElementSource(video).connect(gain);
             gain.connect(this.mix);
+            gain.connect(this.trackDest.media);
         } catch {
             video.muted = true;
         }
@@ -728,6 +753,8 @@ export class StudioEngine {
         const { mic, desktop } = this.config;
         this.micGain.gain.value = mic.muted ? 0 : mic.gain;
         this.deskGain.gain.value = desktop.muted ? 0 : desktop.gain;
+        this.monitor.mic.gain.value = mic.monitor ? 1 : 0;
+        this.monitor.desktop.gain.value = desktop.monitor ? 1 : 0;
         for (const ch of ['mic', 'desktop'] as const) {
             const chain = this.fx[ch];
             const p = fxParams(this.config[ch].fx);
@@ -809,7 +836,11 @@ export class StudioEngine {
         return this.room !== null;
     }
     get recording(): boolean {
-        return this.recorder !== null;
+        return this.recSession !== null;
+    }
+    /** Номер поточної частини запису (з нарізкою). */
+    get recordPart(): number {
+        return this.recPart;
     }
     get recordingVertical(): boolean {
         return this.vRecorder !== null;
@@ -909,29 +940,102 @@ export class StudioEngine {
         this.onChange();
     }
 
-    startRecording(): void {
-        if (this.recorder) return;
+    /**
+     * Запис потоком на диск: відео з міксом + (за бажанням) окремі доріжки мікрофона, звуку ПК і медіа.
+     * Після зупинки Main складає MKV/MP4. З нарізкою нова частина стартує до закриття старої — без пропуску.
+     */
+    async startRecording(): Promise<void> {
+        if (this.recSession || this.recBusy) return;
+        this.recBusy = true;
         void this.audio.resume();
-        this.recordChunks = [];
-        const recorder = new MediaRecorder(this.output(), { mimeType: 'video/webm;codecs=vp9,opus', videoBitsPerSecond: this.config.output.bitrate * 1000 });
-        recorder.ondataavailable = (e) => e.data.size && this.recordChunks.push(e.data);
-        recorder.start(1000);
-        this.recorder = recorder;
+        this.recPart = 0;
+        this.recStarted = Date.now();
+        this.recordNote = null;
+        try {
+            this.recSession = await this.openPart();
+        } finally {
+            this.recBusy = false;
+        }
+        if (recordingOf(this.config.recording).splitMin > 0) this.recTimer = window.setInterval(() => void this.rollover(), 10_000);
         this.onChange();
     }
 
     async stopRecording(): Promise<string | null> {
-        const recorder = this.recorder;
-        if (!recorder) return null;
-        await new Promise<void>((resolve) => {
-            recorder.onstop = () => resolve();
-            recorder.stop();
-        });
-        this.recorder = null;
+        const cur = this.recSession;
+        if (!cur) return null;
+        window.clearInterval(this.recTimer);
+        this.recSession = null;
+        this.recordNote = 'Зберігаємо запис…';
         this.onChange();
-        const blob = new Blob(this.recordChunks, { type: 'video/webm' });
-        const name = `GameCon ${new Date().toLocaleString('uk-UA').replace(/[/:]/g, '-')}.webm`;
-        return window.gamecon.studio.save(await blob.arrayBuffer(), name);
+        const res = await this.closePart(cur);
+        this.recordNote = res.message ?? null;
+        this.onChange();
+        return res.path;
+    }
+
+    private async openPart(): Promise<RecPart> {
+        const cfg = recordingOf(this.config.recording);
+        const tracks = cfg.tracks ? TRACKS : [];
+        const id = await window.gamecon.studio.recOpen(tracks.length);
+        const part: RecPart = { id, recorders: [], chain: Promise.resolve(), startedAt: Date.now(), no: ++this.recPart };
+        const streams = [this.output(), ...tracks.map((t) => this.trackDest[t.id].stream)];
+        part.recorders = streams.map((stream, i) => {
+            const rec = new MediaRecorder(
+                stream,
+                i === 0 ? { mimeType: 'video/webm;codecs=vp9,opus', videoBitsPerSecond: this.config.output.bitrate * 1000 } : { mimeType: 'audio/webm;codecs=opus', audioBitsPerSecond: 160_000 },
+            );
+            rec.ondataavailable = (e) => {
+                if (!e.data.size) return;
+                const data = e.data;
+                part.chain = part.chain.then(async () => window.gamecon.studio.recChunk(id, i, await data.arrayBuffer()));
+            };
+            return rec;
+        });
+        part.recorders.forEach((r) => r.start(1000));
+        return part;
+    }
+
+    private async closePart(part: RecPart): Promise<{ ok: boolean; path: string | null; message?: string }> {
+        await Promise.all(
+            part.recorders.map(
+                (r) =>
+                    new Promise<void>((resolve) => {
+                        if (r.state === 'inactive') return resolve();
+                        r.onstop = () => resolve();
+                        r.stop();
+                    }),
+            ),
+        );
+        await part.chain;
+        const cfg = recordingOf(this.config.recording);
+        return window.gamecon.studio.recClose(part.id, {
+            format: cfg.format,
+            titles: TRACKS.map((t) => t.label),
+            startedAt: this.recStarted,
+            part: this.recPart > 1 || cfg.splitMin > 0 ? part.no : 1,
+            folder: cfg.folder,
+        });
+    }
+
+    /** Нарізка: настав час — відкриваємо нову частину, стару закриваємо у фоні. */
+    private async rollover(): Promise<void> {
+        const cur = this.recSession;
+        if (!cur || this.recBusy || !splitDue(cur.startedAt, Date.now(), recordingOf(this.config.recording).splitMin)) return;
+        this.recBusy = true;
+        try {
+            const next = await this.openPart();
+            if (this.recSession !== cur) {
+                void this.closePart(next);
+                return;
+            }
+            this.recSession = next;
+        } finally {
+            this.recBusy = false;
+        }
+        this.onChange();
+        const res = await this.closePart(cur);
+        this.recordNote = res.ok ? `Частину ${cur.no} збережено: ${res.path}` : (res.message ?? null);
+        this.onChange();
     }
 
     // ───────── Буфер повтору ─────────
@@ -1075,6 +1179,7 @@ export class StudioEngine {
     }
 
     dispose(): void {
+        if (this.recSession) void this.stopRecording();
         this.stopReplay();
         this.setStinger(null);
         cancelAnimationFrame(this.frame);
