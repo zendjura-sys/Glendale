@@ -31,7 +31,7 @@ import {
     RotateCcw,
     ArrowRightLeft,
 } from 'lucide-react';
-import { type PointerEvent as ReactPointerEvent, type ReactNode, useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { type PointerEvent as ReactPointerEvent, type ReactNode, useEffect, useReducer, useRef, useState } from 'react';
 import type { CaptureSource, ChatLine, ChatStatus } from '../../../preload';
 import { DEFAULT_SERVERS, type Destination, type Platform, PLATFORM_NAMES } from '../../../main/restream-pure';
 import { CostreamInvites, PLATFORM_COLORS } from '@/pages/live/CoStream';
@@ -69,7 +69,20 @@ export function StudioView() {
 }
 
 function Studio({ initial }: { initial: StudioConfig }) {
-    const engine = useMemo(() => new StudioEngine(initial), [initial]);
+    // Рушій живе стільки ж, скільки ефект: StrictMode монтує двічі, і закритий рушій не має лишитися.
+    const [engine, setEngine] = useState<StudioEngine | null>(null);
+    useEffect(() => {
+        const next = new StudioEngine(initial);
+        setEngine(next);
+        return () => {
+            next.dispose();
+            setEngine(null);
+        };
+    }, [initial]);
+    return engine ? <StudioBody engine={engine} /> : null;
+}
+
+function StudioBody({ engine }: { engine: StudioEngine }) {
     const [, rerender] = useReducer((n: number) => n + 1, 0);
     const [selected, setSelected] = useState<string | null>(null);
     const [picker, setPicker] = useState<'screen' | 'window' | null>(null);
@@ -93,7 +106,6 @@ function Studio({ initial }: { initial: StudioConfig }) {
         const tick = window.setInterval(rerender, 250); // індикатори звуку, таймер, FPS
         return () => {
             window.clearInterval(tick);
-            engine.dispose();
         };
     }, [engine]);
     // Ctrl+1…9 — перемкнути сцену.
@@ -288,7 +300,7 @@ function Studio({ initial }: { initial: StudioConfig }) {
                 <Preview engine={engine} selected={selected} onSelect={setSelected} onChange={commit} />
 
                 {/* Джерела й властивості. */}
-                <div className={`grid min-h-0 gap-3 ${engine.broadcastId || engine.rtmp ? 'grid-rows-[minmax(0,1fr)_auto_minmax(220px,1fr)]' : 'grid-rows-[1fr_auto]'}`}>
+                <div className={`grid min-h-0 min-w-0 gap-3 ${engine.broadcastId || engine.rtmp ? 'grid-rows-[minmax(0,1fr)_auto_minmax(220px,1fr)]' : 'grid-rows-[minmax(0,1fr)_auto] [&>*]:min-w-0'}`}>
                     <NotchedCard title="Джерела" subtitle={scene.name} glow="violet" badge={<NotchBadge tone="violet">{scene.sources.length}</NotchBadge>} badgeWidth={40}>
                         <div className="mb-2 grid grid-cols-3 gap-1">
                             <AddButton icon={Monitor} label="Екран" onClick={() => setPicker('screen')} />
