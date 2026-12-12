@@ -245,7 +245,7 @@ export function MentionMenu({
                     key={
                         option.kind === '@'
                             ? `p${option.person.id}`
-                            : `r${option.room.href}`
+                            : `r${roomSlug(option.room.name)}`
                     }
                     type="button"
                     role="option"
