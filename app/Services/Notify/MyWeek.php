@@ -8,7 +8,9 @@ use App\Models\PlayedPlace;
 use App\Models\Post;
 use App\Models\User;
 use App\Services\Achievements;
+use App\Services\Wellbeing\PlayBalance;
 use App\Services\Wrapped\MediaMonth;
+use App\Support\Plugins\Plugins;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
@@ -16,7 +18,7 @@ use Illuminate\Support\Facades\DB;
 class MyWeek
 {
     /**
-     * @return array{from: string, to: string, games: list<array{name: string, days: int}>, play_days: int, friends: int, moments: int, posts: int, xp: int, xp_gained: int|null, level: int, month: array<string, mixed>|null}
+     * @return array{from: string, to: string, games: list<array{name: string, days: int}>, play_days: int, friends: int, moments: int, posts: int, xp: int, xp_gained: int|null, level: int, month: array<string, mixed>|null, balance: array<string, mixed>|null}
      */
     public function for(User $user): array
     {
@@ -56,6 +58,8 @@ class MyWeek
             'level' => (int) $level['level'],
             // Підсумок місяця в кіно й музиці (жанри, години).
             'month' => app(MediaMonth::class)->for($user),
+            // Баланс гри й життя: години цього тижня, ціль, за іграми.
+            'balance' => app(Plugins::class)->on('play_balance') ? app(PlayBalance::class)->week($user) : null,
         ];
     }
 
@@ -88,6 +92,11 @@ class MyWeek
         }
         if (($week['xp_gained'] ?? 0) > 0) {
             $parts[] = '+'.$week['xp_gained'].' XP';
+        }
+        $b = $week['balance'] ?? null;
+        if (is_array($b) && ($b['enabled'] ?? false) && ($b['minutes'] ?? 0) >= 30) {
+            $h = (int) round($b['minutes'] / 60);
+            $parts[] = isset($b['goal_hours']) ? "у грі {$h} год з {$b['goal_hours']}" : "у грі {$h} год";
         }
 
         return implode(' · ', $parts);

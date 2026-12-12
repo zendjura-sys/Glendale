@@ -797,6 +797,8 @@ Route::prefix('v1')->group(function () {
             Route::get('settings/notify-smart', [RecapController::class, 'settings']);
             Route::patch('settings/notify-smart', [RecapController::class, 'updateSettings'])->middleware('throttle:30,1');
             Route::get('my-week', [RecapController::class, 'week']);
+            Route::get('play-balance', [RecapController::class, 'balance']);
+            Route::put('play-balance', [RecapController::class, 'saveBalance']);
             Route::get('capsules', [RecapController::class, 'capsules']);
             Route::post('capsules', [RecapController::class, 'storeCapsule'])->middleware('throttle:10,1');
             Route::delete('capsules/{capsule}', [RecapController::class, 'destroyCapsule'])->whereNumber('capsule');

@@ -8,6 +8,7 @@ use App\Models\PlayedPlace;
 use App\Models\User;
 use App\Services\Cards\CardDrops;
 use App\Services\FollowAlerts;
+use App\Services\Wellbeing\PlayBalance;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -51,6 +52,11 @@ class PlayingStatus
             }
 
             return;
+        }
+
+        // Баланс гри й життя: кожен автоматичний сигнал додає час (ручна позначка — ні).
+        if ($source !== self::SOURCE_MANUAL) {
+            app(PlayBalance::class)->track($user, $target['label']);
         }
 
         // Те саме й ще довго діє — не пишемо в базу на кожен сигнал.

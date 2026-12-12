@@ -10,6 +10,8 @@ import {
     UserPlus,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { PlayBalanceCard } from '@/components/recaps/play-balance';
+import type { Balance } from '@/components/recaps/play-balance';
 import { tr } from '@/lib/i18n';
 
 type Week = {
@@ -24,6 +26,7 @@ type Week = {
     xp_gained: number | null;
     level: number;
     month?: Month | null;
+    balance?: Balance | null;
 };
 
 type Genre = { name: string; count: number };
@@ -208,6 +211,7 @@ export default function MyWeekPage({ week }: { week: Week }) {
                         </ol>
                     )}
                 </section>
+                {week.balance && <PlayBalanceCard initial={week.balance} />}
                 {week.month && <MonthCard month={week.month} />}
                 <Link href="/notifications" className="gc-ghost-btn">
                     {tr('До сповіщень')}

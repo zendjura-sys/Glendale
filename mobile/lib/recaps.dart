@@ -129,6 +129,10 @@ class MyWeekScreen extends StatelessWidget {
                 Text(tr('{n} дн.', {'n': intOf(g['days'])}), style: body(12.5, color: muted)),
               ]),
             ),
+          if (week['balance'] is Map) ...[
+            const SizedBox(height: 14),
+            _BalanceCard(initial: mapOf(week['balance'])),
+          ],
           if (week['month'] is Map) ...[
             const SizedBox(height: 14),
             _MonthCard(month: mapOf(week['month'])),
@@ -136,6 +140,147 @@ class MyWeekScreen extends StatelessWidget {
         ]);
       },
     );
+  }
+}
+
+/// Баланс гри й життя: години тижня, ціль («не більше 20 год»), дні та ігри, м’яке нагадування.
+class _BalanceCard extends StatefulWidget {
+  const _BalanceCard({required this.initial});
+  final Map<String, dynamic> initial;
+
+  @override
+  State<_BalanceCard> createState() => _BalanceCardState();
+}
+
+class _BalanceCardState extends State<_BalanceCard> {
+  late Map<String, dynamic> b = widget.initial;
+  static const _goals = [5, 10, 15, 20, 25, 30, 40];
+
+  String _hm(int m) => m >= 60 ? tr('{h} год {m} хв', {'h': m ~/ 60, 'm': m % 60}) : tr('{m} хв', {'m': m});
+
+  Future<void> _save(Map<String, dynamic> patch) async {
+    final api = AppScope.read(context).session.api;
+    await attempt(context, () async {
+      final next = await api.put(Api.site('/play-balance'), {
+        'goal_hours': b['goal_hours'],
+        'remind': b['remind'] == true,
+        'enabled': b['enabled'] != false,
+        ...patch,
+      });
+      if (mounted) setState(() => b = mapOf(next));
+    }, success: tr('Збережено'));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final title = Row(children: [
+      const Icon(LucideIcons.heartPulse, size: 18, color: Color(0xFF6EE7B7)),
+      const SizedBox(width: 8),
+      Text(tr('Баланс гри й життя'), style: body(14, weight: FontWeight.w600)),
+    ]);
+    if (b['enabled'] == false) {
+      return Glass(
+        padding: const EdgeInsets.all(14),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          title,
+          const SizedBox(height: 8),
+          Text(tr('Облік часу в грі вимкнено.'), style: body(13, color: muted)),
+          const SizedBox(height: 8),
+          GhostButton(label: tr('Увімкнути'), onPressed: () => _save({'enabled': true})),
+        ]),
+      );
+    }
+    final minutes = intOf(b['minutes']);
+    final previous = intOf(b['previous']);
+    final goal = b['goal_hours'] == null ? null : intOf(b['goal_hours']);
+    final percent = b['percent'] == null ? null : intOf(b['percent']);
+    final days = maps(b['days']);
+    final maxM = days.fold<int>(60, (m, d) => intOf(d['minutes']) > m ? intOf(d['minutes']) : m);
+    final diff = minutes - previous;
+    return Glass(
+      padding: const EdgeInsets.all(14),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        title,
+        const SizedBox(height: 8),
+        Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          Text(_hm(minutes), style: display(24)),
+          if (goal != null) Padding(padding: const EdgeInsets.only(left: 8, bottom: 3), child: Text(tr('з {goal} год', {'goal': goal}), style: body(13, color: muted))),
+        ]),
+        if (percent != null) ...[
+          const SizedBox(height: 8),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(99),
+            child: LinearProgressIndicator(
+              value: (percent / 100).clamp(0, 1).toDouble(),
+              minHeight: 8,
+              backgroundColor: soft,
+              color: percent >= 100 ? gold : const Color(0xFF34D399),
+            ),
+          ),
+        ],
+        if (previous > 0) ...[
+          const SizedBox(height: 6),
+          Text(diff <= 0 ? tr('На {t} менше, ніж минулого тижня', {'t': _hm(-diff)}) : tr('На {t} більше, ніж минулого тижня', {'t': _hm(diff)}), style: body(12, color: muted)),
+        ],
+        const SizedBox(height: 12),
+        SizedBox(
+          height: 84,
+          child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            for (final d in days)
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 3),
+                  child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
+                    Container(
+                      height: (intOf(d['minutes']) / maxM * 60).clamp(3, 60).toDouble(),
+                      decoration: BoxDecoration(color: primary.withValues(alpha: .7), borderRadius: BorderRadius.circular(6)),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(_weekday(text(d['day']) ?? ''), style: body(10, color: muted)),
+                  ]),
+                ),
+              ),
+          ]),
+        ),
+        for (final g in maps(b['games']))
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 3),
+            child: Row(children: [
+              Expanded(child: Text(text(g['label']) ?? '', style: body(13.5), overflow: TextOverflow.ellipsis)),
+              Text(_hm(intOf(g['minutes'])), style: body(12.5, color: muted)),
+            ]),
+          ),
+        const Divider(height: 22),
+        Row(children: [
+          Expanded(child: Text(tr('Ціль на тиждень'), style: body(13.5))),
+          DropdownButton<int>(
+            value: goal ?? 0,
+            underline: const SizedBox.shrink(),
+            items: [
+              DropdownMenuItem(value: 0, child: Text(tr('Без цілі'), style: body(13))),
+              for (final g in _goals) DropdownMenuItem(value: g, child: Text(tr('не більше {h} год', {'h': g}), style: body(13))),
+            ],
+            onChanged: (v) => _save({'goal_hours': v == null || v == 0 ? null : v}),
+          ),
+        ]),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          value: b['remind'] == true,
+          onChanged: goal == null ? null : (v) => _save({'remind': v}),
+          title: Text(tr('М’яке нагадування'), style: body(13.5)),
+        ),
+        Align(
+          alignment: Alignment.centerRight,
+          child: TextButton(onPressed: () => _save({'enabled': false}), child: Text(tr('Не рахувати час'), style: body(12, color: muted))),
+        ),
+      ]),
+    );
+  }
+
+  String _weekday(String day) {
+    final d = DateTime.tryParse(day);
+    if (d == null) return '';
+    return [tr('Пн'), tr('Вт'), tr('Ср'), tr('Чт'), tr('Пт'), tr('Сб'), tr('Нд')][d.weekday - 1];
   }
 }
 

@@ -1568,6 +1568,8 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
     Route::get('settings/notify-smart', [RecapController::class, 'settings'])->name('notify-smart.show');
     Route::patch('settings/notify-smart', [RecapController::class, 'updateSettings'])->middleware('throttle:30,1')->name('notify-smart.update');
     Route::get('my-week', [RecapController::class, 'week'])->name('my-week');
+    Route::get('play-balance', [RecapController::class, 'balance']);
+    Route::put('play-balance', [RecapController::class, 'saveBalance']);
     Route::get('capsules', [RecapController::class, 'capsules'])->name('capsules.index');
     Route::post('capsules', [RecapController::class, 'storeCapsule'])->middleware('throttle:10,1')->name('capsules.store');
     Route::delete('capsules/{capsule}', [RecapController::class, 'destroyCapsule'])->whereNumber('capsule')->name('capsules.destroy');

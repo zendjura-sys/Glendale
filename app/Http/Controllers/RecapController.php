@@ -8,6 +8,7 @@ use App\Models\TimeCapsule;
 use App\Models\User;
 use App\Services\FriendshipService;
 use App\Services\Notify\MyWeek;
+use App\Services\Wellbeing\PlayBalance;
 use App\Support\Plugins\Plugins;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
@@ -44,6 +45,33 @@ class RecapController extends Controller
         $data = $week->for($request->user());
 
         return $request->expectsJson() ? response()->json($data) : Inertia::render('recaps/my-week', ['week' => $data]);
+    }
+
+    /** Баланс гри й життя: тиждень і ціль. */
+    public function balance(Request $request, PlayBalance $balance): JsonResponse
+    {
+        app(Plugins::class)->ensure('play_balance');
+
+        return response()->json($balance->week($request->user()));
+    }
+
+    public function saveBalance(Request $request, PlayBalance $balance): JsonResponse
+    {
+        app(Plugins::class)->ensure('play_balance');
+        $data = $request->validate([
+            'goal_hours' => ['nullable', 'integer', 'min:1', 'max:168'],
+            'remind' => ['sometimes', 'boolean'],
+            'enabled' => ['sometimes', 'boolean'],
+        ]);
+        $user = $request->user();
+        $balance->save(
+            $user,
+            isset($data['goal_hours']) ? (int) $data['goal_hours'] : null,
+            (bool) ($data['remind'] ?? true),
+            (bool) ($data['enabled'] ?? true),
+        );
+
+        return response()->json($balance->week($user->refresh()));
     }
 
     public function capsules(Request $request, FriendshipService $friends): JsonResponse|Response

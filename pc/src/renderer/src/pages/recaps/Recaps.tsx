@@ -2,7 +2,7 @@ import { Hourglass, Lock, Mail, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Button, Card, Loading, PageHeader, Select, StatTile, TextArea, useAction, useSite, when } from '@/components/kit';
 
-type Week = { play_days: number; friends: number; moments: number; posts: number; xp: number; xp_gained: number | null; level: number; games: { name: string; days: number }[]; month?: Month | null };
+type Week = { play_days: number; friends: number; moments: number; posts: number; xp: number; xp_gained: number | null; level: number; games: { name: string; days: number }[]; month?: Month | null; balance?: object | null };
 type Genre = { name: string; count: number };
 type Month = {
     month: string;
@@ -48,6 +48,97 @@ function MonthCard({ month }: { month: Month }) {
     );
 }
 
+type Balance = {
+    minutes: number;
+    previous: number;
+    days: { day: string; minutes: number }[];
+    games: { label: string; minutes: number }[];
+    goal_hours: number | null;
+    remind: boolean;
+    enabled: boolean;
+    percent: number | null;
+};
+
+const hm = (m: number) => (m >= 60 ? `${Math.floor(m / 60)} год ${m % 60} хв` : `${m} хв`);
+
+/** Баланс гри й життя: години тижня, ціль, дні та ігри — як на сайті. ПК сам рахує час за грою на весь екран. */
+function BalanceCard() {
+    const { data: b, reload } = useSite<Balance>('/play-balance');
+    const { run, busy } = useAction();
+    if (!b) return null;
+    const save = (patch: Partial<Balance>) =>
+        run('PUT', '/play-balance', { goal_hours: b.goal_hours, remind: b.remind, enabled: b.enabled, ...patch }, 'Збережено', reload);
+    if (!b.enabled) {
+        return (
+            <Card title="Баланс гри й життя">
+                <div className="flex items-center justify-between gap-3">
+                    <p className="text-sm text-white/55">Облік часу в грі вимкнено.</p>
+                    <Button disabled={busy} onClick={() => save({ enabled: true })}>
+                        Увімкнути
+                    </Button>
+                </div>
+            </Card>
+        );
+    }
+    const max = Math.max(60, ...b.days.map((d) => d.minutes));
+    const diff = b.minutes - b.previous;
+    return (
+        <Card title="Баланс гри й життя">
+            <p className="text-2xl font-bold text-white">
+                {hm(b.minutes)}
+                {b.goal_hours !== null && <span className="ml-2 text-sm font-normal text-white/55">з {b.goal_hours} год</span>}
+            </p>
+            {b.percent !== null && (
+                <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/[0.08]">
+                    <div className={`h-full rounded-full ${b.percent >= 100 ? 'bg-amber-400' : 'bg-emerald-400'}`} style={{ width: `${Math.min(100, b.percent)}%` }} />
+                </div>
+            )}
+            {b.previous > 0 && <p className="mt-1.5 text-xs text-white/50">{diff <= 0 ? `На ${hm(-diff)} менше` : `На ${hm(diff)} більше`}, ніж минулого тижня</p>}
+            <div className="mt-4 flex h-20 items-end gap-1.5">
+                {b.days.map((d) => (
+                    <div key={d.day} className="flex flex-1 flex-col items-center gap-1" title={hm(d.minutes)}>
+                        <div className="w-full rounded-md bg-sky-400/70" style={{ height: `${Math.max(3, (d.minutes / max) * 64)}px` }} />
+                        <span className="text-[10px] text-white/45">{new Date(d.day).toLocaleDateString('uk-UA', { weekday: 'short' })}</span>
+                    </div>
+                ))}
+            </div>
+            <ul className="mt-3 space-y-1.5">
+                {b.games.map((g) => (
+                    <li key={g.label} className="flex gap-3 text-sm">
+                        <span className="flex-1 truncate text-white/85">{g.label}</span>
+                        <span className="text-white/50">{hm(g.minutes)}</span>
+                    </li>
+                ))}
+            </ul>
+            <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-white/[0.06] pt-3 text-sm text-white/70">
+                <label className="flex items-center gap-2">
+                    Ціль на тиждень
+                    <select
+                        className="rounded-lg border border-white/10 bg-white/[0.06] px-2 py-1 text-white"
+                        value={b.goal_hours ?? ''}
+                        disabled={busy}
+                        onChange={(e) => save({ goal_hours: e.target.value === '' ? null : Number(e.target.value) })}
+                    >
+                        <option value="">Без цілі</option>
+                        {[5, 10, 15, 20, 25, 30, 40].map((g) => (
+                            <option key={g} value={g}>
+                                не більше {g} год
+                            </option>
+                        ))}
+                    </select>
+                </label>
+                <label className="flex items-center gap-2">
+                    <input type="checkbox" checked={b.remind} disabled={busy || b.goal_hours === null} onChange={(e) => save({ remind: e.target.checked })} />
+                    М’яке нагадування
+                </label>
+                <button type="button" className="ml-auto text-xs text-white/45 hover:text-white/70" onClick={() => save({ enabled: false })}>
+                    Не рахувати час
+                </button>
+            </div>
+        </Card>
+    );
+}
+
 /** «Мій тиждень»: дні в грі, нові друзі, моменти, записи, XP і ігри тижня — як на сайті. */
 export function MyWeekPage() {
     const { data, error } = useSite<{ week: Week } | Week>('/my-week');
@@ -77,6 +168,7 @@ export function MyWeekPage() {
                             ))}
                         </ol>
                     </Card>
+                    {w.balance && <BalanceCard />}
                     {w.month && <MonthCard month={w.month} />}
                 </div>
             )}
