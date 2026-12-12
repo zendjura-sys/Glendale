@@ -34,6 +34,7 @@ import {
     Pause,
     RotateCcw,
     ArrowRightLeft,
+    History,
 } from 'lucide-react';
 import { type PointerEvent as ReactPointerEvent, type ReactNode, useEffect, useReducer, useRef, useState } from 'react';
 import type { CaptureSource, ChatLine, ChatStatus } from '../../../preload';
@@ -47,7 +48,7 @@ import { defaultConfig, migrateRestream, type Scene, type Source, type SourceKin
 import { addCollection, ensureCollections, removeCollection, switchCollection } from './collections';
 import { mediaStore } from './media-store';
 import { importObs, type ObsCollection } from './obs-import';
-import { type AutoSwitch, autoScene, type FfmpegProgress, healthWarnings, parseFfmpegProgress, resetTimer, type TimerMode, toggleTimer, TRANSITIONS, type TransitionKind } from './pure';
+import { type AutoSwitch, autoScene, type FfmpegProgress, healthWarnings, parseFfmpegProgress, REPLAY_CHOICES, resetTimer, type TimerMode, toggleTimer, TRANSITIONS, type TransitionKind } from './pure';
 import { hotkeyLabel, parseStudioAction, STUDIO_HOTKEYS } from '../../../main/studio-hotkeys';
 
 const KIND: Record<SourceKind, { label: string; icon: typeof Monitor }> = {
@@ -144,6 +145,10 @@ function StudioBody({ engine }: { engine: StudioEngine }) {
             if (target && target !== engine.config.active) engine.switchScene(target);
         });
     }, [engine]);
+    // Буфер повтору пишеться весь час, поки студія відкрита й його увімкнено.
+    useEffect(() => {
+        if (engine.config.replay?.on) engine.startReplay();
+    }, [engine]);
     const [hotkeysTaken, setHotkeysTaken] = useState<string[]>([]);
     const hotkeysOn = config.hotkeys !== false;
     useEffect(() => {
@@ -166,6 +171,7 @@ function StudioBody({ engine }: { engine: StudioEngine }) {
                 ch.muted = !ch.muted;
                 engine.applyAudio();
             } else if (a.kind === 'record') void (engine.recording ? engine.stopRecording() : Promise.resolve(engine.startRecording())).catch(() => undefined);
+            else if (a.kind === 'replay') void run(() => engine.saveReplay());
             commit();
         });
         return () => {
@@ -836,9 +842,9 @@ function Outputs({ engine, onChange, run }: { engine: StudioEngine; onChange: ()
                         <option value={60}>60 FPS</option>
                     </select>
                 </div>
-                <label className="text-xs text-white/50">
-                    Бітрейт: {out.bitrate} кбіт/с
-                    <input type="range" min={1500} max={12000} step={500} value={out.bitrate} onChange={(e) => ((out.bitrate = Number(e.target.value)), onChange())} className="w-full accent-[#22d3ee]" disabled={engine.live || engine.rtmp} />
+                <label className="flex items-center gap-2 text-xs whitespace-nowrap text-white/50">
+                    {out.bitrate} кбіт/с
+                    <input type="range" min={1500} max={12000} step={500} value={out.bitrate} onChange={(e) => ((out.bitrate = Number(e.target.value)), onChange())} className="min-w-0 flex-1 accent-[#22d3ee]" disabled={engine.live || engine.rtmp} aria-label="Бітрейт" />
                 </label>
                 <button
                     type="button"
@@ -848,7 +854,49 @@ function Outputs({ engine, onChange, run }: { engine: StudioEngine; onChange: ()
                     <Circle size={10} fill="currentColor" className="text-rose-400" /> {engine.recording ? 'Зупинити запис' : 'Почати запис'}
                 </button>
                 {saved && <p className="truncate text-[11px] text-white/40">Збережено: {saved}</p>}
+                <ReplayRow engine={engine} onChange={onChange} run={run} />
             </div>
+        </div>
+    );
+}
+
+/** Буфер повтору: студія весь час тримає останні 30–120 с виходу; Ctrl+Alt+B — у файл і в «Моменти». */
+function ReplayRow({ engine, onChange, run }: { engine: StudioEngine; onChange: () => void; run: (task: () => Promise<unknown>) => Promise<void> }) {
+    const replay = (engine.config.replay ??= { on: false, seconds: 30 });
+    return (
+        <div className="flex flex-col gap-1">
+            <div className="flex items-center gap-1.5">
+                <label className="flex flex-1 items-center gap-1.5 text-xs text-white/70" title="Студія весь час тримає останні секунди виходу в пам’яті">
+                    <input
+                        type="checkbox"
+                        checked={replay.on}
+                        onChange={(e) => {
+                            replay.on = e.target.checked;
+                            if (replay.on) engine.startReplay();
+                            else engine.stopReplay();
+                            onChange();
+                        }}
+                    />
+                    Буфер повтору
+                </label>
+                <select className="rounded-md bg-white/5 px-1.5 py-0.5 text-xs ring-1 ring-white/10" value={replay.seconds} onChange={(e) => ((replay.seconds = Number(e.target.value)), onChange())} aria-label="Тривалість повтору">
+                    {REPLAY_CHOICES.map((s) => (
+                        <option key={s} value={s}>
+                            {s} с
+                        </option>
+                    ))}
+                </select>
+                <button
+                    type="button"
+                    disabled={!engine.replaying}
+                    onClick={() => void run(() => engine.saveReplay())}
+                    title={`Зберегти останні ${replay.seconds} с (${hotkeyLabel('CommandOrControl+Alt+B')})`}
+                    className="flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold ring-1 ring-white/15 hover:bg-white/5 disabled:opacity-40"
+                >
+                    <History size={12} /> Зберегти
+                </button>
+            </div>
+            {engine.replayNote && <p className="truncate text-[11px] text-white/40">{engine.replayNote}</p>}
         </div>
     );
 }

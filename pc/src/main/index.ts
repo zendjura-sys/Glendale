@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { writeFile } from 'node:fs/promises';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 import { app, BrowserWindow, desktopCapturer, shell, globalShortcut, ipcMain, Menu, nativeImage, Notification, screen, session as session_, Tray } from 'electron';
 import { loadCore } from './native';
@@ -9,7 +9,7 @@ import { launchGame, scanGames } from './launchers';
 import { MetricsSampler } from './metrics';
 import { pingServer } from './ping';
 import { deepLink, dotPixels, FpsSession, type GameProfile, gpuFromRenderer, isApiPath, isAppPath, type LibraryItem, newer, profileFor } from './pure';
-import { ReplayBuffer } from './replay';
+import { joinSegments, type RawSegment, ReplayBuffer } from './replay';
 import { API_ROOT } from './session';
 import { Session } from './session';
 import { registerStudio } from './studio';
@@ -159,6 +159,7 @@ function registerIpc(): void {
     // Показники в куті гри й повтор 30 с.
     ipcMain.handle('hud:toggle', () => toggleHud());
     ipcMain.handle('replay:save', () => saveReplay());
+    ipcMain.handle('studio:replay', (_e, segments: RawSegment[], seconds: number, title: string) => saveStudioReplay(segments, seconds, title));
     ipcMain.handle('shots:recent', () => recentShots.map((x) => ({ name: x.name, game: x.game, at: x.at, data: x.data })));
     ipcMain.handle('game:state', () => ({ game: currentGame, focus: focusActive, hud: !!windows.hud, replay: !!windows.replay }));
 
@@ -559,6 +560,31 @@ async function saveReplay(): Promise<void> {
     });
     note.on('click', () => openPage('/moments'));
     note.show();
+}
+
+/**
+ * Буфер повтору студії: шматки ефіру (вже зведена картинка й звук) — склеїти, лишити останні seconds секунд,
+ * покласти файл у «Відео/GameCon» і, якщо людина увійшла, — кліпом у «Моменти».
+ */
+async function saveStudioReplay(segments: RawSegment[], seconds: number, title: string): Promise<{ ok: boolean; path: string | null; moment: boolean; message?: string }> {
+    const secs = Math.max(10, Math.min(300, Math.round(Number(seconds) || 30)));
+    const clip = await joinSegments(Array.isArray(segments) ? segments.slice(-40) : [], secs);
+    if (!clip) return { ok: false, path: null, moment: false, message: 'Буфер ще порожній — зачекайте кілька секунд.' };
+    const stamp = new Date().toISOString().slice(0, 19).replace('T', ' ').replace(/:/g, '-');
+    let path: string | null = join(app.getPath('videos'), 'GameCon', `Повтор ${stamp}.webm`);
+    try {
+        await mkdir(dirname(path), { recursive: true });
+        await writeFile(path, clip.data);
+    } catch {
+        path = null;
+    }
+    if (!session.signedIn) return { ok: path !== null, path, moment: false };
+    const res = await session.request('POST', '/api/v1/site/moments/upload', {
+        __form: true,
+        fields: { title: (String(title ?? '').trim() || `Повтор · ${stamp.slice(0, 16)}`).slice(0, 140), start: clip.start, end: clip.end },
+        files: [{ field: 'video', name: 'gamecon-replay.webm', type: 'video/webm', data: clip.data }],
+    });
+    return { ok: res.ok || path !== null, path, moment: res.ok, message: res.ok ? undefined : res.message };
 }
 
 /** Залізо для «Чи потягне мій ПК»: якщо людина ще не вказала — заповнюємо самі (процесор, відеокарта, пам’ять). */

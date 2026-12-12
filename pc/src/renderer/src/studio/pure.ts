@@ -167,3 +167,16 @@ export function healthWarnings(h: StudioHealth): string[] {
     if (h.recording && h.diskFreeGb != null && h.diskFreeGb < 5) out.push(`На диску лишилося ${h.diskFreeGb.toFixed(1)} ГБ — запис може обірватися.`);
     return out;
 }
+
+// ───────── Буфер повтору ─────────
+
+/** Тривалість одного самостійного шматка буфера повтору. */
+export const REPLAY_SEGMENT_MS = 10_000;
+/** Варіанти тривалості повтору (секунди). */
+export const REPLAY_CHOICES = [30, 60, 90, 120] as const;
+
+/** Скільки готових шматків тримати, щоб разом із поточним завжди вистачало на seconds секунд. */
+export function replayKeep(seconds: number, segmentMs = REPLAY_SEGMENT_MS): number {
+    const s = Math.max(10, Math.min(300, Number.isFinite(seconds) ? seconds : 30));
+    return Math.ceil((s * 1000) / segmentMs) + 1;
+}

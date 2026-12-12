@@ -2,7 +2,7 @@
  * Глобальні гарячі клавіші студії LiveCast — працюють і з гри, поки студія відкрита.
  * Чисті дані без Electron: main реєструє їх через globalShortcut, рендерер виконує дію.
  */
-export type StudioHotkeyAction = `scene:${number}` | `source:${number}` | 'transition' | 'mic' | 'desktop' | 'record';
+export type StudioHotkeyAction = `scene:${number}` | `source:${number}` | 'transition' | 'mic' | 'desktop' | 'record' | 'replay';
 
 export type StudioHotkey = { accelerator: string; action: StudioHotkeyAction; label: string };
 
@@ -17,13 +17,14 @@ export const STUDIO_HOTKEYS: StudioHotkey[] = [
     { accelerator: 'CommandOrControl+Alt+M', action: 'mic', label: 'Мікрофон увімк./вимк.' },
     { accelerator: 'CommandOrControl+Alt+D', action: 'desktop', label: 'Звук системи увімк./вимк.' },
     { accelerator: 'CommandOrControl+Alt+R', action: 'record', label: 'Почати/зупинити запис' },
+    { accelerator: 'CommandOrControl+Alt+B', action: 'replay', label: 'Зберегти повтор (буфер)' },
 ];
 
 /** Розбір дії: номер сцени чи джерела (з одиниці) або назва перемикача. */
-export function parseStudioAction(action: string): { kind: 'scene' | 'source'; index: number } | { kind: 'transition' | 'mic' | 'desktop' | 'record' } | null {
+export function parseStudioAction(action: string): { kind: 'scene' | 'source'; index: number } | { kind: 'transition' | 'mic' | 'desktop' | 'record' | 'replay' } | null {
     const m = /^(scene|source):([1-9])$/.exec(action);
     if (m) return { kind: m[1] as 'scene' | 'source', index: Number(m[2]) - 1 };
-    if (action === 'transition' || action === 'mic' || action === 'desktop' || action === 'record') return { kind: action };
+    if (action === 'transition' || action === 'mic' || action === 'desktop' || action === 'record' || action === 'replay') return { kind: action };
     return null;
 }
 

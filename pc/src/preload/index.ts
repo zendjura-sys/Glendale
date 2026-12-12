@@ -133,6 +133,9 @@ const api = {
         persist: (key: string, value: unknown) => ipcRenderer.invoke('store:set', key, value),
         sources: () => ipcRenderer.invoke('capture:sources') as Promise<CaptureSource[]>,
         save: (bytes: ArrayBuffer, name: string) => ipcRenderer.invoke('studio:save', bytes, name) as Promise<string | null>,
+        /** Буфер повтору: склеїти шматки, лишити останні seconds с — у «Відео/GameCon» і в «Моменти». */
+        replay: (segments: { start: number; end: number; data: ArrayBuffer }[], seconds: number, title: string) =>
+            ipcRenderer.invoke('studio:replay', segments, seconds, title) as Promise<{ ok: boolean; path: string | null; moment: boolean; message?: string }>,
         rtmpStart: (url: string | string[], bitrate: number, fps: number) => ipcRenderer.invoke('rtmp:start', url, bitrate, fps) as Promise<{ ok: boolean; message?: string }>,
         rtmpChunk: (bytes: ArrayBuffer) => ipcRenderer.send('rtmp:chunk', bytes),
         rtmpStop: () => ipcRenderer.invoke('rtmp:stop'),

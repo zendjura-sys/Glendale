@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { browserSourceUrl, hotkeyLabel, parseStudioAction, STUDIO_HOTKEYS } from '../src/main/studio-hotkeys';
-import { autoScene, bgraToRgba, counterText, healthWarnings, parseFfmpegProgress, nextIndex, resolveTransition, formatClock, resetTimer, timerSeconds, timerText, toggleTimer, transitionFrame } from '../src/renderer/src/studio/pure';
+import { autoScene, bgraToRgba, counterText, healthWarnings, parseFfmpegProgress, nextIndex, replayKeep, resolveTransition, formatClock, resetTimer, timerSeconds, timerText, toggleTimer, transitionFrame } from '../src/renderer/src/studio/pure';
 
 describe('студія: таймер і лічильник', () => {
     it('формат часу', () => {
@@ -165,5 +165,21 @@ describe('панель статистики', () => {
 
     it('без ефіру не лякає мережею', () => {
         expect(healthWarnings({ ...ok, streaming: false, sendKbps: 0, ffmpeg: null })).toEqual([]);
+    });
+});
+
+describe('буфер повтору студії', () => {
+    it('тримає достатньо шматків для обраної тривалості', () => {
+        expect(replayKeep(30, 10_000)).toBe(4);
+        expect(replayKeep(120, 10_000)).toBe(13);
+        expect(replayKeep(45, 10_000)).toBe(6);
+    });
+    it('обмежує дивні значення', () => {
+        expect(replayKeep(Number.NaN, 10_000)).toBe(4);
+        expect(replayKeep(5, 10_000)).toBe(2);
+        expect(replayKeep(10_000, 10_000)).toBe(31);
+    });
+    it('гаряча клавіша повтору розпізнається', () => {
+        expect(parseStudioAction('replay')).toEqual({ kind: 'replay' });
     });
 });

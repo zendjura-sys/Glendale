@@ -3,7 +3,7 @@ import { api } from '@/lib/api';
 import { type Destination, rtmpTarget } from '../../../main/restream-pure';
 import type { Collection } from './collections';
 import { mediaStore } from './media-store';
-import { type AutoSwitch, bgraToRgba, counterText, nextIndex, resolveTransition, type TimerMode, timerText, type TransitionKind, transitionFrame } from './pure';
+import { type AutoSwitch, bgraToRgba, counterText, nextIndex, REPLAY_SEGMENT_MS, replayKeep, resolveTransition, type TimerMode, timerText, type TransitionKind, transitionFrame } from './pure';
 
 export type SourceKind = 'screen' | 'window' | 'camera' | 'image' | 'media' | 'browser' | 'text' | 'color' | 'goals' | 'poll' | 'timer' | 'counter';
 /** Дані ефіру для живих джерел «Цілі ефіру» й «Ставка ефіру». */
@@ -51,6 +51,8 @@ export type StudioConfig = { scenes: Scene[]; active: string; output: Output; mi
     /** Колекції сцен (поточна — у scenes/active). */
     collections?: Collection[];
     collection?: string;
+    /** Буфер повтору ефіру: останні seconds секунд за Ctrl+Alt+B. */
+    replay?: { on: boolean; seconds: number };
     preview?: string };
 
 export const uid = (): string => Math.random().toString(36).slice(2, 10);
@@ -80,6 +82,7 @@ export function migrateRestream(config: StudioConfig): StudioConfig {
 }
 
 type Media = { el: HTMLVideoElement | HTMLImageElement | HTMLCanvasElement; stream?: MediaStream; key: string; gain?: GainNode; stop?: () => void };
+type ReplayPart = { start: number; end: number; blob: Blob };
 type Meter = { analyser: AnalyserNode; data: Uint8Array<ArrayBuffer> };
 
 /**
@@ -119,6 +122,7 @@ export class StudioEngine {
     private recorder: MediaRecorder | null = null;
     private recordChunks: Blob[] = [];
     private rtmpRecorder: MediaRecorder | null = null;
+    private replayBuf: { recorder: MediaRecorder | null; parts: ReplayPart[]; current: { start: number; chunks: Blob[] } | null; timer: number } | null = null;
     // Статистика.
     stats = { fps: 0, frames: 0, startedAt: 0, lagFrames: 0, sendKbps: null as number | null };
     private lastFrameAt = 0;
@@ -685,6 +689,7 @@ export class StudioEngine {
 
     startRecording(): void {
         if (this.recorder) return;
+        void this.audio.resume();
         this.recordChunks = [];
         const recorder = new MediaRecorder(this.output(), { mimeType: 'video/webm;codecs=vp9,opus', videoBitsPerSecond: this.config.output.bitrate * 1000 });
         recorder.ondataavailable = (e) => e.data.size && this.recordChunks.push(e.data);
@@ -705,6 +710,74 @@ export class StudioEngine {
         const blob = new Blob(this.recordChunks, { type: 'video/webm' });
         const name = `GameCon ${new Date().toLocaleString('uk-UA').replace(/[/:]/g, '-')}.webm`;
         return window.gamecon.studio.save(await blob.arrayBuffer(), name);
+    }
+
+    // ───────── Буфер повтору ─────────
+
+    /** Підсумок останнього збереження повтору (показуємо під кнопкою). */
+    replayNote: string | null = null;
+
+    get replaying(): boolean {
+        return this.replayBuf !== null;
+    }
+
+    /**
+     * Безперервний запис виходу студії шматками по REPLAY_SEGMENT_MS: кожен шматок — окремий MediaRecorder
+     * (самостійний webm), тож Main склеїть потрібні без перекодування. Тримаємо стільки, щоб завжди вистачало на seconds.
+     */
+    startReplay(): void {
+        if (this.replayBuf) return;
+        // Без «живого» звуку MediaRecorder не віддає шматків: будимо AudioContext (клік — жест користувача).
+        void this.audio.resume();
+        const buf: NonNullable<StudioEngine['replayBuf']> = { recorder: null, parts: [], current: null, timer: 0 };
+        this.replayBuf = buf;
+        const stream = this.output();
+        const next = (): void => {
+            if (this.replayBuf !== buf) return;
+            const rec = new MediaRecorder(stream, { mimeType: 'video/webm;codecs=vp9,opus', videoBitsPerSecond: this.config.output.bitrate * 1000 });
+            const part = { start: Date.now(), chunks: [] as Blob[] };
+            rec.ondataavailable = (e) => e.data.size && part.chunks.push(e.data);
+            rec.onstop = () => {
+                const keep = replayKeep(this.config.replay?.seconds ?? 30, REPLAY_SEGMENT_MS);
+                buf.parts = [...buf.parts, { start: part.start, end: Date.now(), blob: new Blob(part.chunks, { type: 'video/webm' }) }].slice(-keep);
+            };
+            rec.start(1000);
+            buf.recorder = rec;
+            buf.current = part;
+            buf.timer = window.setTimeout(() => {
+                rec.stop();
+                next();
+            }, REPLAY_SEGMENT_MS);
+        };
+        next();
+        this.onChange();
+    }
+
+    stopReplay(): void {
+        const buf = this.replayBuf;
+        if (!buf) return;
+        this.replayBuf = null;
+        window.clearTimeout(buf.timer);
+        if (buf.recorder && buf.recorder.state !== 'inactive') buf.recorder.stop();
+        this.onChange();
+    }
+
+    /** Зберегти останні seconds секунд: файл у «Відео/GameCon» і кліп у «Моменти» (назва — активна сцена). */
+    async saveReplay(): Promise<void> {
+        const buf = this.replayBuf;
+        if (!buf) throw new Error('Увімкніть буфер повтору.');
+        const all = [...buf.parts];
+        // Поточний шматок віддаємо як є, не зупиняючи запис.
+        if (buf.current?.chunks.length) all.push({ start: buf.current.start, end: Date.now(), blob: new Blob(buf.current.chunks, { type: 'video/webm' }) });
+        if (!all.length) throw new Error('Буфер ще порожній — зачекайте кілька секунд.');
+        this.replayNote = 'Зберігаємо повтор…';
+        this.onChange();
+        const segments = await Promise.all(all.map(async (p) => ({ start: p.start, end: p.end, data: await p.blob.arrayBuffer() })));
+        const scene = this.config.scenes.find((x) => x.id === this.config.active)?.name ?? '';
+        const res = await window.gamecon.studio.replay(segments, this.config.replay?.seconds ?? 30, scene ? `Повтор · ${scene}` : '');
+        this.replayNote = res.moment ? 'Повтор у «Моментах» і в «Відео/GameCon».' : res.path ? `Повтор збережено: ${res.path}` : null;
+        this.onChange();
+        if (!res.ok) throw new Error(res.message ?? 'Повтор не збережено.');
     }
 
     /** Увімкнені адреси рестріму. */
@@ -780,6 +853,7 @@ export class StudioEngine {
     }
 
     dispose(): void {
+        this.stopReplay();
         this.setStinger(null);
         cancelAnimationFrame(this.frame);
         window.clearInterval(this.liveTimer);
