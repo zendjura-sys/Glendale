@@ -27,6 +27,12 @@ class PulseWidget {
     final season = data['season'] is Map ? mapOf(data['season']) : null;
     final online = intOf(data['friends_online']);
     final requests = intOf(data['friend_requests']);
+    final event = data['next_event'] is Map ? mapOf(data['next_event']) : null;
+    final at = event == null ? null : DateTime.tryParse(text(event['starts_at']) ?? '')?.toLocal();
+    String two(int v) => v.toString().padLeft(2, '0');
+    final eventLine = event == null || at == null
+        ? ''
+        : '📅 ${text(event['title']) ?? ''} · ${at.day == now.day && at.month == now.month ? tr('сьогодні') : '${two(at.day)}.${two(at.month)}'} ${two(at.hour)}:${two(at.minute)}${(text(event['source']) ?? '').isEmpty ? '' : ' · ${text(event['source'])}'}';
     return {
       'pw_title': tr('Привіт, {name}', {'name': text(data['name']) ?? 'GameCon'}),
       'pw_messages': '${intOf(data['messages'])}',
@@ -38,6 +44,7 @@ class PulseWidget {
       'pw_playing': playing.isEmpty
           ? (online > 0 ? '' : tr('Друзів онлайн поки немає'))
           : '🎮 ${playing.map((p) => '${text(p['name']) ?? ''} — ${text(p['label']) ?? ''}').join(', ')}',
+      'pw_event': eventLine,
       'pw_progress': [
         if (quests != null) tr('Завдання дня {done}/{total}', {'done': intOf(quests['done']), 'total': intOf(quests['total'])}),
         if (season != null) tr('Сезон: рівень {n}/{max}', {'n': intOf(season['level']), 'max': intOf(season['max'])}),
@@ -66,6 +73,7 @@ class PulseWidget {
       'quests' => '/quests',
       'feed' => '/feed',
       'alerts' => '/alerts',
+      'events' => '/events',
       _ => null,
     };
   }

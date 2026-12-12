@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Models\User;
+use App\Services\EventCalendar;
 use App\Services\FriendshipService;
 use App\Services\Messenger;
 use App\Services\Moments\ClipOfWeek;
@@ -38,7 +39,18 @@ class WidgetApiController extends ApiController
             $season = ['level' => $pass['level'], 'max' => $pass['max_level']];
         }
 
+        // Найближча подія з календаря людини (сім’я, клан, сервер, ігри) — спершу ті, куди записалась.
+        $events = array_values(array_filter(app(EventCalendar::class)->upcoming($user), fn (array $e) => isset($e['starts_at']) && strtotime((string) $e['starts_at']) >= now()->subMinutes(30)->getTimestamp()));
+        usort($events, fn (array $a, array $b) => [($a['status'] ?? null) === 'going' ? 0 : 1, strtotime((string) $a['starts_at'])] <=> [($b['status'] ?? null) === 'going' ? 0 : 1, strtotime((string) $b['starts_at'])]);
+        $next = $events[0] ?? null;
+
         return response()->json([
+            'next_event' => $next !== null ? [
+                'title' => (string) ($next['title'] ?? ''),
+                'starts_at' => (string) $next['starts_at'],
+                'source' => (string) ($next['where']['name'] ?? ''),
+                'going' => ($next['status'] ?? null) === 'going',
+            ] : null,
             'name' => $user->first_name ?: $user->name,
             'messages' => $modules->enabled('messages') ? app(Messenger::class)->unreadConversations($user) : 0,
             'notifications' => NotifyPrefs::unreadCount($user),

@@ -29,7 +29,7 @@ class PulseWidgetProvider : HomeWidgetProvider() {
             views.setTextViewText(R.id.pulse_notifications_label, text("pw_notifications_label", "Сповіщення"))
             views.setTextViewText(R.id.pulse_friends, text("pw_friends", "—"))
             views.setTextViewText(R.id.pulse_friends_label, text("pw_friends_label", "Онлайн"))
-            for ((view, key) in listOf(R.id.pulse_playing to "pw_playing", R.id.pulse_progress to "pw_progress")) {
+            for ((view, key) in listOf(R.id.pulse_playing to "pw_playing", R.id.pulse_event to "pw_event", R.id.pulse_progress to "pw_progress")) {
                 val value = text(key)
                 views.setTextViewText(view, value)
                 views.setViewVisibility(view, if (value.isEmpty()) View.GONE else View.VISIBLE)
@@ -41,6 +41,7 @@ class PulseWidgetProvider : HomeWidgetProvider() {
             views.setOnClickPendingIntent(R.id.pulse_notifications_box, open("notifications"))
             views.setOnClickPendingIntent(R.id.pulse_friends_box, open("friends"))
             views.setOnClickPendingIntent(R.id.pulse_progress, open("quests"))
+            views.setOnClickPendingIntent(R.id.pulse_event, open("events"))
             views.setOnClickPendingIntent(R.id.pulse_refresh, HomeWidgetBackgroundIntent.getBroadcast(context, Uri.parse("gamecon://widget/pulse-refresh")))
 
             appWidgetManager.updateAppWidget(id, views)

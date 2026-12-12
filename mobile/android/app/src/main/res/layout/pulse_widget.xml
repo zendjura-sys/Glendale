@@ -143,6 +143,16 @@
         android:textSize="12sp" />
 
     <TextView
+        android:id="@+id/pulse_event"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:textColor="#C7D2FE"
+        android:textSize="12sp" />
+
+    <TextView
         android:id="@+id/pulse_progress"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"

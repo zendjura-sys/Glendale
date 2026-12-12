@@ -33,10 +33,11 @@ class FamilyWidget {
     'place': tr('Місце в рейтингу'),
     'bizwar': tr('Бізвари за тиждень'),
     'event': tr('Найближча подія'),
+    'shift': tr('Моя зміна'),
     'treasury': tr('Казна сім’ї (для скарбників)'),
     'warns': tr('Попередження'),
   };
-  static const defaultBlocks = ['balance', 'week', 'place', 'bizwar', 'event'];
+  static const defaultBlocks = ['balance', 'week', 'place', 'bizwar', 'event', 'shift'];
 
   static List<String> chosenBlocks(SharedPreferences prefs) => prefs.getStringList(_blocksKey) ?? defaultBlocks;
   static String? chosenFamily(SharedPreferences prefs) => prefs.getString(_familyKey);
@@ -94,6 +95,16 @@ class FamilyWidget {
       return '📅 ${text(event['title']) ?? ''}$when';
     }
 
+    String shiftLine() {
+      final shift = w['shift'] is Map ? mapOf(w['shift']) : null;
+      if (!show.contains('shift') || shift == null) return '';
+      final from = DateTime.tryParse(text(shift['starts_at']) ?? '')?.toLocal();
+      final to = DateTime.tryParse(text(shift['ends_at']) ?? '')?.toLocal();
+      if (from == null || to == null) return '';
+      String hm(DateTime d) => '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
+      return shift['active'] == true ? tr('⏱ Зміна до {t}', {'t': hm(to)}) : tr('⏱ Зміна о {t}', {'t': hm(from)});
+    }
+
     final extras = [
       if (show.contains('treasury') && show.contains('balance') && treasury != null) tr('Казна {v}', {'v': hryvnia(treasury)}),
       if (show.contains('warns') && warns > 0) '⚠ $warns/${intOf(w['warn_limit'], 3)}',
@@ -109,7 +120,7 @@ class FamilyWidget {
       'fw_week': show.contains('week') ? tr('Тиждень\n+{v}', {'v': hryvniaShort(w['week_earned'])}) : '',
       'fw_place': show.contains('place') && rating['place'] != null ? tr('Місце\n{v} з {v2}', {'v': rating['place'], 'v2': rating['of']}) : '',
       'fw_bizwar': show.contains('bizwar') ? tr('Бізвари\n{v}–{v2}', {'v': intOf(rating['bizwar_wins']), 'v2': intOf(rating['bizwar_losses'])}) : '',
-      'fw_event': [eventLine(), ...extras].where((s) => s.isNotEmpty).join('   '),
+      'fw_event': [shiftLine(), eventLine(), ...extras].where((s) => s.isNotEmpty).join('   '),
       'fw_updated': tr('Оновлено {v}:{v2}', {'v': now.hour.toString().padLeft(2, '0'), 'v2': now.minute.toString().padLeft(2, '0')}),
       'fw_ts': '${now.millisecondsSinceEpoch}',
     });
