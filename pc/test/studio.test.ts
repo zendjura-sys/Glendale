@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { hotkeyLabel, parseStudioAction, STUDIO_HOTKEYS } from '../src/main/studio-hotkeys';
-import { autoScene, counterText, resolveTransition, formatClock, resetTimer, timerSeconds, timerText, toggleTimer, transitionFrame } from '../src/renderer/src/studio/pure';
+import { autoScene, counterText, nextIndex, resolveTransition, formatClock, resetTimer, timerSeconds, timerText, toggleTimer, transitionFrame } from '../src/renderer/src/studio/pure';
 
 describe('студія: таймер і лічильник', () => {
     it('формат часу', () => {
@@ -116,5 +116,15 @@ describe('переходи: стінгер і свій для сцени', () =>
     it('стінгер без відео — затемнення', () => {
         expect(resolveTransition({ kind: 'stinger', duration: 400 }, undefined, false).kind).toBe('fade');
         expect(resolveTransition({ kind: 'stinger', duration: 400 }, undefined, true).kind).toBe('stinger');
+    });
+});
+
+describe('медіа: плейлист', () => {
+    it('по черзі, а в кінці — повтор або стоп', () => {
+        expect(nextIndex(0, 3, false)).toBe(1);
+        expect(nextIndex(2, 3, false)).toBeNull();
+        expect(nextIndex(2, 3, true)).toBe(0);
+        expect(nextIndex(0, 1, true)).toBe(0);
+        expect(nextIndex(0, 0, true)).toBeNull();
     });
 });

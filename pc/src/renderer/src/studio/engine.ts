@@ -1,9 +1,10 @@
 import { Room, RoomEvent, Track } from 'livekit-client';
 import { api } from '@/lib/api';
 import { type Destination, rtmpTarget } from '../../../main/restream-pure';
-import { type AutoSwitch, counterText, resolveTransition, type TimerMode, timerText, type TransitionKind, transitionFrame } from './pure';
+import { mediaStore } from './media-store';
+import { type AutoSwitch, counterText, nextIndex, resolveTransition, type TimerMode, timerText, type TransitionKind, transitionFrame } from './pure';
 
-export type SourceKind = 'screen' | 'window' | 'camera' | 'image' | 'text' | 'color' | 'goals' | 'poll' | 'timer' | 'counter';
+export type SourceKind = 'screen' | 'window' | 'camera' | 'image' | 'media' | 'text' | 'color' | 'goals' | 'poll' | 'timer' | 'counter';
 /** Дані ефіру для живих джерел «Цілі ефіру» й «Ставка ефіру». */
 export type LiveOverlay = {
     goals: { label: string; value: number; target: number; done: boolean }[];
@@ -22,7 +23,9 @@ export type Source = {
     h: number;
     props: { captureId?: string; deviceId?: string; src?: string; text?: string; color?: string; size?: number; font?: string; bold?: boolean; fit?: 'contain' | 'cover'; mirror?: boolean; background?: string;
         /** Таймер: режим, тривалість (с), коли запущено й де зупинено (мс). Лічильник: значення. */
-        mode?: TimerMode; duration?: number; startedAt?: number | null; pausedAt?: number | null; value?: number };
+        mode?: TimerMode; duration?: number; startedAt?: number | null; pausedAt?: number | null; value?: number;
+        /** Медіа: файли плейлиста (самі файли — в IndexedDB за key), повтор і гучність. */
+        files?: { key: string; name: string }[]; loop?: boolean; volume?: number };
 };
 export type Scene = { id: string; name: string; sources: Source[];
     /** Свій перехід, коли ця сцена виходить в ефір (замість загального). */
@@ -70,7 +73,7 @@ export function migrateRestream(config: StudioConfig): StudioConfig {
     return config;
 }
 
-type Media = { el: HTMLVideoElement | HTMLImageElement; stream?: MediaStream; key: string };
+type Media = { el: HTMLVideoElement | HTMLImageElement; stream?: MediaStream; key: string; gain?: GainNode; stop?: () => void };
 type Meter = { analyser: AnalyserNode; data: Uint8Array<ArrayBuffer> };
 
 /**
@@ -214,6 +217,7 @@ export class StudioEngine {
     // ───────── Джерела ─────────
 
     private mediaKey(s: Source): string {
+        if (s.kind === 'media') return `media:${(s.props.files ?? []).map((f) => f.key).join(',')}:${s.props.loop ? 1 : 0}`;
         return `${s.kind}:${s.props.captureId ?? s.props.deviceId ?? s.props.src ?? ''}`;
     }
 
@@ -221,12 +225,13 @@ export class StudioEngine {
     syncMedia(): void {
         const needed = new Map<string, Source>();
         for (const scene of [this.scene, this.previous, this.config.studioMode ? this.previewScene : null]) {
-            for (const s of scene?.sources ?? []) if (s.visible && ['screen', 'window', 'camera', 'image'].includes(s.kind)) needed.set(s.id, s);
+            for (const s of scene?.sources ?? []) if (s.visible && ['screen', 'window', 'camera', 'image', 'media'].includes(s.kind)) needed.set(s.id, s);
         }
         for (const [id, m] of this.media) {
             const s = needed.get(id);
             if (!s || this.mediaKey(s) !== m.key) {
                 m.stream?.getTracks().forEach((t) => t.stop());
+                m.stop?.();
                 this.media.delete(id);
             }
         }
@@ -237,6 +242,10 @@ export class StudioEngine {
         const key = this.mediaKey(s);
         this.media.set(id, { el: document.createElement('video'), key }); // заглушка, щоб не запускати двічі
         try {
+            if (s.kind === 'media') {
+                await this.acquireMedia(id, s, key);
+                return;
+            }
             if (s.kind === 'image' && s.props.src) {
                 const img = new Image();
                 img.src = s.props.src;
@@ -262,6 +271,56 @@ export class StudioEngine {
         } catch {
             this.media.delete(id);
         }
+    }
+
+    /** «Медіа»: відео чи аудіо з файлів по черзі; щоразу, як сцена виходить в ефір, — з початку. Звук — в ефір. */
+    private async acquireMedia(id: string, s: Source, key: string): Promise<void> {
+        const files = s.props.files ?? [];
+        if (!files.length) {
+            this.media.delete(id);
+            return;
+        }
+        const video = document.createElement('video');
+        video.playsInline = true;
+        let gain: GainNode | undefined;
+        try {
+            gain = this.audio.createGain();
+            gain.gain.value = s.props.volume ?? 1;
+            this.audio.createMediaElementSource(video).connect(gain);
+            gain.connect(this.mix);
+        } catch {
+            video.muted = true;
+        }
+        let index = 0;
+        let stopped = false;
+        const playAt = async (i: number): Promise<void> => {
+            const blob = await mediaStore.get(files[i].key);
+            if (stopped || !blob) return;
+            if (video.src) URL.revokeObjectURL(video.src);
+            video.src = URL.createObjectURL(blob);
+            await video.play().catch(() => undefined);
+        };
+        video.onended = () => {
+            const next = nextIndex(index, files.length, !!s.props.loop);
+            if (next === null) return;
+            index = next;
+            void playAt(index);
+        };
+        const stop = (): void => {
+            stopped = true;
+            video.pause();
+            if (video.src) URL.revokeObjectURL(video.src);
+            video.removeAttribute('src');
+            gain?.disconnect();
+        };
+        this.media.set(id, { el: video, key, gain, stop });
+        await playAt(0);
+    }
+
+    /** Гучність джерела «Медіа» без перезапуску. */
+    setMediaVolume(s: Source): void {
+        const g = this.media.get(s.id)?.gain;
+        if (g) g.gain.value = s.props.volume ?? 1;
     }
 
     // ───────── Компонування ─────────
@@ -655,7 +714,10 @@ export class StudioEngine {
         this.setStinger(null);
         cancelAnimationFrame(this.frame);
         window.clearInterval(this.liveTimer);
-        for (const m of this.media.values()) m.stream?.getTracks().forEach((t) => t.stop());
+        for (const m of this.media.values()) {
+            m.stream?.getTracks().forEach((t) => t.stop());
+            m.stop?.();
+        }
         this.micStream?.getTracks().forEach((t) => t.stop());
         this.deskStream?.getTracks().forEach((t) => t.stop());
         void this.audio.close();

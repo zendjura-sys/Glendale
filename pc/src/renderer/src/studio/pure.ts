@@ -111,3 +111,10 @@ export function resolveTransition(
     if (kind === 'stinger' && !stingerReady) return { kind: 'fade', duration };
     return { kind, duration };
 }
+
+/** Плейлист джерела «Медіа»: наступний файл після кінця (null — зупинитись на останньому кадрі). */
+export function nextIndex(current: number, count: number, loop: boolean): number | null {
+    if (count <= 0) return null;
+    if (current + 1 < count) return current + 1;
+    return loop ? 0 : null;
+}

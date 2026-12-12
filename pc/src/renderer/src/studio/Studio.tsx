@@ -25,6 +25,7 @@ import {
     Target,
     Vote,
     Timer,
+    Film,
     Hash,
     Play,
     Pause,
@@ -49,6 +50,7 @@ const KIND: Record<SourceKind, { label: string; icon: typeof Monitor }> = {
     window: { label: 'Вікно', icon: AppWindow },
     camera: { label: 'Камера', icon: Camera },
     image: { label: 'Картинка', icon: ImageIcon },
+    media: { label: 'Медіа', icon: Film },
     text: { label: 'Текст', icon: Type },
     color: { label: 'Колір', icon: Palette },
     goals: { label: 'Цілі ефіру', icon: Target },
@@ -168,7 +170,7 @@ function StudioBody({ engine }: { engine: StudioEngine }) {
 
     const addSource = (kind: SourceKind, props: Source['props'] = {}, name?: string): void => {
         const { width, height } = config.output;
-        const full = kind === 'screen' || kind === 'window' || kind === 'color';
+        const full = kind === 'screen' || kind === 'window' || kind === 'color' || kind === 'media';
         const s: Source = {
             id: uid(),
             kind,
@@ -188,6 +190,11 @@ function StudioBody({ engine }: { engine: StudioEngine }) {
         else scene.sources.push(s);
         setSelected(s.id);
         commit();
+    };
+
+    // Медіа: відео чи аудіо з файлів (кілька — плейлист); файли — в IndexedDB, у конфігу лише ключі.
+    const pickMedia = (): void => {
+        void chooseMediaFiles().then((files) => files.length && addSource('media', { files, loop: true, volume: 1, fit: 'contain' }, files.length === 1 ? files[0].name : `Плейлист (${files.length})`));
     };
 
     const pickImage = (): void => {
@@ -363,6 +370,7 @@ function StudioBody({ engine }: { engine: StudioEngine }) {
                             <AddButton icon={AppWindow} label="Вікно" onClick={() => setPicker('window')} />
                             <AddButton icon={Camera} label="Камера" onClick={() => void addCamera()} />
                             <AddButton icon={ImageIcon} label="Картинка" onClick={pickImage} />
+                            <AddButton icon={Film} label="Медіа" onClick={pickMedia} />
                             <AddButton icon={Type} label="Текст" onClick={() => addSource('text')} />
                             <AddButton icon={Palette} label="Колір" onClick={() => addSource('color')} />
                             <AddButton icon={Target} label="Цілі" onClick={() => addSource('goals', { color: '#8fa6ff' })} />
@@ -404,6 +412,7 @@ function StudioBody({ engine }: { engine: StudioEngine }) {
                                     label="Видалити джерело"
                                     onClick={() => {
                                         scene.sources = scene.sources.filter((s) => s.id !== source.id);
+                                        for (const f of source.props.files ?? []) void mediaStore.remove(f.key);
                                         setSelected(null);
                                         commit();
                                     }}
@@ -411,7 +420,7 @@ function StudioBody({ engine }: { engine: StudioEngine }) {
                                     <Trash2 size={13} />
                                 </IconButton>
                             </div>
-                            <Properties source={source} onChange={commit} />
+                            <Properties engine={engine} source={source} onChange={commit} />
                         </div>
                     )}
                     {(engine.broadcastId || engine.rtmp) && <LivePanel id={engine.broadcastId} host={!engine.cohostOf} onRaid={() => void engine.endLive()} />}
@@ -549,7 +558,7 @@ function Preview({ engine, selected, onSelect, onChange }: { engine: StudioEngin
     );
 }
 
-function Properties({ source, onChange }: { source: Source; onChange: () => void }) {
+function Properties({ engine, source, onChange }: { engine: StudioEngine; source: Source; onChange: () => void }) {
     const p = source.props;
     const set = (patch: Partial<Source['props']>): void => {
         Object.assign(p, patch);
@@ -622,7 +631,51 @@ function Properties({ source, onChange }: { source: Source; onChange: () => void
             )}
             {(source.kind === 'goals' || source.kind === 'poll') && <p className="mb-1.5 text-[11px] text-white/45">Живе джерело: оновлюється саме під час ефіру LiveCast.</p>}
             {(source.kind === 'text' || source.kind === 'color' || source.kind === 'goals' || source.kind === 'poll') && row(source.kind === 'goals' || source.kind === 'poll' ? 'Акцент' : 'Колір', <input type="color" value={p.color ?? '#ffffff'} onChange={(e) => set({ color: e.target.value })} />)}
-            {['screen', 'window', 'camera', 'image'].includes(source.kind) &&
+            {source.kind === 'media' && (
+                <>
+                    <ul className="mb-1.5 space-y-0.5 text-xs text-white/70">
+                        {(p.files ?? []).map((f, i) => (
+                            <li key={f.key} className="flex items-center gap-1.5 rounded-md bg-white/[0.03] px-1.5 py-1">
+                                <span className="w-4 text-white/35 tabular-nums">{i + 1}</span>
+                                <span className="min-w-0 flex-1 truncate">{f.name}</span>
+                                <button
+                                    type="button"
+                                    aria-label="Прибрати з плейлиста"
+                                    className="text-white/40 hover:text-white"
+                                    onClick={() => {
+                                        void mediaStore.remove(f.key);
+                                        set({ files: (p.files ?? []).filter((x) => x.key !== f.key) });
+                                    }}
+                                >
+                                    <X size={12} />
+                                </button>
+                            </li>
+                        ))}
+                    </ul>
+                    <button type="button" className="mb-1.5 text-xs text-neon-cyan hover:underline" onClick={() => void chooseMediaFiles().then((files) => files.length && set({ files: [...(p.files ?? []), ...files] }))}>
+                        + Додати файли
+                    </button>
+                    {row('Повтор', <input type="checkbox" checked={!!p.loop} onChange={(e) => set({ loop: e.target.checked })} className="accent-[#a855f7]" />)}
+                    {row(
+                        'Гучність',
+                        <input
+                            type="range"
+                            min={0}
+                            max={1}
+                            step={0.05}
+                            value={p.volume ?? 1}
+                            onChange={(e) => {
+                                source.props.volume = Number(e.target.value);
+                                engine.setMediaVolume(source);
+                                onChange();
+                            }}
+                            className="flex-1 accent-[#a855f7]"
+                        />,
+                    )}
+                    <p className="mb-1.5 text-[11px] text-white/45">Щоразу, як сцена виходить в ефір, медіа грає з початку. Звук іде в ефір.</p>
+                </>
+            )}
+            {['screen', 'window', 'camera', 'image', 'media'].includes(source.kind) &&
                 row(
                     'Масштаб',
                     <select className={input} value={p.fit ?? 'contain'} onChange={(e) => set({ fit: e.target.value as 'contain' | 'cover' })}>
@@ -1135,4 +1188,24 @@ function SceneTransition({ engine, scene, onChange }: { engine: StudioEngine; sc
             )}
         </div>
     );
+}
+
+/** Вибір відео чи аудіо: файли одразу кладуться в IndexedDB, повертаються ключі й назви. */
+function chooseMediaFiles(): Promise<{ key: string; name: string }[]> {
+    return new Promise((resolve) => {
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.accept = 'video/*,audio/*';
+        input.multiple = true;
+        input.onchange = async () => {
+            const out: { key: string; name: string }[] = [];
+            for (const file of Array.from(input.files ?? [])) {
+                const key = `media-${uid()}`;
+                await mediaStore.put(key, file);
+                out.push({ key, name: file.name });
+            }
+            resolve(out);
+        };
+        input.click();
+    });
 }
