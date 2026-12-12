@@ -19,9 +19,8 @@ class BootSplash extends StatefulWidget {
 
 class _BootSplashState extends State<BootSplash> with TickerProviderStateMixin {
   static bool _shown = false;
-  late final bool active = !_shown;
   late final fade = AnimationController(vsync: this, duration: const Duration(milliseconds: 320));
-  late final beam = AnimationController(vsync: this, duration: const Duration(milliseconds: 1100))..repeat();
+  late final beam = AnimationController(vsync: this, duration: const Duration(milliseconds: 1100));
   int line = 0;
   Timer? lines;
   bool gone = false;
@@ -29,22 +28,34 @@ class _BootSplashState extends State<BootSplash> with TickerProviderStateMixin {
   @override
   void initState() {
     super.initState();
-    _shown = true;
-    if (!active) {
+    if (_shown) {
       gone = true;
       return;
     }
+    _shown = true;
     lines = Timer.periodic(const Duration(milliseconds: 700), (_) => setState(() => line = (line + 1) % 2));
     // Коротка пауза, поки застосунок будує перший екран; страховка — не довше 2.2 с.
     Future.delayed(const Duration(milliseconds: 900), _hide);
     Future.delayed(const Duration(milliseconds: 2200), _hide);
   }
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (gone) return;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      beam.stop();
+    } else if (!beam.isAnimating) {
+      beam.repeat();
+    }
+  }
+
   Future<void> _hide() async {
     if (!mounted || fade.isAnimating || gone) return;
     GcSoundEngine.instance.bootChime();
-    await fade.forward();
-    if (mounted) setState(() => gone = true);
+    if (!MediaQuery.disableAnimationsOf(context)) await fade.forward();
+    if (!mounted) return;
+    setState(() => gone = true);
     lines?.cancel();
     beam.stop();
   }
@@ -73,7 +84,7 @@ class _BootSplashState extends State<BootSplash> with TickerProviderStateMixin {
               final t = Curves.easeOutCubic.transform(fade.value);
               return IgnorePointer(
                 ignoring: fade.value > 0.5,
-                child: Opacity(opacity: 1 - t, child: Transform.scale(scale: 1 + 0.02 * t, child: child)),
+                child: Opacity(opacity: 1 - t, child: Transform.scale(scale: reduce ? 1.0 : 1 + 0.02 * t, child: child)),
               );
             },
             child: BackdropFilter(
@@ -96,7 +107,14 @@ class _BootSplashState extends State<BootSplash> with TickerProviderStateMixin {
                             border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
                             boxShadow: const [BoxShadow(color: Color.fromRGBO(0, 0, 0, 0.65), blurRadius: 40, offset: Offset(0, 16))],
                           ),
-                          child: Image.asset('assets/brand/logo-mark.png', width: 88, height: 88, filterQuality: FilterQuality.medium),
+                          child: AnimatedBuilder(
+                            animation: beam,
+                            child: Image.asset('assets/brand/logo-mark.png', width: 88, height: 88, filterQuality: FilterQuality.medium),
+                            builder: (context, child) {
+                              final pulse = Curves.easeInOut.transform(1 - (2 * beam.value - 1).abs());
+                              return Transform.scale(scale: reduce ? 1.0 : 0.96 + 0.08 * pulse, child: child);
+                            },
+                          ),
                         ),
                       ),
                     ),

@@ -194,9 +194,9 @@
                 #gc-splash-loader .gc-name{margin-top:18px;font:700 20px/1 'Montserrat Variable','Montserrat',ui-sans-serif,system-ui,sans-serif;color:var(--sp-text);letter-spacing:-.01em}
                 #gc-splash-loader .gc-name b{color:#0EA5E9;font-weight:700}
                 #gc-splash-loader .gc-st{font:500 13px/1.4 'Montserrat Variable','Montserrat',ui-sans-serif,system-ui,sans-serif;color:var(--sp-text);margin-top:12px;min-height:18px}
-                @media (prefers-reduced-motion:reduce){#gc-splash-loader .gc-sq,#gc-splash-loader .gc-bar>i{animation:none}}
+                @media (prefers-reduced-motion:reduce){#gc-splash-loader{transition:none}#gc-splash-loader .gc-sq,#gc-splash-loader .gc-bar>i{animation:none}}
             </style>
-            <div class="gc-sq"><div><img src="/images/app/logo.webp" alt="GameCon" width="84" height="84" onerror="this.outerHTML='<svg width=&quot;52&quot; height=&quot;52&quot; viewBox=&quot;0 0 52 52&quot;><defs><linearGradient id=&quot;gcG&quot; x1=&quot;0&quot; y1=&quot;1&quot; x2=&quot;1&quot; y2=&quot;0&quot;><stop offset=&quot;0&quot; stop-color=&quot;#2563EB&quot;/><stop offset=&quot;1&quot; stop-color=&quot;#00D2FF&quot;/></linearGradient></defs><path d=&quot;M40 14a17 17 0 1 0 2 20H27&quot; fill=&quot;none&quot; stroke=&quot;url(#gcG)&quot; stroke-width=&quot;5&quot; stroke-linecap=&quot;round&quot;/></svg>'"></div></div>
+            <div class="gc-sq"><div><img src="/images/brand/logo-mark.webp" alt="GameCon" width="84" height="84" onerror="this.outerHTML='<svg width=&quot;52&quot; height=&quot;52&quot; viewBox=&quot;0 0 52 52&quot;><defs><linearGradient id=&quot;gcG&quot; x1=&quot;0&quot; y1=&quot;1&quot; x2=&quot;1&quot; y2=&quot;0&quot;><stop offset=&quot;0&quot; stop-color=&quot;#2563EB&quot;/><stop offset=&quot;1&quot; stop-color=&quot;#00D2FF&quot;/></linearGradient></defs><path d=&quot;M40 14a17 17 0 1 0 2 20H27&quot; fill=&quot;none&quot; stroke=&quot;url(#gcG)&quot; stroke-width=&quot;5&quot; stroke-linecap=&quot;round&quot;/></svg>'"></div></div>
             <div class="gc-name">Game<b>Con</b></div>
             <div class="gc-bar"><i></i></div>
             <div class="gc-st" id="gc-splash-status">Ініціалізація GameCon OS...</div>
