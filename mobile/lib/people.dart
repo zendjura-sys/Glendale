@@ -739,8 +739,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           bottom: 70,
                           child: ClipRRect(
                             borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
-                            child: (text(profile['cover_url']) ?? absolute(profile['skin_image'])) != null
-                                ? NetImage(text(profile['cover_url']) ?? absolute(profile['skin_image']))
+                            // Скін профілю замінює обкладинку: його картинка — банер сторінки.
+                            child: (absolute(profile['skin_image']) ?? text(profile['cover_url'])) != null
+                                ? NetImage(absolute(profile['skin_image']) ?? text(profile['cover_url']))
                                 : Container(
                                     decoration: const BoxDecoration(
                                       gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF26306B), Color(0xFF4B2A7E), Color(0xFF151A30)]),
@@ -765,15 +766,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               borderRadius: BorderRadius.circular(12),
                               child: InkWell(
                                 borderRadius: BorderRadius.circular(12),
-                                onTap: uploading ? null : () => _upload('cover'),
+                                onTap: absolute(profile['skin_image']) != null ? () => context.push('/settings?tab=appearance') : (uploading ? null : () => _upload('cover')),
                                 child: Padding(
                                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                                   child: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      const Icon(LucideIcons.camera, size: 16),
+                                      Icon(absolute(profile['skin_image']) != null ? LucideIcons.palette : LucideIcons.camera, size: 16),
                                       const SizedBox(width: 6),
-                                      Text(tr('Змінити обкладинку'), style: body(12.5, weight: FontWeight.w600)),
+                                      Text(absolute(profile['skin_image']) != null ? tr('Скін профілю') : tr('Змінити обкладинку'), style: body(12.5, weight: FontWeight.w600)),
                                     ],
                                   ),
                                 ),
