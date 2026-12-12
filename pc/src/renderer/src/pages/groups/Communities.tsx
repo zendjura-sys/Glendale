@@ -1,5 +1,6 @@
 import { Discussions } from '@/components/Discussions';
-import { BookOpen, CalendarDays, ChevronUp, LogOut, MessageCircleQuestion, MessagesSquare, Pin, Ticket, Plus, ScrollText, Search, Settings, UsersRound } from 'lucide-react';
+import { CommunityGrowth, CommunitySeason } from '@/pages/groups/CommunityGrowth';
+import { BookOpen, CalendarDays, Tags, ChevronUp, LogOut, MessageCircleQuestion, MessagesSquare, Pin, Ticket, Plus, ScrollText, Search, Settings, UsersRound } from 'lucide-react';
 import QRCode from 'qrcode';
 import { useEffect, useState } from 'react';
 import { Button, Card, Field, Input, Loading, Masonry, PageHeader, Select, StatTile, Tabs, TextArea, useAction, useSite, when } from '@/components/kit';
@@ -19,7 +20,7 @@ type ListPage = { tab: string; counts: { mine: number; managed: number }; commun
 /** «Спільноти»: мої, якими керую, і пошук нових за назвою й категорією. */
 export function CommunitiesList() {
     const nav = useNav();
-    const [tab, setTab] = useState<'mine' | 'managed' | 'discover'>('mine');
+    const [tab, setTab] = useState<'mine' | 'managed' | 'discover' | 'season'>('mine');
     const [q, setQ] = useState('');
     const [query, setQuery] = useState('');
     const { data, error } = useLive<ListPage>(`/api/v1/communities?tab=${tab}&q=${encodeURIComponent(query)}`, 120_000);
@@ -40,15 +41,17 @@ export function CommunitiesList() {
                     { id: 'mine', label: 'Мої', badge: data?.counts.mine },
                     { id: 'managed', label: 'Керую', badge: data?.counts.managed },
                     { id: 'discover', label: 'Знайти' },
+                    { id: 'season', label: 'Сезон запрошень' },
                 ]}
                 value={tab}
                 onChange={setTab}
             />
             <div className="min-h-0 flex-1 overflow-y-auto p-5">
-                {!data && <Loading error={error} />}
-                {data?.communities.data.length === 0 && <p className="py-12 text-center text-sm text-white/45">Тут поки порожньо.</p>}
+                {tab === 'season' && <CommunitySeason />}
+                {tab !== 'season' && !data && <Loading error={error} />}
+                {tab !== 'season' && data?.communities.data.length === 0 && <p className="py-12 text-center text-sm text-white/45">Тут поки порожньо.</p>}
                 <div className="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-3">
-                    {data?.communities.data.map((c) => (
+                    {tab !== 'season' && data?.communities.data.map((c) => (
                         <button key={c.id} type="button" onClick={() => nav.go(`/c/${c.slug}`)} className="overflow-hidden rounded-2xl bg-white/[0.035] text-left ring-1 ring-white/[0.07] transition hover:bg-white/[0.06]">
                             <div className="h-20 bg-gradient-to-br from-neon-blue/25 to-neon-violet/25">{c.cover_url && <img src={c.cover_url} alt="" className="h-full w-full object-cover" />}</div>
                             <div className="-mt-7 flex items-end gap-3 px-3.5 pb-3.5">
@@ -73,7 +76,7 @@ export function CommunitiesList() {
 }
 
 type Community = {
-    community: CommunityCard & { description: string | null; website: string | null; city: string | null; wall: string; status: string | null; join_questions: string[]; rules_accept: boolean; rules_text: string | null; created_at: string };
+    community: CommunityCard & { invite_badge?: string | null; description: string | null; website: string | null; city: string | null; wall: string; status: string | null; join_questions: string[]; rules_accept: boolean; rules_text: string | null; created_at: string };
     rules: { rules: string | null; handbook: string | null; premoderation: boolean; slow_mode: number | null };
     membership: { status: string; role: string } | null;
     can: { view: boolean; post: boolean; post_as_community: boolean; manage: boolean; moderate: boolean };
@@ -83,7 +86,7 @@ type Community = {
     posts: { data: Post[] };
     queue: Post[];
 };
-type TabId = 'posts' | 'talk' | 'members' | 'events' | 'ama' | 'wiki' | 'rules' | 'settings';
+type TabId = 'posts' | 'talk' | 'members' | 'events' | 'ama' | 'growth' | 'wiki' | 'rules' | 'settings';
 
 /** Спільнота повністю: записи (і від імені спільноти), учасники й заявки, події, вікі, правила, налаштування; вступ і вихід. */
 export function CommunityPage({ slug }: { slug: string }) {
@@ -108,6 +111,7 @@ export function CommunityPage({ slug }: { slug: string }) {
         { id: 'members', label: 'Учасники', icon: UsersRound, show: d.can.view, ...(d.can.manage && d.stats.requests ? { value: String(d.stats.requests), note: 'заявок на вступ', hot: true } : { value: String(d.stats.members), note: 'учасників' }) },
         { id: 'events', label: 'Календар', icon: CalendarDays, art: 'events', show: d.can.view, note: 'Зустрічі й турніри' },
         { id: 'ama', label: 'AMA', icon: MessageCircleQuestion, show: member, note: 'Питайте що завгодно' },
+        { id: 'growth', label: 'Ролі й партнери', icon: Tags, show: member, note: 'Ролі, партнери, статистика' },
         { id: 'talk', label: 'Обговорення', icon: MessagesSquare, show: d.can.view, note: 'Теми й рішення спільноти' },
         { id: 'wiki', label: 'Вікі', icon: BookOpen, show: d.can.view, note: 'Довідник спільноти' },
         { id: 'rules', label: 'Правила', icon: ScrollText, art: 'charter', show: !!(d.rules.rules || d.rules.handbook), note: 'Правила й довідник' },
@@ -119,7 +123,7 @@ export function CommunityPage({ slug }: { slug: string }) {
             <PageHeader
                 title={
                     <span>
-                        {c.name} {c.is_verified && <span className="text-neon-cyan">✓</span>}
+                        {c.name} {c.is_verified && <span className="text-neon-cyan">✓</span>} {c.invite_badge && <span className="ml-1 rounded-full bg-amber-400/15 px-2 py-0.5 text-xs text-amber-300">🏆 {c.invite_badge}</span>}
                     </span>
                 }
                 subtitle={[c.category_label, `${d.stats.members} учасників`, c.privacy === 'closed' ? 'закрита' : null, d.membership?.role && d.membership.role !== 'member' ? (ROLE[d.membership.role] ?? d.membership.role) : null].filter(Boolean).join(' · ')}
@@ -147,6 +151,7 @@ export function CommunityPage({ slug }: { slug: string }) {
                 {tab === 'events' && <CommunityEvents slug={slug} />}
                 {tab === 'wiki' && <CommunityWiki slug={slug} />}
                 {tab === 'ama' && <CommunityAma slug={slug} />}
+                {tab === 'growth' && <CommunityGrowth slug={slug} />}
                 {tab === 'rules' && (
                     <Masonry min={420}>
                         {d.rules.rules && (

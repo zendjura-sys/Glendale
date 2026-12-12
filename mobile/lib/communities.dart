@@ -127,6 +127,8 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
           text: tr('Клани, фандоми, команди та сторінки улюблених ігор — усе в одному місці.'),
           children: [
             PrimaryButton(label: tr('Створити спільноту'), icon: LucideIcons.plus, expand: false, onPressed: _create),
+            if (AppScope.read(context).session.pluginOn('community_invite_seasons'))
+              GhostButton(label: tr('Сезон запрошень'), icon: LucideIcons.trophy, expand: false, onPressed: () => context.push('/community-season')),
             const SizedBox(height: 14),
             Segmented(
               options: [
@@ -802,6 +804,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
                       Flexible(child: Text(text(c['name']) ?? '', style: display(22))),
                       if (c['is_verified'] == true) ...[const SizedBox(width: 6), Icon(LucideIcons.badgeCheck, color: primary, size: 20)],
                     ]),
+                    if (text(c['invite_badge']) != null) Padding(padding: const EdgeInsets.only(top: 6), child: Pill(label: '🏆 ${text(c['invite_badge'])}', color: gold)),
                     if (text(c['status']) != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text(text(c['status'])!, style: body(14, color: soft))),
                     const SizedBox(height: 8),
                     Wrap(spacing: 8, runSpacing: 6, children: [
@@ -876,6 +879,11 @@ class _CommunityScreenState extends State<CommunityScreen> {
           if (membership?['status'] == 'active' && AppScope.read(context).session.pluginOn('community_ama')) ...[
             const SizedBox(height: 8),
             GhostButton(label: tr('AMA: питайте що завгодно'), icon: LucideIcons.messageCircleQuestion, compact: true, onPressed: () => context.push('/communities/${widget.slug}/ama')),
+          ],
+          // Ролі при вступі, партнери, статистика й перенесення з Discord (група 15C).
+          if (membership?['status'] == 'active' && (AppScope.read(context).session.pluginOn('community_roles') || AppScope.read(context).session.pluginOn('community_partners'))) ...[
+            const SizedBox(height: 8),
+            GhostButton(label: tr('Ролі й партнери'), icon: LucideIcons.tags, compact: true, onPressed: () => context.push('/communities/${widget.slug}/growth')),
           ],
           if (members.isNotEmpty) ...[
             const SizedBox(height: 12),

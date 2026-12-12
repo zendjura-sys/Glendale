@@ -36,6 +36,7 @@ import 'security_center.dart';
 import 'site_parity.dart';
 import 'platform.dart';
 import 'community_ama.dart';
+import 'community_growth.dart';
 import 'community_meetup.dart';
 import 'community_quiz.dart';
 import 'family_widget.dart';
@@ -330,6 +331,7 @@ GoRouter buildRouter({required Session session, required TrackPlayer player, req
             path: '/u/:username',
             builder: (_, state) => ProfileScreen(key: ValueKey(state.pathParameters['username']), username: state.pathParameters['username']),
           ),
+          GoRoute(path: '/community-season', builder: (_, _) => const CommunitySeasonScreen()),
           GoRoute(
             path: '/communities',
             builder: (_, _) => const CommunitiesScreen(),
@@ -365,6 +367,10 @@ GoRouter buildRouter({required Session session, required TrackPlayer player, req
                   GoRoute(
                     path: 'events/:event/meetup',
                     builder: (_, state) => CommunityMeetupScreen(slug: state.pathParameters['slug']!, eventId: int.parse(state.pathParameters['event']!)),
+                  ),
+                  GoRoute(
+                    path: 'growth',
+                    builder: (_, state) => CommunityGrowthScreen(slug: state.pathParameters['slug']!),
                   ),
                   GoRoute(
                     path: 'ama',
