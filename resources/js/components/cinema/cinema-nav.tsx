@@ -4,7 +4,13 @@ import { UnderlineTabs } from '@/components/gc/underline-tabs';
 import { tr } from '@/lib/i18n';
 import { usePlugin } from '@/lib/plugins';
 
-export type CinemaSection = 'home' | 'overview' | 'my' | 'schedule' | 'waiting';
+export type CinemaSection =
+    | 'home'
+    | 'overview'
+    | 'my'
+    | 'schedule'
+    | 'waiting'
+    | 'nights';
 
 /**
  * Навігація кінопорталу: розділи Головна / Огляд / Закладки / Розклад з підкресленням активного
@@ -12,6 +18,7 @@ export type CinemaSection = 'home' | 'overview' | 'my' | 'schedule' | 'waiting';
  */
 export function CinemaNav({ active }: { active: CinemaSection }) {
     const waitingOn = usePlugin('waiting_list');
+    const nightsOn = usePlugin('movie_night');
 
     return (
         <div className="flex items-end gap-2">
@@ -37,6 +44,15 @@ export function CinemaNav({ active }: { active: CinemaSection }) {
                                   key: 'waiting' as const,
                                   label: tr('Чекаю'),
                                   href: '/cinema/waiting',
+                              },
+                          ]
+                        : []),
+                    ...(nightsOn
+                        ? [
+                              {
+                                  key: 'nights' as const,
+                                  label: tr('Кіновечір'),
+                                  href: '/cinema/nights',
                               },
                           ]
                         : []),

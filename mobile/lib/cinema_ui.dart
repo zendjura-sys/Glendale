@@ -123,7 +123,7 @@ class CinemaNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tabs = [('home', tr('Головна'), '/cinema'), ('overview', tr('Огляд'), '/cinema/overview'), ('my', tr('Закладки'), '/cinema/my'), ('schedule', tr('Розклад'), '/cinema/schedule'), if (AppScope.of(context).session.pluginOn('waiting_list')) ('waiting', tr('Чекаю'), '/cinema/waiting')];
+    final tabs = [('home', tr('Головна'), '/cinema'), ('overview', tr('Огляд'), '/cinema/overview'), ('my', tr('Закладки'), '/cinema/my'), ('schedule', tr('Розклад'), '/cinema/schedule'), if (AppScope.of(context).session.pluginOn('waiting_list')) ('waiting', tr('Чекаю'), '/cinema/waiting'), if (AppScope.of(context).session.pluginOn('movie_night')) ('nights', tr('Кіновечір'), '/cinema/nights')];
     return Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
       Expanded(
         child: UnderlineTabs(

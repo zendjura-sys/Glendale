@@ -7,6 +7,7 @@ use App\Services\Analytics\ActivityMetrics;
 use App\Services\Analytics\PageAnalytics;
 use App\Services\Billing\AuthorSubscriptions;
 use App\Services\Broadcasts\LiveCastExtras;
+use App\Services\Cinema\MovieNights;
 use App\Services\Cinema\Waiting;
 use App\Services\Edge\EdgeNode;
 use App\Services\Feed\PostArchive;
@@ -62,6 +63,7 @@ Schedule::command('alerts:sync')->everyMinute()->withoutOverlapping(5)->runInBac
 // Тривога й відбій — кожні 10 с, щоб пуш приходив одразу (а не через хвилину й більше).
 Schedule::command('alerts:watch')->everyTenSeconds()->withoutOverlapping(1);
 Schedule::command('games:release-alerts')->dailyAt('10:10')->timezone('Europe/Kyiv')->withoutOverlapping(30);
+Schedule::call(fn () => app(Plugins::class)->on('movie_night') ? app(MovieNights::class)->tick() : 0)->name('cinema:movie-nights')->everyMinute()->withoutOverlapping(5);
 Schedule::call(fn () => app(Plugins::class)->on('waiting_list') ? app(Waiting::class)->releases() : 0)->name('cinema:waiting-releases')->dailyAt('10:15')->timezone('Europe/Kyiv')->withoutOverlapping(30);
 Schedule::command('games:wishlist-alerts')->cron('40 */6 * * *')->withoutOverlapping(120)->runInBackground();
 Schedule::command('digest:morning')->dailyAt('09:00')->timezone('Europe/Kyiv')->withoutOverlapping(60)->runInBackground();

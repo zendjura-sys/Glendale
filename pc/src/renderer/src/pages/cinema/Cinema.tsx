@@ -1,6 +1,7 @@
-import { ChevronLeft, ChevronRight, Clapperboard, Hourglass, ListPlus, Play, Search, Star, Users } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Clapperboard, Hourglass, ListPlus, Popcorn, Play, Search, Star, Users } from 'lucide-react';
 import { CinemaImport } from './CinemaImport';
 import { LiveComments } from './LiveComments';
+import { MovieNights } from './MovieNights';
 import { WaitingButton, WaitingList, type WaitingState } from './Waiting';
 import { useMe } from '@/lib/me';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -75,6 +76,7 @@ export function CinemaList() {
     const [data, setData] = useState<Catalog | null>(null);
     const [importing, setImporting] = useState(false);
     const [waiting, setWaiting] = useState(false);
+    const [nights, setNights] = useState(false);
     const { plugins } = useMe();
     useEffect(() => {
         void api<Catalog>('GET', `/api/v1/cinema?page=${page}${type ? `&type=${type}` : ''}${query ? `&q=${encodeURIComponent(query)}` : ''}`).then(setData, () => undefined);
@@ -87,6 +89,11 @@ export function CinemaList() {
                 subtitle={data ? `${data.movies.total} у каталозі` : 'Фільми, серіали, аніме'}
                 actions={
                     <div className="flex items-center gap-2">
+                        {plugins?.movie_night && (
+                            <Button onClick={() => setNights(true)}>
+                                <Popcorn size={14} /> Кіновечір
+                            </Button>
+                        )}
                         {plugins?.waiting_list && (
                             <Button onClick={() => setWaiting(true)}>
                                 <Hourglass size={14} /> Чекаю
@@ -104,6 +111,7 @@ export function CinemaList() {
             />
             {importing && <CinemaImport onClose={() => setImporting(false)} />}
             {waiting && <WaitingList onClose={() => setWaiting(false)} />}
+            {nights && <MovieNights onClose={() => setNights(false)} />}
             <Tabs
                 tabs={[
                     { id: '', label: 'Усе' },
