@@ -15,7 +15,7 @@
 | Сайт       | `resources/js/lib/motion-assets.ts`                     | реєстр `.riv/.lottie`, дедуплікований кеш, `warmMotionAssets()`                                   |
 | Застосунок | `mobile/lib/core/theme/motion_tokens.dart`              | `MotionDurations`, `MotionCurves`, `MotionSprings`, `context.motion()`, `Haptics`                 |
 | Застосунок | `mobile/lib/core/theme/glass_theme.dart`                | `GlassThemeExtension` (dark/light), зареєстровано в `theme.dart`                                  |
-| Застосунок | `mobile/lib/core/widgets/achromatic_glass_surface.dart` | `AchromaticGlassSurface`; розмиття лише в `optical`                        |
+| Застосунок | `mobile/lib/core/widgets/achromatic_glass_surface.dart` | `AchromaticGlassSurface`; розмиття лише в `optical`                                               |
 | Застосунок | `mobile/lib/core/motion_assets.dart`                    | `MotionAssetPreloader` (rootBundle-кеш)                                                           |
 | ПК         | `pc/src/renderer/src/styles/foundation.css`             | та сама копія CSS (тест `pc/test/foundation.test.ts` стежить за збігом)                           |
 | ПК         | `pc/src/renderer/src/lib/motion.ts`                     | `DURATION`, криві, `ms()` з урахуванням reduced-motion                                            |

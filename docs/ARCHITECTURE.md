@@ -285,11 +285,19 @@ flowchart LR
 | `extras.dart`                                     | Моменты, Завдання, Збережене, Чернетки, Обрані, Релізи, «Мої десять», порівняння серверів, стрім, запрошення |
 | `push.dart`                                       | FCM, локальные уведомления                                                                                   |
 | `account.dart`, `settings.dart`, `plus.dart`      | аккаунт, настройки, статус GameCon+ (**без цен и оплаты** — правила Google Play)                             |
+| `kept_tabs.dart`, `tab_screens.dart`              | вкладки нижней панели держат состояние (`KeptTabs`, `TabSlot`); реестр корней вкладок                        |
+| `core/theme/`, `core/widgets/`                    | токены движения (`MotionDurations`, `Haptics`) и стекла; плоские блоки `ArcticGlassContainer`                |
+| `skeletons.dart`                                  | скелеты вместо спиннеров (`ListSkeleton`, `LoadingSkeleton`, `ScreenSkeleton`)                               |
+| `families.dart`, `clans.dart`                     | семьи, кланы и гильдии: каталог (статистика + карточки с обложкой) и страница                                |
+| `communities.dart`, `community_shell.dart`        | спільноти: каталог-«сервери», страница «Стіна / Канали / Розділи»; общие `CatalogStatsCard`, `CoverCard`     |
 | `android/.../FrameScriptPlugin.kt`                | внедрение скрипта в iframe плеера (WebView)                                                                  |
 | `android/.../FamilyWidgetProvider.kt`             | виджет семьи на рабочем столе                                                                                |
 
-Версия приложения — `mobile/pubspec.yaml` (`version: X.Y.Z+build`); при выпуске повышать оба числа и
-обновлять `whatsNewVersion` и список `_whatsNew()` в `account.dart`.
+Версия приложения — `gamecon_version` (Г.ГГММ.X.Y) и `version` в `mobile/pubspec.yaml` (см. AGENTS.md);
+при выпуске обновлять `whatsNewVersion` и `_whatsNewCurrent()` в `account.dart`.
+
+Новый дизайн (ахроматическое плоское стекло, `docs/ACHROMATIC_GLASS_DESIGN_SPEC.md`) — **только Android**:
+сайт и ПК не меняются. Ход фаз — `docs/MOTION_GLASS_AUDIT.md`.
 
 ---
 
