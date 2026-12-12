@@ -1,8 +1,9 @@
 import { ChevronLeft, ChevronRight, Clapperboard, Hourglass, ListPlus, Play, Search, Star, Users } from 'lucide-react';
 import { CinemaImport } from './CinemaImport';
+import { LiveComments } from './LiveComments';
 import { WaitingButton, WaitingList, type WaitingState } from './Waiting';
 import { useMe } from '@/lib/me';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button, Card, Cover, Input, Loading, PageHeader, Select, StatTile, Tabs, TextArea, useAction, useSite, useToast, when } from '@/components/kit';
 import { Discussions } from '@/components/Discussions';
 import { Avatar } from '@/components/ui';
@@ -232,6 +233,7 @@ export function MovieView({ slug }: { slug: string }) {
         episode: number;
     } | null>(null);
     const [tab, setTab] = useState<TabId>('about');
+    const frame = useRef<HTMLIFrameElement | null>(null);
     const d = page.data;
     const players = useMemo(() => (d?.players ?? []).filter((p) => !p.is_hidden), [d]);
     useEffect(() => {
@@ -387,6 +389,7 @@ export function MovieView({ slug }: { slug: string }) {
                         )}
                         <div className="aspect-video overflow-hidden rounded-xl bg-black ring-1 ring-white/10">
                             <iframe
+                                ref={frame}
                                 key={`${current.key}-${pick?.season}-${pick?.episode}`}
                                 src={episodeLink(current.provider, current.link, d.episodes?.length ? pick : null)}
                                 title={m.title}
@@ -395,6 +398,7 @@ export function MovieView({ slug }: { slug: string }) {
                                 className="h-full w-full"
                             />
                         </div>
+                        <LiveComments frame={frame} slug={slug} season={d.episodes?.length ? (pick?.season ?? 0) : 0} episode={d.episodes?.length ? (pick?.episode ?? 0) : 0} />
                     </Card>
                 ) : (
                     <Card>

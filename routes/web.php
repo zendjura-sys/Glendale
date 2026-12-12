@@ -89,6 +89,7 @@ use App\Http\Controllers\ListenRoomController;
 use App\Http\Controllers\LiveCastController;
 use App\Http\Controllers\LiveCastExtrasController;
 use App\Http\Controllers\LiveCastIntegrationController;
+use App\Http\Controllers\LiveCommentController;
 use App\Http\Controllers\LiveNowController;
 use App\Http\Controllers\LiveShowController;
 use App\Http\Controllers\LobbyNowController;
@@ -1022,6 +1023,9 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
         Route::post('{movie}/episodes/{season}/{episode}/rate', [EpisodeTalkController::class, 'rate'])->whereNumber(['season', 'episode'])->middleware('throttle:60,1')->name('episodes.rate');
         Route::post('{movie}/episodes/{season}/{episode}/comments', [EpisodeTalkController::class, 'comment'])->whereNumber(['season', 'episode'])->middleware('throttle:20,1')->name('episodes.comment');
         Route::delete('{movie}/episodes/{season}/{episode}/comments/{comment}', [EpisodeTalkController::class, 'destroy'])->whereNumber(['season', 'episode', 'comment'])->name('episodes.comment.destroy');
+        Route::get('{movie}/episodes/{season}/{episode}/live', [LiveCommentController::class, 'index'])->whereNumber(['season', 'episode'])->middleware('throttle:60,1')->name('episodes.live');
+        Route::post('{movie}/episodes/{season}/{episode}/live', [LiveCommentController::class, 'store'])->whereNumber(['season', 'episode'])->middleware('throttle:30,1')->name('episodes.live.store');
+        Route::delete('{movie}/episodes/{season}/{episode}/live/{comment}', [LiveCommentController::class, 'destroy'])->whereNumber(['season', 'episode', 'comment'])->name('episodes.live.destroy');
         Route::post('{movie}/soundtrack', [CinemaController::class, 'soundtrack'])->middleware('throttle:30,1')->name('soundtrack.store');
         Route::get('{movie}/comments', [CinemaController::class, 'comments'])->name('comments.index');
         Route::post('{movie}/comments', [CinemaController::class, 'comment'])->middleware('throttle:30,1')->name('comments.store');

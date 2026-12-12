@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Toggle } from '@/components/gc/admin';
 import { episodeList } from '@/components/cinema/episode-picker';
+import { LiveComments } from '@/components/cinema/live-comments';
 import type { EpisodePick, Season } from '@/components/cinema/episode-picker';
 import { tr } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
@@ -41,7 +42,9 @@ export function PlayerAssist({
     seasons,
     pick,
     onPick,
+    slug,
 }: {
+    slug?: string;
     frame: React.RefObject<HTMLIFrameElement | null>;
     provider: string | undefined;
     seasons: Season[] | null | undefined;
@@ -192,6 +195,14 @@ export function PlayerAssist({
 
     return (
         <div className="relative space-y-2 px-3 py-2.5" data-player-assist>
+            {slug && (
+                <LiveComments
+                    slug={slug}
+                    season={pick?.season ?? 0}
+                    episode={pick?.episode ?? 0}
+                    time={time}
+                />
+            )}
             <AnimatePresence>
                 {countdown !== null && next && (
                     <m.div

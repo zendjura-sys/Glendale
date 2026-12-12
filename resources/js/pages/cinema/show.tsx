@@ -565,6 +565,7 @@ export default function CinemaShow({
                                     </div>
                                     {provider !== 'trailer' && player && (
                                         <PlayerAssist
+                                            slug={movie.slug}
                                             frame={frameRef}
                                             provider={player.provider}
                                             seasons={episodes}

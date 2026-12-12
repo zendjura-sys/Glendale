@@ -19,6 +19,7 @@ import 'cinema_ui.dart';
 import 'movie_extras.dart';
 import 'core/widgets/arctic_glass/arctic_glass.dart';
 import 'i18n.dart';
+import 'live_comments.dart';
 import 'posts.dart';
 import 'state.dart';
 import 'theme.dart';
@@ -252,6 +253,7 @@ class _MovieScreenState extends State<MovieScreen> {
         memory: memory,
         streams: null,
         firstStreams: const [],
+        slug: widget.slug,
         resumeAt: pick != null && pick == _serverPick ? intOf(_state['position']) : (pick == null ? intOf(_state['position']) : 0),
         onWatched: (p) {
           if (!marks.contains('${p.season}:${p.episode}')) unawaited(_toggleMark(p));
@@ -1386,6 +1388,7 @@ class MoviePlayerScreen extends StatefulWidget {
     required this.onWatched,
     required this.onProgress,
     this.resumeAt = 0,
+    this.slug,
     this.streams,
     this.firstStreams = const [],
     super.key,
@@ -1408,6 +1411,9 @@ class MoviePlayerScreen extends StatefulWidget {
 
   /// Секунда з акаунта (якщо локально позиції немає).
   final int resumeAt;
+
+  /// Тайтл для живих коментарів (null — без них).
+  final String? slug;
 
   @override
   State<MoviePlayerScreen> createState() => _MoviePlayerScreenState();
@@ -1435,6 +1441,7 @@ class _MoviePlayerScreenState extends State<MoviePlayerScreen> {
   static const _hideAfter = Duration(milliseconds: 3500);
 
   final playback = _Playback();
+  LiveCommentsController? live;
   final controls = ValueNotifier<bool>(true);
   final skip = ValueNotifier<({int dir, int seconds, int id})?>(null);
 
@@ -1477,6 +1484,11 @@ class _MoviePlayerScreenState extends State<MoviePlayerScreen> {
     pick = widget.pick;
     _orientation(true);
     unawaited(_load());
+    final slug = widget.slug;
+    if (slug != null && AppScope.read(context).session.pluginOn('live_comments')) {
+      live = LiveCommentsController(api: AppScope.read(context).session.api, slug: slug);
+      unawaited(live!.load(pick?.season ?? 0, pick?.episode ?? 0));
+    }
   }
 
   @override
@@ -1488,6 +1500,7 @@ class _MoviePlayerScreenState extends State<MoviePlayerScreen> {
     video?.removeListener(_onVideo);
     unawaited(video?.dispose());
     playback.dispose();
+    live?.dispose();
     controls.dispose();
     skip.dispose();
     SystemChrome.setPreferredOrientations(const []);
@@ -1854,6 +1867,7 @@ class _MoviePlayerScreenState extends State<MoviePlayerScreen> {
     _remember(push: true);
     pick = target;
     unawaited(_load());
+    unawaited(live?.load(target.season, target.episode));
   }
 
   Future<void> _speedMenu() async {
@@ -1930,6 +1944,7 @@ class _MoviePlayerScreenState extends State<MoviePlayerScreen> {
                 child: Stack(fit: StackFit.expand, children: [
                   // До старту — чорна заставка замість першого кадру балансера.
                   if (!started) const ColoredBox(color: Colors.black),
+                  if (live != null) LiveCommentsLayer(controller: live!, position: playback.position),
                   ValueListenableBuilder(
                     valueListenable: skip,
                     builder: (context, value, _) => value == null ? const SizedBox.shrink() : _SkipRipple(dir: value.dir, seconds: value.seconds),
@@ -1986,6 +2001,15 @@ class _MoviePlayerScreenState extends State<MoviePlayerScreen> {
                   if (_subtitle.isNotEmpty) FitText(_subtitle, style: body(13, color: fgSoft)),
                 ]),
               ),
+              if (live != null)
+                _PlayerIcon(
+                  icon: LucideIcons.messageSquareText,
+                  tooltip: tr('Реакція на цей момент'),
+                  onTap: () {
+                    _show(keep: true);
+                    showLiveCommentSheet(context, live!, playback.position.value.floor());
+                  },
+                ),
               _PillButton(icon: LucideIcons.gauge, label: speed == 1 ? '1x' : '${speed}x', onTap: _speedMenu),
               const SizedBox(width: 4),
               _PlayerIcon(

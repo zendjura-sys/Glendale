@@ -93,6 +93,7 @@ use App\Http\Controllers\LiveCastController;
 use App\Http\Controllers\LiveCastDonationWebhookController;
 use App\Http\Controllers\LiveCastExtrasController;
 use App\Http\Controllers\LiveCastIntegrationController;
+use App\Http\Controllers\LiveCommentController;
 use App\Http\Controllers\LiveNowController;
 use App\Http\Controllers\LiveShowController;
 use App\Http\Controllers\LobbyNowController;
@@ -1394,6 +1395,9 @@ Route::prefix('v1')->group(function () {
                 Route::post('{movie}/episodes/{season}/{episode}/rate', [EpisodeTalkController::class, 'rate'])->whereNumber(['season', 'episode'])->middleware('throttle:60,1');
                 Route::post('{movie}/episodes/{season}/{episode}/comments', [EpisodeTalkController::class, 'comment'])->whereNumber(['season', 'episode'])->middleware('throttle:20,1');
                 Route::delete('{movie}/episodes/{season}/{episode}/comments/{comment}', [EpisodeTalkController::class, 'destroy'])->whereNumber(['season', 'episode', 'comment']);
+                Route::get('{movie}/episodes/{season}/{episode}/live', [LiveCommentController::class, 'index'])->whereNumber(['season', 'episode'])->middleware('throttle:60,1');
+                Route::post('{movie}/episodes/{season}/{episode}/live', [LiveCommentController::class, 'store'])->whereNumber(['season', 'episode'])->middleware('throttle:30,1');
+                Route::delete('{movie}/episodes/{season}/{episode}/live/{comment}', [LiveCommentController::class, 'destroy'])->whereNumber(['season', 'episode', 'comment']);
                 Route::put('{movie}/progress', [CinemaController::class, 'progress'])->middleware('throttle:60,1');
                 Route::get('{movie}/stream', [CinemaController::class, 'stream'])->middleware('throttle:60,1');
                 Route::get('{movie}/comments', [CinemaController::class, 'comments']);
