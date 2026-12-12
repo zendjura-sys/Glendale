@@ -13,6 +13,7 @@ import { useState } from 'react';
 import { eventWhen } from '@/components/communities/community-hub';
 import type { CommunityEventItem } from '@/components/communities/community-hub';
 import { EventStories } from '@/components/communities/event-stories';
+import { MeetupPanel } from '@/components/communities/meetup-panel';
 import { CommunityAvatar } from '@/components/gc/community-avatar';
 import { LOCALE, tr } from '@/lib/i18n';
 import { usePlugin } from '@/lib/plugins';
@@ -46,6 +47,7 @@ export default function CommunityCalendar({
     can,
 }: Props) {
     const storiesOn = usePlugin('event_stories');
+    const meetupsOn = usePlugin('community_meetups');
     const [adding, setAdding] = useState(false);
     const [selected, setSelected] = useState<number | null>(() => {
         if (typeof window === 'undefined') return null;
@@ -56,6 +58,9 @@ export default function CommunityCalendar({
         title: '',
         description: '',
         place: '',
+        kind: 'online' as 'online' | 'meetup',
+        address: '',
+        capacity: '',
         starts_at: '',
         ends_at: '',
     });
@@ -184,6 +189,67 @@ export default function CommunityCalendar({
                                 className={cn(field, 'mt-1')}
                             />
                         </label>
+                        {meetupsOn && (
+                            <div
+                                role="radiogroup"
+                                aria-label={tr('Формат')}
+                                className="flex gap-2 sm:col-span-2"
+                            >
+                                {(
+                                    [
+                                        ['online', tr('Онлайн')],
+                                        ['meetup', tr('Офлайн-зустріч / LAN')],
+                                    ] as const
+                                ).map(([kind, label]) => (
+                                    <button
+                                        key={kind}
+                                        type="button"
+                                        role="radio"
+                                        aria-checked={form.data.kind === kind}
+                                        onClick={() =>
+                                            form.setData('kind', kind)
+                                        }
+                                        className={cn(
+                                            'h-9 rounded-xl px-3.5 text-sm font-medium transition',
+                                            form.data.kind === kind
+                                                ? 'bg-gc-indigo text-white'
+                                                : 'bg-white/[0.07] text-white hover:bg-white/[0.11]',
+                                        )}
+                                    >
+                                        {label}
+                                    </button>
+                                ))}
+                            </div>
+                        )}
+                        {form.data.kind === 'meetup' && (
+                            <>
+                                <input
+                                    value={form.data.address}
+                                    onChange={(e) =>
+                                        form.setData('address', e.target.value)
+                                    }
+                                    placeholder={tr(
+                                        'Адреса: місто, вулиця, будинок',
+                                    )}
+                                    maxLength={255}
+                                    required
+                                    className={field}
+                                />
+                                <input
+                                    type="number"
+                                    min={2}
+                                    max={5000}
+                                    value={form.data.capacity}
+                                    onChange={(e) =>
+                                        form.setData('capacity', e.target.value)
+                                    }
+                                    placeholder={tr(
+                                        'Місць (порожньо — без обмежень)',
+                                    )}
+                                    className={field}
+                                />
+                            </>
+                        )}
                         <input
                             value={form.data.place}
                             onChange={(e) =>
@@ -365,6 +431,7 @@ export default function CommunityCalendar({
                                 {tr('Буде: {count}', { count: active.going })}
                             </span>
                             {can.member &&
+                                !(meetupsOn && active.kind === 'meetup') &&
                                 (['going', 'maybe'] as const).map((status) => (
                                     <button
                                         key={status}
@@ -390,6 +457,12 @@ export default function CommunityCalendar({
                                     </button>
                                 ))}
                         </div>
+                        {meetupsOn && active.kind === 'meetup' && (
+                            <MeetupPanel
+                                key={`meetup-${active.id}`}
+                                base={`${base}/events/${active.id}`}
+                            />
+                        )}
                         {storiesOn && (
                             <EventStories
                                 key={active.id}

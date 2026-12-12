@@ -34,6 +34,7 @@ use App\Http\Controllers\CommunityChannelController;
 use App\Http\Controllers\CommunityController;
 use App\Http\Controllers\CommunityGuestController;
 use App\Http\Controllers\CommunityHubController;
+use App\Http\Controllers\CommunityMeetupController;
 use App\Http\Controllers\CommunityMemberController;
 use App\Http\Controllers\CommunityQuizController;
 use App\Http\Controllers\CommunityStickerController;
@@ -808,6 +809,12 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
             Route::post('events', [CommunityHubController::class, 'storeEvent'])->middleware('throttle:20,1')->name('events.store');
             Route::delete('events/{event}', [CommunityHubController::class, 'destroyEvent'])->whereNumber('event')->withoutScopedBindings()->name('events.destroy');
             Route::post('events/{event}/rsvp', [CommunityHubController::class, 'rsvp'])->whereNumber('event')->withoutScopedBindings()->name('events.rsvp');
+            // Офлайн-зустрічі (група 15): QR-квиток, відмітка на вході, гості, альбом.
+            Route::get('events/{event}/meetup', [CommunityMeetupController::class, 'show'])->whereNumber('event')->withoutScopedBindings()->name('meetup.show');
+            Route::post('events/{event}/meetup/register', [CommunityMeetupController::class, 'register'])->whereNumber('event')->withoutScopedBindings()->middleware('throttle:20,1')->name('meetup.register');
+            Route::delete('events/{event}/meetup/register', [CommunityMeetupController::class, 'cancel'])->whereNumber('event')->withoutScopedBindings()->name('meetup.cancel');
+            Route::post('events/{event}/meetup/check-in', [CommunityMeetupController::class, 'checkIn'])->whereNumber('event')->withoutScopedBindings()->middleware('throttle:240,1')->name('meetup.check-in');
+            Route::post('events/{event}/meetup/album', [CommunityMeetupController::class, 'album'])->whereNumber('event')->withoutScopedBindings()->middleware('throttle:10,1')->name('meetup.album');
             Route::get('events/{event}/stories', [CommunityHubController::class, 'eventStories'])->whereNumber('event')->withoutScopedBindings()->name('events.stories');
             Route::post('events/{event}/stories', [CommunityHubController::class, 'storeEventStory'])->whereNumber('event')->withoutScopedBindings()->middleware('throttle:20,1')->name('events.stories.store');
             // Живі вікторини (№225).

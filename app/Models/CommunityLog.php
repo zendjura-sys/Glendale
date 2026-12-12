@@ -41,6 +41,8 @@ class CommunityLog extends Model
         'ama.status' => 'Змінив стан AMA',
         'ama.answer' => 'Відповів на питання AMA',
         'ama.delete' => 'Прибрав питання AMA',
+        'meetup.check_in' => 'Відмітив гостя на зустрічі',
+        'meetup.album' => 'Створив альбом зустрічі',
     ];
 
     protected function casts(): array

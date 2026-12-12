@@ -1,6 +1,7 @@
 import { Discussions } from '@/components/Discussions';
-import { BookOpen, CalendarDays, ChevronUp, LogOut, MessageCircleQuestion, MessagesSquare, Pin, Plus, ScrollText, Search, Settings, UsersRound } from 'lucide-react';
-import { useState } from 'react';
+import { BookOpen, CalendarDays, ChevronUp, LogOut, MessageCircleQuestion, MessagesSquare, Pin, Ticket, Plus, ScrollText, Search, Settings, UsersRound } from 'lucide-react';
+import QRCode from 'qrcode';
+import { useEffect, useState } from 'react';
 import { Button, Card, Field, Input, Loading, Masonry, PageHeader, Select, StatTile, Tabs, TextArea, useAction, useSite, when } from '@/components/kit';
 import { Composer, type Post, PostCard } from '@/components/Post';
 import { Avatar } from '@/components/ui';
@@ -313,12 +314,13 @@ function CommunityMembers({ slug, manage }: { slug: string; manage: boolean }) {
     );
 }
 
-type CalendarPage = { upcoming: { id: number; title: string; description: string | null; place: string | null; starts_at: string; ends_at: string | null; going: number; my: string | null }[]; can: { manage: boolean; member: boolean } };
+type CalendarPage = { upcoming: { id: number; title: string; description: string | null; place: string | null; kind?: string; address?: string | null; capacity?: number | null; starts_at: string; ends_at: string | null; going: number; my: string | null }[]; can: { manage: boolean; member: boolean } };
 
 function CommunityEvents({ slug }: { slug: string }) {
     const page = useSite<CalendarPage>(`/c/${slug}/calendar`);
     const { run, busy } = useAction();
-    const [f, setF] = useState({ title: '', place: '', starts_at: '', description: '' });
+    const [f, setF] = useState({ title: '', place: '', starts_at: '', description: '', kind: 'online', address: '', capacity: '' });
+    const [meetup, setMeetup] = useState<number | null>(null);
     if (!page.data) return <Loading error={page.error} />;
     const d = page.data;
     return (
@@ -329,9 +331,21 @@ function CommunityEvents({ slug }: { slug: string }) {
                         <Input value={f.title} placeholder="Назва" maxLength={120} onChange={(e) => setF({ ...f, title: e.target.value })} />
                         <Input value={f.place} placeholder="Місце / посилання" maxLength={120} onChange={(e) => setF({ ...f, place: e.target.value })} />
                         <Input type="datetime-local" value={f.starts_at} onChange={(e) => setF({ ...f, starts_at: e.target.value })} />
-                        <Button tone="primary" disabled={busy || f.title.length < 3 || !f.starts_at} onClick={() => void run('POST', `/c/${slug}/events`, { ...f, starts_at: new Date(f.starts_at).toISOString(), place: f.place || null, description: f.description || null }, 'Подію створено.', page.reload)}>
+                        <Button tone="primary" disabled={busy || f.title.length < 3 || !f.starts_at} onClick={() => void run('POST', `/c/${slug}/events`, { ...f, starts_at: new Date(f.starts_at).toISOString(), place: f.place || null, description: f.description || null, address: f.kind === 'meetup' ? f.address : null, capacity: f.kind === 'meetup' && f.capacity ? Number(f.capacity) : null }, 'Подію створено.', page.reload)}>
                             Створити
                         </Button>
+                    </div>
+                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                        <Select value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })}>
+                            <option value="online">Онлайн</option>
+                            <option value="meetup">Офлайн-зустріч / LAN</option>
+                        </Select>
+                        {f.kind === 'meetup' && (
+                            <>
+                                <Input className="min-w-[280px] flex-1" value={f.address} placeholder="Адреса: місто, вулиця, будинок" maxLength={255} onChange={(e) => setF({ ...f, address: e.target.value })} />
+                                <Input className="w-40" type="number" min={2} value={f.capacity} placeholder="Місць" onChange={(e) => setF({ ...f, capacity: e.target.value })} />
+                            </>
+                        )}
                     </div>
                     <TextArea className="mt-2" value={f.description} placeholder="Опис" maxLength={2000} onChange={(e) => setF({ ...f, description: e.target.value })} />
                 </Card>
@@ -346,7 +360,15 @@ function CommunityEvents({ slug }: { slug: string }) {
                             {e.place ? ` · ${e.place}` : ''} · йдуть {e.going}
                         </p>
                         {e.description && <p className="mt-1 text-sm text-white/65">{e.description}</p>}
-                        {d.can.member && (
+                        {e.kind === 'meetup' && e.address && <p className="mt-1 text-sm text-white/70">📍 {e.address}</p>}
+                        {e.kind === 'meetup' ? (
+                            <div className="mt-3">
+                                <Button small tone="primary" onClick={() => setMeetup(meetup === e.id ? null : e.id)}>
+                                    <Ticket size={14} /> {e.my === 'going' ? 'Мій квиток' : 'Реєстрація'}
+                                </Button>
+                                {meetup === e.id && <MeetupPanel slug={slug} event={e.id} onChange={page.reload} />}
+                            </div>
+                        ) : d.can.member && (
                             <div className="mt-3 flex gap-1.5">
                                 {(['going', 'maybe', 'none'] as const).map((st) => (
                                     <Button key={st} small tone={e.my === st ? 'primary' : 'ghost'} onClick={() => void run('POST', `/c/${slug}/events/${e.id}/rsvp`, { status: st }, undefined, page.reload)}>
@@ -358,6 +380,74 @@ function CommunityEvents({ slug }: { slug: string }) {
                     </Card>
                 ))}
             </div>
+        </div>
+    );
+}
+
+type Meetup = {
+    event: { address: string | null; capacity: number | null; going: number; checked_in: number; full: boolean; past: boolean };
+    ticket: { code: string; qr: string; checked_in: boolean } | null;
+    guests: { user: User; checked_in: boolean }[];
+    album: { id: number; photos: number } | null;
+    can_manage: boolean;
+};
+
+/** Офлайн-зустріч (група 15): QR-квиток, відмітка на вході за кодом, гості, альбом. */
+function MeetupPanel({ slug, event, onChange }: { slug: string; event: number; onChange: () => Promise<void> }) {
+    const base = `/c/${slug}/events/${event}/meetup`;
+    const page = useSite<Meetup>(base);
+    const { run, busy } = useAction();
+    const nav = useNav();
+    const [qr, setQr] = useState<string | null>(null);
+    const [code, setCode] = useState('');
+    const ticket = page.data?.ticket ?? null;
+    useEffect(() => {
+        if (!ticket) return setQr(null);
+        void QRCode.toDataURL(ticket.qr, { margin: 1, width: 360, color: { dark: '#0f121c', light: '#ffffff' } }).then(setQr);
+    }, [ticket?.qr]);
+    if (!page.data) return <Loading error={page.error} />;
+    const d = page.data;
+    const reload = async (): Promise<void> => {
+        await page.reload();
+        await onChange();
+    };
+    return (
+        <div className="mt-3 space-y-3 rounded-xl border border-white/10 p-3">
+            <p className="text-sm text-white/55">{d.event.capacity ? `Зареєстровано ${d.event.going} з ${d.event.capacity}` : `Зареєстровано: ${d.event.going}`}{d.can_manage && d.event.checked_in > 0 ? ` · прийшли: ${d.event.checked_in}` : ''}</p>
+            {ticket ? (
+                <div className="flex items-center gap-4">
+                    {qr && <img src={qr} alt="QR-квиток на зустріч" className="h-36 w-36 rounded-lg bg-white" />}
+                    <div className="space-y-1">
+                        <p className="text-sm font-semibold">{ticket.checked_in ? 'Ви вже на місці ✓' : 'Ваш квиток'}</p>
+                        <p className="font-mono text-lg tracking-[0.2em]">{ticket.code}</p>
+                        <p className="text-xs text-white/50">Покажіть QR або код організатору на вході.</p>
+                        {!ticket.checked_in && !d.event.past && <button type="button" className="text-xs text-white/50 hover:text-red-300" onClick={() => void run('DELETE', `${base}/register`, undefined, 'Реєстрацію скасовано.', reload)}>Скасувати реєстрацію</button>}
+                    </div>
+                </div>
+            ) : (
+                !d.event.past && <Button tone="primary" disabled={busy || d.event.full} onClick={() => void run('POST', `${base}/register`, {}, 'Ви зареєстровані!', reload)}>{d.event.full ? 'Місць немає' : 'Зареєструватися безкоштовно'}</Button>
+            )}
+            {d.can_manage && (
+                <div className="flex gap-2">
+                    <Input value={code} placeholder="Код квитка для відмітки на вході" onChange={(e) => setCode(e.target.value)} />
+                    <Button disabled={busy || !code.trim()} onClick={() => void run('POST', `${base}/check-in`, { code }, 'Відмічено ✓', async () => (setCode(''), await page.reload()))}>Відмітити</Button>
+                </div>
+            )}
+            {d.guests.length > 0 && (
+                <div className="flex flex-wrap gap-2">
+                    {d.guests.map((g) => (
+                        <span key={g.user.id} title={g.user.name} className={`relative ${d.can_manage && !g.checked_in ? 'opacity-55' : ''}`}>
+                            <Avatar user={g.user} size={32} />
+                            {g.checked_in && <span className="absolute -right-1 -bottom-1 rounded-full bg-emerald-500 px-1 text-[10px]">✓</span>}
+                        </span>
+                    ))}
+                </div>
+            )}
+            {d.album ? (
+                <Button small onClick={() => nav.go(`/albums/${d.album!.id}`)}>Фотоальбом зустрічі ({d.album.photos})</Button>
+            ) : (
+                d.can_manage && <Button small disabled={busy} onClick={() => void run('POST', `${base}/album`, {}, 'Альбом зустрічі готовий.', page.reload)}>Створити фотоальбом зустрічі</Button>
+            )}
         </div>
     );
 }

@@ -9,6 +9,7 @@ use App\Models\CommunityWikiPage;
 use App\Models\Story;
 use App\Models\User;
 use App\Services\Communities\CommunityPoints;
+use App\Services\Communities\Meetups;
 use App\Services\CommunityService;
 use App\Services\Moderation\ContentFilter;
 use App\Services\Stories;
@@ -77,6 +78,10 @@ class CommunityHubController extends Controller
             'title' => ['required', 'string', 'min:3', 'max:120'],
             'description' => ['nullable', 'string', 'max:2000'],
             'place' => ['nullable', 'string', 'max:120'],
+            // Офлайн-зустріч (група 15): адреса й місткість, реєстрація з QR-квитком.
+            'kind' => ['nullable', Rule::in(['online', CommunityEvent::MEETUP])],
+            'address' => ['nullable', 'required_if:kind,meetup', 'string', 'max:255'],
+            'capacity' => ['nullable', 'integer', 'min:2', 'max:5000'],
             'starts_at' => ['required', 'date', 'after:now'],
             'ends_at' => ['nullable', 'date', 'after:starts_at'],
         ]);
@@ -87,6 +92,9 @@ class CommunityHubController extends Controller
             'title' => (string) $filter->clean(trim($data['title'])),
             'description' => $filter->clean($data['description'] ?? null),
             'place' => $data['place'] ?? null,
+            'kind' => $data['kind'] ?? 'online',
+            'address' => ($data['kind'] ?? null) === CommunityEvent::MEETUP ? trim((string) ($data['address'] ?? '')) : null,
+            'capacity' => ($data['kind'] ?? null) === CommunityEvent::MEETUP ? ($data['capacity'] ?? null) : null,
             'starts_at' => Carbon::parse($data['starts_at']),
             'ends_at' => isset($data['ends_at']) ? Carbon::parse($data['ends_at']) : null,
         ]);
@@ -111,6 +119,12 @@ class CommunityHubController extends Controller
         $user = $request->user();
         abort_unless($this->isMember($user, $community), 403, 'Відмітитися можуть учасники спільноти.');
         $data = $request->validate(['status' => ['required', Rule::in(['going', 'maybe', 'none'])]]);
+        // Офлайн-зустріч: «Піду» = реєстрація з QR-квитком у межах місткості.
+        if ($event->kind === CommunityEvent::MEETUP && $data['status'] !== 'maybe' && app(Plugins::class)->on('community_meetups')) {
+            $data['status'] === 'going' ? app(Meetups::class)->register($event, $user) : app(Meetups::class)->cancel($event, $user);
+
+            return back();
+        }
         $key = ['event_id' => $event->id, 'user_id' => $user->id];
         $before = DB::table('community_event_rsvps')->where($key)->value('status');
         if ($data['status'] === 'none') {
@@ -267,6 +281,9 @@ class CommunityHubController extends Controller
             'title' => $event->title,
             'description' => $event->description,
             'place' => $event->place,
+            'kind' => $event->kind,
+            'address' => $event->address,
+            'capacity' => $event->capacity,
             'starts_at' => $event->starts_at->toIso8601String(),
             'ends_at' => $event->ends_at?->toIso8601String(),
             'going' => $event->going_count,

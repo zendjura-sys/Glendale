@@ -8,6 +8,7 @@ use App\Models\Clan;
 use App\Models\ClanLeagueMatch;
 use App\Models\ClanLeagueSeason;
 use App\Models\Community;
+use App\Models\CommunityEvent;
 use App\Models\DeveloperApp;
 use App\Models\FamilyMember;
 use App\Models\FamilyShift;
@@ -194,6 +195,15 @@ class AppSiteParityTest extends TestCase
         $community = app(CommunityService::class)->create($owner, ['name' => 'AMA', 'type' => 'group', 'privacy' => 'open', 'wall' => 'open', 'category' => 'games']);
         $this->actingAs($owner)->getJson("/c/{$community->slug}/ama")->assertOk()->assertJsonPath('amas', [])->assertJsonPath('can_manage', true);
         $this->withToken($this->app_token($owner))->getJson("/api/v1/site/c/{$community->slug}/ama")->assertOk()->assertJsonPath('can_manage', true);
+    }
+
+    public function test_app_and_site_get_community_meetup(): void
+    {
+        $owner = User::factory()->create();
+        $community = app(CommunityService::class)->create($owner, ['name' => 'Meet', 'type' => 'group', 'privacy' => 'open', 'wall' => 'open', 'category' => 'games']);
+        $event = CommunityEvent::query()->create(['community_id' => $community->id, 'user_id' => $owner->id, 'title' => 'Зустріч', 'kind' => 'meetup', 'address' => 'Львів', 'starts_at' => now()->addDay()]);
+        $this->actingAs($owner)->getJson("/c/{$community->slug}/events/{$event->id}/meetup")->assertOk()->assertJsonPath('can_manage', true);
+        $this->withToken($this->app_token($owner))->getJson("/api/v1/site/c/{$community->slug}/events/{$event->id}/meetup")->assertOk()->assertJsonPath('event.address', 'Львів');
     }
 
     public function test_site_tour_offered_to_new_accounts_once(): void

@@ -15,6 +15,9 @@ export type CommunityEventItem = {
     title: string;
     description: string | null;
     place: string | null;
+    kind?: 'online' | 'meetup';
+    address?: string | null;
+    capacity?: number | null;
     starts_at: string;
     ends_at: string | null;
     going: number;

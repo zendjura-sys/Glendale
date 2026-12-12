@@ -14,18 +14,24 @@ use Illuminate\Support\Carbon;
  * @property int $community_id
  * @property int|null $user_id
  * @property string $title
+ * @property string $kind online | meetup (офлайн-зустріч, група 15)
+ * @property string|null $address
+ * @property int|null $capacity
+ * @property int|null $photo_album_id
  * @property string|null $description
  * @property string|null $place
  * @property Carbon $starts_at
  * @property Carbon|null $ends_at
  * @property int $going_count
  */
-#[Fillable(['community_id', 'user_id', 'title', 'description', 'place', 'starts_at', 'ends_at', 'going_count'])]
+#[Fillable(['community_id', 'user_id', 'title', 'kind', 'description', 'place', 'address', 'capacity', 'photo_album_id', 'starts_at', 'ends_at', 'going_count'])]
 class CommunityEvent extends Model
 {
+    public const MEETUP = 'meetup';
+
     protected function casts(): array
     {
-        return ['starts_at' => 'datetime', 'ends_at' => 'datetime'];
+        return ['starts_at' => 'datetime', 'ends_at' => 'datetime', 'capacity' => 'integer'];
     }
 
     /** @return BelongsTo<Community, $this> */

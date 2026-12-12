@@ -41,6 +41,7 @@ use App\Http\Controllers\CommunityAmaController;
 use App\Http\Controllers\CommunityChannelController;
 use App\Http\Controllers\CommunityController;
 use App\Http\Controllers\CommunityHubController;
+use App\Http\Controllers\CommunityMeetupController;
 use App\Http\Controllers\CommunityMemberController;
 use App\Http\Controllers\CommunityQuizController;
 use App\Http\Controllers\CommunityStickerController;
@@ -641,6 +642,11 @@ Route::prefix('v1')->group(function () {
             Route::post('configs/{config}/copied', [GameConfigController::class, 'copied'])->whereNumber('config')->middleware('throttle:60,1');
             Route::delete('configs/{config}', [GameConfigController::class, 'destroy'])->whereNumber('config');
             Route::middleware('module:communities')->group(function () {
+                Route::get('c/{community}/events/{event}/meetup', [CommunityMeetupController::class, 'show'])->whereNumber('event')->withoutScopedBindings();
+                Route::post('c/{community}/events/{event}/meetup/register', [CommunityMeetupController::class, 'register'])->whereNumber('event')->withoutScopedBindings()->middleware('throttle:20,1');
+                Route::delete('c/{community}/events/{event}/meetup/register', [CommunityMeetupController::class, 'cancel'])->whereNumber('event')->withoutScopedBindings();
+                Route::post('c/{community}/events/{event}/meetup/check-in', [CommunityMeetupController::class, 'checkIn'])->whereNumber('event')->withoutScopedBindings()->middleware('throttle:240,1');
+                Route::post('c/{community}/events/{event}/meetup/album', [CommunityMeetupController::class, 'album'])->whereNumber('event')->withoutScopedBindings()->middleware('throttle:10,1');
                 Route::get('c/{community}/ama', [CommunityAmaController::class, 'index']);
                 Route::post('c/{community}/ama', [CommunityAmaController::class, 'store'])->middleware('throttle:10,1');
                 Route::put('c/{community}/ama/{ama}/status', [CommunityAmaController::class, 'status'])->whereNumber('ama')->withoutScopedBindings();

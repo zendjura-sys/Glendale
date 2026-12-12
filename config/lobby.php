@@ -75,6 +75,7 @@ return [
         'communities' => ['label' => 'Спільноти', 'module' => 'communities', 'subs' => [
             'posts' => 'Нове в моїх спільнотах', 'channels' => 'Канали й голос', 'requests' => 'Заявки на вступ', 'discover' => 'Огляд спільнот', 'quiz' => ['label' => 'Живі вікторини', 'added' => '2026-11-21'],
             'ama' => ['label' => 'AMA: питайте що завгодно', 'added' => '2026-12-12'],
+            'meetups' => ['label' => 'Офлайн-зустрічі й LAN-вечірки з QR-квитком', 'added' => '2026-12-12'],
         ]],
         'photos' => ['label' => 'Фото', 'module' => 'photos', 'subs' => [
             'friends' => 'Нові альбоми друзів', 'mine' => 'Мої альбоми',
