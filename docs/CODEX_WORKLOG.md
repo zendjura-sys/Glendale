@@ -79,6 +79,8 @@ WearTiles.kt скомпільовано окремо з AndroidX Tiles 1.4.1 і 
 - Main (`studio.ts`): IPC `studio:rec-open` / `studio:rec-chunk` (дописує шматки у тимчасові файли, черга) / `studio:rec-close` (ffmpeg → «Відео/GameCon» або своя папка; збій — лишає WebM) / `studio:rec-folder` / `studio:rec-show`.
 - Рушій: `trackDest` (мікрофон, звук ПК, медіа з відеофайлів), `startRecording` тепер async, частини `RecPart`, нарізка `rollover` (нова частина стартує до закриття старої), `config.recording`. Моніторинг: `Channel.monitor` → гейн у `audio.destination`, кнопка-навушники в мікшері.
 
+LUT і маска (скрін `lut-mask.webp`): у `pure.ts` — `parseCube`, `bakeLut` (таблиця 64³ один раз), `applyLut`, `maskPath`; поля `VideoFilters.lut` (файл .cube у `mediaStore` під ключем `lut:…`) і `VideoFilters.mask`. Рушій: `processed()` (замість `keyed()`) — спершу LUT, далі хромакей; маска — `ctx.clip` по видимій частині. Тести в `pc/test/filters.test.ts`.
+
 Лишилось у групі 17: звук окремої програми (потрібен нативний захоплювач процесу Windows); віртуальна камера (нативний драйвер). Часткове: LUT, маска, ШІ-фон, RNNoise, вертикальний рестрім.
 
 Нагадати власнику: `php artisan migrate` на сервері; Kotlin/XML не компілювалися тут; імпорт Discord не перевірено на справжньому API.

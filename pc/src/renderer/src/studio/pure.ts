@@ -196,7 +196,13 @@ export type VideoFilters = {
     blur?: number;
     opacity?: number;
     chroma?: { on: boolean; color: string; similarity: number; smoothness: number };
+    /** LUT (.cube) — файл у сховищі студії під key, сила 0…1. */
+    lut?: { key: string; name: string; strength: number };
+    /** Маска форми: коло (еліпс) або закруглені кути (radius — частка меншої сторони). */
+    mask?: { shape: MaskShape; radius: number };
 };
+
+export type MaskShape = 'none' | 'circle' | 'rounded';
 
 export const CHROMA_DEFAULT = { on: true, color: '#00ff00', similarity: 0.4, smoothness: 0.08 };
 
@@ -266,7 +272,88 @@ export function chromaKey(data: Uint8ClampedArray, key: [number, number, number]
 export function hasFilters(f: VideoFilters | undefined): boolean {
     if (!f) return false;
     const c = f.crop;
-    return cssFilter(f) !== 'none' || clamp(f.opacity, 0, 1, 1) < 1 || !!f.chroma?.on || !!(c && (c.l || c.t || c.r || c.b));
+    return cssFilter(f) !== 'none' || clamp(f.opacity, 0, 1, 1) < 1 || !!f.chroma?.on || !!(c && (c.l || c.t || c.r || c.b)) || !!f.lut || (!!f.mask && f.mask.shape !== 'none');
+}
+
+// ───────── LUT і маска ─────────
+
+export type Lut = { size: number; data: Float32Array };
+
+/** Розбір 3D LUT у форматі .cube (Adobe/Resolve): LUT_3D_SIZE N, далі N³ рядків «r g b», r змінюється найшвидше. */
+export function parseCube(text: string): Lut | null {
+    let size = 0;
+    let min = [0, 0, 0];
+    let max = [1, 1, 1];
+    const values: number[] = [];
+    for (const raw of text.split(/\r?\n/)) {
+        const line = raw.trim();
+        if (!line || line.startsWith('#')) continue;
+        const parts = line.split(/\s+/);
+        const key = parts[0].toUpperCase();
+        if (key === 'LUT_3D_SIZE') size = Number(parts[1]);
+        else if (key === 'DOMAIN_MIN') min = parts.slice(1, 4).map(Number);
+        else if (key === 'DOMAIN_MAX') max = parts.slice(1, 4).map(Number);
+        else if (/^[-+.\d]/.test(parts[0]) && parts.length >= 3) {
+            for (let c = 0; c < 3; c++) values.push((Number(parts[c]) - min[c]) / (max[c] - min[c] || 1));
+        }
+    }
+    if (!Number.isInteger(size) || size < 2 || size > 65 || values.length !== size ** 3 * 3 || values.some((v) => !Number.isFinite(v))) return null;
+    return { size, data: Float32Array.from(values) };
+}
+
+export const LUT_BAKE = 64;
+
+/** Запікає LUT у таблицю 64³ (трилінійна інтерполяція один раз) — на кадрі лише пошук за r>>2, g>>2, b>>2. */
+export function bakeLut(lut: Lut): Uint8Array {
+    const n = lut.size;
+    const out = new Uint8Array(LUT_BAKE ** 3 * 3);
+    const at = (r: number, g: number, b: number, c: number): number => lut.data[(r + g * n + b * n * n) * 3 + c];
+    let o = 0;
+    for (let bi = 0; bi < LUT_BAKE; bi++)
+        for (let gi = 0; gi < LUT_BAKE; gi++)
+            for (let ri = 0; ri < LUT_BAKE; ri++) {
+                const pos = [ri, gi, bi].map((v) => (v / (LUT_BAKE - 1)) * (n - 1));
+                const lo = pos.map((v) => Math.min(n - 2, Math.floor(v)));
+                const t = pos.map((v, i) => v - lo[i]);
+                for (let c = 0; c < 3; c++) {
+                    let v = 0;
+                    for (let k = 0; k < 8; k++) {
+                        const dr = k & 1;
+                        const dg = (k >> 1) & 1;
+                        const db = (k >> 2) & 1;
+                        const w = (dr ? t[0] : 1 - t[0]) * (dg ? t[1] : 1 - t[1]) * (db ? t[2] : 1 - t[2]);
+                        if (w) v += w * at(lo[0] + dr, lo[1] + dg, lo[2] + db, c);
+                    }
+                    out[o++] = Math.round(Math.min(1, Math.max(0, v)) * 255);
+                }
+            }
+    return out;
+}
+
+/** Накладає запечений LUT на RGBA-пікселі (на місці); strength 0…1 — змішування з оригіналом. */
+export function applyLut(data: Uint8ClampedArray, baked: Uint8Array, strength: number): void {
+    const k = clamp(strength, 0, 1, 1);
+    for (let i = 0; i < data.length; i += 4) {
+        const j = ((data[i + 2] >> 2) * LUT_BAKE * LUT_BAKE + (data[i + 1] >> 2) * LUT_BAKE + (data[i] >> 2)) * 3;
+        if (k === 1) {
+            data[i] = baked[j];
+            data[i + 1] = baked[j + 1];
+            data[i + 2] = baked[j + 2];
+        } else {
+            data[i] += (baked[j] - data[i]) * k;
+            data[i + 1] += (baked[j + 1] - data[i + 1]) * k;
+            data[i + 2] += (baked[j + 2] - data[i + 2]) * k;
+        }
+    }
+}
+
+/** Шлях маски для ctx.clip(): коло/еліпс у прямокутнику або закруглені кути. */
+export function maskPath(shape: MaskShape, x: number, y: number, w: number, h: number, radius: number): Path2D | null {
+    if (shape === 'none') return null;
+    const p = new Path2D();
+    if (shape === 'circle') p.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
+    else p.roundRect(x, y, w, h, Math.min(w, h) * clamp(radius, 0, 0.5, 0.12));
+    return p;
 }
 
 // ───────── Фільтри звуку ─────────

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { autoVertical, chromaKey, cropRect, cssFilter, hasFilters, hexRgb } from '../src/renderer/src/studio/pure';
+import { autoVertical, chromaKey, cropRect, cssFilter, hasFilters, hexRgb, applyLut, bakeLut, parseCube } from '../src/renderer/src/studio/pure';
 
 describe('фільтри відео', () => {
     it('без змін — без фільтра', () => {
@@ -43,5 +43,37 @@ describe('вертикальний вихід 9:16', () => {
         const r = autoVertical({ x: 860, y: 440, w: 200, h: 200 }, out, vert);
         expect(Math.abs(r.x + r.w / 2 - 540)).toBeLessThanOrEqual(1);
         expect(Math.abs(r.y + r.h / 2 - 960)).toBeLessThanOrEqual(1);
+    });
+});
+
+describe('LUT (.cube)', () => {
+    const cube = (n: number, f: (r: number, g: number, b: number) => [number, number, number]): string => {
+        const rows = ['TITLE "test"', '# коментар', `LUT_3D_SIZE ${n}`];
+        for (let b = 0; b < n; b++) for (let g = 0; g < n; g++) for (let r = 0; r < n; r++) rows.push(f(r / (n - 1), g / (n - 1), b / (n - 1)).join(' '));
+        return rows.join('\n');
+    };
+
+    it('розбирає .cube і відкидає биті файли', () => {
+        const lut = parseCube(cube(2, (r, g, b) => [r, g, b]));
+        expect(lut?.size).toBe(2);
+        expect(lut?.data.length).toBe(24);
+        expect(parseCube('LUT_3D_SIZE 2\n0 0 0\n')).toBeNull();
+        expect(parseCube('не lut')).toBeNull();
+    });
+
+    it('тотожний LUT не змінює картинку, інверсія — інвертує; сила змішує', () => {
+        const px = new Uint8ClampedArray([200, 100, 40, 255]);
+        const id = bakeLut(parseCube(cube(17, (r, g, b) => [r, g, b]))!);
+        const a = px.slice();
+        applyLut(a, id, 1);
+        for (let c = 0; c < 3; c++) expect(Math.abs(a[c] - px[c])).toBeLessThanOrEqual(4);
+        const inv = bakeLut(parseCube(cube(2, (r, g, b) => [1 - r, 1 - g, 1 - b]))!);
+        const b = px.slice();
+        applyLut(b, inv, 1);
+        expect(Math.abs(b[0] - 55)).toBeLessThanOrEqual(4);
+        expect(b[3]).toBe(255);
+        const half = px.slice();
+        applyLut(half, inv, 0.5);
+        expect(Math.abs(half[0] - 128)).toBeLessThanOrEqual(4);
     });
 });

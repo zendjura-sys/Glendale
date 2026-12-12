@@ -63,7 +63,7 @@ import { addCollection, ensureCollections, removeCollection, switchCollection } 
 import { mediaStore } from './media-store';
 import { TemplatesDialog } from './TemplatesDialog';
 import { importObs, type ObsCollection } from './obs-import';
-import { type AutoSwitch, autoScene, type FfmpegProgress, CHROMA_DEFAULT, hasFilters, healthWarnings, parseFfmpegProgress, REPLAY_CHOICES, canNest, type Rect, type Guide, snapMove, cropByDrag, normAngle, type VideoFilters, type AudioFx, fxParams, resetTimer, type TimerMode, toggleTimer, TRANSITIONS, type TransitionKind } from './pure';
+import { type AutoSwitch, autoScene, type FfmpegProgress, CHROMA_DEFAULT, hasFilters, type MaskShape, parseCube, healthWarnings, parseFfmpegProgress, REPLAY_CHOICES, canNest, type Rect, type Guide, snapMove, cropByDrag, normAngle, type VideoFilters, type AudioFx, fxParams, resetTimer, type TimerMode, toggleTimer, TRANSITIONS, type TransitionKind } from './pure';
 import { PRESETS, recommendBitrate } from '../../../main/encoders';
 import { RECORD_FORMATS, recordingOf, SPLIT_CHOICES, TRACKS } from '../../../main/record-pure';
 import { hotkeyLabel, parseStudioAction, STUDIO_HOTKEYS } from '../../../main/studio-hotkeys';
@@ -910,6 +910,16 @@ function FiltersPanel({ source, onChange }: { source: Source; onChange: () => vo
     };
     const crop = f.crop ?? { l: 0, t: 0, r: 0, b: 0 };
     const chroma = f.chroma ?? { ...CHROMA_DEFAULT, on: false };
+    const mask = f.mask ?? { shape: 'none' as MaskShape, radius: 0.12 };
+    const [lutError, setLutError] = useState<string | null>(null);
+    const loadLut = async (file: File): Promise<void> => {
+        setLutError(null);
+        if (file.size > 8 * 1024 * 1024 || !parseCube(await file.text())) return setLutError('Це не LUT .cube (3D, до 65³).');
+        const key = `lut:${uid()}`;
+        await mediaStore.put(key, file);
+        if (f.lut) void mediaStore.remove(f.lut.key);
+        update({ lut: { key, name: file.name.replace(/\.cube$/i, ''), strength: 1 } });
+    };
     const slider = (label: string, value: number, min: number, max: number, step: number, apply: (v: number) => void, unit = ''): ReactNode => (
         <label className="mb-1 flex items-center gap-2 text-xs text-white/60">
             <span className="w-20 shrink-0">{label}</span>
@@ -938,12 +948,61 @@ function FiltersPanel({ source, onChange }: { source: Source; onChange: () => vo
                     </>
                 )}
                 <div className="mt-1.5 mb-1 text-[10px] font-semibold tracking-wide text-white/40 uppercase">Колір</div>
+                {f.lut ? (
+                    <>
+                        <div className="mb-1 flex items-center gap-2 text-xs text-white/75">
+                            <Palette size={12} className="shrink-0 text-neon-cyan" />
+                            <span className="min-w-0 flex-1 truncate" title={f.lut.name}>
+                                LUT: {f.lut.name}
+                            </span>
+                            <button
+                                type="button"
+                                aria-label="Прибрати LUT"
+                                onClick={() => {
+                                    void mediaStore.remove(f.lut!.key);
+                                    update({ lut: undefined });
+                                }}
+                                className="text-white/45 hover:text-white"
+                            >
+                                <X size={12} />
+                            </button>
+                        </div>
+                        {slider('Сила LUT', f.lut.strength, 0, 1, 0.01, (v) => update({ lut: { ...f.lut!, strength: v } }), '%')}
+                    </>
+                ) : (
+                    <label className="mb-1 flex cursor-pointer items-center gap-1.5 text-xs text-white/60 hover:text-white">
+                        <Palette size={12} /> Завантажити LUT (.cube)
+                        <input type="file" accept=".cube" className="hidden" onChange={(e) => e.target.files?.[0] && void loadLut(e.target.files[0])} />
+                    </label>
+                )}
+                {lutError && <p className="mb-1 text-[11px] text-rose-300">{lutError}</p>}
                 {slider('Яскравість', f.brightness ?? 100, 0, 200, 1, (v) => update({ brightness: v }), '%')}
                 {slider('Контраст', f.contrast ?? 100, 0, 200, 1, (v) => update({ contrast: v }), '%')}
                 {slider('Насиченість', f.saturate ?? 100, 0, 200, 1, (v) => update({ saturate: v }), '%')}
                 {slider('Відтінок', f.hue ?? 0, -180, 180, 1, (v) => update({ hue: v }), '°')}
                 {slider('Розмиття', f.blur ?? 0, 0, 30, 1, (v) => update({ blur: v }), 'px')}
                 {slider('Прозорість', f.opacity ?? 1, 0, 1, 0.01, (v) => update({ opacity: v }), '%')}
+                <div className="mt-1.5 mb-1 text-[10px] font-semibold tracking-wide text-white/40 uppercase">Маска</div>
+                <div className="mb-1 flex gap-1">
+                    {(
+                        [
+                            ['none', 'Без маски'],
+                            ['circle', 'Коло'],
+                            ['rounded', 'Кути'],
+                        ] as const
+                    ).map(([id, label]) => (
+                        <button
+                            key={id}
+                            type="button"
+                            aria-pressed={mask.shape === id}
+                            onClick={() => update({ mask: id === 'none' ? undefined : { ...mask, shape: id } })}
+                            className={`flex-1 rounded-md px-1.5 py-1 text-[11px] ring-1 ${mask.shape === id ? 'bg-neon-violet/25 text-white ring-neon-violet/50' : 'text-white/55 ring-white/10 hover:bg-white/5'}`}
+                        >
+                            {label}
+                        </button>
+                    ))}
+                </div>
+                {mask.shape === 'rounded' && slider('Радіус', mask.radius, 0.02, 0.5, 0.01, (v) => update({ mask: { ...mask, radius: v } }), '%')}
                 <div className="mt-1.5 mb-1 text-[10px] font-semibold tracking-wide text-white/40 uppercase">Обрізка країв</div>
                 {(['l', 't', 'r', 'b'] as const).map((side) => (
                     <Fragment key={side}>{slider({ l: 'Ліворуч', t: 'Зверху', r: 'Праворуч', b: 'Знизу' }[side], crop[side], 0, 0.45, 0.01, (v) => update({ crop: { ...crop, [side]: v } }), '%')}</Fragment>
@@ -1236,7 +1295,7 @@ function RecordingRow({ engine, onChange }: { engine: StudioEngine; onChange: ()
                 <select className={`${input} flex-1`} value={rec.splitMin} disabled={busy} onChange={(e) => set({ splitMin: Number(e.target.value) })} aria-label="Нарізка запису на частини">
                     {SPLIT_CHOICES.map((m) => (
                         <option key={m} value={m}>
-                            {m === 0 ? 'Одним файлом' : m < 60 ? `По ${m} хв` : `По ${m / 60} год`}
+                            {m === 0 ? 'Один файл' : m < 60 ? `По ${m} хв` : `По ${m / 60} год`}
                         </option>
                     ))}
                 </select>

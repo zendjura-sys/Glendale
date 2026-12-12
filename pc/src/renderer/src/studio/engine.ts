@@ -5,7 +5,7 @@ import { type RecordingConfig, recordingOf, splitDue, TRACKS, type TrackId } fro
 import type { Collection } from './collections';
 import type { Theme } from './templates';
 import { mediaStore } from './media-store';
-import { type AutoSwitch, bgraToRgba, counterText, nextIndex, REPLAY_SEGMENT_MS, replayKeep, resolveTransition, type TimerMode, timerText, type TransitionKind, transitionFrame, chromaKey, cropRect, cssFilter, hexRgb, type VideoFilters, type AudioFx, autoVertical, type Rect, fxParams, gateStep, rmsDb } from './pure';
+import { type AutoSwitch, bgraToRgba, counterText, nextIndex, REPLAY_SEGMENT_MS, replayKeep, resolveTransition, type TimerMode, timerText, type TransitionKind, transitionFrame, chromaKey, cropRect, cssFilter, hexRgb, applyLut, bakeLut, maskPath, parseCube, type VideoFilters, type AudioFx, autoVertical, type Rect, fxParams, gateStep, rmsDb } from './pure';
 
 export type SourceKind = 'screen' | 'window' | 'camera' | 'image' | 'media' | 'browser' | 'text' | 'color' | 'goals' | 'poll' | 'timer' | 'counter' | 'scene';
 /** Дані ефіру для живих джерел «Цілі ефіру» й «Ставка ефіру». */
@@ -675,11 +675,19 @@ export class StudioEngine {
         const scale = fit === 'cover' ? Math.max(s.w / sw, s.h / sh) : Math.min(s.w / sw, s.h / sh);
         const dw = sw * scale;
         const dh = sh * scale;
-        const image = f?.chroma?.on ? this.keyed(vertical ? `${src.id}:v` : src.id, el, sx, sy, sw, sh, dw, dh, f.chroma) : null;
+        const lut = f?.lut ? this.lutFor(f.lut.key) : null;
+        const image = f?.chroma?.on || lut ? this.processed(vertical ? `${src.id}:v` : src.id, el, sx, sy, sw, sh, dw, dh, f?.chroma?.on ? f.chroma : null, lut, f?.lut?.strength ?? 1) : null;
         ctx.save();
         ctx.beginPath();
         ctx.rect(s.x, s.y, s.w, s.h);
         ctx.clip();
+        if (f?.mask && f.mask.shape !== 'none') {
+            // Маска — по видимій частині картинки (з «вписати» вона менша за рамку джерела).
+            const vw = Math.min(s.w, dw);
+            const vh = Math.min(s.h, dh);
+            const path = maskPath(f.mask.shape, s.x + (s.w - vw) / 2, s.y + (s.h - vh) / 2, vw, vh, f.mask.radius);
+            if (path) ctx.clip(path);
+        }
         ctx.filter = cssFilter(f);
         ctx.globalAlpha = typeof f?.opacity === 'number' ? Math.min(1, Math.max(0, f.opacity)) : 1;
         const dx = s.props.mirror ? s.w - (s.w - dw) / 2 - dw : s.x + (s.w - dw) / 2;
@@ -692,11 +700,40 @@ export class StudioEngine {
         ctx.restore();
     }
 
+    /** Запечені LUT за ключем у сховищі (null — файл битий або зник; undefined — ще вантажиться). */
+    private luts = new Map<string, Uint8Array | null | undefined>();
+
+    private lutFor(key: string): Uint8Array | null {
+        if (!this.luts.has(key)) {
+            this.luts.set(key, undefined);
+            void mediaStore
+                .get(key)
+                .then(async (blob) => {
+                    const lut = blob ? parseCube(await blob.text()) : null;
+                    this.luts.set(key, lut ? bakeLut(lut) : null);
+                })
+                .catch(() => this.luts.set(key, null));
+        }
+        return this.luts.get(key) ?? null;
+    }
+
     /**
-     * Хромакей: обрізаний кадр — на робоче полотно (не більше 960 px завширшки, щоб не їсти процесор),
-     * пікселі з кольором фону стають прозорими, далі полотно малюється як звичайне джерело.
+     * Піксельні фільтри (LUT, хромакей): обрізаний кадр — на робоче полотно (не більше 960 px завширшки,
+     * щоб не їсти процесор), спершу колір за LUT, далі фон стає прозорим; полотно малюється як звичайне джерело.
      */
-    private keyed(id: string, el: CanvasImageSource, sx: number, sy: number, sw: number, sh: number, dw: number, dh: number, chroma: NonNullable<VideoFilters['chroma']>): HTMLCanvasElement | null {
+    private processed(
+        id: string,
+        el: CanvasImageSource,
+        sx: number,
+        sy: number,
+        sw: number,
+        sh: number,
+        dw: number,
+        dh: number,
+        chroma: NonNullable<VideoFilters['chroma']> | null,
+        lut: Uint8Array | null,
+        strength: number,
+    ): HTMLCanvasElement | null {
         const k = Math.min(1, 960 / Math.max(1, dw));
         const w = Math.max(1, Math.round(dw * k));
         const h = Math.max(1, Math.round(dh * k));
@@ -712,7 +749,8 @@ export class StudioEngine {
         kctx.clearRect(0, 0, w, h);
         kctx.drawImage(el, sx, sy, sw, sh, 0, 0, w, h);
         const img = kctx.getImageData(0, 0, w, h);
-        chromaKey(img.data, hexRgb(chroma.color), chroma.similarity, chroma.smoothness);
+        if (lut) applyLut(img.data, lut, strength);
+        if (chroma) chromaKey(img.data, hexRgb(chroma.color), chroma.similarity, chroma.smoothness);
         kctx.putImageData(img, 0, 0);
         return canvas;
     }
