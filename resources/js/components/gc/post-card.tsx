@@ -51,6 +51,7 @@ import { ReactionBar } from './reaction-bar';
 import { MediaGrid } from './media-grid';
 import { UserAvatar } from './user-avatar';
 import { usePlugin } from '@/lib/plugins';
+import { speakText } from '@/lib/speak';
 import { nameDisplayProps, PlusBadge } from './plus';
 import {
     CosmeticBadge,
@@ -96,6 +97,7 @@ export function PostCard({
     const [deleted, setDeleted] = useState(false);
     const [poll, setPoll] = useState(post.poll ?? null);
     const laterOn = usePlugin('read_later');
+    const listenOn = usePlugin('listen_posts');
     const [spoilerOpen, setSpoilerOpen] = useState(false);
     const hideSpoilers = usePage().props.auth.user?.hide_spoilers === true;
     const [editing, setEditing] = useState(false);
@@ -320,6 +322,22 @@ export function PostCard({
                         >
                             <Link2 /> {tr('Копіювати посилання')}
                         </DropdownMenuItem>
+                        {listenOn && body.trim() !== '' && (
+                            <DropdownMenuItem
+                                className="rounded-lg focus:bg-white/[0.06]"
+                                onSelect={() => {
+                                    if (speakText(body) === 'unsupported') {
+                                        toast.error(
+                                            tr(
+                                                'Цей браузер не вміє озвучувати текст.',
+                                            ),
+                                        );
+                                    }
+                                }}
+                            >
+                                <Volume2 /> {tr('Слухати')}
+                            </DropdownMenuItem>
+                        )}
                         {laterOn && (
                             <DropdownMenuItem
                                 className="rounded-lg focus:bg-white/[0.06]"

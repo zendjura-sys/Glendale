@@ -1,6 +1,7 @@
-import { Bot, CornerDownLeft, LoaderCircle, Search, Zap } from 'lucide-react';
+import { Bot, CornerDownLeft, ImageUp, LoaderCircle, Search, Zap } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { api } from '@/lib/api';
+import { useMe } from '@/lib/me';
 import { useNav } from '@/lib/nav';
 
 type Action = { id: string; label: string; hint: string; href: string; icon: string };
@@ -83,6 +84,25 @@ export function CommandPalette() {
             .then((res) => setAi({ q: question, busy: false, res }))
             .catch(() => setAi({ q: question, busy: false, res: { answer: 'Не вдалося отримати відповідь. Спробуйте ще раз.' } }));
     };
+    const { me } = useMe();
+    const shotOn = !!me?.plugins?.screenshot_search;
+    const [shot, setShot] = useState<string | null>(null);
+    /** Пошук за скріншотом: ШІ впізнає гру, сервер чи фільм. Можна вставити Ctrl+V прямо в поле. */
+    const byScreenshot = async (file: File): Promise<void> => {
+        setShot('Впізнаємо скріншот…');
+        try {
+            const r = await api<{ found: boolean; message: string; href?: string | null; name?: string }>('POST', '/api/v1/site/search/screenshot', {
+                __form: true,
+                fields: {},
+                files: [{ field: 'image', name: file.name || 'screenshot.png', type: file.type, data: await file.arrayBuffer() }],
+            });
+            setShot(r.message);
+            if (r.href) go(r.href);
+            else if (r.found && r.name) setQ(r.name);
+        } catch (e) {
+            setShot((e as Error).message);
+        }
+    };
     const go = (href: string): void => {
         setOpen(false);
         nav.go(pcPath({ href }));
@@ -120,12 +140,26 @@ export function CommandPalette() {
                                 setOpen(false);
                             }
                         }}
+                        onPaste={(e) => {
+                            const file = [...e.clipboardData.files].find((f) => f.type.startsWith('image/'));
+                            if (shotOn && file) {
+                                e.preventDefault();
+                                void byScreenshot(file);
+                            }
+                        }}
                         placeholder="Люди, ігри, сім’ї, кіно чи дія…"
                         aria-label="Що шукаємо"
                         className="h-12 flex-1 bg-transparent text-sm outline-none placeholder:text-white/35"
                     />
+                    {shotOn && (
+                        <label title="Пошук за скріншотом: ШІ впізнає гру, сервер чи фільм (або вставте Ctrl+V)" className="grid h-8 w-8 cursor-pointer place-items-center rounded-lg text-white/50 hover:bg-white/10 hover:text-white">
+                            <ImageUp size={16} />
+                            <input type="file" accept="image/*" hidden onChange={(e) => e.target.files?.[0] && void byScreenshot(e.target.files[0])} />
+                        </label>
+                    )}
                     <kbd className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] text-white/45">Esc</kbd>
                 </div>
+                {shot && <p className="border-b border-white/10 px-4 py-2 text-xs text-white/60">{shot}</p>}
                 {ai ? (
                     <div className="max-h-[55vh] overflow-y-auto p-4 text-sm" aria-live="polite">
                         <p className="mb-2 flex items-center gap-2 text-xs text-white/45">

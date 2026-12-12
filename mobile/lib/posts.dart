@@ -25,6 +25,7 @@ import 'i18n.dart';
 import 'language_picker.dart';
 import 'skeletons.dart';
 import 'media_pick.dart';
+import 'speak.dart';
 
 final _visibility = {'public': (LucideIcons.globe, tr('Усім')), 'friends': (LucideIcons.usersRound, tr('Друзям')), 'private': (LucideIcons.lock, tr('Тільки мені'))};
 
@@ -146,6 +147,8 @@ class _PostCardState extends State<PostCard> {
           mainAxisSize: MainAxisSize.min,
           children: [
             _SheetAction(icon: LucideIcons.link, label: tr('Копіювати посилання'), onTap: () => Navigator.pop(sheet, 'link')),
+            if (AppScope.read(context).session.pluginOn('listen_posts') && (text(post['body']) ?? '').isNotEmpty)
+              _SheetAction(icon: LucideIcons.volume2, label: tr('Слухати'), onTap: () => Navigator.pop(sheet, 'listen')),
             _SheetAction(icon: post['saved'] == true ? LucideIcons.bookmarkCheck : LucideIcons.bookmark, label: post['saved'] == true ? tr('Прибрати зі збереженого') : tr('Зберегти'), onTap: () => Navigator.pop(sheet, 'save')),
             _SheetAction(icon: LucideIcons.clock, label: tr('Прочитати пізніше'), onTap: () => Navigator.pop(sheet, 'later')),
             if (can['edit'] == true) _SheetAction(icon: LucideIcons.pencil, label: tr('Редагувати'), onTap: () => Navigator.pop(sheet, 'edit')),
@@ -164,6 +167,11 @@ class _PostCardState extends State<PostCard> {
     );
     if (!mounted || choice == null) return;
     if (choice == 'link') return _copyLink();
+    if (choice == 'listen') {
+      final started = await Speaker.toggle(text(post['body']) ?? '');
+      if (mounted) toast(context, started ? tr('Читаємо вголос. Ще раз «Слухати» — зупинити.') : tr('Озвучення зупинено.'));
+      return;
+    }
     if (choice == 'save') {
       try {
         final result = await api.post(Api.site('/saved'), {'kind': 'post', 'id': post['id']});

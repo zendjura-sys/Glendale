@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import 'core/widgets/arctic_glass/arctic_fit_text.dart';
 import 'package:go_router/go_router.dart';
+import 'package:http/http.dart' as http;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'ai_helpers.dart';
@@ -26,6 +27,7 @@ import 'wrapped.dart';
 import 'i18n.dart';
 import 'skeletons.dart';
 import 'lobby.dart';
+import 'media_pick.dart';
 
 /// Сторінки записів з підвантаженням: стрічка, стіна профілю, спільнота.
 class PostPager {
@@ -461,6 +463,33 @@ class _SearchScreenState extends State<SearchScreen> {
     _remember(q);
   }
 
+  bool shotBusy = false;
+
+  /// Пошук за скріншотом: ШІ впізнає гру, сервер чи фільм і відкриває сторінку.
+  Future<void> _byScreenshot() async {
+    final api = AppScope.read(context).session.api;
+    final picked = await MediaPick.images(imageQuality: 85, limit: 1);
+    if (picked.isEmpty || !mounted) return;
+    setState(() => shotBusy = true);
+    try {
+      final file = await http.MultipartFile.fromPath('image', picked.first.path, filename: picked.first.name);
+      final r = await api.upload(Api.site('/search/screenshot'), {}, [file]);
+      if (!mounted) return;
+      toast(context, tr(text(r['message']) ?? ''));
+      final href = text(r['href']);
+      if (href != null) {
+        context.push(appPathFor(href));
+      } else if (r['found'] == true && text(r['name']) != null) {
+        query.text = text(r['name'])!;
+        _search();
+      }
+    } catch (e) {
+      if (mounted) toast(context, e);
+    } finally {
+      if (mounted) setState(() => shotBusy = false);
+    }
+  }
+
   @override
   void dispose() {
     query.dispose();
@@ -529,6 +558,10 @@ class _SearchScreenState extends State<SearchScreen> {
                 },
               ),
             ),
+            if (AppScope.read(context).session.pluginOn('screenshot_search')) ...[
+              const SizedBox(width: 8),
+              RoundIcon(icon: shotBusy ? LucideIcons.loader : LucideIcons.imageUp, onTap: shotBusy ? null : _byScreenshot),
+            ],
           ],
         ),
         const SizedBox(height: 14),

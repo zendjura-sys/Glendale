@@ -18,6 +18,7 @@ import {
 import type { LucideIcon } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
+import { ScreenshotSearch } from '@/components/search/screenshot-search';
 import { tr } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
@@ -94,8 +95,9 @@ export default function Search({
                                     'Люди, записи, ігри, кіно, спільноти…',
                                 )}
                                 autoFocus={q === ''}
-                                className="input-glass h-12 w-full rounded-full pr-4 pl-11 text-base"
+                                className="input-glass h-12 w-full rounded-full pr-12 pl-11 text-base"
                             />
+                            <ScreenshotSearch />
                         </label>
                     </form>
                     {fixed && (

@@ -20,6 +20,7 @@ import 'theme.dart';
 import 'voice_room.dart';
 import 'widgets.dart';
 import 'media_pick.dart';
+import 'speak.dart';
 
 // Розділи сайту, яких бракувало застосунку (1:1 з сайтом, той самий міст `/api/v1/site/*`):
 // теми (#тег), статті, знижки й роздачі, беклог ігор, вікі, календар і канали спільнот,
@@ -179,6 +180,24 @@ class ArticleScreen extends StatelessWidget {
               [text(mapOf(a['author'])['name']), _date(a['published_at'], time: false), tr('{n} хв читання', {'n': '${a['reading_minutes'] ?? 1}'})].whereType<String>().where((s) => s.isNotEmpty).join(' · '),
               style: body(12.5, color: faint),
             ),
+            if (AppScope.read(context).session.pluginOn('listen_posts'))
+              Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: GhostButton(
+                    label: tr('Слухати'),
+                    icon: LucideIcons.volume2,
+                    expand: false,
+                    compact: true,
+                    onPressed: () async {
+                      final plain = (text(a['html']) ?? '').replaceAll(RegExp(r'<[^>]+>'), ' ').replaceAll(RegExp(r'&[a-z]+;'), ' ');
+                      final started = await Speaker.toggle('${text(a['title']) ?? ''}. $plain');
+                      if (context.mounted) toast(context, started ? tr('Читаємо вголос. Ще раз «Слухати» — зупинити.') : tr('Озвучення зупинено.'));
+                    },
+                  ),
+                ),
+              ),
             if (d['can_edit'] == true)
               Padding(
                 padding: const EdgeInsets.only(top: 10),

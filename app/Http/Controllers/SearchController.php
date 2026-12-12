@@ -2,9 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\Ai\AiAssistant;
 use App\Services\Search\SiteSearch;
+use App\Support\Plugins\Plugins;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -48,5 +51,32 @@ class SearchController extends Controller
         ];
 
         return $request->wantsJson() ? response()->json($payload) : Inertia::render('search/index', $payload);
+    }
+
+    /** Пошук за скріншотом: ШІ впізнає гру, сервер чи фільм і повертає сторінку. */
+    public function screenshot(Request $request, SiteSearch $search, AiAssistant $ai): JsonResponse
+    {
+        app(Plugins::class)->ensure('screenshot_search');
+        $request->validate(['image' => ['required', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:8192']]);
+        $file = $request->file('image');
+        abort_unless($file instanceof UploadedFile, 422);
+        $found = $ai->recognizeScreenshot((string) $file->getMimeType(), base64_encode((string) $file->get()));
+        if ($found === null) {
+            return response()->json(['found' => false, 'message' => 'Не вдалося впізнати, що на скріншоті. Спробуйте інший кадр або пошук за назвою.', 'hits' => []]);
+        }
+        $hits = $search->hits($found['name'], $request->user(), 5, $found['kind']);
+        $label = ['game' => 'гру', 'server' => 'сервер', 'movie' => 'фільм'][$found['kind']];
+
+        return response()->json([
+            'found' => true,
+            'kind' => $found['kind'],
+            'name' => $found['name'],
+            'hits' => $hits,
+            'href' => $hits[0]['href'] ?? null,
+            'search' => '/search?q='.urlencode($found['name']),
+            'message' => $hits === []
+                ? 'Схоже на '.$label.' «'.$found['name'].'», але в GameCon такої сторінки ще немає.'
+                : 'Знайдено '.$label.' «'.$found['name'].'».',
+        ]);
     }
 }

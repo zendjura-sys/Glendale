@@ -1,12 +1,22 @@
 import { Discussions } from '@/components/discussions/discussions';
 import { Head, Link, router } from '@inertiajs/react';
-import { Clock3, Eye, ListTree, PenLine, Share2, Trash2 } from 'lucide-react';
+import {
+    Clock3,
+    Eye,
+    ListTree,
+    PenLine,
+    Share2,
+    Trash2,
+    Volume2,
+} from 'lucide-react';
 import { toast } from 'sonner';
 import { ArticleCardView } from '@/components/articles/article-card';
 import type { ArticleCard } from '@/components/articles/article-card';
 import { UserAvatar } from '@/components/gc/user-avatar';
 import { formatDate } from '@/lib/format';
 import { tr } from '@/lib/i18n';
+import { usePlugin } from '@/lib/plugins';
+import { speakText } from '@/lib/speak';
 import { cn } from '@/lib/utils';
 
 type Props = {
@@ -26,6 +36,14 @@ export default function ArticleShow({
     can_delete,
     more,
 }: Props) {
+    const listenOn = usePlugin('listen_posts');
+    const listen = () => {
+        const text = new DOMParser().parseFromString(article.html, 'text/html')
+            .body.textContent;
+        if (speakText(`${article.title}. ${text ?? ''}`) === 'unsupported') {
+            toast.error(tr('Цей браузер не вміє озвучувати текст.'));
+        }
+    };
     const share = async () => {
         const url = window.location.href;
         if (navigator.share) {
@@ -97,6 +115,17 @@ export default function ArticleShow({
                             {article.views_count}
                         </span>
                         <span className="ml-auto flex gap-1">
+                            {listenOn && (
+                                <button
+                                    type="button"
+                                    onClick={listen}
+                                    className="rounded-lg p-2 hover:bg-white/10 hover:text-white"
+                                    aria-label={tr('Слухати')}
+                                    title={tr('Слухати (ще раз — зупинити)')}
+                                >
+                                    <Volume2 className="size-4" />
+                                </button>
+                            )}
                             <button
                                 type="button"
                                 onClick={() => void share()}

@@ -1,4 +1,4 @@
-import { Bookmark, Heart, ImagePlus, MessageCircle, PenLine, Send, Trash2, X } from 'lucide-react';
+import { Bookmark, Heart, ImagePlus, MessageCircle, PenLine, Send, Trash2, Volume2, X } from 'lucide-react';
 import { ScreenshotEditor } from '@/components/ScreenshotEditor';
 import { useState } from 'react';
 import { Button, Select, SmartImage, TextArea, useToast, when } from '@/components/kit';
@@ -6,6 +6,18 @@ import { Avatar } from '@/components/ui';
 import { api, type User } from '@/lib/api';
 import { useMe } from '@/lib/me';
 import { useNav } from '@/lib/nav';
+
+/** Озвучення поста голосом системи; повторне натискання зупиняє. */
+function listen(text: string): void {
+    const synth = window.speechSynthesis;
+    if (synth.speaking) {
+        synth.cancel();
+        return;
+    }
+    const u = new SpeechSynthesisUtterance(text.replace(/https?:\/\/\S+/g, '').trim());
+    u.lang = 'uk-UA';
+    synth.speak(u);
+}
 
 export type Post = {
     id: number;
@@ -140,6 +152,11 @@ export function PostCard({ post, onDeleted }: { post: Post; onDeleted?: () => vo
                 {p.comments_enabled !== false && (
                     <button type="button" onClick={() => void loadComments()} className="flex h-9 items-center gap-1.5 rounded-xl px-3 text-white/60 transition hover:bg-white/[0.07]">
                         <MessageCircle size={17} /> {p.comments_count}
+                    </button>
+                )}
+                {me?.plugins?.listen_posts && p.body && (
+                    <button type="button" onClick={() => listen(p.body ?? '')} title="Слухати (ще раз — зупинити)" aria-label="Слухати" className="flex h-9 items-center rounded-xl px-3 text-white/60 transition hover:bg-white/[0.07]">
+                        <Volume2 size={17} />
                     </button>
                 )}
                 <div className="flex-1" />

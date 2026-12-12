@@ -27,6 +27,7 @@ return [
         'feed' => ['label' => 'Новини', 'module' => 'feed', 'subs' => [
             'posts' => 'Стрічка', 'topics' => 'Мої теми', 'while_away' => 'Поки тебе не було',
             'night' => ['label' => 'Нічна стрічка: лише друзі й сім’я після 23:00', 'added' => '2026-12-06'],
+            'listen_posts' => ['label' => 'Озвучення постів і статей: кнопка «Слухати»', 'added' => '2026-12-12'],
         ]],
         'profile' => ['label' => 'Моя сторінка', 'module' => 'profile', 'subs' => [
             'visitors' => 'Гості профілю', 'streak' => 'Серія днів', 'badges' => 'Значки й досягнення', 'memories' => 'Спогади',
@@ -72,6 +73,7 @@ return [
         'photos' => ['label' => 'Фото', 'module' => 'photos', 'subs' => [
             'friends' => 'Нові альбоми друзів', 'mine' => 'Мої альбоми',
             'photo_sort' => ['label' => 'Фото без альбомів і ШІ-сортування', 'added' => '2026-12-12'],
+            'screenshot_search' => ['label' => 'Пошук за скріншотом: гра, сервер чи фільм', 'added' => '2026-12-12'],
         ]],
         'families' => ['label' => 'Сім’я', 'module' => 'families', 'subs' => [
             'shifts' => ['label' => 'Зміни', 'added' => '2026-11-20'], 'events' => 'Події сім’ї', 'reports' => 'Звіти', 'queue' => 'Перевірка звітів',

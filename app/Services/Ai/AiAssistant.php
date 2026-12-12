@@ -250,6 +250,36 @@ class AiAssistant
         return $out;
     }
 
+    /**
+     * Пошук за скріншотом: що на кадрі — гра, ігровий сервер чи фільм/серіал.
+     *
+     * @return array{kind: string, name: string}|null null — ШІ недоступний або нічого не впізнав
+     */
+    public function recognizeScreenshot(string $mime, string $data): ?array
+    {
+        if (! $this->ai->configured() || ! in_array($mime, ['image/jpeg', 'image/png', 'image/gif', 'image/webp'], true)) {
+            return null;
+        }
+        try {
+            $raw = $this->ask('vision',
+                'Ти впізнаєш, що на скріншоті: відеогра, ігровий сервер (назва сервера, напр. на GTA RP чи Minecraft — з інтерфейсу, чату чи логотипа) або фільм/серіал/аніме. Відповідай лише JSON: {"kind": "game|server|movie|none", "name": "назва оригінальною мовою"}. Якщо не впізнав — {"kind": "none", "name": ""}.',
+                [['role' => 'user', 'content' => 'Що на цьому скріншоті?']],
+                80,
+                [['mime' => $mime, 'data' => $data]],
+            );
+        } catch (AiException) {
+            return null;
+        }
+        $json = json_decode((string) Str::of($raw)->after('{')->beforeLast('}')->prepend('{')->append('}'), true);
+        $kind = is_array($json) ? (string) ($json['kind'] ?? '') : '';
+        $name = is_array($json) ? trim((string) ($json['name'] ?? '')) : '';
+        if (! in_array($kind, ['game', 'server', 'movie'], true) || $name === '') {
+            return null;
+        }
+
+        return ['kind' => $kind, 'name' => Str::limit($name, 80, '')];
+    }
+
     /** Категорії ШІ-сортування фото (назви альбомів). */
     public const PHOTO_CATEGORIES = ['Скриншоти з ігор', 'Друзі й компанія', 'Події', 'Поїздки', 'Природа', 'Їжа', 'Тварини', 'Меми', 'Сетап і техніка', 'Селфі', 'Інше'];
 
