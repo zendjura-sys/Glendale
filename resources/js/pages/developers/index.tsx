@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
+import { ApiSandbox } from '@/components/developers/api-sandbox';
 import {
     OverlayEditor,
     type OverlayConfig,
@@ -336,7 +337,12 @@ export default function Developers({
                         </section>
                     ))}
                 {tab === 'oauth' && <OAuthDocs base={base} scopes={scopes} />}
-                {tab === 'api' && <ApiDocs base={base} limits={limits} />}
+                {tab === 'api' && (
+                    <>
+                        <ApiDocs base={base} limits={limits} />
+                        <ApiSandbox base={base} />
+                    </>
+                )}
                 {tab === 'bots' && <BotDocs base={base} limits={limits} />}
             </div>
         </>
