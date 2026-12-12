@@ -182,6 +182,7 @@ use App\Http\Controllers\UkraineAlarmWebhookController;
 use App\Http\Controllers\VitalsController;
 use App\Http\Controllers\VoiceController;
 use App\Http\Controllers\VoiceLiveController;
+use App\Http\Controllers\WaitingController;
 use App\Http\Controllers\WatchPartyController;
 use App\Http\Controllers\WrappedController;
 use App\Http\Middleware\BridgeSiteAction;
@@ -666,6 +667,9 @@ Route::prefix('v1')->group(function () {
             Route::post('cinema/{movie}/dismiss', [CinemaController::class, 'dismiss'])->middleware(['module:cinema', 'throttle:60,1']);
             Route::get('cinema/schedule', [CinemaController::class, 'schedule'])->middleware('module:cinema');
             Route::get('cinema/my', [CinemaController::class, 'my'])->middleware('module:cinema');
+            Route::get('cinema/waiting', [WaitingController::class, 'index'])->middleware('module:cinema');
+            Route::post('cinema/{movie}/waiting', [WaitingController::class, 'store'])->middleware(['module:cinema', 'throttle:60,1']);
+            Route::delete('cinema/{movie}/waiting', [WaitingController::class, 'destroy'])->middleware(['module:cinema', 'throttle:60,1']);
             Route::get('cinema/random', [CinemaController::class, 'random'])->middleware(['module:cinema', 'throttle:60,1']);
             Route::get('cinema/side', [CinemaController::class, 'side'])->middleware('module:cinema');
             Route::get('cinema/roulette/spin', [MovieRouletteController::class, 'spin'])->middleware(['module:cinema', 'throttle:60,1']);

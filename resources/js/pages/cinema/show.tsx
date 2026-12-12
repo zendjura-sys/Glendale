@@ -68,6 +68,10 @@ import type {
     MovieState,
     MovieStatus,
 } from '@/types';
+import {
+    WaitingButton,
+    type WaitingState,
+} from '@/components/cinema/waiting-button';
 import { tr } from '@/lib/i18n';
 
 type Props = {
@@ -88,6 +92,7 @@ type Props = {
     saved: boolean;
     pinned: boolean;
     inTopTen: boolean;
+    waiting: WaitingState | null;
     audience: Audience;
     side?: CinemaSideData;
 };
@@ -126,6 +131,7 @@ export default function CinemaShow({
     saved,
     pinned,
     inTopTen,
+    waiting,
     audience,
     side,
 }: Props) {
@@ -454,6 +460,12 @@ export default function CinemaShow({
                                             id={movie.id}
                                             pinned={pinned}
                                         />
+                                        {waiting && (
+                                            <WaitingButton
+                                                slug={movie.slug}
+                                                initial={waiting}
+                                            />
+                                        )}
                                     </>
                                 }
                             />

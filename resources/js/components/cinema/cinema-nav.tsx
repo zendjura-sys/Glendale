@@ -2,14 +2,17 @@ import { Link } from '@inertiajs/react';
 import { Shuffle } from 'lucide-react';
 import { UnderlineTabs } from '@/components/gc/underline-tabs';
 import { tr } from '@/lib/i18n';
+import { usePlugin } from '@/lib/plugins';
 
-export type CinemaSection = 'home' | 'overview' | 'my' | 'schedule';
+export type CinemaSection = 'home' | 'overview' | 'my' | 'schedule' | 'waiting';
 
 /**
  * Навігація кінопорталу: розділи Головна / Огляд / Закладки / Розклад з підкресленням активного
  * і «Рандом». Окремого пошуку немає — шукає один загальний пошук у шапці (у т.ч. кіно).
  */
 export function CinemaNav({ active }: { active: CinemaSection }) {
+    const waitingOn = usePlugin('waiting_list');
+
     return (
         <div className="flex items-end gap-2">
             <UnderlineTabs
@@ -28,6 +31,15 @@ export function CinemaNav({ active }: { active: CinemaSection }) {
                         label: tr('Розклад'),
                         href: '/cinema/schedule',
                     },
+                    ...(waitingOn
+                        ? [
+                              {
+                                  key: 'waiting' as const,
+                                  label: tr('Чекаю'),
+                                  href: '/cinema/waiting',
+                              },
+                          ]
+                        : []),
                 ]}
             />
             <Link

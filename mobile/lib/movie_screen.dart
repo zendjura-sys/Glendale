@@ -22,6 +22,7 @@ import 'i18n.dart';
 import 'posts.dart';
 import 'state.dart';
 import 'theme.dart';
+import 'waiting.dart';
 import 'widgets.dart';
 import 'skeletons.dart';
 
@@ -411,6 +412,12 @@ class _MovieScreenState extends State<MovieScreen> {
             label: data?['pinned'] == true ? tr('Відкріпити з профілю') : tr('Закріпити в профілі'),
             onTap: () => Navigator.pop(sheet, 'pin'),
           ),
+          if (data?['waiting'] is Map)
+            SheetAction(
+              icon: LucideIcons.hourglass,
+              label: mapOf(data?['waiting'])['mine'] == true ? tr('Чекаю · змінити') : tr('Чекати вихід'),
+              onTap: () => Navigator.pop(sheet, 'waiting'),
+            ),
           SheetAction(icon: LucideIcons.copy, label: tr('Скопіювати посилання'), onTap: () => Navigator.pop(sheet, 'copy')),
         ]),
       ),
@@ -425,6 +432,9 @@ class _MovieScreenState extends State<MovieScreen> {
       case 'pin':
       case 'ten':
         await _toggleSubject(action!);
+      case 'waiting':
+        final next = await showWaitingSheet(context, slug: widget.slug, state: mapOf(data?['waiting']));
+        if (next != null && mounted) setState(() => data?['waiting'] = next);
       case 'copy':
         await Clipboard.setData(ClipboardData(text: '${Api.root}/cinema/${widget.slug}'));
         if (mounted) toast(context, tr('Посилання скопійовано'));

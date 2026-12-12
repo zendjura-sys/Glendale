@@ -1,5 +1,7 @@
-import { ChevronLeft, ChevronRight, Clapperboard, ListPlus, Play, Search, Star, Users } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Clapperboard, Hourglass, ListPlus, Play, Search, Star, Users } from 'lucide-react';
 import { CinemaImport } from './CinemaImport';
+import { WaitingButton, WaitingList, type WaitingState } from './Waiting';
+import { useMe } from '@/lib/me';
 import { useEffect, useMemo, useState } from 'react';
 import { Button, Card, Cover, Input, Loading, PageHeader, Select, StatTile, Tabs, TextArea, useAction, useSite, useToast, when } from '@/components/kit';
 import { Discussions } from '@/components/Discussions';
@@ -71,6 +73,8 @@ export function CinemaList() {
     const [page, setPage] = useState(1);
     const [data, setData] = useState<Catalog | null>(null);
     const [importing, setImporting] = useState(false);
+    const [waiting, setWaiting] = useState(false);
+    const { plugins } = useMe();
     useEffect(() => {
         void api<Catalog>('GET', `/api/v1/cinema?page=${page}${type ? `&type=${type}` : ''}${query ? `&q=${encodeURIComponent(query)}` : ''}`).then(setData, () => undefined);
     }, [type, query, page]);
@@ -82,6 +86,11 @@ export function CinemaList() {
                 subtitle={data ? `${data.movies.total} у каталозі` : 'Фільми, серіали, аніме'}
                 actions={
                     <div className="flex items-center gap-2">
+                        {plugins?.waiting_list && (
+                            <Button onClick={() => setWaiting(true)}>
+                                <Hourglass size={14} /> Чекаю
+                            </Button>
+                        )}
                         <Button onClick={() => setImporting(true)}>
                             <ListPlus size={14} /> Імпорт списків
                         </Button>
@@ -93,6 +102,7 @@ export function CinemaList() {
                 }
             />
             {importing && <CinemaImport onClose={() => setImporting(false)} />}
+            {waiting && <WaitingList onClose={() => setWaiting(false)} />}
             <Tabs
                 tabs={[
                     { id: '', label: 'Усе' },
@@ -185,6 +195,7 @@ type MoviePage = {
         total: number;
     };
     similar: MovieCard[];
+    waiting?: WaitingState | null;
 };
 
 /** Адреса плеєра з конкретною серією (як на сайті: Kodik і Videoseed уміють відкрити серію). */
@@ -276,6 +287,7 @@ export function MovieView({ slug }: { slug: string }) {
                                         </option>
                                     ))}
                                 </Select>
+                                {d.waiting && <WaitingButton slug={slug} state={d.waiting} onChange={page.reload} />}
                                 <div className="flex items-center gap-0.5 rounded-xl bg-white/[0.05] px-2 py-1 ring-1 ring-white/10">
                                     {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
                                         <button

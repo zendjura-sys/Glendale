@@ -170,6 +170,7 @@ use App\Http\Controllers\TranslateController;
 use App\Http\Controllers\TransparencyController;
 use App\Http\Controllers\VoiceController;
 use App\Http\Controllers\VoiceLiveController;
+use App\Http\Controllers\WaitingController;
 use App\Http\Controllers\WatchPartyController;
 use App\Http\Controllers\WebPushController;
 use App\Http\Controllers\WelcomeController;
@@ -978,6 +979,9 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
         Route::get('random', [CinemaController::class, 'random'])->middleware('throttle:60,1')->name('random');
         Route::get('side', [CinemaController::class, 'side'])->name('side');
         Route::get('ten/{user:username}', [CinemaController::class, 'ten'])->name('ten');
+        Route::get('waiting', [WaitingController::class, 'index'])->name('waiting');
+        Route::post('{movie}/waiting', [WaitingController::class, 'store'])->middleware('throttle:60,1')->name('waiting.store');
+        Route::delete('{movie}/waiting', [WaitingController::class, 'destroy'])->middleware('throttle:60,1')->name('waiting.destroy');
         Route::post('ten', [CinemaController::class, 'toggleTen'])->name('ten.store');
         Route::post('ratings/{user:username}', [CinemaController::class, 'followRatings'])->name('ratings.follow');
         Route::put('playback', [CinemaController::class, 'playback'])->name('playback');

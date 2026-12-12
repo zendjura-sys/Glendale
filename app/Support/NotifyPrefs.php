@@ -69,6 +69,7 @@ class NotifyPrefs
         'clip_of_week' => 'moments',
         'event_reminder' => 'events',
         'movie_rating' => 'cinema',
+        'waiting_release' => 'cinema',
         'party_join' => 'party',
         'party_invite' => 'party',
         'party_time' => 'party',

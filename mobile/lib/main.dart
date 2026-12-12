@@ -93,6 +93,7 @@ import 'state.dart';
 import 'streamer_media.dart';
 import 'phone.dart';
 import 'theme.dart';
+import 'waiting.dart';
 import 'track_edit.dart';
 import 'watch_party.dart';
 import 'support.dart';
@@ -523,6 +524,7 @@ GoRouter buildRouter({required Session session, required TrackPlayer player, req
           GoRoute(path: '/transparency', builder: (_, _) => const TransparencyScreen()),
           GoRoute(path: '/games/steam-import', builder: (_, _) => const SteamImportScreen()),
           GoRoute(path: '/cinema/import', builder: (_, _) => const AnimeImportScreen()),
+          GoRoute(path: '/cinema/waiting', builder: (_, _) => const WaitingScreen()),
           GoRoute(path: '/tournaments', builder: (_, _) => const TournamentsScreen()),
           GoRoute(
             path: '/tournaments/:id',

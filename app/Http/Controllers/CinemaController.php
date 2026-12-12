@@ -26,6 +26,7 @@ use App\Services\Cinema\MovieOfWeek;
 use App\Services\Cinema\Recommendations;
 use App\Services\Cinema\TmdbAutoParse;
 use App\Services\Cinema\VideoseedClient;
+use App\Services\Cinema\Waiting;
 use App\Services\FriendshipService;
 use App\Services\Moderation\ToxicComments;
 use App\Services\PostPresenter;
@@ -421,6 +422,7 @@ class CinemaController extends Controller
             'saved' => app(SavedItems::class)->has($viewer, 'movie', $movie->id),
             'pinned' => is_array($pin = $viewer->pref('pin')) && ($pin['kind'] ?? null) === 'movie' && (int) ($pin['id'] ?? 0) === $movie->id,
             'playback' => $this->playbackPrefs($viewer),
+            'waiting' => app(Plugins::class)->on('waiting_list') ? app(Waiting::class)->movieState($viewer, $movie) : null,
             'inTopTen' => app(Plugins::class)->on('top_ten') && in_array($movie->id, array_map('intval', (array) $viewer->pref('top_ten', [])), true),
             'side' => Inertia::defer(fn () => app(CinemaSidebar::class)->data(), 'side'),
         ]);
