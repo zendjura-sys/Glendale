@@ -1,4 +1,6 @@
 @import 'tailwindcss';
+/* Єдиний шар токенів руху й ахроматичного скла — копія resources/css/foundation.css (тест стежить, щоб не розійшлись). */
+@import './foundation.css';
 
 /* «Лобі v2» — Графіт + Індиго (docs/plans/lobby-v2-redesign.md). Старі імена (obsidian, neon-*)
    лишилися для сумісності, але ведуть у нову палітру. */

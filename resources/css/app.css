@@ -2,6 +2,9 @@
 
 @import 'tw-animate-css';
 
+/* Єдиний шар токенів руху й ахроматичного скла (Фаза 1 спек). */
+@import './foundation.css';
+
 /* Arena Black: Unbounded (display) + Manrope (UI) — self-hosted, Cyrillic OK. */
 @import '@fontsource-variable/manrope';
 @import '@fontsource-variable/onest';

@@ -2,6 +2,7 @@ import 'color_vision.dart';
 import 'package:flutter/material.dart';
 
 import 'core/theme/arctic_glass_theme.dart';
+import 'core/theme/glass_theme.dart';
 
 // Палітра та сама, що в resources/css/app.css сайту (стиль «GameCon»): дві теми —
 // темна «Неоновий синій» і світла «Крижана Арктика». Кольори нижче — геттери поточної палітри,
@@ -163,7 +164,10 @@ ThemeData gameConTheme() {
     fontFamily: 'Onest',
   );
   return base.copyWith(
-    extensions: [palette.isLight ? ArcticGlassThemeExtension.daylight : ArcticGlassThemeExtension.dark],
+    extensions: [
+      palette.isLight ? ArcticGlassThemeExtension.daylight : ArcticGlassThemeExtension.dark,
+      palette.isLight ? GlassThemeExtension.light : GlassThemeExtension.dark,
+    ],
     textTheme: base.textTheme
         .apply(fontFamily: 'Onest', bodyColor: ink, displayColor: ink)
         .copyWith(

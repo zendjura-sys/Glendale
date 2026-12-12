@@ -1,0 +1,248 @@
+/*
+ * Єдиний шар токенів: рух (docs/MOTION_ZERO_LOADING_SPEC.md) + ахроматичне скло
+ * (docs/ACHROMATIC_GLASS_DESIGN_SPEC.md). Фаза 1: токени й примітив .gs-* (компонент GlassSurface).
+ * У склі немає кольору — лише білий, сірий і чорний через альфу; колір живе в контенті під склом.
+ * Темна тема — типова (:root), світла — :root[data-theme='light'].
+ */
+
+:root {
+    /* ---- Рух: тривалості й криві (дзеркало resources/js/lib/motion.ts) ---- */
+    --motion-micro: 120ms;
+    --motion-standard: 210ms;
+    --motion-exit: 170ms;
+    --motion-screen: 270ms;
+    --motion-hero: 310ms;
+    --motion-crossfade: 110ms;
+    --ease-out-cubic: cubic-bezier(0.33, 1, 0.68, 1);
+    --ease-emphasized-decelerate: cubic-bezier(0.05, 0.7, 0.1, 1);
+    --ease-emphasized-accelerate: cubic-bezier(0.3, 0, 0.8, 0.15);
+
+    /* ---- Скло: темна тема (димчасто-графітове) ---- */
+    --canvas-base: #090a0c;
+    --canvas-glow: #16181d;
+    --glass-bento-fill: rgb(24 26 30 / 0.72);
+    --glass-optical-fill-start: rgb(30 32 38 / 0.56);
+    --glass-optical-fill-end: rgb(26 28 34 / 0.48);
+    --glass-optical-veil: rgb(255 255 255 / 0.04);
+    --glass-nested-fill: rgb(255 255 255 / 0.08);
+    --glass-nested-hover: rgb(255 255 255 / 0.13);
+    --glass-nested-pressed: rgb(255 255 255 / 0.05);
+    --glass-nested-recessed: rgb(0 0 0 / 0.28);
+    --glass-rim-highlight: rgb(255 255 255 / 0.26);
+    --glass-rim-mid: rgb(255 255 255 / 0.08);
+    --glass-rim-shadow: rgb(255 255 255 / 0.03);
+    --glass-rim-outer-hairline: rgb(0 0 0 / 0.4);
+    --glass-shadow:
+        0 16px 40px -10px rgb(0 0 0 / 0.55), 0 2px 10px rgb(0 0 0 / 0.35);
+    --glass-blur-bento: 16px;
+    --glass-blur-optical: 28px;
+    --glass-saturate: 1.15;
+    --glass-text-primary: #f5f6f8;
+    --glass-text-secondary: rgb(245 246 248 / 0.62);
+    --glass-focus: rgb(255 255 255 / 0.7);
+    /* Суцільна заміна, коли розмиття немає або людина просить менше прозорості. */
+    --glass-solid-fallback: rgb(22 24 28 / 0.94);
+
+    /* ---- Радіуси: внутрішній = max(8px, зовнішній − відступ) ---- */
+    --glass-radius-panel: 28px;
+    --glass-radius-card: 20px;
+    --glass-radius-control: 14px;
+}
+
+:root[data-theme='light'] {
+    /* ---- Скло: світла тема (молочно-крижане) ---- */
+    --canvas-base: #eceef2;
+    --canvas-glow: #f7f8fa;
+    --glass-bento-fill: rgb(255 255 255 / 0.68);
+    --glass-optical-fill-start: rgb(255 255 255 / 0.56);
+    --glass-optical-fill-end: rgb(255 255 255 / 0.44);
+    --glass-optical-veil: rgb(255 255 255 / 0);
+    --glass-nested-fill: rgb(255 255 255 / 0.58);
+    --glass-nested-hover: rgb(255 255 255 / 0.78);
+    --glass-nested-pressed: rgb(255 255 255 / 0.42);
+    --glass-nested-recessed: rgb(0 0 0 / 0.045);
+    --glass-rim-highlight: rgb(255 255 255 / 0.92);
+    --glass-rim-mid: rgb(255 255 255 / 0.35);
+    --glass-rim-shadow: rgb(255 255 255 / 0.12);
+    --glass-rim-outer-hairline: rgb(15 17 21 / 0.08);
+    --glass-shadow:
+        0 12px 36px -8px rgb(0 0 0 / 0.1), 0 2px 8px rgb(0 0 0 / 0.04);
+    --glass-blur-bento: 14px;
+    --glass-blur-optical: 26px;
+    --glass-saturate: 1.25;
+    --glass-text-primary: #0f1115;
+    --glass-text-secondary: rgb(15 17 21 / 0.62);
+    --glass-focus: rgb(15 17 21 / 0.6);
+    --glass-solid-fallback: rgb(250 250 251 / 0.94);
+}
+
+/* ---------- Примітив скла: .gs (база) + рівень ---------- */
+.gs {
+    position: relative;
+    isolation: isolate;
+    color: var(--glass-text-primary);
+}
+
+/* Направлена світлова грань 1px: яскравіша вгорі-ліворуч, тане внизу-праворуч. Без кліків. */
+.gs::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: inherit;
+    padding: 1px;
+    pointer-events: none;
+    background: linear-gradient(
+        135deg,
+        var(--glass-rim-highlight) 0%,
+        var(--glass-rim-mid) 45%,
+        var(--glass-rim-shadow) 100%
+    );
+    -webkit-mask:
+        linear-gradient(#000 0 0) content-box,
+        linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+        linear-gradient(#000 0 0) content-box exclude,
+        linear-gradient(#000 0 0);
+}
+
+/* Tier 1 — Bento: щільний сатиновий шар; у довгих списках без розмиття (дешево для скролу). */
+.gs-bento {
+    background: var(--glass-bento-fill);
+    box-shadow: 0 0 0 1px var(--glass-rim-outer-hairline);
+}
+.gs-bento.gs-blur {
+    -webkit-backdrop-filter: blur(var(--glass-blur-bento));
+    backdrop-filter: blur(var(--glass-blur-bento));
+}
+
+/* Tier 2 — Optical: hero, плаваючі капсули, док, тости, модалки, шторки. */
+.gs-optical {
+    background:
+        linear-gradient(var(--glass-optical-veil), var(--glass-optical-veil)),
+        linear-gradient(
+            135deg,
+            var(--glass-optical-fill-start),
+            var(--glass-optical-fill-end)
+        );
+    -webkit-backdrop-filter: blur(var(--glass-blur-optical))
+        saturate(var(--glass-saturate));
+    backdrop-filter: blur(var(--glass-blur-optical))
+        saturate(var(--glass-saturate));
+    box-shadow:
+        0 0 0 1px var(--glass-rim-outer-hairline),
+        var(--glass-shadow);
+    /* Без просвітів фону по кутах під час layout-анімацій у Chromium/Electron. */
+    transform: translateZ(0);
+}
+
+/* Tier 3 — Nested: пілюлі, круглі кнопки, поля всередині скла; власного розмиття немає. */
+.gs-nested {
+    background: var(--glass-nested-fill);
+    transition: background-color var(--motion-micro) var(--ease-out-cubic);
+}
+.gs-nested.gs-interactive:hover {
+    background: var(--glass-nested-hover);
+}
+.gs-nested.gs-interactive:active {
+    background: var(--glass-nested-pressed);
+}
+.gs-recessed {
+    background: var(--glass-nested-recessed);
+}
+.gs-recessed::before {
+    background: linear-gradient(
+        315deg,
+        var(--glass-rim-highlight) 0%,
+        var(--glass-rim-shadow) 55%
+    );
+    opacity: 0.6;
+}
+
+.gs-interactive {
+    cursor: pointer;
+    transition:
+        transform var(--motion-micro) var(--ease-out-cubic),
+        background-color var(--motion-micro) var(--ease-out-cubic);
+}
+.gs-interactive:active {
+    transform: scale(0.98);
+}
+.gs:focus-visible,
+.gs-interactive:focus-visible {
+    outline: 2px solid var(--glass-focus);
+    outline-offset: 2px;
+}
+
+/* Тонкий безбарвний шум проти бандингу градієнтів (лише Tier 2, за бажанням). */
+.gs-grain::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0.02;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Tier 0 — тло: нейтральна база з м'якою монохромною глибиною. */
+.gs-canvas {
+    background:
+        radial-gradient(
+            120% 80% at 15% -10%,
+            var(--canvas-glow) 0%,
+            transparent 60%
+        ),
+        radial-gradient(
+            90% 70% at 100% 110%,
+            var(--canvas-glow) 0%,
+            transparent 55%
+        ),
+        var(--canvas-base);
+}
+
+/* Слабкі середовища без backdrop-filter — суцільна напівматова поверхня. */
+@supports not
+((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .gs-optical,
+    .gs-bento.gs-blur {
+        background: var(--glass-solid-fallback);
+    }
+}
+
+/* «Менше прозорості» в системі: щільніше й без розмиття. */
+@media (prefers-reduced-transparency: reduce) {
+    .gs-optical,
+    .gs-bento {
+        background: var(--glass-solid-fallback);
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+    }
+}
+
+/* Високий контраст: заливка майже суцільна, грань чіткіша. */
+@media (prefers-contrast: more) {
+    .gs-optical,
+    .gs-bento {
+        background: var(--glass-solid-fallback);
+    }
+    .gs::before {
+        background: var(--glass-rim-highlight);
+    }
+}
+
+/* «Менше руху»: лише м'яка зміна прозорості, без масштабу й зсувів. */
+@media (prefers-reduced-motion: reduce) {
+    :root {
+        --motion-micro: 0ms;
+        --motion-standard: var(--motion-crossfade);
+        --motion-exit: var(--motion-crossfade);
+        --motion-screen: var(--motion-crossfade);
+        --motion-hero: var(--motion-crossfade);
+    }
+    .gs-interactive:active {
+        transform: none;
+    }
+}

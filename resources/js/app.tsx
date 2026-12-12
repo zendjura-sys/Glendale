@@ -13,10 +13,12 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import { installKeyboardGuard } from '@/lib/keyboard';
 import { startSmoothScroll } from '@/lib/smooth-scroll';
 import { LazyMotion, MotionConfig } from 'motion/react';
+import { SPRING_SMOOTH } from '@/lib/motion';
 import { lazy, Suspense, useEffect } from 'react';
 import { bootChimeOnce } from '@/lib/sound-fx';
 import { PageSkeleton, skeletonFor } from '@/components/gc/skeletons';
 import { syncDataSaverFlag } from '@/lib/data-saver';
+import { warmMotionAssets } from '@/lib/motion-assets';
 import {
     CONTENT_CACHE,
     NAV_CACHE,
@@ -127,6 +129,8 @@ function SplashDone({
                 window as unknown as { gcHideSplash?: () => void }
             ).gcHideSplash?.();
             bootChimeOnce();
+            // Rive/Lottie-ресурси — у фоні після першого кадру (spec Motion §Phase 1).
+            warmMotionAssets(Boolean(dataSaver));
             // Prefetch основних розділів — лише ПК; на телефоні гріє мережу й CPU.
             if (user && !isCoarsePointer()) {
                 warmIdle(
@@ -305,6 +309,7 @@ void createInertiaApp({
             <LazyMotion features={motionFeatures} strict>
                 {/* Режим «Простий» (№280) — без анімацій, як за системним «менше руху». */}
                 <MotionConfig
+                    transition={SPRING_SMOOTH}
                     reducedMotion={
                         authUser?.simple_ui ||
                         authUser?.mode_look?.motion === false
