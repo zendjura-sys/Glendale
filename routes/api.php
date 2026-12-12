@@ -30,6 +30,7 @@ use App\Http\Controllers\CharacterController;
 use App\Http\Controllers\ChatBotController;
 use App\Http\Controllers\ChatExtrasController;
 use App\Http\Controllers\ChatFunController;
+use App\Http\Controllers\ChatHubController;
 use App\Http\Controllers\ChatToolsController;
 use App\Http\Controllers\CinemaController;
 use App\Http\Controllers\ClanController;
@@ -426,6 +427,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/', [ChatApiController::class, 'index']);
             Route::get('contacts', [ChatApiController::class, 'contacts']);
             Route::get('stickers', [ChatApiController::class, 'stickers']);
+            Route::get('cards', [ChatApiController::class, 'cards'])->middleware('throttle:60,1');
             Route::post('groups', [ChatApiController::class, 'group'])->middleware('throttle:10,1');
             Route::post('with/{user}', [ChatApiController::class, 'direct']);
             Route::get('attachments/{attachment}', [ChatApiController::class, 'download'])->whereNumber('attachment');
@@ -583,6 +585,11 @@ Route::prefix('v1')->group(function () {
         // ПК-програма купує пакети карткою через monobank (не застосунок Android — там лише Google Play).
         Route::post('pc/billing/purchase', [BillingController::class, 'purchaseFromPc'])->middleware('throttle:10,1');
         Route::prefix('site')->middleware(BridgeSiteAction::class)->group(function () {
+            Route::prefix('hub')->middleware('module:messages')->group(function () {
+                Route::get('data', [ChatHubController::class, 'data'])->middleware('throttle:120,1');
+                Route::get('spaces/{space}', [ChatHubController::class, 'space'])->middleware('throttle:120,1');
+                Route::get('sections', [ChatHubController::class, 'sections'])->middleware('throttle:60,1');
+            });
             require __DIR__.'/discussions.php';
             // Група 10: профіль і соціальне (голосовий статус, питання, картки гравців, добірки, вітрина).
             require __DIR__.'/profile_social.php';

@@ -18,12 +18,15 @@ use App\Models\MessageReaction;
 use App\Models\Sticker;
 use App\Models\User;
 use App\Models\UserBlock;
+use App\Notifications\Mention;
 use App\Services\Antispam\LinkFilter;
 use App\Services\Antispam\ScamGuard;
 use App\Services\Chat\ChatBots;
 use App\Services\Chat\ChatStreaks;
 use App\Services\Chat\GroupStickers;
+use App\Services\Chat\LinkCards;
 use App\Services\Communities\CommunityChannels;
+use App\Services\Hub\HubSpaces;
 use App\Services\Push\PushNotifier;
 use App\Support\Plugins\Plugins;
 use App\Support\TeenMode;
@@ -218,7 +221,9 @@ class Messenger
         if ($other === null || $this->friendships->status($sender, $other) === FriendshipService::FRIENDS) {
             return;
         }
-        if ($body !== null && LinkFilter::hosts($body) !== []) {
+        // Власні посилання GameCon (картки тайтлів, ігор, розділів) — не спам.
+        $own = array_filter([(string) parse_url((string) config('app.url'), PHP_URL_HOST), 'gamecon.online', 'www.gamecon.online']);
+        if ($body !== null && array_diff(LinkFilter::hosts($body), $own) !== []) {
             throw ValidationException::withMessages(['body' => 'Новачки поки не можуть надсилати посилання незнайомим — це захист від спаму. Обмеження зникне за кілька днів активності.']);
         }
         if (! Message::query()->where('conversation_id', $conversation->id)->where('user_id', $sender->id)->exists()) {
@@ -261,6 +266,10 @@ class Messenger
             'type' => Message::TYPE_TEXT,
             'body' => $body === '' ? null : $body,
         ];
+        // Внутрішнє посилання GameCon чи #розділ у тексті — картка з назвою, постером і кнопкою.
+        if ($card === null && $body !== null && (str_contains($body, '/') || str_contains($body, '#'))) {
+            $card = app(LinkCards::class)->fromText($body, $sender);
+        }
         if ($card !== null) {
             $attributes['meta'] = ['card' => $card];
         }
@@ -327,8 +336,35 @@ class Messenger
             }
         });
         app(ChatBots::class)->maybeAiReply($conversation, $message);
+        if ($body !== null && str_contains($body, '@') && ! $publishAt?->isFuture()) {
+            $this->notifyMentions($conversation, $sender, $body);
+        }
 
         return $message;
+    }
+
+    /**
+     * @ім’я в чаті: згаданий учасник бесіди отримує сповіщення, навіть якщо заглушив її.
+     * Чужих людей не кличемо — лише тих, хто в цій бесіді.
+     */
+    public function notifyMentions(Conversation $conversation, User $sender, string $body): void
+    {
+        $people = app(Mentions::class)->people($body, $sender);
+        if ($people->isEmpty()) {
+            return;
+        }
+        $inside = $conversation->participants()->whereNull('left_at')->whereIn('user_id', $people->pluck('id')->all())->pluck('user_id')->all();
+        if ($inside === []) {
+            return;
+        }
+        $space = app(Plugins::class)->on('hub') ? app(HubSpaces::class)->spaceOf($conversation) : null;
+        $url = $space !== null ? "/hub/{$space}?room={$conversation->id}" : "/messages/{$conversation->id}";
+        $excerpt = mb_substr($body, 0, 80);
+        foreach ($people as $user) {
+            if (in_array($user->id, $inside, false)) {
+                $user->notify(new Mention($sender, $url, $excerpt));
+            }
+        }
     }
 
     /**

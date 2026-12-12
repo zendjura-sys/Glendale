@@ -10,6 +10,7 @@ use App\Services\ChatCatchUp;
 use App\Services\FriendshipService;
 use App\Services\Messenger;
 use App\Services\MessengerPresenter;
+use App\Services\PostCards;
 use App\Services\Voice\Calls;
 use App\Support\Settings\SiteSettings;
 use Illuminate\Http\JsonResponse;
@@ -106,6 +107,12 @@ class ChatApiController extends ApiController
         $this->messenger->setMuted($conversation, $this->user($request), $data['muted']);
 
         return response()->json(['ok' => true]);
+    }
+
+    /** Пошук кіно, музики, гри чи сервера для картки в чаті (скріпка). */
+    public function cards(Request $request, MessageController $messages): JsonResponse
+    {
+        return $messages->cards($request, app(PostCards::class));
     }
 
     public function stickers(MessageController $messages): JsonResponse

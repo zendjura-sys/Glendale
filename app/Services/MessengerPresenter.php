@@ -105,6 +105,7 @@ class MessengerPresenter
                 'hint' => (string) ($meta['card']['hint'] ?? ''),
                 'href' => $meta['card']['href'],
                 'image' => is_string($meta['card']['image'] ?? null) ? $meta['card']['image'] : null,
+                'tags' => array_values(array_filter((array) ($meta['card']['tags'] ?? []), 'is_string')),
             ] : null,
             'forward' => is_array($forward) && is_string($forward['name'] ?? null) ? [
                 'name' => $forward['name'],

@@ -91,7 +91,7 @@ class MessageController extends Controller
             'gif' => ['nullable', 'array'],
             'gif.url' => ['required_with:gif', 'string', 'max:300'],
             'gif.title' => ['nullable', 'string', 'max:120'],
-            'card.kind' => ['required_with:card', Rule::in(['game', 'movie', 'server'])],
+            'card.kind' => ['required_with:card', Rule::in(['game', 'movie', 'server', 'track'])],
             'card.id' => ['required_with:card', 'integer', 'min:1'],
         ], [
             'voice.mimetypes' => 'Непідтримуваний формат запису.',
@@ -178,7 +178,10 @@ class MessageController extends Controller
         $q = trim((string) $request->query('q', ''));
         abort_if(mb_strlen($q) < 2, 422);
 
-        return response()->json(['cards' => $cards->chatSearch($q)]);
+        $kind = $request->query('kind');
+        $kind = is_string($kind) && in_array($kind, ['game', 'movie', 'server', 'track'], true) ? $kind : null;
+
+        return response()->json(['cards' => $cards->chatSearch($q, $kind)]);
     }
 
     public function stickers(): JsonResponse

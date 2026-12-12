@@ -22,6 +22,7 @@ use App\Http\Controllers\CharacterController;
 use App\Http\Controllers\ChatBotController;
 use App\Http\Controllers\ChatExtrasController;
 use App\Http\Controllers\ChatFunController;
+use App\Http\Controllers\ChatHubController;
 use App\Http\Controllers\ChatToolsController;
 use App\Http\Controllers\CinemaController;
 use App\Http\Controllers\ClanController;
@@ -724,6 +725,13 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
     // ШІ-редактор повідомлень (кнопка ✨ у полі вводу).
     Route::post('ai/rewrite', [AiController::class, 'rewrite'])->middleware('throttle:30,1')->name('ai.rewrite');
 
+    Route::prefix('hub')->name('hub.')->middleware('module:messages')->group(function () {
+        Route::get('/', [ChatHubController::class, 'show'])->name('index');
+        Route::get('data', [ChatHubController::class, 'data'])->middleware('throttle:120,1')->name('data');
+        Route::get('spaces/{space}', [ChatHubController::class, 'space'])->middleware('throttle:120,1')->name('space');
+        Route::get('sections', [ChatHubController::class, 'sections'])->middleware('throttle:60,1')->name('sections');
+        Route::get('{space}', [ChatHubController::class, 'show'])->where('space', '[a-z]+-\\d+|dm')->name('show');
+    });
     Route::prefix('messages')->name('messages.')->middleware('module:messages')->group(function () {
         Route::get('/', [MessengerController::class, 'index'])->name('index');
         Route::get('contacts', [MessengerController::class, 'contacts'])->name('contacts');

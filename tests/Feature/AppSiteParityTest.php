@@ -209,6 +209,17 @@ class AppSiteParityTest extends TestCase
         $this->withToken($token)->getJson('/api/v1/site/community-season')->assertOk()->assertJsonStructure(['board', 'winners']);
     }
 
+    public function test_app_and_site_get_hub(): void
+    {
+        $user = User::factory()->create();
+        Game::query()->firstOrCreate(['slug' => 'cs2'], ['name' => 'CS2', 'letter' => 'C', 'category' => 'pc', 'is_published' => true]);
+        $token = $this->app_token($user);
+        $this->actingAs($user)->getJson('/hub/data')->assertOk()->assertJsonStructure(['rail', 'conversations', 'friends']);
+        $this->withToken($token)->getJson('/api/v1/site/hub/data')->assertOk()->assertJsonStructure(['rail', 'conversations', 'friends']);
+        $this->withToken($token)->getJson('/api/v1/site/hub/sections')->assertOk()->assertJsonStructure(['sections']);
+        $this->withToken($token)->getJson('/api/v1/messages/cards?kind=game&q=CS')->assertOk()->assertJsonPath('cards.0.kind', 'game');
+    }
+
     public function test_app_and_site_get_community_meetup(): void
     {
         $owner = User::factory()->create();
