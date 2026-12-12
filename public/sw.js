@@ -5,7 +5,7 @@
  * інші сторінки без мережі — «Немає мережі».
  * Кеш сторінок очищається при виході з акаунта.
  */
-const STATIC = 'gc-static-v3';
+const STATIC = 'gc-static-v4';
 const PAGES = 'gc-pages-v2';
 const OFFLINE = '/offline.html';
 /** Що відкривається без інтернету (адреса сторінки або її Inertia-запит). */

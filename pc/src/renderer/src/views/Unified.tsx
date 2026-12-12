@@ -1,3 +1,4 @@
+import gameConMark from '@/assets/gamecon.png';
 import { Download, House, LayoutGrid, Maximize2, Minimize2, Minus, PictureInPicture2, Settings, Square, X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useEffect, useState } from 'react';
@@ -46,9 +47,9 @@ export function UnifiedView() {
                     type="button"
                     title="Перемкнути режим"
                     onClick={() => setModeOpen(true)}
-                    className="no-drag mb-2 grid h-11 w-11 place-items-center rounded-2xl bg-gradient-to-br from-neon-cyan to-neon-violet text-base font-black text-obsidian-solid"
+                    className="no-drag mb-2 grid h-11 w-11 place-items-center rounded-2xl"
                 >
-                    G
+                    <img src={gameConMark} alt="GameCon" draggable={false} className="size-11" />
                 </button>
                 <RailButton label="Головна" active={!nav.path} onClick={nav.close}>
                     <House size={21} strokeWidth={1.6} />

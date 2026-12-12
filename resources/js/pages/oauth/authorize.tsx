@@ -1,6 +1,7 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import { Check, ShieldCheck } from 'lucide-react';
 import { useState } from 'react';
+import { GcIdLogo } from '@/components/gc/gc-id';
 import { UserAvatar } from '@/components/gc/user-avatar';
 import { SCOPE_LABELS } from '@/components/servers/server-apps';
 import { ServerIcon } from '@/components/servers/server-icon';
@@ -28,6 +29,9 @@ export default function OAuthAuthorize({ app, server, scopes, query }: Props) {
             <Head title={tr('Увійти через GameCon')} />
             <div className="mx-auto max-w-md py-4">
                 <section className="gc-solid space-y-3.5 rounded-2xl p-6">
+                    <div className="flex justify-center">
+                        <GcIdLogo size="sm" />
+                    </div>
                     <div className="flex items-center justify-center gap-3">
                         <ServerIcon
                             name={server.name}

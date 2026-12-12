@@ -1,6 +1,6 @@
 import { cn } from '@/lib/utils';
 
-/** Знак GameCon — неонова «G» у заокругленому квадраті (той самий, що у фавіконі й застосунку). */
+/** Знак GameCon — неонова «G» на прозорому тлі (той самий, що у фавіконі й застосунку). */
 export function LogoMark({ className }: { className?: string }) {
     return (
         <img

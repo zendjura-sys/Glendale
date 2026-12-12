@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 import 'i18n.dart';
 import 'sound_fx.dart';
 
-/// Стартовий екран iOS 27: безбарвне матове скло, капсула з білим контуром «G»,
+/// Стартовий екран iOS 27: безбарвне матове скло, неонова «G»,
 /// срібляста смужка прогресу й статус. Після першого кадру м'яко розчиняється (320 мс)
 /// і лунає акорд запуску (раз за запуск, якщо звуки ввімкнені).
 class BootSplash extends StatefulWidget {
@@ -96,7 +96,7 @@ class _BootSplashState extends State<BootSplash> with TickerProviderStateMixin {
                             border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
                             boxShadow: const [BoxShadow(color: Color.fromRGBO(0, 0, 0, 0.65), blurRadius: 40, offset: Offset(0, 16))],
                           ),
-                          child: Text('G', style: TextStyle(fontFamily: 'Onest', fontSize: 42, fontWeight: FontWeight.w700, color: Colors.white.withValues(alpha: 0.92), decoration: TextDecoration.none)),
+                          child: Image.asset('assets/brand/logo-mark.png', width: 88, height: 88, filterQuality: FilterQuality.medium),
                         ),
                       ),
                     ),
