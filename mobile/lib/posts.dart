@@ -922,7 +922,6 @@ class MusicAttachment extends StatelessWidget {
           decoration: BoxDecoration(
             color: current ? primary.withValues(alpha: 0.1) : fg.withValues(alpha: 0.04),
             borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: current ? primary.withValues(alpha: 0.35) : line),
           ),
           child: Row(
             children: [

@@ -207,8 +207,8 @@ class _AmaCardState extends State<_AmaCard> {
       margin: const EdgeInsets.only(top: 8),
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
+        color: q['pinned'] == true ? accent.withValues(alpha: 0.1) : line.withValues(alpha: 0.35),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: q['pinned'] == true ? accent.withValues(alpha: 0.45) : line),
       ),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Semantics(

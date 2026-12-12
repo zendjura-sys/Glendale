@@ -84,7 +84,7 @@ class _CardProgress extends StatelessWidget {
         alignment: Alignment.centerLeft,
         child: FractionallySizedBox(
           widthFactor: t,
-          child: Container(decoration: BoxDecoration(color: accent, boxShadow: [BoxShadow(color: accent, blurRadius: 8), BoxShadow(color: accent.withValues(alpha: 0.6), blurRadius: 16)])),
+          child: Container(decoration: BoxDecoration(color: accent)),
         ),
       ),
     );

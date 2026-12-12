@@ -116,7 +116,6 @@ class _StatusEmojiFormState extends State<_StatusEmojiForm> {
                   decoration: BoxDecoration(
                     color: emoji == p.$1 ? primary.withValues(alpha: 0.18) : card,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: emoji == p.$1 ? primary.withValues(alpha: 0.45) : line),
                   ),
                   child: Text('${p.$1} ${p.$2()}', style: body(13, weight: FontWeight.w600)),
                 ),

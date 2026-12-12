@@ -45,7 +45,6 @@ class ChatLinkCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: own ? Colors.white.withValues(alpha: 0.12) : Colors.black.withValues(alpha: 0.2),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white.withValues(alpha: own ? 0.15 : 0.08)),
       ),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         ClipRRect(

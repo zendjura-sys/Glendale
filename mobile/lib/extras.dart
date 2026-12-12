@@ -1100,7 +1100,6 @@ class StreamBadge extends StatelessWidget {
         decoration: BoxDecoration(
           color: (live ? danger : Colors.white).withValues(alpha: live ? 0.16 : 0.05),
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: live ? danger.withValues(alpha: 0.4) : line),
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           if (live) ...[const LiveBadge(), const SizedBox(width: 8)] else ...[Icon(LucideIcons.radio, size: 15, color: muted), const SizedBox(width: 6)],

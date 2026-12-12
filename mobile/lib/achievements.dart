@@ -146,7 +146,6 @@ class _AchievementsPanelState extends State<AchievementsPanel> {
           decoration: BoxDecoration(
             color: earned ? gold.withValues(alpha: 0.15) : fg.withValues(alpha: 0.04),
             borderRadius: BorderRadius.circular(15),
-            border: Border.all(color: earned ? gold.withValues(alpha: 0.4) : line),
           ),
           child: Icon(_icons[b['icon']] ?? LucideIcons.award, size: 21, color: earned ? gold : faint),
         ),

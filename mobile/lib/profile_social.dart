@@ -87,7 +87,6 @@ class StatusChip extends StatelessWidget {
       decoration: BoxDecoration(
         color: live ? const Color(0x33F43F5E) : raised,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: live ? const Color(0x55F43F5E) : line),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -195,7 +194,6 @@ class _VoiceStatusChipState extends State<VoiceStatusChip> {
           decoration: BoxDecoration(
             color: accent.withValues(alpha: 0.18),
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: accent.withValues(alpha: 0.4)),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -241,7 +239,6 @@ class PlayerCardTile extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(12),
             gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: colors),
-            border: Border.all(color: colors.first.withValues(alpha: 0.6)),
           ),
           child: Stack(
             fit: StackFit.expand,

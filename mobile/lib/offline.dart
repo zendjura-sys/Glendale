@@ -329,7 +329,7 @@ class _OfflinePillState extends State<OfflinePill> {
             onTap: () => unawaited(Outbox.instance.flush()),
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              decoration: BoxDecoration(color: popover, borderRadius: BorderRadius.circular(999), border: Border.all(color: line)),
+              decoration: BoxDecoration(color: popover, borderRadius: BorderRadius.circular(999)),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
                 Icon(offline ? Icons.cloud_off_rounded : Icons.cloud_upload_outlined, size: 15, color: offline ? muted : accent),
                 const SizedBox(width: 6),

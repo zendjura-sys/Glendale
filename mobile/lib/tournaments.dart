@@ -806,7 +806,7 @@ class _MatchBox extends StatelessWidget {
           decoration: BoxDecoration(
             color: fg.withValues(alpha: 0.04),
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: live ? danger.withValues(alpha: 0.7) : ready && winner == null ? primary.withValues(alpha: 0.35) : fg.withValues(alpha: 0.07)),
+            border: live ? Border.all(color: danger.withValues(alpha: 0.7)) : ready && winner == null ? Border.all(color: primary.withValues(alpha: 0.35)) : null,
           ),
           child: Column(children: [side(a), Divider(height: 1, color: fg.withValues(alpha: 0.06)), Expanded(child: side(b))]),
         ),

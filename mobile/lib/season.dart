@@ -339,7 +339,7 @@ class _RewardCell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (reward is! Map) {
-      return Container(height: 102, decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), border: Border.all(color: fg.withValues(alpha: 0.06))));
+      return Container(height: 102, decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), color: fg.withValues(alpha: 0.03)));
     }
     final item = mapOf(reward);
     final claimable = reached && allowed && !claimed;
@@ -351,7 +351,7 @@ class _RewardCell extends StatelessWidget {
         decoration: BoxDecoration(
           color: premium ? primary.withValues(alpha: 0.07) : fg.withValues(alpha: 0.03),
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: claimable ? primary : (premium ? primary.withValues(alpha: 0.2) : fg.withValues(alpha: 0.07))),
+          border: claimable ? Border.all(color: primary) : null,
         ),
         child: Column(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
           RewardIcon(reward: item, size: 34),
