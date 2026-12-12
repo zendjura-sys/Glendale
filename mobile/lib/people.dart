@@ -1,3 +1,4 @@
+import 'core/theme/motion_tokens.dart';
 import 'core/widgets/notched_card.dart';
 
 import 'dart:async';
@@ -64,10 +65,17 @@ class _FriendActionState extends State<FriendAction> {
     if (oldWidget.relation != widget.relation) relation = widget.relation;
   }
 
-  Future<void> _run(Future<Map<String, dynamic>> Function(Api api) action) async {
+  /// Оптимістично: кнопка одразу показує очікуваний стан, сервер підтверджує
+  /// або виправляє його; при помилці стан повертається.
+  Future<void> _run(Future<Map<String, dynamic>> Function(Api api) action, {String? expect}) async {
     if (busy) return;
     final session = AppScope.read(context).session;
-    setState(() => busy = true);
+    final before = relation;
+    Haptics.select();
+    setState(() {
+      busy = true;
+      if (expect != null) relation = expect;
+    });
     try {
       final result = await action(session.api);
       final next = text(result['relation']) ?? relation;
@@ -75,7 +83,10 @@ class _FriendActionState extends State<FriendAction> {
       widget.onChanged?.call(next);
       unawaited(session.refreshCounters());
     } catch (e) {
-      if (mounted) toast(context, e);
+      if (mounted) {
+        setState(() => relation = before);
+        toast(context, e);
+      }
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -83,7 +94,7 @@ class _FriendActionState extends State<FriendAction> {
 
   Future<void> _friendMenu() async {
     final remove = await confirm(context, tr('Видалити з друзів?'), action: tr('Видалити'), danger: true);
-    if (remove && mounted) await _run((api) => api.delete('/api/v1/friends/${widget.username}'));
+    if (remove && mounted) await _run((api) => api.delete('/api/v1/friends/${widget.username}'), expect: 'none');
   }
 
   @override
@@ -99,7 +110,7 @@ class _FriendActionState extends State<FriendAction> {
         compact: compactSize,
         expand: widget.expand,
         color: muted,
-        onPressed: busy ? null : () => _run((api) => api.delete('/api/v1/friends/$user')),
+        onPressed: busy ? null : () => _run((api) => api.delete('/api/v1/friends/$user'), expect: 'none'),
       ),
       'incoming' => PrimaryButton(
         label: tr('Прийняти'),
@@ -107,7 +118,7 @@ class _FriendActionState extends State<FriendAction> {
         compact: compactSize,
         expand: widget.expand,
         busy: busy,
-        onPressed: () => _run((api) => api.post('/api/v1/friends/$user/accept')),
+        onPressed: () => _run((api) => api.post('/api/v1/friends/$user/accept'), expect: 'friends'),
       ),
       _ => PrimaryButton(
         label: tr('Додати'),
@@ -115,7 +126,7 @@ class _FriendActionState extends State<FriendAction> {
         compact: compactSize,
         expand: widget.expand,
         busy: busy,
-        onPressed: () => _run((api) => api.post('/api/v1/friends/$user')),
+        onPressed: () => _run((api) => api.post('/api/v1/friends/$user'), expect: 'outgoing'),
       ),
     };
   }

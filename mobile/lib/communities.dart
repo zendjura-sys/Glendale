@@ -1,3 +1,4 @@
+import 'core/theme/motion_tokens.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -313,14 +314,24 @@ class _JoinButtonState extends State<JoinButton> {
       widget.onChanged?.call(next);
       return;
     }
-    setState(() => busy = true);
+    // Оптимістично: відкрита спільнота — одразу «учасник», закрита — «заявка»;
+    // сервер підтверджує, при помилці стан повертається.
+    final before = status;
+    Haptics.select();
+    setState(() {
+      busy = true;
+      status = before == null ? (public ? 'active' : 'pending') : null;
+    });
     try {
-      final data = status == null ? await api.post('/api/v1/communities/$slug/join') : await api.delete('/api/v1/communities/$slug/join');
+      final data = before == null ? await api.post('/api/v1/communities/$slug/join') : await api.delete('/api/v1/communities/$slug/join');
       final next = text(data['membership']);
       if (mounted) setState(() => status = next);
       widget.onChanged?.call(next);
     } catch (e) {
-      if (mounted) toast(context, e);
+      if (mounted) {
+        setState(() => status = before);
+        toast(context, e);
+      }
     } finally {
       if (mounted) setState(() => busy = false);
     }
