@@ -334,3 +334,57 @@ export function autoVertical(r: Rect, out: { width: number; height: number }, ve
         h: Math.round(r.h * k),
     };
 }
+
+// ───────── Трансформації: прилипання й напрямні ─────────
+
+/** Напрямна: вертикальна лінія (x) чи горизонтальна (y) у пікселях полотна. */
+export type Guide = { axis: 'x' | 'y'; at: number };
+
+/**
+ * Прилипання під час перетягування: краї й центр джерела тягнуться до країв і центру полотна та до країв і центрів
+ * інших джерел (у межах threshold). Повертає нове положення й напрямні, які треба показати.
+ */
+export function snapMove(r: Rect, others: Rect[], canvas: { width: number; height: number }, threshold = 10): { x: number; y: number; guides: Guide[] } {
+    const lines = (axis: 'x' | 'y'): number[] => {
+        const size = axis === 'x' ? canvas.width : canvas.height;
+        const out = [0, size / 2, size];
+        for (const o of others) {
+            const p = axis === 'x' ? o.x : o.y;
+            const s = axis === 'x' ? o.w : o.h;
+            out.push(p, p + s / 2, p + s);
+        }
+        return out;
+    };
+    const snap = (axis: 'x' | 'y'): { pos: number; guide: number | null } => {
+        const p = axis === 'x' ? r.x : r.y;
+        const s = axis === 'x' ? r.w : r.h;
+        let best: { d: number; pos: number; guide: number } | null = null;
+        for (const line of lines(axis)) {
+            for (const offset of [0, s / 2, s]) {
+                const d = Math.abs(p + offset - line);
+                if (d <= threshold && (!best || d < best.d)) best = { d, pos: line - offset, guide: line };
+            }
+        }
+        return best ? { pos: Math.round(best.pos), guide: best.guide } : { pos: p, guide: null };
+    };
+    const sx = snap('x');
+    const sy = snap('y');
+    const guides: Guide[] = [];
+    if (sx.guide !== null) guides.push({ axis: 'x', at: sx.guide });
+    if (sy.guide !== null) guides.push({ axis: 'y', at: sy.guide });
+    return { x: sx.pos, y: sy.pos, guides };
+}
+
+/** Кут повороту в межах −180…180 (для збереження й підпису). */
+export function normAngle(deg: number): number {
+    if (!Number.isFinite(deg)) return 0;
+    const a = ((((deg + 180) % 360) + 360) % 360) - 180;
+    return Object.is(a, -0) ? 0 : a;
+}
+
+/** Обрізка Alt + перетягуванням ручки: зсув у пікселях джерела → нові частки обрізки праворуч і знизу (0…0.45). */
+export function cropByDrag(crop: { l: number; t: number; r: number; b: number } | undefined, dx: number, dy: number, w: number, h: number): { l: number; t: number; r: number; b: number } {
+    const c = crop ?? { l: 0, t: 0, r: 0, b: 0 };
+    const lim = (v: number): number => Math.round(Math.min(0.45, Math.max(0, v)) * 1000) / 1000;
+    return { ...c, r: lim(c.r - dx / Math.max(1, w)), b: lim(c.b - dy / Math.max(1, h)) };
+}

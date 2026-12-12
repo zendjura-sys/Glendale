@@ -37,6 +37,13 @@ import {
     History,
     SlidersHorizontal,
     Smartphone,
+    RotateCw,
+    AlignCenter,
+    Maximize,
+    AlignStartVertical,
+    AlignEndVertical,
+    AlignStartHorizontal,
+    AlignEndHorizontal,
 } from 'lucide-react';
 import { Fragment, type PointerEvent as ReactPointerEvent, type ReactNode, useEffect, useReducer, useRef, useState } from 'react';
 import type { CaptureSource, ChatLine, ChatStatus } from '../../../preload';
@@ -50,7 +57,7 @@ import { defaultConfig, migrateRestream, type Scene, type Source, type SourceKin
 import { addCollection, ensureCollections, removeCollection, switchCollection } from './collections';
 import { mediaStore } from './media-store';
 import { importObs, type ObsCollection } from './obs-import';
-import { type AutoSwitch, autoScene, type FfmpegProgress, CHROMA_DEFAULT, hasFilters, healthWarnings, parseFfmpegProgress, REPLAY_CHOICES, type Rect, type VideoFilters, type AudioFx, fxParams, resetTimer, type TimerMode, toggleTimer, TRANSITIONS, type TransitionKind } from './pure';
+import { type AutoSwitch, autoScene, type FfmpegProgress, CHROMA_DEFAULT, hasFilters, healthWarnings, parseFfmpegProgress, REPLAY_CHOICES, type Rect, type Guide, snapMove, cropByDrag, normAngle, type VideoFilters, type AudioFx, fxParams, resetTimer, type TimerMode, toggleTimer, TRANSITIONS, type TransitionKind } from './pure';
 import { hotkeyLabel, parseStudioAction, STUDIO_HOTKEYS } from '../../../main/studio-hotkeys';
 
 const KIND: Record<SourceKind, { label: string; icon: typeof Monitor }> = {
@@ -499,6 +506,7 @@ function Preview({ engine, selected, onSelect, onChange }: { engine: StudioEngin
     const program = useRef<HTMLDivElement>(null);
     const studio = !!engine.config.studioMode;
     const [orient, setOrient] = useState<'h' | 'v'>('h');
+    const [guides, setGuides] = useState<Guide[]>([]);
     // 9:16 редагуємо поза режимом студії: вертикаль завжди показує сцену в ефірі.
     const vert = orient === 'v' && !!engine.config.vertical?.on && !studio;
     const { width, height } = vert ? engine.verticalSize : engine.config.output;
@@ -534,15 +542,22 @@ function Preview({ engine, selected, onSelect, onChange }: { engine: StudioEngin
         if (!source || source.locked) return;
         e.stopPropagation();
         const g0 = geom(source);
-        const start = { x: e.clientX, y: e.clientY, sx: g0.x, sy: g0.y, sw: g0.w, sh: g0.h };
+        const start = { x: e.clientX, y: e.clientY, sx: g0.x, sy: g0.y, sw: g0.w, sh: g0.h, crop: source.filters?.crop };
+        const hasPixels = ['screen', 'window', 'camera', 'image', 'media', 'browser'].includes(source.kind);
         const ratio = g0.w / g0.h;
         const onMove = (ev: PointerEvent): void => {
             const dx = (ev.clientX - start.x) / scale;
             const dy = (ev.clientY - start.y) / scale;
             if (mode === 'move') {
-                // Прилипання до країв полотна (12 px).
-                const snap = (v: number, size: number, max: number): number => (Math.abs(v) < 12 ? 0 : Math.abs(v + size - max) < 12 ? max - size : v);
-                setGeom(source, { x: snap(Math.round(start.sx + dx), start.sw, width), y: snap(Math.round(start.sy + dy), start.sh, height) });
+                // Прилипання до країв і центру полотна та до інших джерел; Ctrl — без прилипання.
+                const next = { x: Math.round(start.sx + dx), y: Math.round(start.sy + dy), w: start.sw, h: start.sh };
+                const others = scene.sources.filter((o) => o.id !== source.id && o.visible && !(vert && o.v?.hidden)).map(geom);
+                const snapped = ev.ctrlKey ? { x: next.x, y: next.y, guides: [] } : snapMove(next, others, { width, height }, 10 / Math.max(0.1, scale) / 2);
+                setGeom(source, { x: snapped.x, y: snapped.y });
+                setGuides(snapped.guides);
+            } else if (ev.altKey && hasPixels) {
+                // Alt + ручка: обрізати праворуч і знизу замість зміни розміру.
+                source.filters = { ...source.filters, crop: cropByDrag(start.crop, dx, dy, start.sw, start.sh) };
             } else {
                 const w = Math.max(40, Math.round(start.sw + dx));
                 setGeom(source, { w, h: ev.shiftKey ? Math.max(20, Math.round(start.sh + dy)) : Math.round(w / ratio) });
@@ -550,6 +565,7 @@ function Preview({ engine, selected, onSelect, onChange }: { engine: StudioEngin
             onChange();
         };
         const onUp = (): void => {
+            setGuides([]);
             window.removeEventListener('pointermove', onMove);
             window.removeEventListener('pointerup', onUp);
         };
@@ -580,11 +596,20 @@ function Preview({ engine, selected, onSelect, onChange }: { engine: StudioEngin
                     <div
                         onPointerDown={(e) => drag(e, 'move')}
                         className={`absolute ring-2 ${source.locked ? 'ring-white/40' : 'cursor-move ring-neon-cyan'}`}
-                        style={{ left: sg.x * scale, top: sg.y * scale, width: sg.w * scale, height: sg.h * scale }}
+                        style={{ left: sg.x * scale, top: sg.y * scale, width: sg.w * scale, height: sg.h * scale, transform: source.rotation ? `rotate(${source.rotation}deg)` : undefined }}
+                        title="Перетягніть · Ctrl — без прилипання · Alt + ручка — обрізати"
                     >
                         {!source.locked && <span onPointerDown={(e) => drag(e, 'resize')} className="absolute -right-1.5 -bottom-1.5 h-3 w-3 cursor-nwse-resize rounded-sm bg-neon-cyan" />}
                     </div>
                 )}
+                {guides.map((g) => (
+                    <span
+                        key={`${g.axis}${g.at}`}
+                        aria-hidden
+                        className="pointer-events-none absolute bg-fuchsia-400/80"
+                        style={g.axis === 'x' ? { left: g.at * scale, top: 0, bottom: 0, width: 1 } : { top: g.at * scale, left: 0, right: 0, height: 1 }}
+                    />
+                ))}
             </div>
     );
     if (!studio) {
@@ -769,9 +794,61 @@ function Properties({ engine, source, onChange }: { engine: StudioEngine; source
                     )}
                 </div>
             )}
+            <Transform engine={engine} source={source} onChange={onChange} />
             <p className="mt-1 text-[11px] text-white/35">
-                {source.w}×{source.h} у ({source.x}, {source.y}) · Shift — довільні пропорції
+                {source.w}×{source.h} у ({source.x}, {source.y}) · Shift — довільні пропорції · Ctrl — без прилипання · Alt + ручка — обрізати
             </p>
+        </div>
+    );
+}
+
+/** Трансформація: поворот і швидке вирівнювання по полотну основного виходу. */
+function Transform({ engine, source, onChange }: { engine: StudioEngine; source: Source; onChange: () => void }) {
+    const { width, height } = engine.config.output;
+    const angle = source.rotation ?? 0;
+    const rotate = (deg: number): void => {
+        source.rotation = normAngle(deg) || undefined;
+        onChange();
+    };
+    const place = (patch: Partial<Rect>): void => {
+        if (source.locked) return;
+        Object.assign(source, patch);
+        onChange();
+    };
+    const btn = 'grid h-7 min-w-7 place-items-center rounded-md bg-white/5 px-1.5 text-[11px] text-white/70 hover:bg-white/10 hover:text-white disabled:opacity-40';
+    return (
+        <div className="mt-1 mb-1.5 space-y-1.5">
+            <label className="flex items-center gap-2 text-xs text-white/60">
+                <span className="w-20 shrink-0">Поворот</span>
+                <input type="range" min={-180} max={180} step={1} value={angle} onChange={(e) => rotate(Number(e.target.value))} className="min-w-0 flex-1 accent-[#a855f7]" />
+                <span className="w-9 text-right text-[11px] text-white/40 tabular-nums">{angle}°</span>
+            </label>
+            <div className="flex flex-wrap gap-1">
+                <button type="button" className={btn} title="Повернути на −90°" onClick={() => rotate(angle - 90)}>
+                    <RotateCcw size={12} />
+                </button>
+                <button type="button" className={btn} title="Повернути на +90°" onClick={() => rotate(angle + 90)}>
+                    <RotateCw size={12} />
+                </button>
+                <button type="button" className={btn} disabled={source.locked} title="По центру полотна" onClick={() => place({ x: Math.round((width - source.w) / 2), y: Math.round((height - source.h) / 2) })}>
+                    <AlignCenter size={12} />
+                </button>
+                <button type="button" className={btn} disabled={source.locked} title="На весь кадр" onClick={() => place({ x: 0, y: 0, w: width, h: height })}>
+                    <Maximize size={12} />
+                </button>
+                <button type="button" className={btn} disabled={source.locked} title="Ліворуч" onClick={() => place({ x: 0 })}>
+                    <AlignStartVertical size={12} />
+                </button>
+                <button type="button" className={btn} disabled={source.locked} title="Праворуч" onClick={() => place({ x: width - source.w })}>
+                    <AlignEndVertical size={12} />
+                </button>
+                <button type="button" className={btn} disabled={source.locked} title="Догори" onClick={() => place({ y: 0 })}>
+                    <AlignStartHorizontal size={12} />
+                </button>
+                <button type="button" className={btn} disabled={source.locked} title="Донизу" onClick={() => place({ y: height - source.h })}>
+                    <AlignEndHorizontal size={12} />
+                </button>
+            </div>
         </div>
     );
 }

@@ -24,6 +24,8 @@ export type Source = {
     h: number;
     /** Фільтри відео (обрізка, колір, розмиття, прозорість, хромакей). */
     filters?: VideoFilters;
+    /** Поворот навколо центру, градуси (−180…180). */
+    rotation?: number;
     /** Своє місце у вертикальному виході 9:16 (типово — центральний кроп) і чи показувати там. */
     v?: Rect & { hidden?: boolean };
     props: { captureId?: string; deviceId?: string; src?: string; text?: string; color?: string; size?: number; font?: string; bold?: boolean; fit?: 'contain' | 'cover'; mirror?: boolean; background?: string;
@@ -562,48 +564,63 @@ export class StudioEngine {
         for (const src of scene.sources) {
             if (!src.visible || (vertical && src.v?.hidden)) continue;
             const s: Source = vertical ? { ...src, ...this.vrect(src) } : src;
-            if (s.kind === 'color') {
-                ctx.fillStyle = s.props.color ?? '#101420';
-                ctx.fillRect(s.x, s.y, s.w, s.h);
+            const angle = src.rotation ?? 0;
+            if (!angle) {
+                this.drawSource(src, s, ctx, vertical);
                 continue;
             }
-            if (s.kind === 'text' || s.kind === 'timer' || s.kind === 'counter') {
-                const text = s.kind === 'timer' ? timerText(s.props, Date.now()) : s.kind === 'counter' ? counterText(s.props) : (s.props.text ?? '');
-                this.drawText(s, text, ctx);
-                continue;
-            }
-            if (s.kind === 'goals' || s.kind === 'poll') {
-                this.drawLive(s, ctx);
-                continue;
-            }
-            const m = this.media.get(src.id);
-            if (!m) continue;
-            const el = m.el;
-            const fullW = el instanceof HTMLVideoElement ? el.videoWidth : el instanceof HTMLCanvasElement ? el.width : el.naturalWidth;
-            const fullH = el instanceof HTMLVideoElement ? el.videoHeight : el instanceof HTMLCanvasElement ? el.height : el.naturalHeight;
-            if (!fullW || !fullH) continue;
-            const f = s.filters;
-            const { sx, sy, sw, sh } = cropRect(fullW, fullH, f?.crop);
-            const fit = s.props.fit ?? 'contain';
-            const scale = fit === 'cover' ? Math.max(s.w / sw, s.h / sh) : Math.min(s.w / sw, s.h / sh);
-            const dw = sw * scale;
-            const dh = sh * scale;
-            const image = f?.chroma?.on ? this.keyed(vertical ? `${src.id}:v` : src.id, el, sx, sy, sw, sh, dw, dh, f.chroma) : null;
+            // Поворот навколо центру джерела.
             ctx.save();
-            ctx.beginPath();
-            ctx.rect(s.x, s.y, s.w, s.h);
-            ctx.clip();
-            ctx.filter = cssFilter(f);
-            ctx.globalAlpha = typeof f?.opacity === 'number' ? Math.min(1, Math.max(0, f.opacity)) : 1;
-            const dx = s.props.mirror ? s.w - (s.w - dw) / 2 - dw : s.x + (s.w - dw) / 2;
-            if (s.props.mirror) {
-                ctx.translate(s.x + s.w, 0);
-                ctx.scale(-1, 1);
-            }
-            if (image) ctx.drawImage(image, dx, s.y + (s.h - dh) / 2, dw, dh);
-            else ctx.drawImage(el, sx, sy, sw, sh, dx, s.y + (s.h - dh) / 2, dw, dh);
+            ctx.translate(s.x + s.w / 2, s.y + s.h / 2);
+            ctx.rotate((angle * Math.PI) / 180);
+            ctx.translate(-(s.x + s.w / 2), -(s.y + s.h / 2));
+            this.drawSource(src, s, ctx, vertical);
             ctx.restore();
         }
+    }
+
+    private drawSource(src: Source, s: Source, ctx: CanvasRenderingContext2D, vertical: boolean): void {
+        if (s.kind === 'color') {
+            ctx.fillStyle = s.props.color ?? '#101420';
+            ctx.fillRect(s.x, s.y, s.w, s.h);
+            return;
+        }
+        if (s.kind === 'text' || s.kind === 'timer' || s.kind === 'counter') {
+            const text = s.kind === 'timer' ? timerText(s.props, Date.now()) : s.kind === 'counter' ? counterText(s.props) : (s.props.text ?? '');
+            this.drawText(s, text, ctx);
+            return;
+        }
+        if (s.kind === 'goals' || s.kind === 'poll') {
+            this.drawLive(s, ctx);
+            return;
+        }
+        const m = this.media.get(src.id);
+        if (!m) return;
+        const el = m.el;
+        const fullW = el instanceof HTMLVideoElement ? el.videoWidth : el instanceof HTMLCanvasElement ? el.width : el.naturalWidth;
+        const fullH = el instanceof HTMLVideoElement ? el.videoHeight : el instanceof HTMLCanvasElement ? el.height : el.naturalHeight;
+        if (!fullW || !fullH) return;
+        const f = s.filters;
+        const { sx, sy, sw, sh } = cropRect(fullW, fullH, f?.crop);
+        const fit = s.props.fit ?? 'contain';
+        const scale = fit === 'cover' ? Math.max(s.w / sw, s.h / sh) : Math.min(s.w / sw, s.h / sh);
+        const dw = sw * scale;
+        const dh = sh * scale;
+        const image = f?.chroma?.on ? this.keyed(vertical ? `${src.id}:v` : src.id, el, sx, sy, sw, sh, dw, dh, f.chroma) : null;
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(s.x, s.y, s.w, s.h);
+        ctx.clip();
+        ctx.filter = cssFilter(f);
+        ctx.globalAlpha = typeof f?.opacity === 'number' ? Math.min(1, Math.max(0, f.opacity)) : 1;
+        const dx = s.props.mirror ? s.w - (s.w - dw) / 2 - dw : s.x + (s.w - dw) / 2;
+        if (s.props.mirror) {
+            ctx.translate(s.x + s.w, 0);
+            ctx.scale(-1, 1);
+        }
+        if (image) ctx.drawImage(image, dx, s.y + (s.h - dh) / 2, dw, dh);
+        else ctx.drawImage(el, sx, sy, sw, sh, dx, s.y + (s.h - dh) / 2, dw, dh);
+        ctx.restore();
     }
 
     /**
