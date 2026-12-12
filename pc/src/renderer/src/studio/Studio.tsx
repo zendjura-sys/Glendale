@@ -382,6 +382,7 @@ function StudioBody({ engine }: { engine: StudioEngine }) {
                         {hotkeysOn && hotkeysTaken.length < STUDIO_HOTKEYS.length && <span className="ml-auto text-amber-300" title="Ці поєднання вже зайняла інша програма">{STUDIO_HOTKEYS.length - hotkeysTaken.length} зайн.</span>}
                     </label>
                     <AutoSwitchPanel config={config} onChange={commit} />
+                    <RemotePanel engine={engine} />
                     {config.studioMode && (
                         <button type="button" onClick={() => (engine.transition(), commit())} disabled={scene.id === config.active} className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-lg bg-neon-cyan/20 py-1.5 text-sm font-semibold ring-1 ring-neon-cyan/50 hover:bg-neon-cyan/30 disabled:opacity-40">
                             <ArrowRightLeft size={14} /> Перехід
@@ -1525,6 +1526,67 @@ function RestreamDialog({ dests, onChange, onClose }: { dests: Destination[]; on
 }
 
 /** Автоперемикач сцен: що показувати, коли гра у фокусі, коли її немає, і правила для окремих ігор. */
+/**
+ * Пульт з телефона: сервер у локальній мережі, QR з посиланням; студія надсилає йому стан
+ * (сцени, звук, запис), дії телефона приходять як гарячі клавіші.
+ */
+function RemotePanel({ engine }: { engine: StudioEngine }) {
+    const [remote, setRemote] = useState<{ url: string; qr: string } | null>(null);
+    const [note, setNote] = useState<string | null>(null);
+    const [show, setShow] = useState(false);
+    const config = engine.config;
+    const toggle = async (on: boolean): Promise<void> => {
+        setNote(null);
+        const r = await window.gamecon.studio.remote(on);
+        if (!on || !r) return setRemote(null);
+        if (!r.ok || !r.url || !r.qr) return setNote(r.message ?? 'Не вдалося увімкнути пульт.');
+        setRemote({ url: r.url, qr: r.qr });
+        setShow(true);
+    };
+    useEffect(() => () => void window.gamecon.studio.remote(false), []);
+    // Стан для телефона — лише коли щось змінилось.
+    const last = useRef('');
+    useEffect(() => {
+        if (!remote) return;
+        const state = {
+            scenes: config.scenes.map((s) => ({ name: s.name, active: s.id === config.active })),
+            mic: { muted: config.mic.muted, enabled: config.mic.enabled },
+            desktop: { muted: config.desktop.muted, enabled: config.desktop.enabled },
+            recording: engine.recording,
+            live: engine.live,
+            rtmp: engine.rtmp,
+            studioMode: !!config.studioMode,
+            replay: engine.replaying,
+        };
+        const json = JSON.stringify(state);
+        if (json === last.current) return;
+        last.current = json;
+        window.gamecon.studio.remoteState(state);
+    });
+    return (
+        <div className="mt-1">
+            <label className="flex items-center gap-2 text-xs text-white/60" title="Керуйте сценами, мікрофоном і записом з телефона в тій самій мережі">
+                <input type="checkbox" checked={!!remote} onChange={(e) => void toggle(e.target.checked)} className="accent-[#22d3ee]" />
+                Пульт з телефона
+                {remote && (
+                    <button type="button" onClick={() => setShow((v) => !v)} className="ml-auto text-[11px] text-[#8fa6ff] hover:underline">
+                        {show ? 'сховати QR' : 'QR'}
+                    </button>
+                )}
+            </label>
+            {note && <p className="mt-1 text-[11px] text-rose-300">{note}</p>}
+            {remote && show && (
+                <div className="mt-1.5 flex items-start gap-2 rounded-lg bg-white/[0.04] p-2 ring-1 ring-white/10">
+                    <img src={remote.qr} alt="QR-код пульта" className="h-24 w-24 shrink-0 rounded-md" />
+                    <p className="min-w-0 text-[11px] leading-snug text-white/50">
+                        Скануйте телефоном у тій самій мережі Wi-Fi. Ключ у посиланні діє, поки пульт увімкнено.
+                    </p>
+                </div>
+            )}
+        </div>
+    );
+}
+
 function AutoSwitchPanel({ config, onChange }: { config: StudioConfig; onChange: () => void }) {
     const auto: AutoSwitch = config.autoSwitch ?? { enabled: false, game: config.scenes[0]?.id ?? '', idle: config.scenes.find((s) => /перерв/i.test(s.name))?.id ?? '', rules: [] };
     const set = (patch: Partial<AutoSwitch>): void => {

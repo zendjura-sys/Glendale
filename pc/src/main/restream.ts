@@ -1,4 +1,5 @@
 import { ipcMain, type WebContents } from 'electron';
+import { pushRemoteChat } from './remote';
 import { type ChatLine, kickSlug, parseKickEvent, parseTwitchLine, parseYoutubeChat, type Platform, twitchChannel, youtubeBootstrap, youtubeTarget } from './restream-pure';
 
 /**
@@ -21,6 +22,7 @@ class ChatHub {
         if (this.seen.has(key)) return;
         this.seen.add(key);
         if (this.seen.size > 2000) this.seen = new Set([...this.seen].slice(-1000));
+        pushRemoteChat({ platform: line.platform, author: line.author, text: line.text, at: line.at });
         if (!this.sender.isDestroyed()) this.sender.send('chat:message', line);
     }
 

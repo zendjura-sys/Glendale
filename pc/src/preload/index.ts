@@ -123,6 +123,9 @@ const api = {
         /** Глобальні гарячі клавіші студії (Ctrl+Alt+…); повертає ті, що вдалося зайняти. */
         hotkeys: (on: boolean) => ipcRenderer.invoke('studio:hotkeys', on) as Promise<string[]>,
         onHotkey: (listener: (action: string) => void) => on('studio:hotkey', listener),
+        /** Пульт з телефона: увімкнути сервер у локальній мережі (посилання й QR) і надсилати йому стан. */
+        remote: (on: boolean) => ipcRenderer.invoke('studio:remote', on) as Promise<{ ok: boolean; url?: string; qr?: string; message?: string } | null>,
+        remoteState: (state: unknown) => ipcRenderer.send('studio:remote-state', state),
         /** Джерело «Браузер»: сторінка поза екраном, кадри BGRA приходять у onBrowserFrame. */
         browserOpen: (id: string, url: string, width: number, height: number, css: string) => ipcRenderer.invoke('browser-source:open', id, url, width, height, css) as Promise<boolean>,
         system: () => ipcRenderer.invoke('studio:system') as Promise<{ cpu: number; diskFreeGb: number | null }>,

@@ -4,6 +4,7 @@ import { cpus } from 'node:os';
 import { join } from 'node:path';
 import { app, BrowserWindow, desktopCapturer, dialog, globalShortcut, ipcMain, session, type WebContents } from 'electron';
 import { registerChatHub } from './restream';
+import { registerRemote } from './remote';
 import { outputArgs } from './restream-pure';
 import { ENCODERS, type EncoderId, encoderOf, parseEncoders, presetOf, probeArgs, uploadKbps, videoArgs } from './encoders';
 import { API_ROOT } from './session';
@@ -141,4 +142,5 @@ export function registerStudio(openStudio: () => void): void {
     });
 
     registerChatHub();
+    registerRemote();
 }
