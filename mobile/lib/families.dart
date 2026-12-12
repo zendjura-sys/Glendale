@@ -261,35 +261,15 @@ class FamiliesStatsCard extends StatelessWidget {
   final Map<String, dynamic> stats;
 
   @override
-  Widget build(BuildContext context) {
-    Widget tile(String value, String label) => Expanded(
-          child: Glass(
-            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
-            child: Column(children: [
-              FitText(value, style: display(22), maxLines: 1),
-              const SizedBox(height: 2),
-              FitText(label, style: body(12, color: muted), maxLines: 1),
-            ]),
-          ),
-        );
-    final players = (stats['players'] as num?)?.toInt() ?? 0;
-    return Glass(
-      padding: const EdgeInsets.all(16),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(tr('Активні спільноти'), style: display(20)),
-        const SizedBox(height: 6),
-        Text(tr('Приєднуйся до відкритих складів або формуй власну команду та піднімайся в рейтингу.'), style: body(13.5, color: soft)),
-        const SizedBox(height: 14),
-        Row(children: [
-          tile(compact(stats['families'] ?? 0), tr('Активних сімей')),
-          const SizedBox(width: 10),
-          tile(compact(stats['recruiting'] ?? 0), tr('Іде набір')),
-          const SizedBox(width: 10),
-          tile(players >= 100 ? '${compact(players ~/ 10 * 10)}+' : compact(players), tr('Гравців у складах')),
-        ]),
-      ]),
-    );
-  }
+  Widget build(BuildContext context) => CatalogStatsCard(
+        title: tr('Активні спільноти'),
+        text: tr('Приєднуйся до відкритих складів або формуй власну команду та піднімайся в рейтингу.'),
+        tiles: [
+          (compact(stats['families'] ?? 0), tr('Активних сімей')),
+          (compact(stats['recruiting'] ?? 0), tr('Іде набір')),
+          (CatalogStatsCard.players(stats['players']), tr('Гравців у складах')),
+        ],
+      );
 }
 
 class _MyFamilyCard extends StatelessWidget {

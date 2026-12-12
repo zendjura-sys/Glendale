@@ -53,7 +53,7 @@ class ClanLogo extends StatelessWidget {
   }
 }
 
-/// Рядок клану в списках.
+/// Рядок клану в списках («Мої», сторінка гри): логотип, [тег] назва, гра, склад і стан заявки.
 class ClanTile extends StatelessWidget {
   const ClanTile(this.clan, {super.key});
   final Map<String, dynamic> clan;
@@ -62,31 +62,66 @@ class ClanTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final game = mapOf(clan['game']);
     return Glass(
-      padding: const EdgeInsets.all(10),
-      radius: 18,
+      padding: const EdgeInsets.all(14),
       onTap: () => context.push('/clans/${clan['slug']}'),
       child: Row(children: [
-        ClanLogo(clan),
+        ClanLogo(clan, size: 56),
         const SizedBox(width: 12),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            FitText(text(clan['display_name']) ?? '', style: body(14.5, weight: FontWeight.w600)),
+            Text.rich(_clanTitle(clan), maxLines: 1, overflow: TextOverflow.ellipsis),
             const SizedBox(height: 2),
-            FitText(text(game['name']) ?? '—', style: body(12, color: muted)),
-            const SizedBox(height: 2),
+            FitText(text(game['name']) ?? '—', style: body(12, color: muted), maxLines: 1),
+            const SizedBox(height: 6),
             Row(children: [
-              Icon(LucideIcons.usersRound, size: 13, color: faint),
+              Flexible(child: Pill(label: text(clan['type_label']) ?? '')),
+              const SizedBox(width: 8),
+              Icon(LucideIcons.usersRound, size: 13, color: muted),
               const SizedBox(width: 4),
-              Text(compact(clan['members_count']), style: body(12, color: faint)),
-              const SizedBox(width: 10),
-              if (clan['pending'] == true)
-                Text(tr('заявка на розгляді'), style: body(12, color: gold))
-              else if (clan['is_recruiting'] == true)
-                Text(tr('набір відкрито'), style: body(12, color: green)),
+              Text(compact(clan['members_count']), style: body(12, color: muted)),
+              if (clan['pending'] == true) ...[
+                const SizedBox(width: 8),
+                Expanded(flex: 2, child: Align(alignment: Alignment.centerRight, child: Pill(label: tr('Заявка на розгляді'), color: gold))),
+              ],
             ]),
           ]),
         ),
       ]),
+    );
+  }
+}
+
+InlineSpan _clanTitle(Map<String, dynamic> clan) => TextSpan(children: [
+      if (text(clan['tag']) != null) TextSpan(text: '[${clan['tag']}] ', style: body(15, color: gold, weight: FontWeight.w800)),
+      TextSpan(text: text(clan['name']) ?? text(clan['display_name']) ?? '', style: body(15, weight: FontWeight.w700)),
+    ]);
+
+/// Картка клану в каталозі — як картка сім’ї: обкладинка гри, логотип, опис, склад і набір.
+class ClanCard extends StatelessWidget {
+  const ClanCard(this.clan, {super.key});
+  final Map<String, dynamic> clan;
+
+  @override
+  Widget build(BuildContext context) {
+    final game = mapOf(clan['game']);
+    return CoverCard(
+      cover: text(game['cover']),
+      logo: ClanLogo(clan, size: 60),
+      title: _clanTitle(clan),
+      description: [text(game['name']), text(clan['description'])].whereType<String>().join(' · ').trim().isEmpty ? null : [text(game['name']), text(clan['description'])].whereType<String>().join(' · '),
+      trailing: clan['verified'] == true ? Icon(LucideIcons.shieldCheck, size: 18, color: green) : null,
+      onTap: () => context.push('/clans/${clan['slug']}'),
+      footer: [
+        Flexible(child: Pill(label: text(clan['type_label']) ?? '')),
+        const SizedBox(width: 10),
+        Icon(LucideIcons.usersRound, size: 14, color: muted),
+        const SizedBox(width: 4),
+        Text(compact(clan['members_count']), style: body(12, color: muted)),
+        if (clan['is_recruiting'] == true) ...[
+          const SizedBox(width: 8),
+          Expanded(flex: 2, child: Align(alignment: Alignment.centerRight, child: Pill(label: tr('Набір відкрито'), color: green))),
+        ],
+      ],
     );
   }
 }
@@ -143,25 +178,43 @@ class _ClansScreenState extends State<ClansScreen> {
     final clans = Listing.parse(d['clans']).items;
     final types = mapOf(d['types']);
     final filterGame = mapOf(mapOf(d['filters'])['game']);
+    final stats = mapOf(d['stats']);
+    final session = AppScope.read(context).session;
     return ScreenScroll(
       onRefresh: _load,
       children: [
-        HeroCard(
-          badge: tr('КЛАНИ Й ГІЛЬДІЇ'),
-          title: tr('Грайте'),
-          accent: tr('командою'),
-          text: tr('Знайдіть клан для своєї гри або створіть власний: новини, заходи, скарбниця, голосові кімнати й чат.'),
-          children: [
-            PrimaryButton(label: tr('Створити клан або гільдію'), icon: LucideIcons.plus, onPressed: () => context.push('/clans/create${game == null ? '' : '?game=$game'}')),
-            if (AppScope.read(context).session.pluginOn('clan_league')) ...[
-              const SizedBox(height: 8),
-              GhostButton(label: tr('Ліга кланів'), icon: LucideIcons.trophy, iconColor: gold, onPressed: () => context.push('/clans/league')),
-            ],
-            if (AppScope.read(context).session.pluginOn('clan_follow')) ...[
-              const SizedBox(height: 8),
-              GhostButton(label: tr('Команди, за якими стежу'), icon: LucideIcons.bell, onPressed: () => context.push('/clans/following')),
-            ],
-            const SizedBox(height: 10),
+        PageTitle(
+          tr('Клани й гільдії'),
+          trailing: PrimaryButton(label: tr('Створити'), icon: LucideIcons.plus, expand: false, onPressed: () => context.push('/clans/create${game == null ? '' : '?game=$game'}')),
+        ),
+        CatalogStatsCard(
+          title: tr('Грайте командою'),
+          text: tr('Знайдіть клан для своєї гри або зберіть власний склад: новини, заходи, скарбниця, голосові кімнати й чат.'),
+          tiles: [
+            (compact(stats['clans'] ?? 0), tr('Кланів і гільдій')),
+            (compact(stats['recruiting'] ?? 0), tr('Іде набір')),
+            (CatalogStatsCard.players(stats['players']), tr('Гравців у складах')),
+          ],
+        ),
+        if (session.pluginOn('clan_league') || session.pluginOn('clan_follow')) ...[
+          const SizedBox(height: 10),
+          Row(children: [
+            if (session.pluginOn('clan_league'))
+              Expanded(child: GhostButton(label: tr('Ліга кланів'), icon: LucideIcons.trophy, iconColor: gold, onPressed: () => context.push('/clans/league'))),
+            if (session.pluginOn('clan_league') && session.pluginOn('clan_follow')) const SizedBox(width: 8),
+            if (session.pluginOn('clan_follow'))
+              Expanded(child: GhostButton(label: tr('Стежу'), icon: LucideIcons.bell, onPressed: () => context.push('/clans/following'))),
+          ]),
+        ],
+        const SizedBox(height: 6),
+        if (mine.isNotEmpty) ...[
+          SectionLabel(tr('Мої клани')),
+          for (final c in mine) Padding(padding: const EdgeInsets.only(bottom: 10), child: ClanTile(c)),
+        ],
+        SectionLabel(tr('Каталог кланів')),
+        Glass(
+          padding: const EdgeInsets.all(12),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             GcField(
               controller: query,
               label: tr('Назва або тег'),
@@ -192,17 +245,13 @@ class _ClansScreenState extends State<ClansScreen> {
                 },
               ),
             ],
-          ],
+          ]),
         ),
-        if (mine.isNotEmpty) ...[
-          SectionLabel(tr('Мої')),
-          for (final c in mine) Padding(padding: const EdgeInsets.only(bottom: 8), child: ClanTile(c)),
-        ],
-        SectionLabel(tr('Знайти клан')),
+        const SizedBox(height: 12),
         if (clans.isEmpty)
           EmptyState(icon: LucideIcons.swords, title: tr('Кланів не знайдено'), text: tr('Створіть свій — оберіть гру й потрібні розділи.'))
         else
-          for (final c in clans) Padding(padding: const EdgeInsets.only(bottom: 8), child: ClanTile(c)),
+          for (final c in clans) Padding(padding: const EdgeInsets.only(bottom: 10), child: ClanCard(c)),
       ],
     );
   }

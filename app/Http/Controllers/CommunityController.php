@@ -27,6 +27,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -49,6 +50,32 @@ class CommunityController extends Controller
      * Мої спільноти, ті, якими керую, і каталог «Огляд». Каталог відкритий і гостям (без входу) —
      * з добірками й сортуванням; спільноти, приховані власником, у ньому не показуються.
      */
+    /** Учасники спільнот, що були в мережі останні 5 хвилин; «невидимки» не рахуються. */
+    private function onlineMembers(): \Illuminate\Database\Query\Builder
+    {
+        return DB::table('community_members')
+            ->join('users', 'users.id', '=', 'community_members.user_id')
+            ->where('community_members.status', CommunityMember::STATUS_ACTIVE)
+            ->where('users.last_seen_at', '>', now()->subMinutes(5))
+            ->where(fn ($q) => $q->whereNull('users.preferences->presence')->orWhere('users.preferences->presence', '!=', 'invisible'));
+    }
+
+    /**
+     * @param  list<int>  $ids
+     * @return array<int, int>
+     */
+    private function onlineCounts(array $ids): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+
+        return $this->onlineMembers()->whereIn('community_members.community_id', $ids)
+            ->groupBy('community_members.community_id')
+            ->selectRaw('community_members.community_id as id, count(*) as n')
+            ->pluck('n', 'id')->map(fn ($n) => (int) $n)->all();
+    }
+
     public function index(Request $request, CommunityExplore $explore): Response
     {
         $user = $request->user();
@@ -80,7 +107,9 @@ class CommunityController extends Controller
             'managed' => in_array($c->id, $managed),
         ];
         $page = $query->paginate(self::PER_PAGE)->withQueryString();
-        $page->setCollection($page->getCollection()->map($card));
+        // «Зараз онлайн» на картці, як у каталозі серверів Discord: один груповий запит на сторінку.
+        $online = $this->onlineCounts(array_values($page->getCollection()->map(fn (Community $c) => $c->id)->all()));
+        $page->setCollection($page->getCollection()->map(fn (Community $c) => [...$card($c), 'online_count' => $online[$c->id] ?? 0]));
         $showSections = $exploreOn && $tab === 'discover' && $term === '' && $category === null && $sort === 'popular';
 
         return Inertia::render('communities/index', [
@@ -88,6 +117,11 @@ class CommunityController extends Controller
             'filters' => ['q' => $term, 'category' => $category, 'sort' => $sort],
             'categories' => Community::CATEGORIES,
             'counts' => ['mine' => count($joined), 'managed' => count($managed)],
+            'stats' => [
+                'communities' => Community::query()->where('is_listed', true)->count(),
+                'members' => (int) Community::query()->where('is_listed', true)->sum('members_count'),
+                'online' => $this->onlineMembers()->distinct()->count('community_members.user_id'),
+            ],
             'sections' => $showSections ? array_map(fn (array $section) => [
                 ...$section,
                 'items' => array_map($card, $section['items']),
@@ -220,6 +254,7 @@ class CommunityController extends Controller
                 'members' => $community->members_count,
                 'posts' => $community->posts()->where('is_draft', false)->where('is_pending', false)->count(),
                 'friends' => (clone $friendsInside)->count(),
+                'online' => $this->onlineCounts([$community->id])[$community->id] ?? 0,
                 'requests' => $membership?->isAdmin() ? $community->memberships()->where('status', CommunityMember::STATUS_PENDING)->count() : 0,
             ],
             'members' => $canView ? $preview->map->toCard()->all() : [],

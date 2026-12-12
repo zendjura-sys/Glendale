@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:share_plus/share_plus.dart';
 import 'api.dart';
+import 'core/widgets/arctic_glass/arctic_fit_text.dart';
 import 'core/widgets/notched_card.dart';
 import 'i18n.dart';
 import 'state.dart';
@@ -371,6 +372,96 @@ class _CommunityVerificationCardState extends State<CommunityVerificationCard> {
           ],
         ]),
       ),
+    );
+  }
+}
+
+
+/// Блок статистики на місці hero у каталогах (сім’ї, клани, спільноти): заголовок, рядок і три плитки.
+class CatalogStatsCard extends StatelessWidget {
+  const CatalogStatsCard({required this.title, required this.text, required this.tiles, super.key});
+  final String title;
+  final String text;
+  final List<(String, String)> tiles;
+
+  /// Велике число гравців — круглимо вниз до десятків і додаємо «+».
+  static String players(Object? value) {
+    final n = (value as num?)?.toInt() ?? 0;
+    return n >= 100 ? '${compact(n ~/ 10 * 10)}+' : compact(n);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    Widget tile((String, String) t) => Expanded(
+          child: Glass(
+            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
+            child: Column(children: [
+              FitText(t.$1, style: display(22), maxLines: 1),
+              const SizedBox(height: 2),
+              FitText(t.$2, style: body(12, color: muted), maxLines: 1),
+            ]),
+          ),
+        );
+    return Glass(
+      padding: const EdgeInsets.all(16),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(title, style: display(20)),
+        const SizedBox(height: 6),
+        Text(text, style: body(13.5, color: soft)),
+        const SizedBox(height: 14),
+        Row(children: [
+          for (var i = 0; i < tiles.length; i++) ...[
+            if (i > 0) const SizedBox(width: 10),
+            tile(tiles[i]),
+          ],
+        ]),
+      ]),
+    );
+  }
+}
+
+/// Картка з обкладинкою в каталогах: смуга-обкладинка, логотип, що наїжджає на неї, назва, опис і рядок фактів.
+class CoverCard extends StatelessWidget {
+  const CoverCard({required this.cover, required this.logo, required this.title, this.description, this.trailing, required this.footer, this.onTap, super.key});
+  final String? cover;
+  final Widget logo;
+  final InlineSpan title;
+  final String? description;
+  final Widget? trailing;
+  final List<Widget> footer;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Glass(
+      padding: EdgeInsets.zero,
+      onTap: onTap,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        SizedBox(
+          height: 70,
+          width: double.infinity,
+          child: ClipRRect(
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
+            child: cover != null ? NetImage(cover) : Container(decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF1E2126), Color(0xFF111316)]))),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Transform.translate(
+              offset: const Offset(0, -24),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                logo,
+                const SizedBox(width: 10),
+                Expanded(child: Text.rich(title, maxLines: 2, overflow: TextOverflow.ellipsis)),
+                ?trailing,
+              ]),
+            ),
+            if (description != null) Transform.translate(offset: const Offset(0, -14), child: FitText(description!, style: body(13, color: soft), maxLines: 2)),
+            Row(children: footer),
+          ]),
+        ),
+      ]),
     );
   }
 }

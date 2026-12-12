@@ -852,25 +852,50 @@ class CommunityCalendarScreen extends StatelessWidget {
   }
 }
 
+/// Дерево каналів спільноти: без активного каналу сервер відповідає переходом на перший — ідемо за ним.
+Future<Map<String, dynamic>> loadCommunityChannels(Api api, String slug) async {
+  final first = await api.get(Api.site('/c/$slug/channels'));
+  final redirect = text(first['redirect']);
+  return redirect == null ? first : api.get(Api.site(redirect));
+}
+
+/// Канали за категоріями: спершу без категорії, далі в порядку сервера.
+List<(String?, List<Map<String, dynamic>>)> communityChannelGroups(Map<String, dynamic> d) {
+  final tree = mapOf(d['tree']);
+  return [
+    if (maps(tree['uncategorized']).isNotEmpty) (null, maps(tree['uncategorized'])),
+    for (final c in maps(tree['categories'])) (text(c['name']), maps(c['channels'])),
+  ];
+}
+
+IconData communityChannelIcon(Map<String, dynamic> ch) => switch (text(ch['type'])) {
+      'voice' => LucideIcons.volume2,
+      'announcement' => LucideIcons.megaphone,
+      _ => LucideIcons.hash,
+    };
+
+/// Текстовий канал — у звичайному чаті застосунку, голосовий — у голосовій кімнаті.
+Future<void> openCommunityChannel(BuildContext context, Api api, String slug, Map<String, dynamic> channel) async {
+  if (channel['type'] == 'voice' && channel['voice_room_id'] != null) {
+    await VoiceCall.instance.join(api, {'id': channel['voice_room_id'], 'name': channel['name']}, label: text(channel['name']) ?? tr('Голосовий канал'), route: '/communities/$slug/channels');
+    return;
+  }
+  try {
+    final d = await api.get(Api.site('/c/$slug/channels/${channel['id']}'));
+    final id = intOf(mapOf(d['active'])['id']);
+    if (id > 0 && context.mounted) context.push('/messages/$id');
+  } catch (e) {
+    if (context.mounted) toast(context, e);
+  }
+}
+
 /// Канали спільноти (категорії → текстові, оголошення, голосові). Текстовий канал відкривається
 /// у звичайному чаті застосунку, голосовий — у голосовій кімнаті.
 class CommunityChannelsScreen extends StatelessWidget {
   const CommunityChannelsScreen({required this.slug, super.key});
   final String slug;
 
-  Future<void> _open(BuildContext context, Api api, Map<String, dynamic> channel) async {
-    if (channel['type'] == 'voice' && channel['voice_room_id'] != null) {
-      await VoiceCall.instance.join(api, {'id': channel['voice_room_id'], 'name': channel['name']}, label: text(channel['name']) ?? tr('Голосовий канал'), route: '/communities/$slug/channels');
-      return;
-    }
-    try {
-      final d = await api.get(Api.site('/c/$slug/channels/${channel['id']}'));
-      final id = intOf(mapOf(d['active'])['id']);
-      if (id > 0 && context.mounted) context.push('/messages/$id');
-    } catch (e) {
-      if (context.mounted) toast(context, e);
-    }
-  }
+  Future<void> _open(BuildContext context, Api api, Map<String, dynamic> channel) => openCommunityChannel(context, api, slug, channel);
 
   Future<void> _create(BuildContext context, Api api, Future<void> Function() reload) async {
     final name = TextEditingController();
@@ -911,22 +936,9 @@ class CommunityChannelsScreen extends StatelessWidget {
     final api = AppScope.read(context).session.api;
     return Remote(
       // Без активного каналу — лише дерево (запит першого каналу сервер відповідає переходом).
-      load: () async {
-        final first = await api.get(Api.site('/c/$slug/channels'));
-        final redirect = text(first['redirect']);
-        return redirect == null ? first : api.get(Api.site(redirect.replaceFirst(RegExp(r'^/'), '/').replaceFirst('/c/$slug/channels/', '/c/$slug/channels/')));
-      },
+      load: () => loadCommunityChannels(api, slug),
       builder: (d, reload) {
-        final tree = mapOf(d['tree']);
-        final groups = <(String?, List<Map<String, dynamic>>)>[
-          if (maps(tree['uncategorized']).isNotEmpty) (null, maps(tree['uncategorized'])),
-          for (final c in maps(tree['categories'])) (text(c['name']), maps(c['channels'])),
-        ];
-        IconData icon(Map<String, dynamic> ch) => switch (text(ch['type'])) {
-          'voice' => LucideIcons.volume2,
-          'announcement' => LucideIcons.megaphone,
-          _ => LucideIcons.hash,
-        };
+        final groups = communityChannelGroups(d);
         return ScreenScroll(
           onRefresh: reload,
           children: [
@@ -940,7 +952,7 @@ class CommunityChannelsScreen extends StatelessWidget {
                 child: Column(children: [
                   for (final ch in channels)
                     ListTile(
-                      leading: Icon(icon(ch), color: accent, size: 20),
+                      leading: Icon(communityChannelIcon(ch), color: accent, size: 20),
                       title: Text(text(ch['name']) ?? '', style: body(15, weight: FontWeight.w600)),
                       subtitle: (ch['voice'] is List && (ch['voice'] as List).isNotEmpty)
                           ? Text(tr('У каналі: {n}', {'n': '${(ch['voice'] as List).length}'}), style: body(12, color: green))

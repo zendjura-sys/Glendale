@@ -218,4 +218,22 @@ class CommunitiesTest extends TestCase
         $this->actingAs($user)->get(route('communities.index'))->assertNotFound();
         $this->actingAs($user)->get(route('communities.show', $community))->assertNotFound();
     }
+
+    public function test_catalog_shows_stats_and_online_without_invisible(): void
+    {
+        [$owner, $online, $hidden, $viewer] = User::factory()->count(4)->create();
+        $community = $this->community($owner);
+        app(CommunityService::class)->join($community, $online);
+        app(CommunityService::class)->join($community, $hidden);
+        $owner->forceFill(['last_seen_at' => now()->subHour()])->save();
+        $online->forceFill(['last_seen_at' => now()])->save();
+        $hidden->forceFill(['last_seen_at' => now(), 'preferences' => ['presence' => 'invisible']])->save();
+
+        $this->actingAs($viewer)->get(route('communities.index', ['tab' => 'discover']))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('stats.communities', 1)
+                ->where('stats.members', 3)
+                ->where('stats.online', 1)
+                ->where('communities.data.0.online_count', 1));
+    }
 }

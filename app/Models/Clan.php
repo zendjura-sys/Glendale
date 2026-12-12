@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 /**
  * Клан або гільдія мультиплеєрної гри. Тип додає префікс до назви, розділи вмикає засновник.
@@ -258,6 +259,7 @@ class Clan extends Model
             'display_name' => $this->display_name,
             'tag' => $this->tag,
             'logo_url' => $this->logo_url,
+            'description' => $this->description !== null ? Str::limit($this->description, 160) : null,
             'plus' => Packs::clan($this),
             'members_count' => $this->members_count,
             'is_recruiting' => $this->is_recruiting && $this->join_mode !== self::JOIN_CLOSED,

@@ -75,6 +75,11 @@ class ClanController extends Controller
             'clans' => $discover,
             'filters' => ['q' => $filters['q'] ?? '', 'type' => $filters['type'] ?? null, 'game' => $game?->toCard()],
             'types' => Clan::TYPES,
+            'stats' => [
+                'clans' => Clan::query()->count(),
+                'recruiting' => Clan::query()->where('is_recruiting', true)->where('join_mode', '!=', Clan::JOIN_CLOSED)->count(),
+                'players' => (int) Clan::query()->sum('members_count'),
+            ],
         ]);
     }
 
