@@ -1567,7 +1567,7 @@ function RemotePanel({ engine }: { engine: StudioEngine }) {
         <div className="mt-1">
             <label className="flex items-center gap-2 text-xs text-white/60" title="Керуйте сценами, мікрофоном і записом з телефона в тій самій мережі">
                 <input type="checkbox" checked={!!remote} onChange={(e) => void toggle(e.target.checked)} className="accent-[#22d3ee]" />
-                Пульт з телефона
+                Пульт стріму
                 {remote && (
                     <button type="button" onClick={() => setShow((v) => !v)} className="ml-auto text-[11px] text-[#8fa6ff] hover:underline">
                         {show ? 'сховати QR' : 'QR'}

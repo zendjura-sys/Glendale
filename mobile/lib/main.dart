@@ -98,6 +98,7 @@ import 'recaps.dart';
 import 'shell.dart';
 import 'state.dart';
 import 'streamer_media.dart';
+import 'studio_remote.dart';
 import 'phone.dart';
 import 'theme.dart';
 import 'waiting.dart';
@@ -592,6 +593,7 @@ GoRouter buildRouter({required Session session, required TrackPlayer player, req
                 RecordingScreen(key: ValueKey(state.pathParameters['id']), id: int.tryParse(state.pathParameters['id']!) ?? 0, at: int.tryParse(state.uri.queryParameters['t'] ?? '')),
           ),
           GoRoute(path: '/livecast', builder: (_, _) => const LiveCastScreen()),
+          GoRoute(path: '/livecast/remote', builder: (_, _) => const StudioRemoteScreen()),
           GoRoute(
             path: '/livecast/:id',
             builder: (_, state) => LiveCastShowScreen(key: ValueKey(state.pathParameters['id']), id: int.tryParse(state.pathParameters['id']!) ?? 0),

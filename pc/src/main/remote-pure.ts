@@ -51,7 +51,7 @@ export function lanAddresses(nets: Record<string, { family: string | number; add
 export function remotePage(token: string): string {
     const t = JSON.stringify(token);
     return `<!doctype html><html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#131313"><title>Пульт студії GameCon</title><style>
+<meta name="theme-color" content="#131313"><title>Пульт стріму GameCon</title><style>
 :root{color-scheme:dark;--bg:#131313;--card:#22252c;--line:#2e333d;--a:#6b8afd;--t:#f2f3f5;--m:#9aa0ab;--red:#f43f5e}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font:15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
 h1{font-size:17px;margin:0 0 4px}.sub{color:var(--m);font-size:13px;margin:0 0 14px}h2{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--m);margin:18px 0 8px}
@@ -60,7 +60,7 @@ button:active{transform:scale(.98)}button.on{border-color:var(--a);background:co
 .badges{display:flex;gap:6px;flex-wrap:wrap}.b{font-size:12px;padding:3px 9px;border-radius:99px;background:var(--card);color:var(--m)}.b.live{background:var(--red);color:#fff}
 #chat{display:flex;flex-direction:column;gap:6px;max-height:40vh;overflow:auto}.msg{background:var(--card);border-radius:12px;padding:8px 10px;font-size:14px}.msg b{color:var(--a);font-weight:600;margin-right:6px}
 .err{color:var(--red);font-size:13px;min-height:18px;margin-top:10px}
-</style></head><body><h1>Пульт студії GameCon</h1><p class="sub" id="st">Підключаємось…</p><div class="badges" id="badges"></div>
+</style></head><body><h1>Пульт стріму GameCon</h1><p class="sub" id="st">Підключаємось…</p><div class="badges" id="badges"></div>
 <h2>Сцени</h2><div class="grid" id="scenes"></div><h2>Звук і запис</h2><div class="grid" id="ctl"></div><h2>Чат</h2><div id="chat"><span class="sub">Повідомлень ще немає.</span></div><p class="err" id="err"></p>
 <script>
 const T=${t};const q=s=>document.querySelector(s);const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));

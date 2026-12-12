@@ -153,7 +153,11 @@ class _LiveCastScreenState extends State<LiveCastScreen> {
         PageTitle(
           'LiveCast',
           subtitle: tr('{n} в ефірі · {v} дивляться', {'n': '${intOf(pulse['live'])}', 'v': '${intOf(pulse['viewers'])}'}),
-          trailing: RoundIcon(icon: LucideIcons.plus, onTap: _start),
+          trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+            RoundIcon(icon: LucideIcons.monitorSmartphone, tooltip: tr('Пульт стріму'), onTap: () => context.push('/livecast/remote')),
+            const SizedBox(width: 8),
+            RoundIcon(icon: LucideIcons.plus, tooltip: tr('Почати стрім'), onTap: _start),
+          ]),
         ),
         LiveRecordingsTabs(value: tab, onChange: (v) => setState(() => tab = v), recordings: recordingsOn(context), plus: tr('Студія+')),
         if (tab == 'plus')
@@ -381,6 +385,8 @@ class _LiveCastShowScreenState extends State<LiveCastShowScreen> {
           if (features['poll'] == true && poll['open'] != true)
             GhostButton(label: tr('«Ставка ефіру»'), icon: LucideIcons.vote, compact: true, expand: false, onPressed: () => openLivePoll(context, api, widget.id, _apply)),
           if (features['raid'] == true) GhostButton(label: tr('Рейд'), icon: LucideIcons.rocket, compact: true, expand: false, onPressed: () => startLiveRaid(context, api, widget.id)),
+          // Ефір зі студії ПК — сцени, мікрофон і запис керуються з телефона (пульт у локальній мережі).
+          GhostButton(label: tr('Пульт стріму'), icon: LucideIcons.monitorSmartphone, compact: true, expand: false, onPressed: () => context.push('/livecast/remote')),
         ])),
       if (live && features['costream'] == true && costream.isNotEmpty && (host || text(costream['mine']) != null || intOf(costream['live']) > 1))
         gap(LiveCoStreamBox(
