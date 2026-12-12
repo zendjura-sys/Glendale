@@ -1,3 +1,4 @@
+import 'core/theme/motion_tokens.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -461,6 +462,25 @@ class _ClanScreenState extends State<ClanScreen> {
     if (await attempt(context, () => api.post(Api.site('$base$path'), body))) await _load();
   }
 
+  /// «Стежити»: кнопка й лічильник змінюються одразу, сервер підтверджує, помилка — відкат.
+  Future<void> _follow() async {
+    final d = data;
+    if (d == null || d['follow'] is! Map) return;
+    final before = mapOf(d['follow']);
+    final on = before['on'] == true;
+    Haptics.select();
+    setState(() => d['follow'] = {...before, 'on': !on, 'count': intOf(before['count']) + (on ? -1 : 1)});
+    try {
+      await api.post(Api.site('$base/follow'));
+      unawaited(_load());
+    } catch (e) {
+      if (mounted) {
+        setState(() => d['follow'] = before);
+        toast(context, e);
+      }
+    }
+  }
+
   Future<void> _delete(String path) async {
     if (await attempt(context, () => api.delete(Api.site('$base$path')))) await _load();
   }
@@ -557,8 +577,8 @@ class _ClanScreenState extends State<ClanScreen> {
           Wrap(spacing: 8, runSpacing: 8, children: [
             if (d['follow'] is Map)
               mapOf(d['follow'])['on'] == true
-                  ? GhostButton(label: tr('Ви стежите · {n}', {'n': '${mapOf(d['follow'])['count']}'}), icon: LucideIcons.bellOff, expand: false, compact: true, onPressed: () => _act('/follow'))
-                  : GhostButton(label: tr('Стежити'), icon: LucideIcons.bell, expand: false, compact: true, onPressed: () => _act('/follow')),
+                  ? GhostButton(label: tr('Ви стежите · {n}', {'n': '${mapOf(d['follow'])['count']}'}), icon: LucideIcons.bellOff, expand: false, compact: true, onPressed: _follow)
+                  : GhostButton(label: tr('Стежити'), icon: LucideIcons.bell, expand: false, compact: true, onPressed: _follow),
             if (clan['conversation_id'] != null) GhostButton(label: tr('Чат'), icon: LucideIcons.messageCircle, expand: false, compact: true, onPressed: _chat),
             if (d['application'] == null && clan['is_recruiting'] == true)
               PrimaryButton(

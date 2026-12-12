@@ -1,3 +1,4 @@
+import 'core/theme/motion_tokens.dart';
 import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
@@ -61,8 +62,8 @@ class _TopicScreenState extends State<TopicScreen> {
             Align(
               alignment: Alignment.centerLeft,
               child: on
-                  ? GhostButton(label: tr('Ви стежите'), icon: LucideIcons.check, expand: false, compact: true, onPressed: () => _toggle(api))
-                  : PrimaryButton(label: tr('Стежити за темою'), icon: LucideIcons.plus, expand: false, compact: true, onPressed: () => _toggle(api)),
+                  ? GhostButton(label: tr('Ви стежите'), icon: LucideIcons.check, expand: false, compact: true, onPressed: () => _toggle(api, on))
+                  : PrimaryButton(label: tr('Стежити за темою'), icon: LucideIcons.plus, expand: false, compact: true, onPressed: () => _toggle(api, on)),
             ),
             const SizedBox(height: 12),
             if (posts.isEmpty) EmptyState(icon: LucideIcons.hash, title: tr('Поки що тут порожньо'), text: tr('Додайте #{tag} у свій запис — і він з’явиться тут.', {'tag': widget.tag})),
@@ -73,12 +74,17 @@ class _TopicScreenState extends State<TopicScreen> {
     );
   }
 
-  Future<void> _toggle(Api api) async {
+  Future<void> _toggle(Api api, bool on) async {
+    Haptics.select();
+    setState(() => following = !on);
     try {
       final r = await api.post(Api.site('/t/${Uri.encodeComponent(widget.tag)}/follow'));
       if (mounted) setState(() => following = r['following'] == true);
     } catch (e) {
-      if (mounted) toast(context, e);
+      if (mounted) {
+        setState(() => following = on);
+        toast(context, e);
+      }
     }
   }
 }
