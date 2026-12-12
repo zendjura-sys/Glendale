@@ -1,6 +1,7 @@
 import { Room, RoomEvent, Track } from 'livekit-client';
 import { api } from '@/lib/api';
 import { type Destination, rtmpTarget } from '../../../main/restream-pure';
+import type { Collection } from './collections';
 import { mediaStore } from './media-store';
 import { type AutoSwitch, bgraToRgba, counterText, nextIndex, resolveTransition, type TimerMode, timerText, type TransitionKind, transitionFrame } from './pure';
 
@@ -47,6 +48,9 @@ export type StudioConfig = { scenes: Scene[]; active: string; output: Output; mi
     /** Автоперемикач сцен за грою у фокусі. */
     autoSwitch?: AutoSwitch;
     stinger?: Stinger;
+    /** Колекції сцен (поточна — у scenes/active). */
+    collections?: Collection[];
+    collection?: string;
     preview?: string };
 
 export const uid = (): string => Math.random().toString(36).slice(2, 10);
@@ -209,6 +213,13 @@ export class StudioEngine {
         if (next === live) return;
         this.switchScene(next);
         this.config.preview = live;
+        this.onChange();
+    }
+
+    /** Після зміни колекції сцен: без переходу, медіа — під нові сцени. */
+    reloadScenes(): void {
+        this.previous = null;
+        this.syncMedia();
         this.onChange();
     }
 

@@ -17,6 +17,7 @@ import {
     Square,
     SquareStack,
     Trash2,
+    Upload,
     Type,
     Volume2,
     VolumeX,
@@ -43,7 +44,9 @@ import { NotchBadge, NotchedCard } from '@/components/NotchedCard';
 import { IconButton } from '@/components/ui';
 import { api } from '@/lib/api';
 import { defaultConfig, migrateRestream, type Scene, type Source, type SourceKind, type StudioConfig, StudioEngine, uid } from './engine';
+import { addCollection, ensureCollections, removeCollection, switchCollection } from './collections';
 import { mediaStore } from './media-store';
+import { importObs, type ObsCollection } from './obs-import';
 import { type AutoSwitch, autoScene, type FfmpegProgress, healthWarnings, parseFfmpegProgress, resetTimer, type TimerMode, toggleTimer, TRANSITIONS, type TransitionKind } from './pure';
 import { hotkeyLabel, parseStudioAction, STUDIO_HOTKEYS } from '../../../main/studio-hotkeys';
 
@@ -281,6 +284,7 @@ function StudioBody({ engine }: { engine: StudioEngine }) {
             <div className="grid min-h-0 flex-1 grid-cols-[230px_1fr_290px] gap-3 px-3">
                 {/* Сцени. */}
                 <NotchedCard title="Сцени" subtitle={config.studioMode ? 'Клік — у перегляд' : 'Ctrl+1…9 — перемкнути'} glow="cyan" badge={<NotchBadge>{config.scenes.length}</NotchBadge>} badgeWidth={40}>
+                    <Collections engine={engine} onChange={commit} onError={setError} />
                     <ul className="space-y-1">
                         {config.scenes.map((s, i) => (
                             <li key={s.id}>
@@ -1339,6 +1343,82 @@ function StatsButton({ engine }: { engine: StudioEngine }) {
                         <p className="mt-2 border-t border-white/10 pt-2 text-emerald-300">Усе стабільно.</p>
                     )}
                 </div>
+            )}
+        </div>
+    );
+}
+
+/** Колекції сцен (свій набір для кожної гри) й імпорт колекції з OBS. */
+function Collections({ engine, onChange, onError }: { engine: StudioEngine; onChange: () => void; onError: (message: string | null) => void }) {
+    const config = engine.config;
+    const list = ensureCollections(config, uid);
+    const done = (): void => {
+        engine.reloadScenes();
+        onChange();
+    };
+    const importFile = (): void => {
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.accept = 'application/json,.json';
+        input.onchange = async () => {
+            const file = input.files?.[0];
+            if (!file) return;
+            try {
+                const json = JSON.parse(await file.text()) as ObsCollection;
+                const res = importObs(json, config.output, uid);
+                if (!res.scenes.length) throw new Error('У файлі немає сцен OBS.');
+                addCollection(config, json.name ?? file.name.replace(/\.json$/i, ''), res.scenes, res.active, uid);
+                done();
+                onError(res.skipped.length ? `Імпортовано ${res.scenes.length} сцен. Пропущено (немає в GameCon): ${res.skipped.join(', ')}. Екран, вікно, камеру й медіа оберіть заново у властивостях.` : null);
+            } catch (e) {
+                onError(e instanceof SyntaxError ? 'Це не JSON колекції OBS (OBS → Колекція сцен → Експорт).' : (e as Error).message);
+            }
+        };
+        input.click();
+    };
+    const control = 'grid h-7 w-7 shrink-0 place-items-center rounded-md text-white/60 hover:bg-white/10 hover:text-white';
+    return (
+        <div className="mb-2 flex items-center gap-1">
+            <select
+                value={config.collection}
+                onChange={(e) => switchCollection(config, e.target.value) && done()}
+                aria-label="Колекція сцен"
+                className="min-w-0 flex-1 rounded-md bg-white/5 px-1.5 py-1 text-xs text-white outline-none"
+            >
+                {list.map((c) => (
+                    <option key={c.id} value={c.id}>
+                        {c.name}
+                    </option>
+                ))}
+            </select>
+            <button
+                type="button"
+                className={control}
+                title="Нова колекція"
+                aria-label="Нова колекція"
+                onClick={() => {
+                    const name = window.prompt('Назва колекції (напр. CS2 чи GTA RP)', '');
+                    if (name === null) return;
+                    const scene = { id: uid(), name: 'Гра', sources: [] };
+                    addCollection(config, name, [scene], scene.id, uid);
+                    done();
+                }}
+            >
+                <Plus size={13} />
+            </button>
+            <button type="button" className={control} title="Імпорт сцен з OBS (JSON)" aria-label="Імпорт сцен з OBS" onClick={importFile}>
+                <Upload size={13} />
+            </button>
+            {list.length > 1 && (
+                <button
+                    type="button"
+                    className={control}
+                    title="Видалити цю колекцію"
+                    aria-label="Видалити колекцію"
+                    onClick={() => window.confirm('Видалити колекцію разом з її сценами?') && removeCollection(config) && done()}
+                >
+                    <Trash2 size={13} />
+                </button>
             )}
         </div>
     );
