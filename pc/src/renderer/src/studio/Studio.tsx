@@ -45,6 +45,7 @@ import {
     AlignStartHorizontal,
     AlignEndHorizontal,
     Gauge,
+    LayoutTemplate,
 } from 'lucide-react';
 import { Fragment, type PointerEvent as ReactPointerEvent, type ReactNode, useEffect, useReducer, useRef, useState } from 'react';
 import type { CaptureSource, ChatLine, ChatStatus } from '../../../preload';
@@ -57,6 +58,7 @@ import { api } from '@/lib/api';
 import { defaultConfig, migrateRestream, type Scene, type Source, type SourceKind, type StudioConfig, StudioEngine, uid } from './engine';
 import { addCollection, ensureCollections, removeCollection, switchCollection } from './collections';
 import { mediaStore } from './media-store';
+import { TemplatesDialog } from './TemplatesDialog';
 import { importObs, type ObsCollection } from './obs-import';
 import { type AutoSwitch, autoScene, type FfmpegProgress, CHROMA_DEFAULT, hasFilters, healthWarnings, parseFfmpegProgress, REPLAY_CHOICES, canNest, type Rect, type Guide, snapMove, cropByDrag, normAngle, type VideoFilters, type AudioFx, fxParams, resetTimer, type TimerMode, toggleTimer, TRANSITIONS, type TransitionKind } from './pure';
 import { PRESETS, recommendBitrate } from '../../../main/encoders';
@@ -86,7 +88,7 @@ const KIND: Record<SourceKind, { label: string; icon: typeof Monitor }> = {
 export function StudioView() {
     const [config, setConfig] = useState<StudioConfig | null>(null);
     useEffect(() => {
-        void window.gamecon.studio.load<StudioConfig>('studio').then((saved) => setConfig(migrateRestream(saved?.scenes?.length ? { ...defaultConfig(), ...saved } : defaultConfig())));
+        void window.gamecon.studio.load<StudioConfig>('studio').then((saved) => setConfig(migrateRestream(saved?.scenes?.length ? { ...defaultConfig(), ...saved } : { ...defaultConfig(), setup: false })));
     }, []);
     return config ? <Studio initial={config} /> : null;
 }
@@ -1826,8 +1828,11 @@ function Collections({ engine, onChange, onError }: { engine: StudioEngine; onCh
         input.click();
     };
     const control = 'grid h-7 w-7 shrink-0 place-items-center rounded-md text-white/60 hover:bg-white/10 hover:text-white';
+    // Майстер першого запуску відкривається сам; потім — кнопкою «Шаблони й теми».
+    const [templates, setTemplates] = useState(config.setup === false);
     return (
         <div className="mb-2 flex items-center gap-1">
+            {templates && <TemplatesDialog engine={engine} firstRun={config.setup === false} onChange={onChange} onClose={() => setTemplates(false)} />}
             <select
                 value={config.collection}
                 onChange={(e) => switchCollection(config, e.target.value) && done()}
@@ -1854,6 +1859,9 @@ function Collections({ engine, onChange, onError }: { engine: StudioEngine; onCh
                 }}
             >
                 <Plus size={13} />
+            </button>
+            <button type="button" className={control} title="Шаблони сцен і теми оформлення" aria-label="Шаблони сцен і теми" onClick={() => setTemplates(true)}>
+                <LayoutTemplate size={13} />
             </button>
             <button type="button" className={control} title="Імпорт сцен з OBS (JSON)" aria-label="Імпорт сцен з OBS" onClick={importFile}>
                 <Upload size={13} />

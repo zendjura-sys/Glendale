@@ -2,6 +2,7 @@ import { Room, RoomEvent, Track } from 'livekit-client';
 import { api } from '@/lib/api';
 import { type Destination, rtmpTarget } from '../../../main/restream-pure';
 import type { Collection } from './collections';
+import type { Theme } from './templates';
 import { mediaStore } from './media-store';
 import { type AutoSwitch, bgraToRgba, counterText, nextIndex, REPLAY_SEGMENT_MS, replayKeep, resolveTransition, type TimerMode, timerText, type TransitionKind, transitionFrame, chromaKey, cropRect, cssFilter, hexRgb, type VideoFilters, type AudioFx, autoVertical, type Rect, fxParams, gateStep, rmsDb } from './pure';
 
@@ -61,6 +62,10 @@ export type StudioConfig = { scenes: Scene[]; active: string; output: Output; mi
     collection?: string;
     /** Вертикальний вихід 9:16 паралельно з основним (своє розташування джерел). */
     vertical?: { on: boolean };
+    /** Свої теми оформлення стримера (для шаблонів сцен). */
+    themes?: Theme[];
+    /** false — ще не пройдено майстер першого запуску. */
+    setup?: boolean;
     /** Кодувальник трансляції по RTMP (процесор або відеокарта) і пресет. */
     encoder?: { id: string; preset: string };
     /** Буфер повтору ефіру: останні seconds секунд за Ctrl+Alt+B. */
