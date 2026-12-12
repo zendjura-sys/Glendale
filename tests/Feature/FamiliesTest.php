@@ -669,7 +669,11 @@ class FamiliesTest extends TestCase
         $this->actingAs($viewer)->get('/families?tab=recruiting')->assertInertia(fn (Assert $p) => $p
             ->where('filters.tab', 'recruiting')
             ->where('families.data', fn ($rows) => collect($rows)->pluck('tag')->all() === ['SCL'])
-            ->where('recruitingCount', 1));
+            ->where('recruitingCount', 1)
+            // «Активні спільноти»: дві працюючі сім’ї, одна з набором, гравці зі складів.
+            ->where('stats.families', 2)
+            ->where('stats.recruiting', 1)
+            ->where('stats.players', (int) Family::query()->whereIn('status', Family::WORKING)->sum('members_count')));
 
         // Рейтинг сезону: сім’я з підтвердженим звітом — на першому місці.
         $reports = app(ReportService::class);

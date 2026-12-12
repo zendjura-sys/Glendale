@@ -205,15 +205,12 @@ class _FamiliesScreenState extends State<FamiliesScreen> {
     return ScreenScroll(
       onRefresh: () => _load(reset: true),
       children: [
-        HeroCard(
-          badge: 'FAMILY ERP',
-          badgeIcon: LucideIcons.crown,
-          tint: gold,
-          title: tr('Сім’ї'),
-          accent: 'GTA RP',
-          text: tr('Звіти про бізвари й контракти, автоматичні виплати, депозити, склад з квотами, дисципліна й рейтинг — без таблиць і ручних підрахунків.'),
-          children: [PrimaryButton(label: tr('Створити сім’ю'), icon: LucideIcons.plus, expand: false, onPressed: () => context.push('/families/create'))],
+        PageTitle(
+          tr('Сім’ї'),
+          trailing: PrimaryButton(label: tr('Створити'), icon: LucideIcons.plus, expand: false, onPressed: () => context.push('/families/create')),
         ),
+        FamiliesStatsCard(stats: mapOf(data['stats'])),
+        const SizedBox(height: 6),
         if (mine.isNotEmpty) ...[
           SectionLabel(tr('Мої сім’ї')),
           for (final family in mine) Padding(padding: const EdgeInsets.only(bottom: 10), child: _MyFamilyCard(family: family)),
@@ -254,6 +251,43 @@ class _FamiliesScreenState extends State<FamiliesScreen> {
           LoadMore(more: more && !loading, onMore: _load),
         ],
       ],
+    );
+  }
+}
+
+/// «Активні спільноти» на місці hero: скільки сімей працює, де йде набір і скільки гравців у складах.
+class FamiliesStatsCard extends StatelessWidget {
+  const FamiliesStatsCard({required this.stats, super.key});
+  final Map<String, dynamic> stats;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget tile(String value, String label) => Expanded(
+          child: Glass(
+            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
+            child: Column(children: [
+              FitText(value, style: display(22), maxLines: 1),
+              const SizedBox(height: 2),
+              FitText(label, style: body(12, color: muted), maxLines: 1),
+            ]),
+          ),
+        );
+    final players = (stats['players'] as num?)?.toInt() ?? 0;
+    return Glass(
+      padding: const EdgeInsets.all(16),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(tr('Активні спільноти'), style: display(20)),
+        const SizedBox(height: 6),
+        Text(tr('Приєднуйся до відкритих складів або формуй власну команду та піднімайся в рейтингу.'), style: body(13.5, color: soft)),
+        const SizedBox(height: 14),
+        Row(children: [
+          tile(compact(stats['families'] ?? 0), tr('Активних сімей')),
+          const SizedBox(width: 10),
+          tile(compact(stats['recruiting'] ?? 0), tr('Іде набір')),
+          const SizedBox(width: 10),
+          tile(players >= 100 ? '${compact(players ~/ 10 * 10)}+' : compact(players), tr('Гравців у складах')),
+        ]),
+      ]),
     );
   }
 }

@@ -83,7 +83,13 @@ class FamilyController extends FamilyBaseController
             'filters' => ['server' => $server?->slug, 'q' => $filters['q'] ?? '', 'tab' => $tab],
             // Рейтинг сезону (місяця) серед усіх сімей — бали з підтверджених звітів.
             'top' => $tab === 'top' ? Inertia::defer(fn () => $this->seasonTop($server)) : null,
-            'recruitingCount' => Family::query()->whereIn('status', Family::WORKING)->where('is_recruiting', true)->count(),
+            'recruitingCount' => $recruiting = Family::query()->whereIn('status', Family::WORKING)->where('is_recruiting', true)->count(),
+            // «Активні спільноти» замість hero: скільки сімей працює, де йде набір і скільки гравців у складах.
+            'stats' => [
+                'families' => Family::query()->whereIn('status', Family::WORKING)->count(),
+                'recruiting' => $recruiting,
+                'players' => (int) Family::query()->whereIn('status', Family::WORKING)->sum('members_count'),
+            ],
             'servers' => $this->servers(),
         ]);
     }

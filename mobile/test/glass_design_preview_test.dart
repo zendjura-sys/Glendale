@@ -6,6 +6,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gamecon/families.dart';
 import 'package:gamecon/account.dart';
 import 'package:gamecon/shell.dart';
 import 'package:gamecon/state.dart';
@@ -31,7 +32,7 @@ class _FamiliesState extends State<_Families> {
   Widget build(BuildContext context) {
     return ScreenScroll(children: [
       PageTitle('Сім’ї', subtitle: 'Об’єднуйся. Розвивайся. Перемагай.', back: true, trailing: PrimaryButton(label: 'Створити', icon: LucideIcons.plus, expand: false, compact: true, onPressed: () {})),
-      HeroCard(title: 'GameCon', accent: 'Family', badge: 'Прем’єра', text: 'Велика родина гравців з тими ж цінностями!', children: [PrimaryButton(label: 'Приєднатися', expand: false, onPressed: () {})]),
+      const FamiliesStatsCard(stats: {'families': 42, 'recruiting': 18, 'players': 647}),
       const SizedBox(height: 14),
       ChipRow(options: const [('all', 'Усі сім’ї'), ('my', 'Мої сім’ї'), ('inv', 'Запрошення'), ('top', 'Рейтинг')], selected: tab, onSelect: (v) => setState(() => tab = v)),
       const SizedBox(height: 14),
@@ -50,7 +51,7 @@ class _FamiliesState extends State<_Families> {
                   const SizedBox(height: 2),
                   Text(meta, style: body(13, color: muted)),
                   const SizedBox(height: 8),
-                  Pill(label: 'Лідери: NikitaBlack', color: accent),
+                  Pill(label: 'Лідер: NikitaBlack', color: accent),
                 ]),
               ),
               RoundIcon(icon: LucideIcons.chevronRight, onTap: () {}, size: 36),
