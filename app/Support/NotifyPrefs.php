@@ -71,6 +71,7 @@ class NotifyPrefs
         'movie_rating' => 'cinema',
         'waiting_release' => 'cinema',
         'movie_night' => 'cinema',
+        'movie_list_shared' => 'cinema',
         'party_join' => 'party',
         'party_invite' => 'party',
         'party_time' => 'party',

@@ -391,6 +391,9 @@ class MovieListScreen extends StatelessWidget {
         final list = mapOf(d['list']);
         final movies = maps(d['movies']);
         final mine = list['mine'] == true;
+        final canEdit = mine || list['can_edit'] == true;
+        final members = maps(d['members']);
+        final shared = AppScope.read(context).session.pluginOn('shared_watchlist');
         return ScreenScroll(
           onRefresh: reload,
           children: [
@@ -430,6 +433,10 @@ class MovieListScreen extends StatelessWidget {
                   ),
                 ),
               ]),
+            if (shared && (mine || members.isNotEmpty)) ...[
+              const SizedBox(height: 14),
+              _SharedMembers(listId: id, mine: mine, members: members, friends: maps(d['friends']), onChanged: reload),
+            ],
             const SizedBox(height: 14),
             if (movies.isEmpty) EmptyState(icon: LucideIcons.listVideo, title: tr('Добірка порожня'), text: tr('Додайте тайтли кнопкою «У добірку» на сторінці фільму.')),
             GridView.count(
@@ -439,11 +446,118 @@ class MovieListScreen extends StatelessWidget {
               mainAxisSpacing: 12,
               crossAxisSpacing: 10,
               childAspectRatio: cellAspect(context, 0.52),
-              children: [for (final m in movies) PosterCard(movie: m)],
+              children: [
+                for (final m in movies)
+                  canEdit
+                      ? GestureDetector(
+                          onLongPress: () async {
+                            if (!await confirm(context, tr('Прибрати з добірки?'), text: text(m['title']), action: tr('Прибрати'), danger: true)) return;
+                            try {
+                              await api.post(Api.site('/cinema/lists/$id/items'), {'movie': m['id'], 'on': false});
+                              await reload();
+                            } catch (e) {
+                              if (context.mounted) toast(context, e);
+                            }
+                          },
+                          child: PosterCard(movie: m),
+                        )
+                      : PosterCard(movie: m),
+              ],
             ),
+            if (canEdit && movies.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(tr('Утримуйте постер, щоб прибрати тайтл.'), style: body(12, color: muted)),
+              ),
           ],
         );
       },
+    );
+  }
+}
+
+/// Спільний список «подивитися разом»: співавтори-друзі теж додають і прибирають тайтли.
+class _SharedMembers extends StatelessWidget {
+  const _SharedMembers({required this.listId, required this.mine, required this.members, required this.friends, required this.onChanged});
+  final int listId;
+  final bool mine;
+  final List<Map<String, dynamic>> members;
+  final List<Map<String, dynamic>> friends;
+  final Future<void> Function() onChanged;
+
+  Future<void> _call(BuildContext context, Future<dynamic> Function() run) async {
+    try {
+      final r = mapOf(await run());
+      if (context.mounted && text(r['message']) != null) toast(context, tr(text(r['message'])!));
+      await onChanged();
+    } catch (e) {
+      if (context.mounted) toast(context, e);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final session = AppScope.read(context).session;
+    final api = session.api;
+    final myId = intOf(session.me?['id']);
+    final free = [for (final f in friends) if (!members.any((m) => intOf(m['id']) == intOf(f['id']))) f];
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(color: palette.card, borderRadius: BorderRadius.circular(18)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(children: [
+            Icon(LucideIcons.users, size: 18, color: primary),
+            const SizedBox(width: 8),
+            Expanded(child: Text(tr('Подивитися разом'), style: body(15, weight: FontWeight.w600))),
+          ]),
+          const SizedBox(height: 4),
+          Text(tr('Спільний список для пари чи компанії: співавтори теж додають тайтли зі сторінки фільму й прибирають переглянуте.'), style: body(12.5, color: muted)),
+          if (members.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              for (final m in members)
+                InputChip(
+                  avatar: Avatar(name: text(m['name']) ?? '', url: text(m['avatar_url']), size: 22),
+                  label: Text(text(m['name']) ?? ''),
+                  onDeleted: mine ? () => _call(context, () => api.delete(Api.site('/cinema/lists/$listId/members/${m['id']}'))) : null,
+                ),
+            ]),
+          ],
+          const SizedBox(height: 10),
+          if (mine && free.isNotEmpty)
+            GhostButton(
+              label: tr('Покликати друга'),
+              icon: LucideIcons.userPlus,
+              onPressed: () => showGcSheet(
+                context,
+                title: tr('Покликати друга'),
+                builder: (sheet) => Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (final f in free)
+                      ListTile(
+                        leading: Avatar(name: text(f['name']) ?? '', url: text(f['avatar_url']), size: 36),
+                        title: Text(text(f['name']) ?? ''),
+                        onTap: () {
+                          Navigator.of(sheet).pop();
+                          _call(context, () => api.post(Api.site('/cinema/lists/$listId/members'), {'user_id': f['id']}));
+                        },
+                      ),
+                  ],
+                ),
+              ),
+            )
+          else if (mine && members.isEmpty)
+            Text(tr('Спершу додайте друзів.'), style: body(12.5, color: muted))
+          else if (!mine)
+            TextButton(
+              onPressed: () => _call(context, () => api.delete(Api.site('/cinema/lists/$listId/members/$myId'))),
+              child: Text(tr('Вийти зі спільного списку')),
+            ),
+        ],
+      ),
     );
   }
 }

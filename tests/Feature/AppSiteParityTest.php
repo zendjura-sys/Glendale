@@ -160,7 +160,7 @@ class AppSiteParityTest extends TestCase
     public function test_app_bridge_has_episode_talk(): void
     {
         $routes = collect(Route::getRoutes()->getRoutes())->map(fn ($r) => $r->methods()[0].' '.$r->uri());
-        foreach (['GET cinema/{movie}/episodes/{season}/{episode}/talk', 'POST cinema/{movie}/episodes/{season}/{episode}/rate', 'POST cinema/{movie}/episodes/{season}/{episode}/comments', 'GET cinema/{movie}/episodes/{season}/{episode}/live', 'POST cinema/{movie}/episodes/{season}/{episode}/live', 'GET cinema/waiting', 'POST cinema/{movie}/waiting', 'GET cinema/nights', 'POST cinema/nights', 'POST cinema/nights/{night}/vote', 'POST cinema/nights/{night}/start'] as $route) {
+        foreach (['GET cinema/{movie}/episodes/{season}/{episode}/talk', 'POST cinema/{movie}/episodes/{season}/{episode}/rate', 'POST cinema/{movie}/episodes/{season}/{episode}/comments', 'GET cinema/{movie}/episodes/{season}/{episode}/live', 'POST cinema/{movie}/episodes/{season}/{episode}/live', 'GET cinema/waiting', 'POST cinema/{movie}/waiting', 'GET cinema/nights', 'POST cinema/nights', 'POST cinema/nights/{night}/vote', 'POST cinema/nights/{night}/start', 'POST cinema/lists/{list}/members'] as $route) {
             $this->assertTrue($routes->contains($route));
             $this->assertTrue($routes->contains(str_replace(' ', ' api/v1/site/', $route)));
         }

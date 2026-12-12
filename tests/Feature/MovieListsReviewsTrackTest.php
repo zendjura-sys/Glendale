@@ -43,6 +43,33 @@ class MovieListsReviewsTrackTest extends TestCase
         $this->actingAs($fan)->get("/cinema/lists/{$id}")->assertNotFound();
     }
 
+    public function test_shared_watchlist_friends_edit_together(): void
+    {
+        $owner = User::factory()->create();
+        $friend = User::factory()->create();
+        $stranger = User::factory()->create();
+        $friendships = app(FriendshipService::class);
+        $friendships->request($owner, $friend);
+        $friendships->accept($friend, $owner);
+        $matrix = $this->movie('matrix');
+        $alien = $this->movie('alien');
+
+        $id = $this->actingAs($owner)->postJson('/cinema/lists', ['title' => 'Подивитися разом', 'is_public' => false, 'movie' => $matrix->id])->assertOk()->json('list.id');
+        $this->actingAs($owner)->get("/cinema/lists/{$id}")->assertInertia(fn (Assert $p) => $p->where('friends.0.id', $friend->id)->has('members', 0));
+        $this->actingAs($owner)->postJson("/cinema/lists/{$id}/members", ['user_id' => $stranger->id])->assertStatus(422);
+        $this->actingAs($owner)->postJson("/cinema/lists/{$id}/members", ['user_id' => $friend->id])->assertOk()->assertJsonPath('members.0.id', $friend->id);
+
+        // Співавтор бачить приватний список, додає тайтл і бачить список серед «Моїх».
+        $this->actingAs($friend)->get("/cinema/lists/{$id}")->assertInertia(fn (Assert $p) => $p->where('list.can_edit', true)->where('list.mine', false));
+        $this->actingAs($friend)->postJson("/cinema/lists/{$id}/items", ['movie' => $alien->id, 'on' => true])->assertJsonPath('items_count', 2);
+        $this->actingAs($friend)->getJson('/cinema/alien/lists')->assertJsonPath('lists.0.shared', true)->assertJsonPath('lists.0.contains', true);
+        $this->actingAs($friend)->get('/cinema/lists?tab=mine')->assertInertia(fn (Assert $p) => $p->where('lists.data.0.id', $id));
+        $this->actingAs($stranger)->get("/cinema/lists/{$id}")->assertNotFound();
+
+        $this->actingAs($friend)->deleteJson("/cinema/lists/{$id}/members/{$friend->id}")->assertOk()->assertJsonCount(0, 'members');
+        $this->actingAs($friend)->postJson("/cinema/lists/{$id}/items", ['movie' => $alien->id, 'on' => false])->assertForbidden();
+    }
+
     public function test_reviews_rate_hide_spoilers_and_friends_feed(): void
     {
         $author = User::factory()->create();

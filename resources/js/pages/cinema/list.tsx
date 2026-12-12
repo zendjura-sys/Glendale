@@ -1,4 +1,4 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
     ChevronDown,
     ChevronUp,
@@ -27,19 +27,39 @@ import {
 } from '@/components/ui/dialog';
 import { api } from '@/lib/api';
 import { tr } from '@/lib/i18n';
+import { usePlugin } from '@/lib/plugins';
 import { cn } from '@/lib/utils';
 import type { MovieCard } from '@/types/cinema';
 
 type Props = {
-    list: MovieListCard & { mine: boolean; liked: boolean; following: boolean };
+    list: MovieListCard & {
+        mine: boolean;
+        can_edit?: boolean;
+        liked: boolean;
+        following: boolean;
+    };
     movies: (MovieCard & { note: string | null })[];
+    members?: Person[];
+    friends?: Person[];
+};
+
+type Person = {
+    id: number;
+    name: string;
+    username: string;
+    avatar_url: string | null;
 };
 
 /**
  * Добірка: постери тайтлів; власник редагує, прибирає й (для рейтингу) змінює порядок,
  * інші — лайк і «Стежити». Унизу — обговорення.
  */
-export default function List({ list, movies: initial }: Props) {
+export default function List({
+    list,
+    movies: initial,
+    members = [],
+    friends = [],
+}: Props) {
     const [movies, setMovies] = useState(initial);
     useEffect(() => setMovies(initial), [initial]);
     const [liked, setLiked] = useState(list.liked);
@@ -256,7 +276,7 @@ export default function List({ list, movies: initial }: Props) {
                                             .join(' · ')}
                                     </p>
                                 </Link>
-                                {list.mine && ranked && (
+                                {(list.mine || list.can_edit) && ranked && (
                                     <div className="absolute bottom-16 left-2 flex flex-col gap-1 opacity-0 transition group-hover:opacity-100 focus-within:opacity-100">
                                         <button
                                             type="button"
@@ -280,7 +300,7 @@ export default function List({ list, movies: initial }: Props) {
                                         </button>
                                     </div>
                                 )}
-                                {list.mine && (
+                                {(list.mine || list.can_edit) && (
                                     <button
                                         type="button"
                                         onClick={() => drop(movie)}
@@ -294,6 +314,16 @@ export default function List({ list, movies: initial }: Props) {
                         ))}
                     </div>
                 )}
+
+                {usePlugin('shared_watchlist') &&
+                    (list.mine || members.length > 0) && (
+                        <SharedMembers
+                            listId={list.id}
+                            mine={list.mine}
+                            initial={members}
+                            friends={friends}
+                        />
+                    )}
 
                 {(list.is_public || list.mine) && (
                     <ListComments
@@ -367,5 +397,143 @@ export default function List({ list, movies: initial }: Props) {
                 </DialogContent>
             </Dialog>
         </>
+    );
+}
+
+/** Спільний список «подивитися разом»: співавтори-друзі теж додають і прибирають тайтли. */
+function SharedMembers({
+    listId,
+    mine,
+    initial,
+    friends,
+}: {
+    listId: number;
+    mine: boolean;
+    initial: Person[];
+    friends: Person[];
+}) {
+    const myId = usePage().props.auth.user.id;
+    const [members, setMembers] = useState(initial);
+    const [pick, setPick] = useState('');
+    const free = friends.filter((f) => !members.some((m) => m.id === f.id));
+
+    const call = async (
+        method: 'POST' | 'DELETE',
+        url: string,
+        body?: Record<string, unknown>,
+    ) => {
+        try {
+            const r = await api<{ message: string; members: Person[] }>(
+                method,
+                url,
+                body,
+            );
+            setMembers(r.members);
+            toast.success(tr(r.message));
+        } catch (e) {
+            toast.error((e as Error).message);
+        }
+    };
+
+    return (
+        <section className="gc-solid space-y-3 rounded-2xl p-4">
+            <div>
+                <h2 className="flex items-center gap-2 font-display text-lg font-semibold text-white">
+                    <UserPlus className="size-5 text-primary" />
+                    {tr('Подивитися разом')}
+                </h2>
+                <p className="text-sm text-white/55">
+                    {tr(
+                        'Спільний список для пари чи компанії: співавтори теж додають тайтли зі сторінки фільму й прибирають переглянуте.',
+                    )}
+                </p>
+            </div>
+            {members.length > 0 && (
+                <ul className="flex flex-wrap gap-2">
+                    {members.map((m) => (
+                        <li
+                            key={m.id}
+                            className="inline-flex items-center gap-2 rounded-full bg-white/[0.06] py-1 pr-1 pl-1.5 text-sm text-white"
+                        >
+                            <UserAvatar user={m} size="xs" />
+                            {m.name}
+                            {mine && (
+                                <button
+                                    type="button"
+                                    onClick={() =>
+                                        void call(
+                                            'DELETE',
+                                            `/cinema/lists/${listId}/members/${m.id}`,
+                                        )
+                                    }
+                                    aria-label={tr('Прибрати співавтора')}
+                                    className="grid size-6 place-items-center rounded-full text-white/55 hover:bg-white/10"
+                                >
+                                    <X className="size-3.5" />
+                                </button>
+                            )}
+                        </li>
+                    ))}
+                </ul>
+            )}
+            {mine ? (
+                free.length > 0 ? (
+                    <form
+                        className="flex gap-2"
+                        onSubmit={(e) => {
+                            e.preventDefault();
+                            if (pick) {
+                                void call(
+                                    'POST',
+                                    `/cinema/lists/${listId}/members`,
+                                    { user_id: Number(pick) },
+                                );
+                                setPick('');
+                            }
+                        }}
+                    >
+                        <select
+                            value={pick}
+                            onChange={(e) => setPick(e.target.value)}
+                            aria-label={tr('Покликати друга')}
+                            className="input-glass h-10 min-w-0 flex-1 rounded-xl px-3 text-sm text-white"
+                        >
+                            <option value="">{tr('Покликати друга')}</option>
+                            {free.map((f) => (
+                                <option key={f.id} value={f.id}>
+                                    {f.name}
+                                </option>
+                            ))}
+                        </select>
+                        <button
+                            type="submit"
+                            disabled={!pick}
+                            className="rounded-xl bg-primary px-4 text-sm font-semibold text-white disabled:opacity-40"
+                        >
+                            {tr('Додати')}
+                        </button>
+                    </form>
+                ) : (
+                    members.length === 0 && (
+                        <p className="text-sm text-white/50">
+                            {tr('Спершу додайте друзів.')}
+                        </p>
+                    )
+                )
+            ) : (
+                <button
+                    type="button"
+                    onClick={() => {
+                        void call(
+                            'DELETE',
+                            `/cinema/lists/${listId}/members/${myId}`,
+                        ).then(() => router.reload());
+                    }}
+                    className="text-sm text-white/55 underline-offset-2 hover:text-white hover:underline"
+                >
+                    {tr('Вийти зі спільного списку')}
+                </button>
+            )}
+        </section>
     );
 }

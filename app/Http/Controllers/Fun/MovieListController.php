@@ -6,6 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Models\Movie;
 use App\Models\MovieList;
 use App\Models\MovieListComment;
+use App\Models\User;
+use App\Notifications\MovieListSharedNotice;
+use App\Services\FriendshipService;
 use App\Services\Moderation\ContentFilter;
 use App\Support\Plugins\Plugins;
 use Illuminate\Http\JsonResponse;
@@ -18,6 +21,9 @@ use Inertia\Response;
 /** Добірки фільмів: популярні, мої, на які стежу; лайки, стеження, додавання зі сторінки тайтлу. */
 class MovieListController extends Controller
 {
+    /** Скільки друзів можна покликати у спільний список. */
+    public const MAX_MEMBERS = 10;
+
     public function index(Request $request): Response
     {
         app(Plugins::class)->ensure('movie_lists');
@@ -26,7 +32,8 @@ class MovieListController extends Controller
         $lists = MovieList::query()->with('user')
             ->when($tab === 'popular', fn ($q) => $q->where('is_public', true)->where('items_count', '>', 0)->orderByDesc('likes_count')->orderByDesc('followers_count'))
             ->when($tab === 'new', fn ($q) => $q->where('is_public', true)->where('items_count', '>', 0)->orderByDesc('created_at'))
-            ->when($tab === 'mine', fn ($q) => $q->where('user_id', $viewer->id))
+            ->when($tab === 'mine', fn ($q) => $q->where(fn ($w) => $w->where('user_id', $viewer->id)
+                ->orWhereIn('id', DB::table('movie_list_members')->where('user_id', $viewer->id)->select('movie_list_id'))))
             ->when($tab === 'following', fn ($q) => $q->where('is_public', true)
                 ->whereIn('id', DB::table('movie_list_follows')->where('user_id', $viewer->id)->select('movie_list_id')))
             ->orderByDesc('updated_at')->paginate(18)->withQueryString();
@@ -48,11 +55,46 @@ class MovieListController extends Controller
             'list' => [
                 ...$list->toCard(),
                 'mine' => $list->user_id === $viewer->id,
+                'can_edit' => $list->canEdit($viewer),
                 'liked' => DB::table('movie_list_likes')->where('movie_list_id', $list->id)->where('user_id', $viewer->id)->exists(),
                 'following' => DB::table('movie_list_follows')->where('movie_list_id', $list->id)->where('user_id', $viewer->id)->exists(),
             ],
             'movies' => $list->movies()->published()->get()->map(fn (Movie $m) => [...$m->toCard(), 'note' => $m->getRelationValue('pivot')?->note])->values(),
+            'members' => $list->members()->get()->map(fn (User $u) => $u->toCard())->values(),
+            // Кого автор може покликати у спільний список (друзі, ще не співавтори).
+            'friends' => $list->user_id === $viewer->id && app(Plugins::class)->on('shared_watchlist')
+                ? app(FriendshipService::class)->friendsQuery($viewer)->whereNotIn('users.id', $list->members()->pluck('users.id'))->orderBy('first_name')->limit(200)->get()->map(fn (User $u) => $u->toCard())->values()
+                : [],
         ]);
+    }
+
+    /** Автор кличе друга співавтором спільного списку «подивитися разом». */
+    public function addMember(Request $request, MovieList $list): JsonResponse
+    {
+        app(Plugins::class)->ensure('shared_watchlist');
+        $owner = $request->user();
+        abort_unless($list->user_id === $owner->id, 403, 'Кликати може лише автор добірки.');
+        $data = $request->validate(['user_id' => ['required', 'integer']]);
+        $friend = User::query()->find((int) $data['user_id']);
+        abort_unless($friend !== null && in_array($friend->id, app(FriendshipService::class)->friendIds($owner), true), 422, 'Покликати можна лише друга.');
+        abort_if($list->members()->count() >= self::MAX_MEMBERS, 422, 'У спільному списку вже '.self::MAX_MEMBERS.' співавторів.');
+        if (! $list->isMember($friend)) {
+            $list->members()->attach($friend->id);
+            $friend->notify(new MovieListSharedNotice($owner->name.' кличе вас у спільний список «'.$list->title.'» — додавайте, що подивитися разом', '/cinema/lists/'.$list->id, $owner->id));
+        }
+
+        return response()->json(['message' => 'Друга додано до спільного списку.', 'members' => $list->members()->get()->map(fn (User $u) => $u->toCard())->values()]);
+    }
+
+    /** Автор прибирає співавтора або співавтор сам виходить зі списку. */
+    public function removeMember(Request $request, MovieList $list, User $user): JsonResponse
+    {
+        app(Plugins::class)->ensure('shared_watchlist');
+        $viewer = $request->user();
+        abort_unless($list->user_id === $viewer->id || $viewer->id === $user->id, 403);
+        $list->members()->detach($user->id);
+
+        return response()->json(['message' => $viewer->id === $user->id ? 'Ви вийшли зі спільного списку.' : 'Співавтора прибрано.', 'members' => $list->members()->get()->map(fn (User $u) => $u->toCard())->values()]);
     }
 
     public function store(Request $request, ContentFilter $filter): JsonResponse
@@ -93,7 +135,7 @@ class MovieListController extends Controller
     public function item(Request $request, MovieList $list): JsonResponse
     {
         app(Plugins::class)->ensure('movie_lists');
-        abort_unless($list->user_id === $request->user()->id, 403);
+        abort_unless($list->canEdit($request->user()), 403);
         $data = $request->validate(['movie' => ['required', 'integer'], 'on' => ['required', 'boolean'], 'note' => ['nullable', 'string', 'max:200']]);
         if ($data['on']) {
             $this->attach($list, (int) $data['movie'], $data['note'] ?? null);
@@ -112,8 +154,10 @@ class MovieListController extends Controller
         $user = $request->user();
         $inside = DB::table('movie_list_items')->where('movie_id', $movie->id)->pluck('movie_list_id')->map(fn ($id) => (int) $id)->all();
 
-        return response()->json(['lists' => MovieList::query()->where('user_id', $user->id)->orderByDesc('updated_at')->get()
-            ->map(fn (MovieList $l) => ['id' => $l->id, 'title' => $l->title, 'items_count' => $l->items_count, 'is_public' => $l->is_public, 'contains' => in_array($l->id, $inside, true)])->values()]);
+        $shared = app(Plugins::class)->on('shared_watchlist') ? DB::table('movie_list_members')->where('user_id', $user->id)->pluck('movie_list_id')->all() : [];
+
+        return response()->json(['lists' => MovieList::query()->where(fn ($q) => $q->where('user_id', $user->id)->orWhereIn('id', $shared))->orderByDesc('updated_at')->get()
+            ->map(fn (MovieList $l) => ['id' => $l->id, 'title' => $l->title, 'items_count' => $l->items_count, 'is_public' => $l->is_public, 'shared' => $l->user_id !== $user->id, 'contains' => in_array($l->id, $inside, true)])->values()]);
     }
 
     public function like(Request $request, MovieList $list): JsonResponse
@@ -175,7 +219,7 @@ class MovieListController extends Controller
     public function reorder(Request $request, MovieList $list): JsonResponse
     {
         app(Plugins::class)->ensure('movie_lists');
-        abort_unless($list->user_id === $request->user()->id, 403);
+        abort_unless($list->canEdit($request->user()), 403);
         $ids = $request->validate(['ids' => ['required', 'array', 'max:'.MovieList::MAX_ITEMS], 'ids.*' => ['integer']])['ids'];
         $inside = DB::table('movie_list_items')->where('movie_list_id', $list->id)->pluck('movie_id')->map(fn ($id) => (int) $id)->all();
         DB::transaction(function () use ($ids, $inside, $list) {
