@@ -485,11 +485,12 @@ class SegmentOption {
 
 /// Сегментований перемикач у скляній рамці («Друзі | Рекомендації», «Профіль | Безпека»).
 class Segmented extends StatelessWidget {
-  const Segmented({required this.options, required this.selected, required this.onSelect, this.scroll = false, super.key});
+  const Segmented({required this.options, required this.selected, required this.onSelect, this.scroll = false, this.compact = false, super.key});
   final List<SegmentOption> options;
   final String selected;
   final ValueChanged<String> onSelect;
   final bool scroll;
+  final bool compact;
 
   static const _motion = Duration(milliseconds: 260);
   static BoxDecoration get _pill => BoxDecoration(color: palette.isLight ? card : fg.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(8));
@@ -552,7 +553,7 @@ class Segmented extends StatelessWidget {
                     duration: _motion,
                     curve: Curves.easeOutCubic,
                     // Компактні пігулки: фільтри вміщуються без обрізань на півслові.
-                    padding: EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                    padding: EdgeInsets.symmetric(horizontal: compact ? 7 : 10, vertical: 8),
                     decoration: option.id == selected ? _pill : _pill.copyWith(color: Colors.transparent),
                     child: content(option, option.id == selected),
                   ),

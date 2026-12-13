@@ -44,10 +44,11 @@ import 'media_pick.dart';
 
 /// Кнопка дружби з тими самими станами, що на сайті: Додати / Заявку надіслано / Прийняти / У друзях.
 class FriendAction extends StatefulWidget {
-  const FriendAction({required this.username, required this.relation, this.compact = false, this.expand = false, this.onChanged, super.key});
+  const FriendAction({required this.username, required this.relation, this.compact = false, this.listMode = false, this.expand = false, this.onChanged, super.key});
   final String username;
   final String relation;
   final bool compact;
+  final bool listMode;
   final bool expand;
   final ValueChanged<String>? onChanged;
 
@@ -80,7 +81,7 @@ class _FriendActionState extends State<FriendAction> {
       final result = await action(session.api);
       final next = text(result['relation']) ?? relation;
       if (mounted) setState(() => relation = next);
-      widget.onChanged?.call(next);
+      if (mounted) widget.onChanged?.call(next);
       unawaited(session.refreshCounters());
     } catch (e) {
       if (mounted) {
@@ -103,10 +104,15 @@ class _FriendActionState extends State<FriendAction> {
     final compactSize = widget.compact;
     if (relation == 'self') return const SizedBox.shrink();
     return switch (relation) {
+      'friends' when widget.listMode => RoundIcon(
+        icon: LucideIcons.ellipsisVertical,
+        tooltip: tr('Керувати дружбою'),
+        onTap: busy ? null : _friendMenu,
+      ),
       'friends' => GhostButton(label: tr('У друзях'), icon: LucideIcons.userRoundCheck, compact: compactSize, expand: widget.expand, onPressed: busy ? null : _friendMenu),
       'outgoing' => GhostButton(
-        label: tr('Заявку надіслано'),
-        icon: LucideIcons.clock,
+        label: widget.listMode ? tr('Скасувати') : tr('Заявку надіслано'),
+        icon: widget.listMode ? LucideIcons.x : LucideIcons.clock,
         compact: compactSize,
         expand: widget.expand,
         color: muted,
@@ -174,7 +180,7 @@ class FriendListRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final name = text(user['first_name']) ?? text(user['name']) ?? tr('Гравець');
+    final name = text(user['name']) ?? text(user['first_name']) ?? tr('Гравець');
     final mutual = intOf(user['mutual']);
     final subtitle = mutual > 0 ? '$mutual ${plural(mutual, 'спільний друг', 'спільні друзі', 'спільних друзів')}' : (text(user['city']) ?? '@${user['username']}');
     final relation = text(user['relation']) ?? 'none';
@@ -194,19 +200,17 @@ class FriendListRow extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  FitText(name, style: body(13, weight: FontWeight.w700)),
+                  FitText(name, style: body(15, weight: FontWeight.w700)),
                   const SizedBox(height: 2),
-                  FitText(subtitle, style: body(11, color: muted)),
+                  FitText(subtitle, style: body(12.5, color: muted)),
                 ],
               ),
             ),
           ),
-          if (relation == 'incoming')
-            FriendAction(username: '${user['username']}', relation: relation, compact: true, onChanged: onChanged)
-          else ...[
+          if (relation != 'incoming') ...[
             RoundIcon(
               icon: LucideIcons.messageCircle,
-              size: 32,
+              size: 40,
               onTap: () async {
                 try {
                   final chat = await AppScope.of(context).session.api.post('/api/v1/messages/with/${user['username']}');
@@ -218,8 +222,11 @@ class FriendListRow extends StatelessWidget {
               tooltip: tr('Написати'),
             ),
             const SizedBox(width: 4),
-            FriendAction(username: '${user['username']}', relation: relation, compact: true, onChanged: onChanged),
           ],
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 122),
+            child: FriendAction(username: '${user['username']}', relation: relation, compact: true, listMode: true, onChanged: onChanged),
+          ),
         ],
       ),
     );
@@ -271,6 +278,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
   final users = <Map<String, dynamic>>[];
   Map<String, dynamic> counts = {};
   List<Map<String, dynamic>> suggestions = [];
+  int generation = 0;
   int page = 0;
   bool more = false;
   bool loading = true;
@@ -280,6 +288,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
       _load(reset: true);
       _suggest();
     });
@@ -294,15 +303,32 @@ class _FriendsScreenState extends State<FriendsScreen> {
 
   Api get api => AppScope.read(context).session.api;
 
-  Future<void> _load({bool reset = false}) async {
-    if (reset) {
-      setState(() => loading = true);
-      page = 0;
+  void _filter(String value, {bool typing = false}) {
+    debounce?.cancel();
+    generation++;
+    setState(() {
+      tab = value;
+      users.clear();
+      loading = true;
+      more = false;
+    });
+    if (typing) {
+      debounce = Timer(const Duration(milliseconds: 350), () => _load(reset: true));
+    } else {
+      _load(reset: true);
     }
+  }
+
+  Future<void> _load({bool reset = false}) async {
+    if (!mounted || (!reset && loading)) return;
+    debounce?.cancel();
+    final current = ++generation;
+    setState(() => loading = true);
+    final search = query.text.trim().replaceFirst(RegExp(r'^@'), '');
     try {
-      final data = await api.get('/api/v1/friends?tab=$tab&page=${page + 1}&q=${Uri.encodeQueryComponent(query.text.trim())}');
+      final data = await api.get('/api/v1/friends?tab=$tab&page=${reset ? 1 : page + 1}&q=${Uri.encodeQueryComponent(search)}');
+      if (!mounted || current != generation) return;
       final listing = Listing.parse(data['users']);
-      if (!mounted) return;
       setState(() {
         if (reset) users.clear();
         users.addAll(listing.items);
@@ -311,9 +337,9 @@ class _FriendsScreenState extends State<FriendsScreen> {
         more = listing.more;
       });
     } catch (e) {
-      if (mounted) toast(context, e);
+      if (mounted && current == generation) toast(context, e);
     } finally {
-      if (mounted) setState(() => loading = false);
+      if (mounted && current == generation) setState(() => loading = false);
     }
   }
 
@@ -330,66 +356,46 @@ class _FriendsScreenState extends State<FriendsScreen> {
       'online' => (tr('Зараз ніхто не в мережі'), LucideIcons.radioOff),
       'requests' => (tr('Нових заявок немає'), LucideIcons.inbox),
       'outgoing' => (tr('Ви нікому не надсилали заявок'), LucideIcons.send),
-      _ => (query.text.isEmpty ? tr('У вас поки немає друзів') : tr('Нікого не знайдено'), LucideIcons.usersRound),
+      _ => (tr('У вас поки немає друзів'), LucideIcons.usersRound),
     };
     return ScreenScroll(
       onRefresh: () => _load(reset: true),
       children: [
-        Glass(
-          padding: const EdgeInsets.all(12),
-          child: Column(
-            children: [
-              // Три головні вкладки — рівні комірки, текст+лічильник завжди вміщуються.
-              Segmented(
-                options: [
-                  SegmentOption('all', tr('Усі друзі'), count: counts['all']),
-                  SegmentOption('online', tr('Онлайн'), count: counts['online']),
-                  SegmentOption('requests', tr('Заявки'), count: intOf(counts['requests']) > 0 ? counts['requests'] : null),
-                ],
-                selected: ['all', 'online', 'requests'].contains(tab) ? tab : 'all',
-                onSelect: (value) {
-                  setState(() => tab = value);
-                  _load(reset: true);
-                },
-              ),
-              const SizedBox(height: 8),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: GhostButton(
-                  label: '${tr('Надіслані')}${intOf(counts['outgoing']) > 0 ? ' ${counts['outgoing']}' : ''}',
-                  icon: LucideIcons.send,
-                  compact: true,
-                  expand: false,
-                  color: tab == 'outgoing' ? accent : muted,
-                  onPressed: () {
-                    setState(() => tab = 'outgoing');
-                    _load(reset: true);
-                  },
-                ),
-              ),
-              const SizedBox(height: 10),
-              GcField(
-                controller: query,
-                label: tr('Пошук серед друзів'),
-                icon: LucideIcons.search,
-                dense: true,
-                onChanged: (_) {
-                  debounce?.cancel();
-                  debounce = Timer(const Duration(milliseconds: 350), () => _load(reset: true));
-                },
-              ),
-            ],
-          ),
+        PageTitle(tr('Друзі'), trailing: RoundIcon(
+          icon: LucideIcons.userRoundSearch,
+          tooltip: tr('Знайти людей'),
+          onTap: () => context.push('/people'),
+        )),
+        GcField(
+          controller: query,
+          label: tr('Пошук за іменем або @ніком'),
+          icon: LucideIcons.search,
+          dense: true,
+          pill: true,
+          onChanged: (_) => _filter(tab, typing: true),
         ),
         const SizedBox(height: 12),
-        // Друзі зі Steam (№279) — у «Усі друзі», коли пошук порожній.
-        if (tab == 'all' && query.text.isEmpty) ...[const SteamImportCard(), const SizedBox(height: 12)],
+        Segmented(
+          scroll: true,
+          compact: true,
+          options: [
+            SegmentOption('all', tr('Усі'), count: counts['all']),
+            SegmentOption('online', tr('Онлайн'), count: counts['online']),
+            SegmentOption('requests', tr('Заявки'), count: counts['requests']),
+            SegmentOption('outgoing', tr('Надіслані'), count: counts['outgoing']),
+          ],
+          selected: tab,
+          onSelect: (value) {
+            if (value != tab) _filter(value);
+          },
+        ),
+        const SizedBox(height: 12),
         if (loading && users.isEmpty)
           const ListSkeleton(rows: 5)
         else if (users.isEmpty)
           EmptyState(
             icon: empty.$2,
-            title: empty.$1,
+            title: query.text.trim().isEmpty ? empty.$1 : tr('Нікого не знайдено'),
             text: tab == 'all' ? tr('Знайдіть знайомих гравців через пошук людей.') : null,
             action: tab == 'all' ? tr('Знайти людей') : null,
             actionIcon: LucideIcons.userRoundSearch,
@@ -410,29 +416,32 @@ class _FriendsScreenState extends State<FriendsScreen> {
             ),
           ),
         ],
-        const SizedBox(height: 4),
-        NotchedCard(
-          title: NotchTitle(tr('Можливо, ви знайомі'), icon: LucideIcons.sparkles),
-          actions: [NotchAction(tr('Усі'), onTap: () => context.push('/people'))],
-          badge: NotchBadge(tr('Люди')),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (suggestions.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 6),
-                  child: Text(tr('Рекомендацій поки немає.'), style: body(13, color: muted)),
-                )
-              else
-                for (final user in suggestions)
-                  UserTile(
-                    user: user,
-                    subtitle: intOf(user['mutual']) > 0 ? '${user['mutual']} ${plural(intOf(user['mutual']), 'спільний друг', 'спільні друзі', 'спільних друзів')}' : null,
-                    trailing: FriendAction(username: '${user['username']}', relation: 'none', compact: true),
-                  ),
-            ],
+        if (tab == 'all' && query.text.trim().isEmpty) ...[
+          const SteamImportCard(),
+          const SizedBox(height: 4),
+          NotchedCard(
+            title: NotchTitle(tr('Можливо, ви знайомі'), icon: LucideIcons.sparkles),
+            actions: [NotchAction(tr('Усі'), onTap: () => context.push('/people'))],
+            badge: NotchBadge(tr('Люди')),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (suggestions.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: Text(tr('Рекомендацій поки немає.'), style: body(13, color: muted)),
+                  )
+                else
+                  for (final user in suggestions)
+                    UserTile(
+                      user: user,
+                      subtitle: intOf(user['mutual']) > 0 ? '${user['mutual']} ${plural(intOf(user['mutual']), 'спільний друг', 'спільні друзі', 'спільних друзів')}' : null,
+                      trailing: FriendAction(username: '${user['username']}', relation: 'none', compact: true),
+                    ),
+              ],
+            ),
           ),
-        ),
+        ],
       ],
     );
   }

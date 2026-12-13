@@ -9,6 +9,8 @@ import 'package:gamecon/account.dart';
 import 'package:gamecon/chat.dart';
 import 'package:gamecon/chrome.dart';
 import 'package:gamecon/hub.dart';
+import 'package:gamecon/kept_tabs.dart';
+import 'package:gamecon/people.dart';
 import 'package:gamecon/shell.dart';
 import 'package:gamecon/settings.dart';
 import 'package:gamecon/state.dart';
@@ -42,13 +44,13 @@ void main() {
           'unread': i == 0 ? 1 : (i == 3 ? 126 : 0),
           'is_muted': i == 3,
           'pinned': i == 0,
-          if (i == 3) 'peer': {'username':'pavlo','is_online':true},
+          if (i == 3) 'peer': {'username': 'pavlo', 'is_online': true},
           'last_message': {'preview': i < 2 ? 'Тижневі виплати · 07.12–13.12' : 'До зустрічі на сервері!'},
         },
     ],
   };
   for (final light in [false, true]) {
-    for (final screen in ['hub', 'inbox', 'notices', 'security', 'save']) {
+    for (final screen in ['hub', 'inbox', 'friends', 'notices', 'security', 'save']) {
       testWidgets('$screen header and contrast light=$light', (tester) async {
         await http.runWithClient(
           () async {
@@ -62,20 +64,21 @@ void main() {
             tester.view.padding = const FakeViewPadding(top: 120, bottom: 60);
             addTearDown(tester.view.reset);
             final router = GoRouter(
-              initialLocation: '/$screen',
+              initialLocation: screen == 'inbox' ? '/messages' : '/$screen',
               routes: [
                 ShellRoute(
                   builder: (_, _, child) => AppShell(session: session, player: TrackPlayer(), child: child),
                   routes: [
                     GoRoute(
-                      path: '/$screen',
-                      builder: (_, _) => switch (screen) {
+                      path: screen == 'inbox' ? '/messages' : '/$screen',
+                      builder: (_, state) => switch (screen) {
                         'security' => const SettingsScreen(initialTab: 'security'),
                         'save' => Center(
                           child: PendingBar(count: 1, busy: false, onSave: () {}, onDiscard: () {}),
                         ),
                         'hub' => const HubScreen(),
-                        'inbox' => const MessagesScreen(),
+                        'inbox' => TabSlot.route(state, '/messages', () => const MessagesScreen()),
+                        'friends' => TabSlot.route(state, '/friends', () => const FriendsScreen()),
                         _ => ScreenScroll(
                           children: [
                             Text('Сповіщення', style: display(22)),
@@ -172,8 +175,8 @@ void main() {
             if (screen == 'inbox') {
               await tester.tap(find.text('Непрочитані'));
               await tester.pump(const Duration(milliseconds: 350));
-              expect(find.byType(UnreadBadge),findsNWidgets(2));
-              expect(find.text('Hikaro Haruko'),findsNothing);
+              expect(find.byType(UnreadBadge), findsNWidgets(2));
+              expect(find.text('Hikaro Haruko'), findsNothing);
               await tester.enterText(find.byType(TextField), '@PAVLO');
               await tester.pump();
               expect(find.text('Павло'), findsOneWidget);
@@ -181,13 +184,63 @@ void main() {
               await tester.enterText(find.byType(TextField), '');
               await tester.tap(find.text('Групи'));
               await tester.pump();
-              expect(find.text('[MON] MONSORY'),findsOneWidget);
-              expect(find.text('Павло'),findsNothing);
+              expect(find.text('[MON] MONSORY'), findsOneWidget);
+              expect(find.text('Павло'), findsNothing);
+            }
+            if (screen == 'friends') {
+              expect(find.text('Олена Коваль'), findsOneWidget);
+              await tester.tap(find.text('Онлайн'));
+              await tester.pump(const Duration(milliseconds: 50));
+              await tester.tap(find.text('Заявки'));
+              await tester.pump();
+              await tester.pump(const Duration(milliseconds: 800));
+              expect(find.text('Андрій'), findsOneWidget);
+              expect(find.text('Олена Коваль'), findsNothing);
+              await tester.ensureVisible(find.text('Надіслані'));
+              await tester.pumpAndSettle();
+              await tester.tap(find.text('Надіслані'));
+              await tester.pumpAndSettle();
+              expect(find.text('Віктор'), findsOneWidget);
+              await tester.enterText(find.byType(TextField), '@victor');
+              await tester.pump(const Duration(milliseconds: 400));
+              await tester.pump(const Duration(milliseconds: 450));
+              expect(find.text('Віктор'), findsOneWidget);
             }
             await tester.pumpWidget(const SizedBox());
             router.dispose();
           },
-          () => MockClient((_) async => http.Response(jsonEncode(data), 200, headers: {'content-type': 'application/json; charset=utf-8'})),
+          () => MockClient((request) async {
+            Object result = data;
+            if (request.url.path.endsWith('/friends')) {
+              final tab = request.url.queryParameters['tab'];
+              if (tab == 'online') await Future<void>.delayed(const Duration(milliseconds: 500));
+              final names = switch (tab) {
+                'requests' => ['Андрій'],
+                'outgoing' => ['Віктор'],
+                _ => ['Олена Коваль', 'Hikaro Haruko', 'Павло', 'Ірина', 'Олег', 'Данило', 'Аліна'],
+              };
+              result = {
+                'counts': {'all': 7, 'online': 2, 'requests': 1, 'outgoing': 1},
+                'users': {
+                  'current_page': 1,
+                  'last_page': 1,
+                  'data': [
+                    for (final (i, name) in names.indexed)
+                      if (['', 'victor'].contains(request.url.queryParameters['q']))
+                        {
+                          'id': i + 2,
+                          'name': name,
+                          'username': tab == 'outgoing' ? 'victor' : 'player_$i',
+                          'is_online': i < 2,
+                          'mutual': [4, 2, 0, 1, 3, 0, 2][i],
+                          'relation': tab == 'requests' ? 'incoming' : (tab == 'outgoing' ? 'outgoing' : 'friends'),
+                        },
+                  ],
+                },
+              };
+            }
+            return http.Response(jsonEncode(result), 200, headers: {'content-type': 'application/json; charset=utf-8'});
+          }),
         );
       });
     }
