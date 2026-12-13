@@ -41,6 +41,14 @@ const gutter = 16.0;
       _ => (tr('Мікс для відпочинку'), tr('Спокійна музика без поспіху')),
     };
 
+/// Imported genres may repeat ID3 tags joined with underscores. Only format
+/// the display name. Playback always receives the original station key.
+String _genreLabel(String raw) {
+  final seen = <String>{};
+  return raw.split('_').map((part) => part.trim()).where((part) =>
+      part.isNotEmpty && seen.add(part.toLowerCase())).join(' · ');
+}
+
 (String, String) stationTitle(Map<String, dynamic> station) {
   final key = text(station['key']) ?? '';
   final name = text(station['name']) ?? '';
@@ -48,7 +56,8 @@ const gutter = 16.0;
   if (key == 'friends') return (tr('Радіо друзів'), tr('Що друзі слухають зараз і нещодавно'));
   if (key.startsWith('group:')) return (tr('Станція «{name}»', {'name': name}), tr('Що слухають учасники групи'));
   if (key.startsWith('artist:')) return (tr('Станція «{name}»', {'name': name}), tr('Виконавець і схожа музика'));
-  return (tr('{name}: станція', {'name': name}), tr('Нескінченний потік жанру'));
+  final genre = _genreLabel(name.isEmpty && key.startsWith('genre:') ? key.substring(6) : name);
+  return (genre.isEmpty ? tr('Станція') : tr('{name}: станція', {'name': genre}), tr('Нескінченний потік жанру'));
 }
 
 String artistPath(String name) => '/music/artist?${Uri(queryParameters: {'name': name}).query}';
@@ -99,7 +108,7 @@ PlayFrom? playFromHere(BuildContext context) {
 String stationLabel(String key) {
   final name = key.contains(':') ? key.substring(key.indexOf(':') + 1) : '';
   if (key.startsWith('artist:')) return tr('Станція «{name}»', {'name': name});
-  if (key.startsWith('genre:')) return tr('{name}: станція', {'name': name});
+  if (key.startsWith('genre:')) return stationTitle({'key': key, 'name': name}).$1;
   if (key.startsWith('track:')) return tr('Станція за треком');
   return tr('Твоя станція');
 }
@@ -345,7 +354,10 @@ class MixArt extends StatelessWidget {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               if (icon != null) Icon(icon, size: 20, color: Colors.white.withValues(alpha: 0.9)),
               const Spacer(),
-              FitText(label, style: display(16, color: Colors.white).copyWith(height: 1.1), maxLines: 3, wrap: false),
+              if (icon == LucideIcons.radio)
+                Text(label, style: display(16, color: Colors.white).copyWith(height: 1.15), maxLines: 2, overflow: TextOverflow.ellipsis)
+              else
+                FitText(label, style: display(16, color: Colors.white).copyWith(height: 1.1), maxLines: 3, wrap: false),
               if (footnote != null) Padding(padding: const EdgeInsets.only(top: 4), child: FitText(footnote!, style: body(12, color: Colors.white70), maxLines: 2, wrap: false)),
             ]),
           ),
@@ -358,8 +370,9 @@ class MixArt extends StatelessWidget {
 // ───────────────────────── Плитки ─────────────────────────
 
 class Tile extends StatelessWidget {
-  const Tile({required this.art, required this.title, this.subtitle, this.onTap, this.width, this.center = false, super.key});
+  const Tile({required this.art, required this.title, this.titleLines, this.subtitle, this.onTap, this.width, this.center = false, super.key});
   final Widget art;
+  final int? titleLines;
   final String title;
   final String? subtitle;
   final VoidCallback? onTap;
@@ -376,7 +389,10 @@ class Tile extends StatelessWidget {
         child: Column(crossAxisAlignment: center ? CrossAxisAlignment.center : CrossAxisAlignment.start, children: [
           art,
           const SizedBox(height: 7),
-          FitText(title, style: body(13.5, weight: FontWeight.w600), textAlign: center ? TextAlign.center : TextAlign.start, wrap: false),
+          if (titleLines != null)
+            Text(title, style: body(14, weight: FontWeight.w600), maxLines: titleLines, overflow: TextOverflow.ellipsis)
+          else
+            FitText(title, style: body(13.5, weight: FontWeight.w600), textAlign: center ? TextAlign.center : TextAlign.start, wrap: false),
           if (subtitle != null) FitText(subtitle!, style: body(12.5, color: muted), textAlign: center ? TextAlign.center : TextAlign.start, wrap: false),
         ]),
       ),
@@ -413,10 +429,13 @@ class StationTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final (title, subtitle) = stationTitle(station);
     final colors = [for (final c in (station['colors'] as List? ?? const [])) hexColor(c, primary)];
+    final genre = text(station['key'])?.startsWith('genre:') == true;
+    final artLabel = genre ? _genreLabel(text(station['name']) ?? '') : title;
     return Tile(
+      titleLines: 2,
       width: width ?? tileWidth(context),
       onTap: () => startStation(context, text(station['key']) ?? 'me', label: title),
-      art: MixArt(colors: colors.isEmpty ? [primary] : colors, covers: stationCovers(context, station), label: title, icon: LucideIcons.radio, aspect: aspect),
+      art: MixArt(colors: colors.isEmpty ? [primary] : colors, covers: stationCovers(context, station), label: artLabel.isEmpty ? title : artLabel, icon: LucideIcons.radio, aspect: aspect),
       title: title,
       subtitle: subtitle,
     );

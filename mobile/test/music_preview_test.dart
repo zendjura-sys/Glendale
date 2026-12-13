@@ -9,6 +9,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gamecon/account.dart';
 import 'package:gamecon/music_home.dart';
+import 'package:gamecon/music_ui.dart' show stationLabel, stationTitle, StationTile;
 import 'package:gamecon/music_pages.dart';
 import 'package:gamecon/shell.dart';
 import 'package:gamecon/state.dart';
@@ -75,7 +76,8 @@ Map<String, dynamic> _respond(Uri uri) {
           ],
           'by_genre': [],
           'genre_stations': [
-            {'kind': 'station', 'key': 'genre:Rock', 'name': 'Rock', 'colors': ['#4d9bff', '#123a8c'], 'covers': []},
+            for (final name in ['Metal', 'Hip-Hop_Soundtrack_Soundtrack_Hip-Hop_So', 'Rock'])
+              {'kind': 'station', 'key': 'genre:$name', 'name': name, 'colors': ['#4d9bff', '#123a8c'], 'covers': []},
           ],
         },
       },
@@ -156,7 +158,16 @@ void main() {
     await loadTestFonts();
   });
 
+  const repeated = 'Hip-Hop_Soundtrack_Soundtrack_Hip-Hop_So';
+  test('station display deduplicates imported genres without changing source keys', () {
+    final station = {'name': repeated, 'key': 'genre:$repeated'};
+    expect(stationTitle(station).$1, 'Hip-Hop · Soundtrack · So: станція');
+    expect(stationLabel(station['key']!),stationTitle(station).$1);
+    expect(station['key'],'genre:$repeated');
+    expect(stationLabel('artist:A_B'),contains('A_B'));
+  });
   final screens = <(String, String, String)>[
+    ('stations', '/music/radio', 'Станції за жанрами'),
     ('home', '/music', 'Нещодавно прослухане'),
     ('radio', '/music/radio', 'Прямий ефір'),
     ('library', '/music/library', 'Нещодавно додане'),
@@ -200,6 +211,12 @@ void main() {
           await tester.pumpWidget(RepaintBoundary(key: key, child: MaterialApp.router(debugShowCheckedModeBanner: false, theme: gameConTheme(), routerConfig: router)));
           for (var i = 0; i < 6; i++) {
             await tester.pump(const Duration(milliseconds: 100));
+          }
+          if (name == 'stations') {
+            await tester.drag(find.byType(ListView).last, const Offset(0,-550));
+            await tester.pump(const Duration(milliseconds:500));
+            expect(find.byType(StationTile),findsWidgets);
+            expect(find.text('Hip-Hop · Soundtrack · So: станція'),findsOneWidget);
           }
           expect(find.text(expected), findsWidgets);
           if (name == 'home') {
