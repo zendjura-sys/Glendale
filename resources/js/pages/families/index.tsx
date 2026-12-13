@@ -1,4 +1,5 @@
-import { Deferred, Head, Link, router } from '@inertiajs/react';
+import { FamilyForumLink } from '@/components/discussions/family-forum';
+import { Deferred, Head, Link, router, usePage } from '@inertiajs/react';
 import {
     Clock3,
     Crown,
@@ -55,6 +56,7 @@ export default function Families({
     top,
     recruitingCount,
 }: Props) {
+    const { modules } = usePage().props;
     const [q, setQ] = useState(filters.q);
 
     const visit = (patch: Partial<Props['filters']>) => {
@@ -104,6 +106,7 @@ export default function Families({
                     </Link>
                 </header>
 
+                {modules.includes('discussions') && <FamilyForumLink />}
                 {mine.length > 0 && (
                     <section
                         aria-labelledby="my-families"

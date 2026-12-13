@@ -1,3 +1,4 @@
+import { FamilyForumLink } from '@/components/discussions/family-forum';
 import {
     ContactsRow,
     FriendRequests,
@@ -672,6 +673,13 @@ export default function Feed({
                     <SiteEventBanner />
                 </LiveBlock>
             )}
+            {modules.includes('families') &&
+                modules.includes('discussions') &&
+                shownIn(selected, 'families', 'forum') && (
+                    <LiveBlock>
+                        <FamilyForumLink />
+                    </LiveBlock>
+                )}
             {blocks.map((b) => (
                 <LiveBlock
                     key={b.key}

@@ -32,7 +32,10 @@ class DiscussionController extends Controller
     public function page(Request $request): Response
     {
 
-        return Inertia::render('discussions/index', ['categories' => $this->subjects->categories()]);
+        $familyForum = $request->query('forum') === 'families';
+        abort_if($familyForum && ! $this->subjects->allowed('family'), 404);
+
+        return Inertia::render('discussions/index', ['categories' => $this->subjects->categories(), 'familyForum' => $familyForum]);
     }
 
     /** Список тем: предмета (type + id) чи категорії загального розділу; сортування й пошук. */
@@ -42,11 +45,19 @@ class DiscussionController extends Controller
             'type' => ['nullable', Rule::in(array_keys(DiscussionSubjects::TYPES))],
             'id' => ['nullable', 'required_with:type', 'integer'],
             'category' => ['nullable', Rule::in(array_keys(Discussion::CATEGORIES))],
+            'forum' => ['nullable', 'in:families', 'prohibits:type,id'],
             'sort' => ['nullable', Rule::in(['active', 'new', 'top'])],
             'q' => ['nullable', 'string', 'max:80'],
             'mine' => ['nullable', 'boolean'],
         ]);
         $user = $this->user($request);
+        $available = $this->subjects->categories();
+        if (isset($data['forum'])) {
+            $available = array_intersect_key($available, Discussion::FAMILY_CATEGORIES);
+            abort_if($available === [], 404);
+        } elseif (isset($data['type']) && $data['type'] !== 'family') {
+            $available = array_diff_key($available, Discussion::FAMILY_CATEGORIES);
+        }
         $subject = null;
         $query = Discussion::query()->with('user');
         if (isset($data['type'])) {
@@ -54,7 +65,7 @@ class DiscussionController extends Controller
             abort_if($subject === null, 404);
             $query->where('subject_type', $data['type'])->where('subject_id', $subject->getKey());
         } else {
-            $categories = array_keys($this->subjects->categories());
+            $categories = array_keys($available);
             $query->whereIn('category', isset($data['category']) ? array_intersect([$data['category']], $categories) : $categories);
             // Теми про предмет вимкненого розділу не показуємо в загальному списку.
             $types = array_values(array_filter(array_keys(DiscussionSubjects::TYPES), fn (string $t) => $this->subjects->allowed($t)));
@@ -77,7 +88,7 @@ class DiscussionController extends Controller
 
         return response()->json([
             'subject' => $subject ? $this->subjects->card($data['type'], $subject) : null,
-            'categories' => $this->subjects->categories(),
+            'categories' => $available,
             'discussions' => [
                 'data' => $page->getCollection()->map(fn (Discussion $d) => $this->card($d, $user, $liked))->values(),
                 'current_page' => $page->currentPage(),
@@ -111,6 +122,12 @@ class DiscussionController extends Controller
         ]);
         $user = $this->user($request);
         $category = $data['category'] ?? 'general';
+        // GameCon Family is public. Family cards are embeds, never an assertion
+        // that the author is posting on behalf of a particular family.
+        if (isset(Discussion::FAMILY_CATEGORIES[$category])) {
+            abort_unless($this->subjects->allowed('family'), 404);
+            abort_if(isset($data['type']) && $data['type'] !== 'family', 422);
+        }
         $subjectId = null;
         if (isset($data['type'])) {
             $subject = $this->subjects->find($data['type'], (int) $data['id']);

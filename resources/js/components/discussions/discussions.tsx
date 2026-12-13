@@ -11,7 +11,7 @@ import {
     Trash2,
     X,
 } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { toast } from 'sonner';
 import { UserAvatar } from '@/components/gc/user-avatar';
@@ -94,10 +94,12 @@ const ago = (iso: string): string =>
 export function Discussions({
     subject,
     category: initial,
+    familyForum = false,
     compact = false,
 }: {
     subject?: { type: string; id: number };
     category?: string;
+    familyForum?: boolean;
     compact?: boolean;
 }) {
     const [list, setList] = useState<List | null>(null);
@@ -109,14 +111,20 @@ export function Discussions({
 
     const query = subject
         ? `type=${subject.type}&id=${subject.id}`
-        : `category=${category}`;
+        : `${familyForum ? 'forum=families&' : ''}category=${category}`;
+    const request = useRef(0);
     const load = useCallback(() => {
+        const current = ++request.current;
         void api<List>(
             'GET',
             `/discussions/list?${query}&sort=${sort}&page=${page}`,
         )
-            .then(setList)
-            .catch(() => setList(null));
+            .then((data) => {
+                if (request.current === current) setList(data);
+            })
+            .catch(() => {
+                if (request.current === current) setList(null);
+            });
     }, [query, sort, page]);
     useEffect(load, [load]);
 
@@ -160,6 +168,7 @@ export function Discussions({
                     ))}
                     <button
                         type="button"
+                        disabled={!list}
                         onClick={() => setCreating((v) => !v)}
                         className="ml-1 inline-flex items-center gap-1.5 rounded-full bg-primary px-3.5 py-1 text-sm font-semibold text-primary-foreground"
                     >
@@ -192,7 +201,7 @@ export function Discussions({
                 <NewTopic
                     subject={subject}
                     categories={list?.categories ?? {}}
-                    category={category}
+                    category={category || (familyForum ? 'family_help' : '')}
                     onDone={(id) => {
                         setCreating(false);
                         setOpen(id);
@@ -754,7 +763,11 @@ function EmbedPicker({
     value: Embed[];
     onChange: (v: Embed[]) => void;
 }) {
-    const [type, setType] = useState(TYPE_FOR[category] ?? 'movie');
+    const [type, setType] = useState(
+        category.startsWith('family_')
+            ? 'family'
+            : (TYPE_FOR[category] ?? 'movie'),
+    );
     const [q, setQ] = useState('');
     const [items, setItems] = useState<Embed[]>([]);
     useEffect(() => setType(TYPE_FOR[category] ?? type), [category]); // eslint-disable-line react-hooks/exhaustive-deps

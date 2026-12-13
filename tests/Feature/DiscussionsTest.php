@@ -18,6 +18,25 @@ class DiscussionsTest extends TestCase
         return app(ApiTokens::class)->issue($user, 'android');
     }
 
+    public function test_family_forum_scopes_topics_and_preserves_replies_across_clients(): void
+    {
+        $author = User::factory()->create();
+        $this->actingAs($author)->postJson('/discussions', ['category' => 'tech', 'title' => 'Поради щодо ПК'])->assertCreated();
+        $id = $this->actingAs($author)->postJson('/discussions', ['category' => 'family_help', 'title' => 'Хто допоможе з тренуванням?'])
+            ->assertCreated()->json('discussion.id');
+        $this->actingAs($author)->getJson('/discussions/list?forum=families')
+            ->assertOk()->assertJsonCount(5, 'categories')->assertJsonCount(1, 'discussions.data')
+            ->assertJsonPath('discussions.data.0.id', $id);
+        $this->actingAs($author)->getJson('/discussions/list?forum=families&category=tech')->assertOk()->assertJsonCount(0, 'discussions.data');
+        $this->actingAs($author)->getJson('/discussions/list?forum=families&category=family_events')->assertOk()->assertJsonCount(0, 'discussions.data');
+
+        $reader = User::factory()->create();
+        $token = $this->token($reader);
+        $this->withToken($token)->postJson("/api/v1/discussions/{$id}/replies", ['body' => 'Запрошуємо на спільне заняття'])->assertSuccessful();
+        $this->withToken($token)->getJson('/api/v1/site/discussions/list?forum=families&category=family_help')
+            ->assertOk()->assertJsonPath('discussions.data.0.replies_count', 1);
+    }
+
     public function test_topic_about_game_with_replies_and_likes_in_app_site_and_bridge(): void
     {
         $author = User::factory()->create();
@@ -64,6 +83,8 @@ class DiscussionsTest extends TestCase
 
         $this->actingAs($classic)->getJson("/discussions/list?type=game&id={$game->id}")->assertNotFound();
         $this->actingAs($classic)->postJson('/discussions', ['category' => 'games', 'title' => 'Про ігри'])->assertNotFound();
+        $this->actingAs($classic)->getJson('/discussions/list?forum=families')->assertNotFound();
+        $this->actingAs($classic)->postJson('/discussions', ['category' => 'family_help', 'title' => 'Потрібна допомога'])->assertNotFound();
         $this->actingAs($classic)->getJson('/discussions/list')->assertOk()->assertJsonMissingPath('categories.games');
     }
 

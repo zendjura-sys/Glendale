@@ -94,6 +94,7 @@ return [
             'upload_queue' => ['label' => 'Масове завантаження з телефона з продовженням після обриву', 'added' => '2026-12-12'],
         ]],
         'families' => ['label' => 'Сім’я', 'module' => 'families', 'subs' => [
+            'forum' => ['label' => 'Форум GameCon Family', 'added' => '2026-12-13'],
             'shifts' => ['label' => 'Зміни', 'added' => '2026-11-20'], 'events' => 'Події сім’ї', 'reports' => 'Звіти', 'queue' => 'Перевірка звітів',
             'bank' => 'Банк і виплати', 'warehouse' => 'Склад', 'members' => 'Учасники й заявки', 'discipline' => 'Дисципліна',
             'rating' => 'Рейтинг', 'relations' => 'Союзи й війни', 'chat' => 'Чат сім’ї',

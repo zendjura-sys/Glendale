@@ -48,7 +48,9 @@ class DiscussionSubjects
     /** @return array<string, string> категорії, доступні глядачу */
     public function categories(): array
     {
-        return array_filter(Discussion::CATEGORIES, fn (string $label, string $key) => self::CATEGORY_MODULES[$key] === null || $this->modules->enabled(self::CATEGORY_MODULES[$key]), ARRAY_FILTER_USE_BOTH);
+        $modules = self::CATEGORY_MODULES + array_fill_keys(array_keys(Discussion::FAMILY_CATEGORIES), 'families');
+
+        return array_filter(Discussion::CATEGORIES, fn (string $label, string $key) => $modules[$key] === null || $this->modules->enabled($modules[$key]), ARRAY_FILTER_USE_BOTH);
     }
 
     /** Предмет за типом та id — лише опублікований/видимий; інакше null. */

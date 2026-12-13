@@ -36,6 +36,14 @@ class Discussion extends Model
 {
     use SoftDeletes;
 
+    public const FAMILY_CATEGORIES = [
+        'family_help' => 'Взаємодопомога',
+        'family_alliance' => 'Союзи й партнерство',
+        'family_events' => 'Спільні події',
+        'family_training' => 'Навчання та досвід',
+        'family_recruiting' => 'Пошук сім’ї',
+    ];
+
     /** Категорії загального розділу «Обговорення». */
     public const CATEGORIES = [
         'general' => 'Загальне',
@@ -45,7 +53,7 @@ class Discussion extends Model
         'games' => 'Ігри',
         'music' => 'Музика',
         'tech' => 'Техніка й ПК',
-    ];
+    ] + self::FAMILY_CATEGORIES;
 
     protected function casts(): array
     {
