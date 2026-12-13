@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -263,6 +262,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final changes = _changes;
     return Stack(fit: StackFit.expand, children: [
       ScreenScroll(
+      belowHeader: true,
       children: [
         PageTitle(tr('Налаштування'), subtitle: tr('Керуйте сторінкою, приватністю та безпекою акаунта')),
         SizedBox(height: 12),
@@ -593,7 +593,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
 // ───────────────────────── Нижня панель ─────────────────────────
 
-/// Вибір і порядок розділів нижньої панелі. Решта розділів — у «Меню».
+/// Переміщення розділу одночасно змінює джерело й місце призначення.
 class NavEditor extends StatelessWidget {
   const NavEditor({super.key});
 
@@ -603,84 +603,110 @@ class NavEditor extends StatelessWidget {
     return ListenableBuilder(
       listenable: session,
       builder: (context, _) {
-        final tabs = session.navTabs;
-        final rest = [for (final item in visibleNav(session.modules, session.menuOrder)) if (item.path != '/profile' && !tabs.contains(item.path)) item];
-        final full = tabs.length >= maxNav;
+        final layout = session.navigation;
+        final names = {NavZone.dock: tr('Нижня панель'), NavZone.carousel: tr('Карусель'), NavZone.quick: tr('Швидкі кнопки'), NavZone.more: tr('Більше')};
+        void run(Future<void> action) {
+          action.catchError((Object error) {
+            if (context.mounted) toast(context, error);
+          });
+        }
 
-        void save(List<String> next) => session.setNavTabs(next).catchError((Object e) {
-              if (context.mounted) toast(context, e);
-            });
-
-        return Glass(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            CardTitle(tr('Нижня панель'), icon: LucideIcons.panelBottom),
-            const SizedBox(height: 6),
-            Text(tr('До {maxNav} розділів поруч із «Меню». Те, що приберете з панелі, буде в меню.', {'maxNav': maxNav}), style: body(13, color: muted)),
-            const SizedBox(height: 14),
-            _NavPreview(tabs: tabs),
-            const SizedBox(height: 16),
-            Text(tr('У панелі'), style: body(12.5, color: muted, weight: FontWeight.w700)),
-            const SizedBox(height: 6),
-            ReorderableListView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              buildDefaultDragHandles: false,
-              itemCount: tabs.length,
-              onReorderItem: (from, to) {
-                final next = [...tabs];
-                next.insert(to, next.removeAt(from));
-                save(next);
-              },
-              proxyDecorator: (child, _, _) => Material(color: popover, elevation: 6, borderRadius: BorderRadius.circular(14), child: child),
-              itemBuilder: (context, i) {
-                final item = navItem(tabs[i])!;
-                return Padding(
-                  key: ValueKey(item.path),
-                  padding: const EdgeInsets.only(bottom: 6),
-                  child: Container(
-                    padding: const EdgeInsets.fromLTRB(4, 2, 4, 2),
-                    decoration: BoxDecoration(color: fg.withValues(alpha: 0.04), borderRadius: BorderRadius.circular(14)),
-                    child: Row(children: [
-                      ReorderableDragStartListener(
-                        index: i,
-                        child: Padding(padding: EdgeInsets.all(10), child: Icon(LucideIcons.gripVertical, size: 18, color: faint)),
-                      ),
-                      Icon(item.icon, size: 20, color: accent),
-                      const SizedBox(width: 12),
-                      Expanded(child: Text(item.title, style: body(14.5, weight: FontWeight.w600))),
-                      IconButton(
-                        tooltip: tr('Прибрати в меню'),
-                        onPressed: tabs.length <= 1 ? null : () => save([...tabs]..removeAt(i)),
-                        icon: Icon(LucideIcons.circleMinus, size: 20, color: tabs.length <= 1 ? faint : dangerSoft),
-                      ),
-                    ]),
-                  ),
-                );
-              },
-            ),
-            const SizedBox(height: 10),
-            Row(children: [
-              Expanded(child: Text(tr('У меню'), style: body(12.5, color: muted, weight: FontWeight.w700))),
-              if (full) Text(tr('Панель заповнена'), style: body(11.5, color: faint)),
-            ]),
-            const SizedBox(height: 8),
-            Wrap(spacing: 8, runSpacing: 8, children: [
-              for (final item in rest)
-                Opacity(
-                  opacity: full ? 0.45 : 1,
-                  child: SelectPill(
-                    label: item.title,
-                    icon: item.icon,
-                    selected: false,
-                    onTap: () => full ? toast(context, tr('Спочатку приберіть розділ із панелі.')) : save([...tabs, item.path]),
+        Widget group(NavZone zone) {
+          final paths = layout.zones[zone]!;
+          final limit = zone == NavZone.dock
+              ? maxNav
+              : zone == NavZone.quick
+              ? 5
+              : null;
+          return ExpansionTile(
+            key: ValueKey('nav-${zone.name}'),
+            initiallyExpanded: zone == NavZone.dock,
+            tilePadding: const EdgeInsets.symmetric(horizontal: 4),
+            title: Text(names[zone]!, style: body(15, weight: FontWeight.w700)),
+            subtitle: Text(limit == null ? '${paths.length}' : '${paths.length} / $limit', style: body(12, color: muted)),
+            children: [
+              if (paths.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Text(
+                    zone == NavZone.carousel && layout.eligible.isEmpty ? tr('Немає доступних карток') : tr('Перемістіть сюди розділ з іншого списку.'),
+                    style: body(13, color: muted),
                   ),
                 ),
-            ]),
-            if (!listEquals(tabs, defaultNav)) ...[
-              const SizedBox(height: 14),
-              GhostButton(label: tr('Повернути як було'), icon: LucideIcons.rotateCcw, compact: true, onPressed: () => save(defaultNav)),
+              ReorderableListView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                buildDefaultDragHandles: false,
+                itemCount: paths.length,
+                onReorderItem: (from, to) => run(session.placeSection(paths[from], zone, index: to)),
+                itemBuilder: (context, index) {
+                  final path = paths[index];
+                  final item = layout.items[path]!;
+                  final destinations = NavZone.values
+                      .where((target) => target != zone && layout.allows(path, target) && !(zone == NavZone.dock && paths.length == 1))
+                      .toList();
+                  return Material(
+                    key: ValueKey(path),
+                    color: Colors.transparent,
+                    child: Row(
+                      children: [
+                        ReorderableDragStartListener(
+                          index: index,
+                          child: Padding(
+                            padding: const EdgeInsets.all(10),
+                            child: Icon(LucideIcons.gripVertical, size: 18, color: faint),
+                          ),
+                        ),
+                        Icon(item.icon, size: 18, color: ink),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(item.title, style: body(14, weight: FontWeight.w600)),
+                        ),
+                        if (destinations.isNotEmpty)
+                          PopupMenuButton<NavZone>(
+                            tooltip: tr('Перемістити: {name}', {'name': item.title}),
+                            color: popover,
+                            icon: Icon(LucideIcons.arrowRightLeft, size: 18, color: ink),
+                            onSelected: (target) => run(session.placeSection(path, target)),
+                            itemBuilder: (_) => [for (final target in destinations) PopupMenuItem(value: target, child: Text(names[target]!))],
+                          ),
+                      ],
+                    ),
+                  );
+                },
+              ),
             ],
-          ]),
+          );
+        }
+
+        return Glass(
+          child: AbsorbPointer(
+            absorbing: session.savingNavigation,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                CardTitle(tr('Розташування розділів'), icon: LucideIcons.layoutGrid),
+                const SizedBox(height: 8),
+                Text(
+                  tr('Перетягуйте рядки за лівий край. Стрілки праворуч переносять розділ без дублювання. Коли список заповнений, спершу звільніть місце.'),
+                  style: body(13, color: muted),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  tr(
+                    'Нижня панель синхронізується з акаунтом. Решта змін зберігається на цьому пристрої. Для каруселі доступні лише картки, дозволені адміністратором.',
+                  ),
+                  style: body(12, color: muted),
+                ),
+                const SizedBox(height: 12),
+                _NavPreview(tabs: session.navTabs),
+                if (session.savingNavigation) const LinearProgressIndicator(),
+                for (final zone in NavZone.values) group(zone),
+                const SizedBox(height: 8),
+                GhostButton(label: tr('Повернути як було'), icon: LucideIcons.rotateCcw, compact: true, onPressed: () => run(session.resetNavigation())),
+              ],
+            ),
+          ),
         );
       },
     );
@@ -762,7 +788,7 @@ class _NavPreview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final items = [for (final t in tabs) navItem(t)!, navMenu];
+    final items = [for (final t in tabs) navItem(t)!, if (dockMenuButton.value) navMenu];
     return Container(
       height: 58,
       decoration: BoxDecoration(color: const Color(0xA60F0A1E), borderRadius: BorderRadius.circular(16)),

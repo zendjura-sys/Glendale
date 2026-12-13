@@ -311,28 +311,16 @@ class LobbyHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final session = AppScope.of(context).session;
-    final items = visibleNav(session.modules, session.menuOrder);
-    final links = {for (final item in items) item.path.substring(1): item};
-    if (links.containsKey('servers') && session.pluginOn('server_tournaments')) {
-      links['tournaments'] = NavItem('/tournaments', tr('Турніри'), tr('Турніри'), LucideIcons.trophy, LucideIcons.trophy);
-    }
-    final configured = session.me?['android_carousel'];
-    final keys = configured is List ? configured.whereType<String>() : const ['ready', 'families', 'games', 'music'];
-    final slides = <String>[
-      for (final key in keys.toSet())
-        if (key == 'ready'
-            ? links.containsKey('games') && session.pluginOn('ready_to_play')
-            : const {'games', 'families', 'music', 'communities', 'tournaments', 'events', 'party', 'servers', 'clans', 'discussions'}.contains(key) &&
-                  links.containsKey(key))
-          key,
-    ];
+    final layout = session.navigation;
+    final links = {for(final item in layout.items.values) item.path.substring(1):item};
+    final slides = layout.zones[NavZone.carousel]!.map((p)=>p.substring(1)).toList();
     return Column(
       children: [
         if (slides.isNotEmpty) ...[
           _LobbyCarousel(key: ValueKey(slides.join(',')), slides: slides, links: links, ready: ready, busy: busy, onToggle: onToggle),
           const SizedBox(height: 12),
         ],
-        LobbyShortcuts(items: links),
+        LobbyShortcuts(layout: layout),
         const SizedBox(height: 10),
         Glass(
           radius: 24,
@@ -477,8 +465,8 @@ class _LobbyCarouselState extends State<_LobbyCarousel> {
 }
 
 class LobbyShortcuts extends StatefulWidget {
-  const LobbyShortcuts({required this.items, super.key});
-  final Map<String, NavItem> items;
+  const LobbyShortcuts({required this.layout, super.key});
+  final HomeNavigation layout;
   @override
   State<LobbyShortcuts> createState() => _LobbyShortcutsState();
 }
@@ -489,21 +477,19 @@ class _LobbyShortcutsState extends State<LobbyShortcuts> {
   Widget build(BuildContext context) {
     final session = AppScope.of(context).session;
     final personal = personalLinks(session);
-    final excluded = {'/profile', '/feed', ...session.navTabs, ...personal.map((item) => item.path)};
-    final primary = ['games', 'communities', 'music', 'families', widget.items.containsKey('tournaments') ? 'tournaments' : 'party'];
+    final items=widget.layout.items;
+    final primary=widget.layout.zones[NavZone.quick]!;
     HomeAction action(NavItem item) => (label: item.label, icon: item.icon, onTap: () => context.push(item.path));
     final extra = <HomeAction>[
-      for (final e in widget.items.entries)
-        if (!primary.contains(e.key) && !excluded.contains(e.value.path)) action(e.value),
-      ...moreHomeActions(context, session, [...widget.items.values, ...personal]),
-      for (final item in personal)
-        if (!session.navTabs.contains(item.path)) action(item),
+      for(final path in widget.layout.zones[NavZone.more]!) action(items[path]!),
+      ...moreHomeActions(context,session,[...items.values,...personal]),
+      for(final item in personal) if(!items.containsKey(item.path)) action(item),
       (label: tr('Мережевий статус'), icon: LucideIcons.circleDot, onTap: () => showPresenceSheet(context)),
       if (session.pluginOn('status_emoji')) (label: tr('Статус'), icon: LucideIcons.smile, onTap: () => showStatusEmojiSheet(context)),
     ];
     final top = <HomeAction>[
       for (final key in primary)
-        if (widget.items[key] case final item?) action(item),
+        if (items[key] case final item?) action(item),
       if (extra.isNotEmpty)
         (
           label: open ? tr('Згорнути') : tr('Більше'),

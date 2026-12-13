@@ -115,7 +115,9 @@ void main() {
           await tester.pump(const Duration(milliseconds: 400));
           expect(find.text('Згорнути'), findsOneWidget);
           expect(find.text('Збережене'), findsOneWidget);
-          expect(tester.getTopLeft(find.text('Пошук у GameCon')).dy, greaterThan(tester.getTopLeft(find.text('Клани')).dy));
+          expect(find.text('Клани'), findsNothing);
+          expect(find.text('Музика'), findsOneWidget);
+          expect(tester.getTopLeft(find.text('Пошук у GameCon')).dy, greaterThan(tester.getTopLeft(find.text('Збережене')).dy));
           await capture('$label-more');
           await tester.tap(find.text('Згорнути'));
           await tester.pumpAndSettle();
@@ -199,6 +201,63 @@ void main() {
       }
     }
   }
+
+  testWidgets('розташування розділів у налаштуваннях', (tester) async {
+    SharedPreferences.setMockInitialValues({'whats_new': whatsNewVersion});
+    final session = Session(await SharedPreferences.getInstance())
+      ..me = {
+        'id': 1,
+        'name': 'Тоні Старк',
+        'first_name': 'Тоні',
+        'username': 'tonny',
+        'plugins': {'server_tournaments': true, 'ready_to_play': true},
+      };
+    palette = neonPalette;
+    addTearDown(() => palette = neonPalette);
+    tester.view.physicalSize = const Size(1170, 2532);
+    tester.view.devicePixelRatio = 3;
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+    final router = GoRouter(
+      initialLocation: '/settings',
+      routes: [
+        ShellRoute(
+          builder: (_, _, child) => AppShell(session: session, player: TrackPlayer(), child: child),
+          routes: [
+            GoRoute(
+              path: '/settings',
+              builder: (_, _) => const SettingsScreen(initialTab: 'app'),
+            ),
+          ],
+        ),
+      ],
+    );
+    final key = GlobalKey();
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: key,
+        child: MaterialApp.router(debugShowCheckedModeBanner: false, theme: gameConTheme(), routerConfig: router),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.ensureVisible(find.text('Розташування розділів'));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(tester.getTopLeft(find.text('Розташування розділів')).dy, greaterThan(48));
+    expect(find.text('Розташування розділів'), findsOneWidget);
+    expect(find.text('Карусель'), findsOneWidget);
+    if (out != null) {
+      await tester.runAsync(() async {
+        final boundary = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+        final image = await boundary.toImage(pixelRatio: 1);
+        final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+        File('$out/settings-navigation.png').writeAsBytesSync(bytes!.buffer.asUint8List());
+      });
+    }
+
+    await tester.pumpWidget(const SizedBox());
+  });
 
   testWidgets('налаштування: тема видно одразу, зберігається панеллю змін', (tester) async {
     SharedPreferences.setMockInitialValues({'whats_new': whatsNewVersion});

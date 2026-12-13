@@ -1343,7 +1343,8 @@ double siteHeaderInset(BuildContext context) {
 
 /// Прокрутка екрана: контент їде під прозору шапку і під скляне меню.
 class ScreenScroll extends StatelessWidget {
-  const ScreenScroll({required this.children, this.onRefresh, this.padding, this.controller, super.key});
+  final bool belowHeader;
+  const ScreenScroll({required this.children, this.belowHeader = false, this.onRefresh, this.padding, this.controller, super.key});
   final List<Widget> children;
   final Future<void> Function()? onRefresh;
   final EdgeInsets? padding;
@@ -1356,7 +1357,7 @@ class ScreenScroll extends StatelessWidget {
       controller: controller,
       physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
       padding: base.copyWith(
-        top: base.top + siteHeaderInset(context),
+        top: base.top + (belowHeader ? 0 : siteHeaderInset(context)),
         bottom: base.bottom + ShellChrome.bottomOf(context),
       ),
       // Картки з'являються каскадом; показані раніше (за ключем) — без повтору.
@@ -1364,7 +1365,9 @@ class ScreenScroll extends StatelessWidget {
     );
     // Спільне тло для розмиття карток (BackdropFilter.grouped): картки не наїжджають одна на одну,
     // під ними лише тло екрана. Шапка й док — поза групою й розмивають сам контент під собою.
-    final grouped = BackdropGroup(child: list);
+    final grouped = BackdropGroup(
+      child: belowHeader ? Padding(padding: EdgeInsets.only(top: siteHeaderInset(context)), child: ClipRect(child: list)) : list,
+    );
     if (onRefresh == null) return grouped;
     return RefreshIndicator(color: primary, backgroundColor: popover, onRefresh: onRefresh!, child: grouped);
   }

@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+
 import 'i18n.dart';
 
 /// Розділ, який можна закріпити в нижній панелі.
@@ -40,20 +41,42 @@ final navCatalog = [
 ];
 
 /// Розділи, які є модулями сайту: їх ховає режим соцмережі («Геймер», «Мінімал»…) чи адміністратор.
-const _moduleKeys = {'profile', 'feed', 'friends', 'people', 'messages', 'phone', 'communities', 'photos', 'servers', 'music', 'families', 'games', 'clans', 'events', 'quests', 'moments', 'party', 'discussions'};
+const _moduleKeys = {
+  'profile',
+  'feed',
+  'friends',
+  'people',
+  'messages',
+  'phone',
+  'communities',
+  'photos',
+  'servers',
+  'music',
+  'families',
+  'games',
+  'clans',
+  'events',
+  'quests',
+  'moments',
+  'party',
+  'discussions',
+};
 
 /// Розділи меню з урахуванням увімкнених модулів акаунта (`modules` з /me); null — показуємо всі.
 List<NavItem> visibleNav(Set<String>? modules, [List<String> order = const []]) => orderNav([
-      for (final item in navCatalog)
-        if (modules == null || !_moduleKeys.contains(item.path.substring(1)) || modules.contains(item.path.substring(1))) item,
-    ], order);
+  for (final item in navCatalog)
+    if (modules == null || !_moduleKeys.contains(item.path.substring(1)) || modules.contains(item.path.substring(1))) item,
+], order);
 
 /// Свій порядок розділів (той самий, що на сайті й у ПК): названі розділи стають у вибраному
 /// порядку на свої місця, решта лишається там, де була.
 List<NavItem> orderNav(List<NavItem> items, List<String> order) {
   if (order.isEmpty) return items;
   int rank(NavItem item) => order.indexOf(item.path.substring(1));
-  final slots = [for (var i = 0; i < items.length; i++) if (rank(items[i]) >= 0) i];
+  final slots = [
+    for (var i = 0; i < items.length; i++)
+      if (rank(items[i]) >= 0) i,
+  ];
   final sorted = [for (final i in slots) items[i]]..sort((a, b) => rank(a).compareTo(rank(b)));
   final out = [...items];
   for (var i = 0; i < slots.length; i++) {
@@ -98,4 +121,72 @@ int? navIndexFor(List<String> tabs, String path, {String? username}) {
     if (hit) return i;
   }
   return null;
+}
+
+/// Partition visible destinations once. The dock has precedence over locally
+/// saved placements, and server restrictions have precedence over both.
+enum NavZone { dock, carousel, quick, more }
+
+class HomeNavigation {
+  HomeNavigation({
+    required List<NavItem> visible,
+    required List<String> tabs,
+    required List<String> cards,
+    required bool ready,
+    required bool tournaments,
+    required List<String> preferences,
+  }) {
+    for (final item in visible) {
+      if (item.path != '/profile') items[item.path] = item;
+    }
+    if (tournaments && items.containsKey('/servers')) {
+      items['/tournaments'] = NavItem('/tournaments', tr('Турніри'), tr('Турніри'), LucideIcons.trophy, LucideIcons.trophy);
+    }
+    if (ready && items.containsKey('/games') && cards.contains('ready')) {
+      items['/ready'] = NavItem('/ready', tr('Пограємо?'), tr('Пограємо?'), LucideIcons.gamepad2, LucideIcons.gamepad2);
+    }
+    const known = {'games', 'families', 'music', 'communities', 'tournaments', 'events', 'party', 'servers', 'clans', 'discussions', 'ready'};
+    for (final key in cards) {
+      if (known.contains(key) && items.containsKey('/$key')) eligible.add('/$key');
+    }
+    final used = <String>{};
+    void add(NavZone zone, String path) {
+      if (!items.containsKey(path) || used.contains(path)) return;
+      if (zone == NavZone.carousel && !eligible.contains(path)) return;
+      if (zone == NavZone.quick && zones[zone]!.length >= 5) return;
+      if (path == '/ready' && zone != NavZone.carousel) return;
+      zones[zone]!.add(path);
+      used.add(path);
+    }
+
+    for (final path in tabs) {
+      add(NavZone.dock, path);
+    }
+    for (final entry in preferences) {
+      final (name, path) = (entry.split(':').first, entry.split(':').last);
+      for (final zone in [NavZone.quick, NavZone.carousel, NavZone.more]) {
+        if (zone.name == name) add(zone, path);
+      }
+    }
+    for (final path in eligible) {
+      add(NavZone.carousel, path);
+    }
+    for (final path in ['/games', '/communities', '/music', '/families', '/tournaments', '/party']) {
+      add(NavZone.quick, path);
+    }
+    for (final path in items.keys) {
+      add(NavZone.more, path);
+    }
+  }
+
+  final items = <String, NavItem>{};
+  final eligible = <String>{};
+  final zones = {for (final zone in NavZone.values) zone: <String>[]};
+
+  bool allows(String path, NavZone zone) => switch (zone) {
+    NavZone.dock => navItem(path) != null && zones[zone]!.length < maxNav,
+    NavZone.carousel => eligible.contains(path),
+    NavZone.quick => path != '/ready' && zones[zone]!.length < 5,
+    NavZone.more => path != '/ready',
+  };
 }

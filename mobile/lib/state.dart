@@ -109,6 +109,67 @@ class Session extends ChangeNotifier {
 
   Set<String>? get modules => me?['modules'] is List ? {for (final key in me!['modules'] as List) if (key != 'cinema') '$key'} : null;
 
+  String get _layoutKey => 'home.layout.${myId ?? 0}';
+
+  HomeNavigation get navigation {
+    final cards = me?['android_carousel'];
+    return HomeNavigation(
+      visible: visibleNav(modules, menuOrder),
+      tabs: navTabs,
+      cards: cards is List ? cards.whereType<String>().toList() : const ['ready', 'party', 'servers', 'clans'],
+      ready: pluginOn('ready_to_play'),
+      tournaments: pluginOn('server_tournaments'),
+      preferences: prefs.getStringList(_layoutKey) ?? const [],
+    );
+  }
+
+  bool _savingNavigation = false;
+  bool get savingNavigation => _savingNavigation;
+  Future<void> placeSection(String path, NavZone destination, {int? index}) async {
+    if (_savingNavigation) return;
+    final layout = navigation;
+    final current = layout.zones.entries.where((entry) => entry.value.contains(path)).firstOrNull?.key;
+    if (current == null || current != destination && !layout.allows(path, destination)) return;
+    if (current == NavZone.dock && destination != current && navTabs.length == 1) return;
+    final key = _layoutKey;
+    layout.zones[current]!.remove(path);
+    final target = layout.zones[destination]!;
+    target.insert((index ?? target.length).clamp(0, target.length), path);
+    final next = [
+      for (final entry in layout.zones.entries)
+        if (entry.key != NavZone.dock)
+          for (final p in entry.value) '${entry.key.name}:$p',
+      for (final old in prefs.getStringList(key) ?? const <String>[])
+        if (!layout.items.containsKey(old.split(':').last)) old,
+    ];
+    _savingNavigation = true;
+    notifyListeners();
+    try {
+      if (current == NavZone.dock || destination == NavZone.dock) {
+        await setNavTabs(layout.zones[NavZone.dock]!);
+      }
+      await prefs.setStringList(key, next);
+    } finally {
+      _savingNavigation = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> resetNavigation() async {
+    if (_savingNavigation) return;
+    final key = _layoutKey;
+    _savingNavigation = true;
+    notifyListeners();
+    try {
+      final allowed = visibleNav(modules).map((item) => item.path).toSet();
+      await setNavTabs(defaultNav.where(allowed.contains).toList());
+      await prefs.remove(key);
+    } finally {
+      _savingNavigation = false;
+      notifyListeners();
+    }
+  }
+
   List<String> get navTabs {
     final server = me?['nav_tabs'];
     final saved = server is List ? [for (final key in server) '/$key'] : prefs.getStringList(_navKey);
