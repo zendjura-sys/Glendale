@@ -947,6 +947,31 @@ function FiltersPanel({ source, onChange }: { source: Source; onChange: () => vo
                         {slider('Згладжування', chroma.smoothness, 0, 0.5, 0.01, (v) => update({ chroma: { ...chroma, smoothness: v } }), '%')}
                     </>
                 )}
+                {['camera', 'media', 'image'].includes(source.kind) && (
+                    <>
+                        <div className="mt-1.5 mb-1 text-[10px] font-semibold tracking-wide text-white/40 uppercase">ШІ-фон без зеленого екрана</div>
+                        <div className="mb-1 flex gap-1">
+                            {(
+                                [
+                                    ['off', 'Вимк.'],
+                                    ['blur', 'Розмити'],
+                                    ['remove', 'Прибрати'],
+                                ] as const
+                            ).map(([id, label]) => (
+                                <button
+                                    key={id}
+                                    type="button"
+                                    aria-pressed={(f.bg?.mode ?? 'off') === id}
+                                    onClick={() => update({ bg: id === 'off' ? undefined : { mode: id, blur: f.bg?.blur ?? 14 } })}
+                                    className={`flex-1 rounded-md px-1.5 py-1 text-[11px] ring-1 ${(f.bg?.mode ?? 'off') === id ? 'bg-neon-violet/25 text-white ring-neon-violet/50' : 'text-white/55 ring-white/10 hover:bg-white/5'}`}
+                                >
+                                    {label}
+                                </button>
+                            ))}
+                        </div>
+                        {f.bg?.mode === 'blur' && slider('Сила', f.bg.blur, 2, 40, 1, (v) => update({ bg: { mode: 'blur', blur: v } }), 'px')}
+                    </>
+                )}
                 <div className="mt-1.5 mb-1 text-[10px] font-semibold tracking-wide text-white/40 uppercase">Колір</div>
                 {f.lut ? (
                     <>

@@ -83,6 +83,28 @@ LUT і маска (скрін `lut-mask.webp`): у `pure.ts` — `parseCube`, `b
 
 Вертикальний рестрім (скрін `restream-vertical.webp`): `Destination.vertical` і `splitTargets` у `restream-pure.ts` (тест у `restream.test.ts`); Main тримає два ffmpeg — «смуги» `main` / `vertical` (`rtmp:start` 5-й аргумент, `rtmp:chunk` / `rtmp:stop` з lane); рушій шле полотно 9:16 + мікс у смугу `vertical`. Справжній RTMP тут не перевірявся.
 
-Лишилось у групі 17: звук окремої програми (потрібен нативний захоплювач процесу Windows); віртуальна камера (нативний драйвер). Часткове: ШІ-фон камери, RNNoise (зараз шумодав Chromium).
+ШІ-фон (скрін `ai-background.webp`): `pc/src/renderer/src/studio/segment.ts` — `@mediapipe/tasks-vision` 1.4.0 (wasm через `?url`, модель `studio/assets/selfie_segmenter.tflite`, Apache 2.0, 250 КБ, без мережі), `personMask()` → маска 256 px; рушій `applyBackground()` після LUT/хромакею: людина + розмитий або прозорий фон. Поле `VideoFilters.bg {mode: 'blur'|'remove', blur}`; кнопки «Вимк. / Розмити / Прибрати» для камери, картинки й медіа. Перевірено в Chromium на фото (людина вирізана чисто); FPS на справжній відеокарті не міряли.
+
+### Що лишилось — повний список для Codex (оновлено 2026-12-13)
+
+Група 17 (ПК-студія):
+1. Звук окремої програми (гра, Discord, музика) окремими каналами мікшера — потрібен нативний модуль у `pc/native` (Rust, Windows WASAPI process loopback `AUDIOCLIENT_ACTIVATION_TYPE_PROCESS_LOOPBACK`, Win10 2004+), далі — канал у `engine.ts` як mic/desktop і доріжка в `TRACKS` (`record-pure.ts`).
+2. Віртуальна камера (вихід студії як камера для Discord/Zoom) — потрібен драйвер DirectShow/Media Foundation (напр. softcam або власний), полотно → кадри через нативний модуль. Не почато.
+3. RNNoise у мікрофоні студії — зараз шумодав Chromium; бібліотека вже є (`pc/src/renderer/src/lib/noise.ts`, `@sapphi-red/web-noise-suppressor`) — вставити `RnnoiseWorkletNode` у `fxChain` мікрофона (`engine.ts`) з вибором рівня в `AudioFxDialog`.
+4. Окремі профілі виводу (роздільність/бітрейт/кодувальник) для кожної гри/колекції — не зроблено.
+5. Готові віджети GameCon для джерела «Браузер»: чат ефіру й нові підписники (на сайті таких сторінок ще немає; є лише «Цілі ефіру»).
+6. ШІ-фон і LUT рахуються окремо для вертикалі 9:16 (ключ `id:v`) — подвійне навантаження; можна ділити результат між виходами.
+7. Перевірити в справжньому Electron на Windows: запис MKV/MP4 і нарізка, рестрім 16:9 + 9:16 одночасно, NVENC/AMF/QSV, «Пульт стріму» (брандмауер спитає дозвіл), ШІ-фон на відеокарті.
+
+Група 19 (Лобі v2):
+8. Анімовані іконки (`lucide-animated` на сайті й ПК, `AnimatedLucideIcon` у Flutter, з повагою до зменшення руху).
+9. Поширити Лобі v2 (картки з вирізом тощо) на профілі, стрічку, чати, кіно, музику, сервери й налаштування.
+
+Перевірки, які тут неможливі (зробити на машині з інструментами):
+10. `cd mobile && flutter analyze && flutter test` — особливо `mobile/lib/studio_remote.dart` і `mobile/test/studio_remote_test.dart`; на Android перевірити HTTP до локальної адреси ПК (cleartext для приватних IP).
+11. Версія застосунку не піднята після «Пульта стріму» — підняти `gamecon_version` / `version` / `whatsNewVersion` за правилом Г.ГГММ.X.Y (AGENTS.md).
+12. Kotlin/XML (Android-оверлей, віджети) тут не компілювалися — `./gradlew assembleDebug`.
+13. Імпорт Discord не перевірено на справжньому API.
+14. На сервері: `php artisan migrate`.
 
 Нагадати власнику: `php artisan migrate` на сервері; Kotlin/XML не компілювалися тут; імпорт Discord не перевірено на справжньому API.

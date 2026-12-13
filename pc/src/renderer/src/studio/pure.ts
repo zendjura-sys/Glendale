@@ -200,6 +200,8 @@ export type VideoFilters = {
     lut?: { key: string; name: string; strength: number };
     /** Маска форми: коло (еліпс) або закруглені кути (radius — частка меншої сторони). */
     mask?: { shape: MaskShape; radius: number };
+    /** ШІ-фон камери без зеленого екрана: розмити або прибрати все, крім людини. */
+    bg?: { mode: 'blur' | 'remove'; blur: number };
 };
 
 export type MaskShape = 'none' | 'circle' | 'rounded';
@@ -272,7 +274,7 @@ export function chromaKey(data: Uint8ClampedArray, key: [number, number, number]
 export function hasFilters(f: VideoFilters | undefined): boolean {
     if (!f) return false;
     const c = f.crop;
-    return cssFilter(f) !== 'none' || clamp(f.opacity, 0, 1, 1) < 1 || !!f.chroma?.on || !!(c && (c.l || c.t || c.r || c.b)) || !!f.lut || (!!f.mask && f.mask.shape !== 'none');
+    return cssFilter(f) !== 'none' || clamp(f.opacity, 0, 1, 1) < 1 || !!f.chroma?.on || !!(c && (c.l || c.t || c.r || c.b)) || !!f.lut || (!!f.mask && f.mask.shape !== 'none') || !!f.bg;
 }
 
 // ───────── LUT і маска ─────────

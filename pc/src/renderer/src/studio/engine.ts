@@ -5,6 +5,7 @@ import { type RecordingConfig, recordingOf, splitDue, TRACKS, type TrackId } fro
 import type { Collection } from './collections';
 import type { Theme } from './templates';
 import { mediaStore } from './media-store';
+import { personMask } from './segment';
 import { type AutoSwitch, bgraToRgba, counterText, nextIndex, REPLAY_SEGMENT_MS, replayKeep, resolveTransition, type TimerMode, timerText, type TransitionKind, transitionFrame, chromaKey, cropRect, cssFilter, hexRgb, applyLut, bakeLut, maskPath, parseCube, type VideoFilters, type AudioFx, autoVertical, type Rect, fxParams, gateStep, rmsDb } from './pure';
 
 export type SourceKind = 'screen' | 'window' | 'camera' | 'image' | 'media' | 'browser' | 'text' | 'color' | 'goals' | 'poll' | 'timer' | 'counter' | 'scene';
@@ -677,7 +678,7 @@ export class StudioEngine {
         const dw = sw * scale;
         const dh = sh * scale;
         const lut = f?.lut ? this.lutFor(f.lut.key) : null;
-        const image = f?.chroma?.on || lut ? this.processed(vertical ? `${src.id}:v` : src.id, el, sx, sy, sw, sh, dw, dh, f?.chroma?.on ? f.chroma : null, lut, f?.lut?.strength ?? 1) : null;
+        const image = f?.chroma?.on || lut || f?.bg ? this.processed(vertical ? `${src.id}:v` : src.id, el, sx, sy, sw, sh, dw, dh, f?.chroma?.on ? f.chroma : null, lut, f?.lut?.strength ?? 1, f?.bg ?? null) : null;
         ctx.save();
         ctx.beginPath();
         ctx.rect(s.x, s.y, s.w, s.h);
@@ -734,6 +735,7 @@ export class StudioEngine {
         chroma: NonNullable<VideoFilters['chroma']> | null,
         lut: Uint8Array | null,
         strength: number,
+        bg: VideoFilters['bg'] | null = null,
     ): HTMLCanvasElement | null {
         const k = Math.min(1, 960 / Math.max(1, dw));
         const w = Math.max(1, Math.round(dw * k));
@@ -753,7 +755,46 @@ export class StudioEngine {
         if (lut) applyLut(img.data, lut, strength);
         if (chroma) chromaKey(img.data, hexRgb(chroma.color), chroma.similarity, chroma.smoothness);
         kctx.putImageData(img, 0, 0);
+        if (bg) this.applyBackground(id, canvas, bg);
         return canvas;
+    }
+
+    /** Робочі полотна ШІ-фону для кожного джерела: маска, вхід моделі, копія кадру, людина. */
+    private bgCanvases = new Map<string, { mask: HTMLCanvasElement; input: HTMLCanvasElement; full: HTMLCanvasElement; person: HTMLCanvasElement }>();
+
+    /** ШІ-фон: людина лишається, фон — розмитий або прозорий. Поки модель вантажиться — кадр як є. */
+    private applyBackground(id: string, canvas: HTMLCanvasElement, bg: NonNullable<VideoFilters['bg']>): void {
+        let c = this.bgCanvases.get(id);
+        if (!c) {
+            const make = (): HTMLCanvasElement => document.createElement('canvas');
+            c = { mask: make(), input: make(), full: make(), person: make() };
+            this.bgCanvases.set(id, c);
+        }
+        if (!personMask(canvas, c.mask, c.input)) return;
+        const { width: w, height: h } = canvas;
+        for (const x of [c.full, c.person]) {
+            if (x.width !== w) x.width = w;
+            if (x.height !== h) x.height = h;
+        }
+        const full = c.full.getContext('2d');
+        const person = c.person.getContext('2d');
+        const out = canvas.getContext('2d');
+        if (!full || !person || !out) return;
+        full.clearRect(0, 0, w, h);
+        full.drawImage(canvas, 0, 0);
+        person.clearRect(0, 0, w, h);
+        person.globalCompositeOperation = 'source-over';
+        person.drawImage(canvas, 0, 0);
+        person.globalCompositeOperation = 'destination-in';
+        person.drawImage(c.mask, 0, 0, w, h);
+        person.globalCompositeOperation = 'source-over';
+        out.clearRect(0, 0, w, h);
+        if (bg.mode === 'blur') {
+            out.filter = `blur(${Math.max(2, Math.min(40, bg.blur))}px)`;
+            out.drawImage(c.full, 0, 0);
+            out.filter = 'none';
+        }
+        out.drawImage(c.person, 0, 0);
     }
 
     // ───────── Звук ─────────
