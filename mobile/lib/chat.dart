@@ -301,11 +301,9 @@ class _ConversationRowState extends State<_ConversationRow> {
                       ),
                     ),
                     if (unread > 0)
-                      Container(
-                        margin: const EdgeInsets.only(left: 8),
-                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                        decoration: BoxDecoration(color: conversation['is_muted'] == true ? faint : primary, borderRadius: BorderRadius.circular(10)),
-                        child: Text('$unread', style: body(11, weight: FontWeight.w700)),
+                      Padding(
+                        padding: const EdgeInsets.only(left: 8),
+                        child: UnreadBadge(unread, silent: conversation['is_muted'] == true),
                       ),
                   ]),
                 ],

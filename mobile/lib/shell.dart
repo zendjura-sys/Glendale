@@ -2,7 +2,6 @@ import 'ui/flat_glass.dart';
 import 'kept_tabs.dart';
 import 'tab_screens.dart';
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
@@ -353,18 +352,24 @@ class _AppShellState extends State<AppShell> {
                     Positioned.fill(child: SeasonBackdrop(season: season)),
                     // Сніг, листя, кажани — під вмістом: скло карток м'яко їх розмиває.
                     Positioned.fill(child: SeasonOverlay(season: season)),
-                    if (wide || tabletPortrait)
-                      Positioned.fill(
-                        left: contentLeft,
-                        right: contentRight,
-                        child: LayoutBuilder(
-                          builder: (context, box) => Center(
-                            child: SizedBox(width: math.min(box.maxWidth, contentWidth), height: box.maxHeight, child: page),
+                    // Keep both scrollable panes and fixed controls outside the header.
+                    Positioned.fill(
+                      top: topInset + siteBarHeight + 4,
+                      left: contentLeft,
+                      right: contentRight,
+                      child: ClipRect(
+                        child: MediaQuery.removeViewPadding(
+                          context: context,
+                          removeTop: true,
+                          child: Center(
+                            child: ConstrainedBox(
+                              constraints: BoxConstraints(maxWidth: wide || tabletPortrait ? contentWidth : double.infinity),
+                              child: SizedBox.expand(child: page),
+                            ),
                           ),
                         ),
-                      )
-                    else
-                      page,
+                      ),
+                    ),
                     Positioned(
                       top: 0,
                       left: 0,
@@ -594,6 +599,7 @@ class NotificationRow extends StatelessWidget {
     if (mapOf(row['alert']).isNotEmpty) return AlertNoticeRow(row: row, onTap: onTap);
     final actor = mapOf(row['actor']);
     final kind = noticeKind(text(row['kind']) ?? '');
+    final badge = Color.alphaBlend(kind.$2, popover);
     final read = row['read'] == true;
     // Згруповані лайки й коментарі: «Олена, Петро та ще 3 оцінили ваш запис» і дві аватарки.
     final count = intOf(row['count']);
@@ -643,10 +649,10 @@ class NotificationRow extends StatelessWidget {
                   right: -3,
                   bottom: -3,
                   child: Container(
-                    width: 20,
-                    height: 20,
-                    decoration: BoxDecoration(color: kind.$2, shape: BoxShape.circle, border: Border.all(color: popover, width: 2)),
-                    child: Icon(kind.$1, size: 10, color: Colors.white),
+                    width: 23,
+                    height: 23,
+                    decoration: BoxDecoration(color: badge, shape: BoxShape.circle, border: Border.all(color: popover, width: 2)),
+                    child: Icon(kind.$1, size: 13, color: badgeForeground(badge)),
                   ),
                 ),
               ],

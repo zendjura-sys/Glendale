@@ -1,0 +1,159 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:gamecon/account.dart';
+import 'package:gamecon/chat.dart';
+import 'package:gamecon/chrome.dart';
+import 'package:gamecon/hub.dart';
+import 'package:gamecon/shell.dart';
+import 'package:gamecon/state.dart';
+import 'package:gamecon/theme.dart';
+import 'package:gamecon/widgets.dart';
+import 'package:go_router/go_router.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'support/fonts.dart';
+
+void main() {
+  final out = Platform.environment['GC_SHOTS'];
+  setUpAll(() async {
+    if (out != null) await loadTestFonts();
+  });
+  final data = {
+    'rail': [
+      for (final name in ['APEX', 'Medellin', 'GameCon']) {'key': name, 'name': name, 'unread': name == 'APEX' ? 1 : 0},
+    ],
+    'conversations': [
+      for (var i = 0; i < 15; i++)
+        {
+          'id': i + 1,
+          'type': i < 2 ? 'group' : 'direct',
+          'title': ['[APEX] APEX', '[MON] MONSORY', 'Hikaro Haruko', 'Павло', 'Ірина', 'Олег'][i % 6],
+          'unread': i == 0 ? 1 : (i == 3 ? 126 : 0),
+          'is_muted': i == 3,
+          'last_message': {'preview': i < 2 ? 'Тижневі виплати · 07.12–13.12' : 'До зустрічі на сервері!'},
+        },
+    ],
+  };
+  for (final light in [false, true]) {
+    for (final screen in ['hub', 'inbox', 'notices']) {
+      testWidgets('$screen header and contrast light=$light', (tester) async {
+        await http.runWithClient(
+          () async {
+            SharedPreferences.setMockInitialValues({'whats_new': whatsNewVersion});
+            final session = Session(await SharedPreferences.getInstance())..me = {'id': 1, 'name': 'Тоні Старк', 'username': 'tonny'};
+            palette = light ? arcticPalette : neonPalette;
+            addTearDown(() => palette = neonPalette);
+            tester.view.physicalSize = const Size(1080, 2400);
+            tester.view.devicePixelRatio = 3;
+            tester.view.viewPadding = const FakeViewPadding(top: 120, bottom: 60);
+            tester.view.padding = const FakeViewPadding(top: 120, bottom: 60);
+            addTearDown(tester.view.reset);
+            final router = GoRouter(
+              initialLocation: '/$screen',
+              routes: [
+                ShellRoute(
+                  builder: (_, _, child) => AppShell(session: session, player: TrackPlayer(), child: child),
+                  routes: [
+                    GoRoute(
+                      path: '/$screen',
+                      builder: (_, _) => switch (screen) {
+                        'hub' => const HubScreen(),
+                        'inbox' => const MessagesScreen(),
+                        _ => ScreenScroll(
+                          children: [
+                            Text('Сповіщення', style: display(22)),
+                            const SizedBox(height: 12),
+                            Glass(
+                              child: Column(
+                                children: [
+                                  for (final (kind, verb) in [
+                                    ('family_event', 'Заплановано подію'),
+                                    ('system', 'Щотижневий звіт'),
+                                    ('post_like', 'Оцінила ваш запис'),
+                                    ('friend_request', 'Надіслав заявку в друзі'),
+                                  ])
+                                    NotificationRow(
+                                      row: {
+                                        'kind': kind,
+                                        'text': verb,
+                                        'actor': {'name': kind == 'family_event' ? 'APEX' : 'GameCon'},
+                                      },
+                                      onTap: () {},
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      },
+                    ),
+                  ],
+                ),
+              ],
+            );
+            final key = GlobalKey();
+            await tester.pumpWidget(
+              RepaintBoundary(
+                key: key,
+                child: MaterialApp.router(debugShowCheckedModeBanner: false, theme: gameConTheme(), routerConfig: router),
+              ),
+            );
+            for (var i = 0; i < 8; i++) {
+              await tester.pump(const Duration(milliseconds: 150));
+            }
+            final bottom = tester.getBottomLeft(find.byType(TopBar)).dy;
+            void checkHeader() {
+              for (final list in find.byType(ListView).evaluate()) {
+                expect(tester.getTopLeft(find.byWidget(list.widget)).dy, greaterThanOrEqualTo(bottom));
+              }
+            }
+
+            checkHeader();
+            if (screen == 'hub') {
+              expect(find.text('[APEX] APEX'), findsWidgets);
+              expect(find.byType(ListView), findsAtLeastNWidgets(2));
+              await tester.drag(find.byType(ListView).last, const Offset(0, -160));
+              await tester.pump(const Duration(milliseconds: 300));
+              checkHeader();
+            }
+            if (screen == 'inbox') {
+              expect(find.text('99+'), findsOneWidget);
+              for (final badge in find.byType(UnreadBadge).evaluate()) {
+                final parent = find.byWidget(badge.widget);
+                final bg =
+                    (tester.widget<Container>(find.descendant(of: parent, matching: find.byType(Container))).decoration as BoxDecoration)
+                        .color!;
+                final color = tester.widget<Text>(find.descendant(of: parent, matching: find.byType(Text))).style!.color!;
+                final values = [color.computeLuminance(), bg.computeLuminance()]..sort();
+                expect((values.last + .05) / (values.first + .05), greaterThanOrEqualTo(4.5));
+              }
+            }
+            if (screen == 'notices') {
+              expect(find.byType(NotificationRow), findsNWidgets(4));
+              expect(badgeForeground(Colors.white), Colors.black);
+            }
+            if (out != null) {
+              await tester.runAsync(() async {
+                final boundary = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+                final image = await boundary.toImage(pixelRatio: 1);
+                final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+                File('$out/$screen-${light ? 'light' : 'dark'}.png').writeAsBytesSync(bytes!.buffer.asUint8List());
+                image.dispose();
+              });
+            }
+            await tester.pumpWidget(const SizedBox());
+            router.dispose();
+          },
+          () => MockClient((_) async => http.Response(jsonEncode(data), 200, headers: {'content-type': 'application/json; charset=utf-8'})),
+        );
+      });
+    }
+  }
+}

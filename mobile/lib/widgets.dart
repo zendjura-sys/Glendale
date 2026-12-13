@@ -1334,16 +1334,34 @@ class ShellChrome extends InheritedWidget {
   bool updateShouldNotify(ShellChrome oldWidget) => bottom != oldWidget.bottom;
 }
 
-/// Скільки місця шапка займає зверху, щоб перший елемент стартував під нею,
-/// а прокрутка йшла вже під прозорими кнопками.
+/// AppShell reserves the entire header above its viewport, including the status bar.
 double siteHeaderInset(BuildContext context) {
-  // ПК: шапки телефона немає — заголовок вікна дає оболонка Fluent.
-  if (isDesktop) return 8;
-  final top = MediaQuery.viewPaddingOf(context).top;
-  return top + siteBarHeight + 12;
+  if (isDesktop || context.dependOnInheritedWidgetOfExactType<ShellChrome>() != null) return 8;
+  return MediaQuery.viewPaddingOf(context).top + siteBarHeight + 12;
 }
 
-/// Прокрутка екрана: контент їде під прозору шапку і під скляне меню.
+/// Pick whichever foreground gives the higher WCAG contrast on the badge.
+Color badgeForeground(Color background) =>
+    background.computeLuminance() > .179 ? Colors.black : Colors.white;
+
+class UnreadBadge extends StatelessWidget {
+  const UnreadBadge(this.count, {this.silent = false, super.key});
+  final int count;
+  final bool silent;
+
+  @override
+  Widget build(BuildContext context) {
+    final background = Color.alphaBlend(silent ? faint : primary, popover);
+    return Container(
+      constraints: const BoxConstraints(minWidth: 22, minHeight: 22),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(16)),
+      child: Text(count > 99 ? '99+' : '$count', textAlign: TextAlign.center,
+          style: body(12, weight: FontWeight.w700, color: badgeForeground(background))),
+    );
+  }
+}
+
 class ScreenScroll extends StatelessWidget {
   final bool belowHeader;
   const ScreenScroll({required this.children, this.belowHeader = false, this.onRefresh, this.padding, this.controller, super.key});

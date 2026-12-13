@@ -31,20 +31,14 @@ class _HubScreenState extends State<HubScreen> {
       load: () => api.get(Api.site('/hub/data')),
       builder: (data, reload) {
         final rail = maps(data['rail']);
-        // Шапка застосунку прозора й плаває зверху: рейка й списки стартують під нею,
-        // а прокручуються під скляні кнопки (як решта екранів).
-        return MediaQuery.removePadding(
-          context: context,
-          removeTop: true,
-          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        return Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             _Rail(rail: rail, active: space, onPick: (key) => setState(() => space = key)),
             Expanded(
               child: space == null
                   ? _Direct(conversations: maps(data['conversations']), onRefresh: reload)
                   : _Space(key: ValueKey(space), space: space!),
             ),
-          ]),
-        );
+        ]);
       },
     );
   }
@@ -67,7 +61,7 @@ class _Rail extends StatelessWidget {
           active: active == null,
           tooltip: tr('Особисті повідомлення'),
           onTap: () => onPick(null),
-          child: const Icon(LucideIcons.messageCircle, color: Colors.white, size: 22),
+          child: Icon(LucideIcons.messageCircle, color: active == null ? badgeForeground(accent) : ink, size: 22),
         ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
@@ -110,7 +104,7 @@ class _RailButton extends StatelessWidget {
           duration: const Duration(milliseconds: 180),
           width: 4,
           height: active ? 34 : 0,
-          decoration: const BoxDecoration(color: Colors.white, borderRadius: BorderRadius.horizontal(right: Radius.circular(4))),
+          decoration: BoxDecoration(color: accent, borderRadius: const BorderRadius.horizontal(right: Radius.circular(4))),
         ),
         const SizedBox(width: 7),
         Tooltip(
@@ -138,11 +132,7 @@ class _RailButton extends StatelessWidget {
                   Positioned(
                     right: -3,
                     bottom: -3,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                      decoration: BoxDecoration(color: const Color(0xFFF0734A), borderRadius: BorderRadius.circular(10)),
-                      child: Text(unread > 99 ? '99+' : '$unread', style: body(10, color: Colors.white, weight: FontWeight.w700)),
-                    ),
+                    child: UnreadBadge(unread),
                   ),
               ]),
             ),
@@ -273,12 +263,7 @@ class _Row extends StatelessWidget {
                 Text(subtitle!, maxLines: 1, overflow: TextOverflow.ellipsis, style: body(12, color: muted)),
             ]),
           ),
-          if (unread > 0)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-              decoration: BoxDecoration(color: accent, borderRadius: BorderRadius.circular(10)),
-              child: Text('$unread', style: body(11, color: Colors.white, weight: FontWeight.w700)),
-            ),
+          if (unread > 0) UnreadBadge(unread),
         ]),
       ),
     );
