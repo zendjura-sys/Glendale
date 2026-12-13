@@ -6,7 +6,7 @@ import { app, BrowserWindow, desktopCapturer, dialog, globalShortcut, ipcMain, s
 import { registerChatHub } from './restream';
 import { registerRemote } from './remote';
 import { outputArgs } from './restream-pure';
-import { finalFormat, muxArgs, type RecordFormat, recordName } from './record-pure';
+import { MAX_AUDIO_APPS, TRACKS, finalFormat, muxArgs, type RecordFormat, recordName } from './record-pure';
 import { ENCODERS, type EncoderId, encoderOf, parseEncoders, presetOf, probeArgs, uploadKbps, videoArgs } from './encoders';
 import { API_ROOT } from './session';
 import { STUDIO_HOTKEYS } from './studio-hotkeys';
@@ -77,7 +77,7 @@ export function registerStudio(openStudio: () => void): void {
     ipcMain.handle('studio:rec-open', async (_e, tracks: number) => {
         const dir = await mkdtemp(join(tmpdir(), 'gamecon-rec-'));
         const id = dir.slice(-12);
-        recordings.set(id, { dir, files: Array.from({ length: 1 + Math.max(0, Math.min(3, tracks)) }, (_, i) => join(dir, `${i}.webm`)), queue: Promise.resolve() });
+        recordings.set(id, { dir, files: Array.from({ length: 1 + Math.max(0, Math.min(TRACKS.length + MAX_AUDIO_APPS, tracks)) }, (_, i) => join(dir, `${i}.webm`)), queue: Promise.resolve() });
         return id;
     });
     ipcMain.on('studio:rec-chunk', (_e, id: string, track: number, bytes: ArrayBuffer) => {

@@ -4,6 +4,7 @@ export type ModuleId = string;
 export type LayoutState = { mode: 'unified' | 'widgets'; gameOverlay: boolean; widgets: Record<ModuleId, { open: boolean; pinned: boolean }> };
 export type ApiResult<T = unknown> = { ok: true; status: number; data: T } | { ok: false; status: number; message: string; section?: { key: string; name: string; description?: string } };
 export type UpdateState = { phase: 'downloading'; progress: number; version: string | null } | { phase: 'ready'; version: string | null } | null;
+export type AudioApp = { pid: number; name: string; started: string };
 export type CaptureSource = { id: string; name: string; kind: 'screen' | 'window'; thumbnail: string; icon: string | null };
 /** Кімната, куди заходимо: власник (family / clan / community / server / party) і сама кімната. */
 export type CallRoom = { id: number; name: string; owner: { type: string; id: number; title: string } };
@@ -119,6 +120,10 @@ const api = {
         onPushToTalk: (cb: () => void) => on<void>('call:ptt', () => cb()),
     },
     studio: {
+        audioApps: () => ipcRenderer.invoke('studio:audio-apps') as Promise<AudioApp[]>,
+        audioStart: (app: AudioApp) => ipcRenderer.invoke('studio:audio-start', app) as Promise<void>,
+        audioStop: (pid: number) => ipcRenderer.invoke('studio:audio-stop', pid) as Promise<void>,
+        audioRead: () => ipcRenderer.invoke('studio:audio-read') as Promise<{ pid: number; pcm: Uint8Array; ended: boolean }[]>,
         open: () => ipcRenderer.invoke('studio:open'),
         /** Глобальні гарячі клавіші студії (Ctrl+Alt+…); повертає ті, що вдалося зайняти. */
         hotkeys: (on: boolean) => ipcRenderer.invoke('studio:hotkeys', on) as Promise<string[]>,

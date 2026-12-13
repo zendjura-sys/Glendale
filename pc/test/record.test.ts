@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { finalFormat, muxArgs, recordingOf, recordName, splitDue } from '../src/main/record-pure';
+import { TRACKS, MAX_AUDIO_APPS, finalFormat, muxArgs, recordingOf, recordName, splitDue } from '../src/main/record-pure';
 
 describe('запис студії', () => {
     it('налаштування за замовчуванням і захист від сміття', () => {
@@ -24,6 +24,18 @@ describe('запис студії', () => {
         const mp4 = muxArgs('v.webm', [], 'mp4', 'o.mp4').join(' ');
         expect(mp4).toContain('-c:a aac');
         expect(mp4).toContain('+faststart');
+    });
+
+    it('назви всіх семи доріжок зберігаються у MKV та MP4', () => {
+        const names = [...TRACKS.map((t) => t.label), 'Game.exe', 'Discord.exe', 'Spotify.exe'];
+        expect(names).toHaveLength(TRACKS.length + MAX_AUDIO_APPS);
+        for (const format of ['mp4', 'mkv'] as const) {
+            const args = muxArgs('v', names.map((title, i) => ({ title, path: String(i) })), format, 'out');
+            const key = format === 'mp4' ? 'handler_name' : 'title';
+            ['Мікс', ...names].forEach((title, i) => {
+                expect(args[args.indexOf(`-metadata:s:a:${i}`) + 1]).toBe(`${key}=${title}`);
+            });
+        }
     });
 
     it('імена частин і час нарізки', () => {

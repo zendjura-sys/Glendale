@@ -6,6 +6,9 @@ import { join } from 'node:path';
 import assert from 'node:assert/strict';
 
 const core = createRequire(import.meta.url)('./index.js');
+assert.equal(typeof core.audioApps, 'function');
+assert.equal(typeof core.audioAppAlive, 'function');
+if (process.platform !== 'win32') assert.deepEqual(await core.audioApps(), []);
 const dir = mkdtempSync(join(tmpdir(), 'gc-store-'));
 const store = new core.Store(dir);
 store.setMode('widgets');

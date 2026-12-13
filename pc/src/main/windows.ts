@@ -1,3 +1,4 @@
+import { registerAppAudio } from './app-audio';
 import { join } from 'node:path';
 import { BrowserWindow, screen, shell } from 'electron';
 import type { Core, CoreStore, Rect, WindowState } from './native';
@@ -57,7 +58,7 @@ export class WindowManager {
             show: false,
             title: 'GameCon',
             ...options,
-            webPreferences: { preload: this.preload, contextIsolation: true, nodeIntegration: false, sandbox: false, spellcheck: false },
+            webPreferences: { backgroundThrottling: hash !== '/studio', preload: this.preload, contextIsolation: true, nodeIntegration: false, sandbox: false, spellcheck: false },
         });
         win.webContents.setWindowOpenHandler(({ url }) => {
             void shell.openExternal(url);
@@ -164,6 +165,7 @@ export class WindowManager {
         const win = this.create({ width: Math.min(1480, area.width - 40), height: Math.min(920, area.height - 40), minWidth: 1100, minHeight: 700, center: true }, '/studio');
         win.once('ready-to-show', () => win.show());
         this.track(win, 'studio');
+        registerAppAudio(win.webContents, this.core);
         win.on('closed', () => {
             this.studio = null;
         });

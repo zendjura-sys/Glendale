@@ -1,3 +1,4 @@
+import { AppMixer } from './app-mixer';
 import { Room, RoomEvent, Track } from 'livekit-client';
 import { api } from '@/lib/api';
 import { type Destination, rtmpTarget, splitTargets } from '../../../main/restream-pure';
@@ -108,7 +109,7 @@ export function migrateRestream(config: StudioConfig): StudioConfig {
 }
 
 /** Частина запису: id на диску, рекордери (0 — відео з міксом, далі доріжки) і черга шматків. */
-type RecPart = { id: string; recorders: MediaRecorder[]; chain: Promise<void>; startedAt: number; no: number };
+type RecPart = { id: string; titles: string[]; recorders: MediaRecorder[]; chain: Promise<void>; startedAt: number; no: number };
 
 type Media = { el: HTMLVideoElement | HTMLImageElement | HTMLCanvasElement; stream?: MediaStream; key: string; gain?: GainNode; stop?: () => void };
 type ReplayPart = { start: number; end: number; blob: Blob };
@@ -144,6 +145,15 @@ export class StudioEngine {
     // Звук.
     private audio = new AudioContext({ sampleRate: 48000 });
     private mix = this.audio.createMediaStreamDestination();
+    readonly programs = new AppMixer(this.audio, this.mix, () => this.tracksLocked, () => {
+        this.applyAudio();
+        this.onChange();
+    });
+
+    get tracksLocked(): boolean {
+        return this.recording || this.recBusy;
+    }
+
     private micGain = this.audio.createGain();
     private deskGain = this.audio.createGain();
     /** Окремі доріжки для запису (мікрофон, звук ПК, медіа) — поруч із загальним міксом. */
@@ -195,6 +205,11 @@ export class StudioEngine {
         };
         this.micGain.connect(this.mix);
         this.deskGain.connect(this.mix);
+        // Без медіаджерела MediaRecorder інакше поверне порожній файл і зірве збирання MKV.
+        const silence = this.audio.createConstantSource();
+        silence.offset.value = 0;
+        silence.connect(this.trackDest.media);
+        silence.start();
         this.micGain.connect(this.trackDest.mic);
         this.deskGain.connect(this.trackDest.desktop);
         this.micGain.connect(this.monitor.mic).connect(this.audio.destination);
@@ -876,7 +891,7 @@ export class StudioEngine {
     applyAudio(): void {
         const { mic, desktop } = this.config;
         this.micGain.gain.value = mic.muted ? 0 : mic.gain;
-        this.deskGain.gain.value = desktop.muted ? 0 : desktop.gain;
+        this.deskGain.gain.value = desktop.muted || this.programs.channels.size ? 0 : desktop.gain;
         this.monitor.mic.gain.value = mic.monitor ? 1 : 0;
         this.monitor.desktop.gain.value = desktop.monitor ? 1 : 0;
         for (const ch of ['mic', 'desktop'] as const) {
@@ -1069,6 +1084,7 @@ export class StudioEngine {
      * Після зупинки Main складає MKV/MP4. З нарізкою нова частина стартує до закриття старої — без пропуску.
      */
     async startRecording(): Promise<void> {
+        if (this.programs.busy) throw new Error('Дочекайтеся підключення програми.');
         if (this.recSession || this.recBusy) return;
         this.recBusy = true;
         void this.audio.resume();
@@ -1099,10 +1115,14 @@ export class StudioEngine {
 
     private async openPart(): Promise<RecPart> {
         const cfg = recordingOf(this.config.recording);
-        const tracks = cfg.tracks ? TRACKS : [];
+        // Фіксуємо порядок і назви для цієї частини, включно з нарізкою.
+        const tracks = cfg.tracks ? [
+            ...TRACKS.map((t) => ({ label: t.label, stream: this.trackDest[t.id].stream })),
+            ...Array.from(this.programs.channels.values(), (c) => ({ label: c.app.name, stream: c.track.stream })),
+        ] : [];
         const id = await window.gamecon.studio.recOpen(tracks.length);
-        const part: RecPart = { id, recorders: [], chain: Promise.resolve(), startedAt: Date.now(), no: ++this.recPart };
-        const streams = [this.output(), ...tracks.map((t) => this.trackDest[t.id].stream)];
+        const part: RecPart = { id, titles: tracks.map((t) => t.label), recorders: [], chain: Promise.resolve(), startedAt: Date.now(), no: ++this.recPart };
+        const streams = [this.output(), ...tracks.map((t) => t.stream)];
         part.recorders = streams.map((stream, i) => {
             const rec = new MediaRecorder(
                 stream,
@@ -1134,7 +1154,7 @@ export class StudioEngine {
         const cfg = recordingOf(this.config.recording);
         return window.gamecon.studio.recClose(part.id, {
             format: cfg.format,
-            titles: TRACKS.map((t) => t.label),
+            titles: part.titles,
             startedAt: this.recStarted,
             part: this.recPart > 1 || cfg.splitMin > 0 ? part.no : 1,
             folder: cfg.folder,
@@ -1318,6 +1338,7 @@ export class StudioEngine {
     }
 
     dispose(): void {
+        this.programs.dispose();
         this.rnnoise?.destroy();
         if (this.recSession) void this.stopRecording();
         this.stopReplay();

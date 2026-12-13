@@ -3,6 +3,7 @@
  * Чисті функції — аргументи ffmpeg для перепаковки та імена файлів.
  */
 export type RecordFormat = 'mkv' | 'mp4' | 'webm';
+export const MAX_AUDIO_APPS = 3;
 export type TrackId = 'mic' | 'desktop' | 'media';
 
 export const RECORD_FORMATS: { id: RecordFormat; label: string; hint: string }[] = [
@@ -49,8 +50,11 @@ export function muxArgs(video: string, tracks: { path: string; title: string }[]
     args.push('-c:v', 'copy');
     if (format === 'mp4') args.push('-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart');
     else args.push('-c:a', 'copy');
-    args.push('-metadata:s:a:0', 'title=Мікс', '-disposition:a:0', 'default');
-    tracks.forEach((t, i) => args.push(`-metadata:s:a:${i + 1}`, `title=${t.title}`, `-disposition:a:${i + 1}`, '0'));
+    // MP4 зберігає назву аудіодоріжки в handler_name, Matroska — у title.
+    const key = format === 'mp4' ? 'handler_name' : 'title';
+    ['Мікс', ...tracks.map((t) => t.title)].forEach((title, i) => {
+        args.push(`-metadata:s:a:${i}`, `${key}=${title}`, `-disposition:a:${i}`, i === 0 ? 'default' : '0');
+    });
     args.push(out);
     return args;
 }

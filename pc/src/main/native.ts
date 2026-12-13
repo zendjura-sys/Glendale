@@ -17,6 +17,8 @@ export interface CoreStore {
     set(key: string, value: unknown): void;
 }
 export interface Core {
+    audioApps(): Promise<{ pid: number; name: string; started: string }[]>;
+    audioAppAlive(pid: number, started: string): boolean;
     Store: new (dir: string) => CoreStore;
     snap(rect: Rect, areas: Rect[], neighbors: Rect[], threshold: number, gap: number): Rect;
     foregroundGame(ownPid: number): string | null;

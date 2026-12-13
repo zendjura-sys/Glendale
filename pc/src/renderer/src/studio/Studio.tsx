@@ -1,3 +1,4 @@
+import { ProgramChannels, ProgramPicker } from './ProgramAudio';
 import {
     Activity,
     ArrowDown,
@@ -186,6 +187,7 @@ function StudioBody({ engine }: { engine: StudioEngine }) {
                 if (s) s.visible = !s.visible;
             } else if (a.kind === 'transition') engine.transition();
             else if (a.kind === 'mic' || a.kind === 'desktop') {
+                if (a.kind === 'desktop' && engine.programs.channels.size) return;
                 const ch = engine.config[a.kind];
                 ch.muted = !ch.muted;
                 engine.applyAudio();
@@ -494,9 +496,9 @@ function StudioBody({ engine }: { engine: StudioEngine }) {
             {/* Мікшер і виходи. */}
             <div className="grid shrink-0 grid-cols-[1fr_1.4fr] gap-3 p-3">
                 <div className="rounded-2xl bg-obsidian p-3 ring-1 ring-white/10">
-                    <div className="mb-2 text-xs font-semibold tracking-wide text-white/50 uppercase">Мікшер</div>
+                    <ProgramPicker engine={engine} />
                     <Channel label="Мікрофон" icon={<Mic size={14} />} level={engine.level('mic')} channel={config.mic} onChange={() => (engine.applyAudio(), commit())} onRestart={() => void engine.startAudio()} mic />
-                    <Channel label="Звук системи" icon={<Volume2 size={14} />} level={engine.level('desktop')} channel={config.desktop} onChange={() => (engine.applyAudio(), commit())} />
+                    {engine.programs.channels.size ? <ProgramChannels engine={engine} /> : <Channel label="Звук системи" icon={<Volume2 size={14} />} level={engine.level('desktop')} channel={config.desktop} onChange={() => (engine.applyAudio(), commit())} />}
                 </div>
                 <Outputs engine={engine} onChange={commit} run={run} />
             </div>
@@ -1361,7 +1363,7 @@ function RecordingRow({ engine, onChange }: { engine: StudioEngine; onChange: ()
                     <FolderCog size={14} />
                 </IconButton>
             </div>
-            <label className="flex items-center gap-2 text-xs whitespace-nowrap text-white/60" title={`Для монтажу: мікс + ${TRACKS.map((t) => t.label.toLowerCase()).join(', ')} — кожне окремою доріжкою`}>
+            <label className="flex items-center gap-2 text-xs whitespace-nowrap text-white/60" title={`Для монтажу: мікс + ${TRACKS.map((t) => t.label.toLowerCase()).concat('вибрані програми').join(', ')} — кожне окремою доріжкою`}>
                 <input type="checkbox" checked={rec.tracks} disabled={busy} onChange={(e) => set({ tracks: e.target.checked })} className="accent-[#22d3ee]" />
                 Окремі доріжки звуку
             </label>
@@ -1720,7 +1722,7 @@ function RemotePanel({ engine }: { engine: StudioEngine }) {
         const state = {
             scenes: config.scenes.map((s) => ({ name: s.name, active: s.id === config.active })),
             mic: { muted: config.mic.muted, enabled: config.mic.enabled },
-            desktop: { muted: config.desktop.muted, enabled: config.desktop.enabled },
+            desktop: { muted: config.desktop.muted, enabled: config.desktop.enabled && !engine.programs.channels.size },
             recording: engine.recording,
             live: engine.live,
             rtmp: engine.rtmp,
