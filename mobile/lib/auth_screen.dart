@@ -327,12 +327,11 @@ class _AuthScreenState extends State<AuthScreen> {
           Text(text(regProfile?['email'])!, textAlign: TextAlign.center, style: body(13, color: ink, weight: FontWeight.w600)),
         ],
       ] else if (ticket == null) ...[
-        Text.rich(TextSpan(children: [
-          TextSpan(text: register ? tr('Реєстрація') : tr('Вхід')),
-          TextSpan(text: ' GC ID', style: TextStyle(color: ink.withValues(alpha: .72))),
-        ]), textAlign: TextAlign.center, style: display(26)),
-        const SizedBox(height: 6),
-        Text(tr('Соцмережа, де свої поруч'), textAlign: TextAlign.center, style: body(14, color: soft)),
+        Text(
+          register ? tr('Реєстрація GC ID') : tr('Твоє лобі чекає'),
+          textAlign: TextAlign.center,
+          style: display(25, color: ink),
+        ),
       ] else ...[
         Text(tr('Код підтвердження'), textAlign: TextAlign.center, style: display(22, color: ink)),
         const SizedBox(height: 6),
@@ -408,13 +407,20 @@ class _AuthScreenState extends State<AuthScreen> {
         busy: busy,
         onPressed: busy ? null : _submit,
       ),
-      // Внизу праворуч: відновлення пароля (вхід) чи допомога (реєстрація, код).
-      Align(
-        alignment: Alignment.centerRight,
-        child: Padding(
-          padding: const EdgeInsets.only(top: 24),
-          child: GestureDetector(
-            onTap: () {
+      if (!register && ticket == null && regToken == null)
+        Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Row(children: [
+            _recoveryLink(tr('Забули пароль?'), '/forgot-password', 41),
+            Container(width: 1, height: 14, color: ink.withValues(alpha: .32)),
+            _recoveryLink(tr('Відновити через друзів'), '/account-recovery', 59),
+          ]),
+        )
+      else
+        Align(
+          alignment: Alignment.centerRight,
+          child: TextButton(
+            onPressed: () {
               if (ticket != null || regToken != null) {
                 setState(() {
                   ticket = null;
@@ -426,30 +432,21 @@ class _AuthScreenState extends State<AuthScreen> {
                 });
                 return;
               }
-              launchUrl(Uri.parse('${Api.root}${register ? '/help/start' : '/forgot-password'}'), mode: LaunchMode.externalApplication);
+              launchUrl(Uri.parse('${Api.root}/help/start'), mode: LaunchMode.externalApplication);
             },
             child: Text(
-              ticket != null || regToken != null ? tr('Назад') : (register ? tr('Потрібна допомога?') : tr('Забули пароль?')),
+              ticket != null || regToken != null ? tr('Назад') : tr('Потрібна допомога?'),
               style: body(14, color: soft, weight: FontWeight.w500),
             ),
           ),
         ),
-      ),
-      // Відновлення через довірених друзів (сторінка сайту: нік → коди друзів → новий пароль).
-      if (!register && ticket == null && regToken == null)
-        Align(
-          alignment: Alignment.centerRight,
-          child: Padding(
-            padding: const EdgeInsets.only(top: 10),
-            child: GestureDetector(
-              onTap: () => launchUrl(Uri.parse('${Api.root}/account-recovery'), mode: LaunchMode.externalApplication),
-              child: Text(tr('Відновити через друзів'), style: body(13, color: muted, weight: FontWeight.w500)),
-            ),
-          ),
-        ),
       if (ticket == null && regToken == null) ...[
-        const SizedBox(height: 24),
-        Center(child: Text(tr('або'), style: body(13, color: soft))),
+        const SizedBox(height: 8),
+        Row(children: [
+          Expanded(child: Divider(color: line)),
+          Padding(padding: const EdgeInsets.symmetric(horizontal: 14), child: Text(tr('або'), style: body(13, color: soft))),
+          Expanded(child: Divider(color: line)),
+        ]),
         const SizedBox(height: 10),
         Row(children: [
           Expanded(child: GhostButton(label: 'Google', leading: const ProviderMark('google', size: 20), onPressed: busy ? null : _google)),
@@ -471,6 +468,18 @@ class _AuthScreenState extends State<AuthScreen> {
       ],
     ];
   }
+
+  Widget _recoveryLink(String label, String path, int flex) => Expanded(
+    flex: flex,
+    child: TextButton(
+      style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 5), minimumSize: const Size(0, 48)),
+      onPressed: () => launchUrl(Uri.parse('${Api.root}$path'), mode: LaunchMode.externalApplication),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(label, maxLines: 1, style: body(13, color: ink, weight: FontWeight.w500)),
+      ),
+    ),
+  );
 
   Widget _consent() => GcIdConsent(
         color: ink,

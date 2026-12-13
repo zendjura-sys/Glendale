@@ -54,9 +54,17 @@ void main() {
     final session = Session(await SharedPreferences.getInstance());
     final key = await pump(tester, AuthScreen(session: session));
     expect(find.bySemanticsLabel('GC ID Protect'), findsOneWidget);
+    expect(find.text('Твоє лобі чекає'), findsOneWidget);
+    expect(find.text('Соцмережа, де свої поруч'), findsNothing);
+    final forgot = tester.getCenter(find.text('Забули пароль?'));
+    final recovery = tester.getCenter(find.text('Відновити через друзів'));
+    expect(forgot.dy, closeTo(recovery.dy, 1));
+    expect(forgot.dx, lessThan(recovery.dx));
+    expect(forgot.dy, greaterThan(tester.getBottomLeft(find.text('Увійти')).dy));
     await shot(tester, key, 'app-login');
 
     await tester.tap(find.text('Реєстрація'));
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('Дата народження'), findsOneWidget);
     expect(find.text('Створити GC ID'), findsOneWidget);
@@ -67,6 +75,18 @@ void main() {
     await tester.tap(find.text('Створити GC ID'));
     await tester.pump();
     expect(find.text('Вкажіть дату народження.'), findsOneWidget);
+  });
+
+  testWidgets('обидва способи відновлення в один рядок на ширині 320', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final session = Session(await SharedPreferences.getInstance());
+    final key = await pump(tester, AuthScreen(session: session), size: const Size(960, 1920));
+    final first = tester.getRect(find.text('Забули пароль?'));
+    final second = tester.getRect(find.text('Відновити через друзів'));
+    expect(first.center.dy, closeTo(second.center.dy, 1));
+    expect(first.right, lessThan(second.left));
+    expect(second.right, lessThan(320));
+    await shot(tester, key, 'app-login-small');
   });
 
   testWidgets('після Google/Discord — крок «Завершіть реєстрацію»', (tester) async {

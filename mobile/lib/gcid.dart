@@ -20,15 +20,27 @@ class GcIdLogo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final light = color == null ? palette.isLight : color!.computeLuminance() < 0.5;
+    // Source viewBox is 1936 × 512. Split at the clear margin before
+    // the P (x=496), so the gap scales independently of the original artwork.
+    const split = 480 / 1936;
+    final logo = Image.asset(
+      light ? 'assets/gcid/gcid-logo.png' : 'assets/gcid/gcid-logo-dark.png',
+      color: color ?? ink,
+      colorBlendMode: BlendMode.srcIn,
+      height: size * 1.5,
+      width: size * 1.5 * 1936 / 512,
+      filterQuality: FilterQuality.medium,
+    );
     return Semantics(
       label: 'GC ID Protect',
       excludeSemantics: true,
-      child: Image.asset(
-        light ? 'assets/gcid/gcid-logo.png' : 'assets/gcid/gcid-logo-dark.png',
-        color: color ?? ink,
-        colorBlendMode: BlendMode.srcIn,
-        height: size * 1.5,
-        filterQuality: FilterQuality.medium,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(mainAxisSize: MainAxisSize.min, textDirection: TextDirection.ltr, children: [
+          ClipRect(child: Align(alignment: Alignment.centerLeft, widthFactor: split, child: logo)),
+          SizedBox(width: size * .24),
+          ClipRect(child: Align(alignment: Alignment.centerRight, widthFactor: 1 - split, child: logo)),
+        ]),
       ),
     );
   }
