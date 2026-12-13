@@ -5,6 +5,7 @@ Android‑приложение (Flutter, папка `mobile/`) на **одном
 
 Прочитай перед работой:
 
+- [docs/CODEX_SPEC.md](docs/CODEX_SPEC.md) — детальна технічна специфікація: стек, JS-інструменти, структура, команди.
 - [docs/CODEX_WORKLOG.md](docs/CODEX_WORKLOG.md) — журнал змін Codex, виконані перевірки та відкриті питання. Codex оновлює запис разом зі змінами завдання.
 
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — устройство, структура и карта связей;
