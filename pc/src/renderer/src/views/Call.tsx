@@ -1,3 +1,4 @@
+import { CameraPicker } from '@/components/CameraPicker';
 import { Hand, Sparkles, Headphones, HeadphoneOff, Maximize2, Mic, MicOff, Minus, MonitorUp, PhoneOff, Settings2, Video, VideoOff } from 'lucide-react';
 import { type LocalAudioTrack, type LocalTrackPublication, type Participant, type RemoteParticipant, type RemoteTrack, Room, RoomEvent, Track } from 'livekit-client';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -345,6 +346,7 @@ export function CallView() {
                         <CallButton label={camera ? 'Вимкнути камеру' : 'Увімкнути камеру'} active={camera} onClick={() => void toggleCamera()}>
                             {camera ? <Video size={18} /> : <VideoOff size={18} />}
                         </CallButton>
+                        <CameraPicker room={room.current} />
                         <CallButton label={sharing ? 'Зупинити демонстрацію' : 'Показати екран'} active={sharing} onClick={() => void toggleShare()}>
                             <MonitorUp size={18} />
                         </CallButton>

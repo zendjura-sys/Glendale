@@ -120,6 +120,9 @@ const api = {
         onPushToTalk: (cb: () => void) => on<void>('call:ptt', () => cb()),
     },
     studio: {
+        cameraStart: () => ipcRenderer.invoke('studio:camera-start') as Promise<void>,
+        cameraStop: () => ipcRenderer.invoke('studio:camera-stop') as Promise<void>,
+        cameraFrame: (frame: ArrayBuffer) => ipcRenderer.invoke('studio:camera-frame', frame) as Promise<void>,
         audioApps: () => ipcRenderer.invoke('studio:audio-apps') as Promise<AudioApp[]>,
         audioStart: (app: AudioApp) => ipcRenderer.invoke('studio:audio-start', app) as Promise<void>,
         audioStop: (pid: number) => ipcRenderer.invoke('studio:audio-stop', pid) as Promise<void>,

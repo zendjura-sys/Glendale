@@ -17,6 +17,9 @@ export interface CoreStore {
     set(key: string, value: unknown): void;
 }
 export interface Core {
+    cameraStart(path: string): void;
+    cameraFrame(frame: Buffer): void;
+    cameraStop(): void;
     audioApps(): Promise<{ pid: number; name: string; started: string }[]>;
     audioAppAlive(pid: number, started: string): boolean;
     Store: new (dir: string) => CoreStore;

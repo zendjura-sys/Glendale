@@ -1,3 +1,5 @@
+import { configureCamera } from './camera-registry';
+import { cameraPath } from './virtual-camera';
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -23,6 +25,10 @@ import { isModuleId as isModule, type Mode, type ModuleId, WindowManager } from 
 function handleSquirrel(): boolean {
     const command = process.platform === 'win32' ? process.argv[1] : undefined;
     if (!command?.startsWith('--squirrel-')) return false;
+    try {
+        if (command === '--squirrel-install' || command === '--squirrel-updated') configureCamera(cameraPath());
+        if (command === '--squirrel-uninstall') configureCamera(null);
+    } catch { /* Retry registration on explicit camera start. */ }
     const update = join(dirname(process.execPath), '..', 'Update.exe');
     const exe = basename(process.execPath);
     const run = (args: string[]): void => {

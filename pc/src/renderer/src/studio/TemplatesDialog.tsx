@@ -88,7 +88,7 @@ export function TemplatesDialog({ engine, firstRun, onChange, onClose }: { engin
         try {
             // Основний екран і перша камера — одразу в сцену «Гра» (поміняти можна у властивостях).
             const screens = await window.gamecon.studio.sources().catch(() => []);
-            const cams = (await navigator.mediaDevices.enumerateDevices().catch(() => [])).filter((d) => d.kind === 'videoinput');
+            const cams = (await navigator.mediaDevices.enumerateDevices().catch(() => [])).filter((d) => d.kind === 'videoinput' && !d.label.startsWith('GameCon LiveCast'));
             const scenes = buildTemplate(config.output, { theme, title, captureId: screens.find((s) => s.kind === 'screen')?.id, cameraId: cams[0]?.deviceId ?? null });
             addCollection(config, `${theme.name}${title.trim() ? ` · ${title.trim()}` : ''}`, scenes, scenes[1].id, uid);
             config.setup = true;

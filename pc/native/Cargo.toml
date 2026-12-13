@@ -12,6 +12,7 @@ description = "Нативне ядро GameCon для ПК (Rust → Electron Ma
 crate-type = ["cdylib"]
 
 [dependencies]
+libloading = "0.9.1"
 napi = { version = "3", default-features = false, features = ["napi6", "serde-json"] }
 napi-derive = "3"
 serde = { version = "1", features = ["derive"] }

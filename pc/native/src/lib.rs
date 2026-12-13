@@ -6,6 +6,8 @@
 //! - `snap` — магнітне прилипання вікна до країв робочої області й сусідніх віджетів.
 //! - `foreground_game` — гра на весь екран на передньому плані (Windows): ігровий оверлей і статус «Граю».
 
+mod virtual_camera;
+
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::PathBuf;

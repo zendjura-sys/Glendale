@@ -1,3 +1,4 @@
+import { registerCamera } from './virtual-camera';
 import { registerAppAudio } from './app-audio';
 import { join } from 'node:path';
 import { BrowserWindow, screen, shell } from 'electron';
@@ -166,6 +167,7 @@ export class WindowManager {
         win.once('ready-to-show', () => win.show());
         this.track(win, 'studio');
         registerAppAudio(win.webContents, this.core);
+        registerCamera(win.webContents, this.core);
         win.on('closed', () => {
             this.studio = null;
         });

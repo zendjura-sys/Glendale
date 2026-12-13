@@ -1,3 +1,4 @@
+import { VirtualCamera } from './VirtualCamera';
 import { ProgramChannels, ProgramPicker } from './ProgramAudio';
 import {
     Activity,
@@ -249,7 +250,7 @@ function StudioBody({ engine }: { engine: StudioEngine }) {
     };
 
     const addCamera = async (): Promise<void> => {
-        const devices = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'videoinput');
+        const devices = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'videoinput' && !d.label.startsWith('GameCon LiveCast'));
         addSource('camera', { deviceId: devices[0]?.deviceId, mirror: true }, devices[0]?.label || 'Камера');
     };
 
@@ -296,6 +297,7 @@ function StudioBody({ engine }: { engine: StudioEngine }) {
                 {(engine.live || engine.rtmp) && <span className="font-mono text-xs text-white/60">{clock}</span>}
                 <span className="font-mono text-xs text-white/40">{engine.stats.fps} FPS · {config.output.width}×{config.output.height}</span>
                 <StatsButton engine={engine} />
+                <VirtualCamera canvas={engine.canvas} />
                 <div className="flex-1" />
                 <div className="flex h-full">
                     <button type="button" className="grid h-full w-12 place-items-center text-white/60 hover:bg-white/10" onClick={() => void window.gamecon.window.minimize()} aria-label="Згорнути">

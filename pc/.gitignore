@@ -6,3 +6,4 @@ native/*.node
 native/index.js
 native/index.d.ts
 *.tsbuildinfo
+native/GameConCamera.dll

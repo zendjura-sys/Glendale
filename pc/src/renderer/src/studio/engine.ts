@@ -376,6 +376,10 @@ export class StudioEngine {
             let stream: MediaStream;
             if (s.kind === 'camera') {
                 stream = await navigator.mediaDevices.getUserMedia({ video: { deviceId: s.props.deviceId ? { exact: s.props.deviceId } : undefined, width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: this.config.output.fps } }, audio: false });
+                if (stream.getVideoTracks().some((track) => track.label.startsWith('GameCon LiveCast'))) {
+                    stream.getTracks().forEach((track) => track.stop());
+                    throw new Error('Не можна захопити власний вихід студії.');
+                }
             } else {
                 stream = await navigator.mediaDevices.getUserMedia({
                     audio: false,

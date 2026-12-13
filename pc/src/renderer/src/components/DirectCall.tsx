@@ -1,3 +1,4 @@
+import { CameraPicker } from '@/components/CameraPicker';
 import { Mic, MicOff, MonitorUp, Phone, PhoneOff, Video, VideoOff } from 'lucide-react';
 import { type Participant, Room, RoomEvent, Track, type RemoteTrack } from 'livekit-client';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -166,6 +167,7 @@ export function DirectCall({
                 <button type="button" title={cam ? 'Вимкнути камеру' : 'Увімкнути камеру'} onClick={() => void toggle('cam')} className={btn(cam)}>
                     {cam ? <Video size={20} /> : <VideoOff size={20} />}
                 </button>
+                <CameraPicker room={room.current} />
                 <button type="button" title="Показати екран" onClick={() => void toggle('screen')} className={btn(screen)}>
                     <MonitorUp size={20} />
                 </button>

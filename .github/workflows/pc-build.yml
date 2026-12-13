@@ -45,10 +45,13 @@ jobs:
         run: npm run typecheck
       - name: Модульні тести (логіка Main і рендерера)
         run: npm test
+      - uses: microsoft/setup-msbuild@v2
       - name: Нативне ядро (Rust) і збірка
         run: npm run build
       - name: Перевірка ядра
         run: npm run test:native
+      - name: LiveCast DirectShow 720p
+        run: node --experimental-strip-types scripts/test-camera.mjs
       - name: Установник
         shell: pwsh
         env:
