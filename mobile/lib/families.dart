@@ -226,12 +226,10 @@ class _FamiliesScreenState extends State<FamiliesScreen> {
           trailing: PrimaryButton(label: tr('Створити'), icon: LucideIcons.plus, expand: false, compact: true, onPressed: () => context.push('/families/create')),
         ),
         FamiliesStatsCard(stats: mapOf(data['stats']), forum: forum),
-        const SizedBox(height: 6),
-        if (forum)
-          Wrap(alignment: WrapAlignment.spaceEvenly, children: [
-            for (final (key, label) in [('families', tr('Активних сімей')), ('recruiting', tr('Іде набір')), ('players', tr('Гравців у складах'))])
-              Text('${compact(mapOf(data['stats'])[key] ?? 0)} $label', style: body(11, color: soft)),
-          ]),
+        if (forum) ...[
+          const SizedBox(height: 10),
+          _FamilyStatsStrip(stats: mapOf(data['stats'])),
+        ],
         const SizedBox(height: 12),
         Row(children: [
           Expanded(child: ChipRow(
@@ -291,6 +289,53 @@ class _FamiliesScreenState extends State<FamiliesScreen> {
         ],
         ],
       ],
+    );
+  }
+}
+
+class _FamilyStatsStrip extends StatelessWidget {
+  const _FamilyStatsStrip({required this.stats});
+  final Map<String, dynamic> stats;
+
+  @override
+  Widget build(BuildContext context) {
+    final metrics = [
+      ('families', tr('Активні сім’ї'), LucideIcons.crown, palette.isLight ? const Color(0xff6543c4) : const Color(0xffbca9ff)),
+      ('recruiting', tr('Іде набір'), LucideIcons.userRoundPlus, palette.isLight ? const Color(0xff006a50) : const Color(0xff61edc6)),
+      ('players', tr('Гравці'), LucideIcons.usersRound, palette.isLight ? const Color(0xff1755a1) : const Color(0xff86caff)),
+    ];
+    return Glass(
+      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 4),
+      child: LayoutBuilder(builder: (context, box) {
+        final stacked = box.maxWidth < 320 || MediaQuery.textScalerOf(context).scale(14) > 17;
+        return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          for (final (i, (key, label, icon, color)) in metrics.indexed) ...[
+            if (i > 0) Container(width: 1, height: stacked ? 66 : 46, color: ink.withValues(alpha: .14)),
+            Expanded(
+              child: Semantics(
+                label: '$label, ${intOf(stats[key])}',
+                excludeSemantics: true,
+                child: Column(children: [
+                  Flex(
+                    direction: stacked ? Axis.vertical : Axis.horizontal,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(icon, size: 18, color: color),
+                      SizedBox(width: 6, height: stacked ? 4 : 0),
+                      if (stacked)
+                        Text(compact(stats[key] ?? 0), style: display(20))
+                      else
+                        Flexible(child: FitText(compact(stats[key] ?? 0), style: display(20))),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(label, textAlign: TextAlign.center, style: body(12.5, weight: FontWeight.w600)),
+                ]),
+              ),
+            ),
+          ],
+        ]);
+      }),
     );
   }
 }

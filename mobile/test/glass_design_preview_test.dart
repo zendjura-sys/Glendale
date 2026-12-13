@@ -83,6 +83,9 @@ void main() {
           } else {
             expect(find.text('Усі сім’ї'), findsOneWidget);
             expect(find.text('Відкрити форум'), findsOneWidget);
+            expect(find.text('Активні сім’ї'), findsOneWidget);
+            expect(find.text('Гравці'), findsOneWidget);
+            expect(find.text('647'), findsOneWidget);
             expect(find.text('Black Family'), findsOneWidget);
           }
           if (out != null) {
