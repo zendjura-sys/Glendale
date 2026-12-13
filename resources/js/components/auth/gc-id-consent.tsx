@@ -31,7 +31,7 @@ export function GcIdConsent({
         <>
             <Head title={tr('Увійти через GC ID')} />
             <div className="mx-auto max-w-md py-4">
-                <section className="gc-solid space-y-3.5 rounded-2xl wrap-anywhere p-6">
+                <section className="gc-solid space-y-3.5 rounded-2xl p-6 wrap-anywhere">
                     <div className="flex justify-center">
                         <GcIdLogo size="sm" />
                     </div>

@@ -63,6 +63,39 @@ class LiveCastExtrasController extends Controller
         return response()->json(['goals' => $this->extras->goals($livecast), 'live' => $livecast->isLive()]);
     }
 
+    /** Прозорий віджет «Чат ефіру» для браузерного джерела студії. */
+    public function chatWidget(Livecast $livecast): Response
+    {
+        app(Plugins::class)->ensure('livecast');
+
+        return response()->view('livecast.chat-widget', ['livecast' => $livecast, 'messages' => $this->extras->widgetChat($livecast)])
+            ->header('Content-Security-Policy', 'frame-ancestors *');
+    }
+
+    /** Нові повідомлення чату після after (опитування раз на 3 с). */
+    public function chatData(Request $request, Livecast $livecast): JsonResponse
+    {
+        app(Plugins::class)->ensure('livecast');
+
+        return response()->json(['messages' => $this->extras->widgetChat($livecast, max(0, (int) $request->query('after', '0'))), 'live' => $livecast->isLive()]);
+    }
+
+    /** Прозорий віджет «Нові підписники»: сповіщення про кожну нову підписку за ефір. */
+    public function subscribersWidget(Livecast $livecast): Response
+    {
+        app(Plugins::class)->ensure('livecast');
+
+        return response()->view('livecast.subscribers-widget', ['livecast' => $livecast, 'subscribers' => $this->extras->widgetSubscribers($livecast)])
+            ->header('Content-Security-Policy', 'frame-ancestors *');
+    }
+
+    public function subscribersData(Livecast $livecast): JsonResponse
+    {
+        app(Plugins::class)->ensure('livecast');
+
+        return response()->json(['subscribers' => $this->extras->widgetSubscribers($livecast), 'live' => $livecast->isLive()]);
+    }
+
     public function openPoll(Request $request, Livecast $livecast): JsonResponse
     {
         app(Plugins::class)->ensure('livecast_poll');

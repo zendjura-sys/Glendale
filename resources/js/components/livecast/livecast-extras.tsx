@@ -270,6 +270,32 @@ export function GoalsEditor({
                     {tr('Віджет для студії')}
                 </button>
             </div>
+            <div className="flex flex-wrap items-center gap-1.5 text-xs text-white/50">
+                {tr('Ще віджети для студії:')}
+                {(
+                    [
+                        ['chat', tr('Чат ефіру')],
+                        ['subscribers', tr('Нові підписники')],
+                    ] as const
+                ).map(([path, label]) => (
+                    <button
+                        key={path}
+                        type="button"
+                        onClick={() => {
+                            void navigator.clipboard?.writeText(
+                                `${window.location.origin}/embed/livecast/${streamId}/${path}`,
+                            );
+                            toast.success(
+                                tr('Посилання на віджет скопійовано'),
+                            );
+                        }}
+                        className="inline-flex items-center gap-1 rounded-full bg-white/[0.06] px-2 py-0.5 text-white/70 hover:bg-white/[0.1]"
+                    >
+                        <Copy className="size-3" />
+                        {label}
+                    </button>
+                ))}
+            </div>
         </div>
     );
 }

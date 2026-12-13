@@ -1911,7 +1911,14 @@ function BrowserProps({ engine, source, set }: { engine: StudioEngine; source: S
         setCss(p.css ?? '');
     }, [source.id, p.url, p.css]);
     const field = 'min-w-0 rounded-lg bg-white/5 px-2 py-1 text-sm text-white outline-none';
-    const presets = engine.broadcastId ? [{ label: 'Цілі ефіру', url: `https://gamecon.online/embed/livecast/${engine.broadcastId}/goals` }] : [];
+    const base = engine.broadcastId ? `https://gamecon.online/embed/livecast/${engine.broadcastId}` : null;
+    const presets = base
+        ? [
+              { label: 'Цілі ефіру', url: `${base}/goals` },
+              { label: 'Чат ефіру', url: `${base}/chat` },
+              { label: 'Нові підписники', url: `${base}/subscribers` },
+          ]
+        : [];
     const apply = (): void => set({ url: url.trim(), css });
     return (
         <div className="mb-1.5 space-y-1.5 text-xs text-white/60">

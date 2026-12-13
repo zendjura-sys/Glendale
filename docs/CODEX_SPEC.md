@@ -17,12 +17,12 @@
 
 **Одна база й один бекенд** обслуговують чотири клієнти:
 
-| Клієнт | Де в репозиторії | Як говорить із сервером |
-| --- | --- | --- |
-| Сайт | `resources/js` (Inertia + React) | Inertia-сторінки, `fetch` до тих самих контролерів |
-| Android-застосунок | `mobile/` (Flutter) | `/api/v1/*` і «міст» `/api/v1/site/*` (ті самі контролери сайту) |
-| Годинник Wear OS | `mobile/` (flavor `wear`) | те саме API |
-| ПК-програма (Windows) | `pc/` (Electron) | те саме API + нативні можливості (оверлей, студія, HUD) |
+| Клієнт                | Де в репозиторії                 | Як говорить із сервером                                          |
+| --------------------- | -------------------------------- | ---------------------------------------------------------------- |
+| Сайт                  | `resources/js` (Inertia + React) | Inertia-сторінки, `fetch` до тих самих контролерів               |
+| Android-застосунок    | `mobile/` (Flutter)              | `/api/v1/*` і «міст» `/api/v1/site/*` (ті самі контролери сайту) |
+| Годинник Wear OS      | `mobile/` (flavor `wear`)        | те саме API                                                      |
+| ПК-програма (Windows) | `pc/` (Electron)                 | те саме API + нативні можливості (оверлей, студія, HUD)          |
 
 **Режими** (Геймер / Класика / Пригоди / Кіноман / Мінімал) визначають, які розділи людина бачить.
 Розділи вмикаються **модулями** (`config/modules.php`, `module:<ім’я>`), дрібні функції — **плагінами**
@@ -78,11 +78,11 @@
 - Нативний модуль **Rust** через **napi-rs** (`pc/native`, `lib.rs` → `gamecon-core.*.node`): гра у фокусі,
   метрики заліза, оверлей тощо; `npm run native:build`.
 - Студія LiveCast (аналог OBS) — `pc/src/renderer/src/studio`:
-  - `engine.ts` — рушій (полотно 16:9 і 9:16, сцени, джерела, Web Audio мікшер, вихід у LiveKit / RTMP / файл);
-  - `Studio.tsx` — інтерфейс; `pure.ts` — чиста логіка з тестами (фільтри, переходи, LUT, маска, звук);
-  - `templates.ts`, `TemplatesDialog.tsx` — шаблони сцен і теми стримерів; `collections.ts`, `obs-import.ts`;
-  - `segment.ts` — ШІ-фон (**@mediapipe/tasks-vision**, модель `assets/selfie_segmenter.tflite`);
-  - `media-store.ts` — великі файли (стінгер, медіа, LUT) в IndexedDB.
+    - `engine.ts` — рушій (полотно 16:9 і 9:16, сцени, джерела, Web Audio мікшер, вихід у LiveKit / RTMP / файл);
+    - `Studio.tsx` — інтерфейс; `pure.ts` — чиста логіка з тестами (фільтри, переходи, LUT, маска, звук);
+    - `templates.ts`, `TemplatesDialog.tsx` — шаблони сцен і теми стримерів; `collections.ts`, `obs-import.ts`;
+    - `segment.ts` — ШІ-фон (**@mediapipe/tasks-vision**, модель `assets/selfie_segmenter.tflite`);
+    - `media-store.ts` — великі файли (стінгер, медіа, LUT) в IndexedDB.
 - Main (`pc/src/main`): `studio.ts` (IPC студії, запис, RTMP через **ffmpeg-static**), `encoders.ts`
   (NVENC/AMF/QSV/x264), `record-pure.ts` (MKV/MP4, доріжки, нарізка), `restream*.ts` (рестрім і спільний
   чат Twitch/YouTube/Kick), `remote*.ts` («Пульт стріму», HTTP у LAN, порт 47800), `replay.ts`,
@@ -180,14 +180,14 @@ CI (`.github/workflows`): `tests.yml` (сайт), `app-build.yml` (APK + AAB), `
 
 ## 8. Де що шукати
 
-| Питання | Файл |
-| --- | --- |
-| Правила для агентів | `AGENTS.md` |
-| Архітектура й зв’язки | `docs/ARCHITECTURE.md` |
+| Питання                       | Файл                                                           |
+| ----------------------------- | -------------------------------------------------------------- |
+| Правила для агентів           | `AGENTS.md`                                                    |
+| Архітектура й зв’язки         | `docs/ARCHITECTURE.md`                                         |
 | Що зроблено й **що лишилось** | `docs/CODEX_WORKLOG.md` (розділ «Що лишилось — повний список») |
-| Беклог за групами | `docs/backlog.md` |
-| Попередня передача роботи | `docs/CODEX_HANDOFF.md`, `docs/PROJECT_PROMPT.md` |
-| Сайт ↔ застосунок | `docs/web-vs-app-checklist.md` |
-| Секрети | `docs/SECRETS.md` |
-| Google Play | `docs/google-play-review.md` |
-| Дизайн | `DESIGN.md`, `PRODUCT.md`, `design-refs/` |
+| Беклог за групами             | `docs/backlog.md`                                              |
+| Попередня передача роботи     | `docs/CODEX_HANDOFF.md`, `docs/PROJECT_PROMPT.md`              |
+| Сайт ↔ застосунок             | `docs/web-vs-app-checklist.md`                                 |
+| Секрети                       | `docs/SECRETS.md`                                              |
+| Google Play                   | `docs/google-play-review.md`                                   |
+| Дизайн                        | `DESIGN.md`, `PRODUCT.md`, `design-refs/`                      |

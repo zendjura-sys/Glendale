@@ -211,6 +211,10 @@ Route::get('embed/widget', [Developer\SdkAssetsController::class, 'widget'])->na
 Route::get('media-kit/{username}', [StreamerMediaController::class, 'showMediaKit'])->where('username', '[A-Za-z0-9_.]{3,32}')->middleware('throttle:60,1')->name('media-kit.show');
 Route::get('embed/livecast/{livecast}/goals', [LiveCastExtrasController::class, 'goalsWidget'])->whereNumber('livecast')->name('livecast.goals-widget');
 Route::get('embed/livecast/{livecast}/goals.json', [LiveCastExtrasController::class, 'goalsData'])->whereNumber('livecast')->middleware('throttle:30,1')->name('livecast.goals-data');
+Route::get('embed/livecast/{livecast}/chat', [LiveCastExtrasController::class, 'chatWidget'])->whereNumber('livecast')->name('livecast.chat-widget');
+Route::get('embed/livecast/{livecast}/chat.json', [LiveCastExtrasController::class, 'chatData'])->whereNumber('livecast')->middleware('throttle:60,1')->name('livecast.chat-data');
+Route::get('embed/livecast/{livecast}/subscribers', [LiveCastExtrasController::class, 'subscribersWidget'])->whereNumber('livecast')->name('livecast.subscribers-widget');
+Route::get('embed/livecast/{livecast}/subscribers.json', [LiveCastExtrasController::class, 'subscribersData'])->whereNumber('livecast')->middleware('throttle:30,1')->name('livecast.subscribers-data');
 Route::get('link/qr.svg', [Developer\SdkAssetsController::class, 'qr'])->middleware('throttle:60,1')->name('oauth.link.qr');
 Route::get('embed.js', [Developer\EmbedKitController::class, 'script'])->name('embed.script');
 Route::get('share', [Developer\EmbedKitController::class, 'share'])->middleware('auth')->name('share.intent');

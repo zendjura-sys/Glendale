@@ -14,6 +14,7 @@ use App\Services\FriendshipService;
 use App\Support\LiveCast\StreamerMode;
 use App\Support\Settings\SiteSettings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
@@ -60,6 +61,27 @@ class LiveCastExtrasTest extends TestCase
 
         $this->get("/embed/livecast/{$stream->id}/goals")->assertOk()->assertSee('Цілі ефіру', false);
         $this->getJson("/embed/livecast/{$stream->id}/goals.json")->assertOk()->assertJsonPath('live', true)->assertJsonCount(2, 'goals');
+    }
+
+    public function test_chat_and_subscriber_widgets_for_studio_browser_source(): void
+    {
+        $host = User::factory()->create();
+        $viewer = User::factory()->create();
+        $stream = $this->startStream($host);
+        $first = LivecastMessage::query()->create(['livecast_id' => $stream->id, 'user_id' => $viewer->id, 'kind' => LivecastMessage::CHAT, 'body' => 'Привіт, чат!']);
+        LivecastMessage::query()->create(['livecast_id' => $stream->id, 'user_id' => $host->id, 'kind' => LivecastMessage::EVENT, 'body' => 'Рейд']);
+        $second = LivecastMessage::query()->create(['livecast_id' => $stream->id, 'user_id' => $viewer->id, 'kind' => LivecastMessage::DONATION, 'body' => '100 грн']);
+
+        $this->get("/embed/livecast/{$stream->id}/chat")->assertOk()->assertSee('Привіт, чат!')->assertDontSee('Рейд');
+        $this->getJson("/embed/livecast/{$stream->id}/chat.json?after={$first->id}")->assertOk()
+            ->assertJsonCount(1, 'messages')->assertJsonPath('messages.0.id', $second->id)->assertJsonPath('messages.0.name', $viewer->name);
+
+        $tier = DB::table('author_tiers')->insertGetId(['user_id' => $host->id, 'name' => 'Бронза', 'price' => 50, 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('author_subscriptions')->insert(['user_id' => $viewer->id, 'author_id' => $host->id, 'tier_id' => $tier, 'price' => 50, 'expires_at' => now()->addMonth(), 'created_at' => now()->addMinute(), 'updated_at' => now()]);
+
+        $this->get("/embed/livecast/{$stream->id}/subscribers")->assertOk()->assertSee('Нова підписка');
+        $this->getJson("/embed/livecast/{$stream->id}/subscribers.json")->assertOk()
+            ->assertJsonCount(1, 'subscribers')->assertJsonPath('subscribers.0.name', $viewer->name)->assertJsonPath('subscribers.0.tier', 'Бронза');
     }
 
     public function test_viewers_vote_in_stream_poll_and_winner_lands_in_chat(): void

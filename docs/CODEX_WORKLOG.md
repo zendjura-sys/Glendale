@@ -88,23 +88,17 @@ LUT і маска (скрін `lut-mask.webp`): у `pure.ts` — `parseCube`, `b
 ### Що лишилось — повний список для Codex (оновлено 2026-12-13)
 
 Група 17 (ПК-студія):
+
 1. Звук окремої програми (гра, Discord, музика) окремими каналами мікшера — потрібен нативний модуль у `pc/native` (Rust, Windows WASAPI process loopback `AUDIOCLIENT_ACTIVATION_TYPE_PROCESS_LOOPBACK`, Win10 2004+), далі — канал у `engine.ts` як mic/desktop і доріжка в `TRACKS` (`record-pure.ts`).
 2. Віртуальна камера (вихід студії як камера для Discord/Zoom) — потрібен драйвер DirectShow/Media Foundation (напр. softcam або власний), полотно → кадри через нативний модуль. Не почато.
 3. ~~RNNoise у мікрофоні студії~~ — зроблено: `AudioFx.noiseLevel` ('standard' | 'rnnoise'), `rnnoiseNode()` у `engine.ts` (вузол перед `fxChain`), перемикач у «Фільтри звуку · Мікрофон» (скрін `rnnoise.webp`). Звук наживо тут не перевірявся.
 4. ~~Окремі профілі виводу для кожної гри/колекції~~ — зроблено (`collections.ts`: `OutputProfile`, `captureProfile`, `baseProfile`; UI `ProfileRow`; перемикання колекції заблоковане під час ефіру/рестріму/запису; скрін `docs/screenshots/pc-studio/collection-profile.webp`). Перевірити на Windows, що `engine.resize()` після перемикання не зриває прев'ю.
-5. Готові віджети GameCon для джерела «Браузер»: чат ефіру й нові підписники (на сайті таких сторінок ще немає; є лише «Цілі ефіру»).
+5. ~~Віджети GameCon для «Браузера»~~ — зроблено: `/embed/livecast/{id}/chat` (+`chat.json?after=`, опитування 3 с; лише chat/gift/donation) і `/embed/livecast/{id}/subscribers` (+`subscribers.json`; сповіщення про кожну нову підписку автора за ефір на 6 с). `LiveCastExtras::widgetChat/widgetSubscribers`, шаблони `resources/views/livecast/*-widget.blade.php`, тест у `LiveCastExtrasTest`. Кнопки в ПК-студії (властивості «Браузера») і копіювання посилань на сайті під «Цілями ефіру». Скрін `browser-widgets.webp`.
 6. ~~ШІ-фон і LUT окремо для 9:16~~ — зроблено: `processedOnce()` у `engine.ts` рахує обробку джерела раз на кадр (`frameNo`) і ділить її між 16:9, 9:16 і прев'ю студії. Заодно виправлено: прев'ю 16:9 перекривало перемикач «16:9 / 9:16» (контейнер `container-type: size`, ширина `min(100cqw, 100cqh·W/H)`; скрін `vertical-tabs.webp`).
 7. Текст у 9:16 більше не стискається: `drawText` масштабує шрифт за рамкою й зменшує його для задовгого рядка (скрін `vertical-text.webp`). Перевірити в справжньому Electron на Windows: запис MKV/MP4 і нарізка, рестрім 16:9 + 9:16 одночасно, NVENC/AMF/QSV, «Пульт стріму» (брандмауер спитає дозвіл), ШІ-фон на відеокарті.
 
-Група 19 (Лобі v2):
-8. Анімовані іконки (`lucide-animated` на сайті й ПК, `AnimatedLucideIcon` у Flutter, з повагою до зменшення руху).
-9. Поширити Лобі v2 (картки з вирізом тощо) на профілі, стрічку, чати, кіно, музику, сервери й налаштування.
+Група 19 (Лобі v2): 8. Анімовані іконки (`lucide-animated` на сайті й ПК, `AnimatedLucideIcon` у Flutter, з повагою до зменшення руху). 9. Поширити Лобі v2 (картки з вирізом тощо) на профілі, стрічку, чати, кіно, музику, сервери й налаштування.
 
-Перевірки, які тут неможливі (зробити на машині з інструментами):
-10. `cd mobile && flutter analyze && flutter test` — особливо `mobile/lib/studio_remote.dart` і `mobile/test/studio_remote_test.dart`; на Android перевірити HTTP до локальної адреси ПК (cleartext для приватних IP).
-11. Версія застосунку не піднята після «Пульта стріму» — підняти `gamecon_version` / `version` / `whatsNewVersion` за правилом Г.ГГММ.X.Y (AGENTS.md).
-12. Kotlin/XML (Android-оверлей, віджети) тут не компілювалися — `./gradlew assembleDebug`.
-13. Імпорт Discord не перевірено на справжньому API.
-14. На сервері: `php artisan migrate`.
+Перевірки, які тут неможливі (зробити на машині з інструментами): 10. `cd mobile && flutter analyze && flutter test` — особливо `mobile/lib/studio_remote.dart` і `mobile/test/studio_remote_test.dart`; на Android перевірити HTTP до локальної адреси ПК (cleartext для приватних IP). 11. Версія застосунку не піднята після «Пульта стріму» — підняти `gamecon_version` / `version` / `whatsNewVersion` за правилом Г.ГГММ.X.Y (AGENTS.md). 12. Kotlin/XML (Android-оверлей, віджети) тут не компілювалися — `./gradlew assembleDebug`. 13. Імпорт Discord не перевірено на справжньому API. 14. На сервері: `php artisan migrate`.
 
 Нагадати власнику: `php artisan migrate` на сервері; Kotlin/XML не компілювалися тут; імпорт Discord не перевірено на справжньому API.

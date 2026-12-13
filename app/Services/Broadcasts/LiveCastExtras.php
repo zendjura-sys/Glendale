@@ -104,6 +104,64 @@ class LiveCastExtras
     }
 
     /**
+     * Чат ефіру для віджета студії: останні повідомлення, подарунки й донати (без подій ефіру).
+     *
+     * @return list<array{id: int, kind: string, name: string, body: string}>
+     */
+    public function widgetChat(Livecast $livecast, int $after = 0): array
+    {
+        $rows = LivecastMessage::query()
+            ->with('user')
+            ->where('livecast_id', $livecast->id)
+            ->whereIn('kind', [LivecastMessage::CHAT, LivecastMessage::GIFT, LivecastMessage::DONATION])
+            ->where('id', '>', $after)
+            ->latest('id')
+            ->limit(30)
+            ->get()
+            ->reverse()
+            ->map(fn (LivecastMessage $m) => [
+                'id' => $m->id,
+                'kind' => $m->kind,
+                'name' => (string) ($m->user->name ?? $m->user->username ?? 'Глядач'),
+                'body' => mb_substr($m->body, 0, 280),
+            ])
+            ->values()
+            ->all();
+
+        return array_values($rows);
+    }
+
+    /**
+     * Нові платні підписники автора за цей ефір (для віджета-сповіщення).
+     *
+     * @return list<array{id: int, name: string, tier: string|null}>
+     */
+    public function widgetSubscribers(Livecast $livecast): array
+    {
+        if ($livecast->started_at === null) {
+            return [];
+        }
+
+        $rows = DB::table('author_subscriptions as s')
+            ->join('users as u', 'u.id', '=', 's.user_id')
+            ->leftJoin('author_tiers as t', 't.id', '=', 's.tier_id')
+            ->where('s.author_id', $livecast->host_id)
+            ->where('s.created_at', '>=', $livecast->started_at)
+            ->when($livecast->ended_at, fn ($q, $end) => $q->where('s.created_at', '<=', $end))
+            ->orderByDesc('s.id')
+            ->limit(10)
+            ->get(['s.id', 'u.name', 'u.username', 't.name as tier'])
+            ->map(fn (object $r) => [
+                'id' => (int) $r->id,
+                'name' => (string) ($r->name ?: $r->username),
+                'tier' => $r->tier === null ? null : (string) $r->tier,
+            ])
+            ->all();
+
+        return array_values($rows);
+    }
+
+    /**
      * @return list<array{kind: string, label: string, target: int, value: int, done: bool}>
      */
     public function goals(Livecast $livecast): array
