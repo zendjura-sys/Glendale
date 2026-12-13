@@ -15,7 +15,8 @@ import 'widgets.dart';
 /// «Обговорення»: загальний розділ із категоріями або теми про предмет (фільм, гру, сервер, сім’ю,
 /// клан, спільноту, статтю) — subject. Розділ теми обирається під час створення.
 class DiscussionsScreen extends StatefulWidget {
-  const DiscussionsScreen({this.subjectType, this.subjectId, this.subjectTitle, super.key});
+  const DiscussionsScreen({this.subjectType, this.subjectId, this.subjectTitle, this.familyForum = false, super.key}) : assert(!familyForum || subjectType == null);
+  final bool familyForum;
   final String? subjectType;
   final int? subjectId;
   final String? subjectTitle;
@@ -27,6 +28,10 @@ class DiscussionsScreen extends StatefulWidget {
 class _DiscussionsScreenState extends State<DiscussionsScreen> {
   Map<String, dynamic>? data;
   String category = '';
+  int request = 0;
+  bool failed = false;
+  bool loading = false;
+  bool pageLoading = false;
   String sort = 'active';
 
   Api get api => AppScope.read(context).session.api;
@@ -38,13 +43,31 @@ class _DiscussionsScreenState extends State<DiscussionsScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) => load());
   }
 
-  Future<void> load() async {
+  Future<void> load({bool more = false}) async {
+    final generation = ++request;
+    final previous = mapOf(data?['discussions']);
+    final page = more ? intOf(previous['current_page']) + 1 : 1;
+    setState(() { loading = true; pageLoading = more; failed = false; });
     final q = subject ? 'type=${widget.subjectType}&id=${widget.subjectId}' : 'category=$category';
     try {
-      final d = await api.get('/api/v1/discussions/list?$q&sort=$sort');
-      if (mounted) setState(() => data = d);
+      final forum = widget.familyForum ? '&forum=families' : '';
+      final d = await api.get('/api/v1/discussions/list?$q&sort=$sort&page=$page$forum');
+      if (!mounted || generation != request) return;
+      if (widget.familyForum && !mapOf(d['categories']).containsKey('family_help')) {
+        throw Exception(tr('Форум недоступний'));
+      }
+      if (more) {
+        final next = mapOf(d['discussions']);
+        final items = [...maps(previous['data']), ...maps(next['data'])];
+        d['discussions'] = {...next, 'data': {for (final item in items) item['id']: item}.values.toList()};
+      }
+      setState(() => data = d);
     } catch (e) {
-      if (mounted) toast(context, e);
+      if (!mounted || generation != request) return;
+      setState(() => failed = !more);
+      toast(context, e);
+    } finally {
+      if (mounted && generation == request) setState(() => loading = false);
     }
   }
 
@@ -54,7 +77,7 @@ class _DiscussionsScreenState extends State<DiscussionsScreen> {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => _NewTopicSheet(api: api, subjectType: widget.subjectType, subjectId: widget.subjectId, categories: categories, category: category),
+      builder: (_) => _NewTopicSheet(api: api, subjectType: widget.subjectType, subjectId: widget.subjectId, categories: categories, category: widget.familyForum && category.isEmpty ? 'family_help' : category),
     );
     if (id != null && mounted) {
       await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => DiscussionThreadScreen(id: id)));
@@ -65,6 +88,10 @@ class _DiscussionsScreenState extends State<DiscussionsScreen> {
   @override
   Widget build(BuildContext context) {
     final d = data;
+    if (failed) { return ScreenScroll(children: [
+      PageTitle(widget.familyForum ? 'GameCon Family' : tr('Обговорення'), back: true),
+      PrimaryButton(label: tr('Спробувати ще раз'), onPressed: load),
+    ]); }
     if (d == null) return const ScreenSkeleton();
     final topics = maps(mapOf(d['discussions'])['data']);
     final categories = mapOf(d['categories']);
@@ -72,11 +99,26 @@ class _DiscussionsScreenState extends State<DiscussionsScreen> {
       onRefresh: load,
       children: [
         PageTitle(
-          subject ? tr('Обговорення') : tr('Обговорення'),
-          subtitle: subject ? (widget.subjectTitle ?? text(mapOf(d['subject'])['title'])) : tr('Кіно, серіали, аніме, ігри, музика й усе інше'),
-          trailing: PrimaryButton(label: tr('Нова тема'), icon: LucideIcons.plus, compact: true, expand: false, onPressed: create),
+          widget.familyForum ? 'GameCon Family' : tr('Обговорення'),
+          back: widget.familyForum,
+          subtitle: widget.familyForum ? tr('Відкритий форум сімей') : subject ? (widget.subjectTitle ?? text(mapOf(d['subject'])['title'])) : tr('Кіно, серіали, аніме, ігри, музика й усе інше'),
+          trailing: widget.familyForum ? null : PrimaryButton(label: tr('Нова тема'), icon: LucideIcons.plus, compact: true, expand: false, onPressed: create),
         ),
-        if (!subject)
+        if (widget.familyForum) ...[
+          Glass(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(tr('Пишіть від свого імені. Додайте картку сім’ї, щоб інші могли знайти вашу команду.'), style: body(13, color: soft)),
+            const SizedBox(height: 12),
+            PrimaryButton(label: tr('Нова тема'), icon: LucideIcons.plus, compact: true, onPressed: create),
+          ])),
+          const SizedBox(height: 12),
+          Wrap(spacing: 6, runSpacing: 6, children: [
+            for (final e in [MapEntry('', tr('Усе')), ...categories.entries])
+              SelectPill(label: tr('${e.value}'), selected: category == e.key, onTap: () {
+                setState(() => category = e.key);
+                unawaited(load());
+              }),
+          ]),
+        ] else if (!subject)
           SizedBox(
             height: 38,
             child: ListView(scrollDirection: Axis.horizontal, children: [
@@ -91,7 +133,7 @@ class _DiscussionsScreenState extends State<DiscussionsScreen> {
             ]),
           ),
         const SizedBox(height: 8),
-        Row(children: [
+        Wrap(runSpacing: 6, children: [
           for (final s in const [('active', 'Активні'), ('new', 'Нові'), ('top', 'Найкращі')])
             Padding(
               padding: const EdgeInsets.only(right: 6),
@@ -102,9 +144,10 @@ class _DiscussionsScreenState extends State<DiscussionsScreen> {
             ),
         ]),
         const SizedBox(height: 10),
-        if (topics.isEmpty)
+        if (loading) const LinearProgressIndicator(),
+        if (!loading && topics.isEmpty)
           Padding(padding: const EdgeInsets.symmetric(vertical: 30), child: Text(tr('Тем ще немає — почніть першу.'), textAlign: TextAlign.center, style: body(14, color: muted))),
-        for (final t in topics) ...[
+        if (!loading || pageLoading) for (final t in topics) ...[
           Glass(
             onTap: () async {
               await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => DiscussionThreadScreen(id: intOf(t['id']))));
@@ -123,16 +166,22 @@ class _DiscussionsScreenState extends State<DiscussionsScreen> {
                   if (text(t['excerpt']) != null && t['spoiler'] != true)
                     Text(text(t['excerpt'])!, maxLines: 2, overflow: TextOverflow.ellipsis, style: body(13, color: soft)),
                   const SizedBox(height: 4),
-                  Text(
-                    '${text(mapOf(t['user'])['name']) ?? ''}${subject ? '' : ' · ${text(t['category_label']) ?? ''}'} · 💬 ${intOf(t['replies_count'])} · ♥ ${intOf(t['likes_count'])}',
-                    style: body(12, color: muted),
-                  ),
+                  Wrap(spacing: 6, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                    Text(text(mapOf(t['user'])['name']) ?? '', style: body(12, color: soft)),
+                    if (!subject) Text(text(t['category_label']) ?? '', style: body(12, color: muted)),
+                    Icon(LucideIcons.messageCircle, size: 14, color: muted, semanticLabel: tr('Відповіді')),
+                    Text('${intOf(t['replies_count'])}', style: body(12, color: soft)),
+                    Icon(LucideIcons.heart, size: 14, color: muted, semanticLabel: tr('Вподобання')),
+                    Text('${intOf(t['likes_count'])}', style: body(12, color: soft)),
+                  ]),
                 ]),
               ),
             ]),
           ),
           const SizedBox(height: 8),
         ],
+        if (intOf(mapOf(d['discussions'])['current_page']) < intOf(mapOf(d['discussions'])['last_page']))
+          GhostButton(label: tr('Показати ще'), onPressed: loading ? null : () => load(more: true)),
       ],
     );
   }
@@ -189,7 +238,7 @@ class _NewTopicSheetState extends State<_NewTopicSheet> {
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: ArcticGlassSheetSurface(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(18, 18, 18, 24),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Text(tr('Нова тема'), style: display(18)),
@@ -214,7 +263,7 @@ class _NewTopicSheetState extends State<_NewTopicSheet> {
                 if (e != null) setState(() => embeds.add(e));
               },
             ),
-            SwitchListTile(contentPadding: EdgeInsets.zero, value: spoiler, onChanged: (v) => setState(() => spoiler = v), title: Text(tr('Спойлер'), style: body(14))),
+            Material(type: MaterialType.transparency, child: SwitchListTile(contentPadding: EdgeInsets.zero, value: spoiler, onChanged: (v) => setState(() => spoiler = v), title: Text(tr('Спойлер'), style: body(14)))),
             PrimaryButton(label: tr('Створити'), busy: busy, onPressed: () => title.text.trim().length >= 4 ? unawaited(submit()) : toast(context, tr('Тема — від 4 символів.'))),
           ]),
         ),
@@ -517,7 +566,7 @@ class EmbedChips extends StatelessWidget {
 
 /// Вибір картки: тип (за розділом — підказаний) і пошук за назвою.
 Future<Map<String, dynamic>?> pickEmbed(BuildContext context, Api api, String category) {
-  var type = _typeFor[category] ?? 'movie';
+  var type = category.startsWith('family_') ? 'family' : _typeFor[category] ?? 'movie';
   var items = <Map<String, dynamic>>[];
   Timer? debounce;
   return showModalBottomSheet<Map<String, dynamic>>(

@@ -82,7 +82,7 @@ Widget _headerButton(IconData icon, String label, VoidCallback onTap, {int badge
           alignment: Alignment.center,
           children: [
             // Нове сповіщення — іконка коротко «прорисовується».
-            ArcticIconPop(trigger: badge, child: Icon(icon, size: 20, color: ink.withValues(alpha: 0.72))),
+            AnimatedLucideIcon(trigger: badge, child: Icon(icon, size: 20, color: ink.withValues(alpha: 0.72))),
             if (badge > 0) Positioned(right: 3, top: 3, child: _Badge(badge)),
           ],
         ),
@@ -229,7 +229,7 @@ class GlassCircleButton extends StatelessWidget {
                   child: ArcticDockSurface(
                     radius: size / 2,
                     shadows: const [],
-                    child: Center(child: ArcticIconPop(trigger: badge, child: Icon(icon, size: size * 0.45, color: ink.withValues(alpha: 0.9)))),
+                    child: Center(child: AnimatedLucideIcon(trigger: badge, child: Icon(icon, size: size * 0.45, color: ink.withValues(alpha: 0.9)))),
                   ),
                 ),
                 if (badge > 0) Positioned(right: -3, top: -3, child: _Badge(badge)),

@@ -159,6 +159,8 @@ class _FeedScreenState extends State<FeedScreen> {
       children: [
         const IncidentBanner(),
         if (night) ...[NightFeedCard(onDisabled: _reload), const SizedBox(height: 12)],
+        // Лобі (#3): живі блоки в порядку з сайту — «Готовий грати», завдання, челенджі, друзі.
+        if (tab == 'friends') ...[const LobbyBlocks(), const SizedBox(height: 2)],
         // Угорі головної — каруселі кіно, ігор і музики.
         HomeCarousels(key: carousels),
         StoriesStrip(key: stories),
@@ -175,8 +177,6 @@ class _FeedScreenState extends State<FeedScreen> {
         ],
         if (AppScope.of(context).session.wrappedYear case final year?) ...[WrappedBanner(year: year), const SizedBox(height: 12)],
         if (tomorrow.isNotEmpty) ...[_TomorrowCard(events: tomorrow), const SizedBox(height: 12)],
-        // Лобі (#3): живі блоки в порядку з сайту — «Готовий грати», завдання, челенджі, друзі.
-        if (tab == 'friends') ...[const LobbyBlocks(), const SizedBox(height: 2)],
         Composer(onPosted: _reload),
         SizedBox(height: 12),
         // Вкладки-пігулки, як на сайті: активна — суцільна небесна.

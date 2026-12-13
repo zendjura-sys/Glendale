@@ -16,6 +16,7 @@ Future<void> loadTestFonts() async {
   for (final w in ['Regular', 'Medium', 'SemiBold', 'Bold', 'ExtraBold']) {
     await _font('Onest', 'fonts/Onest-$w.ttf');
   }
+  await _font('monospace', '/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf');
   final lucide = '${Platform.environment['HOME']}/.pub-cache/hosted/pub.dev/lucide_icons_flutter-3.1.21/assets';
   await _font('packages/lucide_icons_flutter/Lucide', '$lucide/lucide.ttf');
   for (final w in [100, 200, 300, 400, 500, 600]) {

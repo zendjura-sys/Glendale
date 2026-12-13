@@ -140,6 +140,11 @@ void main() {
           addTearDown(() => palette = neonPalette);
           final session = Session(prefs)..me = {'id': 1, 'name': 'Тоні Старк', 'first_name': 'Тоні', 'username': 'tonny', 'role': 'user'};
           final player = TrackPlayer()..session = session;
+          if (name == "home") {
+            player.queue = [QueueTrack(id: 1, url: "", title: "Нічне місто", artist: "Nightdrive Kyiv", seconds: 204)];
+            player.index = 0;
+            player.position = const Duration(seconds: 84);
+          }
           tester.view.physicalSize = const Size(1170, 2532);
           tester.view.devicePixelRatio = 3;
           tester.view.padding = const FakeViewPadding(top: 120, bottom: 60);
@@ -163,6 +168,8 @@ void main() {
           }
           expect(find.text(expected), findsWidgets);
           if (out != null) {
+            await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 450)));
+            await tester.pump(const Duration(milliseconds: 250));
             await tester.runAsync(() async {
               final boundary = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
               final image = await boundary.toImage(pixelRatio: 1);

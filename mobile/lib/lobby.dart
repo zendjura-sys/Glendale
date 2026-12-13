@@ -1,3 +1,6 @@
+import 'nav_items.dart';
+import 'core/widgets/arctic_glass/animated_lucide_icon.dart';
+import 'core/widgets/illustrated_banner.dart';
 import 'core/widgets/notched_card.dart';
 
 import 'dart:async';
@@ -106,33 +109,8 @@ class _LobbyBlocksState extends State<LobbyBlocks> {
 
     final blocks = <Widget>[
       // «Готовий грати» — головна дія лобі, завжди першою (як hero на сайті).
-      _LobbyCard(
-        badge: ready ? tr('Готовий') : null,
-        tone: _Tone.live,
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(ready ? tr('Ви готові грати') : tr('Пограємо?'), style: body(16, weight: FontWeight.w700)),
-                  const SizedBox(height: 2),
-                  Text(tr('Друзі побачать, що ви шукаєте компанію.'), style: body(12.5, color: muted)),
-                ],
-              ),
-            ),
-            const SizedBox(width: 12),
-            PrimaryButton(
-              label: ready ? tr('Зняти') : tr('Готовий грати'),
-              icon: ready ? LucideIcons.circlePause : LucideIcons.gamepad2,
-              compact: true,
-              expand: false,
-              busy: busy,
-              onPressed: busy ? null : _toggleReady,
-            ),
-          ],
-        ),
-      ),
+      LobbyWelcome(ready: ready, busy: busy, onToggle: _toggleReady),
+      LobbyShortcuts(items: visibleNav(modules, session.menuOrder)),
       ?_partyBlock(context),
       ...[
         for (final key in order)
@@ -301,6 +279,70 @@ class _LobbyCard extends StatelessWidget {
       title: child,
       badge: badge == null ? null : NotchBadge(badge!, dot: dot),
       onTap: onTap,
+    );
+  }
+}
+
+
+class LobbyWelcome extends StatelessWidget {
+  const LobbyWelcome({required this.ready, required this.busy, required this.onToggle, super.key});
+  final bool ready;
+  final bool busy;
+  final VoidCallback onToggle;
+
+  @override
+  Widget build(BuildContext context) => IllustratedBanner(
+        asset: 'assets/brand/lobby.webp',
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(ready ? tr('Ви готові грати') : tr('Пограємо?'), style: display(21).copyWith(color: Colors.white)),
+            const SizedBox(height: 5),
+            Text(tr('Друзі побачать, що ви шукаєте компанію.'), style: body(13, color: const Color(0xFFDBE4FF))),
+            const SizedBox(height: 12),
+            PrimaryButton(
+              label: ready ? tr('Зняти') : tr('Готовий грати'),
+              icon: ready ? LucideIcons.circlePause : LucideIcons.gamepad2,
+              compact: true,
+              expand: false,
+              busy: busy,
+              onPressed: busy ? null : onToggle,
+            ),
+          ],
+        ),
+      );
+}
+
+class LobbyShortcuts extends StatelessWidget {
+  const LobbyShortcuts({required this.items, super.key});
+  final List<NavItem> items;
+
+  @override
+  Widget build(BuildContext context) {
+    const paths = {'/games', '/cinema', '/music', '/families', '/events', '/party'};
+    final links = items.where((item) => paths.contains(item.path)).toList();
+    if (links.isEmpty) return const SizedBox.shrink();
+    return SizedBox(
+      height: 72,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: links.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 7),
+        itemBuilder: (_, i) {
+          final item = links[i];
+          return SizedBox(width: 63, child: Glass(
+            radius: 18,
+            padding: const EdgeInsets.all(6),
+            onTap: () => context.push(item.path),
+            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+              AnimatedLucideIcon(child: Icon(item.icon, size: 21, color: ink)),
+              const SizedBox(height: 6),
+              Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text(item.label, style: body(12, weight: FontWeight.w600)))),
+            ]),
+          ));
+        },
+      ),
     );
   }
 }

@@ -48,19 +48,19 @@ class GcPalette {
 /// «Лобі» — темна й світла палітри (як на сайті, DESIGN.md): графіт і один акцент індиго.
 const neonPalette = GcPalette(
   brightness: Brightness.dark,
-  // Темна «ахроматичне скло»: графіт #090A0C, суцільні поверхні — нейтральний сірий; індиго лише в суцільних CTA.
-  voidColor: Color(0xFF090A0C),
-  abyss: Color(0xFF0C0D10),
+  // Темна — нічний синій фон і напівпрозоре індиго.
+  voidColor: Color(0xFF070D20),
+  abyss: Color(0xFF0D1631),
   deep: Color(0xFF16181D),
-  popover: Color(0xFF1A1C21),
+  popover: Color(0xFF1C2647),
   ink: AppColors.textPrimary,
   soft: Color(0xFFD1D5DB),
   muted: AppColors.textSecondary,
   faint: AppColors.textMuted,
   primary: AppColors.accentPrimary,
-  card: Color(0xFF16181C),
-  cardTop: Color(0xFF1A1C21),
-  raised: Color(0xFF202227),
+  card: Color(0xFF141D38),
+  cardTop: Color(0xFF1C2647),
+  raised: Color(0xFF212D50),
   field: Color(0xFF0E0F12),
   bar: Color.fromRGBO(20, 22, 30, 0.80),
   line: Color.fromRGBO(255, 255, 255, 0.08),

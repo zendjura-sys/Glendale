@@ -1,3 +1,6 @@
+import 'package:gamecon/lobby.dart';
+import 'package:gamecon/posts.dart';
+import 'package:gamecon/nav_items.dart';
 // Знімки оболонки (шапка, острів, бічне меню) для перевірки вигляду (лише локально: GC_SHOTS=dir).
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -24,19 +27,29 @@ class _Feed extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ScreenScroll(children: [
-      for (var i = 0; i < 4; i++)
+      LobbyWelcome(ready: false, busy: false, onToggle: () {}),
+      const SizedBox(height: 10),
+      LobbyShortcuts(items: visibleNav(null)),
+      const SizedBox(height: 12),
+      Composer(onPosted: () {}),
+      const SizedBox(height: 12),
+      for (final (author, message) in [
+        ('GTA RP Family', 'Сьогодні о 19:00 збираємось на сервері. Хто з нами?'),
+        ('GameCon', 'На форумі сімей уже можна домовитися про спільне тренування.'),
+        ('Vortex Family', 'Шукаємо партнерів для турніру вихідного дня.'),
+      ])
         Padding(
           padding: const EdgeInsets.only(bottom: 12),
           child: Glass(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
-                Avatar(name: 'Гравець $i', size: 40),
+                Avatar(name: author, size: 40),
                 const SizedBox(width: 10),
-                Text('Запис $i', style: body(15, weight: FontWeight.w600)),
+                Text(author, style: body(15, weight: FontWeight.w600)),
               ]),
               const SizedBox(height: 8),
-              Text('Текст запису в стрічці, щоб видно було, як картка лежить на тлі.', style: body(14, color: soft)),
-              const SizedBox(height: 60),
+              Text(message, style: body(14, color: soft)),
+              const SizedBox(height: 10),
             ]),
           ),
         ),
@@ -53,9 +66,9 @@ void main() {
   });
 
   // Сезонні прикраси (Хелловін, Новий рік) у стрічці телефона — темна й світла теми.
-  for (final season in ['halloween', 'newyear']) {
+  for (final season in [null, 'halloween', 'newyear']) {
     for (final light in [false, true]) {
-      final label = 'season-$season-${light ? 'light' : 'dark'}';
+      final label = season == null ? 'lobby-${light ? 'light' : 'dark'}' : 'season-$season-${light ? 'light' : 'dark'}';
       testWidgets('сезонні прикраси малюються: $label', (tester) async {
         SharedPreferences.setMockInitialValues({'whats_new': whatsNewVersion});
         final prefs = await SharedPreferences.getInstance();
@@ -70,7 +83,7 @@ void main() {
         tester.view.padding = const FakeViewPadding(top: 120, bottom: 60);
         addTearDown(tester.view.reset);
         addTearDown(() => currentSeason.value = null);
-        final router = GoRouter(initialLocation: '/feed', routes: [
+        final router = GoRouter(initialLocation: '/feed?preview=1', routes: [
           ShellRoute(
             builder: (_, _, child) => AppShell(session: session, player: TrackPlayer(), child: child),
             routes: [GoRoute(path: '/feed', builder: (_, _) => const _Feed())],
@@ -86,6 +99,8 @@ void main() {
         await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
         await tester.pump(const Duration(milliseconds: 100));
         if (out != null) {
+          await tester.pump(const Duration(seconds: 5));
+          await tester.pump(const Duration(milliseconds: 500));
           await tester.runAsync(() async {
             final boundary = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
             final image = await boundary.toImage(pixelRatio: 1);
@@ -118,7 +133,7 @@ void main() {
           tester.view.devicePixelRatio = ratio;
           tester.view.padding = const FakeViewPadding(top: 120, bottom: 60);
           addTearDown(tester.view.reset);
-          final router = GoRouter(initialLocation: '/feed', routes: [
+          final router = GoRouter(initialLocation: '/feed?preview=1', routes: [
             ShellRoute(
               builder: (_, _, child) => AppShell(session: session, player: TrackPlayer(), child: child),
               routes: [GoRoute(path: '/feed', builder: (_, _) => const _Feed())],
@@ -214,7 +229,7 @@ void main() {
     tester.view.physicalSize = const Size(1170, 2532);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
-    final router = GoRouter(initialLocation: '/feed', routes: [
+    final router = GoRouter(initialLocation: '/feed?preview=1', routes: [
       ShellRoute(
         builder: (_, _, child) => AppShell(session: session, player: TrackPlayer(), child: child),
         routes: [GoRoute(path: '/feed', builder: (_, _) => const _Feed())],

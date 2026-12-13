@@ -1,3 +1,4 @@
+import 'core/widgets/arctic_glass/animated_lucide_icon.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:share_plus/share_plus.dart';
@@ -157,7 +158,7 @@ class _QuickTile extends StatelessWidget {
             child: Stack(children: [
               Center(
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  Icon(action.icon, size: 20, color: primary ? Colors.white : accent),
+                  AnimatedLucideIcon(trigger: action.count, child: Icon(action.icon, size: 20, color: primary ? Colors.white : accent)),
                   const SizedBox(height: 6),
                   Text(action.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: body(12, color: fgColor, weight: FontWeight.w600)),
                 ]),
@@ -224,7 +225,7 @@ class SubSectionChips extends StatelessWidget {
                   if (loading == key)
                     SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: on ? onInk : muted))
                   else
-                    Icon(icon, size: 15, color: on ? onInk : muted),
+                    AnimatedLucideIcon(active: on, child: Icon(icon, size: 16, color: on ? onInk : muted)),
                   const SizedBox(width: 6),
                   Text(label, style: body(13, color: on ? onInk : soft, weight: on ? FontWeight.w600 : FontWeight.w500)),
                   if (count > 0) ...[

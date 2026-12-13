@@ -330,7 +330,7 @@ class RoundIcon extends StatelessWidget {
             gradient: filled ? buttonGradient : null,
             color: filled ? null : glass.nestedFill,
           ),
-          child: Center(child: ArcticIconPop(trigger: animate, child: Icon(icon, size: size * 0.48, color: filled ? Colors.white : (color == muted ? ink.withValues(alpha: 0.88) : color)))),
+          child: Center(child: AnimatedLucideIcon(trigger: animate, child: Icon(icon, size: size * 0.48, color: filled ? Colors.white : (color == muted ? ink.withValues(alpha: 0.88) : color)))),
         ),
       ),
     );
@@ -523,7 +523,7 @@ class Segmented extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (option.icon != null) ...[
-            ArcticIconPop(
+            AnimatedLucideIcon(
               active: on,
               child: TweenAnimationBuilder<Color?>(
                 tween: ColorTween(end: on ? accent : muted),
@@ -689,9 +689,9 @@ class SelectPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Чип: пігулка без обводки й тіні; активний — інвертований ахроматичний, решта — вкладене скло.
+    // Кольоровий акцент позначає вибраний розділ.
     final glass = GlassThemeExtension.of(context);
-    final onSelected = palette.isLight ? Colors.white : const Color(0xFF0F1115);
+    const onSelected = Colors.white;
     return Semantics(
       button: true,
       selected: selected,
@@ -705,8 +705,8 @@ class SelectPill extends StatelessWidget {
           curve: MotionCurves.easeOutCubic,
           padding: EdgeInsets.symmetric(horizontal: 16, vertical: 10),
           decoration: BoxDecoration(
-            // Активний — інвертований ахроматичний (світлий у темній темі, графітовий у світлій).
-            color: selected ? glass.textPrimary : glass.nestedFill,
+            color: selected ? null : glass.nestedFill,
+            gradient: selected ? const LinearGradient(colors: [Color(0xFF6942DB), Color(0xFF3459DB)]) : null,
             borderRadius: BorderRadius.circular(999),
           ),
           child: Row(

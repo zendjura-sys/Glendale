@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../../theme.dart' show ink, body;
-import '../../theme/arctic_glass_theme.dart';
 import 'arctic_glass_container.dart';
 import 'arctic_pressable.dart';
 import '../../theme/glass_theme.dart';
@@ -93,8 +92,8 @@ class ArcticGlassButton extends StatelessWidget {
           )
         : LinearGradient(
             colors: [
-              AppColors.accentPrimary.withValues(alpha: dim),
-              AppColors.accentPrimary.withValues(alpha: dim),
+              const Color(0xFF6947EF).withValues(alpha: dim),
+              const Color(0xFF3868F5).withValues(alpha: dim),
             ],
           );
     final shape = BorderRadius.circular(height / 2);

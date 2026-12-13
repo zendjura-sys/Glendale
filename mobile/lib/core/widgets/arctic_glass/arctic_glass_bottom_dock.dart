@@ -6,7 +6,7 @@ import '../../../theme.dart' show palette, ink, muted, body;
 import '../../theme/arctic_glass_theme.dart';
 import '../../theme/motion_tokens.dart';
 import 'arctic_glass_container.dart';
-import 'arctic_icon_pop.dart';
+import 'animated_lucide_icon.dart';
 import 'arctic_pressable.dart';
 
 /// Розміри плаваючого доку: висота 64, радіус 32, відступ знизу 6 (над системною смугою).
@@ -126,7 +126,7 @@ class DockActivePill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
-      decoration: BoxDecoration(borderRadius: BorderRadius.circular(20), color: palette.isLight ? const Color.fromRGBO(255, 255, 255, 0.78) : const Color.fromRGBO(255, 255, 255, 0.13)),
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(20), gradient: LinearGradient(colors: palette.isLight ? const [Color(0xFFF2F6FF), Color(0xFFD7E1FF)] : const [Color(0x995436C9), Color(0x66465CEC)])),
     );
   }
 }
@@ -164,10 +164,10 @@ class ArcticDockTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final still = MediaQuery.disableAnimationsOf(context);
     final idle = palette.isLight ? ink.withValues(alpha: 0.55) : muted;
-    // Активна вкладка — основний текст поверх ахроматичної капсули (DockActivePill).
-    final on = ink;
+    // Активна вкладка — основний текст поверх індигової капсули (DockActivePill).
+    final on = palette.isLight ? const Color(0xFF3536B0) : const Color(0xFFE0DAFF);
     final color = active ? on : idle;
-    const glow = <Shadow>[];
+    final glow = active && !palette.isLight ? const [Shadow(color: Color(0xFF9674FF), blurRadius: 10)] : const <Shadow>[];
     return Semantics(
       selected: active,
       button: true,
@@ -181,7 +181,7 @@ class ArcticDockTab extends StatelessWidget {
             Stack(
               clipBehavior: Clip.none,
               children: [
-                ArcticIconPop(
+                AnimatedLucideIcon(
                   active: active,
                   child: AnimatedSwitcher(
                     duration: still ? Duration.zero : const Duration(milliseconds: 200),

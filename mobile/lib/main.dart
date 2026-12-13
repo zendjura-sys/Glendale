@@ -32,6 +32,7 @@ import 'app_lock.dart';
 import 'developer.dart';
 import 'downloads.dart';
 import 'families.dart';
+import 'discussions.dart';
 import 'i18n.dart';
 import 'extras.dart';
 import 'security_center.dart';
@@ -549,6 +550,7 @@ GoRouter buildRouter({required Session session, required TrackPlayer player, req
           ),
           GoRoute(path: '/quests', builder: (_, state) => TabSlot.route(state, '/quests', keptTabScreens['/quests']!)),
           GoRoute(path: '/pc', builder: (_, _) => const PcProgramScreen()),
+          GoRoute(path: '/discussions/families', builder: (_, _) => const DiscussionsScreen(familyForum: true)),
           GoRoute(path: '/discussions', builder: (_, state) => TabSlot.route(state, '/discussions', keptTabScreens['/discussions']!)),
           GoRoute(path: '/season', builder: (_, _) => const SeasonScreen()),
           GoRoute(path: '/level', builder: (_, _) => const LevelScreen()),

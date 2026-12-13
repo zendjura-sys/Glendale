@@ -79,6 +79,7 @@ class _HomeTab extends StatelessWidget {
       return MusicList(onRefresh: reload, children: [
         // Як на сайті: замість «Головна» — привітання за місцевим часом з ім'ям людини.
         LargeTitle(musicGreeting(AppScope.of(context).session.me ?? const {}), subtitle: tr('Твоя музика, мікси й станції — усе в одному місці')),
+        MusicNowPlaying(player: AppScope.read(context).player),
         if (picks.isNotEmpty) ...[
           SectionHeader(tr('Найкраще для тебе')),
           Shelf(children: [for (final item in picks) _TopPick(item: item, width: wide * 0.62 > 280 ? 280 : wide * 0.62)]),
@@ -388,4 +389,59 @@ class _RecentTile extends StatelessWidget {
       subtitle: text(item['subtitle']),
     );
   }
+}
+
+/// Відображає поточну локальну чергу, не створюючи окремого аудіоплеєра.
+class MusicNowPlaying extends StatelessWidget {
+  const MusicNowPlaying({required this.player, super.key});
+  final TrackPlayer player;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: player,
+    builder: (context, _) {
+      final track = player.current;
+      if (track == null) return const SizedBox.shrink();
+      final total = player.duration.inSeconds > 0 ? player.duration.inSeconds : track.seconds;
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(gutter, 12, gutter, 0),
+        child: Glass(
+          child: LayoutBuilder(builder: (context, box) {
+            final side = (box.maxWidth * 0.34).clamp(64.0, 132.0);
+            return Row(children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(16),
+                child: SizedBox.square(dimension: side, child: track.cover == null
+                  ? Image.asset('assets/brand/lobby.webp', fit: BoxFit.cover, alignment: Alignment.centerRight)
+                  : NetImage(track.cover)),
+              ),
+              const SizedBox(width: 12),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(track.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: body(17, weight: FontWeight.w800)),
+                Text(track.artist, maxLines: 1, overflow: TextOverflow.ellipsis, style: body(13, color: soft)),
+                const SizedBox(height: 10),
+                if (!track.live && total > 0) ...[
+                  LinearProgressIndicator(value: (player.position.inSeconds / total).clamp(0, 1), borderRadius: BorderRadius.circular(4), color: accent, backgroundColor: line),
+                  const SizedBox(height: 4),
+                  Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                    Text(duration(player.position.inSeconds), style: body(11, color: soft)),
+                    Text(duration(total), style: body(11, color: soft)),
+                  ]),
+                ],
+                Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+                  IconButton(tooltip: tr('Попередній'), onPressed: player.prev, icon: const Icon(LucideIcons.skipBack, size: 18)),
+                  IconButton.filled(
+                    tooltip: player.playing ? tr('Пауза') : tr('Відтворити'),
+                    onPressed: () => player.toggle(),
+                    icon: Icon(player.playing ? LucideIcons.pause : LucideIcons.play, size: 19),
+                  ),
+                  IconButton(tooltip: tr('Наступний'), onPressed: () => player.next(), icon: const Icon(LucideIcons.skipForward, size: 18)),
+                ]),
+              ])),
+            ]);
+          }),
+        ),
+      );
+    },
+  );
 }

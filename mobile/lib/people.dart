@@ -742,29 +742,25 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   SizedBox(
-                    height: 230,
+                    height: 202,
                     child: Stack(
                       clipBehavior: Clip.none,
                       children: [
                         Positioned.fill(
-                          bottom: 70,
+                          bottom: 48,
                           child: ClipRRect(
                             borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
                             // Скін профілю замінює обкладинку: його картинка — банер сторінки.
                             child: (absolute(profile['skin_image']) ?? text(profile['cover_url'])) != null
                                 ? NetImage(absolute(profile['skin_image']) ?? text(profile['cover_url']))
-                                : Container(
-                                    decoration: const BoxDecoration(
-                                      gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF26306B), Color(0xFF4B2A7E), Color(0xFF151A30)]),
-                                    ),
-                                  ),
+                                : Image.asset('assets/brand/lobby.webp', fit: BoxFit.cover, alignment: Alignment.centerRight),
                           ),
                         ),
                         if (headerFx == 'aurora')
                           Positioned(
                             left: 0,
                             right: 0,
-                            bottom: 70,
+                            bottom: 48,
                             height: 107,
                             child: PlusHeaderGlow(effect: 'aurora', colors: headerColors),
                           ),
@@ -799,7 +795,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             onTap: self ? () => _avatarMenu(text(profile['avatar_url']) != null) : null,
                             child: Stack(
                               children: [
-                                Avatar(url: text(profile['avatar_url']), name: fullName, size: 128, ring: true, online: profile['is_online'] == true, frame: avatarFrameOf(profile)),
+                                Avatar(url: text(profile['avatar_url']), name: fullName, size: 104, ring: true, online: profile['is_online'] == true, frame: avatarFrameOf(profile)),
                                 if (uploading) const Positioned.fill(child: Center(child: CircularProgressIndicator(strokeWidth: 2.4))),
                               ],
                             ),
@@ -915,15 +911,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         if (open) ..._facts(profile),
                         _Fact(icon: LucideIcons.calendar, label: tr('В GameCon з {v}', {'v': fullDate(profile['joined_at'])})),
                         const SizedBox(height: 16),
-                        Row(
-                          children: [
-                            Expanded(child: StatColumn(compact(stats['friends']), plural(intOf(stats['friends']), 'друг', 'друзі', 'друзів'), onTap: self ? () => context.push('/friends') : null)),
-                            Expanded(child: StatColumn(compact(stats['posts']), plural(intOf(stats['posts']), 'запис', 'записи', 'записів'))),
-                            if (AppScope.of(context).session.modules?.contains('photos') ?? true)
-                              Expanded(child: StatColumn(compact(stats['photos']), tr('фото'), onTap: () => context.push('/photos?user=$name'))),
-                            if (AppScope.of(context).session.modules?.contains('music') ?? true)
-                              Expanded(child: StatColumn(compact(audio?['tracks'] ?? 0), tr('аудіо'), onTap: audio == null ? null : () => context.push('/music?user=$name'))),
-                          ],
+                        DecoratedBox(
+                          decoration: BoxDecoration(color: ink.withValues(alpha: 0.055), borderRadius: BorderRadius.circular(18)),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            child: Row(
+                              children: [
+                                StatColumn(compact(stats['friends']), plural(intOf(stats['friends']), 'друг', 'друзі', 'друзів'), onTap: self ? () => context.push('/friends') : null),
+                                StatColumn(compact(stats['posts']), plural(intOf(stats['posts']), 'запис', 'записи', 'записів')),
+                                if (AppScope.of(context).session.modules?.contains('photos') ?? true)
+                                  StatColumn(compact(stats['photos']), tr('фото'), onTap: () => context.push('/photos?user=$name')),
+                                if (AppScope.of(context).session.modules?.contains('music') ?? true)
+                                  StatColumn(compact(audio?['tracks'] ?? 0), tr('аудіо'), onTap: audio == null ? null : () => context.push('/music?user=$name')),
+                              ],
+                            ),
+                          ),
                         ),
                       ],
                     ),

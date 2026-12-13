@@ -1,3 +1,4 @@
+import 'core/widgets/illustrated_banner.dart';
 import 'dart:math' as math;
 import 'dart:async';
 import 'dart:typed_data';
@@ -153,6 +154,9 @@ class _FamiliesScreenState extends State<FamiliesScreen> {
   final families = <Map<String, dynamic>>[];
   final query = TextEditingController();
   String server = '';
+  String tab = 'all';
+  bool filters = false;
+  int revision = 0;
   int current = 0;
   bool more = false;
   bool loading = true;
@@ -172,27 +176,27 @@ class _FamiliesScreenState extends State<FamiliesScreen> {
   }
 
   Future<void> _load({bool reset = false}) async {
+    final id = ++revision;
     final api = AppScope.read(context).session.api;
     if (reset) {
       setState(() => loading = true);
       current = 0;
     }
-    final params = Uri(queryParameters: {if (server.isNotEmpty) 'server': server, if (query.text.trim().isNotEmpty) 'q': query.text.trim(), 'page': '${current + 1}'}).query;
+    final params = Uri(queryParameters: {if (tab == 'recruiting') 'tab': tab, if (server.isNotEmpty) 'server': server, if (query.text.trim().isNotEmpty) 'q': query.text.trim(), 'page': '${current + 1}'}).query;
     try {
       final data = await api.get(Api.site('/families?$params'));
       final listing = Listing.parse(data['families']);
-      if (!mounted) return;
+      if (!mounted || revision != id) return;
       setState(() {
         page = data;
-        if (reset) families.clear();
         families.addAll(listing.items);
         current = listing.current;
         more = listing.more;
       });
     } catch (e) {
-      if (mounted) toast(context, e);
+      if (mounted && revision == id) toast(context, e);
     } finally {
-      if (mounted) setState(() => loading = false);
+      if (mounted && revision == id) setState(() => loading = false);
     }
   }
 
@@ -200,6 +204,7 @@ class _FamiliesScreenState extends State<FamiliesScreen> {
   Widget build(BuildContext context) {
     final data = page;
     if (data == null) return const ScreenSkeleton();
+    final forum = AppScope.of(context).session.modules?.contains('discussions') ?? true;
     final mine = maps(data['mine']);
     final servers = maps(data['servers']);
     return ScreenScroll(
@@ -207,16 +212,40 @@ class _FamiliesScreenState extends State<FamiliesScreen> {
       children: [
         PageTitle(
           tr('Сім’ї'),
-          trailing: PrimaryButton(label: tr('Створити'), icon: LucideIcons.plus, expand: false, onPressed: () => context.push('/families/create')),
+          back: context.canPop(),
+          trailing: PrimaryButton(label: tr('Створити'), icon: LucideIcons.plus, expand: false, compact: true, onPressed: () => context.push('/families/create')),
         ),
-        FamiliesStatsCard(stats: mapOf(data['stats'])),
+        FamiliesStatsCard(stats: mapOf(data['stats']), forum: forum),
         const SizedBox(height: 6),
-        if (mine.isNotEmpty) ...[
-          SectionLabel(tr('Мої сім’ї')),
+        if (forum)
+          Wrap(alignment: WrapAlignment.spaceEvenly, children: [
+            for (final (key, label) in [('families', tr('Активних сімей')), ('recruiting', tr('Іде набір')), ('players', tr('Гравців у складах'))])
+              Text('${compact(mapOf(data['stats'])[key] ?? 0)} $label', style: body(11, color: soft)),
+          ]),
+        const SizedBox(height: 12),
+        Row(children: [
+          Expanded(child: ChipRow(
+            options: [('all', tr('Усі сім’ї')), if (mine.isNotEmpty) ('mine', tr('Мої сім’ї')), ('recruiting', tr('Іде набір'))],
+            selected: tab,
+            onSelect: (value) {
+              if (tab == value) return;
+              debounce?.cancel();
+              setState(() => tab = value);
+              _load(reset: true);
+            },
+          )),
+          if (tab != 'mine')
+            IconButton(
+              tooltip: tr('Пошук'),
+              onPressed: () => setState(() => filters = !filters),
+              icon: Icon(LucideIcons.search, size: 19, color: filters || query.text.isNotEmpty || server.isNotEmpty ? accent : soft),
+            ),
+        ]),
+        const SizedBox(height: 10),
+        if (tab == 'mine' && mine.isNotEmpty) ...[
           for (final family in mine) Padding(padding: const EdgeInsets.only(bottom: 10), child: _MyFamilyCard(family: family)),
-        ],
-        SectionLabel(tr('Каталог сімей')),
-        Glass(
+        ] else ...[
+        if (filters) Glass(
           padding: const EdgeInsets.all(12),
           child: Column(children: [
             GcField(
@@ -250,6 +279,7 @@ class _FamiliesScreenState extends State<FamiliesScreen> {
           for (final family in families) Padding(padding: const EdgeInsets.only(bottom: 10), child: FamilyCard(family: family)),
           LoadMore(more: more && !loading, onMore: _load),
         ],
+        ],
       ],
     );
   }
@@ -257,19 +287,38 @@ class _FamiliesScreenState extends State<FamiliesScreen> {
 
 /// «Активні спільноти» на місці hero: скільки сімей працює, де йде набір і скільки гравців у складах.
 class FamiliesStatsCard extends StatelessWidget {
-  const FamiliesStatsCard({required this.stats, super.key});
+  const FamiliesStatsCard({required this.stats, this.forum = false, super.key});
+  final bool forum;
   final Map<String, dynamic> stats;
 
   @override
-  Widget build(BuildContext context) => CatalogStatsCard(
-        title: tr('Активні спільноти'),
-        text: tr('Приєднуйся до відкритих складів або формуй власну команду та піднімайся в рейтингу.'),
-        tiles: [
+  Widget build(BuildContext context) => IllustratedBanner(
+    asset: 'assets/brand/families.webp',
+    mark: true,
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Icon(LucideIcons.crown, color: Color(0xFFFFCF60), size: 22),
+        const SizedBox(height: 6),
+        Text(forum ? 'GameCon Family' : tr('Активні спільноти'), style: display(18).copyWith(color: Colors.white)),
+        const SizedBox(height: 6),
+        if (forum) ...[
+          Text(tr('Форум сімей для взаємодопомоги та спільних подій'), style: body(12, color: const Color(0xFFE0E6FF))),
+          const SizedBox(height: 10),
+          PrimaryButton(label: tr('Відкрити форум'), icon: LucideIcons.messagesSquare, compact: true, expand: false, onPressed: () => context.push('/discussions/families')),
+        ] else for (final (value, label) in [
           (compact(stats['families'] ?? 0), tr('Активних сімей')),
           (compact(stats['recruiting'] ?? 0), tr('Іде набір')),
           (CatalogStatsCard.players(stats['players']), tr('Гравців у складах')),
-        ],
-      );
+        ])
+          Row(children: [
+            SizedBox(width: 48, child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(value, style: body(14, weight: FontWeight.w800, color: Colors.white)))),
+            Expanded(child: Text(label, style: body(12, color: const Color(0xFFD6DEFF)))),
+          ]),
+      ],
+    ),
+  );
 }
 
 class _MyFamilyCard extends StatelessWidget {
@@ -316,55 +365,30 @@ class FamilyCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final server = family['server'] is Map ? mapOf(family['server']) : null;
     return Glass(
-      padding: EdgeInsets.zero,
       onTap: () => context.push('/families/${family['slug']}'),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        SizedBox(
-          height: 70,
-          width: double.infinity,
-          child: ClipRRect(
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
-            child: text(family['cover_url']) != null
-                ? NetImage(text(family['cover_url']))
-                : Container(decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF0B2942), Color(0xFF0B1220)]))),
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Transform.translate(
-              offset: const Offset(0, -24),
-              child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                FamilyLogo(family: family, size: 60),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text.rich(
-                    TextSpan(children: [
-                      TextSpan(text: '[${family['tag']}] ', style: body(15, color: gold, weight: FontWeight.w800)),
-                      TextSpan(text: text(family['name']) ?? '', style: body(15, weight: FontWeight.w700)),
-                    ]),
-                  ),
-                ),
-                if (family['status'] == 'verified') Icon(LucideIcons.shieldCheck, size: 18, color: green),
-              ]),
-            ),
-            if (text(family['description']) != null)
-              Transform.translate(offset: const Offset(0, -14), child: FitText(text(family['description'])!, style: body(13, color: soft), maxLines: 2)),
-            Row(children: [
-              if (server != null) ...[
-                if (text(server['icon']) != null) SizedBox(width: 16, height: 16, child: NetImage(text(server['icon']), radius: 4)),
-                const SizedBox(width: 6),
-                Text(text(server['name']) ?? '', style: body(12, color: muted)),
-                const SizedBox(width: 10),
-              ],
-              Icon(LucideIcons.usersRound, size: 14, color: muted),
-              const SizedBox(width: 4),
-              Text(compact(family['members_count']), style: body(12, color: muted)),
-              const Spacer(),
-              if (family['is_recruiting'] == true) Pill(label: tr('Набір відкрито'), color: green),
-            ]),
+      child: Row(children: [
+        FamilyLogo(family: family, size: 72),
+        const SizedBox(width: 12),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Flexible(child: Text(text(family['name']) ?? '', maxLines: 2, overflow: TextOverflow.ellipsis, style: body(16, weight: FontWeight.w800))),
+            if (family['verified'] == true || family['status'] == 'verified')
+              Padding(padding: const EdgeInsets.only(left: 4), child: Tooltip(message: tr('Верифіковано'), child: const Icon(LucideIcons.badgeCheck, size: 17, color: Color(0xFF539CFF)))),
           ]),
-        ),
+          Text([if (text(family['tag']) != null) '[${family['tag']}]', if (server != null) text(server['name']) ?? ''].join(' · '), maxLines: 1, overflow: TextOverflow.ellipsis, style: body(12, color: soft)),
+          if (text(family['description']) case final String description)
+            Text(description, maxLines: 2, overflow: TextOverflow.ellipsis, style: body(12, color: muted)),
+          const SizedBox(height: 6),
+          Wrap(spacing: 10, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+            Row(mainAxisSize: MainAxisSize.min, children: [
+              Icon(LucideIcons.usersRound, size: 14, color: soft),
+              const SizedBox(width: 5),
+              Text(compact(family['members_count']), style: body(12, color: soft)),
+            ]),
+            if (family['is_recruiting'] == true) Pill(label: tr('Набір відкрито'), color: green),
+          ]),
+        ])),
+        Icon(LucideIcons.chevronRight, size: 16, color: muted),
       ]),
     );
   }
@@ -768,7 +792,7 @@ class _FamilyScreenState extends State<FamilyScreen> {
     // що дотик не спрацював, і людина тисне вдруге.
     final shown = pending ?? section;
     final group = groups.entries.firstWhere((g) => g.value.$2.any((sub) => sub.$1 == shown), orElse: () => groups.entries.first).key;
-    final server = family['server'] is Map ? mapOf(family['server']) : null;
+
     final shift = pulse['shift'] is Map ? mapOf(pulse['shift']) : null;
     final onShift = shift != null && (DateTime.tryParse(text(shift['starts_at']) ?? '')?.isBefore(DateTime.now()) ?? false);
     final hasChat = family['conversation_id'] != null;
@@ -778,19 +802,7 @@ class _FamilyScreenState extends State<FamilyScreen> {
       onRefresh: load,
       padding: const EdgeInsets.fromLTRB(14, 6, 14, 110),
       children: [
-        CommunityIdentity(
-          logo: FamilyLogo(family: family, size: 52),
-          tag: text(family['tag']),
-          name: text(family['name']) ?? '',
-          verified: family['verified'] == true || family['status'] == 'verified',
-          meta: [
-            if (server != null) text(server['name']) ?? '',
-            tr('{n} учасників', {'n': compact(family['members_count'])}),
-            tr('Скарбниця {v}', {'v': hryvniaShort(family['treasury'])}),
-          ].where((v) => v.isNotEmpty).join(' · '),
-          shareUrl: '${Api.root}/families/${widget.slug}',
-          onSettings: allowed['settings'] != null ? () => load(to: 'settings') : null,
-        ),
+        FamilyIdentityBanner(family: family, slug: widget.slug, member: true, onSettings: allowed['settings'] != null ? () => load(to: 'settings') : null),
         const SizedBox(height: 10),
         CommunityPersonalPanel(
           nick: text(me['display']) ?? '',
@@ -859,6 +871,48 @@ class _FamilyScreenState extends State<FamilyScreen> {
 }
 
 // ───────────────────────── Публічна сторінка й заявка ─────────────────────────
+
+class FamilyIdentityBanner extends StatelessWidget {
+  const FamilyIdentityBanner({required this.family, required this.slug, this.onSettings, this.member = false, super.key});
+  final Map<String, dynamic> family;
+  final String slug;
+  final VoidCallback? onSettings;
+  final bool member;
+
+  @override
+  Widget build(BuildContext context) {
+    final server = text(mapOf(family['server'])['name']);
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(22),
+      child: Stack(children: [
+        Positioned.fill(child: text(family['cover_url']) != null
+            ? NetImage(text(family['cover_url']))
+            : Image.asset('assets/brand/families.webp', fit: BoxFit.cover)),
+        Positioned.fill(child: ColoredBox(color: palette.isLight ? const Color(0xD9F0F4FF) : const Color(0x9A090F22))),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(14, 24, 10, 16),
+          child: Column(children: [
+            CommunityIdentity(
+              logo: FamilyLogo(family: family, size: 52),
+              tag: text(family['tag']),
+              name: text(family['name']) ?? '',
+              verified: family['verified'] == true || family['status'] == 'verified',
+              meta: server ?? tr('Сім’я'),
+              shareUrl: '${Api.root}/families/$slug',
+              onSettings: onSettings,
+            ),
+            const SizedBox(height: 12),
+            Wrap(spacing: 8, runSpacing: 6, children: [
+              Pill(label: tr('{n} учасників', {'n': compact(family['members_count'])}), icon: LucideIcons.usersRound, color: ink),
+              if (member) Pill(label: tr('Скарбниця {v}', {'v': hryvniaShort(family['treasury'])}), color: ink),
+              if (!member && family['is_recruiting'] == true) Pill(label: tr('Набір відкрито'), color: green),
+            ]),
+          ]),
+        ),
+      ]),
+    );
+  }
+}
 
 class FamilyPublic extends StatelessWidget {
   const FamilyPublic({required this.slug, required this.data, required this.onChanged, super.key});
@@ -933,7 +987,7 @@ class FamilyPublic extends StatelessWidget {
     return ScreenScroll(
       onRefresh: onChanged,
       children: [
-        FamilyCard(family: family),
+        FamilyIdentityBanner(family: family, slug: slug),
         const SizedBox(height: 12),
         Glass(
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
