@@ -72,7 +72,7 @@ class _DiscussionsScreenState extends State<DiscussionsScreen> {
   }
 
   Future<void> create() async {
-    final categories = Map<String, dynamic>.from(mapOf(data?['categories']));
+    final categories = _mobileCategories(data?['categories']);
     final id = await showModalBottomSheet<int>(
       context: context,
       isScrollControlled: true,
@@ -93,15 +93,15 @@ class _DiscussionsScreenState extends State<DiscussionsScreen> {
       PrimaryButton(label: tr('Спробувати ще раз'), onPressed: load),
     ]); }
     if (d == null) return const ScreenSkeleton();
-    final topics = maps(mapOf(d['discussions'])['data']);
-    final categories = mapOf(d['categories']);
+    final topics = maps(mapOf(d['discussions'])['data']).where((topic) => !const {'cinema','movies','series','anime'}.contains(topic['category'])).toList();
+    final categories = _mobileCategories(d['categories']);
     return ScreenScroll(
       onRefresh: load,
       children: [
         PageTitle(
           widget.familyForum ? 'GameCon Family' : tr('Обговорення'),
           back: widget.familyForum,
-          subtitle: widget.familyForum ? tr('Відкритий форум сімей') : subject ? (widget.subjectTitle ?? text(mapOf(d['subject'])['title'])) : tr('Кіно, серіали, аніме, ігри, музика й усе інше'),
+          subtitle: widget.familyForum ? tr('Відкритий форум сімей') : subject ? (widget.subjectTitle ?? text(mapOf(d['subject'])['title'])) : tr('Ігри, музика й усе інше'),
           trailing: widget.familyForum ? null : PrimaryButton(label: tr('Нова тема'), icon: LucideIcons.plus, compact: true, expand: false, onPressed: create),
         ),
         if (widget.familyForum) ...[
@@ -255,7 +255,7 @@ class _NewTopicSheetState extends State<_NewTopicSheet> {
             const SizedBox(height: 8),
             EmbedChips(embeds: embeds, onRemove: (e) => setState(() => embeds.remove(e))),
             GhostButton(
-              label: tr('Додати картку (фільм, гра, сервер…)'),
+              label: tr('Додати картку (гра, сервер, трек…)'),
               icon: LucideIcons.paperclip,
               compact: true,
               onPressed: () async {
@@ -494,9 +494,11 @@ class DiscussionsButton extends StatelessWidget {
   }
 }
 
-const _typeFor = {'cinema': 'movie', 'series': 'movie', 'anime': 'movie', 'games': 'game', 'music': 'track'};
+Map<String,dynamic> _mobileCategories(dynamic source) => Map<String,dynamic>.from(mapOf(source))
+  ..removeWhere((key, _) => const {'cinema', 'movies', 'series', 'anime'}.contains(key));
+
+const _typeFor = {'games': 'game', 'music': 'track'};
 Map<String, String> _types() => {
-      'movie': tr('Фільм / серіал / аніме'),
       'game': tr('Гра'),
       'server': tr('Сервер'),
       'track': tr('Трек'),
@@ -566,7 +568,7 @@ class EmbedChips extends StatelessWidget {
 
 /// Вибір картки: тип (за розділом — підказаний) і пошук за назвою.
 Future<Map<String, dynamic>?> pickEmbed(BuildContext context, Api api, String category) {
-  var type = category.startsWith('family_') ? 'family' : _typeFor[category] ?? 'movie';
+  var type = category.startsWith('family_') ? 'family' : _typeFor[category] ?? 'game';
   var items = <Map<String, dynamic>>[];
   Timer? debounce;
   return showModalBottomSheet<Map<String, dynamic>>(

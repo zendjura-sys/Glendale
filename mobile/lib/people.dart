@@ -980,7 +980,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
         ],
         if (data['setup'] is Map) ...[const SizedBox(height: 12), MySetupCard(data: mapOf(data['setup']), isSelf: data['relation'] == 'self', onSaved: _load)],
-        if (open && data['cinemaStats'] is Map) ...[const SizedBox(height: 12), CinemaStatsCard(stats: mapOf(data['cinemaStats']))],
         if (open && data['steamAchievements'] == true) SteamShowcaseCard(username: name),
         if (open && data['matchStats'] == true) MatchStatsCard(username: name, isSelf: data['relation'] == 'self'),
         if (open && data['cs2Inventory'] == true) Cs2InventoryCard(username: name),

@@ -52,7 +52,7 @@ class ProfileSocialStrip extends StatelessWidget {
         if (data == null) return const SizedBox.shrink();
         final items = [
           for (final i in maps(mapOf(data['status'])['items']))
-            if (i['kind'] != 'playing') i,
+            if (i['kind'] != 'playing' && i['kind'] != 'watching') i,
         ];
         final voice = data['voice'] is Map ? mapOf(data['voice']) : null;
         if (items.isEmpty && data['founder'] != true && voice == null) return const SizedBox.shrink();
@@ -890,14 +890,6 @@ class _SocialSettingsScreenState extends State<SocialSettingsScreen> {
                     ),
                   ),
               ],
-              if (session.pluginOn('watching_status') && (session.modules?.contains('cinema') ?? true))
-                _switch(
-                  LucideIcons.film,
-                  tr('Показувати «дивлюся»'),
-                  tr('Фільм чи серія, яку ви ввімкнули; у друзів — кнопка «Дивитися разом».'),
-                  d['showWatching'] != false,
-                  (v) => _pref('show_watching', v),
-                ),
               if (session.modules?.contains('music') ?? true)
                 _switch(LucideIcons.headphones, tr('Показувати «слухаю»'), tr('Треки GameCon і Spotify у статусі.'), d['showListening'] != false, (v) => _pref('show_listening', v)),
             ],

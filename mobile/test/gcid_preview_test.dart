@@ -35,7 +35,7 @@ void main() {
     final key = GlobalKey();
     await tester.pumpWidget(MaterialApp(
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(brightness: Brightness.dark, fontFamily: 'Onest', scaffoldBackgroundColor: voidColor),
+      theme: gameConTheme(),
       home: RepaintBoundary(key: key, child: child),
     ));
     await tester.pump(const Duration(milliseconds: 400));

@@ -25,6 +25,8 @@ class GcIdLogo extends StatelessWidget {
       excludeSemantics: true,
       child: Image.asset(
         light ? 'assets/gcid/gcid-logo.png' : 'assets/gcid/gcid-logo-dark.png',
+        color: color ?? ink,
+        colorBlendMode: BlendMode.srcIn,
         height: size * 1.5,
         filterQuality: FilterQuality.medium,
       ),
@@ -89,7 +91,7 @@ class GcIdConsent extends StatelessWidget {
           style: OutlinedButton.styleFrom(
             minimumSize: const Size.fromHeight(52),
             shape: const StadiumBorder(),
-            side: BorderSide(color: color.withValues(alpha: 0.4)),
+            side: BorderSide.none,
             backgroundColor: color.withValues(alpha: 0.06),
             alignment: Alignment.centerLeft,
             padding: const EdgeInsets.symmetric(horizontal: 18),
@@ -167,7 +169,7 @@ class GcIdCard extends StatelessWidget {
                   avatar: Icon(m['connected'] == true ? LucideIcons.circleCheck : LucideIcons.circle, size: 16, color: m['connected'] == true ? primary : faint),
                   label: Text(tr(text(m['label']) ?? text(m['provider']) ?? ''), style: body(13, color: ink)),
                   backgroundColor: field,
-                  side: BorderSide(color: line),
+                  side: BorderSide.none,
                   shape: const StadiumBorder(),
                 ),
             ],

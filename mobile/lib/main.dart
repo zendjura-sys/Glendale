@@ -21,8 +21,6 @@ import 'full_player.dart' show showFullPlayer, fullPlayerOpen;
 import 'auth_screen.dart';
 import 'chat.dart';
 import 'hub.dart';
-import 'cinema.dart';
-import 'movie_screen.dart';
 import 'clan_league.dart';
 import 'clans.dart';
 import 'communities.dart';
@@ -50,7 +48,6 @@ import 'awards.dart';
 import 'gamecast.dart';
 import 'livecast.dart';
 import 'recordings.dart';
-import 'movie_extras.dart';
 import 'game_extras.dart' show MyGameNewsScreen;
 import 'pc_program.dart';
 import 'game_guides.dart';
@@ -102,10 +99,7 @@ import 'streamer_media.dart';
 import 'studio_remote.dart';
 import 'phone.dart';
 import 'theme.dart';
-import 'waiting.dart';
-import 'movie_nights.dart';
 import 'track_edit.dart';
-import 'watch_party.dart';
 import 'support.dart';
 import 'theme_controller.dart';
 import 'widgets.dart';
@@ -245,14 +239,6 @@ Future<void> main() async {
   if (isMobile) unawaited(Push(session, router).start());
 }
 
-/// Маршрути, яким потрібне вікно застосунку: оплата через Google Play і плеєри у WebView.
-bool overlayNeedsApp(String location) {
-  if (location.startsWith('/watch/')) return true;
-  // Сторінка тайтлу кіно (плеєр), але не службові розділи кіно.
-  final cinema = RegExp(r'^/cinema/([^/]+)$').firstMatch(location);
-  return cinema != null && !const {'overview', 'schedule', 'my', 'roulette', 'lists', 'reviews', 'import'}.contains(cinema.group(1));
-}
-
 /// Усі маршрути застосунку. Ті самі для звичайного вікна й ігрового оверлею ([overlay] —
 /// як відкрити розділ у самому GameCon, коли оверлею бракує вікна застосунку).
 GoRouter buildRouter({required Session session, required TrackPlayer player, required String initialLocation, void Function(String path)? overlay}) {
@@ -260,12 +246,7 @@ GoRouter buildRouter({required Session session, required TrackPlayer player, req
     refreshListenable: session,
     initialLocation: initialLocation,
     redirect: (context, state) {
-      // Оверлей у грі: екрани, яким потрібне вікно застосунку (оплата Google Play, плеєри кіно
-      // й спільного перегляду), відкриваємо в самому GameCon.
-      if (overlay != null && overlayNeedsApp(state.matchedLocation)) {
-        overlay(state.uri.toString());
-        return '/overlay-handoff';
-      }
+      if (state.uri.pathSegments.firstOrNull case 'cinema' || 'watch') return '/feed';
       final logging = state.matchedLocation == '/login';
       if (session.token == null && !logging) return '/login';
       if (session.token != null && logging) return '/feed';
@@ -506,38 +487,6 @@ GoRouter buildRouter({required Session session, required TrackPlayer player, req
             ],
           ),
           GoRoute(
-            path: '/cinema',
-            builder: (_, state) => TabSlot.route(state, '/cinema', () => CinemaScreen(key: ValueKey(state.uri.queryParameters['q']), query: state.uri.queryParameters['q'])),
-            routes: [
-              GoRoute(path: 'overview', builder: (_, _) => const CinemaOverviewScreen()),
-              GoRoute(path: 'schedule', builder: (_, _) => const CinemaScheduleScreen()),
-              GoRoute(
-                path: 'my',
-                builder: (_, state) => MyCinemaScreen(status: state.uri.queryParameters['status'] ?? 'all'),
-              ),
-              GoRoute(path: 'roulette', builder: (_, _) => const RouletteScreen()),
-              GoRoute(
-                path: 'lists',
-                builder: (_, _) => const MovieListsScreen(),
-                routes: [
-                  GoRoute(
-                    path: ':id',
-                    builder: (_, state) => MovieListScreen(key: ValueKey(state.pathParameters['id']), id: int.tryParse(state.pathParameters['id'] ?? '') ?? 0),
-                  ),
-                ],
-              ),
-              GoRoute(path: 'reviews', builder: (_, _) => const MovieReviewsFeedScreen()),
-              GoRoute(
-                path: 'ten/:username',
-                builder: (_, state) => TopTenScreen(key: ValueKey(state.pathParameters['username']), username: state.pathParameters['username']!),
-              ),
-              GoRoute(
-                path: ':slug',
-                builder: (_, state) => MovieScreen(key: ValueKey(state.pathParameters['slug']), slug: state.pathParameters['slug']!),
-              ),
-            ],
-          ),
-          GoRoute(
             path: '/events',
             builder: (_, state) => TabSlot.route(state, '/events', keptTabScreens['/events']!),
             routes: [GoRoute(path: 'releases', builder: (_, _) => const ReleasesScreen())],
@@ -564,9 +513,6 @@ GoRouter buildRouter({required Session session, required TrackPlayer player, req
           GoRoute(path: '/streams/live', builder: (_, _) => const LiveNowScreen()),
           GoRoute(path: '/transparency', builder: (_, _) => const TransparencyScreen()),
           GoRoute(path: '/games/steam-import', builder: (_, _) => const SteamImportScreen()),
-          GoRoute(path: '/cinema/import', builder: (_, _) => const AnimeImportScreen()),
-          GoRoute(path: '/cinema/waiting', builder: (_, _) => const WaitingScreen()),
-          GoRoute(path: '/cinema/nights', builder: (_, _) => const MovieNightsScreen()),
           GoRoute(path: '/tournaments', builder: (_, _) => const TournamentsScreen()),
           GoRoute(
             path: '/tournaments/:id',
@@ -708,10 +654,6 @@ GoRouter buildRouter({required Session session, required TrackPlayer player, req
           GoRoute(
             path: '/listen/:code',
             builder: (_, state) => ListenScreen(key: ValueKey(state.pathParameters['code']), code: state.pathParameters['code']!),
-          ),
-          GoRoute(
-            path: '/watch/:code',
-            builder: (_, state) => WatchPartyScreen(key: ValueKey(state.pathParameters['code']), code: state.pathParameters['code']!),
           ),
           GoRoute(
             path: '/families',

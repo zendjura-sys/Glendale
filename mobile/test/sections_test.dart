@@ -53,10 +53,11 @@ Map<String, dynamic> _state({String mode = 'classic', List<String> goals = const
   'depends': {
     'families': ['messages', 'events'],
   },
-  'module_names': {'messages': 'Повідомлення', 'events': 'Події', 'families': 'Сім’ї', 'music': 'Музика', 'cinema': 'Кіно', 'photos': 'Фото'},
+  'module_names': {'messages': 'Повідомлення', 'events': 'Події', 'families': 'Сім’ї', 'music': 'Музика', 'cinema': 'Кіно','servers':'Сервери', 'photos': 'Фото'},
   'feature_names': {'live': 'Ефіри'},
   'catalog': [
     {'key': 'cinema', 'name': 'Кіно', 'description': 'Фільми й серіали'},
+    {'key':'servers','name':'Сервери','description':'Сервери GTA'},
   ],
 };
 
@@ -164,11 +165,12 @@ void main() {
       await tester.pump();
       final messages = tester.widget<FilterChip>(find.widgetWithText(FilterChip, 'Повідомлення'));
       expect(messages.onSelected, isNull, reason: 'чати вже є в «Класиці»');
-      await tester.tap(find.widgetWithText(FilterChip, 'Кіно'));
+      expect(find.widgetWithText(FilterChip,'Кіно'),findsNothing);
+      await tester.tap(find.widgetWithText(FilterChip, 'Сервери'));
       await tester.pump();
       await tester.tap(find.text('Застосувати'));
       await tester.pump(const Duration(milliseconds: 100));
-      expect(jsonDecode(log.firstWhere((r) => r.method == 'PUT').body)['extra'], ['cinema']);
+      expect(jsonDecode(log.firstWhere((r) => r.method == 'PUT').body)['extra'], ['servers']);
       await tester.pump(const Duration(seconds: 5));
     }, () => client);
   });
@@ -186,7 +188,7 @@ void main() {
       if (request.method == 'POST') {
         added = true;
         return _json({
-          ..._state(extra: ['cinema']),
+          ..._state(extra: ['servers']),
           'catalog': [],
         });
       }
@@ -198,7 +200,7 @@ void main() {
       await tester.tap(find.text('Додати'));
       await tester.pump(const Duration(milliseconds: 100));
       expect(added, isTrue);
-      expect(jsonDecode(log.firstWhere((r) => r.method == 'POST').body), {'key': 'cinema'});
+      expect(jsonDecode(log.firstWhere((r) => r.method == 'POST').body), {'key': 'servers'});
       expect(find.text('Ще в GameCon'), findsNothing, reason: 'більше нічого додавати');
     }, () => client);
   });

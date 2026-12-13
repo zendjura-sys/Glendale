@@ -1,3 +1,4 @@
+import 'ui/gc_id_auth_shell.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:go_router/go_router.dart';
@@ -149,11 +150,17 @@ class _Devices extends StatelessWidget {
       if (await attempt(context, () => api.delete(path))) await reload();
     }
 
-    return Glass(
+    return GcIdAuthShell(
+      embedded: true,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         CardTitle(tr('Пристрої і сесії'), icon: LucideIcons.monitorSmartphone),
         const SizedBox(height: 4),
         Text(tr('Де ви зараз увійшли. Завершіть сесію, якщо не впізнаєте пристрій.'), style: body(12.5, color: muted)),
+        const SizedBox(height: 12),
+        GhostButton(
+          label: tr('Керувати ключами доступу на сайті'), icon: LucideIcons.keyRound,
+          onPressed: () => launchUrl(Uri.parse('${Api.root}/settings/security'), mode: LaunchMode.externalApplication),
+        ),
         const SizedBox(height: 12),
         for (final t in tokens)
           _Row(
@@ -482,10 +489,12 @@ Future<void> showFeedbackSheet(BuildContext context, {String screen = 'menu'}) a
 
 
 /// Що нового в цій версії застосунку — один раз після оновлення.
-const whatsNewVersion = '1.2612.4.6';
+const whatsNewVersion = '1.2612.4.7';
 
 /// Нове саме в цій версії — зверху, окремим блоком.
 List<String> _whatsNewCurrent() => [
+      tr('Гортайте картки на головній. «Більше» відкриває розділи під кнопками меню, а аватарка відкриває налаштування, звернення до підтримки та вибір акаунта.'),
+      tr('Пласке матове скло у світлій і темній темах. Оновили вхід GC ID, підтвердження входу й введення коду автентифікатора.'),
       tr('На головній сторінці музики можна перемотати трек, увімкнути повтор або перемішати чергу. Під плеєром зібрано нещодавно прослухані пісні.'),
       tr('На форумі GameCon Family можна знайти союзників, попросити про допомогу або організувати подію з іншими сім’ями.'),
       tr('Оновили Лобі, каталог сімей та обкладинки профілю. У музиці можна керувати відтворенням з головної сторінки розділу.'),

@@ -292,7 +292,6 @@ class _MonthCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cinema = month['cinema'] is Map ? mapOf(month['cinema']) : null;
     final music = month['music'] is Map ? mapOf(month['music']) : null;
     Widget part(IconData icon, String label, String value, String sub, List<Map<String, dynamic>> genres) => Glass(
           padding: const EdgeInsets.all(14),
@@ -317,9 +316,6 @@ class _MonthCard extends StatelessWidget {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Text(tr('Підсумок місяця'), style: body(14, weight: FontWeight.w600)),
       const SizedBox(height: 8),
-      if (cinema != null)
-        part(LucideIcons.film, tr('Кіно'), tr('{n} переглянуто', {'n': intOf(cinema['watched'])}), tr('≈ {h} год', {'h': intOf(cinema['hours'])}), maps(cinema['genres'])),
-      if (cinema != null && music != null) const SizedBox(height: 8),
       if (music != null)
         part(
           LucideIcons.music,

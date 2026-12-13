@@ -1,3 +1,4 @@
+import 'ui/gc_id_auth_shell.dart';
 import 'dart:convert';
 import 'dart:math';
 
@@ -174,17 +175,15 @@ class _LockScreenState extends State<LockScreen> {
   Widget build(BuildContext context) {
     final wait = waitUntil != null && DateTime.now().isBefore(waitUntil!);
     Widget key(String label, {VoidCallback? onTap, IconData? icon}) => SizedBox(
-          width: 76,
-          height: 76,
+          width: 62,
+          height: 62,
           child: TextButton(
             style: TextButton.styleFrom(shape: const CircleBorder(), backgroundColor: fg.withValues(alpha: 0.06)),
             onPressed: onTap ?? () => _tap(label),
             child: icon != null ? Icon(icon, color: fg, size: 26) : Text(label, style: display(26)),
           ),
         );
-    return Material(
-      color: Theme.of(context).scaffoldBackgroundColor,
-      child: SafeArea(
+    return GcIdAuthShell(
         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
           Icon(LucideIcons.lockKeyhole, size: 36, color: primary),
           const SizedBox(height: 12),
@@ -209,15 +208,14 @@ class _LockScreenState extends State<LockScreen> {
           ])
             Padding(
               padding: const EdgeInsets.only(bottom: 14),
-              child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [for (final d in row) Padding(padding: const EdgeInsets.symmetric(horizontal: 12), child: key(d))]),
+              child: FittedBox(fit: BoxFit.scaleDown, child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [for (final d in row) Padding(padding: const EdgeInsets.symmetric(horizontal: 5), child: key(d))])),
             ),
-          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Padding(padding: const EdgeInsets.symmetric(horizontal: 12), child: bio ? key('', icon: LucideIcons.fingerprint, onTap: _bio) : const SizedBox(width: 76)),
-            Padding(padding: const EdgeInsets.symmetric(horizontal: 12), child: key('0')),
-            Padding(padding: const EdgeInsets.symmetric(horizontal: 12), child: key('', icon: LucideIcons.delete, onTap: () => setState(() => pin = pin.isEmpty ? pin : pin.substring(0, pin.length - 1)))),
-          ]),
+          FittedBox(fit: BoxFit.scaleDown, child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Padding(padding: const EdgeInsets.symmetric(horizontal: 5), child: bio ? key('', icon: LucideIcons.fingerprint, onTap: _bio) : const SizedBox(width: 62)),
+            Padding(padding: const EdgeInsets.symmetric(horizontal: 5), child: key('0')),
+            Padding(padding: const EdgeInsets.symmetric(horizontal: 5), child: key('', icon: LucideIcons.delete, onTap: () => setState(() => pin = pin.isEmpty ? pin : pin.substring(0, pin.length - 1)))),
+          ])),
         ]),
-      ),
     );
   }
 }

@@ -1,4 +1,4 @@
-import 'dart:ui' as ui;
+import '../../ui/flat_glass.dart';
 
 import 'package:flutter/material.dart';
 
@@ -55,32 +55,11 @@ class _AchromaticGlassSurfaceState extends State<AchromaticGlassSurface> {
 
   @override
   Widget build(BuildContext context) {
-    final g = GlassThemeExtension.of(context);
-    final solid = context.highContrast;
-    final r = BorderRadius.circular(_radius);
-    final shape = RoundedSuperellipseBorder(borderRadius: r);
-
-    final Color fillColor = switch (widget.tier) {
-      _ when solid => g.solidFallback,
-      GlassTier.optical => Color.alphaBlend(g.opticalVeil, g.opticalFillStart),
-      GlassTier.bento => g.bentoFill,
-      GlassTier.nested => _pressed ? g.nestedPressed : g.nestedFill,
-      GlassTier.recessed => g.recessed,
-    };
-
-    Widget body = DecoratedBox(
-      decoration: ShapeDecoration(color: fillColor, shape: shape),
-      child: Padding(padding: widget.padding ?? EdgeInsets.zero, child: widget.child),
+    final body = FlatGlass(
+      blur: widget.tier == GlassTier.optical,
+      secondary: widget.tier == GlassTier.nested || widget.tier == GlassTier.recessed,
+      pressed: _pressed, radius: _radius, padding: widget.padding, child: widget.child,
     );
-
-    if (widget.tier == GlassTier.optical && !solid) {
-      body = ClipRSuperellipse(
-        borderRadius: r,
-        child: BackdropFilter.grouped(filter: ui.ImageFilter.blur(sigmaX: GlassThemeExtension.sigmaMedium, sigmaY: GlassThemeExtension.sigmaMedium), child: body),
-      );
-    }
-
-    body = RepaintBoundary(child: body);
 
     if (widget.onTap == null) {
       return widget.semanticLabel == null ? body : Semantics(label: widget.semanticLabel, container: true, child: body);

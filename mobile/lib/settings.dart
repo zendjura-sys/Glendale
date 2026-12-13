@@ -604,7 +604,7 @@ class NavEditor extends StatelessWidget {
       listenable: session,
       builder: (context, _) {
         final tabs = session.navTabs;
-        final rest = [for (final item in visibleNav(session.modules, session.menuOrder)) if (!tabs.contains(item.path)) item];
+        final rest = [for (final item in visibleNav(session.modules, session.menuOrder)) if (item.path != '/profile' && !tabs.contains(item.path)) item];
         final full = tabs.length >= maxNav;
 
         void save(List<String> next) => session.setNavTabs(next).catchError((Object e) {
@@ -692,7 +692,7 @@ class MenuOrderEditor extends StatelessWidget {
   const MenuOrderEditor({super.key});
 
   /// Розділи, порядок яких знає сервер.
-  static const _keys = {'profile', 'feed', 'messages', 'phone', 'friends', 'people', 'party', 'games', 'clans', 'families', 'servers', 'events', 'quests', 'communities', 'discussions', 'moments', 'photos', 'music', 'cinema', 'articles'};
+  static const _keys = {'profile', 'feed', 'messages', 'phone', 'friends', 'people', 'party', 'games', 'clans', 'families', 'servers', 'events', 'quests', 'communities', 'discussions', 'moments', 'photos', 'music', 'articles'};
 
   @override
   Widget build(BuildContext context) {

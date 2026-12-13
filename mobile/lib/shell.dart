@@ -1,3 +1,4 @@
+import 'ui/flat_glass.dart';
 import 'kept_tabs.dart';
 import 'tab_screens.dart';
 import 'dart:async';
@@ -141,11 +142,11 @@ String appPathFor(String? sitePath) {
         _ => '/music',
       };
     case 'cinema':
-      return '$path${rest(1) == 'my' ? query : ''}';
+      return '/feed';
     case 'families':
       return rest(1) == 'create' ? '/families/create' : '/families';
     case 'watch':
-      return '/watch/${rest(1)}';
+      return '/feed';
     case 'listen':
       return '/listen/${rest(1)}';
     case 'events':
@@ -195,6 +196,8 @@ class AppShell extends StatefulWidget {
 }
 
 class _AppShellState extends State<AppShell> {
+  final _scrolledPath = ValueNotifier<String?>(null);
+
   @override
   void initState() {
     super.initState();
@@ -212,6 +215,7 @@ class _AppShellState extends State<AppShell> {
 
   @override
   void dispose() {
+    _scrolledPath.dispose();
     widget.session.removeListener(_onSession);
     super.dispose();
   }
@@ -324,7 +328,15 @@ class _AppShellState extends State<AppShell> {
             // Закріплені вкладки доку зберігають стан (KeptTabs): повернення — миттєве, з тією ж прокруткою.
             final page = KeyedSubtree(
               key: ValueKey(widget.session.shellEpoch),
-              child: KeptTabs(location: uri, tabs: widget.session.navTabs, screens: keptTabScreens, child: widget.child),
+              child: NotificationListener<ScrollNotification>(
+                onNotification: (event) {
+                  if (event.depth == 0 && event.metrics.axis == Axis.vertical) {
+                    _scrolledPath.value = event.metrics.extentBefore > 2 ? path : null;
+                  }
+                  return false;
+                },
+                child: KeptTabs(location: uri, tabs: widget.session.navTabs, screens: keptTabScreens, child: widget.child),
+              ),
             );
             return ShellChrome(
               bottom: bottom,
@@ -357,7 +369,17 @@ class _AppShellState extends State<AppShell> {
                       top: 0,
                       left: 0,
                       right: 0,
-                      child: TopBar(session: widget.session, player: widget.player, wide: wide, topInset: topInset),
+                      child: ValueListenableBuilder(
+                        valueListenable: _scrolledPath,
+                        child: TopBar(session: widget.session, player: widget.player, wide: wide, topInset: topInset),
+                        builder: (context, scrolled, bar) => Stack(children: [
+                          Positioned.fill(child: IgnorePointer(child: AnimatedSwitcher(
+                            duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 160),
+                            child: scrolled == path ? const FlatGlass(radius: 0, child: SizedBox.expand()) : null,
+                          ))),
+                          bar!,
+                        ]),
+                      ),
                     ),
                     // Вогники над шапкою, гірлянда й стрічка під нею.
                     Positioned.fill(child: SeasonHeader(season: season, headerBottom: topInset + siteBarHeight)),

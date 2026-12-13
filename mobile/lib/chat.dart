@@ -1,3 +1,4 @@
+import 'ui/flat_glass.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
@@ -941,8 +942,6 @@ class _ChatScreenState extends State<ChatScreen> {
           _AttachOption(icon: LucideIcons.userRound, color: Color(0xFF2DD4BF), title: tr('Контакт'), subtitle: tr('Пошук на GameCon'), onTap: () => Navigator.pop(sheet, 'contact')),
           if (group)
             _AttachOption(icon: LucideIcons.chartBar, color: Color(0xFFFBBF24), title: tr('Опитування'), subtitle: tr('Голосування в групі'), onTap: () => Navigator.pop(sheet, 'poll')),
-          if (modules == null || modules.contains('cinema'))
-            _AttachOption(icon: LucideIcons.clapperboard, color: Color(0xFFF43F5E), title: tr('Кіно'), subtitle: tr('Фільм чи серіал з постером'), onTap: () => Navigator.pop(sheet, 'movie')),
           if (modules == null || modules.contains('music'))
             _AttachOption(icon: LucideIcons.music2, color: Color(0xFFEC4899), title: tr('Музика'), subtitle: tr('Пісня з обкладинкою'), onTap: () => Navigator.pop(sheet, 'track')),
           if (modules == null || modules.contains('games'))
@@ -966,10 +965,10 @@ class _ChatScreenState extends State<ChatScreen> {
         if (user != null) await _send(extra: {'contact_id': '${user['id']}'});
       case 'poll':
         await _createPoll();
-      case 'movie' || 'track' || 'game':
+      case 'track' || 'game':
         final card = await showGcSheet<Map<String, dynamic>>(
           context,
-          title: switch (choice) { 'movie' => tr('Кіно в чат'), 'track' => tr('Музика в чат'), _ => tr('Гра в чат') },
+          title: switch (choice) { 'track' => tr('Музика в чат'), _ => tr('Гра в чат') },
           height: MediaQuery.sizeOf(context).height * 0.75,
           builder: (sheet) => ChatCardPicker(kind: choice, onPick: (card) => Navigator.pop(sheet, card)),
         );
@@ -1399,7 +1398,7 @@ class _ChatScreenState extends State<ChatScreen> {
                   IconButton(
                     tooltip: tr('Нотатка до чату'),
                     onPressed: _editNote,
-                    icon: Icon(LucideIcons.stickyNote, color: text(chat['note']) != null ? const Color(0xFFFCD34D) : muted),
+                    icon: Icon(LucideIcons.stickyNote, color: text(chat['note']) != null ? ink : muted),
                   ),
                 IconButton(tooltip: tr('Меню бесіди'), onPressed: _chatMenu, icon: Icon(LucideIcons.ellipsisVertical, color: muted)),
               ]),
@@ -1412,7 +1411,7 @@ class _ChatScreenState extends State<ChatScreen> {
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                   child: Row(children: [
-                    const Icon(LucideIcons.stickyNote, size: 14, color: Color(0xFFFCD34D)),
+                    Icon(LucideIcons.stickyNote, size: 14, color: ink),
                     const SizedBox(width: 8),
                     Expanded(child: FitText(text(chat['note'])!, style: body(12.5, color: muted))),
                   ]),
@@ -1523,12 +1522,9 @@ class _ChatScreenState extends State<ChatScreen> {
         : replyTo != null
             ? (tr('Відповідь {v}', {'v': text(mapOf(replyTo!['user'])['first_name']) ?? ''}), text(replyTo!['preview']) ?? '', LucideIcons.reply)
             : null;
-    return Container(
+    return FlatGlass(
+      radius: 24,
       padding: EdgeInsets.fromLTRB(10, 8, 10, 8 + math.max(ShellChrome.bottomOf(context), 8)),
-      decoration: BoxDecoration(
-        color: const Color(0xD907090E),
-        border: Border(top: BorderSide(color: line.withValues(alpha: 0.7))),
-      ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -1637,7 +1633,7 @@ class _ChatScreenState extends State<ChatScreen> {
           onLongPressCancel: _onHoldEnd,
           child: AnimatedScale(
             scale: recording ? 1.3 : 1,
-            duration: const Duration(milliseconds: 160),
+            duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 160),
             child: Container(
               width: 44,
               height: 44,
@@ -1701,7 +1697,7 @@ class _ChatScreenState extends State<ChatScreen> {
 
   Widget _field() {
     final aiWriter = AppScope.read(context).session.aiOn('ai_writer');
-    return TextField(
+    return GlassTextField(child: TextField(
       controller: input,
       focusNode: focus,
       minLines: 1,
@@ -1712,14 +1708,10 @@ class _ChatScreenState extends State<ChatScreen> {
       decoration: InputDecoration(
         hintText: tr('Повідомлення...'),
         hintStyle: body(15, color: faint),
-        filled: true,
-        fillColor: const Color(0xE612151E),
+        filled: false,
         isDense: true,
         contentPadding: const EdgeInsets.fromLTRB(14, 10, 6, 10),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(22), borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.12))),
-        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(22), borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.12))),
-        // Без «подвійної» акцентної рамки — лише м’який білий контур у фокусі.
-        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(22), borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.24))),
+        border: InputBorder.none,
         suffixIcon: editing == null || aiWriter
             ? Row(mainAxisSize: MainAxisSize.min, children: [
                 if (aiWriter) AiWriterButton(input: input),
@@ -1732,7 +1724,7 @@ class _ChatScreenState extends State<ChatScreen> {
               ])
             : null,
       ),
-    );
+    ));
   }
 
   /// Меню бесіди: матеріали, фон, боти (групи), «Підсумок від ШІ» і відомості про бесіду.
@@ -1829,8 +1821,8 @@ class _AttachOption extends StatelessWidget {
       leading: Container(
         width: 40,
         height: 40,
-        decoration: BoxDecoration(color: color.withValues(alpha: 0.9), borderRadius: BorderRadius.circular(12)),
-        child: Icon(icon, color: Colors.white, size: 20),
+        decoration: BoxDecoration(color: field, borderRadius: BorderRadius.circular(12)),
+        child: Icon(icon, color: ink, size: 20),
       ),
       title: Text(title, style: body(15, weight: FontWeight.w600)),
       subtitle: Text(subtitle, style: body(12, color: muted)),
@@ -2306,7 +2298,7 @@ class _Bubble extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(bottom: 3),
             child: Wrap(spacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
-              Text(authorName, style: body(12.5, color: bot ? const Color(0xFF8FA5FF) : (guest ? muted : const Color(0xFF9AA8FF)), weight: FontWeight.w700)),
+              Text(authorName, style: body(12.5, color: guest ? muted : ink, weight: FontWeight.w700)),
               if (bot) Pill(label: tr('бот'), color: const Color(0xFF8FA5FF)),
               if (guest) Pill(label: tr('гість'), color: muted),
               if (rank != null && !bot && !guest) Pill(label: '${rank['rank']} ${rank['title'] ?? ''}'.trim(), color: muted),
@@ -2324,7 +2316,7 @@ class _Bubble extends StatelessWidget {
                 border: Border(left: BorderSide(color: own ? fgSoft : primary, width: 2.5)),
               ),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(text(reply['author']) ?? '', style: body(11.5, color: own ? Colors.white : const Color(0xFF9AA8FF), weight: FontWeight.w700)),
+                Text(text(reply['author']) ?? '', style: body(11.5, color: ink, weight: FontWeight.w700)),
                 FitText(reply['deleted'] == true ? tr('Повідомлення видалено') : (text(reply['preview']) ?? ''), style: body(12, color: own ? fgSoft : muted), maxLines: 2),
               ]),
             ),
@@ -2397,7 +2389,7 @@ class _Bubble extends StatelessWidget {
         ? Column(crossAxisAlignment: own ? CrossAxisAlignment.end : CrossAxisAlignment.start, children: [
             if (showAuthor)
               Wrap(spacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
-                Text(authorName, style: body(12, color: bot ? const Color(0xFF8FA5FF) : const Color(0xFF9AA8FF), weight: FontWeight.w700)),
+                Text(authorName, style: body(12, color: ink, weight: FontWeight.w700)),
                 if (bot) Pill(label: tr('бот'), color: const Color(0xFF8FA5FF)),
                 if (guest) Pill(label: tr('гість'), color: muted),
               ]),
@@ -2411,7 +2403,7 @@ class _Bubble extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.only(bottom: 3),
                     child: Wrap(spacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
-                      Text(authorName, style: body(12.5, color: bot ? const Color(0xFF8FA5FF) : (guest ? muted : const Color(0xFF9AA8FF)), weight: FontWeight.w700)),
+                      Text(authorName, style: body(12.5, color: guest ? muted : ink, weight: FontWeight.w700)),
                       if (bot) Pill(label: tr('бот'), color: const Color(0xFF8FA5FF)),
                       if (guest) Pill(label: tr('гість'), color: muted),
                     ]),
@@ -2420,20 +2412,13 @@ class _Bubble extends StatelessWidget {
                 const SizedBox(height: 3),
                 meta,
               ])
-        : Container(
+        : ConstrainedBox(
             constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.74),
-            padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
-            decoration: BoxDecoration(
-              gradient: own ? const LinearGradient(colors: [Color(0xFF6B8AFD), Color(0xFF8B6BFF)]) : null,
-              color: own ? null : fg.withValues(alpha: 0.07),
-              borderRadius: BorderRadius.only(
-                topLeft: const Radius.circular(18),
-                topRight: const Radius.circular(18),
-                bottomLeft: Radius.circular(own ? 18 : 6),
-                bottomRight: Radius.circular(own ? 6 : 18),
-              ),
+            child: FlatGlass(
+              radius: 22, grouped: true, pressed: own,
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
+              child: content,
             ),
-            child: content,
           );
 
     return Padding(
@@ -3187,7 +3172,7 @@ class _CallBanner extends StatelessWidget {
 /// Запрошення «слухати / дивитися разом» з чату: тип, назва й шлях кімнати в застосунку.
 typedef PartyInvite = ({String kind, String title, String path});
 
-final _partyPattern = RegExp(r'^\s*(?:🎧|🎬)?\s*(.+?):\s*https?://[^\s/]+/(listen|watch)/([A-Za-z0-9_-]+)\s*$', unicode: true);
+final _partyPattern = RegExp(r'^\s*(?:🎧|🎬)?\s*(.+?):\s*https?://[^\s/]+/(listen)/([A-Za-z0-9_-]+)\s*$', unicode: true);
 
 /// Повідомлення-запрошення — замість посилання показуємо картку з кнопкою «Приєднатися».
 PartyInvite? partyInvite(String? body) {

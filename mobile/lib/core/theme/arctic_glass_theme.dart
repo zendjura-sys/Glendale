@@ -44,7 +44,7 @@ abstract final class AppColors {
 
 /// Радіуси: картки — 12 (майже квадратні), вкладені — 10, док, шапка й шторки — 28, кнопки й поля — 14.
 abstract final class AppRadii {
-  static const card = 20.0;
+  static const card = 24.0;
   static const inner = 14.0;
   static const dock = 28.0;
   static const control = 14.0;
@@ -162,15 +162,15 @@ class ArcticGlassThemeExtension extends ThemeExtension<ArcticGlassThemeExtension
       ArcticGlow(Alignment(0.9, -1.0), 0.95, Color(0xFF556BEF), 0.24),
       ArcticGlow(Alignment(-1.0, 0.2), 0.8, Color(0xFF6783FF), 0.13),
     ],
-    glassFill: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xAB354779), Color(0xC3182241), Color(0xCA111A34)]),
-    pressedFill: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xCC44568F), Color(0xCD222D51)]),
-    innerFill: Color.fromRGBO(255, 255, 255, 0.08),
-    border: Color(0x24CFDAFF),
+    glassFill: LinearGradient(colors: [Color.fromRGBO(255, 255, 255, .12), Color.fromRGBO(255, 255, 255, .12)]),
+    pressedFill: LinearGradient(colors: [Color.fromRGBO(255, 255, 255, .18), Color.fromRGBO(255, 255, 255, .18)]),
+    innerFill: Color.fromRGBO(255, 255, 255, .08),
+    border: Colors.transparent,
     outline: null,
-    specular: Color(0x22FFFFFF),
+    specular: Colors.transparent,
     shadows: [],
-    barFill: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xCE2B3963), Color(0xD8111934)]),
-    sheetFill: Color.fromRGBO(22, 24, 28, 0.96),
+    barFill: LinearGradient(colors: [Color.fromRGBO(255, 255, 255, .12), Color.fromRGBO(255, 255, 255, .12)]),
+    sheetFill: Color.fromRGBO(255, 255, 255, .12),
     title: Color(0xFFF5F6F8),
     body: Color(0xFFD6D9DF),
     muted: Color.fromRGBO(245, 246, 248, 0.62),
@@ -183,15 +183,15 @@ class ArcticGlassThemeExtension extends ThemeExtension<ArcticGlassThemeExtension
     light: true,
     background: [Color(0xFFF1F2F5), Color(0xFFECEEF2)],
     glows: [ArcticGlow(Alignment(0.9, -1.0), 0.95, Color(0xFFFFFFFF), 0.55)],
-    glassFill: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color.fromRGBO(255, 255, 255, 0.64), Color.fromRGBO(255, 255, 255, 0.64)]),
-    pressedFill: LinearGradient(colors: [Color.fromRGBO(255, 255, 255, 0.86), Color.fromRGBO(255, 255, 255, 0.80)]),
-    innerFill: Color.fromRGBO(255, 255, 255, 0.58),
-    border: Color.fromRGBO(15, 23, 42, 0),
+    glassFill: LinearGradient(colors: [Color.fromRGBO(255, 255, 255, .50), Color.fromRGBO(255, 255, 255, .50)]),
+    pressedFill: LinearGradient(colors: [Color.fromRGBO(255, 255, 255, .65), Color.fromRGBO(255, 255, 255, .65)]),
+    innerFill: Color.fromRGBO(255, 255, 255, .35),
+    border: Colors.transparent,
     outline: null,
-    specular: Color.fromRGBO(255, 255, 255, 0),
+    specular: Colors.transparent,
     shadows: [],
-    barFill: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color.fromRGBO(255, 255, 255, 0.48), Color.fromRGBO(255, 255, 255, 0.48)]),
-    sheetFill: Color.fromRGBO(250, 250, 251, 0.96),
+    barFill: LinearGradient(colors: [Color.fromRGBO(255, 255, 255, .50), Color.fromRGBO(255, 255, 255, .50)]),
+    sheetFill: Color.fromRGBO(255, 255, 255, .50),
     title: Color(0xFF0F1115),
     body: Color(0xFF2A2D33),
     muted: Color.fromRGBO(15, 17, 21, 0.62),

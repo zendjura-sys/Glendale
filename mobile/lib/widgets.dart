@@ -1,3 +1,4 @@
+import 'ui/flat_glass.dart';
 import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 
@@ -30,7 +31,7 @@ class Stage extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => ArcticBackground(child: child);
+  Widget build(BuildContext context) => AmbientBackdrop(child: child);
 }
 
 /// Знак GameCon — неонова «G» (той самий, що на значку застосунку й на сайті).
@@ -314,25 +315,9 @@ class RoundIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Скляний кружечок (вкладене скло, без обводки й тіні); заповнена — суцільний індиго.
-    final glass = GlassThemeExtension.of(context);
-    final button = Material(
-      color: Colors.transparent,
-      shape: CircleBorder(),
-      child: InkWell(
-        onTap: onTap,
-        customBorder: CircleBorder(),
-        child: Ink(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: filled ? buttonGradient : null,
-            color: filled ? null : glass.nestedFill,
-          ),
-          child: Center(child: AnimatedLucideIcon(trigger: animate, child: Icon(icon, size: size * 0.48, color: filled ? Colors.white : (color == muted ? ink.withValues(alpha: 0.88) : color)))),
-        ),
-      ),
+    final button = ArcticGlassContainer(
+      width: size, height: size, radius: 999, glowing: filled, onTap: onTap,
+      child: Center(child: AnimatedLucideIcon(trigger: animate, child: Icon(icon, size: size * .48, color: ink))),
     );
     return tooltip == null ? button : Tooltip(message: tooltip!, child: button);
   }
@@ -377,14 +362,8 @@ class GcField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Поле — гладка скляна капсула: напівпрозора заливка без обводки.
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(_radius),
-      child: BackdropFilter(filter: arcticGlassFilter(AppBlur.control), child: _field()),
-    );
+    return GlassTextField(radius: pill ? 999 : 16, child: _field());
   }
-
-  double get _radius => pill || (maxLines == 1 && dense) ? 999 : 22;
 
   Widget _field() {
     return TextField(
@@ -401,18 +380,14 @@ class GcField extends StatelessWidget {
       style: body(16).copyWith(height: 1.3),
       decoration: InputDecoration(
         hintText: label,
-        hintStyle: body(15, color: faint),
+        hintStyle: body(15, color: ink.withValues(alpha: .45)),
         prefixIcon: icon == null ? null : Icon(icon, color: muted, size: 18),
         prefixText: prefixText,
         prefixStyle: body(15, color: muted),
-        filled: true,
-        fillColor: enabled ? field : field.withValues(alpha: field.a * 0.5),
+        filled: false,
         isDense: true,
         contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: dense ? 11 : 15),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(_radius), borderSide: BorderSide.none),
-        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(_radius), borderSide: BorderSide.none),
-        disabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(_radius), borderSide: BorderSide.none),
-        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(_radius), borderSide: BorderSide.none),
+        border: InputBorder.none,
       ),
     );
   }
@@ -691,7 +666,7 @@ class SelectPill extends StatelessWidget {
   Widget build(BuildContext context) {
     // Кольоровий акцент позначає вибраний розділ.
     final glass = GlassThemeExtension.of(context);
-    const onSelected = Colors.white;
+    final onSelected = ink;
     return Semantics(
       button: true,
       selected: selected,
@@ -705,8 +680,7 @@ class SelectPill extends StatelessWidget {
           curve: MotionCurves.easeOutCubic,
           padding: EdgeInsets.symmetric(horizontal: 16, vertical: 10),
           decoration: BoxDecoration(
-            color: selected ? null : glass.nestedFill,
-            gradient: selected ? const LinearGradient(colors: [Color(0xFF6942DB), Color(0xFF3459DB)]) : null,
+            color: selected ? Colors.white.withValues(alpha: palette.isLight ? .65 : .18) : glass.nestedFill,
             borderRadius: BorderRadius.circular(999),
           ),
           child: Row(
@@ -1606,13 +1580,9 @@ class _ToastCardState extends State<_ToastCard> with TickerProviderStateMixin {
                 onTapUp: (_) => timer.forward(),
                 onTapCancel: () => timer.forward(),
                 onLongPress: _close,
-                child: Container(
-                  constraints: BoxConstraints(minHeight: 40),
+                child: GlassToast(child: Container(
+                  constraints: const BoxConstraints(minHeight: 40),
                   padding: EdgeInsets.fromLTRB(14, 9, action != null ? 6 : 16, 9),
-                  decoration: BoxDecoration(
-                    color: raised,
-                    borderRadius: BorderRadius.circular(99),
-                  ),
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
                     Container(
                       width: 8,
@@ -1620,7 +1590,6 @@ class _ToastCardState extends State<_ToastCard> with TickerProviderStateMixin {
                       decoration: BoxDecoration(
                         color: color,
                         shape: BoxShape.circle,
-                        boxShadow: [BoxShadow(color: color.withValues(alpha: 0.22), spreadRadius: 4)],
                       ),
                     ),
                     SizedBox(width: 12),
@@ -1635,7 +1604,7 @@ class _ToastCardState extends State<_ToastCard> with TickerProviderStateMixin {
                         child: Text(action.$1, style: body(12.5, color: accent, weight: FontWeight.w600)),
                       ),
                   ]),
-                ),
+                )),
               ),
             ),
           ),
@@ -1707,10 +1676,32 @@ Future<T?> showGcSheet<T>(BuildContext context, {String? title, String? subtitle
   );
 }
 
+class _GlassAlert extends StatelessWidget {
+  const _GlassAlert({required this.title, required this.content, required this.actions});
+  final Widget title;
+  final Widget? content;
+  final List<Widget> actions;
+
+  @override
+  Widget build(BuildContext context) => Dialog(
+    backgroundColor: Colors.transparent,
+    elevation: 0,
+    child: GlassDialog(child: SingleChildScrollView(child: Column(
+      mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        DefaultTextStyle(style: display(18), child: title),
+        if (content != null) ...[const SizedBox(height: 14), content!],
+        const SizedBox(height: 12),
+        Wrap(alignment: WrapAlignment.end, children: actions),
+      ],
+    ))),
+  );
+}
+
 Future<bool> confirm(BuildContext context, String title, {String? text, String action = 'Так', bool danger = false}) async {
   final ok = await showDialog<bool>(
     context: context,
-    builder: (dialog) => AlertDialog(
+    builder: (dialog) => _GlassAlert(
       title: Text(title),
       content: text == null ? null : Text(text),
       actions: [
@@ -1727,7 +1718,7 @@ Future<String?> askText(BuildContext context, String title, {String hint = '', S
   final controller = TextEditingController(text: initial);
   final ok = await showDialog<bool>(
     context: context,
-    builder: (dialog) => AlertDialog(
+    builder: (dialog) => _GlassAlert(
       title: Text(title),
       content: GcField(controller: controller, label: hint, maxLines: maxLines, autofocus: true),
       actions: [

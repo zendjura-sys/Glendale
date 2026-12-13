@@ -12,7 +12,6 @@ List<(String emoji, String Function() text, String? module)> _presets() => [
       ('🎮', () => tr('Граю'), 'games'),
       ('⚔️', () => tr('У рейді'), 'games'),
       ('🎧', () => tr('Слухаю музику'), 'music'),
-      ('🍿', () => tr('Дивлюсь кіно'), 'cinema'),
       ('📚', () => tr('Навчаюсь'), null),
       ('💼', () => tr('Працюю'), null),
       ('🚗', () => tr('У дорозі'), null),

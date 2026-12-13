@@ -308,7 +308,6 @@ class _PostCardState extends State<PostCard> {
     final vis = text(post['visibility']) == 'list' ? (LucideIcons.listChecks, tr('Списку друзів')) : _visibility[text(post['visibility']) ?? 'public'] ?? _visibility['public']!;
     final images = maps(post['attachments']).where((a) => absolute(a['url']) != null).toList();
     final music = post['music'] is Map ? mapOf(post['music']) : null;
-    final movie = post['movie'] is Map ? mapOf(post['movie']) : null;
     final views = intOf(post['views_count']);
     final commentsEnabled = post['comments_enabled'] != false;
 
@@ -479,12 +478,7 @@ class _PostCardState extends State<PostCard> {
                   padding: EdgeInsets.only(top: 12),
                   child: MusicAttachment(track: music),
                 ),
-              if (movie != null)
-                Padding(
-                  padding: EdgeInsets.only(top: 12),
-                  child: MovieAttachment(movie: movie),
-                ),
-              if (post['card'] is Map)
+              if (post['card'] is Map && post['card']['kind'] != 'movie')
                 Padding(
                   padding: EdgeInsets.only(top: 12),
                   child: _PostCardLink(card: mapOf(post['card'])),
@@ -1308,7 +1302,8 @@ class _CommentsThreadState extends State<CommentsThread> {
 
 /// «Що нового, Tonny?» — як PostComposer сайту: текст, фото, музика, видимість, стіна друга або спільноти.
 class Composer extends StatefulWidget {
-  const Composer({this.wall, this.wallName, this.community, this.communityName, this.canPostAsCommunity = false, this.communityAvatar, this.initialImages = const [], required this.onPosted, super.key});
+  final bool compact;
+  const Composer({this.compact = false, this.wall, this.wallName, this.community, this.communityName, this.canPostAsCommunity = false, this.communityAvatar, this.initialImages = const [], required this.onPosted, super.key});
 
   /// Фото, з якими композер відкривається (ярлик «Камера в пост»).
   final List<XFile> initialImages;
@@ -1532,7 +1527,6 @@ class _ComposerState extends State<Composer> {
     if (session.pluginOn('gif_search')) _Tool(LucideIcons.imagePlay, 'GIF', const Color(0xFF34D399), active: gif != null, onTap: _pickGif),
     _Tool(LucideIcons.smile, tr('Стікер'), const Color(0xFFFBBF24), active: sticker != null, onTap: _pickSticker),
     if (session.modules?.contains('music') ?? true) _Tool(LucideIcons.music2, tr('Музика'), const Color(0xFF22D3EE), active: track != null, onTap: _pickMusic),
-    if (session.modules?.contains('cinema') ?? true) _Tool(LucideIcons.clapperboard, tr('Кіно'), const Color(0xFF38BDF8), active: card?['kind'] == 'movie', onTap: () => _pickCard('movie')),
     if (session.modules?.contains('games') ?? true) _Tool(LucideIcons.gamepad2, tr('Гра / Конфіг'), const Color(0xFF34D399), active: card?['kind'] == 'game' || card?['kind'] == 'game_event', onTap: () => _pickCard('game')),
     if (session.modules?.contains('servers') ?? true) _Tool(LucideIcons.server, tr('Сервер GTA'), const Color(0xFFFBBF24), active: card?['kind'] == 'server' || card?['kind'] == 'server_event', onTap: () => _pickCard('server')),
     _Tool(LucideIcons.chartColumn, tr('Опитування'), const Color(0xFF22D3EE), active: pollQuestion != null, onTap: _togglePoll),
@@ -1567,6 +1561,7 @@ class _ComposerState extends State<Composer> {
         ? tr('Напишіть щось {v}…', {'v': widget.wallName ?? ''})
         : (first.isEmpty ? tr('Що нового?') : tr('Що нового, {first}?', {'first': first}));
     final expanded = focused || ready;
+    final compact = widget.compact && !expanded && !tools && !emoji;
     final still = MediaQuery.disableAnimationsOf(context);
     final vis = _visibility[visibility] ?? _visibility['public']!;
     Widget removable(Widget child, VoidCallback onRemove) => Stack(
@@ -1614,7 +1609,7 @@ class _ComposerState extends State<Composer> {
                       isDense: true,
                       contentPadding: const EdgeInsets.fromLTRB(4, 12, 4, 12),
                       // Ліворуч — емодзі, праворуч — «+» зі стрічкою вкладень.
-                      prefixIcon: IconButton(
+                      prefixIcon: compact ? IconButton(tooltip: tr('Фото й відео'), onPressed: _pickImages, icon: Icon(LucideIcons.image, size: 20, color: ink)) : IconButton(
                         tooltip: tr('Емодзі'),
                         onPressed: () => setState(() => emoji = !emoji),
                         icon: Icon(LucideIcons.smile, size: 21, color: emoji ? const Color(0xFF38BDF8) : muted),
@@ -1814,7 +1809,8 @@ class _ComposerState extends State<Composer> {
                 ],
               ),
             ),
-          const SizedBox(height: 10),
+          if (!compact) const SizedBox(height: 10),
+          if (!compact)
           // Компактна панель, як на сайті: фото, «+» з рештою інструментів, видимість поруч із «Пост».
           Row(
             children: [

@@ -1,3 +1,4 @@
+import '../../ui/flat_glass.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -31,7 +32,7 @@ class NotchedCard extends StatefulWidget {
     this.badge,
     this.actions = const [],
     this.padding = const EdgeInsets.all(14),
-    this.radius = 16,
+    this.radius = 24,
     this.gap = 6,
     this.headerGap = 10,
     this.onTap,
@@ -85,7 +86,6 @@ class _NotchedCardState extends State<NotchedCard> {
   @override
   Widget build(BuildContext context) {
     final w = widget;
-    final scheme = Theme.of(context).colorScheme;
     final hasBadge = w.badge != null;
     final single = w.child == null;
 
@@ -121,14 +121,9 @@ class _NotchedCardState extends State<NotchedCard> {
           )
         : content;
 
-    final painted = CustomPaint(
-      painter: _NotchedCardPainter(
-        notch: hasBadge ? _notch : null,
-        gap: w.gap,
-        radius: w.radius,
-        fill: w.color ?? scheme.surfaceContainer,
-        edge: scheme.outlineVariant.withValues(alpha: 0.6),
-      ),
+    final painted = FlatGlass(
+      grouped: true,
+      clipper: _NotchClipper(hasBadge ? _notch : null, w.gap, w.radius),
       child: body,
     );
 
@@ -192,7 +187,7 @@ class NotchBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return DecoratedBox(
-      decoration: BoxDecoration(color: scheme.surfaceContainerHigh, borderRadius: BorderRadius.circular(99)),
+      decoration: BoxDecoration(color: Colors.white.withValues(alpha: scheme.brightness == Brightness.dark ? .12 : .50), borderRadius: BorderRadius.circular(99)),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -243,29 +238,15 @@ Size _notchOf(ValueListenable<Size>? notch, double gap) {
   return s.isEmpty ? Size.zero : Size(s.width + gap * 2, s.height + gap * 2);
 }
 
-class _NotchedCardPainter extends CustomPainter {
-  _NotchedCardPainter({required this.notch, required this.gap, required this.radius, required this.fill, required this.edge}) : super(repaint: notch);
+class _NotchClipper extends CustomClipper<Path> {
+  _NotchClipper(this.notch, this.gap, this.radius) : super(reclip: notch);
   final ValueListenable<Size>? notch;
   final double gap;
   final double radius;
-  final Color fill;
-  final Color edge;
-
   @override
-  void paint(Canvas canvas, Size size) {
-    final path = notchedCardPath(Offset.zero & size, notch: _notchOf(notch, gap), radius: radius);
-    canvas.drawPath(path, Paint()..color = fill);
-    canvas.drawPath(
-      path,
-      Paint()
-        ..color = edge
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1,
-    );
-  }
-
+  Path getClip(Size size) => notchedCardPath(Offset.zero & size, notch: _notchOf(notch, gap), radius: radius);
   @override
-  bool shouldRepaint(_NotchedCardPainter old) => old.fill != fill || old.edge != edge || old.radius != radius || old.gap != gap || old.notch != notch;
+  bool shouldReclip(_NotchClipper old) => old.notch != notch || old.gap != gap || old.radius != radius;
 }
 
 /// Форма хвилі натискання — та сама, що й у картки.

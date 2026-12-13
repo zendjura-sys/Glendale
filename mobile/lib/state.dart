@@ -107,14 +107,19 @@ class Session extends ChangeNotifier {
 
   bool aiOn(String key) => me?['ai'] is Map && (me!['ai'] as Map)[key] == true;
 
-  Set<String>? get modules => me?['modules'] is List ? {for (final key in me!['modules'] as List) '$key'} : null;
+  Set<String>? get modules => me?['modules'] is List ? {for (final key in me!['modules'] as List) if (key != 'cinema') '$key'} : null;
 
   List<String> get navTabs {
     final server = me?['nav_tabs'];
     final saved = server is List ? [for (final key in server) '/$key'] : prefs.getStringList(_navKey);
-    if (saved == null) return defaultNav;
-    final clean = cleanNav(saved);
-    return clean.isEmpty ? defaultNav : clean;
+    final available = visibleNav(modules).map((item) => item.path).toSet();
+    const previousDefault = ['/profile','/feed','/messages','/friends'];
+    final standard = previousDefault.where(available.contains).toList();
+    final paths = saved == null || listEquals(saved,standard) ? defaultNav : saved;
+    final clean = cleanNav(paths.where(available.contains));
+    if (clean.isNotEmpty) return clean;
+    final fallback = defaultNav.where(available.contains).toList();
+    return fallback.isNotEmpty ? fallback : ['/feed'];
   }
 
   /// Свій порядок розділів меню (ключі без «/»), спільний із сайтом і ПК.
@@ -195,18 +200,23 @@ class Session extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> saveToken(String value, Map<String, dynamic>? user) async {
+  Future<void> saveToken(String value, Map<String, dynamic>? user, {bool remember = true}) async {
     // Як на сайті: перший вхід сам по собі список не починає. Додавання або вже збережені акаунти — так.
     final keep = addingAccount || accounts.isNotEmpty;
     final previous = myId;
     _token = value;
-    await prefs.setString('token', value);
+    if (remember) {
+      await prefs.setString('token', value);
+    } else {
+      await prefs.remove('token');
+      await prefs.remove('me.cache');
+    }
     me = user ?? await api.me();
     addingAccount = false;
     returnAccountId = null;
     await prefs.remove(AccountVault.addingKey);
     await prefs.remove(AccountVault.returnKey);
-    if (me != null) accounts = keep ? await AccountVault.remember(prefs, value, me!) : await AccountVault.touch(prefs, value, me!);
+    if (remember && me != null) accounts = keep ? await AccountVault.remember(prefs, value, me!) : await AccountVault.touch(prefs, value, me!);
     _rememberMe();
     _syncTheme();
     _startPolling();
@@ -359,6 +369,7 @@ class Session extends ChangeNotifier {
   }
 
   void _rememberMe() {
+    if (prefs.getString('token') == null) return;
     final value = me;
     if (value == null) return;
     unawaited(prefs.setBool('streamer.active', streamerMode));

@@ -34,7 +34,6 @@ const _tones = [
 
 Map<String, (String, String)> _personas() => {
       'melomaniac': (tr('Меломан'), tr('Музика звучала в тебе частіше, ніж будь-що інше.')),
-      'cinephile': (tr('Кіноман'), tr('Фільми й серіали стали твоїм другим домом.')),
       'author': (tr('Автор'), tr('Твої пости читала вся стрічка.')),
       'soul': (tr('Душа компанії'), tr('Друзі, чати й дзвінки — ти завжди на зв’язку.')),
       'gamer': (tr('Геймер'), tr('Ігри й сервери знали тебе в обличчя.')),
@@ -65,14 +64,12 @@ List<(int, String)> _shareStats(Map<String, dynamic> w) {
   final posts = mapOf(w['posts']);
   final social = mapOf(w['social']);
   final music = mapOf(w['music']);
-  final cinema = mapOf(w['cinema']);
   final games = mapOf(w['games']);
   final all = <(int, String)>[
     stat(intOf(w['active_days']), tr('день з GameCon'), tr('дні з GameCon'), tr('днів з GameCon')),
     stat(intOf(posts['count']), tr('пост'), tr('пости'), tr('постів')),
     stat(intOf(social['new_friends']), tr('новий друг'), tr('нові друзі'), tr('нових друзів')),
     stat(intOf(music['plays']), tr('прослуховування'), tr('прослуховування'), tr('прослуховувань')),
-    stat(intOf(cinema['watched']), tr('перегляд'), tr('перегляди'), tr('переглядів')),
     stat(intOf(games['play_days']), tr('ігровий день'), tr('ігрові дні'), tr('ігрових днів')),
   ];
   return [for (final item in all) if (item.$1 > 0) item].take(4).toList();
@@ -216,7 +213,7 @@ class _Teaser extends StatelessWidget {
               Text(tr('Підсумки року ще готуються'), textAlign: TextAlign.center, style: display(28, color: Colors.white)),
               const SizedBox(height: 12),
               Text(
-                tr('Твої картки з’являться {date}: пости, друзі, музика, кіно й ігри за весь рік.', {'date': date == null ? tr('1 грудня') : '${date.day}.${date.month.toString().padLeft(2, '0')}'}),
+                tr('Твої картки з’являться {date}: пости, друзі, музика й ігри за весь рік.', {'date': date == null ? tr('1 грудня') : '${date.day}.${date.month.toString().padLeft(2, '0')}'}),
                 textAlign: TextAlign.center,
                 style: body(15.5, color: Colors.white70),
               ),
@@ -405,7 +402,6 @@ class _StoryState extends State<_Story> with SingleTickerProviderStateMixin {
     final posts = mapOf(w['posts']);
     final social = mapOf(w['social']);
     final music = mapOf(w['music']);
-    final cinema = mapOf(w['cinema']);
     final games = mapOf(w['games']);
     final progress = mapOf(w['progress']);
     final persona = _personas()[text(w['persona'])] ?? _personas()['newcomer']!;
@@ -526,25 +522,6 @@ class _StoryState extends State<_Story> with SingleTickerProviderStateMixin {
                 Text('×${intOf(tracks[i]['plays'])}', style: body(13, color: Colors.white60)),
               ]),
             ),
-        ]),
-      ));
-    }
-
-    final watched = intOf(cinema['watched']);
-    if (watched > 0) {
-      final favorites = maps(cinema['favorites']);
-      slides.add((
-        key: 'cinema',
-        build: (_) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          _Kicker(LucideIcons.clapperboard, tr('Кіно')),
-          const SizedBox(height: 24),
-          _Big(value: watched, label: _n(watched, tr('фільм чи серіал переглянуто'), tr('фільми й серіали переглянуто'), tr('фільмів і серіалів переглянуто'))),
-          const SizedBox(height: 22),
-          _Posters(items: [for (final m in favorites) (text(m['poster']), text(m['title']) ?? '')], ratio: 2 / 3),
-          if (intOf(cinema['watch_parties']) > 0) ...[
-            const SizedBox(height: 18),
-            _Stats([(intOf(cinema['watch_parties']), tr('спільних переглядів з друзями'))]),
-          ],
         ]),
       ));
     }

@@ -18,7 +18,7 @@ class NavItem {
 
 final navCatalog = [
   NavItem('/profile', tr('Сторінка'), tr('Моя сторінка'), LucideIcons.userRound, LucideIcons.userRound500),
-  NavItem('/feed', tr('Новини'), tr('Новини'), LucideIcons.newspaper, LucideIcons.newspaper500),
+  NavItem('/feed', tr('Головна'), tr('Головна'), LucideIcons.house, LucideIcons.house500),
   NavItem('/messages', tr('Чати'), tr('Повідомлення'), LucideIcons.messageCircle, LucideIcons.messageCircle500),
   NavItem('/phone', tr('Телефон'), tr('Телефон'), LucideIcons.phone, LucideIcons.phone500),
   NavItem('/friends', tr('Друзі'), tr('Друзі'), LucideIcons.usersRound, LucideIcons.usersRound500),
@@ -27,7 +27,6 @@ final navCatalog = [
   NavItem('/photos', tr('Фото'), tr('Фотографії'), LucideIcons.image, LucideIcons.image500),
   NavItem('/servers', tr('Сервери'), tr('Сервери GTA'), LucideIcons.server, LucideIcons.server500),
   NavItem('/music', tr('Музика'), tr('Музика'), LucideIcons.music, LucideIcons.music500),
-  NavItem('/cinema', tr('Кіно'), tr('Кіно'), LucideIcons.film, LucideIcons.film500),
   NavItem('/families', tr('Сім’ї'), tr('Сім’ї'), LucideIcons.crown, LucideIcons.crown500),
   NavItem('/games', tr('Ігри'), tr('Каталог ігор'), LucideIcons.gamepad2, LucideIcons.gamepad2500),
   NavItem('/clans', tr('Клани'), tr('Клани й гільдії'), LucideIcons.swords, LucideIcons.swords500),
@@ -41,7 +40,7 @@ final navCatalog = [
 ];
 
 /// Розділи, які є модулями сайту: їх ховає режим соцмережі («Геймер», «Мінімал»…) чи адміністратор.
-const _moduleKeys = {'profile', 'feed', 'friends', 'people', 'messages', 'phone', 'communities', 'photos', 'servers', 'music', 'cinema', 'families', 'games', 'clans', 'events', 'quests', 'moments', 'party', 'discussions'};
+const _moduleKeys = {'profile', 'feed', 'friends', 'people', 'messages', 'phone', 'communities', 'photos', 'servers', 'music', 'families', 'games', 'clans', 'events', 'quests', 'moments', 'party', 'discussions'};
 
 /// Розділи меню з урахуванням увімкнених модулів акаунта (`modules` з /me); null — показуємо всі.
 List<NavItem> visibleNav(Set<String>? modules, [List<String> order = const []]) => orderNav([
@@ -65,7 +64,7 @@ List<NavItem> orderNav(List<NavItem> items, List<String> order) {
 
 final navMenu = NavItem('/menu', tr('Меню'), tr('Меню'), LucideIcons.layoutGrid, LucideIcons.layoutGrid500);
 
-const defaultNav = ['/profile', '/feed', '/messages', '/friends'];
+const defaultNav = ['/feed', '/messages', '/friends', '/events'];
 
 /// Скільки розділів поміщається поруч із «Меню».
 const maxNav = 4;
@@ -81,7 +80,7 @@ NavItem? navItem(String path) {
 List<String> cleanNav(Iterable<String> paths) {
   final out = <String>[];
   for (final path in paths) {
-    if (navItem(path) != null && !out.contains(path)) out.add(path);
+    if (path != '/profile' && navItem(path) != null && !out.contains(path)) out.add(path);
     if (out.length == maxNav) break;
   }
   return out;

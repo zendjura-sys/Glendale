@@ -65,7 +65,7 @@ class FamilyLogo extends StatelessWidget {
       width: size,
       height: size,
       alignment: Alignment.center,
-      decoration: BoxDecoration(gradient: buttonGradient, borderRadius: BorderRadius.circular(size * 0.24)),
+      decoration: BoxDecoration(color: field, borderRadius: BorderRadius.circular(size * 0.24)),
       child: Padding(
         padding: const EdgeInsets.all(4),
         child: FittedBox(child: Text('${family['tag'] ?? '?'}'.toUpperCase(), style: display(size * 0.3))),
@@ -299,7 +299,7 @@ class FamiliesStatsCard extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Icon(LucideIcons.crown, color: Color(0xFFFFCF60), size: 22),
+        const Icon(LucideIcons.crown, color: Colors.white, size: 22),
         const SizedBox(height: 6),
         Text(forum ? 'GameCon Family' : tr('Активні спільноти'), style: display(18).copyWith(color: Colors.white)),
         const SizedBox(height: 6),

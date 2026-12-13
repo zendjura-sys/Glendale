@@ -159,9 +159,7 @@ class _FeedScreenState extends State<FeedScreen> {
       children: [
         const IncidentBanner(),
         if (night) ...[NightFeedCard(onDisabled: _reload), const SizedBox(height: 12)],
-        // Лобі (#3): живі блоки в порядку з сайту — «Готовий грати», завдання, челенджі, друзі.
-        if (tab == 'friends') ...[const LobbyBlocks(), const SizedBox(height: 2)],
-        // Угорі головної — каруселі кіно, ігор і музики.
+        LobbyBlocks(showWidgets: tab == 'friends', composer: Composer(compact: true, onPosted: _reload)),
         HomeCarousels(key: carousels),
         StoriesStrip(key: stories),
         FeedPulse(key: pulse),
@@ -177,7 +175,6 @@ class _FeedScreenState extends State<FeedScreen> {
         ],
         if (AppScope.of(context).session.wrappedYear case final year?) ...[WrappedBanner(year: year), const SizedBox(height: 12)],
         if (tomorrow.isNotEmpty) ...[_TomorrowCard(events: tomorrow), const SizedBox(height: 12)],
-        Composer(onPosted: _reload),
         SizedBox(height: 12),
         // Вкладки-пігулки, як на сайті: активна — суцільна небесна.
         Row(children: [
@@ -392,6 +389,10 @@ class SearchActions extends StatelessWidget {
   }
 }
 
+bool _filmResult(Map<String, dynamic> item) =>
+    const {'movie','cinema','series','anime','watch'}.contains(item['kind']) ||
+    RegExp(r'^/(cinema|watch)(/|$)').hasMatch(Uri.tryParse('${item['href'] ?? item['url'] ?? item['path']}')?.path ?? '');
+
 class SearchScreen extends StatefulWidget {
   const SearchScreen({this.initial = '', super.key});
   final String initial;
@@ -436,7 +437,7 @@ class _SearchScreenState extends State<SearchScreen> {
         setState(() {
           recent = _words(r['recent']);
           popular = _words(r['trending']).isNotEmpty ? _words(r['trending']) : _words(r['popular']);
-          actions = maps(r['actions']);
+          actions = maps(r['actions']).where((a) => !_filmResult(a)).toList();
         });
       }
     } catch (_) {}
@@ -475,6 +476,7 @@ class _SearchScreenState extends State<SearchScreen> {
       final file = await http.MultipartFile.fromPath('image', picked.first.path, filename: picked.first.name);
       final r = await api.upload(Api.site('/search/screenshot'), {}, [file]);
       if (!mounted) return;
+      if (_filmResult(r)) return;
       toast(context, tr(text(r['message']) ?? ''));
       final href = text(r['href']);
       if (href != null) {
@@ -521,8 +523,8 @@ class _SearchScreenState extends State<SearchScreen> {
         users = maps(results[0]['users']);
         communities = Listing.parse(results[1]['communities']).items.take(6).toList();
         // Кіно, музика, ігри, сервери, клани, сім'ї — з того самого пошуку, що й на сайті.
-        hits = maps(results[2]['hits']).where((h) => h['kind'] != 'user' && h['kind'] != 'community').toList();
-        actions = maps(results[2]['actions']);
+        hits = maps(results[2]['hits']).where((h) => !_filmResult(h) && h['kind'] != 'user' && h['kind'] != 'community').toList();
+        actions = maps(results[2]['actions']).where((a) => !_filmResult(a)).toList();
       });
     } catch (e) {
       if (mounted) toast(context, e);
@@ -543,7 +545,7 @@ class _SearchScreenState extends State<SearchScreen> {
             Expanded(
               child: GcField(
                 controller: query,
-                label: tr('Пошук: люди, кіно, музика, ігри…'),
+                label: tr('Пошук: люди, музика, ігри…'),
                 icon: LucideIcons.search,
                 autofocus: widget.initial.isEmpty,
                 dense: true,
@@ -653,7 +655,6 @@ class _SearchScreenState extends State<SearchScreen> {
                         decoration: BoxDecoration(color: primary.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
                         child: Icon(
                           switch ('${hit['kind']}') {
-                            'movie' => LucideIcons.clapperboard,
                             'track' => LucideIcons.music,
                             'game' => LucideIcons.gamepad2,
                             'server' => LucideIcons.server,
@@ -677,7 +678,6 @@ class _SearchScreenState extends State<SearchScreen> {
           // Той самий запит — одразу в розділах.
           Wrap(spacing: 8, runSpacing: 8, children: [
             for (final (icon, label, path) in [
-              (LucideIcons.clapperboard, tr('«{q}» у кіно', {'q': q}), '/cinema?q='),
               (LucideIcons.music, tr('«{q}» у музиці', {'q': q}), '/music/search?q='),
             ])
               GestureDetector(onTap: () => context.push('$path${Uri.encodeQueryComponent(q)}'), child: Pill(label: label, icon: icon, color: primary)),
@@ -750,7 +750,7 @@ class _FriendActivityListState extends State<FriendActivityList> {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       try {
         final r = await AppScope.read(context).session.api.get(Api.site('/feed/activity'));
-        if (mounted) setState(() => items = maps(r['items']));
+        if (mounted) setState(() => items = maps(r['items']).where((e) => e['movie'] == null && !'${e['kind']}'.startsWith('movie_')).toList());
       } catch (e) {
         if (mounted) setState(() => error = e);
       }

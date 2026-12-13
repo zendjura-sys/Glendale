@@ -7,7 +7,16 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   test('чистить список розділів панелі', () {
-    expect(cleanNav(['/music', '/music', '/nope', '/feed', '/cinema', '/photos', '/families']), ['/music', '/feed', '/cinema', '/photos']);
+    expect(cleanNav(['/music', '/music', '/nope', '/feed', '/cinema', '/photos', '/families']), ['/music', '/feed', '/photos', '/families']);
+  });
+
+  test('старі вкладки не повертають профіль чи кіно в док', () async {
+    SharedPreferences.setMockInitialValues({});
+    final session = Session(await SharedPreferences.getInstance())
+      ..me = {'nav_tabs':['profile','feed','messages','friends']};
+    expect(session.navTabs, ['/feed','/messages','/friends','/events']);
+    session.me = {'nav_tabs':['profile','music','cinema','messages']};
+    expect(session.navTabs, ['/music','/messages']);
   });
 
   test('підсвічує потрібний розділ або «Меню»', () {
@@ -22,7 +31,7 @@ void main() {
   test('панель береться з акаунта, як на сайті', () async {
     SharedPreferences.setMockInitialValues({});
     final session = Session(await SharedPreferences.getInstance())..me = {'id': 7, 'nav_tabs': ['music', 'cinema', 'nope']};
-    expect(session.navTabs, ['/music', '/cinema']);
+    expect(session.navTabs, ['/music']);
     session.me = {'id': 8, 'nav_tabs': <String>[]};
     expect(session.navTabs, defaultNav);
   });
@@ -32,7 +41,7 @@ void main() {
     final session = Session(await SharedPreferences.getInstance());
     expect(session.navTabs, defaultNav);
     await session.setNavTabs(['/music', '/cinema']);
-    expect(session.navTabs, ['/music', '/cinema']);
+    expect(session.navTabs, ['/music']);
     await session.setNavTabs(defaultNav);
     expect(session.prefs.getStringList('nav.tabs.0'), isNull);
   });
@@ -48,13 +57,13 @@ void main() {
       ),
     ));
 
-    await tester.tap(find.byTooltip('Прибрати в меню').at(1));
+    await tester.tap(find.byTooltip('Прибрати в меню').first);
     await tester.pumpAndSettle();
-    expect(session.navTabs, ['/profile', '/messages', '/friends']);
-    expect(find.widgetWithText(GestureDetector, 'Новини'), findsWidgets);
+    expect(session.navTabs, ['/messages', '/friends', '/events']);
+    expect(find.widgetWithText(GestureDetector, 'Головна'), findsWidgets);
 
     await tester.tap(find.text('Музика'));
     await tester.pumpAndSettle();
-    expect(session.navTabs, ['/profile', '/messages', '/friends', '/music']);
+    expect(session.navTabs, ['/messages', '/friends', '/events', '/music']);
   });
 }

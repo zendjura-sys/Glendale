@@ -94,12 +94,8 @@ class _Pill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = active
-        ? Colors.white
-        : accent
-            ? const Color(0xFF38BDF8)
-            : ink.withValues(alpha: 0.72);
-    final bg = active ? const Color(0xFF6B8AFD) : Colors.transparent;
+    final fg = active || accent ? ink : ink.withValues(alpha: .72);
+    final bg = active ? Colors.white.withValues(alpha: palette.isLight ? .65 : .18) : Colors.transparent;
     return Material(
       color: bg,
       borderRadius: BorderRadius.circular(12),

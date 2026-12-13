@@ -151,7 +151,7 @@ class _SectionsPickerState extends State<SectionsPicker> {
   Widget build(BuildContext context) {
     final d = data;
     if (d == null) return const Glass(child: SizedBox(height: 80, child: Center(child: CircularProgressIndicator(strokeWidth: 2))));
-    final names = {for (final e in mapOf(d['module_names']).entries) e.key: '${e.value}'};
+    final names = {for (final e in mapOf(d['module_names']).entries) if(e.key != 'cinema') e.key: '${e.value}'};
     final featureNames = {for (final e in mapOf(d['feature_names']).entries) e.key: '${e.value}'};
     final (baseModules, baseFeatures) = _base;
     final direct = <String>[for (final g in maps(d['goals']).where((g) => goals.contains(g['id']))) for (final m in (g['modules'] as List? ?? const [])) '$m'];
@@ -183,7 +183,7 @@ class _SectionsPickerState extends State<SectionsPicker> {
         ),
         const SizedBox(height: 12),
         if (!custom)
-          for (final p in maps(d['presets']))
+          for (final p in maps(d['presets']).where((e)=>e['id']!='cinema'))
             _option(
               icon: _icons[p['icon']] ?? LucideIcons.layers,
               title: tr(text(p['name']) ?? ''),
@@ -194,7 +194,7 @@ class _SectionsPickerState extends State<SectionsPicker> {
         else ...[
           Text(tr('Для чого тобі GameCon? Обери одне чи кілька — потрібне до них додасться саме.'), style: body(13, color: soft)),
           const SizedBox(height: 10),
-          for (final g in maps(d['goals']))
+          for (final g in maps(d['goals']).where((e)=>e['id']!='cinema'))
             _option(
               icon: _icons[g['icon']] ?? LucideIcons.layers,
               title: tr(text(g['name']) ?? ''),
@@ -268,7 +268,7 @@ class _MoreInGameConState extends State<MoreInGameCon> {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       try {
         final d = await AppScope.read(context).session.api.get(Api.site('/settings/sections'));
-        if (mounted) setState(() => items = maps(d['catalog']));
+        if (mounted) setState(() => items = maps(d['catalog']).where((e) => e['key'] != 'cinema').toList());
       } catch (_) {
         if (mounted) setState(() => items = const []);
       }
@@ -281,7 +281,7 @@ class _MoreInGameConState extends State<MoreInGameCon> {
     try {
       final d = await session.api.post(Api.site('/settings/sections/add'), {'key': key});
       await session.refreshMe();
-      if (mounted) setState(() => items = maps(d['catalog']));
+      if (mounted) setState(() => items = maps(d['catalog']).where((e) => e['key'] != 'cinema').toList());
     } catch (e) {
       if (mounted) toast(context, e);
     }
@@ -358,7 +358,7 @@ Future<void> showModeSwitch(BuildContext context) {
             },
           ),
         ),
-      for (final m in maps(s['modes']))
+      for (final m in maps(s['modes']).where((e)=>e['id']!='cinema'))
         Builder(builder: (_) {
           final active = m['id'] == s['current'];
           final gain = [for (final g in (m['gain'] as List? ?? const [])) tr('$g')];
@@ -454,7 +454,7 @@ class _ModeContextCardState extends State<ModeContextCard> {
   }
 
   List<(String, String)> get _modes => [
-        for (final p in maps(data?['presets'])) ('${p['id']}', tr(text(p['name']) ?? '')),
+        for (final p in maps(data?['presets']).where((e)=>e['id']!='cinema')) ('${p['id']}', tr(text(p['name']) ?? '')),
         if (mapOf(data?['choice'])['mode'] == 'custom') ('custom', tr('Мій GameCon')),
       ];
 
@@ -575,7 +575,7 @@ class _ModeContextCardState extends State<ModeContextCard> {
           contentPadding: EdgeInsets.zero,
           value: mapOf(d['look'])['on'] == true,
           title: Text(tr('Тема й анімації — частина режиму'), style: body(14)),
-          subtitle: Text(tr('«Кіноман» темніший, «Мінімал» без анімацій.'), style: body(12, color: muted)),
+          subtitle: Text(tr('«Мінімал» без анімацій.'), style: body(12, color: muted)),
           onChanged: busy ? null : (v) => _send('PUT', '/settings/sections/look', {'on': v}),
         ),
         Align(

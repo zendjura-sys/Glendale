@@ -36,7 +36,8 @@ void main() {
     expect(appPathFor('/messages/saved'), '/starred');
     expect(appPathFor('/messages/7'), '/messages/7');
     expect(appPathFor('/events/releases'), '/events/releases');
-    expect(appPathFor('/cinema/ten/neo'), '/cinema/ten/neo');
+    expect(appPathFor('/cinema/ten/neo'), '/feed');
+    expect(appPathFor('/watch/ABC'), '/feed');
     expect(appPathFor('/servers/compare?a=one&b=two'), '/servers/compare?a=one&b=two');
     expect(appPathFor('/phone'), '/phone');
     expect(appPathFor('/phone?dial=%2B7770512345'), '/phone?dial=%2B7770512345');

@@ -11,6 +11,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'account.dart';
 import 'accounts.dart';
+import 'settings.dart' show ThemePicker;
 import 'api.dart';
 import 'core/widgets/arctic_glass/arctic_glass.dart';
 import 'i18n.dart';
@@ -19,8 +20,6 @@ import 'nav_items.dart';
 import 'plus.dart';
 import 'shell.dart';
 import 'state.dart';
-import 'presence.dart';
-import 'status_emoji.dart';
 import 'subscription.dart';
 import 'theme.dart';
 import 'theme_controller.dart';
@@ -363,23 +362,21 @@ class _UserMenu extends StatelessWidget {
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                 Text(text(me['name']) ?? '', style: body(14, weight: FontWeight.w600)),
-                Private(child: Text(text(me['email']) ?? '@${text(me['username']) ?? ''}', style: body(12, color: muted))),
+                Text(tr('Відкрити профіль'), style: body(12, color: muted)),
               ]),
             ),
+            Icon(LucideIcons.chevronRight, size: 17, color: muted),
           ]),
         ),
         PopupMenuDivider(height: 1),
-        item('profile', LucideIcons.userRound, tr('Моя сторінка')),
-        if (session.pluginOn('status_emoji')) item('status', LucideIcons.smile, tr('Статус')),
-        item('presence', LucideIcons.circleDot, tr('Мережевий статус')),
-        item('saved', LucideIcons.bookmark, tr('Збережене')),
         item('settings', LucideIcons.settings, tr('Налаштування')),
         if (session.isAdmin) item('admin', LucideIcons.layoutDashboard, tr('Адмін-панель')),
-        item('feedback', LucideIcons.messageSquareHeart, tr('Відгук адмінам')),
-        item('theme', palette.isLight ? LucideIcons.moon : LucideIcons.sun, palette.isLight ? tr('Темна тема') : tr('Світла тема')),
-        item('language', LucideIcons.languages, tr('Мова')),
         PopupMenuDivider(height: 1),
-        ...accountMenuEntries(session),
+        item('support', LucideIcons.headset, tr('Звернення до підтримки')),
+        item('language', LucideIcons.languages, tr('Мова')),
+        item('theme', LucideIcons.palette, tr('Тема')),
+        if (session.accountSwitcherOn) item('accounts', LucideIcons.usersRound, tr('Змінити акаунт')),
+        const PopupMenuDivider(height: 1),
         item('logout', LucideIcons.logOut, tr('Вийти'), color: dangerSoft),
       ],
       child: Padding(
@@ -404,20 +401,39 @@ class _UserMenu extends StatelessWidget {
     switch (value) {
       case 'profile':
         context.go('/profile');
-      case 'status':
-        showStatusEmojiSheet(context);
-      case 'presence':
-        showPresenceSheet(context);
-      case 'saved':
-        context.go('/saved');
       case 'settings':
         context.go('/settings');
       case 'admin':
         launchUrl(Uri.parse('${Api.root}/admin'), mode: LaunchMode.externalApplication);
-      case 'feedback':
-        showFeedbackSheet(context);
+      case 'support':
+        context.push('/support');
       case 'theme':
-        session.setTheme(palette.isLight ? 'dark' : 'light');
+        showModalBottomSheet<void>(
+          context: context,
+          backgroundColor: Colors.transparent,
+          useSafeArea: true,
+          builder: (sheet) => SafeArea(child: SingleChildScrollView(child: ThemePicker(
+            selected: ThemeController.instance.pref,
+            onSelect: (pref) {
+              Navigator.pop(sheet);
+              session.setTheme(pref);
+            },
+          ))),
+        );
+      case 'accounts':
+        final entries = accountMenuEntries(session);
+        if (entries.isEmpty) return;
+        final anchor = context.findRenderObject() as RenderBox;
+        final overlay = Navigator.of(context).overlay!.context.findRenderObject() as RenderBox;
+        final point = anchor.localToGlobal(Offset(0, anchor.size.height), ancestor: overlay);
+        showMenu<String>(
+          context: context,
+          color: popover,
+          position: RelativeRect.fromRect(point & Size(anchor.size.width, 0), Offset.zero & overlay.size),
+          items: entries,
+        ).then((choice) {
+          if (context.mounted && choice != null) _onMenu(context, choice);
+        });
       case 'language':
         showLanguageSheet(context, session);
       case 'add-account':
@@ -535,7 +551,7 @@ class SideList extends StatelessWidget {
           ),
         ),
         SizedBox(height: 4),
-        for (final nav in visibleNav(session.modules, session.menuOrder))
+        for (final nav in visibleNav(session.modules, session.menuOrder).where((item) => item.path != '/profile'))
           link(
             _isActive(nav.path, path, session.username) ? nav.activeIcon : nav.icon,
             nav.title,
@@ -650,7 +666,7 @@ class _IslandNavState extends State<IslandNav> {
   Widget build(BuildContext context) {
     final session = widget.session;
     final tabs = session.navTabs;
-    final rest = [for (final item in visibleNav(session.modules, session.menuOrder)) if (!tabs.contains(item.path)) item];
+    final rest = [for (final item in visibleNav(session.modules, session.menuOrder)) if (item.path != '/profile' && !tabs.contains(item.path)) item];
     final restActive = rest.any((i) => _isActive(i.path, widget.path, session.username));
     final restBadge = rest.any((i) => i.path == '/messages') ? session.unreadChats : 0;
     final tabItems = [for (final path in tabs) ?navItem(path)];
@@ -1058,7 +1074,7 @@ class _MenuContentState extends State<MenuContent> {
     final region = mapOf(alerts['region']);
     // Посилання на профіль — лише одне: якщо «Сторінка» вже в нижній панелі, тут просто картка.
     final profilePinned = !widget.rest.any((i) => i.path == '/profile');
-    const hubPaths = {'/profile', '/servers', '/clans', '/party', '/games', '/music', '/cinema', '/communities', '/photos', '/phone', '/families'};
+    const hubPaths = {'/profile', '/servers', '/clans', '/party', '/games', '/music', '/communities', '/photos', '/phone', '/families'};
     final restSections = widget.rest.where((i) => !hubPaths.contains(i.path)).toList();
 
     final identity = Row(children: [
@@ -1227,7 +1243,6 @@ class _MenuContentState extends State<MenuContent> {
         Row(children: [
           for (final (module, icon, label, path) in [
             ('music', LucideIcons.music, tr('Музика'), '/music'),
-            ('cinema', LucideIcons.clapperboard, tr('Кіно'), '/cinema'),
             ('communities', LucideIcons.usersRound, tr('Спільноти'), '/communities'),
             ('photos', LucideIcons.image, tr('Фото'), '/photos'),
           ])
@@ -1352,9 +1367,6 @@ List<({String title, List<_MenuEntry> items})> _menuGroups(BuildContext context,
         if (session.pluginOn('game_trailers') && fresh('/games/trailers')) go(LucideIcons.clapperboard, tr('Трейлери'), '/games/trailers'),
         if (session.pluginOn('game_trivia') && fresh('/games/trivia')) go(LucideIcons.trophy, tr('Вікторина дня'), '/games/trivia'),
         if (session.pluginOn('game_journal') && fresh('/journal')) go(LucideIcons.bookOpen, tr('Ігровий щоденник'), '/journal'),
-        if (session.pluginOn('movie_lists') && fresh('/cinema/lists')) go(LucideIcons.listVideo, tr('Добірки фільмів'), '/cinema/lists'),
-        if (session.pluginOn('movie_reviews') && fresh('/cinema/reviews')) go(LucideIcons.messageSquareQuote, tr('Рецензії'), '/cinema/reviews'),
-        if (session.pluginOn('movie_roulette') && fresh('/cinema/roulette')) go(LucideIcons.dices, tr('Що подивитися?'), '/cinema/roulette'),
         if (session.pluginOn('music_quiz') && fresh('/music/quiz')) go(LucideIcons.music2, tr('Вгадай пісню'), '/music/quiz'),
         if (session.pluginOn('players_map') && fresh('/map')) go(LucideIcons.globe, tr('Карта гравців'), '/map'),
         if (session.pluginOn('memories') && fresh('/memories')) go(LucideIcons.history, tr('Цього дня'), '/memories'),
@@ -1502,7 +1514,7 @@ class PlusMenuCard extends StatelessWidget {
             ]),
             SizedBox(height: 8),
             Text(
-              active && until != null ? '${tr('До {date}', {'date': _date(until)})} · ${tr('ще {n} дн.', {'n': '$daysLeft'})}' : tr('Більше можливостей для профілю, музики й кіно.'),
+              active && until != null ? '${tr('До {date}', {'date': _date(until)})} · ${tr('ще {n} дн.', {'n': '$daysLeft'})}' : tr('Більше можливостей для профілю та музики.'),
               style: body(13, color: soft),
             ),
           ]),
@@ -1510,4 +1522,36 @@ class PlusMenuCard extends StatelessWidget {
       ),
     );
   }
+}
+
+List<NavItem> personalLinks(Session session) {
+  NavItem link(String path, String label, IconData icon) => NavItem(path, label, label, icon, icon);
+  return [
+    for (final item in visibleNav(session.modules))
+      if (const {'/saved','/photos','/quests','/cards'}.contains(item.path)) item,
+    link('/today', tr('Зведення дня'), LucideIcons.sparkles),
+    link('/later', tr('Прочитати пізніше'), LucideIcons.clock),
+    link('/archive', tr('Архів записів'), LucideIcons.archive),
+    link('/drafts', tr('Чернетки'), LucideIcons.filePen),
+    if (session.modules?.contains('messages') ?? true)
+      link('/starred', tr('Обрані повідомлення'), LucideIcons.star),
+    link('/keyword-alerts', tr('Сповіщення за словами'), LucideIcons.bellRing),
+    if (session.pluginOn('game_backlog')) link('/games/backlog', tr('Мій беклог'), LucideIcons.listChecks),
+    if (session.pluginOn('steam_patch_news')) link('/games/news', tr('Новини моїх ігор'), LucideIcons.newspaper),
+    if (session.pluginOn('pc_library')) link('/pc', tr('Мої ігри на ПК'), LucideIcons.monitor),
+    if (session.pluginOn('memories')) link('/memories', tr('Цього дня'), LucideIcons.history),
+  ];
+}
+
+typedef HomeAction = ({String label, IconData icon, VoidCallback onTap});
+
+List<HomeAction> moreHomeActions(BuildContext context, Session session, List<NavItem> shown) {
+  final groups = _menuGroups(context,session,shown, (path)=>context.push(path), (){});
+  return [
+    for (final group in groups.skip(1).take(2))
+      for (final entry in group.items)
+        (label:entry.label,icon:entry.icon,onTap:entry.onTap),
+    if (session.pluginOn('live_shows')) (label:'GameCast',icon:LucideIcons.radio,onTap:()=>context.push('/shows')),
+    if (session.pluginOn('livecast')) (label:'LiveCast',icon:LucideIcons.video,onTap:()=>context.push('/livecast')),
+  ];
 }

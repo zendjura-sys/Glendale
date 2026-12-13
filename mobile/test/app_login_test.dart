@@ -48,19 +48,19 @@ void main() {
         }));
   });
 
-  testWidgets('«Увійти» — лише після вибору числа; підтвердження надсилає код', (tester) async {
+  testWidgets('«Підтвердити вхід» — лише після вибору числа; підтвердження надсилає код', (tester) async {
     final approved = <Map<String, dynamic>>[];
     await http.runWithClient(() async {
       await _pump(tester);
-      // Без вибраного числа «Увійти» нічого не робить.
-      await tester.tap(find.text('Увійти'));
+      // Без вибраного числа «Підтвердити вхід» нічого не робить.
+      await tester.tap(find.text('Підтвердити вхід'));
       await tester.pump();
       expect(approved, isEmpty);
 
       await tester.tap(find.text('42'));
       await tester.pump();
-      await tester.ensureVisible(find.text('Увійти'));
-      await tester.tap(find.text('Увійти'));
+      await tester.ensureVisible(find.text('Підтвердити вхід'));
+      await tester.tap(find.text('Підтвердити вхід'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 600));
       expect(approved.single['code'], '42');
@@ -79,8 +79,8 @@ void main() {
       await _pump(tester);
       await tester.tap(find.text('17'));
       await tester.pump();
-      await tester.ensureVisible(find.text('Увійти'));
-      await tester.tap(find.text('Увійти'));
+      await tester.ensureVisible(find.text('Підтвердити вхід'));
+      await tester.tap(find.text('Підтвердити вхід'));
       await tester.pump();
       await tester.pump();
       expect(find.text('Невірне число. Спробуйте ще раз.'), findsOneWidget);
@@ -95,8 +95,8 @@ void main() {
     final calls = <String>[];
     await http.runWithClient(() async {
       await _pump(tester);
-      await tester.ensureVisible(find.text('Скасувати'));
-      await tester.tap(find.text('Скасувати'));
+      await tester.ensureVisible(find.text('Відхилити'));
+      await tester.tap(find.text('Відхилити'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 600));
       expect(calls, ['/api/v1/auth/app-login/req-1/deny']);

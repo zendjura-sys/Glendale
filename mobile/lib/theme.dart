@@ -52,16 +52,16 @@ const neonPalette = GcPalette(
   voidColor: Color(0xFF070D20),
   abyss: Color(0xFF0D1631),
   deep: Color(0xFF16181D),
-  popover: Color(0xFF1C2647),
+  popover: Color(0xFF242424),
   ink: AppColors.textPrimary,
   soft: Color(0xFFD1D5DB),
-  muted: AppColors.textSecondary,
-  faint: AppColors.textMuted,
-  primary: AppColors.accentPrimary,
-  card: Color(0xFF141D38),
-  cardTop: Color(0xFF1C2647),
-  raised: Color(0xFF212D50),
-  field: Color(0xFF0E0F12),
+  muted: Color(0xFFD3D3D3),
+  faint: Color(0xFFB9B9B9),
+  primary: Color(0xFFFFFFFF),
+  card: Color(0x1FFFFFFF),
+  cardTop: Color(0xFF242424),
+  raised: Color(0xFF343434),
+  field: Color(0x14FFFFFF),
   bar: Color.fromRGBO(20, 22, 30, 0.80),
   line: Color.fromRGBO(255, 255, 255, 0.08),
   lineStrong: Color.fromRGBO(255, 255, 255, 0.12),
@@ -80,11 +80,11 @@ const arcticPalette = GcPalette(
   soft: AppColors.lightBody,
   muted: AppColors.lightMuted,
   faint: Color(0xFF6B7280),
-  primary: Color(0xFF6366F1),
+  primary: Color(0xFF111827),
   card: Color(0xFFFFFFFF),
   cardTop: Color(0xFFFFFFFF),
   raised: Color(0xFFECEEF3),
-  field: Color(0xFFF8F9FB),
+  field: Color(0x73FFFFFF),
   bar: Color.fromRGBO(255, 255, 255, 0.85),
   line: Color(0x140F172A),
   lineStrong: Color(0x1F0F172A),
@@ -104,7 +104,7 @@ Color get muted => palette.muted;
 Color get faint => palette.faint;
 
 /// Акцентний текст та іконки (`text-gc-lilac-400` на сайті): у світлій темі темніший, щоб читався на білому.
-Color get accent => palette.isLight ? const Color(0xFF4F46E5) : const Color(0xFF818CF8);
+Color get accent => ink;
 Color get primary => palette.primary;
 Color get fg => palette.fg;
 Color get fgSoft => palette.fg.withValues(alpha: 0.7);
@@ -133,14 +133,14 @@ Color get lineStrong => palette.lineStrong;
 
 /// `--gc-gradient` стилю «GameCon»: неоновий синій → блакить.
 LinearGradient get brand => LinearGradient(
-  colors: palette.brand,
+  colors: [ink, ink],
   begin: Alignment.topLeft,
   end: Alignment.bottomRight,
 );
 
 /// Кнопки — сапфіровий градієнт accentGradient.
 /// Кнопки — чистий електричний сапфір, без діагональних переливів.
-LinearGradient get buttonGradient => palette.isLight ? LinearGradient(colors: [primary, primary]) : AppColors.accentGradient;
+LinearGradient get buttonGradient => const LinearGradient(colors: [Color(0xff343434), Color(0xff343434)]);
 
 /// Скло карток — з токенів теми (ArcticGlassThemeExtension).
 Gradient get glassGradient => (palette.isLight ? ArcticGlassThemeExtension.daylight : ArcticGlassThemeExtension.dark).glassFill;
@@ -161,8 +161,8 @@ ThemeData gameConTheme() {
     useMaterial3: true,
     scaffoldBackgroundColor: Colors.transparent,
     colorScheme: palette.isLight
-        ? ColorScheme.light(primary: primary, onPrimary: Colors.white, secondary: cyan, surface: popover, onSurface: ink, error: danger, surfaceContainer: palette.card, surfaceContainerHigh: palette.raised, outlineVariant: palette.line)
-        : ColorScheme.dark(primary: primary, onPrimary: Colors.white, secondary: cyan, surface: popover, onSurface: ink, error: danger, surfaceContainer: palette.card, surfaceContainerHigh: palette.raised, outlineVariant: palette.line),
+        ? ColorScheme.light(primary: primary, onPrimary: Colors.white, secondary: primary, surface: popover, onSurface: ink, error: danger, surfaceContainer: palette.card, surfaceContainerHigh: palette.raised, outlineVariant: palette.line)
+        : ColorScheme.dark(primary: primary, onPrimary: const Color(0xff0b0d11), secondary: primary, surface: popover, onSurface: ink, error: danger, surfaceContainer: palette.card, surfaceContainerHigh: palette.raised, outlineVariant: palette.line),
     fontFamily: 'Onest',
   );
   return base.copyWith(
@@ -181,7 +181,7 @@ ThemeData gameConTheme() {
           titleSmall: base.textTheme.titleSmall?.copyWith(fontSize: 13, height: 1.25, fontWeight: FontWeight.w600),
           labelLarge: base.textTheme.labelLarge?.copyWith(fontSize: 12.5, fontWeight: FontWeight.w600),
         ),
-    splashColor: cyan.withValues(alpha: 0.10),
+    splashColor: ink.withValues(alpha: 0.10),
     highlightColor: Colors.white.withValues(alpha: 0.03),
     dividerColor: line,
     textSelectionTheme: TextSelectionThemeData(cursorColor: primary, selectionColor: primary.withValues(alpha: 0.40), selectionHandleColor: primary),
@@ -193,7 +193,16 @@ ThemeData gameConTheme() {
     ),
     bottomSheetTheme: BottomSheetThemeData(backgroundColor: popover, surfaceTintColor: Colors.transparent, showDragHandle: false, elevation: 0),
     appBarTheme: AppBarTheme(backgroundColor: Colors.transparent, surfaceTintColor: Colors.transparent, elevation: 0, scrolledUnderElevation: 0, foregroundColor: ink),
+    inputDecorationTheme: InputDecorationTheme(
+      border: InputBorder.none, enabledBorder: InputBorder.none, focusedBorder: InputBorder.none,
+      hintStyle: body(15, color: ink.withValues(alpha: .45)),
+      labelStyle: body(14, color: ink.withValues(alpha: .70)),
+    ),
+    filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(elevation: 0, shape: const StadiumBorder())),
+    elevatedButtonTheme: ElevatedButtonThemeData(style: ElevatedButton.styleFrom(elevation: 0, shadowColor: Colors.transparent, shape: const StadiumBorder())),
+    outlinedButtonTheme: OutlinedButtonThemeData(style: OutlinedButton.styleFrom(side: BorderSide.none, backgroundColor: field)),
     dialogTheme: DialogThemeData(
+      elevation: 0,
       backgroundColor: popover,
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadii.dock)),
@@ -210,11 +219,11 @@ ThemeData gameConTheme() {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
     ),
     switchTheme: SwitchThemeData(
-      thumbColor: WidgetStateProperty.resolveWith((s) => Colors.white),
+      thumbColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? base.colorScheme.onPrimary : ink),
       trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? primary : const Color(0x1FFFFFFF)),
       trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
     ),
-    sliderTheme: SliderThemeData(activeTrackColor: primary, thumbColor: Colors.white, inactiveTrackColor: Color(0x1FFFFFFF), overlayColor: Color(0x2200D2FF)),
+    sliderTheme: SliderThemeData(activeTrackColor: primary, thumbColor: Colors.white, inactiveTrackColor: Color(0x1FFFFFFF), overlayColor: ink.withValues(alpha: .12)),
     progressIndicatorTheme: ProgressIndicatorThemeData(color: primary),
     pageTransitionsTheme: const PageTransitionsTheme(builders: {
       TargetPlatform.android: _FadeThrough(),

@@ -1,6 +1,5 @@
 import 'package:gamecon/lobby.dart';
 import 'package:gamecon/posts.dart';
-import 'package:gamecon/nav_items.dart';
 // Знімки оболонки (шапка, острів, бічне меню) для перевірки вигляду (лише локально: GC_SHOTS=dir).
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -27,11 +26,9 @@ class _Feed extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ScreenScroll(children: [
-      LobbyWelcome(ready: false, busy: false, onToggle: () {}),
-      const SizedBox(height: 10),
-      LobbyShortcuts(items: visibleNav(null)),
+      LobbyHeader(ready: false, busy: false, onToggle: () {}),
       const SizedBox(height: 12),
-      Composer(onPosted: () {}),
+      Composer(compact: true, onPosted: () {}),
       const SizedBox(height: 12),
       for (final (author, message) in [
         ('GTA RP Family', 'Сьогодні о 19:00 збираємось на сервері. Хто з нами?'),
@@ -75,7 +72,7 @@ void main() {
         palette = light ? arcticPalette : neonPalette;
         addTearDown(() => palette = neonPalette);
         final session = Session(prefs)
-          ..me = {'id': 1, 'name': 'Тоні Старк', 'first_name': 'Тоні', 'username': 'tonny', 'role': 'admin', 'email': 'tony@example.com', 'season': season}
+          ..me = {'id': 1, 'name': 'Тоні Старк', 'first_name': 'Тоні', 'username': 'tonny', 'role': 'admin', 'email': 'tony@example.com', 'season': season, 'plugins': {'ready_to_play': true, 'server_tournaments': true, 'account_switcher': true}}
           ..unreadChats = 3
           ..unreadNotifications = 2;
         tester.view.physicalSize = const Size(1170, 2532);
@@ -98,15 +95,44 @@ void main() {
         await tester.pump(const Duration(milliseconds: 100));
         await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
         await tester.pump(const Duration(milliseconds: 100));
-        if (out != null) {
-          await tester.pump(const Duration(seconds: 5));
-          await tester.pump(const Duration(milliseconds: 500));
+        Future<void> capture(String name) async {
+          if (out == null) return;
           await tester.runAsync(() async {
             final boundary = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
             final image = await boundary.toImage(pixelRatio: 1);
             final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-            File('$out/$label.png').writeAsBytesSync(bytes!.buffer.asUint8List());
+            File('$out/$name.png').writeAsBytesSync(bytes!.buffer.asUint8List());
           });
+        }
+        await capture(label);
+        if (season == null) {
+          expect(find.text('Кіно'), findsNothing);
+          expect(find.text('Профіль'), findsNothing);
+          expect(find.text('Сторінка'), findsNothing);
+          expect(find.text('Пограємо?'), findsOneWidget);
+          await tester.tap(find.text('Більше'));
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 400));
+          expect(find.text('Згорнути'), findsOneWidget);
+          expect(find.text('Збережене'), findsOneWidget);
+          expect(tester.getTopLeft(find.text('Пошук у GameCon')).dy, greaterThan(tester.getTopLeft(find.text('Клани')).dy));
+          await capture('$label-more');
+          await tester.tap(find.text('Згорнути'));
+          await tester.pumpAndSettle();
+          await tester.fling(find.text('Пограємо?'), const Offset(-320, 0), 900);
+          await tester.pumpAndSettle();
+          expect(find.text('Перейти'), findsOneWidget);
+          await tester.tap(find.byTooltip('Меню облікового запису'));
+          await tester.pumpAndSettle();
+          expect(find.text('Відкрити профіль'), findsOneWidget);
+          expect(find.text('Чернетки'), findsNothing);
+          expect(find.text('Звернення до підтримки'), findsOneWidget);
+          expect(find.text('Змінити акаунт'), findsOneWidget);
+          expect(find.text('Вийти'), findsOneWidget);
+          await capture('$label-account');
+          await tester.tap(find.text('Змінити акаунт'));
+          await tester.pumpAndSettle();
+          expect(find.text('Додати акаунт'), findsOneWidget);
         }
         await tester.pumpWidget(const SizedBox());
       });
@@ -142,7 +168,7 @@ void main() {
           final key = GlobalKey();
           await tester.pumpWidget(RepaintBoundary(key: key, child: MaterialApp.router(debugShowCheckedModeBanner: false, theme: gameConTheme(), routerConfig: router)));
           await tester.pump(const Duration(milliseconds: 300));
-          expect(find.text('Новини'), findsWidgets);
+          expect(find.text('Головна'), findsWidgets);
           if (open) {
             await tester.tap(find.bySemanticsLabel('Меню'));
             await tester.pumpAndSettle(const Duration(milliseconds: 100));

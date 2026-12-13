@@ -32,7 +32,8 @@ class ChatLinkCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final kind = text(card['kind']) ?? '';
-    final poster = kind == 'movie' || kind == 'game';
+    if (kind == 'movie') return const SizedBox.shrink();
+    final poster = kind == 'game';
     final image = text(card['image']);
     final tags = [for (final t in (card['tags'] is List ? card['tags'] as List : const [])) '$t'];
     final size = poster ? const Size(62, 88) : const Size(62, 62);

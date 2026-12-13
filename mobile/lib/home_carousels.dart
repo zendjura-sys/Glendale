@@ -10,8 +10,8 @@ import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-/// Головна: угорі каруселі — кіно, серіали й аніме; нижче ігри; ще нижче музика (топ тижня).
-/// Лише розділи, увімкнені людині; трек грає одразу, фільм і гра відкривають сторінку.
+/// Головна: угорі каруселі — ігри; ще нижче музика (топ тижня).
+/// Лише розділи, увімкнені людині; трек грає одразу, гра відкривають сторінку.
 class HomeCarousels extends StatefulWidget {
   const HomeCarousels({super.key});
 
@@ -20,7 +20,6 @@ class HomeCarousels extends StatefulWidget {
 }
 
 class HomeCarouselsState extends State<HomeCarousels> {
-  List<Map<String, dynamic>> movies = const [];
   List<Map<String, dynamic>> games = const [];
   List<Map<String, dynamic>> tracks = const [];
 
@@ -37,42 +36,19 @@ class HomeCarouselsState extends State<HomeCarousels> {
     final api = session.api;
     Future<Map<String, dynamic>> safe(String path) => api.get(path).catchError((_) => <String, dynamic>{});
     final results = await Future.wait([
-      on('cinema') ? safe('/api/v1/cinema') : Future.value(<String, dynamic>{}),
       on('games') ? safe('/api/v1/games?sort=popular') : Future.value(<String, dynamic>{}),
       on('music') ? safe(Api.site('/music/charts')) : Future.value(<String, dynamic>{}),
     ]);
     if (!mounted) return;
-    final popular = maps(results[0]['popular']);
     setState(() {
-      movies = popular.isNotEmpty ? popular : maps(mapOf(results[0]['movies'])['data']);
-      games = maps(mapOf(results[1]['games'])['data']);
-      tracks = maps(mapOf(results[2]['charts'])['week']);
+      games = maps(mapOf(results[0]['games'])['data']);
+      tracks = maps(mapOf(results[1]['charts'])['week']);
     });
   }
 
   @override
   Widget build(BuildContext context) {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      if (movies.isNotEmpty)
-        _Row(
-          title: tr('Кіно, серіали й аніме'),
-          icon: LucideIcons.clapperboard,
-          onMore: () => context.go('/cinema'),
-          height: 214,
-          children: [
-            for (final m in movies.take(20))
-              _Tile(
-                width: 112,
-                ratio: 2 / 3,
-                image: text(m['poster']),
-                icon: LucideIcons.clapperboard,
-                title: text(m['title']) ?? '',
-                subtitle: [text(m['type_label']), if (m['year'] != null) '${m['year']}'].whereType<String>().join(' · '),
-                badge: m['rating'] == null ? null : '★ ${m['rating']}',
-                onTap: () => context.push('/cinema/${text(m['slug'])}'),
-              ),
-          ],
-        ),
       if (games.isNotEmpty)
         _Row(
           title: tr('Ігри'),

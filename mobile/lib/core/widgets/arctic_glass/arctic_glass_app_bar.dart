@@ -33,9 +33,6 @@ class ArcticGlassAppBar extends StatelessWidget implements PreferredSizeWidget {
       child: Container(
         height: top + height,
         padding: EdgeInsets.only(top: top, left: 4, right: 4),
-        decoration: const BoxDecoration(
-          border: Border(bottom: BorderSide(color: AppColors.borderHairline)),
-        ),
         child: Row(
           children: [
             if (leading != null)

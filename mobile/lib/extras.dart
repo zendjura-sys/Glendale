@@ -586,7 +586,7 @@ class _QuestTile extends StatelessWidget {
 
 // ——— Збережене ———
 
-/// Збережені пости, фільми, ігри й сервери.
+/// Збережені пости, ігри й сервери.
 class SavedScreen extends StatefulWidget {
   const SavedScreen({super.key});
 
@@ -602,12 +602,12 @@ class _SavedScreenState extends State<SavedScreen> with _SitePage {
   Widget build(BuildContext context) {
     final d = data;
     if (d == null) return loading();
-    final items = maps(d['items']);
+    final items = maps(d['items']).where((e) => e['kind'] != 'movie').toList();
     return ScreenScroll(
       onRefresh: load,
       children: [
         PageTitle(tr('Збережене')),
-        if (items.isEmpty) EmptyState(icon: LucideIcons.bookmark, title: tr('Тут з’являться пости, фільми, ігри й сервери')),
+        if (items.isEmpty) EmptyState(icon: LucideIcons.bookmark, title: tr('Тут з’являться пости, ігри й сервери')),
         for (final item in items)
           Padding(
             padding: const EdgeInsets.only(bottom: 10),

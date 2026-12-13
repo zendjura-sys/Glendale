@@ -1,17 +1,10 @@
-import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
-
 import 'package:flutter/material.dart';
-
 import '../../theme/arctic_glass_theme.dart';
-import 'arctic_cascade.dart';
+import '../../../ui/flat_glass.dart';
 import 'arctic_pressable.dart';
 
-/// Базова поверхня «Spatial Glass» — матеріал iOS (UIVisualEffectView): справжнє розмиття
-/// фону з підсиленням насичення, матова тонировка й дзеркальний блік угорі — без обводки
-/// й тіней. Розмиття є в КОЖНОЇ поверхні (картки 22, кнопки й поля 16,
-/// панелі 28); картка в картці — світліша плашка з власним розмиттям, без тіні.
-/// З [onTap] картка пружно стискається від дотику (ArcticPressable), а лід і блік світлішають.
+/// Compatibility adapter. Legacy decorations never tint the shared material.
 class ArcticGlassContainer extends StatefulWidget {
   const ArcticGlassContainer({
     required this.child,
@@ -70,115 +63,27 @@ class ArcticGlassContainer extends StatefulWidget {
   State<ArcticGlassContainer> createState() => _ArcticGlassContainerState();
 }
 
-/// Позначка «я всередині скляної картки» — вкладені картки стають внутрішньою плашкою.
-class _InsideGlass extends InheritedWidget {
-  const _InsideGlass({required super.child});
-
-  @override
-  bool updateShouldNotify(_InsideGlass oldWidget) => false;
-}
-
-/// Підсилення насичення перед розмиттям Гаусса — як у матеріалах iOS.
-const _saturate = ColorFilter.matrix(<double>[
-  1.35, -0.18, -0.18, 0, 0, //
-  -0.09, 1.26, -0.18, 0, 0, //
-  -0.09, -0.18, 1.45, 0, 0, //
-  0, 0, 0, 1, 0,
-]);
-
-/// Фільтр скла: насичення, потім розмиття (mirror — без темних ореолів на краях).
-ImageFilter arcticGlassFilter(double sigma) => ImageFilter.compose(
-  outer: ImageFilter.blur(sigmaX: sigma, sigmaY: sigma, tileMode: TileMode.mirror),
-  inner: _saturate,
-);
+ImageFilter arcticGlassFilter(double sigma) => FlatGlass.filter;
 
 class _ArcticGlassContainerState extends State<ArcticGlassContainer> {
   bool pressed = false;
 
   @override
   Widget build(BuildContext context) {
-    final nested = context.getInheritedWidgetOfExactType<_InsideGlass>() != null;
-    // Каскадна поява: скло проявляється саме (розмиття й вміст), а не під шаром прозорості,
-    // крізь який BackdropFilter не бачить тла.
-    final appear = nested ? null : ArcticCascade.claim(context);
     final w = widget;
-    final body = appear == null ? _surface(context, nested, 1) : AnimatedBuilder(animation: appear, builder: (context, _) => _surface(context, nested, appear.value));
-    final pressable = w.onTap != null || w.onLongPress != null
-        ? ArcticPressable(onTap: w.onTap, onLongPress: w.onLongPress, onPressed: (v) => setState(() => pressed = v), child: body)
-        : body;
-    return w.margin == null ? pressable : Padding(padding: w.margin!, child: pressable);
-  }
-
-  Widget _surface(BuildContext context, bool nested, double t) {
-    final tokens = ArcticGlassThemeExtension.of(context);
-    final w = widget;
-    final still = MediaQuery.disableAnimationsOf(context);
-    final plain = w.fill == null && w.color == null;
-    final inner = nested && plain;
-    // Радіуси зі спеки скла: картка 20, вкладене 14 (не більше, хоч би що задав екран).
-    // Панелі (шапка, док, шторки — зі своєю заливкою) лишаються капсулами.
-    final radius = plain ? math.min(w.radius, inner ? AppRadii.inner : AppRadii.card) : w.radius;
-    final shape = w.borderRadius ?? BorderRadius.circular(radius);
-    // Суцільні картки (темна iOS 27): без розмиття й бліку, лише кант; панелі (з fill) — скло.
-    final solid = tokens.solidCards && w.fill == null;
-
-    final Gradient? gradient = w.color != null || inner ? null : (w.fill ?? (pressed ? tokens.pressedFill : tokens.glassFill));
-    final Color? color = inner ? (pressed ? tokens.innerFill.withValues(alpha: (tokens.innerFill.a * 1.6).clamp(0, 1)) : tokens.innerFill) : w.color;
-    // Без обводки: грань лише явно задана ([borderColor]) або сяйво фокусу.
-    final edge = w.glowing ? AppColors.accentCyan.withValues(alpha: 0.55) : (w.borderColor ?? (solid && !inner && w.color == null ? tokens.cardBorder : null));
-
-    Widget body = AnimatedContainer(
-      duration: still ? Duration.zero : const Duration(milliseconds: 180),
-      curve: Curves.easeOutCubic,
-      width: w.width,
-      height: w.height,
-      padding: w.padding,
-      decoration: ShapeDecoration(
-        shape: RoundedSuperellipseBorder(borderRadius: shape),
-        color: color,
-        gradient: gradient,
+    final surface = SizedBox(
+      width: w.width, height: w.height,
+      child: FlatGlass(
+        radius: w.radius, shape: w.borderRadius, padding: w.padding,
+        pressed: pressed || w.glowing, blur: w.enableBlur,
+        grouped: w.blur == AppBlur.card && w.width == double.infinity,
+        child: w.child,
       ),
-      // Грань поверх (foregroundDecoration): не додає внутрішнього відступу й не змінює розмірів.
-      foregroundDecoration: edge == null ? null : ShapeDecoration(shape: RoundedSuperellipseBorder(borderRadius: shape, side: BorderSide(color: edge, width: w.glowing ? 1.2 : 1))),
-      child: _InsideGlass(child: w.child),
     );
-    // Пласкі блоки (вказівка власника): без кромки, hairline, об'єму й тіней — лише заливка й розмиття.
-    if (t < 1) body = Opacity(opacity: t.clamp(0, 1), child: body);
-    if (w.enableBlur && !solid && t > 0) {
-      // Радіус розмиття НЕ анімується (спека скла §5.2): поява — лише прозорістю вже розмитого шару.
-      // grouped — спільний прохід розмиття з усіма панелями екрана (BackdropGroup в AppShell).
-      final sigma = inner ? AppBlur.control : w.blur;
-      body = RepaintBoundary(child: ClipRSuperellipse(borderRadius: shape, child: BackdropFilter.grouped(filter: arcticGlassFilter(sigma), child: body)));
-    }
-    final shadows = inner ? const <BoxShadow>[] : (w.glowing ? [...?w.shadows, ...iceGlow(strength: 0.6)] : (w.shadows ?? tokens.shadows));
-    if (shadows.isNotEmpty && t > 0) {
-      body = CustomPaint(painter: _OuterShadowPainter(shape, shadows, t), child: body);
-    }
-    return body;
+    final body = w.onTap == null && w.onLongPress == null ? surface : ArcticPressable(
+      scale: .97, onTap: w.onTap, onLongPress: w.onLongPress,
+      onPressed: (v) => setState(() => pressed = v), child: surface,
+    );
+    return w.margin == null ? body : Padding(padding: w.margin!, child: body);
   }
-}
-
-/// Тінь лише ЗОВНІ скла: під напівпрозорою карткою вона не просвічує й не бруднить розмиття.
-class _OuterShadowPainter extends CustomPainter {
-  _OuterShadowPainter(this.shape, this.shadows, this.t);
-  final BorderRadius shape;
-  final List<BoxShadow> shadows;
-  final double t;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final rrect = shape.toRRect(Offset.zero & size);
-    final hole = Path()..addRRect(rrect);
-    final area = Path()..addRect((Offset.zero & size).inflate(80));
-    canvas.save();
-    canvas.clipPath(Path.combine(PathOperation.difference, area, hole));
-    for (final s in shadows) {
-      final shadow = t < 1 ? s.copyWith(color: s.color.withValues(alpha: s.color.a * t)) : s;
-      canvas.drawRRect(rrect.shift(shadow.offset).inflate(shadow.spreadRadius), shadow.toPaint());
-    }
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(_OuterShadowPainter old) => old.shape != shape || old.shadows != shadows || old.t != t;
 }

@@ -126,7 +126,7 @@ class DockActivePill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
-      decoration: BoxDecoration(borderRadius: BorderRadius.circular(20), gradient: LinearGradient(colors: palette.isLight ? const [Color(0xFFF2F6FF), Color(0xFFD7E1FF)] : const [Color(0x995436C9), Color(0x66465CEC)])),
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(999), color: Colors.white.withValues(alpha: palette.isLight ? .65 : .18)),
     );
   }
 }
@@ -165,9 +165,9 @@ class ArcticDockTab extends StatelessWidget {
     final still = MediaQuery.disableAnimationsOf(context);
     final idle = palette.isLight ? ink.withValues(alpha: 0.55) : muted;
     // Активна вкладка — основний текст поверх індигової капсули (DockActivePill).
-    final on = palette.isLight ? const Color(0xFF3536B0) : const Color(0xFFE0DAFF);
+    final on = ink;
     final color = active ? on : idle;
-    final glow = active && !palette.isLight ? const [Shadow(color: Color(0xFF9674FF), blurRadius: 10)] : const <Shadow>[];
+    const glow = <Shadow>[];
     return Semantics(
       selected: active,
       button: true,

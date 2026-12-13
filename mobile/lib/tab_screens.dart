@@ -1,7 +1,6 @@
 import 'package:flutter/widgets.dart';
 
 import 'chat.dart';
-import 'cinema.dart';
 import 'clans.dart';
 import 'communities.dart';
 import 'discussions.dart';
@@ -27,7 +26,6 @@ final Map<String, Widget Function()> keptTabScreens = {
   '/profile': () => const ProfileScreen(),
   '/communities': () => const CommunitiesScreen(),
   '/photos': () => const PhotosScreen(key: ValueKey(null), username: null),
-  '/cinema': () => const CinemaScreen(key: ValueKey(null), query: null),
   '/events': () => const EventsScreen(),
   '/moments': () => const MomentsScreen(),
   '/phone': () => const PhoneScreen(key: ValueKey(null), dial: null),

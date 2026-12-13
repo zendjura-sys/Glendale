@@ -1,3 +1,4 @@
+import 'ui/gc_id_auth_shell.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -187,39 +188,12 @@ class _AppLoginScreenState extends State<AppLoginScreen> {
   @override
   Widget build(BuildContext context) {
     final reduce = MediaQuery.disableAnimationsOf(context);
-    return Scaffold(
-      backgroundColor: Colors.transparent,
-      body: Stage(
-        child: SafeArea(
-          child: Column(children: [
-            Align(
-              alignment: Alignment.centerLeft,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
-                child: IconButton(tooltip: tr('Закрити'), onPressed: _close, icon: NeonIcon(LucideIcons.x, color: soft)),
-              ),
-            ),
-            Expanded(
-              child: Center(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 440),
-                    child: MatteGlass(
-                      borderRadius: 28,
-                      padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
-                      child: AnimatedSwitcher(
-                        duration: reduce ? Duration.zero : const Duration(milliseconds: 260),
-                        switchInCurve: Curves.easeOutCubic,
-                        child: KeyedSubtree(key: ValueKey(stage), child: _body(reduce)),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ]),
-        ),
+    return GcIdAuthShell(
+      onClose: _close,
+      child: AnimatedSwitcher(
+        duration: reduce ? Duration.zero : const Duration(milliseconds: 260),
+        switchInCurve: Curves.easeOutCubic,
+        child: KeyedSubtree(key: ValueKey(stage), child: _body(reduce)),
       ),
     );
   }
@@ -250,8 +224,8 @@ class _AppLoginScreenState extends State<AppLoginScreen> {
         child: Container(
           width: 64,
           height: 64,
-          decoration: BoxDecoration(color: indigo.withValues(alpha: 0.16), shape: BoxShape.circle),
-          child: const Icon(LucideIcons.monitorSmartphone, color: Color(0xFF9DD8FF), size: 30),
+          decoration: BoxDecoration(color: field, shape: BoxShape.circle),
+          child: Icon(LucideIcons.monitorSmartphone, color: ink, size: 30),
         ),
       ),
       const SizedBox(height: 16),
@@ -263,6 +237,7 @@ class _AppLoginScreenState extends State<AppLoginScreen> {
       if (text(request['purpose']) case final purpose?) _Detail(icon: LucideIcons.appWindow, label: tr('Вхід у «{app}» через GameCon', {'app': purpose})),
       _Detail(icon: LucideIcons.monitor, label: device.isEmpty ? tr('Невідомий браузер') : device),
       _Detail(icon: LucideIcons.mapPin, label: place.isEmpty ? tr('Місце невідоме') : tr('Приблизно: {place}', {'place': place})),
+      if (text(request['ip']) case final ip?) _Detail(icon: LucideIcons.globe, label: ip),
       if (at != null) _Detail(icon: LucideIcons.clock, label: _when(at)),
       const SizedBox(height: 18),
       Text(tr('Виберіть число, яке показано на сайті'), textAlign: TextAlign.center, style: body(14.5, color: soft, weight: FontWeight.w600)),
@@ -283,11 +258,11 @@ class _AppLoginScreenState extends State<AppLoginScreen> {
         Text(error!, textAlign: TextAlign.center, style: body(13, color: dangerSoft)),
       ],
       const SizedBox(height: 18),
-      PrimaryButton(label: tr('Увійти'), icon: LucideIcons.logIn, busy: approving, onPressed: picked == null || denying ? null : _approve),
+      PrimaryButton(label: tr('Підтвердити вхід'), icon: LucideIcons.logIn, busy: approving, onPressed: picked == null || denying ? null : _approve),
       const SizedBox(height: 10),
-      GhostButton(label: tr('Скасувати'), icon: LucideIcons.shieldX, onPressed: busy ? null : _deny),
+      GhostButton(label: tr('Відхилити'), icon: LucideIcons.shieldX, onPressed: busy ? null : _deny),
       const SizedBox(height: 12),
-      Text(tr('Не ви? Натисніть «Скасувати» — без вашого підтвердження вхід не відбудеться.'), textAlign: TextAlign.center, style: body(12, color: faint)),
+      Text(tr('Не ви? Натисніть «Відхилити» — без вашого підтвердження вхід не відбудеться.'), textAlign: TextAlign.center, style: body(12, color: faint)),
     ]);
   }
 
@@ -339,11 +314,10 @@ class _Choice extends StatelessWidget {
             height: 72,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: selected ? indigo.withValues(alpha: 0.22) : fg.withValues(alpha: 0.05),
+              color: selected ? primary : field,
               borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: selected ? indigo : lineStrong, width: selected ? 2 : 1),
             ),
-            child: Text(value, style: display(28, color: selected ? ink : soft)),
+            child: Text(value, style: display(28, color: selected ? Theme.of(context).colorScheme.onPrimary : soft)),
           ),
         ),
       ),
