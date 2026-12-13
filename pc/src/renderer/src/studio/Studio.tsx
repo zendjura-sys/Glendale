@@ -58,6 +58,7 @@ import { HostExtras, StreamSummary } from '@/pages/live/LiveExtras';
 import { NotchBadge, NotchedCard } from '@/components/NotchedCard';
 import { IconButton } from '@/components/ui';
 import { api } from '@/lib/api';
+import { useMe } from '@/lib/me';
 import { defaultConfig, migrateRestream, type Scene, type Source, type SourceKind, type StudioConfig, StudioEngine, uid } from './engine';
 import { addCollection, captureProfile, ensureCollections, removeCollection, switchCollection } from './collections';
 import { mediaStore } from './media-store';
@@ -1911,13 +1912,15 @@ function BrowserProps({ engine, source, set }: { engine: StudioEngine; source: S
         setCss(p.css ?? '');
     }, [source.id, p.url, p.css]);
     const field = 'min-w-0 rounded-lg bg-white/5 px-2 py-1 text-sm text-white outline-none';
+    const { sections } = useMe();
     const base = engine.broadcastId ? `https://gamecon.online/embed/livecast/${engine.broadcastId}` : null;
     const presets = base
         ? [
               { label: 'Цілі ефіру', url: `${base}/goals` },
               { label: 'Чат ефіру', url: `${base}/chat` },
               { label: 'Нові підписники', url: `${base}/subscribers` },
-              { label: 'Момент дня', url: `${base}/moment` },
+              // Розділу «Моменти» немає в режимі — немає й віджета.
+              ...(sections?.includes('moments') ? [{ label: 'Момент дня', url: `${base}/moment` }] : []),
           ]
         : [];
     const apply = (): void => set({ url: url.trim(), css });
