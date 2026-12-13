@@ -592,13 +592,20 @@ export class StudioEngine {
     }
 
     /** Текстовий блок: тло, тінь, вирівнювання по центру (текст, таймер, лічильник). */
-    private drawText(s: Source, text: string, ctx: CanvasRenderingContext2D): void {
-        const size = s.props.size ?? 64;
+    /** Текст: scale — масштаб рамки (у 9:16 рамка менша); задовгий рядок зменшує шрифт, а не стискає літери. */
+    private drawText(s: Source, text: string, ctx: CanvasRenderingContext2D, scale = 1): void {
+        let size = (s.props.size ?? 64) * scale;
         if (s.props.background) {
             ctx.fillStyle = s.props.background;
             ctx.fillRect(s.x, s.y, s.w, s.h);
         }
-        ctx.font = `${s.props.bold ? '700' : '500'} ${size}px "${s.props.font ?? 'Segoe UI'}", sans-serif`;
+        const font = (px: number): string => `${s.props.bold ? '700' : '500'} ${px}px "${s.props.font ?? 'Segoe UI'}", sans-serif`;
+        ctx.font = font(size);
+        const width = ctx.measureText(text).width;
+        if (width > s.w && width > 0) {
+            size = Math.max(8, (size * s.w) / width);
+            ctx.font = font(size);
+        }
         ctx.fillStyle = s.props.color ?? '#fff';
         ctx.textBaseline = 'middle';
         ctx.textAlign = 'center';
@@ -663,7 +670,7 @@ export class StudioEngine {
         }
         if (s.kind === 'text' || s.kind === 'timer' || s.kind === 'counter') {
             const text = s.kind === 'timer' ? timerText(s.props, Date.now()) : s.kind === 'counter' ? counterText(s.props) : (s.props.text ?? '');
-            this.drawText(s, text, ctx);
+            this.drawText(s, text, ctx, src.h > 0 ? s.h / src.h : 1);
             return;
         }
         if (s.kind === 'goals' || s.kind === 'poll') {
