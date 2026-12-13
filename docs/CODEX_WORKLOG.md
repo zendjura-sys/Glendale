@@ -85,20 +85,50 @@ LUT і маска (скрін `lut-mask.webp`): у `pure.ts` — `parseCube`, `b
 
 ШІ-фон (скрін `ai-background.webp`): `pc/src/renderer/src/studio/segment.ts` — `@mediapipe/tasks-vision` 1.4.0 (wasm через `?url`, модель `studio/assets/selfie_segmenter.tflite`, Apache 2.0, 250 КБ, без мережі), `personMask()` → маска 256 px; рушій `applyBackground()` після LUT/хромакею: людина + розмитий або прозорий фон. Поле `VideoFilters.bg {mode: 'blur'|'remove', blur}`; кнопки «Вимк. / Розмити / Прибрати» для камери, картинки й медіа. Перевірено в Chromium на фото (людина вирізана чисто); FPS на справжній відеокарті не міряли.
 
-### Що лишилось — повний список для Codex (оновлено 2026-12-13)
+## 2026-12-13 · Передача роботи Codex
 
-Група 17 (ПК-студія):
+Із цього моменту всі наступні завдання веде Codex. Стан на коміті `b15a8dd4` (гілка `ccr-bdc730e6-usrla4`): усе нижче закомічено й запушено, робоче дерево чисте. Перед стартом прочитати [CODEX_SPEC.md](CODEX_SPEC.md) (стек, інструменти, команди, стенд для скріншотів) і [AGENTS.md](../AGENTS.md) (правила).
 
-1. Звук окремої програми (гра, Discord, музика) окремими каналами мікшера — потрібен нативний модуль у `pc/native` (Rust, Windows WASAPI process loopback `AUDIOCLIENT_ACTIVATION_TYPE_PROCESS_LOOPBACK`, Win10 2004+), далі — канал у `engine.ts` як mic/desktop і доріжка в `TRACKS` (`record-pure.ts`).
-2. Віртуальна камера (вихід студії як камера для Discord/Zoom) — потрібен драйвер DirectShow/Media Foundation (напр. softcam або власний), полотно → кадри через нативний модуль. Не почато.
-3. ~~RNNoise у мікрофоні студії~~ — зроблено: `AudioFx.noiseLevel` ('standard' | 'rnnoise'), `rnnoiseNode()` у `engine.ts` (вузол перед `fxChain`), перемикач у «Фільтри звуку · Мікрофон» (скрін `rnnoise.webp`). Звук наживо тут не перевірявся.
-4. ~~Окремі профілі виводу для кожної гри/колекції~~ — зроблено (`collections.ts`: `OutputProfile`, `captureProfile`, `baseProfile`; UI `ProfileRow`; перемикання колекції заблоковане під час ефіру/рестріму/запису; скрін `docs/screenshots/pc-studio/collection-profile.webp`). Перевірити на Windows, що `engine.resize()` після перемикання не зриває прев'ю.
-5. ~~Віджети GameCon для «Браузера»~~ — зроблено: `/embed/livecast/{id}/chat` (+`chat.json?after=`, опитування 3 с; лише chat/gift/donation) і `/embed/livecast/{id}/subscribers` (+`subscribers.json`; сповіщення про кожну нову підписку автора за ефір на 6 с). `LiveCastExtras::widgetChat/widgetSubscribers`, шаблони `resources/views/livecast/*-widget.blade.php`, тест у `LiveCastExtrasTest`. Кнопки в ПК-студії (властивості «Браузера») і копіювання посилань на сайті під «Цілями ефіру». Скрін `browser-widgets.webp`. Додано `/embed/livecast/{id}/moment` — «Момент дня» (найбільше вподобань за добу → за тиждень → останній; відео з автоповтором для власних кліпів; 404, якщо розділ «Моменти» вимкнено; скрін `moment-widget.webp`). У ПК-студії пресет «Момент дня» видно лише з розділом `moments` (`useMe().sections`).
-6. ~~ШІ-фон і LUT окремо для 9:16~~ — зроблено: `processedOnce()` у `engine.ts` рахує обробку джерела раз на кадр (`frameNo`) і ділить її між 16:9, 9:16 і прев'ю студії. Заодно виправлено: прев'ю 16:9 перекривало перемикач «16:9 / 9:16» (контейнер `container-type: size`, ширина `min(100cqw, 100cqh·W/H)`; скрін `vertical-tabs.webp`).
-7. Текст у 9:16 більше не стискається: `drawText` масштабує шрифт за рамкою й зменшує його для задовгого рядка (скрін `vertical-text.webp`). Перевірити в справжньому Electron на Windows: запис MKV/MP4 і нарізка, рестрім 16:9 + 9:16 одночасно, NVENC/AMF/QSV, «Пульт стріму» (брандмауер спитає дозвіл), ШІ-фон на відеокарті.
+### Зроблено в останніх сесіях (група 17, ПК-студія LiveCast)
 
-Група 19 (Лобі v2): 8. Анімовані іконки (`lucide-animated` на сайті й ПК, `AnimatedLucideIcon` у Flutter, з повагою до зменшення руху). 9. Поширити Лобі v2 (картки з вирізом тощо) на профілі, стрічку, чати, кіно, музику, сервери й налаштування.
+| Коміт                  | Що                                                                                                                                                                                                | Скрін (`docs/screenshots/pc-studio/`) |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
+| `805565fa`             | Запис MKV/MP4/WebM з окремими доріжками (мікрофон, звук ПК, медіа), нарізка на частини, своя папка; моніторинг каналів у навушники                                                                | `recording.webp`                      |
+| `0cc71626`             | LUT (.cube) і маски (коло, кути) у фільтрах                                                                                                                                                       | `lut-mask.webp`                       |
+| `76c04d46`             | Вертикальний рестрім 9:16 окремою «смугою» ffmpeg                                                                                                                                                 | `restream-vertical.webp`              |
+| `e52690a5`             | ШІ-фон без зеленого екрана (MediaPipe, розмити/прибрати)                                                                                                                                          | `ai-background.webp`                  |
+| `501560db`             | RNNoise у мікрофоні                                                                                                                                                                               | `rnnoise.webp`                        |
+| `5497980e`             | Своя якість виводу для кожної колекції сцен (`collections.ts`: `OutputProfile`, `captureProfile`, `baseProfile`; UI `ProfileRow`); перемикання колекції заблоковане під час ефіру/рестріму/запису | `collection-profile.webp`             |
+| `bb594fc6`             | Обробка джерела раз на кадр (`processedOnce`, `frameNo`) для 16:9, 9:16 і прев'ю; виправлено прев'ю 16:9, що закривало перемикач «16:9 / 9:16» (`container-type: size`)                           | `vertical-tabs.webp`                  |
+| `e44d6a54`             | Текст у 9:16 без сплющених літер (`drawText` масштабує й зменшує шрифт)                                                                                                                           | `vertical-text.webp`                  |
+| `9046aec0`             | Віджети для «Браузера»: `/embed/livecast/{id}/chat` (+`chat.json?after=`) і `/subscribers` (+`subscribers.json`); `LiveCastExtras::widgetChat/widgetSubscribers`; кнопки в студії й на сайті      | `browser-widgets.webp`                |
+| `57f758dd`, `b15a8dd4` | Віджет «Момент дня» `/embed/livecast/{id}/moment` (404 без розділу `moments`; у студії пресет лише з `useMe().sections` ∋ `moments`)                                                              | `moment-widget.webp`                  |
 
-Перевірки, які тут неможливі (зробити на машині з інструментами): 10. `cd mobile && flutter analyze && flutter test` — особливо `mobile/lib/studio_remote.dart` і `mobile/test/studio_remote_test.dart`; на Android перевірити HTTP до локальної адреси ПК (cleartext для приватних IP). 11. Версія застосунку не піднята після «Пульта стріму» — підняти `gamecon_version` / `version` / `whatsNewVersion` за правилом Г.ГГММ.X.Y (AGENTS.md). 12. Kotlin/XML (Android-оверлей, віджети) тут не компілювалися — `./gradlew assembleDebug`. 13. Імпорт Discord не перевірено на справжньому API. 14. На сервері: `php artisan migrate`.
+Перевірено тут: `pc` — `tsc` (node і web), `vitest` 125/125; сайт — `LiveCastExtrasTest` 9/9, `vp check`, `tsc`, `i18n:check`, `pint`, `phpstan` на змінених файлах; реальний ffmpeg-мукс (MKV — 3 опус-доріжки, MP4 — AAC); MediaPipe у Chromium. **Не перевірено:** справжній Electron на Windows, RTMP, апаратні кодувальники, повний `php artisan test`.
 
-Нагадати власнику: `php artisan migrate` на сервері; Kotlin/XML не компілювалися тут; імпорт Discord не перевірено на справжньому API.
+### Відкриті завдання (черга для Codex)
+
+Група 17 — ПК-студія (backlog.md, розділ 17):
+
+1. **Звук окремої програми** (гра, Discord, музика) окремими каналами мікшера. Потрібен нативний модуль у `pc/native` (Rust + NAPI-RS; уже є `windows-sys`): WASAPI process loopback (`ActivateAudioInterfaceAsync` з `AUDIOCLIENT_ACTIVATION_TYPE_PROCESS_LOOPBACK`, Win10 2004+), список процесів зі звуком, PCM → renderer (наприклад через `MessagePort`/IPC у `AudioWorklet`). Далі — канал у `engine.ts` як `mic`/`desktop`, доріжка в `TRACKS` (`pc/src/main/record-pure.ts`), UI вибору програми в мікшері.
+2. **Віртуальна камера** (вихід студії як камера для дзвінків GameCon, Discord, Zoom). Потрібен драйвер DirectShow/Media Foundation (наприклад softcam, MIT) і передача кадрів полотна через нативний модуль; інсталятор має реєструвати камеру. Не почато.
+3. **Перевірка на Windows у справжньому Electron:** запис MKV/MP4 і нарізка, рестрім 16:9 + 9:16 одночасно, NVENC/AMF/QSV, «Пульт стріму» (брандмауер спитає дозвіл), ШІ-фон і FPS на відеокарті, `engine.resize()` після перемикання колекції, віджети чату/підписників/«Моменту дня» у «Браузері».
+
+Група 19 — «Лобі v2» (backlog.md, розділ 19):
+
+4. **Анімовані іконки:** `lucide-animated` на сайті й ПК, `AnimatedLucideIcon` у Flutter; з повагою до зменшення руху (`useReducedMotion` / `MediaQuery.disableAnimations`).
+5. **Поширити «Лобі v2»** (картки з вирізом `CutoutCard` тощо) на лобі, профілі, стрічку, чати, кіно, музику, сервери й налаштування — сайт, застосунок і ПК.
+
+Перевірки, які в цьому середовищі неможливі:
+
+6. `cd mobile && flutter analyze && flutter test` — особливо `mobile/lib/studio_remote.dart` і `mobile/test/studio_remote_test.dart`; на Android перевірити HTTP до локальної адреси ПК (cleartext для приватних IP).
+7. Підняти версію застосунку після «Пульта стріму»: `gamecon_version` / `version` / `whatsNewVersion` / `_whatsNewCurrent()` за правилом Г.ГГММ.X.Y (AGENTS.md).
+8. `./gradlew assembleDebug` — Kotlin/XML (Android-оверлей, віджети) тут не компілювалися.
+9. Імпорт Discord — перевірити на справжньому API.
+10. Повний `php artisan test` (без інтернету падає лише `LinkPreviewPhotosTest`).
+11. На сервері: `php artisan migrate` (лише з дозволу власника — AGENTS.md забороняє заходити на сервер без прямої просьби).
+
+### Нотатки
+
+- Стенд для скріншотів ПК-студії описано в `CODEX_SPEC.md`; службовий `pc/vite.shot.config.mjs` і тимчасові `pc/src/renderer/shot-*.html` не комітити.
+- Нові пункти й позначки — у `docs/backlog.md`; кожен крок записувати в цей журнал.
