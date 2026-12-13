@@ -3,16 +3,22 @@
 namespace App\Http\Controllers\Developer;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\DiscussionController;
 use App\Http\Controllers\PostController;
 use App\Models\DeveloperApp;
 use App\Models\DeveloperToken;
+use App\Models\Discussion;
 use App\Models\Post;
 use App\Models\User;
 use App\Models\UserBlock;
 use App\Services\FriendshipService;
 use App\Services\Presence\PlayingStatus;
+use App\Support\Developer\ApiCatalog;
+use App\Support\Modules\ModuleManager;
+use App\Support\Plugins\Plugins;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Validation\Rule;
 
 /**
@@ -21,6 +27,42 @@ use Illuminate\Validation\Rule;
  */
 class DeveloperApiController extends Controller
 {
+    public function catalog(Plugins $plugins): JsonResponse
+    {
+        $plugins->ensure('developers');
+
+        return response()->json(ApiCatalog::reference());
+    }
+
+    public function capabilities(ModuleManager $modules, Plugins $plugins): JsonResponse
+    {
+        return response()->json(['version' => ApiCatalog::VERSION, 'data' => ApiCatalog::features($modules, $plugins)])->header('Cache-Control', 'private, no-store');
+    }
+
+    public function forum(Request $request, ModuleManager $modules, DiscussionController $discussions): JsonResponse
+    {
+        abort_unless($modules->enabled('families') && $modules->enabled('discussions'), 404);
+        $request->validate([
+            'category' => ['nullable', Rule::in(array_keys(Discussion::FAMILY_CATEGORIES))],
+            'q' => ['nullable', 'string', 'max:80'],
+            'sort' => ['nullable', Rule::in(['active', 'new', 'top'])],
+            'page' => ['nullable', 'integer', 'min:1', 'max:10000'],
+            'mine' => ['prohibited'], 'type' => ['prohibited'], 'id' => ['prohibited'],
+        ]);
+        $request->merge(['forum' => 'families']);
+        $result = $discussions->index($request)->getData(true);
+        $page = $result['discussions'];
+
+        return response()->json([
+            'categories' => $result['categories'],
+            'data' => array_map(static fn (array $topic) => Arr::only($topic, [
+                'id', 'title', 'category', 'is_pinned', 'is_locked', 'replies_count',
+                'likes_count', 'created_at', 'last_reply_at',
+            ]), $page['data']),
+            'meta' => Arr::only($page, ['current_page', 'last_page', 'total']),
+        ])->header('Cache-Control', 'private, no-store');
+    }
+
     /** Хто дав доступ. Email — лише з правом email. */
     public function me(Request $request): JsonResponse
     {

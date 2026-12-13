@@ -4,7 +4,7 @@ Tags: login, oauth, social login, gamecon, gaming
 Requires at least: 6.0
 Tested up to: 6.7
 Requires PHP: 7.4
-Stable tag: 1.0.0
+Stable tag: 1.2.0
 License: GPLv2 or later
 
 Вхід і реєстрація на вашому сайті через акаунт GameCon.

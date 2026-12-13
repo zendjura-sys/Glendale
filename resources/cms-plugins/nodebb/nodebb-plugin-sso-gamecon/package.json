@@ -1,6 +1,6 @@
 {
     "name": "nodebb-plugin-sso-gamecon",
-    "version": "1.0.0",
+    "version": "1.2.0",
     "description": "NodeBB: увійти через GameCon (OAuth 2.1 + PKCE)",
     "keywords": [
         "gamecon",

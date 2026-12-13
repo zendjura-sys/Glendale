@@ -184,6 +184,20 @@ class Plugins
         return $flags;
     }
 
+    /** @return list<array{key:string,name:string,group:string,description:string,module:?string}> */
+    public function availableCatalog(): array
+    {
+        $out = [];
+        foreach ($this->items() as $item) {
+            if ($this->on($item['key'])) {
+                unset($item['feature'], $item['default']);
+                $out[] = $item;
+            }
+        }
+
+        return $out;
+    }
+
     /**
      * @return list<array{key: string, group: string, name: string, description: string, enabled: bool, rollout: int}>
      */

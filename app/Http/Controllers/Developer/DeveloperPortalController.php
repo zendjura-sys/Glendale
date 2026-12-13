@@ -15,6 +15,7 @@ use App\Services\Developer\DeveloperWebhooks;
 use App\Services\Developer\OAuthServer;
 use App\Services\Geo\CountryRestrictions;
 use App\Services\Voice\LiveKit;
+use App\Support\Developer\ApiCatalog;
 use App\Support\I18n\Locales;
 use App\Support\Modules\ModuleManager;
 use App\Support\Plugins\Plugins;
@@ -44,6 +45,8 @@ class DeveloperPortalController extends Controller
             'apps' => $user ? DeveloperApp::query()->where('user_id', $user->id)->latest('id')->get()->map(fn (DeveloperApp $a) => $this->present($a))->values() : [],
             'scopes' => collect(OAuthServer::SCOPES)->map(fn (string $label, string $key) => ['key' => $key, 'label' => $label])->values(),
             'base' => url('/'),
+            'reference' => ApiCatalog::reference(),
+            'features' => ApiCatalog::features(app(ModuleManager::class), app(Plugins::class)),
             'limits' => [
                 'user' => $user ? app(DeveloperPro::class)->rateFor($user->id, AuthenticateOAuthToken::PER_MINUTE) : AuthenticateOAuthToken::PER_MINUTE,
                 'app' => AuthenticateAppKey::PER_MINUTE,

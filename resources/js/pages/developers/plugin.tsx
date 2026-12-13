@@ -101,6 +101,14 @@ export default function DeveloperPlugin({
                             {tr('Увійти через GameCon')} · {tr(plugin.package)}{' '}
                             {version}
                         </p>
+                        <a
+                            href="/api/developer/v1/catalog"
+                            className="text-xs text-primary"
+                        >
+                            {tr(
+                                'Каталог API у JSON. Архів містить довідник GAMECON-API.md.',
+                            )}
+                        </a>
                         <div className="mt-2 flex flex-wrap gap-1.5 text-xs">
                             {[plugin.versions, plugin.stack, 'OAuth 2.1'].map(
                                 (chip) => (

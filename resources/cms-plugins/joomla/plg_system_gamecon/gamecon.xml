@@ -6,7 +6,7 @@
     <creationDate>2026-11</creationDate>
     <copyright>GameCon</copyright>
     <license>GNU General Public License version 2 or later</license>
-    <version>1.0.0</version>
+    <version>1.2.0</version>
     <description>PLG_SYSTEM_GAMECON_XML_DESCRIPTION</description>
     <namespace path="src">GameCon\Plugin\System\GameCon</namespace>
     <files>

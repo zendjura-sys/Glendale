@@ -13,7 +13,7 @@ use ZipArchive;
  */
 class CmsPlugins
 {
-    public const VERSION = '1.1.0';
+    public const VERSION = ApiCatalog::VERSION;
 
     /**
      * @return array<string, array<string, mixed>>
@@ -420,8 +420,14 @@ class CmsPlugins
         $plugin = self::find($key) ?? throw new RuntimeException('Невідомий плагін.');
         $source = resource_path('cms-plugins/'.$plugin['root']);
         $shared = resource_path('cms-plugins/_shared/GameConClient.php');
-        $files = collect(File::allFiles($source))->sortBy(fn ($f) => $f->getRelativePathname())->values();
-        $hash = substr(sha1($files->map(fn ($f) => $f->getRelativePathname().':'.$f->getMTime().':'.$f->getSize())->implode('|').filemtime($shared).self::VERSION), 0, 12);
+        $files = collect(File::allFiles($source))
+            ->reject(fn ($file) => in_array($file->getExtension(), ['pyc', 'pyo'], true))
+            ->sortBy(fn ($file) => $file->getRelativePathname())->values();
+        $guide = File::get(base_path('docs/DEVELOPER_API.md'));
+        $catalog = json_encode(ApiCatalog::reference(), JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
+        $hash = substr(hash('sha256', $files->map(fn ($file) => $file->getRelativePathname().':'.hash_file('sha256', $file->getPathname()))->implode('|').hash_file('sha256', $shared).$guide.$catalog), 0, 16);
+        $roots = $files->map(fn ($file) => str_replace('\\', '/', $file->getRelativePathname()))->map(fn ($name) => strstr($name, '/', true))->unique();
+        $prefix = $roots->count() === 1 && $roots->first() ? $roots->first().'/' : '';
         $dir = storage_path('app/cms-plugins');
         $path = $dir.'/gamecon-'.$key.'-'.self::VERSION.'-'.$hash.'.zip';
         if (is_file($path)) {
@@ -441,6 +447,8 @@ class CmsPlugins
         if ($plugin['shared'] !== null) {
             $zip->addFile($shared, $plugin['shared']);
         }
+        $zip->addFromString($prefix.'GAMECON-API.md', $guide);
+        $zip->addFromString($prefix.'gamecon-api.json', $catalog);
         $zip->close();
         rename($path.'.tmp', $path);
 

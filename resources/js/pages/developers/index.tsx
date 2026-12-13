@@ -54,6 +54,18 @@ type Props = {
     apps: DevApp[];
     scopes: { key: string; label: string }[];
     base: string;
+    reference: {
+        version: string;
+        operations: {
+            method: string;
+            path: string;
+            access: string;
+            description: string;
+            throttles: string[];
+        }[];
+        webhooks: Record<string, string>;
+    };
+    features: { modules: Feature[]; plugins: Feature[]; family_forum: boolean };
     limits: { user: number; app: number; apps: number };
     pro?: Pro;
     reveal: {
@@ -260,6 +272,8 @@ export default function Developers({
     scopes,
     base,
     limits,
+    reference,
+    features,
     reveal,
     pro,
 }: Props) {
@@ -339,7 +353,12 @@ export default function Developers({
                 {tab === 'oauth' && <OAuthDocs base={base} scopes={scopes} />}
                 {tab === 'api' && (
                     <>
-                        <ApiDocs base={base} limits={limits} />
+                        <ApiDocs
+                            base={base}
+                            limits={limits}
+                            reference={reference}
+                            features={features}
+                        />
                         <ApiSandbox base={base} />
                     </>
                 )}
@@ -932,27 +951,66 @@ curl -X POST ${base}/oauth/revoke -u "gc_…:gcs_…" -d token=gca_…`}</Code>
     );
 }
 
-function ApiDocs({ base, limits }: { base: string; limits: Props['limits'] }) {
-    const rows: [string, string, string, string][] = [
-        ['GET', '/me', 'profile', 'Хто дав доступ (email — з правом email)'],
-        ['GET', '/users/{username}', 'profile', 'Профіль за ніком'],
-        ['GET', '/me/friends', 'friends', 'Друзі (курсор next_cursor)'],
-        ['GET', '/me/posts', 'posts:read', 'Публікації людини'],
-        [
-            'POST',
-            '/me/posts',
-            'posts:write',
-            'Нова публікація: body, visibility',
-        ],
-        ['PUT', '/me/status', 'status', '«Граю в…»: kind, id, note, hours'],
-        ['DELETE', '/me/status', 'status', 'Прибрати статус'],
-        ['GET', '/me/notifications', 'notifications', 'Кількість непрочитаних'],
-    ];
+type Feature = { key: string; name: string; description: string };
+function ApiDocs({
+    base,
+    limits,
+    reference,
+    features,
+}: Pick<Props, 'limits' | 'features' | 'reference'> & { base: string }) {
+    const [query, setQuery] = useState('');
+    const matches = (...terms: string[]) =>
+        terms.join(' ').toLowerCase().includes(query.trim().toLowerCase());
+    const rows = reference.operations.filter((op) =>
+        matches(op.method, op.path, op.access, op.description),
+    );
 
     return (
         <section className="gc-solid space-y-4 rounded-2xl p-3.5 text-sm text-white/75">
             <h2 className="font-display text-xl font-bold text-white">
-                {tr('Публічний API')}
+                {tr('Публічний API')} {reference.version}
+            </h2>
+            <a
+                className="text-primary"
+                href={base + '/api/developer/v1/catalog'}
+            >
+                gamecon-api.json
+            </a>
+            <p>
+                {tr(
+                    'Доступні модулі та плагіни залежать від акаунта. Для перевірки через API запитайте право capabilities. Читання тем GameCon Family потребує окремого права forum:read.',
+                )}
+            </p>
+            <input
+                type="search"
+                className="w-full rounded-xl bg-white/10 p-3 text-white"
+                aria-label={tr('Пошук у довіднику')}
+                placeholder={tr('Метод, шлях, право, модуль або плагін')}
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+            />
+            {(['modules', 'plugins'] as const).map((group) => {
+                const items = features[group].filter((item) =>
+                    matches(item.key, item.name, item.description),
+                );
+                return (
+                    <details key={group} className="rounded-xl bg-white/5 p-3">
+                        <summary className="cursor-pointer">
+                            {group === 'modules' ? tr('Модулі') : tr('Плагіни')}{' '}
+                            ({items.length})
+                        </summary>
+                        {items.map((item) => (
+                            <p key={item.key} className="mt-2">
+                                <code className="text-primary">{item.key}</code>{' '}
+                                · <strong>{tr(item.name)}</strong> —{' '}
+                                {tr(item.description)}
+                            </p>
+                        ))}
+                    </details>
+                );
+            })}
+            <h2 className="font-display text-lg font-bold text-white">
+                {tr('Методи')} ({rows.length})
             </h2>
             <p>
                 {tr('Адреса')}:{' '}
@@ -960,7 +1018,7 @@ function ApiDocs({ base, limits }: { base: string; limits: Props['limits'] }) {
                     {base}/api/developer/v1
                 </code>
                 {' · '}
-                {tr('заголовок')}{' '}
+                {tr('Для методів OAuth')}{' '}
                 <code className="font-mono">Authorization: Bearer gca_…</code>
             </p>
             <div className="overflow-x-auto">
@@ -969,28 +1027,39 @@ function ApiDocs({ base, limits }: { base: string; limits: Props['limits'] }) {
                         <tr>
                             <th className="py-1 pr-3">{tr('Метод')}</th>
                             <th className="py-1 pr-3">{tr('Шлях')}</th>
-                            <th className="py-1 pr-3">{tr('Право')}</th>
+                            <th className="py-1 pr-3">{tr('Доступ')}</th>
                             <th className="py-1">{tr('Що робить')}</th>
                         </tr>
                     </thead>
                     <tbody>
-                        {rows.map(([m, p, s, d]) => (
-                            <tr
-                                key={m + p}
-                                className="border-t border-white/[0.06]"
-                            >
-                                <td className="py-1.5 pr-3 font-mono text-xs text-primary">
-                                    {m}
-                                </td>
-                                <td className="py-1.5 pr-3 font-mono text-xs">
-                                    {p}
-                                </td>
-                                <td className="py-1.5 pr-3 font-mono text-xs text-white/55">
-                                    {s}
-                                </td>
-                                <td className="py-1.5">{tr(d)}</td>
-                            </tr>
-                        ))}
+                        {rows.map(
+                            ({
+                                method: m,
+                                path: p,
+                                access: s,
+                                description: d,
+                                throttles,
+                            }) => (
+                                <tr
+                                    key={m + p}
+                                    className="border-t border-white/[0.06]"
+                                >
+                                    <td className="py-1.5 pr-3 font-mono text-xs text-primary">
+                                        {m}
+                                    </td>
+                                    <td className="py-1.5 pr-3 font-mono text-xs">
+                                        {p}
+                                    </td>
+                                    <td className="py-1.5 pr-3 font-mono text-xs text-white/55">
+                                        {s}
+                                    </td>
+                                    <td className="py-1.5">
+                                        {tr(d)}{' '}
+                                        <small>{throttles.join(' · ')}</small>
+                                    </td>
+                                </tr>
+                            ),
+                        )}
                     </tbody>
                 </table>
             </div>
@@ -1004,9 +1073,14 @@ function ApiDocs({ base, limits }: { base: string; limits: Props['limits'] }) {
             <h3 className="pt-2 font-display text-lg font-bold text-white">
                 {tr('Вебхуки')}
             </h3>
+            {Object.entries(reference.webhooks).map(([event, label]) => (
+                <p key={event}>
+                    <code>{event}</code> · {tr(label)}
+                </p>
+            ))}
             <p>
                 {tr(
-                    'Події: app.authorized, app.revoked, post.created і тестова webhook.test. Невдалу доставку повторимо тричі (10 с, 1 хв, 5 хв). Перевіряйте підпис і відкидайте запити старші за 5 хвилин.',
+                    'Тестова подія webhook.test. Невдалу доставку повторимо тричі (10 с, 1 хв, 5 хв). Перевіряйте підпис і відкидайте запити старші за 5 хвилин.',
                 )}
             </p>
             <Code>{`POST /your/webhook

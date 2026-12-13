@@ -130,6 +130,16 @@ if (! class_exists('GameConClient', false)) {
         }
 
         /** @return array<string, mixed> */
+        public function capabilities($accessToken)
+        {
+            return $this->request('GET', '/api/developer/v1/me/capabilities', null, (string) $accessToken);
+        }
+
+        public function familyForum($accessToken, $page = 1)
+        {
+            return $this->request('GET', '/api/developer/v1/groups/families/forum?page='.max(1, (int) $page), null, (string) $accessToken);
+        }
+
         private function request($method, $path, $form = null, $bearer = null)
         {
             $headers = ['Accept: application/json', 'User-Agent: GameCon-Login-Plugin/1.0'];

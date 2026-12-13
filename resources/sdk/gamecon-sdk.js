@@ -218,8 +218,9 @@ var GameConSDKModule = (function () {
                 playing: !0,
             },
         },
-        p = class {
-            version = `1.0.0`;
+        p = `1.2.0`,
+        m = class {
+            version = p;
             o;
             vp;
             token = null;
@@ -640,7 +641,11 @@ var GameConSDKModule = (function () {
                         method: `POST`,
                     }),
             };
+            capabilities() {
+                return this.api(`me/capabilities`);
+            }
             groups = {
+                forum: (e = 1) => this.api(`groups/families/forum?page=${e}`),
                 list: () => this.api(`groups`),
                 clanMembers: (e) => this.api(`groups/clans/${e}/members`),
                 familyMembers: (e) => this.api(`groups/families/${e}/members`),
@@ -716,8 +721,8 @@ var GameConSDKModule = (function () {
             async login() {
                 if (this.o.demo) return;
                 if (!this.o.redirectUri) return this.loginWithCode();
-                let e = m(crypto.getRandomValues(new Uint8Array(32))),
-                    t = m(
+                let e = h(crypto.getRandomValues(new Uint8Array(32))),
+                    t = h(
                         new Uint8Array(
                             await crypto.subtle.digest(
                                 `SHA-256`,
@@ -725,7 +730,7 @@ var GameConSDKModule = (function () {
                             ),
                         ),
                     ),
-                    n = m(crypto.getRandomValues(new Uint8Array(12)));
+                    n = h(crypto.getRandomValues(new Uint8Array(12)));
                 this.store(`pkce`, JSON.stringify({ verifier: e, state: n }));
                 let r = new URLSearchParams({
                     response_type: `code`,
@@ -2160,7 +2165,7 @@ button.gc-sdk-slot {
                     case `groups`: {
                         let e = this.family;
                         return e
-                            ? `${e.url ? `<a class="gc-sdk-btn" href="${i(e.url)}" target="_blank" rel="noopener">${r(`external`)}${t(`Керувати на GameCon: ранги, заявки, події`)}</a>` : ``}<div class="gc-sdk-stats"><div class="gc-sdk-slot gc-sdk-stat"><span class="gc-sdk-sub">${t(`Казна штабу`)}</span><b>${n(e.treasury)}</b></div><div class="gc-sdk-slot gc-sdk-stat"><span class="gc-sdk-sub">${t(`Мій баланс`)}</span><b>${n(e.my_balance)}</b></div></div>${e.members
+                            ? `${e.url ? `<a class="gc-sdk-btn" href="${i(`${e.url.replace(/\/$/, ``)}/reports`)}" target="_blank" rel="noopener">${r(`external`)}${t(`Здати звіт зі скріншотами`)}</a><a class="gc-sdk-btn" href="${i(e.url)}" target="_blank" rel="noopener">${r(`external`)}${t(`Керувати на GameCon: ранги, заявки, події`)}</a>` : ``}<div class="gc-sdk-stats"><div class="gc-sdk-slot gc-sdk-stat"><span class="gc-sdk-sub">${t(`Казна штабу`)}</span><b>${n(e.treasury)}</b></div><div class="gc-sdk-slot gc-sdk-stat"><span class="gc-sdk-sub">${t(`Мій баланс`)}</span><b>${n(e.my_balance)}</b></div></div>${e.members
                                   .slice(0, 8)
                                   .map((e) =>
                                       this.memberRow({ ...e, mic: void 0 }),
@@ -2598,21 +2603,21 @@ ${this.chatBody(!1)}</aside>`;
                 this.given = e;
             }
         };
-    function m(e) {
+    function h(e) {
         let t = ``;
         return (
             e.forEach((e) => (t += String.fromCharCode(e))),
             btoa(t).replace(/\+/g, `-`).replace(/\//g, `_`).replace(/=+$/, ``)
         );
     }
-    var h = {
-        version: `1.0.0`,
+    var g = {
+        version: p,
         instance: null,
         async init(e = {}) {
-            h.instance?.destroy();
-            let t = new p(e);
-            return (t.setGiven(e), (h.instance = t), t.start());
+            g.instance?.destroy();
+            let t = new m(e);
+            return (t.setGiven(e), (g.instance = t), t.start());
         },
     };
-    return ((window.GameConSDK = h), h);
+    return ((window.GameConSDK = g), g);
 })();

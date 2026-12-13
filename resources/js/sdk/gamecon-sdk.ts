@@ -330,8 +330,9 @@ const DEMO = {
 };
 
 // ───────── Сам SDK ─────────
+const sdkVersion = '1.2.0';
 class Sdk {
-    readonly version = '1.0.0';
+    readonly version = sdkVersion;
     private o: GameConOptions & {
         base: string;
         demo: boolean;
@@ -826,7 +827,15 @@ class Sdk {
     };
 
     /** Сім’я, клани й гільдії людини, склад і керування (ранг, вигнати, прийняти заявку). */
+    capabilities() {
+        return this.api<Record<string, unknown>>('me/capabilities');
+    }
+
     readonly groups = {
+        forum: (page = 1) =>
+            this.api<Record<string, unknown>>(
+                `groups/families/forum?page=${page}`,
+            ),
         list: () => this.api<Record<string, unknown>>('groups'),
         clanMembers: (clan: number) =>
             this.api<{ data: Record<string, unknown>[] }>(
@@ -2090,7 +2099,7 @@ function b64url(bytes: Uint8Array): string {
 }
 
 const GameConSDK = {
-    version: '1.0.0',
+    version: sdkVersion,
     instance: null as Sdk | null,
     async init(options: GameConOptions = {}): Promise<Sdk> {
         GameConSDK.instance?.destroy();

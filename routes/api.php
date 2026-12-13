@@ -208,9 +208,13 @@ Route::post('bots/telegram', Bots\TelegramWebhookController::class)->middleware(
 // Вебхук UkraineAlarm v3 (миттєві тривоги й відбої): лише сигнал перевірити API.
 // Публічний API для сторонніх застосунків (OAuth-токен людини або ключ застосунку).
 Route::prefix('developer/v1')->group(function () {
+    Route::get('catalog', [DeveloperApiController::class, 'catalog'])->middleware('throttle:60,1');
+
     // Дзвіночок сповіщень на сайтах розробників (токен з userinfo, лише кількість).
     Route::get('bell', [EmbedKitController::class, 'bell'])->middleware('throttle:120,1');
     Route::middleware('oauth')->group(function () {
+        Route::get('me/capabilities', [DeveloperApiController::class, 'capabilities'])->middleware('oauth:capabilities');
+        Route::get('groups/families/forum', [DeveloperApiController::class, 'forum'])->middleware('oauth:forum:read');
         Route::get('me', [DeveloperApiController::class, 'me'])->middleware('oauth:profile');
         Route::get('userinfo', [DeveloperApiController::class, 'userinfo'])->middleware('oauth:profile');
         Route::get('users/{username}', [DeveloperApiController::class, 'user'])->middleware('oauth:profile');
