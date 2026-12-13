@@ -41,6 +41,8 @@ void main() {
           'title': ['[APEX] APEX', '[MON] MONSORY', 'Hikaro Haruko', 'Павло', 'Ірина', 'Олег'][i % 6],
           'unread': i == 0 ? 1 : (i == 3 ? 126 : 0),
           'is_muted': i == 3,
+          'pinned': i == 0,
+          if (i == 3) 'peer': {'username':'pavlo','is_online':true},
           'last_message': {'preview': i < 2 ? 'Тижневі виплати · 07.12–13.12' : 'До зустрічі на сервері!'},
         },
     ],
@@ -166,6 +168,21 @@ void main() {
                 File('$out/$screen-${light ? 'light' : 'dark'}.png').writeAsBytesSync(bytes!.buffer.asUint8List());
                 image.dispose();
               });
+            }
+            if (screen == 'inbox') {
+              await tester.tap(find.text('Непрочитані'));
+              await tester.pump(const Duration(milliseconds: 350));
+              expect(find.byType(UnreadBadge),findsNWidgets(2));
+              expect(find.text('Hikaro Haruko'),findsNothing);
+              await tester.enterText(find.byType(TextField), '@PAVLO');
+              await tester.pump();
+              expect(find.text('Павло'), findsOneWidget);
+              expect(find.byType(UnreadBadge), findsOneWidget);
+              await tester.enterText(find.byType(TextField), '');
+              await tester.tap(find.text('Групи'));
+              await tester.pump();
+              expect(find.text('[MON] MONSORY'),findsOneWidget);
+              expect(find.text('Павло'),findsNothing);
             }
             await tester.pumpWidget(const SizedBox());
             router.dispose();

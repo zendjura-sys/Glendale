@@ -636,7 +636,8 @@ class Swap extends StatelessWidget {
 
 /// Рядок пілюль-фільтрів («Усі тематики», «Ігри», «Кіберспорт»).
 class ChipRow extends StatelessWidget {
-  const ChipRow({required this.options, required this.selected, required this.onSelect, super.key});
+  const ChipRow({required this.options, required this.selected, required this.onSelect, this.compact = false, super.key});
+  final bool compact;
   final List<(String, String)> options;
   final String selected;
   final ValueChanged<String> onSelect;
@@ -649,8 +650,8 @@ class ChipRow extends StatelessWidget {
         children: [
           for (final option in options)
             Padding(
-              padding: EdgeInsets.only(right: 8),
-              child: SelectPill(label: option.$2, selected: selected == option.$1, onTap: () => onSelect(option.$1)),
+              padding: EdgeInsets.only(right: compact ? 5 : 8),
+              child: SelectPill(compact: compact, label: option.$2, selected: selected == option.$1, onTap: () => onSelect(option.$1)),
             ),
         ],
       ),
@@ -659,7 +660,8 @@ class ChipRow extends StatelessWidget {
 }
 
 class SelectPill extends StatelessWidget {
-  const SelectPill({required this.label, required this.selected, required this.onTap, this.icon, super.key});
+  const SelectPill({required this.label, required this.selected, required this.onTap, this.icon, this.compact = false, super.key});
+  final bool compact;
   final String label;
   final bool selected;
   final VoidCallback onTap;
@@ -681,7 +683,7 @@ class SelectPill extends StatelessWidget {
         child: AnimatedContainer(
           duration: context.motion(MotionDurations.standard),
           curve: MotionCurves.easeOutCubic,
-          padding: EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          padding: EdgeInsets.symmetric(horizontal: compact ? 9 : 16, vertical: 10),
           decoration: BoxDecoration(
             color: selected ? Colors.white.withValues(alpha: palette.isLight ? .65 : .18) : glass.nestedFill,
             borderRadius: BorderRadius.circular(999),

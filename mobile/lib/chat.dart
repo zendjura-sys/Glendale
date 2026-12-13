@@ -85,6 +85,7 @@ class MessagesScreen extends StatefulWidget {
 class _MessagesScreenState extends State<MessagesScreen> {
   final query = TextEditingController();
   late int? selected = widget.selected;
+  String filter = 'all';
   List<Map<String, dynamic>> conversations = [];
   bool loading = true;
   Timer? poll;
@@ -146,28 +147,46 @@ class _MessagesScreenState extends State<MessagesScreen> {
 
   Widget _list(BuildContext context, {required bool split}) {
     final q = query.text.trim().toLowerCase();
-    final shown = q.isEmpty ? conversations : conversations.where((c) => (text(c['title']) ?? '').toLowerCase().contains(q)).toList();
+    final shown = conversations.where((c) {
+      final matches = switch (filter) {
+        'unread' => intOf(c['unread']) > 0,
+        'direct' => c['type'] == 'direct',
+        'group' => c['type'] == 'group',
+        _ => true,
+      };
+      if (!matches || q.isEmpty) return matches;
+      final username = text(mapOf(c['peer'])['username']);
+      return (text(c['title']) ?? '').toLowerCase().contains(q) ||
+          (username != null && '@$username'.toLowerCase().contains(q));
+    }).toList();
     return ScreenScroll(
       onRefresh: _load,
       children: [
+        Row(children: [
+          Expanded(child: Text(tr('Чати'), style: display(24))),
+          if (AppScope.of(context).session.pluginOn('hub'))
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: RoundIcon(icon: LucideIcons.layoutPanelLeft, tooltip: tr('Хаб'), color: soft, onTap: () => context.push('/hub')),
+            ),
+          RoundIcon(icon: LucideIcons.squarePen, tooltip: tr('Нове повідомлення'), onTap: () => showNewConversation(context)),
+        ]),
+        const SizedBox(height: 12),
+        GcField(controller: query, label: tr('Пошук за назвою або @ніком'), icon: LucideIcons.search, dense: true, pill: true, onChanged: (_) => setState(() {})),
+        const SizedBox(height: 12),
+        ChipRow(
+          compact: true,
+          options: [('all', tr('Усі')), ('unread', tr('Непрочитані')), ('group', tr('Групи')), ('direct', tr('Особисті'))],
+          selected: filter,
+          onSelect: (value) => setState(() => filter = value),
+        ),
+        const SizedBox(height: 12),
         Glass(
-          padding: const EdgeInsets.fromLTRB(14, 16, 14, 10),
+          padding: const EdgeInsets.all(8),
           radius: 24,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(children: [
-                Expanded(child: Text(tr('Повідомлення'), style: display(20))),
-                if (AppScope.of(context).session.pluginOn('hub'))
-                  Padding(
-                    padding: const EdgeInsets.only(right: 6),
-                    child: RoundIcon(icon: LucideIcons.layoutPanelLeft, tooltip: tr('Хаб'), color: soft, onTap: () => context.push('/hub')),
-                  ),
-                RoundIcon(icon: LucideIcons.squarePen, tooltip: tr('Нове повідомлення'), color: soft, onTap: () => showNewConversation(context)),
-              ]),
-              const SizedBox(height: 12),
-              GcField(controller: query, label: tr('Пошук'), icon: LucideIcons.search, dense: true, onChanged: (_) => setState(() {})),
-              const SizedBox(height: 8),
               if (loading)
                 const ListSkeleton(rows: 5)
               else if (conversations.isEmpty)
@@ -181,7 +200,7 @@ class _MessagesScreenState extends State<MessagesScreen> {
                   onAction: () => showNewConversation(context),
                 )
               else if (shown.isEmpty)
-                QuietEmpty(icon: LucideIcons.searchX, text: tr('Нічого не знайдено'))
+                QuietEmpty(icon: LucideIcons.searchX, text: q.isEmpty && filter == 'unread' ? tr('Усі повідомлення прочитано') : tr('Нічого не знайдено'))
               else
                 for (final conversation in shown)
                   _ConversationRow(
@@ -265,26 +284,26 @@ class _ConversationRowState extends State<_ConversationRow> {
       borderRadius: BorderRadius.circular(16),
       onTap: widget.onOpen ?? () => context.push('/messages/${conversation['id']}'),
       child: Container(
-        decoration: widget.active ? BoxDecoration(color: primary.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(16)) : null,
+        decoration: BoxDecoration(
+          color: widget.active ? primary.withValues(alpha: .14) : unread > 0 ? const Color(0xff7487ff).withValues(alpha: .12) : null,
+          borderRadius: BorderRadius.circular(16),
+        ),
         child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 4),
+        padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 8),
         child: Row(
           children: [
             group && text(conversation['avatar_url']) == null
-                ? Container(
-                    width: 50,
-                    height: 50,
-                    decoration: BoxDecoration(gradient: buttonGradient, shape: BoxShape.circle),
-                    child: const Icon(LucideIcons.usersRound, color: Colors.white),
-                  )
-                : Avatar(url: text(conversation['avatar_url']), name: title, size: 50, online: peer?['is_online'] == true),
+                ? Avatar(name: title.replaceAll(RegExp(r'\[[^\]]+\]\s*'), '').trim(), size: 48, square: true)
+                : Avatar(url: text(conversation['avatar_url']), name: title, square: group, size: 48, online: peer?['is_online'] == true),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(children: [
-                    Expanded(child: FitText(title, style: body(15, weight: FontWeight.w700))),
+                    Expanded(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: body(15, weight: FontWeight.w700))),
+                    if (conversation['pinned'] == true)
+                      Padding(padding: const EdgeInsets.only(right: 4), child: Icon(LucideIcons.pin, size: 14, color: soft)),
                     if (conversation['is_muted'] == true) Padding(padding: EdgeInsets.only(right: 4), child: Icon(LucideIcons.bellOff, size: 14, color: faint)),
                     if (last != null) Text(shortStamp(last['created_at']), style: body(11.5, color: muted)),
                   ]),
