@@ -1707,6 +1707,8 @@ function RemotePanel({ engine }: { engine: StudioEngine }) {
         const r = await window.gamecon.studio.remote(on);
         if (!on || !r) return setRemote(null);
         if (!r.ok || !r.url || !r.qr) return setNote(r.message ?? 'Не вдалося увімкнути пульт.');
+        // Кожен новий сервер починає без стану, навіть якщо сцени не змінилися.
+        last.current = '';
         setRemote({ url: r.url, qr: r.qr });
         setShow(true);
     };

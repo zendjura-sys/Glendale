@@ -91,7 +91,7 @@
 
 ### 2.4. Застосунок Android і годинник (`mobile/`)
 
-- **Flutter / Dart 3**. Версія: `gamecon_version` (Г.ГГММ.X.Y, зараз 1.2612.4.3) + semver `version` (1.2612.4+209).
+- **Flutter / Dart 3**. Версія: `gamecon_version` (Г.ГГММ.X.Y, зараз 1.2612.4.4) + semver `version` (1.2612.4+210).
 - Пакети: `go_router` (навігація, StatefulShellRoute), `http`, `shared_preferences`, `cached_network_image`,
   `just_audio` + `audio_service` + `audio_session` (музика у фоні), `video_player` (плеєр кіно),
   `webview_flutter` (плеєри балансерів), **`livekit_client`** + `flutter_webrtc` (голос), `record`,

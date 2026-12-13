@@ -30,6 +30,12 @@ describe('пульт студії з телефона', () => {
         ).toEqual(['192.168.1.42', '172.20.1.5']);
     });
 
+    it('QR не пропонує публічні адреси або адреси поза приватними підмережами', () => {
+        const addresses = ['203.0.113.5', '172.15.0.1', '172.16.0.2', '172.31.0.2', '172.32.0.2', '10.2.0.1', '10.0.0.300'];
+        expect(lanAddresses({ ethernet: addresses.map((address) => ({ family: 4, address, internal: false })) }))
+            .toEqual(['10.2.0.1', '172.16.0.2', '172.31.0.2']);
+    });
+
     it('сторінка — з токеном і без зовнішніх файлів', () => {
         const html = remotePage('tok"en');
         expect(html).toContain('const T="tok\\"en"');

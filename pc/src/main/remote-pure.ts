@@ -1,3 +1,4 @@
+import { isIPv4 } from 'node:net';
 import { timingSafeEqual } from 'node:crypto';
 import { parseStudioAction } from './studio-hotkeys';
 
@@ -33,13 +34,15 @@ export function remoteAction(body: string): string | null {
     return parseStudioAction(action) ? action : null;
 }
 
-/** IPv4-адреси ПК у локальній мережі (Wi-Fi, Ethernet), без внутрішніх і віртуальних 169.254. */
+/** Тільки приватні IPv4-адреси, які приймає studioRemoteUri у Flutter. */
 export function lanAddresses(nets: Record<string, { family: string | number; address: string; internal: boolean }[] | undefined>): string[] {
     const out: string[] = [];
     for (const list of Object.values(nets)) {
         for (const n of list ?? []) {
             const v4 = n.family === 'IPv4' || n.family === 4;
-            if (v4 && !n.internal && !n.address.startsWith('169.254.')) out.push(n.address);
+            if (!v4 || n.internal || !isIPv4(n.address)) continue;
+            const [a, b] = n.address.split('.').map(Number);
+            if (a === 10 || (a === 192 && b === 168) || (a === 172 && b >= 16 && b <= 31)) out.push(n.address);
         }
     }
     // Спершу домашні мережі 192.168.*, далі 10.* і 172.16–31.*.
