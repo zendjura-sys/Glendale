@@ -333,7 +333,7 @@ export class StudioEngine {
                 m.stop?.();
                 this.media.delete(id);
                 this.keyCanvases.delete(id);
-                this.keyCanvases.delete(`${id}:v`);
+                this.processedAt.delete(id);
             }
         }
         for (const [id, s] of needed) if (!this.media.has(id)) void this.acquire(id, s);
@@ -472,6 +472,7 @@ export class StudioEngine {
     // ───────── Компонування ─────────
 
     private loop(now: number): void {
+        this.frameNo++;
         this.updateGates(now);
         const { width, height } = this.canvas;
         const ctx = this.ctx;
@@ -639,7 +640,7 @@ export class StudioEngine {
         }
     }
 
-    private drawSource(src: Source, s: Source, ctx: CanvasRenderingContext2D, vertical: boolean): void {
+    private drawSource(src: Source, s: Source, ctx: CanvasRenderingContext2D, _vertical: boolean): void {
         if (s.kind === 'scene') {
             // Вкладена сцена: уся сцена в масштабі рамки джерела (як група в OBS).
             const inner = this.config.scenes.find((x) => x.id === s.props.scene);
@@ -682,7 +683,7 @@ export class StudioEngine {
         const dw = sw * scale;
         const dh = sh * scale;
         const lut = f?.lut ? this.lutFor(f.lut.key) : null;
-        const image = f?.chroma?.on || lut || f?.bg ? this.processed(vertical ? `${src.id}:v` : src.id, el, sx, sy, sw, sh, dw, dh, f?.chroma?.on ? f.chroma : null, lut, f?.lut?.strength ?? 1, f?.bg ?? null) : null;
+        const image = f?.chroma?.on || lut || f?.bg ? this.processedOnce(src.id, el, sx, sy, sw, sh, dw, dh, f?.chroma?.on ? f.chroma : null, lut, f?.lut?.strength ?? 1, f?.bg ?? null) : null;
         ctx.save();
         ctx.beginPath();
         ctx.rect(s.x, s.y, s.w, s.h);
@@ -721,6 +722,18 @@ export class StudioEngine {
                 .catch(() => this.luts.set(key, null));
         }
         return this.luts.get(key) ?? null;
+    }
+
+    /** Номер кадру: обробка джерела рахується раз на кадр і ділиться між 16:9, 9:16 і прев'ю студії. */
+    private frameNo = 0;
+    private processedAt = new Map<string, { frame: number; canvas: HTMLCanvasElement | null }>();
+
+    private processedOnce(id: string, ...args: Parameters<StudioEngine['processed']> extends [string, ...infer R] ? R : never): HTMLCanvasElement | null {
+        const hit = this.processedAt.get(id);
+        if (hit && hit.frame === this.frameNo) return hit.canvas;
+        const canvas = this.processed(id, ...args);
+        this.processedAt.set(id, { frame: this.frameNo, canvas });
+        return canvas;
     }
 
     /**

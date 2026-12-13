@@ -615,7 +615,7 @@ function Preview({ engine, selected, onSelect, onChange }: { engine: StudioEngin
 
     const sg = source ? geom(source) : null;
     const editor = (
-            <div ref={box} onPointerDown={pick} className={`relative overflow-hidden rounded-xl bg-black shadow-[0_0_60px_rgba(34,211,238,0.12)] ring-1 ring-white/10 ${vert ? 'h-full max-h-full' : 'w-full'}`} style={{ aspectRatio: `${width} / ${height}` }}>
+            <div ref={box} onPointerDown={pick} className={`relative overflow-hidden rounded-xl bg-black shadow-[0_0_60px_rgba(34,211,238,0.12)] ring-1 ring-white/10 ${vert ? 'h-full max-h-full' : 'w-full'}`} style={{ aspectRatio: `${width} / ${height}`, width: !vert && !studio && engine.config.vertical?.on ? `min(100cqw, calc(100cqh * ${width} / ${height}))` : undefined }}>
                 {source && sg && !(vert && source.v?.hidden) && (
                     <div
                         onPointerDown={(e) => drag(e, 'move')}
@@ -649,7 +649,8 @@ function Preview({ engine, selected, onSelect, onChange }: { engine: StudioEngin
                     {tab('h', '16:9 · основний')}
                     {tab('v', '9:16 · вертикаль')}
                 </div>
-                <div className="flex min-h-0 w-full flex-1 items-center justify-center">{editor}</div>
+                {/* Контейнер розміру: прев'ю 16:9 вписується й не налазить на перемикач. */}
+                <div className="flex min-h-0 w-full flex-1 items-center justify-center [container-type:size]">{editor}</div>
                 {vert && <p className="shrink-0 text-[11px] text-white/40">Вертикаль показує сцену в ефірі. Розташування тут не змінює основний вихід.</p>}
             </div>
         );
