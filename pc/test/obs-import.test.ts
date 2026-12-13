@@ -56,7 +56,7 @@ describe('імпорт сцен з OBS', () => {
     });
 });
 
-import { addCollection, ensureCollections, removeCollection, switchCollection } from '../src/renderer/src/studio/collections';
+import { addCollection, captureProfile, ensureCollections, removeCollection, switchCollection } from '../src/renderer/src/studio/collections';
 
 describe('колекції сцен', () => {
     const scene = (id: string) => ({ id, name: id, sources: [] });
@@ -83,5 +83,29 @@ describe('колекції сцен', () => {
         expect(removeCollection(config)).toBe(true);
         expect(config.scenes.map((s) => s.id)).toEqual(['a']);
         expect(config.collections).toHaveLength(1);
+    });
+});
+
+describe('профіль виводу колекції', () => {
+    it('колекція зі своїм профілем перемикає якість, без профілю — лишає як є', () => {
+        let n = 0;
+        const config: Parameters<typeof switchCollection>[0] = { scenes: [], active: '', output: { width: 1920, height: 1080, fps: 60, bitrate: 6000 }, encoder: { id: 'nvenc', preset: 'quality' } };
+        ensureCollections(config, () => `c${++n}`);
+        const rp = addCollection(config, 'RP', [], '', () => `c${++n}`);
+        // Як в інтерфейсі: на відкритій колекції змінили якість і ввімкнули «свій профіль».
+        const main = { ...config.output! };
+        config.output = { width: 1280, height: 720, fps: 30, bitrate: 3000 };
+        config.encoder = { id: 'x264', preset: 'speed' };
+        rp.profile = captureProfile(config);
+        switchCollection(config, 'c1');
+        expect(config.output).toEqual(main);
+        expect(config.encoder?.id).toBe('nvenc');
+        switchCollection(config, rp.id);
+        expect(config.output).toEqual({ width: 1280, height: 720, fps: 30, bitrate: 3000 });
+        expect(config.encoder?.id).toBe('x264');
+        config.output!.bitrate = 3500;
+        switchCollection(config, 'c1');
+        expect(rp.profile?.output.bitrate).toBe(3500);
+        expect(config.output?.width).toBe(1920);
     });
 });

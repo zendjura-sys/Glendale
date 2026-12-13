@@ -59,7 +59,7 @@ import { NotchBadge, NotchedCard } from '@/components/NotchedCard';
 import { IconButton } from '@/components/ui';
 import { api } from '@/lib/api';
 import { defaultConfig, migrateRestream, type Scene, type Source, type SourceKind, type StudioConfig, StudioEngine, uid } from './engine';
-import { addCollection, ensureCollections, removeCollection, switchCollection } from './collections';
+import { addCollection, captureProfile, ensureCollections, removeCollection, switchCollection } from './collections';
 import { mediaStore } from './media-store';
 import { TemplatesDialog } from './TemplatesDialog';
 import { importObs, type ObsCollection } from './obs-import';
@@ -1290,6 +1290,7 @@ function Outputs({ engine, onChange, run }: { engine: StudioEngine; onChange: ()
                     <input type="range" min={1500} max={12000} step={500} value={out.bitrate} onChange={(e) => ((out.bitrate = Number(e.target.value)), onChange())} className="min-w-0 flex-1 accent-[#22d3ee]" disabled={engine.live || engine.rtmp} aria-label="Бітрейт" />
                 </label>
                 <EncoderRow engine={engine} onChange={onChange} />
+                <ProfileRow engine={engine} onChange={onChange} />
                 <div className="flex gap-1.5">
                     <button
                         type="button"
@@ -2025,14 +2026,39 @@ function StatsButton({ engine }: { engine: StudioEngine }) {
     );
 }
 
+/** Свої налаштування якості для поточної колекції (гри): вмикаються при перемиканні колекції. */
+function ProfileRow({ engine, onChange }: { engine: StudioEngine; onChange: () => void }) {
+    const config = engine.config;
+    const list = ensureCollections(config, uid);
+    const current = list.find((c) => c.id === config.collection);
+    if (!current || list.length < 2) return null;
+    return (
+        <label className="flex items-center gap-2 text-xs text-white/60" title="Роздільність, FPS, бітрейт і кодувальник запам'ятаються для цієї колекції й увімкнуться, коли ви її оберете">
+            <input
+                type="checkbox"
+                className="accent-[#22d3ee]"
+                checked={Boolean(current.profile)}
+                disabled={engine.live || engine.rtmp || engine.recording}
+                onChange={(e) => {
+                    current.profile = e.target.checked ? captureProfile(config) : undefined;
+                    onChange();
+                }}
+            />
+            <span className="truncate">Своя якість для «{current.name}»</span>
+        </label>
+    );
+}
+
 /** Колекції сцен (свій набір для кожної гри) й імпорт колекції з OBS. */
 function Collections({ engine, onChange, onError }: { engine: StudioEngine; onChange: () => void; onError: (message: string | null) => void }) {
     const config = engine.config;
     const list = ensureCollections(config, uid);
     const done = (): void => {
         engine.reloadScenes();
+        engine.resize();
         onChange();
     };
+    const busy = engine.live || engine.rtmp || engine.recording;
     const importFile = (): void => {
         const input = document.createElement('input');
         input.type = 'file';
@@ -2062,6 +2088,8 @@ function Collections({ engine, onChange, onError }: { engine: StudioEngine; onCh
             <select
                 value={config.collection}
                 onChange={(e) => switchCollection(config, e.target.value) && done()}
+                disabled={busy}
+                title={busy ? 'Колекцію можна змінити після ефіру й запису' : undefined}
                 aria-label="Колекція сцен"
                 className="min-w-0 flex-1 rounded-md bg-white/5 px-1.5 py-1 text-xs text-white outline-none"
             >

@@ -1,8 +1,26 @@
 import type { Scene } from './engine';
 
 /** Колекції сцен: окремий набір сцен для кожної гри чи формату (як «Колекції сцен» в OBS). */
-export type Collection = { id: string; name: string; scenes: Scene[]; active: string };
-export type WithCollections = { scenes: Scene[]; active: string; preview?: string; collections?: Collection[]; collection?: string };
+/** Профіль виводу колекції: своя роздільність, FPS, бітрейт і кодувальник (напр. 1080p60 для CS2, 720p30 для RP). */
+export type OutputProfile = { output: { width: number; height: number; fps: number; bitrate: number }; encoder?: { id: string; preset: string } };
+export type Collection = { id: string; name: string; scenes: Scene[]; active: string; profile?: OutputProfile };
+export type WithCollections = {
+    scenes: Scene[];
+    active: string;
+    preview?: string;
+    collections?: Collection[];
+    collection?: string;
+    output?: OutputProfile['output'];
+    encoder?: OutputProfile['encoder'];
+    /** Спільний профіль колекцій без власного. */
+    baseProfile?: OutputProfile;
+};
+
+/** Зняти поточні налаштування виводу в профіль (копією). */
+export function captureProfile(config: WithCollections): OutputProfile | undefined {
+    if (!config.output) return undefined;
+    return { output: { ...config.output }, encoder: config.encoder ? { ...config.encoder } : undefined };
+}
 
 /** Поточний набір сцен завжди лежить у scenes/active; у collections — збережені копії інших. */
 export function ensureCollections(config: WithCollections, makeId: () => string): Collection[] {
@@ -24,6 +42,14 @@ export function switchCollection(config: WithCollections, target: string): boole
     if (current) {
         current.scenes = config.scenes;
         current.active = config.active;
+        // Колекція зі своїм профілем пам’ятає, що змінили, поки вона була відкрита.
+        if (current.profile) current.profile = captureProfile(config);
+        else config.baseProfile = captureProfile(config);
+    }
+    const profile = next.profile ?? config.baseProfile;
+    if (profile && config.output) {
+        Object.assign(config.output, profile.output);
+        if (profile.encoder) config.encoder = { ...profile.encoder };
     }
     config.scenes = next.scenes;
     config.active = next.active;
