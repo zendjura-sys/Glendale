@@ -43,7 +43,9 @@ class RankPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final r = intOf(rank);
-    final color = rankColors[r] ?? soft;
+    final color = palette.isLight && rankColors.containsKey(r)
+        ? (r == 10 ? const Color(0xff864600) : const Color(0xff533899))
+        : rankColors[r] ?? soft;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
       decoration: BoxDecoration(color: color.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(8)),
@@ -65,10 +67,17 @@ class FamilyLogo extends StatelessWidget {
       width: size,
       height: size,
       alignment: Alignment.center,
-      decoration: BoxDecoration(color: field, borderRadius: BorderRadius.circular(size * 0.24)),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(size * 0.24),
+        border: Border.all(color: Colors.white24),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft, end: Alignment.bottomRight,
+          colors: [Color(0xff6657df), Color(0xff233370), Color(0xff121a39)],
+        ),
+      ),
       child: Padding(
         padding: const EdgeInsets.all(4),
-        child: FittedBox(child: Text('${family['tag'] ?? '?'}'.toUpperCase(), style: display(size * 0.3))),
+        child: FittedBox(child: Text('${family['tag'] ?? '?'}'.toUpperCase(), style: display(size * 0.3).copyWith(color: Colors.white))),
       ),
     );
   }
@@ -208,6 +217,7 @@ class _FamiliesScreenState extends State<FamiliesScreen> {
     final mine = maps(data['mine']);
     final servers = maps(data['servers']);
     return ScreenScroll(
+      belowHeader: true,
       onRefresh: () => _load(reset: true),
       children: [
         PageTitle(
@@ -385,7 +395,7 @@ class FamilyCard extends StatelessWidget {
               const SizedBox(width: 5),
               Text(compact(family['members_count']), style: body(12, color: soft)),
             ]),
-            if (family['is_recruiting'] == true) Pill(label: tr('Набір відкрито'), color: green),
+            if (family['is_recruiting'] == true) Pill(label: tr('Набір відкрито'), color: palette.isLight ? const Color(0xff086548) : green),
           ]),
         ])),
         Icon(LucideIcons.chevronRight, size: 16, color: muted),
@@ -468,6 +478,7 @@ class _CreateFamilyScreenState extends State<CreateFamilyScreen> {
   Widget build(BuildContext context) {
     final ready = serverId != null && name.text.trim().length >= 2 && tag.text.trim().length >= 2 && nickname.text.trim().isNotEmpty && staticId.text.trim().isNotEmpty;
     return ScreenScroll(
+      belowHeader: true,
       children: [
         Row(children: [
           RoundIcon(icon: LucideIcons.arrowLeft, onTap: () => context.canPop() ? context.pop() : context.go('/families')),
@@ -798,6 +809,7 @@ class _FamilyScreenState extends State<FamilyScreen> {
     final hasChat = family['conversation_id'] != null;
 
     return ScreenScroll(
+      belowHeader: true,
       controller: scroll,
       onRefresh: load,
       padding: const EdgeInsets.fromLTRB(14, 6, 14, 110),
@@ -882,31 +894,47 @@ class FamilyIdentityBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final server = text(mapOf(family['server'])['name']);
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(22),
-      child: Stack(children: [
-        Positioned.fill(child: text(family['cover_url']) != null
-            ? NetImage(text(family['cover_url']))
-            : Image.asset('assets/brand/families.webp', fit: BoxFit.cover)),
-        Positioned.fill(child: ColoredBox(color: palette.isLight ? const Color(0xD9F0F4FF) : const Color(0x9A090F22))),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(14, 24, 10, 16),
-          child: Column(children: [
-            CommunityIdentity(
-              logo: FamilyLogo(family: family, size: 52),
-              tag: text(family['tag']),
-              name: text(family['name']) ?? '',
-              verified: family['verified'] == true || family['status'] == 'verified',
-              meta: server ?? tr('Сім’я'),
-              shareUrl: '${Api.root}/families/$slug',
-              onSettings: onSettings,
+    final count = intOf(family['members_count']);
+    final verified = family['verified'] == true || family['status'] == 'verified';
+    return Glass(
+      radius: 24,
+      padding: EdgeInsets.zero,
+      child: Column(children: [
+        ClipRRect(
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          child: Stack(children: [
+            Positioned.fill(child: text(family['cover_url']) != null
+                ? NetImage(text(family['cover_url']))
+                : Image.asset('assets/brand/families.webp', fit: BoxFit.cover)),
+            Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(
+              gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter,
+                colors: palette.isLight
+                    ? const [Color(0x00edf3ff), Color(0xf5edf3ff)]
+                    : const [Color(0x00090f22), Color(0xfc090f22)],
+                stops: const [.14, .82]),
+            ))),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 90, 6, 14),
+              child: CommunityIdentity(
+                logo: FamilyLogo(family: family, size: 52),
+                tag: null,
+                name: text(family['name']) ?? '',
+                verified: verified,
+                meta: [if (text(family['tag']) != null) '[${family['tag']}]', server ?? tr('Сім’я')].join(' · '),
+                shareUrl: '${Api.root}/families/$slug',
+                onSettings: onSettings,
+              ),
             ),
-            const SizedBox(height: 12),
-            Wrap(spacing: 8, runSpacing: 6, children: [
-              Pill(label: tr('{n} учасників', {'n': compact(family['members_count'])}), icon: LucideIcons.usersRound, color: ink),
-              if (member) Pill(label: tr('Скарбниця {v}', {'v': hryvniaShort(family['treasury'])}), color: ink),
-              if (!member && family['is_recruiting'] == true) Pill(label: tr('Набір відкрито'), color: green),
-            ]),
+          ]),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
+          child: Row(children: [
+            StatColumn(compact(count), plural(count, 'учасник', 'учасники', 'учасників'), icon: LucideIcons.usersRound),
+            if (member && family['treasury'] != null)
+              StatColumn(hryvniaShort(family['treasury']), tr('Скарбниця'), icon: LucideIcons.wallet)
+            else if (family['is_recruiting'] == true && family['status'] != 'suspended')
+              Expanded(child: Center(child: Pill(label: tr('Набір відкрито'), color: palette.isLight ? const Color(0xff086548) : green))),
           ]),
         ),
       ]),
@@ -985,12 +1013,15 @@ class FamilyPublic extends StatelessWidget {
     final application = data['application'] is Map ? mapOf(data['application']) : null;
     final status = text(application?['status']);
     return ScreenScroll(
+      belowHeader: true,
       onRefresh: onChanged,
       children: [
         FamilyIdentityBanner(family: family, slug: slug),
         const SizedBox(height: 12),
         Glass(
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            CardTitle(tr('Про сім’ю'), icon: LucideIcons.bookOpen),
+            const SizedBox(height: 10),
             if (text(family['description']) != null) ...[
               Text(text(family['description'])!, style: body(14, color: soft).copyWith(height: 1.5)),
               const SizedBox(height: 12),
@@ -1017,10 +1048,19 @@ class FamilyPublic extends StatelessWidget {
           ]),
         ),
         if (leaders.isNotEmpty) ...[
-          SectionLabel(tr('Керівництво')),
+          const SizedBox(height: 12),
           Glass(
-            padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
-            child: Column(children: [for (final m in leaders) MemberTile(member: m)]),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              CardTitle(tr('Керівництво'), icon: LucideIcons.crown),
+              const SizedBox(height: 10),
+              LayoutBuilder(builder: (context, box) {
+                final columns = box.maxWidth >= 310 && MediaQuery.textScalerOf(context).scale(14) < 17 ? 2 : 1;
+                return Wrap(spacing: 8, runSpacing: 8, children: [
+                  for (final m in leaders)
+                    SizedBox(width: (box.maxWidth - (columns - 1) * 8) / columns, child: MemberTile(member: m)),
+                ]);
+              }),
+            ]),
           ),
         ],
       ],

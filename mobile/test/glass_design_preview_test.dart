@@ -30,7 +30,7 @@ void main() {
     if (out != null) await loadTestFonts();
   });
 
-  for (final (screen, light) in [('glass', false), ('glass', true), ('profile', false), ('profile', true), ('family', false)]) {
+  for (final (screen, light) in [('glass', false), ('glass', true), ('profile', false), ('profile', true), ('family', false), ('family', true)]) {
     testWidgets('нове скло будується $screen: ${light ? 'light' : 'dark'}', (tester) async {
       await http.runWithClient(
         () async {
@@ -76,6 +76,7 @@ void main() {
           if (screen == 'family') {
             expect(find.text('Los Santos Family'), findsOneWidget);
             expect(find.text('Подати заявку'), findsOneWidget);
+            expect(find.text('Про сім’ю'), findsOneWidget);
           } else if (screen == 'profile') {
             expect(find.textContaining('Тоні', findRichText: true), findsWidgets);
             expect(find.text('@tonny'), findsOneWidget);
