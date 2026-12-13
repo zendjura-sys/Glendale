@@ -523,6 +523,7 @@ export function LiveDock({
                                 <span className="relative">
                                     <ModuleIcon
                                         name={item.icon}
+                                        active={active}
                                         animated
                                         size={header ? 20 : 22}
                                     />

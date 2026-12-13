@@ -1,3 +1,4 @@
+import { AnimatedLucideIcon } from '@/components/AnimatedLucideIcon';
 import { CalendarDays, Camera, MessagesSquare, Moon, PenLine, Swords } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Button, Card, Loading, PageHeader, Tabs } from '@/components/kit';
@@ -122,7 +123,7 @@ function QuickActions() {
                     onClick={() => nav.go(i.to)}
                     className="flex flex-col items-center gap-1.5 rounded-2xl bg-white/[0.04] py-3 text-xs text-white/70 ring-1 ring-white/10 transition hover:bg-white/[0.08] hover:text-white"
                 >
-                    <i.icon size={18} className="text-neon-cyan" />
+                    <AnimatedLucideIcon icon={i.icon} size={18} className="text-neon-cyan" />
                     {i.label}
                 </button>
             ))}

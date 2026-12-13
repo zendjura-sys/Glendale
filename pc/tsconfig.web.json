@@ -16,6 +16,24 @@
     "paths": {
       "@/*": [
         "./src/renderer/src/*"
+      ],
+      "@/components/icons/animated/*": [
+        "../resources/js/components/icons/animated/*"
+      ],
+      "@/components/gc/module-icon": [
+        "../resources/js/components/gc/module-icon.tsx"
+      ],
+      "motion/react": [
+        "./node_modules/motion/dist/react.d.ts"
+      ],
+      "react": [
+        "./node_modules/@types/react/index.d.ts"
+      ],
+      "react/jsx-runtime": [
+        "./node_modules/@types/react/jsx-runtime.d.ts"
+      ],
+      "lucide-react": [
+        "./node_modules/lucide-react/dist/lucide-react.d.ts"
       ]
     },
     "types": [
@@ -29,6 +47,8 @@
     "src/main/restream-pure.ts",
     "src/main/studio-hotkeys.ts",
     "src/main/encoders.ts",
-    "src/main/record-pure.ts"
+    "src/main/record-pure.ts",
+    "../resources/js/components/icons/animated/*.tsx",
+    "../resources/js/components/gc/module-icon.tsx"
   ]
 }

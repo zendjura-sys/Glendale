@@ -1,3 +1,4 @@
+import { AnimatedLucideIcon } from '@/components/AnimatedLucideIcon';
 import gameConMark from '@/assets/gamecon.png';
 import { Download, House, LayoutGrid, Maximize2, Minimize2, Minus, PictureInPicture2, Settings, Square, X } from 'lucide-react';
 import type { ReactNode } from 'react';
@@ -52,7 +53,7 @@ export function UnifiedView() {
                     <img src={gameConMark} alt="GameCon" draggable={false} className="size-11" />
                 </button>
                 <RailButton label="Головна" active={!nav.path} onClick={nav.close}>
-                    <House size={21} strokeWidth={1.6} />
+                    <AnimatedLucideIcon icon={House} size={20} />
                 </RailButton>
                 <div className="my-1 h-px w-8 bg-white/10" />
                 <div className="flex min-h-0 flex-col items-center gap-1.5 overflow-y-auto">
@@ -65,13 +66,13 @@ export function UnifiedView() {
                                 m.page ? nav.go(m.page) : (nav.close(), window.setTimeout(() => document.getElementById(`module-${m.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50))
                             }
                         >
-                            <m.icon size={21} strokeWidth={1.6} />
+                            <AnimatedLucideIcon icon={m.icon} active={!!m.page && !!nav.path?.startsWith(m.page)} />
                         </RailButton>
                     ))}
                 </div>
                 <div className="flex-1" />
                 <RailButton label="Налаштування" onClick={() => setPanel(true)}>
-                    <Settings size={21} strokeWidth={1.6} />
+                    <AnimatedLucideIcon icon={Settings} size={20} />
                 </RailButton>
             </nav>
             <div className="flex min-w-0 flex-1 flex-col">

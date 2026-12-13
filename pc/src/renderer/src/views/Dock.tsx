@@ -1,3 +1,4 @@
+import { AnimatedLucideIcon } from '@/components/AnimatedLucideIcon';
 import { LayoutGrid, RotateCcw } from 'lucide-react';
 import { NotchToggle } from '@/components/NotchedCard';
 import { IconButton } from '@/components/ui';
@@ -17,15 +18,15 @@ export function DockView() {
                 if (!m) return null;
                 return (
                     <IconButton key={id} label={`${m.title}: показати / сховати`} active={layout?.widgets[id]?.open} onClick={() => void window.gamecon.layout.toggle(id)}>
-                        <m.icon size={16} strokeWidth={1.5} />
+                        <AnimatedLucideIcon icon={m.icon} size={16} active={layout?.widgets[id]?.open} />
                     </IconButton>
                 );
             })}
             <IconButton label="Скинути розклад" onClick={() => void window.gamecon.layout.reset()}>
-                <RotateCcw size={15} strokeWidth={1.5} />
+                <AnimatedLucideIcon icon={RotateCcw} size={16} />
             </IconButton>
             <IconButton label="Зібрати в одне вікно" onClick={() => void window.gamecon.layout.setMode('unified')}>
-                <LayoutGrid size={16} strokeWidth={1.5} />
+                <AnimatedLucideIcon icon={LayoutGrid} size={16} />
             </IconButton>
             <div className="ml-1 h-6 w-11">
                 <NotchToggle on label="Режим віджетів" onChange={(on) => !on && void window.gamecon.layout.setMode('unified')} />

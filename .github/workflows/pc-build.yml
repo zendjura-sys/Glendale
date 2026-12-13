@@ -8,6 +8,8 @@ on:
   push:
     paths:
       - pc/**
+      - resources/js/components/icons/animated/**
+      - resources/js/components/gc/module-icon.tsx
       - .github/workflows/pc-build.yml
   workflow_dispatch:
 

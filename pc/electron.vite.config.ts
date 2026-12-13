@@ -1,4 +1,4 @@
-import { resolve } from 'node:path';
+import { rendererResolve } from './renderer-resolve';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig, externalizeDepsPlugin } from 'electron-vite';
@@ -14,7 +14,7 @@ export default defineConfig({
         plugins: [externalizeDepsPlugin()],
     },
     renderer: {
-        resolve: { alias: { '@': resolve('src/renderer/src') } },
+        resolve: rendererResolve,
         plugins: [react(), tailwindcss()],
     },
 });

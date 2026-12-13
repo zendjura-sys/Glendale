@@ -9,5 +9,5 @@
     "types": ["node"],
     "noEmit": true
   },
-  "include": ["electron.vite.config.ts", "src/main/**/*", "src/preload/**/*", "native/index.d.ts"]
+  "include": ["electron.vite.config.ts", "renderer-resolve.ts", "src/main/**/*", "src/preload/**/*", "native/index.d.ts"]
 }

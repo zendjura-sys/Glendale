@@ -159,10 +159,18 @@ Wiggle.displayName = 'Wiggle';
 export function ModuleIcon({
     name,
     animated: wantAnimated = false,
+    active,
+    fallbackIcon,
     size = 20,
     className,
     ...props
-}: { name: string; animated?: boolean; size?: number } & LucideProps) {
+}: {
+    name: string;
+    animated?: boolean;
+    active?: boolean;
+    fallbackIcon?: LucideIcon;
+    size?: number;
+} & LucideProps) {
     const reduce = useReducedMotion();
     const handle = useRef<AnimatedIconHandle>(null);
     const host = useRef<HTMLSpanElement>(null);
@@ -185,30 +193,16 @@ export function ModuleIcon({
         target.addEventListener('touchend', stop);
         target.addEventListener('touchcancel', stop);
 
-        // Активна вкладка — короткий «пульс» при появі.
-        if (
-            target.getAttribute('aria-current') === 'page' ||
-            target.getAttribute('aria-selected') === 'true' ||
-            target.classList.contains('vkuiTabbarItem--selected')
-        ) {
-            start();
-            const t = window.setTimeout(stop, 600);
-            return () => {
-                window.clearTimeout(t);
-                target.removeEventListener('mouseenter', start);
-                target.removeEventListener('mouseleave', stop);
-                target.removeEventListener('focus', start);
-                target.removeEventListener('blur', stop);
-                target.removeEventListener('pointerdown', start);
-                target.removeEventListener('pointerup', stop);
-                target.removeEventListener('pointercancel', stop);
-                target.removeEventListener('touchstart', start);
-                target.removeEventListener('touchend', stop);
-                target.removeEventListener('touchcancel', stop);
-            };
-        }
-
+        const selected =
+            active ??
+            (target.getAttribute('aria-current') === 'page' ||
+                target.getAttribute('aria-selected') === 'true' ||
+                target.classList.contains('vkuiTabbarItem--selected'));
+        if (selected) start();
+        const timer = selected ? window.setTimeout(stop, 600) : undefined;
         return () => {
+            window.clearTimeout(timer);
+            stop();
             target.removeEventListener('mouseenter', start);
             target.removeEventListener('mouseleave', stop);
             target.removeEventListener('focus', start);
@@ -220,9 +214,9 @@ export function ModuleIcon({
             target.removeEventListener('touchend', stop);
             target.removeEventListener('touchcancel', stop);
         };
-    }, [on, name]);
+    }, [on, name, active]);
 
-    const Icon = icons[name] ?? Box;
+    const Icon = icons[name] ?? fallbackIcon ?? Box;
     if (!on) {
         return (
             <Icon
