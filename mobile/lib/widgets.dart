@@ -1,3 +1,4 @@
+export 'ui/provider_mark.dart';
 import 'ui/flat_glass.dart';
 import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
@@ -265,28 +266,6 @@ class PrimaryButton extends StatelessWidget {
 }
 
 /// Скляна другорядна кнопка («Редагувати профіль», «Написати»).
-/// Same artwork as resources/js/components/auth/brand-icons.tsx, bundled offline.
-class ProviderMark extends StatelessWidget {
-  const ProviderMark(this.provider, {this.size = 24, super.key});
-  final String provider;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    if (provider != 'discord' && provider != 'google') return Icon(LucideIcons.link, size: size);
-    final discord = provider == 'discord';
-    return Container(
-      width: size, height: size,
-      padding: EdgeInsets.all(size * (discord ? .17 : .07)),
-      decoration: BoxDecoration(
-        color: discord ? const Color(0xff5865f2) : Colors.white,
-        borderRadius: BorderRadius.circular(size * .28),
-      ),
-      child: Image.asset('assets/brand/$provider.png', excludeFromSemantics: true),
-    );
-  }
-}
-
 class GhostButton extends StatelessWidget {
   GhostButton({required this.label, required this.onPressed, this.icon, this.leading, this.expand = true, this.compact = false, Color? color, this.iconColor, super.key}) : color = color ?? ink;
   final String label;
