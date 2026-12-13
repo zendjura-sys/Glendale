@@ -549,7 +549,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           for (final c in connections.where((c) => c['available'] == true || c['connected'] == true))
             ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: Icon(c['provider'] == 'discord' ? LucideIcons.messagesSquare : Icons.g_mobiledata_rounded, color: c['connected'] == true ? primary : muted, size: 28),
+              leading: ProviderMark('${c['provider']}', size: 36),
               title: Text('${c['label']}', style: body(14.5, weight: FontWeight.w600)),
               subtitle: Text(c['connected'] == true ? (text(c['account']) ?? tr('Під’єднано')) : tr('Не під’єднано'), style: body(12.5, color: muted)),
               trailing: c['connected'] == true

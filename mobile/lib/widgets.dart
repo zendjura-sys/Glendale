@@ -265,11 +265,34 @@ class PrimaryButton extends StatelessWidget {
 }
 
 /// Скляна другорядна кнопка («Редагувати профіль», «Написати»).
+/// Same artwork as resources/js/components/auth/brand-icons.tsx, bundled offline.
+class ProviderMark extends StatelessWidget {
+  const ProviderMark(this.provider, {this.size = 24, super.key});
+  final String provider;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    if (provider != 'discord' && provider != 'google') return Icon(LucideIcons.link, size: size);
+    final discord = provider == 'discord';
+    return Container(
+      width: size, height: size,
+      padding: EdgeInsets.all(size * (discord ? .17 : .07)),
+      decoration: BoxDecoration(
+        color: discord ? const Color(0xff5865f2) : Colors.white,
+        borderRadius: BorderRadius.circular(size * .28),
+      ),
+      child: Image.asset('assets/brand/$provider.png', excludeFromSemantics: true),
+    );
+  }
+}
+
 class GhostButton extends StatelessWidget {
-  GhostButton({required this.label, required this.onPressed, this.icon, this.expand = true, this.compact = false, Color? color, this.iconColor, super.key}) : color = color ?? ink;
+  GhostButton({required this.label, required this.onPressed, this.icon, this.leading, this.expand = true, this.compact = false, Color? color, this.iconColor, super.key}) : color = color ?? ink;
   final String label;
   final VoidCallback? onPressed;
   final IconData? icon;
+  final Widget? leading;
   final bool expand;
   final bool compact;
   final Color color;
@@ -280,6 +303,7 @@ class GhostButton extends StatelessWidget {
     label: label,
     onPressed: onPressed,
     icon: icon,
+    leading: leading,
     kind: ArcticButtonKind.glass,
     expand: expand,
     compact: compact,
@@ -1989,6 +2013,7 @@ class PendingBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final reduce = MediaQuery.disableAnimationsOf(context);
     final shown = count > 0;
+    final saveColor = badgeForeground(primary);
     return IgnorePointer(
       ignoring: !shown,
       child: AnimatedSlide(
@@ -2042,8 +2067,8 @@ class PendingBar extends StatelessWidget {
                           const SizedBox(width: 4),
                           FilledButton(
                             onPressed: busy ? null : onSave,
-                            style: FilledButton.styleFrom(backgroundColor: primary, foregroundColor: Colors.white, minimumSize: const Size(0, 38), padding: const EdgeInsets.symmetric(horizontal: 16), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
-                            child: Text(busy ? tr('Зберігаємо…') : tr('Зберегти'), style: body(14, color: Colors.white, weight: FontWeight.w600)),
+                            style: FilledButton.styleFrom(backgroundColor: primary, foregroundColor: saveColor, minimumSize: const Size(0, 38), padding: const EdgeInsets.symmetric(horizontal: 16), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+                            child: Text(busy ? tr('Зберігаємо…') : tr('Зберегти'), style: body(14, color: saveColor, weight: FontWeight.w600)),
                           ),
                         ]),
                       ),

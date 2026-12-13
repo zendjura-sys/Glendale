@@ -452,9 +452,9 @@ class _AuthScreenState extends State<AuthScreen> {
         Center(child: Text(tr('або'), style: body(13, color: soft))),
         const SizedBox(height: 10),
         Row(children: [
-          Expanded(child: GhostButton(label: 'Google', icon: Icons.g_mobiledata_rounded, onPressed: busy ? null : _google)),
+          Expanded(child: GhostButton(label: 'Google', leading: const ProviderMark('google'), onPressed: busy ? null : _google)),
           const SizedBox(width: 12),
-          Expanded(child: GhostButton(label: 'Discord', icon: LucideIcons.messagesSquare, onPressed: busy ? null : _discord)),
+          Expanded(child: GhostButton(label: 'Discord', leading: const ProviderMark('discord'), onPressed: busy ? null : _discord)),
         ]),
         const SizedBox(height: 12),
         TextButton(

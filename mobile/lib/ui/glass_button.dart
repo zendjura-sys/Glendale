@@ -10,6 +10,7 @@ class GlassButton extends StatelessWidget {
     required this.label,
     required this.onPressed,
     this.icon,
+    this.leading,
     this.kind = ArcticButtonKind.primary,
     this.expand = true,
     this.compact = false,
@@ -22,6 +23,7 @@ class GlassButton extends StatelessWidget {
   final String label;
   final VoidCallback? onPressed;
   final IconData? icon;
+  final Widget? leading;
   final ArcticButtonKind kind;
   final bool expand;
   final bool compact;
@@ -46,9 +48,11 @@ class GlassButton extends StatelessWidget {
       children: [
         if (busy)
           SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: textColor))
+        else if (leading != null)
+          Opacity(opacity: dim, child: leading)
         else if (icon != null)
           Icon(icon, color: textColor, size: compact ? 16 : 18),
-        if (busy || icon != null) const SizedBox(width: 8),
+        if (busy || icon != null || leading != null) const SizedBox(width: 8),
         // Довгий підпис чи великий системний шрифт — текст трохи зменшується, а не обрізається «…».
         Flexible(
           child: FittedBox(

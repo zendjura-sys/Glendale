@@ -10,6 +10,7 @@ import 'package:gamecon/chat.dart';
 import 'package:gamecon/chrome.dart';
 import 'package:gamecon/hub.dart';
 import 'package:gamecon/shell.dart';
+import 'package:gamecon/settings.dart';
 import 'package:gamecon/state.dart';
 import 'package:gamecon/theme.dart';
 import 'package:gamecon/widgets.dart';
@@ -26,6 +27,9 @@ void main() {
     if (out != null) await loadTestFonts();
   });
   final data = {
+    'connections': [
+      for (final name in ['Google', 'Discord']) {'provider': name.toLowerCase(), 'label': name, 'connected': true, 'account': 'test_user'},
+    ],
     'rail': [
       for (final name in ['APEX', 'Medellin', 'GameCon']) {'key': name, 'name': name, 'unread': name == 'APEX' ? 1 : 0},
     ],
@@ -42,7 +46,7 @@ void main() {
     ],
   };
   for (final light in [false, true]) {
-    for (final screen in ['hub', 'inbox', 'notices']) {
+    for (final screen in ['hub', 'inbox', 'notices', 'security', 'save']) {
       testWidgets('$screen header and contrast light=$light', (tester) async {
         await http.runWithClient(
           () async {
@@ -64,6 +68,10 @@ void main() {
                     GoRoute(
                       path: '/$screen',
                       builder: (_, _) => switch (screen) {
+                        'security' => const SettingsScreen(initialTab: 'security'),
+                        'save' => Center(
+                          child: PendingBar(count: 1, busy: false, onSave: () {}, onDiscard: () {}),
+                        ),
                         'hub' => const HubScreen(),
                         'inbox' => const MessagesScreen(),
                         _ => ScreenScroll(
@@ -116,6 +124,15 @@ void main() {
             }
 
             checkHeader();
+            if (screen == 'security') {
+              await tester.ensureVisible(find.text('Під’єднані акаунти'));
+              await tester.pump(const Duration(milliseconds: 500));
+              expect(find.byType(ProviderMark), findsNWidgets(2));
+              checkHeader();
+            }
+            if (screen == 'save') {
+              expect(tester.widget<Text>(find.text('Зберегти')).style!.color, badgeForeground(primary));
+            }
             if (screen == 'hub') {
               expect(find.text('[APEX] APEX'), findsWidgets);
               expect(find.byType(ListView), findsAtLeastNWidgets(2));
@@ -140,6 +157,8 @@ void main() {
               expect(badgeForeground(Colors.white), Colors.black);
             }
             if (out != null) {
+              await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 250)));
+              await tester.pump(const Duration(milliseconds: 300));
               await tester.runAsync(() async {
                 final boundary = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
                 final image = await boundary.toImage(pixelRatio: 1);
