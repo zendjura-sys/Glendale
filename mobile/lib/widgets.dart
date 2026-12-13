@@ -948,7 +948,8 @@ class QuietEmpty extends StatelessWidget {
 
 /// Колонка статистики профілю: «2 / друзі».
 class StatColumn extends StatelessWidget {
-  const StatColumn(this.value, this.label, {this.onTap, super.key});
+  const StatColumn(this.value, this.label, {this.icon, this.onTap, super.key});
+  final IconData? icon;
   final String value;
   final String label;
   final VoidCallback? onTap;
@@ -963,7 +964,8 @@ class StatColumn extends StatelessWidget {
           padding: EdgeInsets.symmetric(vertical: 6),
           child: Column(
             children: [
-              Text(value, style: display(20)),
+              if (icon != null) ...[Icon(icon, size: 18, color: accent), const SizedBox(height: 5)],
+              Text(value, style: display(icon == null ? 20 : 17)),
               SizedBox(height: 4),
               Text(label, style: body(12, color: muted)),
             ],
