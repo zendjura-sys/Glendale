@@ -155,66 +155,79 @@ class _ProfileSkinPickerState extends State<ProfileSkinPicker> {
       );
 }
 
-/// Саундтрек скіна на сторінці людини: тихо по колу, з автоплеєм (якщо гість його не вимкнув).
-/// Іде з екрана — музика зупиняється.
-class SkinMusicChip extends StatefulWidget {
-  const SkinMusicChip({required this.track, super.key});
+ButtonStyle profileToolStyle() => IconButton.styleFrom(
+  foregroundColor: Colors.white,
+  backgroundColor: Colors.black.withValues(alpha: .46),
+  side: const BorderSide(color: Colors.white24),
+  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+  minimumSize: const Size.square(40),
+  iconSize: 18,
+);
+
+/// The URL and autoplay preference form the widget key on the profile.
+class SkinMusicButton extends StatefulWidget {
+  const SkinMusicButton({required this.track, super.key});
   final Map<String, dynamic> track;
 
   @override
-  State<SkinMusicChip> createState() => _SkinMusicChipState();
+  State<SkinMusicButton> createState() => _SkinMusicButtonState();
 }
 
-class _SkinMusicChipState extends State<SkinMusicChip> {
-  final player = AudioPlayer();
+class _SkinMusicButtonState extends State<SkinMusicButton> {
+  AudioPlayer? player;
   bool playing = false;
+  bool loading = false;
 
   @override
   void initState() {
     super.initState();
-    player.playingStream.listen((v) {
-      if (mounted) setState(() => playing = v);
-    });
-    _start();
+    if (widget.track['autoplay'] != false) unawaited(_toggle());
   }
 
-  Future<void> _start() async {
+  Future<void> _toggle() async {
     final url = absolute(widget.track['url']);
-    if (url == null) return;
+    if (url == null || loading) return;
     try {
-      await player.setUrl(url);
-      await player.setLoopMode(LoopMode.one);
-      await player.setVolume(0.35);
-      if (widget.track['autoplay'] != false && mounted) unawaited(player.play());
-    } catch (_) {}
+      final audio = player ??= AudioPlayer();
+      if (playing) {
+        await audio.pause();
+        return;
+      }
+      if (audio.audioSource == null) {
+        loading = true;
+        audio.playingStream.listen((v) {
+          if (mounted && audio == player) setState(() => playing = v);
+        });
+        await audio.setUrl(url);
+        if (!mounted) return;
+        await audio.setLoopMode(LoopMode.one);
+        await audio.setVolume(0.35);
+        loading = false;
+      }
+      if (mounted) await audio.play();
+    } catch (_) {
+      loading = false;
+      if (!mounted) return;
+      final failed = player;
+      player = null;
+      setState(() => playing = false);
+      await failed?.dispose();
+    }
   }
 
   @override
   void dispose() {
-    player.dispose();
+    player?.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final title = text(widget.track['title']) ?? tr('Музика скіна');
-    return Semantics(
-      button: true,
-      label: playing ? tr('Пауза: музика скіна') : tr('Грати музику скіна'),
-      child: GestureDetector(
-        onTap: () => playing ? player.pause() : player.play(),
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(4, 4, 12, 4),
-          decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.35), borderRadius: BorderRadius.circular(99), border: Border.all(color: Colors.white.withValues(alpha: 0.15))),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            CircleAvatar(radius: 12, backgroundColor: Colors.white.withValues(alpha: 0.15), child: Icon(playing ? LucideIcons.pause : LucideIcons.play, size: 13, color: Colors.white)),
-            const SizedBox(width: 8),
-            const Icon(LucideIcons.music2, size: 13, color: Colors.white),
-            const SizedBox(width: 6),
-            ConstrainedBox(constraints: const BoxConstraints(maxWidth: 180), child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: body(12, color: Colors.white))),
-          ]),
-        ),
-      ),
+    return IconButton(
+      style: profileToolStyle(),
+      tooltip: playing ? tr('Пауза: музика скіна') : tr('Грати музику скіна'),
+      onPressed: _toggle,
+      icon: Icon(playing ? LucideIcons.pause : LucideIcons.play),
     );
   }
 }

@@ -710,6 +710,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
     // Ефект шапки сервер віддає лише з GameCon+ або вдягнутий із сезонного пропуску.
     final headerFx = text(profile['header_fx']);
     final headerColors = plusHeaderColors(profile);
+    final soundtrack = mapOf(profile['skin_track']);
+    final trackUrl = absolute(soundtrack['url']);
+    final skin = absolute(profile['skin_image']) != null;
     final compactHeader = MediaQuery.sizeOf(context).width < 360 || MediaQuery.textScalerOf(context).scale(16) > 19;
 
     return ScreenScroll(
@@ -748,7 +751,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   SizedBox(
-                    height: compactHeader ? 176 : 208,
+                    height: compactHeader ? (trackUrl != null ? 208 : 176) : (trackUrl != null ? 220 : 208),
                     child: Stack(
                       clipBehavior: Clip.none,
                       children: [
@@ -782,34 +785,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             ),
                           ),
                         ),
-                        if (self)
+                        if (self || trackUrl != null)
                           Positioned(
-                            top: 12,
-                            right: 12,
-                            child: Material(
-                              color: Colors.black.withValues(alpha: 0.45),
-                              borderRadius: BorderRadius.circular(12),
-                              child: InkWell(
-                                borderRadius: BorderRadius.circular(12),
-                                onTap: absolute(profile['skin_image']) != null
-                                    ? () => context.push('/settings?tab=appearance')
-                                    : (uploading ? null : () => _upload('cover')),
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(absolute(profile['skin_image']) != null ? LucideIcons.palette : LucideIcons.camera, size: 16, color: Colors.white),
-                                      const SizedBox(width: 6),
-                                      Text(
-                                        absolute(profile['skin_image']) != null ? tr('Скін профілю') : tr('Змінити обкладинку'),
-                                        style: body(12.5, color: Colors.white, weight: FontWeight.w600),
-                                      ),
-                                    ],
-                                  ),
+                            top: 8,
+                            right: 10,
+                            child: Column(children: [
+                              if (trackUrl != null)
+                                SkinMusicButton(key: ValueKey((trackUrl, soundtrack['autoplay'])), track: soundtrack),
+                              if (self)
+                                IconButton(
+                                  tooltip: skin ? tr('Скін профілю') : tr('Змінити обкладинку'),
+                                  style: profileToolStyle(),
+                                  onPressed: skin ? () => context.push('/settings?tab=appearance') : (uploading ? null : () => _upload('cover')),
+                                  icon: Icon(skin ? LucideIcons.settings : LucideIcons.camera),
                                 ),
-                              ),
-                            ),
+                            ]),
                           ),
                         Positioned(
                           left: 14,
@@ -890,12 +880,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           Padding(
                             padding: const EdgeInsets.only(top: 4),
                             child: Text(text(profile['status'])!, style: body(14, color: soft)),
-                          ),
-                        // Саундтрек скіна власника (автоплей, якщо гість не вимкнув).
-                        if (profile['skin_track'] is Map)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 8),
-                            child: SkinMusicChip(key: ValueKey(profile['skin_track']['url']), track: mapOf(profile['skin_track'])),
                           ),
                         // Внутрішній номер, як на сайті: торкнутися — набрати його в «Телефоні».
                         if (profile['phone'] is Map)

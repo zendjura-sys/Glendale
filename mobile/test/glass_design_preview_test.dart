@@ -80,6 +80,10 @@ void main() {
           } else if (screen == 'profile') {
             expect(find.textContaining('Тоні', findRichText: true), findsWidgets);
             expect(find.text('@tonny'), findsOneWidget);
+            final play = find.byTooltip('Грати музику скіна');
+            final cover = find.byTooltip('Змінити обкладинку');
+            expect(tester.getCenter(play).dy, lessThan(tester.getCenter(cover).dy));
+            expect(tester.getCenter(play).dx, tester.getCenter(cover).dx);
           } else {
             expect(find.text('Усі сім’ї'), findsOneWidget);
             expect(find.text('Відкрити форум'), findsOneWidget);
@@ -156,6 +160,7 @@ void main() {
                         'username': 'tonny',
                         'is_verified': true,
                         'is_online': true,
+                        'skin_track': {'url': '/example.mp3', 'autoplay': false},
                         'status': 'Граю. Спілкуюсь. Живу в GameCon',
                         'joined_at': '2024-08-12',
                       },

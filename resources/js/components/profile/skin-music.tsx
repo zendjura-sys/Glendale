@@ -1,4 +1,4 @@
-import { Music2, Pause, Play } from 'lucide-react';
+import { Pause, Play } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { tr } from '@/lib/i18n';
 
@@ -25,13 +25,18 @@ export function SkinMusic({ track }: { track: SkinTrack }) {
         el.volume = 0.35;
         audio.current = el;
         stopped.current = false;
-        el.addEventListener('play', () => setPlaying(true));
-        el.addEventListener('pause', () => setPlaying(false));
+        setPlaying(false);
+        const onPlay = () => setPlaying(true);
+        const onPause = () => setPlaying(false);
+        el.addEventListener('playing', onPlay);
+        el.addEventListener('pause', onPause);
+        el.addEventListener('error', onPause);
         const onFirstGesture = () => {
             if (!stopped.current) el.play().catch(() => undefined);
         };
         if (track.autoplay) {
             el.play().catch(() => {
+                if (audio.current !== el) return;
                 document.addEventListener('pointerdown', onFirstGesture, {
                     once: true,
                 });
@@ -44,6 +49,9 @@ export function SkinMusic({ track }: { track: SkinTrack }) {
         return () => {
             document.removeEventListener('pointerdown', onFirstGesture);
             document.removeEventListener('keydown', onFirstGesture);
+            el.removeEventListener('playing', onPlay);
+            el.removeEventListener('pause', onPause);
+            el.removeEventListener('error', onPause);
             el.pause();
             el.src = '';
             audio.current = null;
@@ -70,26 +78,20 @@ export function SkinMusic({ track }: { track: SkinTrack }) {
                 toggle();
             }}
             onPointerDown={(e) => e.stopPropagation()}
+            onKeyDown={(e) => e.stopPropagation()}
+            title={track.title || tr('Музика скіна')}
             aria-pressed={playing}
             aria-label={
                 playing ? tr('Пауза: музика скіна') : tr('Грати музику скіна')
             }
             data-skin-music
-            className="inline-flex max-w-[16rem] items-center gap-2 rounded-full bg-black/35 py-1.5 pr-3.5 pl-1.5 text-xs text-white ring-1 ring-white/15 backdrop-blur-md hover:bg-black/50"
+            className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-white/[0.08] bg-white/[0.05] text-white transition hover:bg-white/[0.12] focus-visible:ring-2 focus-visible:ring-white"
         >
-            <span className="grid size-6 place-items-center rounded-full bg-white/15">
-                {playing ? (
-                    <Pause className="size-3.5" />
-                ) : (
-                    <Play className="size-3.5" />
-                )}
-            </span>
-            <Music2
-                className={`size-3.5 shrink-0 ${playing ? 'animate-pulse motion-reduce:animate-none' : ''}`}
-            />
-            <span className="truncate">
-                {track.title || tr('Музика скіна')}
-            </span>
+            {playing ? (
+                <Pause className="size-4" />
+            ) : (
+                <Play className="size-4" />
+            )}
         </button>
     );
 }

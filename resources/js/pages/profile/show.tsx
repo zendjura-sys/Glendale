@@ -686,12 +686,6 @@ export default function ProfileShow({
                                     )}
                                 </button>
                             )}
-                        {/* Саундтрек скіна: автоплей (як дозволить браузер) і пауза. */}
-                        {profile.skin_track && (
-                            <div className="mt-1.5">
-                                <SkinMusic track={profile.skin_track} />
-                            </div>
-                        )}
                         {isSelf && statusOn && (
                             <StatusDialog
                                 user={profile}
@@ -700,25 +694,35 @@ export default function ProfileShow({
                             />
                         )}
                     </div>
-                    {isSelf && (
-                        <button
-                            type="button"
-                            onClick={() => setToolsOpen((v) => !v)}
-                            aria-expanded={toolsOpen}
-                            aria-label={tr('Інструменти сторінки')}
-                            title={tr('Інструменти сторінки')}
-                            className={cn(
-                                'flex size-9 shrink-0 items-center justify-center rounded-xl border border-white/[0.08] bg-white/[0.05] text-white transition',
-                                toolsOpen && 'bg-white/[0.12]',
+                    {(profile.skin_track?.url || isSelf) && (
+                        <div className="flex shrink-0 flex-col items-center gap-1.5 self-start">
+                            {profile.skin_track?.url && (
+                                <SkinMusic
+                                    key={profile.skin_track.url}
+                                    track={profile.skin_track}
+                                />
                             )}
-                        >
-                            <Settings
-                                className={cn(
-                                    'size-4 transition-transform duration-300',
-                                    toolsOpen && 'rotate-90',
-                                )}
-                            />
-                        </button>
+                            {isSelf && (
+                                <button
+                                    type="button"
+                                    onClick={() => setToolsOpen((v) => !v)}
+                                    aria-expanded={toolsOpen}
+                                    aria-label={tr('Інструменти сторінки')}
+                                    title={tr('Інструменти сторінки')}
+                                    className={cn(
+                                        'flex size-9 shrink-0 items-center justify-center rounded-xl border border-white/[0.08] bg-white/[0.05] text-white transition',
+                                        toolsOpen && 'bg-white/[0.12]',
+                                    )}
+                                >
+                                    <Settings
+                                        className={cn(
+                                            'size-4 transition-transform duration-300',
+                                            toolsOpen && 'rotate-90',
+                                        )}
+                                    />
+                                </button>
+                            )}
+                        </div>
                     )}
                 </div>
 
