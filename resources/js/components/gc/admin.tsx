@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 import type { Paginated } from '@/types';
@@ -23,11 +24,13 @@ export function PageHeader({
                     {title}
                 </h1>
                 {description && (
-                    <p className="mt-1 text-sm text-white/45">{description}</p>
+                    <p className="mt-1.5 max-w-prose text-sm leading-relaxed text-white/65">
+                        {description}
+                    </p>
                 )}
             </div>
             {actions && (
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex max-w-full flex-wrap items-center gap-2 [&_button]:min-h-10">
                     {actions}
                 </div>
             )}
@@ -63,7 +66,7 @@ export function StatCard({
                     <Icon className="size-[18px]" />
                 </span>
             </div>
-            <div className="relative mt-3 font-display text-2xl leading-none font-bold text-white sm:text-[30px]">
+            <div className="relative mt-3 font-display text-2xl leading-tight font-bold text-white tabular-nums sm:text-[30px]">
                 {value}
             </div>
             {hint && (
@@ -199,3 +202,69 @@ export function Pagination({ data }: { data: Paginated<unknown> }) {
 
 export const selectClass =
     'input-glass h-10 rounded-xl px-3 text-sm text-white [color-scheme:dark]';
+
+type CatalogEntry = {
+    key: string;
+    name: string;
+    description: string;
+    enabled: boolean;
+    group?: string;
+};
+export function useCatalogFilter<T extends CatalogEntry>(items: T[]) {
+    const [query, setQuery] = useState('');
+    const [status, setStatus] = useState('all');
+    const words = query.trim().toLocaleLowerCase().split(/\s+/);
+    const visible = items.filter((item) => {
+        if (status !== 'all' && item.enabled !== (status === 'on'))
+            return false;
+        const text = [
+            item.key,
+            tr(item.name),
+            tr(item.description),
+            item.group ? tr(item.group) : '',
+        ]
+            .join(' ')
+            .toLocaleLowerCase();
+        return words.every((word) => text.includes(word));
+    });
+    const toolbar = (
+        <div className="gc-solid mb-5 flex flex-wrap items-center gap-3 rounded-2xl p-3">
+            <input
+                type="search"
+                className="h-11 min-w-0 flex-1 basis-56 rounded-xl bg-white/5 px-3 text-sm"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={tr('Назва, ключ або опис')}
+                aria-label={tr('Пошук у списку')}
+            />
+            <select
+                aria-label={tr('Стан')}
+                className="h-11 rounded-xl bg-[var(--vkui--color_field_background)] px-3 text-sm"
+                value={status}
+                onChange={(e) => setStatus(e.target.value)}
+            >
+                <option value="all">{tr('Усі')}</option>
+                <option value="on">{tr('Увімкнені')}</option>
+                <option value="off">{tr('Вимкнені')}</option>
+            </select>
+            <span role="status" className="text-sm text-white/70 tabular-nums">
+                {visible.length
+                    ? visible.length + ' / ' + items.length
+                    : tr('Нічого не знайдено')}
+            </span>
+            {(query || status !== 'all') && (
+                <button
+                    type="button"
+                    onClick={() => {
+                        setStatus('all');
+                        setQuery('');
+                    }}
+                    className="min-h-10 px-2 text-sm text-sky-300"
+                >
+                    {tr('Скинути')}
+                </button>
+            )}
+        </div>
+    );
+    return { visible, toolbar };
+}

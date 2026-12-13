@@ -303,6 +303,12 @@ export default function AdminIntegrations({ spotify, cinema }: Props) {
                 </div>
             </section>
 
+            <a
+                href="/admin/android"
+                className="mt-5 inline-flex rounded-xl bg-primary/15 px-4 py-3 text-sm"
+            >
+                {tr('Android · Firebase та Google Play')} →
+            </a>
             {(
                 [
                     [
@@ -310,13 +316,6 @@ export default function AdminIntegrations({ spotify, cinema }: Props) {
                         tr('Вхід через соцмережі'),
                         tr(
                             'Кнопки «Увійти через Discord / Google» на сторінках входу й реєстрації та прив’язка акаунтів у налаштуваннях.',
-                        ),
-                    ],
-                    [
-                        'push',
-                        tr('Застосунок'),
-                        tr(
-                            'Push-сповіщення в Android-застосунку GameCon: лайки, коментарі, заявки, події сімей і нові повідомлення.',
                         ),
                     ],
                     [
@@ -417,7 +416,11 @@ export default function AdminIntegrations({ spotify, cinema }: Props) {
                     <p className="mb-4 text-sm text-white/45">{text}</p>
                     <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 2xl:grid-cols-3">
                         {cinema
-                            .filter((c) => c.group === group)
+                            .filter(
+                                (c) =>
+                                    c.group === group &&
+                                    c.key !== 'google_play',
+                            )
                             .map((c) => (
                                 <IntegrationCard key={c.key} integration={c} />
                             ))}

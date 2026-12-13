@@ -1075,16 +1075,21 @@ function VideosCard({ videos }: { videos: VideoBg[] }) {
  * Посилання на застосунок: магазини й пряме завантаження. Порожнє поле — кнопки на сайті не видно;
  * якщо не заповнено жодного, ховається й картка «Офіційний застосунок» у меню.
  */
-function AppLinksCard({
+export function AppLinksCard({
+    android = false,
     links,
     files,
     types,
 }: {
+    android?: boolean;
     links: Partial<Record<StoreKey, string>>;
     files: Partial<Record<DirectKey, AppFile>>;
     types: Record<DirectKey, string[]>;
 }) {
-    const all = [...MOBILE_STORES, ...DESKTOP_STORES];
+    const mobile = MOBILE_STORES.filter((key) =>
+        android ? key !== 'app_store' : key === 'app_store',
+    );
+    const all = [...mobile, ...(android ? [] : DESKTOP_STORES)];
     const form = useForm<Record<StoreKey, string>>(
         Object.fromEntries(all.map((k) => [k, links[k] ?? ''])) as Record<
             StoreKey,
@@ -1103,6 +1108,10 @@ function AppLinksCard({
     };
     const submit = (e: FormEvent) => {
         e.preventDefault();
+        form.transform((data) => ({
+            ...data,
+            scope: android ? 'android' : 'other',
+        }));
         form.put('/admin/design/app-links', { preserveScroll: true });
     };
     const isDirect = (key: StoreKey): key is DirectKey => key in types;
@@ -1167,15 +1176,20 @@ function AppLinksCard({
             <p className="mt-4 mb-2 text-xs font-semibold text-white/50">
                 {tr('Телефон і планшет')}
             </p>
-            <div className="grid gap-3 sm:grid-cols-2">
-                {MOBILE_STORES.map(field)}
-            </div>
-            <p className="mt-3.5 mb-2 text-xs font-semibold text-white/50">
-                {tr('Комп’ютер: магазин і пряме завантаження')}
-            </p>
-            <div className="grid gap-3 sm:grid-cols-2">
-                {DESKTOP_STORES.map(field)}
-            </div>
+            <div className="grid gap-3 sm:grid-cols-2">{mobile.map(field)}</div>
+            {!android && (
+                <>
+                    <a href="/admin/android" className="text-sm text-primary">
+                        {tr('Налаштування Android')} →
+                    </a>
+                    <p className="mt-3.5 mb-2 text-xs font-semibold text-white/50">
+                        {tr('Комп’ютер: магазин і пряме завантаження')}
+                    </p>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                        {DESKTOP_STORES.map(field)}
+                    </div>
+                </>
+            )}
             <div className="mt-4 flex flex-wrap items-center gap-3">
                 <button
                     type="submit"

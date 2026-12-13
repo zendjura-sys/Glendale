@@ -1991,6 +1991,8 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
         Route::patch('plugins/{plugin}', [Admin\PluginController::class, 'update'])->name('plugins.update');
         Route::put('plugins/{plugin}/rollout', [Admin\PluginController::class, 'rollout'])->name('plugins.rollout');
         Route::get('modules', [Admin\ModuleController::class, 'index'])->name('modules.index');
+        Route::get('android', [Admin\AndroidController::class, 'index'])->name('android.index');
+        Route::put('android/carousel', [Admin\AndroidController::class, 'carousel'])->name('android.carousel');
         Route::patch('modules/{module}', [Admin\ModuleController::class, 'update'])->name('modules.update');
         Route::put('modules/{module}/maintenance', [Admin\ModuleController::class, 'maintenance'])->name('modules.maintenance');
         Route::get('settings', [Admin\SettingsController::class, 'edit'])->name('settings.edit');

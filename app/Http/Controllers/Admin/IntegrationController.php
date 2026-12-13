@@ -89,6 +89,12 @@ class IntegrationController extends Controller
         private readonly DeepL $deepl,
     ) {}
 
+    /** @return list<array<string,mixed>> */
+    public function androidCards(): array
+    {
+        return array_values(array_filter($this->cinemaCards(), static fn (array $card) => in_array($card['key'], ['push', 'google_play'], true)));
+    }
+
     public function index(): Response
     {
         $secret = $this->spotify->clientSecret();

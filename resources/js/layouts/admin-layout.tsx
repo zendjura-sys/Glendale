@@ -14,6 +14,8 @@ import {
     ArrowLeft,
     Send,
     ChevronLeft,
+    ChevronDown,
+    Smartphone,
     Menu,
     Search,
     X,
@@ -63,7 +65,7 @@ import {
     Users,
 } from 'lucide-react';
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { PropsWithChildren } from 'react';
 import { SiteBackground } from '@/components/backgrounds/site-background';
 import { LogoMark } from '@/components/gc/logo';
@@ -88,10 +90,13 @@ type Item = {
 };
 
 /** Розділи адмінки за змістом: від щоденного (огляд, люди, модерація) до рідкісного (налаштування, підключення). */
-function groups(): { title: string; items: Item[] }[] {
+function groups(): { title: string; description: string; items: Item[] }[] {
     return [
         {
             title: tr('Головне'),
+            description: tr(
+                'Стежте за активністю, перевіряйте реєстрації та відповідайте на звернення.',
+            ),
             items: [
                 {
                     label: tr('Огляд'),
@@ -118,6 +123,9 @@ function groups(): { title: string; items: Item[] }[] {
         },
         {
             title: tr('Люди'),
+            description: tr(
+                'Шукайте користувачів, призначайте ролі й керуйте правами команди.',
+            ),
             items: [
                 {
                     label: tr('Користувачі'),
@@ -134,6 +142,9 @@ function groups(): { title: string; items: Item[] }[] {
         },
         {
             title: tr('Модерація'),
+            description: tr(
+                'Опрацьовуйте скарги, перевіряйте публікації та налаштовуйте антиспам.',
+            ),
             items: [
                 {
                     label: tr('Модерація'),
@@ -155,6 +166,9 @@ function groups(): { title: string; items: Item[] }[] {
         },
         {
             title: tr('Верифікація й партнери'),
+            description: tr(
+                'Перевіряйте заявки користувачів, спільнот і партнерів.',
+            ),
             items: [
                 {
                     label: tr('Верифікація'),
@@ -175,6 +189,9 @@ function groups(): { title: string; items: Item[] }[] {
         },
         {
             title: tr('Спільноти й ігри'),
+            description: tr(
+                'Керуйте сім’ями, кланами, спільнотами, ігровими серверами та каталогами.',
+            ),
             items: [
                 {
                     label: tr('Спільноти'),
@@ -194,6 +211,9 @@ function groups(): { title: string; items: Item[] }[] {
         },
         {
             title: tr('Медіа'),
+            description: tr(
+                'Редагуйте медіакаталоги, радіостанції й тематичні добірки.',
+            ),
             items: [
                 {
                     label: tr('Музика'),
@@ -220,6 +240,9 @@ function groups(): { title: string; items: Item[] }[] {
         },
         {
             title: tr('Сезони й оформлення'),
+            description: tr(
+                'Плануйте сезонні події та керуйте оформленням, картками й стікерами.',
+            ),
             items: [
                 { label: tr('Сезони'), href: '/admin/seasons', icon: Trophy },
                 {
@@ -251,6 +274,9 @@ function groups(): { title: string; items: Item[] }[] {
         },
         {
             title: tr('Гроші'),
+            description: tr(
+                'Переглядайте платежі й доходи, керуйте платними номерами.',
+            ),
             items: [
                 { label: tr('Білінг'), href: '/admin/billing', icon: Wallet },
                 { label: 'GameCon+', href: '/admin/plus', icon: Sparkles },
@@ -264,6 +290,9 @@ function groups(): { title: string; items: Item[] }[] {
         },
         {
             title: tr('Маркетинг'),
+            description: tr(
+                'Плануйте розсилки та порівнюйте результати банерів і експериментів.',
+            ),
             items: [
                 {
                     label: tr('Розсилки'),
@@ -284,6 +313,9 @@ function groups(): { title: string; items: Item[] }[] {
         },
         {
             title: tr('Стан сайту'),
+            description: tr(
+                'Перевіряйте доступність, швидкість і доставку сповіщень. Тут також є журнали та резервні копії.',
+            ),
             items: [
                 { label: tr('Статус'), href: '/admin/status', icon: Activity },
                 { label: tr('Тривоги'), href: '/admin/alerts', icon: Siren },
@@ -312,6 +344,9 @@ function groups(): { title: string; items: Item[] }[] {
         },
         {
             title: tr('Сайт і функції'),
+            description: tr(
+                'Вибирайте модулі, плагіни й картки Android. Налаштовуйте режими, вигляд та мови.',
+            ),
             items: [
                 {
                     label: tr('Налаштування'),
@@ -323,6 +358,7 @@ function groups(): { title: string; items: Item[] }[] {
                     href: '/admin/modes',
                     icon: SlidersHorizontal,
                 },
+                { label: 'Android', href: '/admin/android', icon: Smartphone },
                 { label: tr('Модулі'), href: '/admin/modules', icon: Blocks },
                 { label: tr('Плагіни'), href: '/admin/plugins', icon: Puzzle },
                 { label: tr('Дизайн'), href: '/admin/design', icon: Palette },
@@ -335,6 +371,9 @@ function groups(): { title: string; items: Item[] }[] {
         },
         {
             title: tr('Підключення'),
+            description: tr(
+                'Налаштовуйте інтеграції та перевіряйте застосунки розробників.',
+            ),
             items: [
                 {
                     label: tr('Інтеграції'),
@@ -350,6 +389,9 @@ function groups(): { title: string; items: Item[] }[] {
         },
         {
             title: tr('Країни'),
+            description: tr(
+                'Керуйте довідником країн і регіональними обмеженнями.',
+            ),
             items: [
                 {
                     label: tr('Країни'),
@@ -375,6 +417,35 @@ function readRail(): boolean {
     } catch {
         return false;
     }
+}
+
+export function visibleGroups(
+    admin?: boolean,
+    sections?: string[] | null,
+    query = '',
+) {
+    const words = query.toLocaleLowerCase().split(/\s+/);
+    return groups()
+        .map((group) => ({
+            ...group,
+            items: group.items.filter((item) => {
+                if (
+                    !admin &&
+                    !(sections ?? []).includes(item.href.split('/')[2] ?? '')
+                )
+                    return false;
+                const text = [
+                    group.title,
+                    group.description,
+                    item.label,
+                    item.href,
+                ]
+                    .join(' ')
+                    .toLocaleLowerCase();
+                return words.every((word) => text.includes(word));
+            }),
+        }))
+        .filter((group) => group.items.length > 0);
 }
 
 function useActive() {
@@ -405,19 +476,8 @@ function NavPanel({
     const reduce = useReducedMotion();
     const [query, setQuery] = useState('');
     const q = query.trim().toLowerCase();
-    // Модератор бачить лише доручені розділи (ролі команди).
-    const allowed = (href: string) =>
-        auth.user?.is_admin ||
-        (staffSections ?? []).includes(href.split('/')[2] ?? '');
-    const list = groups()
-        .map((group) => ({
-            ...group,
-            items: group.items.filter(
-                (item) =>
-                    allowed(item.href) && item.label.toLowerCase().includes(q),
-            ),
-        }))
-        .filter((group) => group.items.length > 0);
+    const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+    const list = visibleGroups(auth.user?.is_admin, staffSections, q);
     const first = list[0]?.items[0];
 
     return (
@@ -481,10 +541,15 @@ function NavPanel({
                 <label className="mt-5 flex h-10 items-center gap-2 rounded-xl bg-[var(--vkui--color_field_background)] px-3 ring-1 ring-[var(--vkui--color_field_border_alpha)] focus-within:ring-[var(--vkui--color_stroke_accent)]">
                     <Search className="size-4 shrink-0 text-white/40" />
                     <input
+                        type="search"
                         data-admin-search
                         value={query}
                         onChange={(e) => setQuery(e.target.value)}
                         onKeyDown={(e) => {
+                            if (e.key === 'Escape' && query) {
+                                e.stopPropagation();
+                                setQuery('');
+                            }
                             if (e.key === 'Enter' && first) {
                                 router.visit(first.href);
                                 setQuery('');
@@ -502,77 +567,123 @@ function NavPanel({
                 data-lenis-prevent
                 className="-mx-1 mt-3 min-h-0 flex-1 [scrollbar-width:none] overflow-y-auto overscroll-contain px-1"
             >
-                {list.map((group) => (
-                    <div key={group.title} className="mt-3 first:mt-0">
-                        {rail ? (
-                            <span className="mx-auto my-2 block h-px w-6 bg-white/10" />
-                        ) : (
-                            <p className="mb-1 px-3 text-xs text-white/35">
-                                {group.title}
-                            </p>
-                        )}
-                        <div className="flex flex-col gap-0.5">
-                            {group.items.map(
-                                ({ label, href, icon: Icon, exact }) => {
-                                    const active = isActive(href, exact);
-
-                                    return (
-                                        <Link
-                                            key={href}
-                                            href={href}
-                                            prefetch={navPrefetch()}
-                                            cacheFor="2m"
-                                            onClick={onNavigate}
-                                            aria-current={
-                                                active ? 'page' : undefined
-                                            }
-                                            title={rail ? label : undefined}
-                                            aria-label={
-                                                rail ? label : undefined
-                                            }
-                                            className={cn(
-                                                'group relative flex h-10 items-center gap-3 rounded-xl text-[14px] font-medium transition-colors',
-                                                rail
-                                                    ? 'justify-center'
-                                                    : 'px-3',
-                                                active
-                                                    ? 'text-white'
-                                                    : 'text-white/60 hover:bg-white/[0.05] hover:text-white',
-                                            )}
-                                        >
-                                            {active && (
-                                                <m.span
-                                                    layoutId={`admin-nav-${layoutKey}`}
-                                                    transition={motionOr(
-                                                        reduce,
-                                                        SNAP,
-                                                    )}
-                                                    className="absolute inset-0 rounded-xl bg-primary/15 ring-1 ring-primary/30"
-                                                >
-                                                    {/* Світна смужка ліворуч, як у референсі. */}
-                                                    <span className="absolute top-2 bottom-2 -left-1 w-1 rounded-full bg-primary shadow-[0_0_12px_var(--primary)]" />
-                                                </m.span>
-                                            )}
-                                            <Icon
-                                                className={cn(
-                                                    'relative size-[18px] shrink-0',
-                                                    active
-                                                        ? 'text-primary'
-                                                        : 'text-white/40 group-hover:text-white/75',
-                                                )}
-                                            />
-                                            {!rail && (
-                                                <span className="relative truncate">
-                                                    {label}
-                                                </span>
-                                            )}
-                                        </Link>
-                                    );
-                                },
+                {list.map((group) => {
+                    const activeGroup = group.items.some((item) =>
+                        isActive(item.href, item.exact),
+                    );
+                    const open =
+                        rail ||
+                        !!q ||
+                        (expanded[group.title] ??
+                            (activeGroup || group.items[0]?.href === '/admin'));
+                    return (
+                        <div key={group.title} className="mt-3 first:mt-0">
+                            {rail ? (
+                                <span className="mx-auto my-2 block h-px w-6 bg-white/10" />
+                            ) : (
+                                <button
+                                    type="button"
+                                    aria-expanded={open}
+                                    disabled={!!q}
+                                    onClick={() =>
+                                        setExpanded((prev) => ({
+                                            ...prev,
+                                            [group.title]: !open,
+                                        }))
+                                    }
+                                    className={cn(
+                                        'mb-1 flex min-h-10 w-full items-center gap-2 rounded-xl px-3 text-left text-xs font-semibold hover:bg-white/5',
+                                        activeGroup
+                                            ? 'text-sky-300'
+                                            : 'text-white/70',
+                                    )}
+                                >
+                                    <span className="flex-1">
+                                        {group.title}
+                                    </span>
+                                    <span className="text-white/50 tabular-nums">
+                                        {group.items.length}
+                                    </span>
+                                    <ChevronDown
+                                        className={cn(
+                                            'size-4 motion-safe:transition-transform',
+                                            open && 'rotate-180',
+                                        )}
+                                    />
+                                </button>
                             )}
+                            <div
+                                hidden={!open}
+                                className={
+                                    open ? 'flex flex-col gap-0.5' : 'hidden'
+                                }
+                            >
+                                {group.items.map(
+                                    ({ label, href, icon: Icon, exact }) => {
+                                        const active = isActive(href, exact);
+
+                                        return (
+                                            <Link
+                                                key={href}
+                                                href={href}
+                                                prefetch={
+                                                    open && navPrefetch()
+                                                        ? 'hover'
+                                                        : false
+                                                }
+                                                cacheFor="2m"
+                                                onClick={onNavigate}
+                                                aria-current={
+                                                    active ? 'page' : undefined
+                                                }
+                                                title={rail ? label : undefined}
+                                                aria-label={
+                                                    rail ? label : undefined
+                                                }
+                                                className={cn(
+                                                    'group relative flex h-10 items-center gap-3 rounded-xl text-[14px] font-medium transition-colors',
+                                                    rail
+                                                        ? 'justify-center'
+                                                        : 'px-3',
+                                                    active
+                                                        ? 'text-white'
+                                                        : 'text-white/60 hover:bg-white/[0.05] hover:text-white',
+                                                )}
+                                            >
+                                                {active && (
+                                                    <m.span
+                                                        layoutId={`admin-nav-${layoutKey}`}
+                                                        transition={motionOr(
+                                                            reduce,
+                                                            SNAP,
+                                                        )}
+                                                        className="absolute inset-0 rounded-xl bg-primary/15 ring-1 ring-primary/30"
+                                                    >
+                                                        {/* Світна смужка ліворуч, як у референсі. */}
+                                                        <span className="absolute top-2 bottom-2 -left-1 w-1 rounded-full bg-primary shadow-[0_0_12px_var(--primary)]" />
+                                                    </m.span>
+                                                )}
+                                                <Icon
+                                                    className={cn(
+                                                        'relative size-[18px] shrink-0',
+                                                        active
+                                                            ? 'text-primary'
+                                                            : 'text-white/40 group-hover:text-white/75',
+                                                    )}
+                                                />
+                                                {!rail && (
+                                                    <span className="relative truncate">
+                                                        {label}
+                                                    </span>
+                                                )}
+                                            </Link>
+                                        );
+                                    },
+                                )}
+                            </div>
                         </div>
-                    </div>
-                ))}
+                    );
+                })}
                 {list.length === 0 && (
                     <p className="px-3 py-4 text-sm text-white/40">
                         {tr('Нічого не знайдено')}
@@ -614,6 +725,121 @@ function NavPanel({
                 </div>
             </div>
         </div>
+    );
+}
+
+function AdminContent({ children }: PropsWithChildren) {
+    const { auth, staffSections } = usePage().props;
+    const active = useActive();
+    const group = visibleGroups(auth.user?.is_admin, staffSections).find((g) =>
+        g.items.some((item) => active(item.href, item.exact)),
+    );
+    const region = useRef<HTMLDivElement>(null);
+    const [headings, setHeadings] = useState<HTMLElement[]>([]);
+    const reduce = useReducedMotion();
+    useEffect(() => {
+        const node = region.current;
+        if (!node) return;
+        // Тільки видимі заголовки поточної сторінки, без полів форм і діалогів.
+        const collect = () => {
+            const next = Array.from(
+                node.querySelectorAll<HTMLElement>('h2'),
+            ).filter(
+                (el) =>
+                    el.offsetParent !== null &&
+                    el.textContent?.trim() &&
+                    !el.closest('[role="dialog"]'),
+            );
+            setHeadings((previous) =>
+                previous.length === next.length &&
+                previous.every((el, i) => el === next[i])
+                    ? previous
+                    : next,
+            );
+        };
+        const observer = new MutationObserver(collect);
+        observer.observe(node, {
+            childList: true,
+            subtree: true,
+            attributes: true,
+            attributeFilter: ['hidden', 'open'],
+        });
+        collect();
+        return () => observer.disconnect();
+    }, []);
+    return (
+        <>
+            <div className="mb-5 flex flex-wrap items-center gap-3 border-b border-white/10 pb-3">
+                {group && !active('/admin', true) && (
+                    <nav
+                        aria-label={tr('Розділи групи')}
+                        className="min-w-0 flex-1 basis-72"
+                    >
+                        <div className="mb-2 text-xs font-semibold text-white/60">
+                            {group.title}
+                        </div>
+                        <div className="flex flex-wrap gap-1.5">
+                            {group.items.map(
+                                ({ href, icon: Icon, label, exact }) => {
+                                    const selected = active(href, exact);
+                                    return (
+                                        <Link
+                                            key={href}
+                                            href={href}
+                                            aria-current={
+                                                selected ? 'page' : undefined
+                                            }
+                                            className={cn(
+                                                'inline-flex min-h-9 items-center gap-2 rounded-xl px-3 text-sm',
+                                                selected
+                                                    ? 'bg-sky-400/15 font-semibold text-sky-200 ring-1 ring-sky-300/30'
+                                                    : 'bg-white/5 text-white/75 hover:bg-white/10',
+                                            )}
+                                        >
+                                            <Icon className="size-4" />
+                                            {label}
+                                        </Link>
+                                    );
+                                },
+                            )}
+                        </div>
+                    </nav>
+                )}
+                {headings.length > 1 && (
+                    <select
+                        aria-label={tr('Перейти до підрозділу')}
+                        className="h-10 max-w-full rounded-xl border border-white/15 bg-[var(--vkui--color_field_background)] px-3 text-sm text-white sm:max-w-64"
+                        value=""
+                        onChange={(event) => {
+                            const heading =
+                                headings[Number(event.target.value)];
+                            if (!heading) return;
+                            heading.tabIndex = -1;
+                            heading.focus({ preventScroll: true });
+                            heading.scrollIntoView({
+                                block: 'start',
+                                behavior: reduce ? 'instant' : 'smooth',
+                            });
+                        }}
+                    >
+                        <option value="" disabled>
+                            {tr('На цій сторінці')} ({headings.length})
+                        </option>
+                        {headings.map((el, i) => (
+                            <option key={i} value={i}>
+                                {el.textContent?.trim()}
+                            </option>
+                        ))}
+                    </select>
+                )}
+            </div>
+            <div
+                ref={region}
+                className="min-w-0 [overflow-wrap:anywhere] [&_fieldset]:min-w-0 [&_h2]:scroll-mt-24 [&_h2]:focus-visible:outline-sky-400 [&_section]:min-w-0 [&_select]:max-w-full [&_textarea]:max-w-full"
+            >
+                {children}
+            </div>
+        </>
     );
 }
 
@@ -810,7 +1036,7 @@ export default function AdminLayout({ children }: PropsWithChildren) {
                 >
                     <NavigationSkeleton>
                         <PageTransition className="gc-vt-main mx-auto max-w-[1280px]">
-                            {children}
+                            <AdminContent>{children}</AdminContent>
                         </PageTransition>
                     </NavigationSkeleton>
                 </main>

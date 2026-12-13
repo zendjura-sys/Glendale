@@ -7,6 +7,7 @@ use App\Models\SiteTheme;
 use App\Models\VideoBackground;
 use App\Services\Design\SiteThemes;
 use App\Services\ImageStorage;
+use App\Support\AndroidCarousel;
 use App\Support\AppFiles;
 use App\Support\AuthImages;
 use App\Support\Backgrounds;
@@ -135,6 +136,20 @@ class DesignController extends Controller
         }
         $data = $request->validate($rules, ['regex' => 'Посилання має починатися з https://']);
         $links = array_filter(array_map(fn ($v) => is_string($v) ? trim($v) : null, $data));
+        // Розділені форми не мають перезаписувати посилання інших платформ.
+        // Старі клієнти без scope надсилають весь список.
+        if ($request->has('scope')) {
+            $request->validate(['scope' => ['required', 'in:android,other']]);
+            $android = array_flip(AndroidCarousel::STORES);
+            $settings = app(SiteSettings::class);
+            $existing = $settings->get('app_links', []);
+            if (! isset($existing['google_play']) && ($legacy = $settings->playStoreUrl()) !== null) {
+                $existing['google_play'] = $legacy;
+            }
+            $links = $request->input('scope') === 'android'
+                ? array_intersect_key($links, $android) + array_diff_key($existing, $android)
+                : array_diff_key($links, $android) + array_intersect_key($existing, $android);
+        }
         // Посилання Google Play тепер лише тут: старе налаштування вимикаємо, щоб не підставлялося.
         app(SiteSettings::class)->put(['app_links' => $links, 'play_store_enabled' => false]);
         Log::info('design: app store links', ['stores' => array_keys($links), 'by' => $request->user()->id]);

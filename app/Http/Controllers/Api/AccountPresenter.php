@@ -13,6 +13,7 @@ use App\Services\Engagement\Streaks;
 use App\Services\Moderation\ContentFilter;
 use App\Services\Notify\NotifySounds;
 use App\Services\Wrapped\YearInReview;
+use App\Support\AndroidCarousel;
 use App\Support\Backgrounds;
 use App\Support\ColorVision;
 use App\Support\LiveCast\StreamerMode;
@@ -35,6 +36,8 @@ class AccountPresenter
     public static function make(User $user): array
     {
         $modes = app(NetworkModes::class);
+        $modules = $modes->modulesFor($user);
+        $plugins = $modes->pluginsFor($user);
 
         return [
             'id' => $user->id,
@@ -67,7 +70,8 @@ class AccountPresenter
             'nav_tabs' => array_values(array_intersect(app(ModuleManager::class)->navTabsFor($user), $modes->modulesFor($user))),
             'header_tabs' => array_values(array_intersect(NavigationController::headerTabs($user), $modes->modulesFor($user))),
             'menu_order' => NavigationController::menuOrder($user),
-            'modules' => $modes->modulesFor($user),
+            'modules' => $modules,
+            'android_carousel' => AndroidCarousel::visible($modules, $plugins),
             'network_mode' => $modes->for($user)['id'],
             // Чи людина вже обрала, що бачити (інакше застосунок покаже крок «Для чого тобі GameCon?»).
             'network_chosen' => $user->pref('network_mode') !== null,
@@ -96,7 +100,7 @@ class AccountPresenter
             'season' => app(Seasons::class)->for($user),
             // Функції-плагіни, які застосунок показує так само, як сайт (напр. пошук GIF у новому записі).
             // Усі плагіни (з урахуванням режиму людини): застосунок ховає вимкнене за тими самими ключами, що й сайт.
-            'plugins' => $modes->pluginsFor($user),
+            'plugins' => $plugins,
             // Кнопки ШІ в чаті застосунку (ШІ-редактор у полі вводу, «Підсумок від ШІ» в меню бесіди).
             'ai' => array_intersect_key($modes->pluginsFor($user), array_flip(['ai_writer', 'ai_summary'])),
             // Рік «Підсумків року», коли їхній сезон (грудень — січень): банер у стрічці застосунку.

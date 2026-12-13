@@ -1,7 +1,12 @@
 import { Head, router } from '@inertiajs/react';
 import { Lock, Sparkles, Wrench } from 'lucide-react';
 import { useState } from 'react';
-import { PageHeader, Pill, Toggle } from '@/components/gc/admin';
+import {
+    useCatalogFilter,
+    PageHeader,
+    Pill,
+    Toggle,
+} from '@/components/gc/admin';
 import { ModuleIcon } from '@/components/gc/module-icon';
 import { cn } from '@/lib/utils';
 import { tr } from '@/lib/i18n';
@@ -23,6 +28,7 @@ export default function AdminModules({
     modules: ModuleItem[];
     maintenance?: Record<string, string>;
 }) {
+    const { visible, toolbar } = useCatalogFilter(modules);
     const [pending, setPending] = useState<string | null>(null);
 
     const toggle = (module: ModuleItem, enabled: boolean) => {
@@ -40,17 +46,17 @@ export default function AdminModules({
             description: tr(
                 'Базові розділи соціальної мережі. Завжди увімкнені.',
             ),
-            items: modules.filter((m) => m.core),
+            items: visible.filter((m) => m.core),
         },
         {
             title: tr('Модулі'),
             description: tr('Вмикайте та вимикайте розділи без зупинки сайту.'),
-            items: modules.filter((m) => !m.core && m.available),
+            items: visible.filter((m) => !m.core && m.available),
         },
         {
             title: tr('У розробці'),
             description: tr("З'являться в наступних етапах."),
-            items: modules.filter((m) => !m.core && !m.available),
+            items: visible.filter((m) => !m.core && !m.available),
         },
     ].filter((g) => g.items.length > 0);
 
@@ -64,6 +70,7 @@ export default function AdminModules({
                 )}
             />
 
+            {toolbar}
             <div className="space-y-8">
                 {groups.map((group) => (
                     <section key={group.title}>
@@ -71,7 +78,7 @@ export default function AdminModules({
                             <h2 className="font-display text-sm font-semibold text-white/90">
                                 {group.title}
                             </h2>
-                            <span className="text-xs text-white/35">
+                            <span className="text-xs text-white/60">
                                 {group.description}
                             </span>
                         </div>
@@ -126,7 +133,7 @@ export default function AdminModules({
                                                     </Pill>
                                                 )}
                                             </div>
-                                            <p className="mt-1 text-[13px] leading-relaxed text-white/50">
+                                            <p className="mt-1 text-[13px] leading-relaxed text-white/65">
                                                 {m.description}
                                             </p>
                                         </div>
@@ -141,7 +148,7 @@ export default function AdminModules({
                                             label={m.name}
                                         />
                                     </div>
-                                    <div className="relative mt-4 flex items-center gap-2 text-xs text-white/35">
+                                    <div className="relative mt-4 flex items-center gap-2 text-xs text-white/60">
                                         <span
                                             className={cn(
                                                 'size-1.5 rounded-full',

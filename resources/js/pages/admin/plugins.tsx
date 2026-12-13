@@ -1,6 +1,6 @@
 import { Head, router } from '@inertiajs/react';
 import { useState } from 'react';
-import { PageHeader, Toggle } from '@/components/gc/admin';
+import { useCatalogFilter, PageHeader, Toggle } from '@/components/gc/admin';
 import { cn } from '@/lib/utils';
 import { tr } from '@/lib/i18n';
 
@@ -16,8 +16,9 @@ type PluginItem = {
 const STEPS = [5, 10, 25, 50, 100];
 
 export default function AdminPlugins({ plugins }: { plugins: PluginItem[] }) {
+    const { visible, toolbar } = useCatalogFilter(plugins);
     const [pending, setPending] = useState<string | null>(null);
-    const groups = [...new Set(plugins.map((item) => item.group))];
+    const groups = [...new Set(visible.map((item) => item.group))];
 
     const toggle = (plugin: PluginItem, enabled: boolean) => {
         setPending(plugin.key);
@@ -47,6 +48,7 @@ export default function AdminPlugins({ plugins }: { plugins: PluginItem[] }) {
                 )}
             />
 
+            {toolbar}
             <div className="space-y-8">
                 {groups.map((group) => (
                     <section key={group}>
@@ -54,7 +56,7 @@ export default function AdminPlugins({ plugins }: { plugins: PluginItem[] }) {
                             {tr(group)}
                         </h2>
                         <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-                            {plugins
+                            {visible
                                 .filter((item) => item.group === group)
                                 .map((plugin) => (
                                     <div
@@ -70,7 +72,7 @@ export default function AdminPlugins({ plugins }: { plugins: PluginItem[] }) {
                                                 <h3 className="font-semibold text-white">
                                                     {tr(plugin.name)}
                                                 </h3>
-                                                <p className="mt-1 text-[13px] leading-relaxed text-white/50">
+                                                <p className="mt-1 text-[13px] leading-relaxed text-white/65">
                                                     {tr(plugin.description)}
                                                 </p>
                                             </div>
@@ -119,7 +121,7 @@ export default function AdminPlugins({ plugins }: { plugins: PluginItem[] }) {
                                                             plugin.rollout ===
                                                                 step
                                                                 ? 'bg-primary/25 text-white'
-                                                                : 'bg-white/[0.05] text-white/50 hover:text-white',
+                                                                : 'bg-white/[0.05] text-white/65 hover:text-white',
                                                         )}
                                                     >
                                                         {step === 100
@@ -129,7 +131,7 @@ export default function AdminPlugins({ plugins }: { plugins: PluginItem[] }) {
                                                 ))}
                                             </div>
                                         )}
-                                        <div className="mt-4 flex items-center gap-2 text-xs text-white/35">
+                                        <div className="mt-4 flex items-center gap-2 text-xs text-white/60">
                                             <span
                                                 className={cn(
                                                     'size-1.5 rounded-full',

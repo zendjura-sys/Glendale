@@ -91,7 +91,7 @@ class DeveloperCatalogTest extends TestCase
         $url = self::BASE.'groups/families/forum';
         $this->withToken($this->token(['forum:read']))->getJson($url)->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.category', 'family_help')->assertJsonMissingPath('data.0.user')->assertJsonMissingPath('data.0.body');
         $this->getJson($url.'?category=general')->assertUnprocessable();
-        app(ModuleManager::class)->set('families',false);
+        app(ModuleManager::class)->set('families', false);
         $this->getJson($url)->assertNotFound();
     }
 }

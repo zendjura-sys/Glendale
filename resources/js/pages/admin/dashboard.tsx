@@ -1,4 +1,5 @@
-import { Deferred, Head, Link } from '@inertiajs/react';
+import { visibleGroups } from '@/layouts/admin-layout';
+import { Deferred, Head, Link, usePage } from '@inertiajs/react';
 import { ActivityHeatmap } from '@/components/admin/activity-heatmap';
 import type { HeatmapData } from '@/components/admin/activity-heatmap';
 import {
@@ -261,10 +262,26 @@ export default function AdminDashboard({
         <>
             <Head title={tr('Адмін-панель')} />
             <PageHeader
-                title={tr('Огляд')}
-                description={tr('Пульс спільноти GameCon у реальному часі')}
+                title={tr('Центр керування GameCon')}
+                description={tr(
+                    'Тут команда керує сайтом і застосунком Android. Виберіть категорію, щоб перейти до її розділів. Доступ залежить від вашої ролі.',
+                )}
+                actions={
+                    <a
+                        className="rounded-xl bg-sky-500/15 px-4 py-3 text-sm font-medium text-sky-400"
+                        href="#overview"
+                    >
+                        {tr('До показників')} ↓
+                    </a>
+                }
             />
-
+            <AdminDirectory />
+            <h2
+                id="overview"
+                className="mb-4 scroll-mt-24 font-display text-xl font-bold"
+            >
+                {tr('Показники системи')}
+            </h2>
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 <StatCard
                     label={tr('Користувачі')}
@@ -523,5 +540,101 @@ export default function AdminDashboard({
                 </section>
             </div>
         </>
+    );
+}
+
+function AdminDirectory() {
+    const { auth, staffSections } = usePage().props;
+    const [query, setQuery] = useState('');
+    const [selected, setSelected] = useState('');
+    const groups = visibleGroups(
+        auth.user?.is_admin,
+        staffSections,
+        query.trim(),
+    );
+    const current =
+        groups.find((group) => group.title === selected) ?? groups[0];
+    return (
+        <section className="mb-8 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="font-display text-xl font-bold">
+                    {tr('Категорії')}
+                </h2>
+                <input
+                    type="search"
+                    value={query}
+                    onChange={(e) => {
+                        setQuery(e.target.value);
+                        setSelected('');
+                    }}
+                    aria-label={tr('Знайти розділ або категорію')}
+                    placeholder={tr('Знайти розділ або категорію')}
+                    className="h-11 w-full rounded-xl bg-[var(--vkui--color_field_background)] px-4 text-sm sm:w-80"
+                />
+            </div>
+            <div className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-5">
+                {groups.map((group) => {
+                    const Icon = group.items[0].icon;
+                    const chosen = group === current;
+                    return (
+                        <button
+                            key={group.title}
+                            type="button"
+                            aria-pressed={chosen}
+                            aria-controls="admin-sections"
+                            onClick={() => setSelected(group.title)}
+                            className={
+                                'flex min-h-20 items-center gap-2 rounded-2xl border p-3 text-left text-sm font-semibold transition-colors ' +
+                                (chosen
+                                    ? 'border-sky-400 bg-sky-400/15'
+                                    : 'border-white/10 bg-[var(--vkui--color_field_background)] hover:border-sky-400/60')
+                            }
+                        >
+                            <Icon className="size-5 shrink-0 text-sky-400" />
+                            <span className="flex-1">{group.title}</span>
+                            <span className="text-xs tabular-nums opacity-60">
+                                {group.items.length}
+                            </span>
+                        </button>
+                    );
+                })}
+            </div>
+            <div
+                id="admin-sections"
+                aria-live="polite"
+                className="gc-solid rounded-2xl p-5"
+            >
+                {current ? (
+                    <>
+                        <h3 className="font-display text-lg font-bold">
+                            {current.title}
+                        </h3>
+                        <p className="my-2 max-w-prose text-sm leading-relaxed text-white/70">
+                            {current.description}
+                        </p>
+                        <div className="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+                            {current.items.map(
+                                ({ href, label, icon: Icon }) => (
+                                    <a
+                                        key={href}
+                                        href={
+                                            href === '/admin'
+                                                ? '#overview'
+                                                : href
+                                        }
+                                        className="flex min-h-12 items-center gap-3 rounded-xl bg-[var(--vkui--color_field_background)] px-4 text-sm font-semibold hover:bg-sky-400/15"
+                                    >
+                                        <Icon className="size-4 shrink-0" />
+                                        <span className="flex-1">{label}</span>→
+                                    </a>
+                                ),
+                            )}
+                        </div>
+                    </>
+                ) : (
+                    <p>{tr('Нічого не знайдено')}</p>
+                )}
+            </div>
+        </section>
     );
 }
