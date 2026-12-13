@@ -1064,59 +1064,14 @@ class _CommunityChannelsCardState extends State<CommunityChannelsCard> {
         ),
         if (groups.isEmpty)
           Padding(padding: const EdgeInsets.all(10), child: Text(tr('Каналів поки немає.'), style: body(13, color: muted))),
-        for (final (title, channels) in groups) ...[
-          if (title != null)
-            Padding(padding: const EdgeInsets.fromLTRB(10, 12, 10, 4), child: Text(title.toUpperCase(), style: body(11, color: faint, weight: FontWeight.w700).copyWith(letterSpacing: .6))),
-          for (final ch in channels) _ChannelRow(channel: ch, onTap: () => openCommunityChannel(context, api, widget.slug, ch)),
-        ],
+        for (final (i, (title, channels)) in groups.indexed)
+          ChannelCategory(
+            key: ValueKey((widget.slug, i, title)),
+            title: title,
+            channels: channels,
+            onOpen: (ch) => openCommunityChannel(context, api, widget.slug, ch),
+          ),
       ]),
-    );
-  }
-}
-
-class _ChannelRow extends StatelessWidget {
-  const _ChannelRow({required this.channel, required this.onTap});
-  final Map<String, dynamic> channel;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final unread = intOf(channel['unread']);
-    final inVoice = channel['voice'] is List ? maps(channel['voice']) : const <Map<String, dynamic>>[];
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            Icon(communityChannelIcon(channel), size: 18, color: unread > 0 ? null : muted),
-            const SizedBox(width: 10),
-            Expanded(child: Text(text(channel['name']) ?? '', style: body(14.5, color: unread > 0 ? null : soft, weight: unread > 0 ? FontWeight.w700 : FontWeight.w500), maxLines: 1, overflow: TextOverflow.ellipsis)),
-            if (unread > 0)
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                decoration: BoxDecoration(color: danger, borderRadius: BorderRadius.circular(10)),
-                child: Text(unread > 99 ? '99+' : '$unread', style: body(11, color: Colors.white, weight: FontWeight.w700)),
-              )
-            else if (channel['is_private'] == true)
-              Icon(LucideIcons.lock, size: 14, color: faint),
-          ]),
-          if (inVoice.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(left: 28, top: 6),
-              child: Wrap(spacing: 8, runSpacing: 6, children: [
-                for (final u in inVoice.take(6))
-                  Row(mainAxisSize: MainAxisSize.min, children: [
-                    Avatar(url: text(u['avatar_url']), name: text(u['name']) ?? '?', size: 20),
-                    const SizedBox(width: 5),
-                    Text(text(u['first_name']) ?? text(u['name']) ?? '', style: body(12, color: soft)),
-                  ]),
-                if (inVoice.length > 6) Text('+${inVoice.length - 6}', style: body(12, color: muted)),
-              ]),
-            ),
-        ]),
-      ),
     );
   }
 }

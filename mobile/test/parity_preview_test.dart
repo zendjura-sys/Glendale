@@ -226,6 +226,19 @@ void main() {
             }
           }
           expect(find.text(expected), findsWidgets);
+          if (name == 'channels') {
+            expect(find.text('Тільки ігрові'), findsOneWidget);
+            await tester.tap(find.text('Спілкування'));
+            await tester.pump();
+            await tester.pump(const Duration(milliseconds: 350));
+            expect(find.text('загальний'), findsNothing);
+            expect(find.text('4'), findsOneWidget);
+            expect(find.text('Лобі'), findsOneWidget);
+            await tester.tap(find.text('Спілкування'));
+            await tester.pump();
+            await tester.pump(const Duration(milliseconds: 350));
+            expect(find.text('загальний'), findsOneWidget);
+          }
           if (out != null) {
             await tester.runAsync(() async {
               final boundary = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;

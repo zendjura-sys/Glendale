@@ -1339,6 +1339,7 @@ class _ChatScreenState extends State<ChatScreen> {
           ? Center(child: Padding(padding: const EdgeInsets.all(20), child: EmptyState(icon: LucideIcons.messageCircle, title: tr('Бесіда недоступна'), text: '$error', action: tr('Назад'), onAction: () => context.go('/messages'))))
           : const ListSkeleton(rows: 6);
     }
+    final channel = intOf(chat['community_channel_id']) > 0;
     final group = chat['type'] == 'group';
     final session = AppScope.of(context).session;
     final backgroundsOn = session.pluginOn('chat_backgrounds');
@@ -1366,7 +1367,9 @@ class _ChatScreenState extends State<ChatScreen> {
                   child: GestureDetector(
                     onTap: () => group ? _showMembers() : (peer != null ? context.push('/u/${peer['username']}') : null),
                     child: Row(children: [
-                      group && text(chat['avatar_url']) == null
+                      channel
+                          ? Icon(LucideIcons.hash, size: 25, color: accent)
+                          : group && text(chat['avatar_url']) == null
                           ? Container(width: 38, height: 38, decoration: BoxDecoration(gradient: buttonGradient, shape: BoxShape.circle), child: const Icon(LucideIcons.usersRound, size: 20, color: Colors.white))
                           : Avatar(url: text(chat['avatar_url']), name: text(chat['title']) ?? '?', size: 38, online: peer?['is_online'] == true),
                       const SizedBox(width: 10),
@@ -1444,6 +1447,7 @@ class _ChatScreenState extends State<ChatScreen> {
                                 message: message,
                                 own: intOf(mapOf(message['user'])['id']) == myId,
                                 group: group,
+                                channel: channel,
                                 read: id <= readUpTo,
                                 onMenu: () => _messageMenu(message),
                                 onQuote: _jumpTo,
@@ -2223,6 +2227,7 @@ class _Bubble extends StatelessWidget {
     required this.message,
     required this.own,
     required this.group,
+    required this.channel,
     required this.read,
     required this.onMenu,
     required this.onQuote,
@@ -2237,6 +2242,7 @@ class _Bubble extends StatelessWidget {
   final Map<String, dynamic> message;
   final bool own;
   final bool group;
+  final bool channel;
   final bool read;
   final VoidCallback onMenu;
   final ValueChanged<int> onQuote;
@@ -2262,7 +2268,7 @@ class _Bubble extends StatelessWidget {
     final bot = messageIsBot(message);
     final guest = !bot && messageIsGuest(message);
     final authorName = bot ? messageBotName(message) : (guest ? messageGuestName(message) : (text(user['name']) ?? ''));
-    final showAuthor = !own && (group || bot || guest);
+    final showAuthor = !channel && !own && (group || bot || guest);
     final attachments = maps(message['attachments']);
     final photos = attachments.where((a) => a['type'] == 'image' && a['view_once'] != true).toList();
     final once = attachments.where((a) => a['view_once'] == true).toList();
@@ -2284,10 +2290,14 @@ class _Bubble extends StatelessWidget {
         reply == null &&
         (bodyText == null || bodyText.isEmpty) &&
         (thread == null || intOf(thread['count']) == 0);
+    // Keep rich cards and their ownership-specific controls intact.
+    final invite = partyInvite(rawBody);
+    final flat = channel && type == 'text' && attachments.isEmpty && contact == null &&
+        message['card'] == null && invite == null;
     final meta = Row(mainAxisSize: MainAxisSize.min, children: [
-      if (message['edited_at'] != null) Text(tr('ред. '), style: body(11, color: own ? fg.withValues(alpha: 0.60) : faint)),
-      Text(clock(message['created_at']), style: body(11, color: own ? fgSoft : faint)),
-      if (own) ...[const SizedBox(width: 3), Icon(read ? LucideIcons.checkCheck : LucideIcons.check, size: 14, color: fgSoft)],
+      if (message['edited_at'] != null) Text(tr('ред. '), style: body(11, color: own && !channel ? fg.withValues(alpha: 0.60) : muted)),
+      Text(clock(message['created_at']), style: body(11, color: own && !channel ? fgSoft : muted)),
+      if (own) ...[const SizedBox(width: 3), Icon(read ? LucideIcons.checkCheck : LucideIcons.check, size: 14, color: channel ? muted : fgSoft)],
     ]);
 
     final content = Column(
@@ -2313,11 +2323,11 @@ class _Bubble extends StatelessWidget {
               decoration: BoxDecoration(
                 color: Colors.black.withValues(alpha: 0.15),
                 borderRadius: BorderRadius.circular(8),
-                border: Border(left: BorderSide(color: own ? fgSoft : primary, width: 2.5)),
+                border: Border(left: BorderSide(color: own && !flat ? fgSoft : primary, width: 2.5)),
               ),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(text(reply['author']) ?? '', style: body(11.5, color: ink, weight: FontWeight.w700)),
-                FitText(reply['deleted'] == true ? tr('Повідомлення видалено') : (text(reply['preview']) ?? ''), style: body(12, color: own ? fgSoft : muted), maxLines: 2),
+                FitText(reply['deleted'] == true ? tr('Повідомлення видалено') : (text(reply['preview']) ?? ''), style: body(12, color: own && !flat ? fgSoft : muted), maxLines: 2),
               ]),
             ),
           ),
@@ -2337,18 +2347,6 @@ class _Bubble extends StatelessWidget {
         else if (photos.isNotEmpty)
           Padding(padding: const EdgeInsets.only(bottom: 4), child: SizedBox(width: 240, child: MediaGrid(items: photos))),
         if (type != 'poll') for (final a in once) ViewOnceChip(attachment: a, own: own),
-        if (thread != null && intOf(thread['count']) > 0)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 4),
-            child: GestureDetector(
-              onTap: onThread,
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Icon(LucideIcons.messagesSquare, size: 14, color: own ? Colors.white : primary),
-                const SizedBox(width: 6),
-                Text(tr('{count} відп. у гілці', {'count': '${intOf(thread['count'])}'}), style: body(12.5, color: own ? Colors.white : primary, weight: FontWeight.w600)),
-              ]),
-            ),
-          ),
         for (final doc in docs) _FileChip(file: doc, own: own),
         for (final clip in voice) _VoiceClip(clip: clip, own: own, conversationId: conversationId, messageId: intOf(message['id'])),
         if (!bareNote)
@@ -2362,7 +2360,7 @@ class _Bubble extends StatelessWidget {
               const SizedBox(width: 10),
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(text(contact['name']) ?? '', style: body(14, weight: FontWeight.w700)),
-                Text('@${contact['username']}', style: body(12, color: own ? fgSoft : muted)),
+                Text('@${contact['username']}', style: body(12, color: own && !flat ? fgSoft : muted)),
               ]),
             ]),
           ),
@@ -2370,7 +2368,7 @@ class _Bubble extends StatelessWidget {
           ChatLinkCard(card: mapOf(message['card']), own: own),
         if (type == 'game' && message['game'] is Map)
           ChatGameCard(key: ValueKey('game-${message['id']}'), message: message, conversationId: conversationId, own: own)
-        else if (partyInvite(rawBody) case final invite?)
+        else if (invite != null)
           _PartyInviteCard(invite: invite, own: own)
         else if (type != 'poll' && bodyText != null && bodyText.isNotEmpty)
           if (!own && text(message['scam']) != null)
@@ -2379,14 +2377,27 @@ class _Bubble extends StatelessWidget {
               child: emojiText(bodyText, mapOf(message['emoji']), body(15, color: ink).copyWith(height: 1.35)),
             )
           else
-            emojiText(bodyText, mapOf(message['emoji']), body(15, color: own ? Colors.white : ink).copyWith(height: 1.35)),
+            emojiText(bodyText, mapOf(message['emoji']), body(15, color: own && !flat ? Colors.white : ink).copyWith(height: 1.35)),
+        if (thread != null && intOf(thread['count']) > 0)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: onThread,
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(LucideIcons.messagesSquare, size: 14, color: own && !flat ? Colors.white : primary),
+                const SizedBox(width: 6),
+                Text(tr('{count} відп. у гілці', {'count': '${intOf(thread['count'])}'}), style: body(12.5, color: own && !flat ? Colors.white : primary, weight: FontWeight.w600)),
+              ]),
+            ),
+          ),
         const SizedBox(height: 3),
-        Align(alignment: Alignment.bottomRight, widthFactor: 1, child: meta),
+        if (!channel) Align(alignment: Alignment.bottomRight, widthFactor: 1, child: meta),
       ],
     );
 
     final bubble = sticker != null
-        ? Column(crossAxisAlignment: own ? CrossAxisAlignment.end : CrossAxisAlignment.start, children: [
+        ? Column(crossAxisAlignment: own && !channel ? CrossAxisAlignment.end : CrossAxisAlignment.start, children: [
             if (showAuthor)
               Wrap(spacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
                 Text(authorName, style: body(12, color: ink, weight: FontWeight.w700)),
@@ -2395,10 +2406,10 @@ class _Bubble extends StatelessWidget {
               ]),
             SizedBox(width: 130, height: 130, child: StickerView(text(sticker['url']))),
             if (sticker['group'] is Map) Padding(padding: const EdgeInsets.only(bottom: 2), child: Pill(label: '${mapOf(sticker['group'])['name'] ?? ''}', icon: LucideIcons.shieldCheck)),
-            meta,
+            if (!channel) meta,
           ])
         : bareNote
-            ? Column(crossAxisAlignment: own ? CrossAxisAlignment.end : CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+            ? Column(crossAxisAlignment: own && !channel ? CrossAxisAlignment.end : CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                 if (showAuthor)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 3),
@@ -2410,9 +2421,9 @@ class _Bubble extends StatelessWidget {
                   ),
                 VideoNotePlayer(key: ValueKey('vn-${notes.first['id']}'), note: notes.first),
                 const SizedBox(height: 3),
-                meta,
+                if (!channel) meta,
               ])
-        : ConstrainedBox(
+        : flat ? content : ConstrainedBox(
             constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.74),
             child: FlatGlass(
               radius: 22, grouped: true, pressed: own,
@@ -2422,12 +2433,12 @@ class _Bubble extends StatelessWidget {
           );
 
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
+      padding: EdgeInsets.symmetric(vertical: channel ? 8 : 3),
       child: Row(
-        mainAxisAlignment: own ? MainAxisAlignment.end : MainAxisAlignment.start,
-        crossAxisAlignment: CrossAxisAlignment.end,
+        mainAxisAlignment: own && !channel ? MainAxisAlignment.end : MainAxisAlignment.start,
+        crossAxisAlignment: channel ? CrossAxisAlignment.start : CrossAxisAlignment.end,
         children: [
-          if (showAuthor && group) ...[
+          if (channel || (showAuthor && group)) ...[
             if (bot)
               Container(
                 width: 30,
@@ -2439,16 +2450,27 @@ class _Bubble extends StatelessWidget {
             else if (guest)
               Avatar(name: authorName, size: 30)
             else
-              GestureDetector(onTap: () => context.push('/u/${user['username']}'), child: Avatar(url: text(user['avatar_url']), name: authorName.isEmpty ? '?' : authorName, size: 30)),
+              GestureDetector(onTap: text(user['username']) == null ? null : () => context.push('/u/${user['username']}'), child: Avatar(url: text(user['avatar_url']), name: authorName.isEmpty ? '?' : authorName, size: 30)),
             const SizedBox(width: 6),
           ],
           Flexible(
             child: Column(
               mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: own ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+              crossAxisAlignment: own && !channel ? CrossAxisAlignment.end : CrossAxisAlignment.start,
               children: [
+                if (channel)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: Wrap(spacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                      Text(authorName, style: body(14, color: own ? accent : ink, weight: FontWeight.w700)),
+                      if (bot) Pill(label: tr('бот'), color: accent),
+                      if (guest) Pill(label: tr('гість'), color: muted),
+                      if (rank != null && !bot && !guest) Pill(label: '${rank['rank']} ${rank['title'] ?? ''}'.trim(), color: muted),
+                      meta,
+                    ]),
+                  ),
                 GestureDetector(onLongPress: onMenu, child: bubble),
-                _ReactionRow(reactions: maps(message['reactions']), own: own, mine: mine, canReact: canReact, onToggle: onToggle, onAdd: onAdd),
+                _ReactionRow(reactions: maps(message['reactions']), own: own && !channel, mine: mine, canReact: canReact, onToggle: onToggle, onAdd: onAdd),
               ],
             ),
           ),

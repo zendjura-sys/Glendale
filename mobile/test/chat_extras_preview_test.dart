@@ -96,8 +96,8 @@ void main() {
     await loadTestFonts();
   });
 
-  for (final light in [false, true]) {
-    final label = 'chat-extras-${light ? 'light' : 'dark'}';
+  for (final (light, channel) in [(false, false), (true, false), (false, true), (true, true)]) {
+    final label = '${channel ? 'channel-chat' : 'chat-extras'}-${light ? 'light' : 'dark'}';
     testWidgets('чат із закріпленими, нотаткою, гілкою: $label', (tester) async {
       await http.runWithClient(() async {
         SharedPreferences.setMockInitialValues({'whats_new': whatsNewVersion});
@@ -135,6 +135,11 @@ void main() {
           });
         }
 
+        if (channel) {
+          expect(find.text('Тоні Старк'), findsWidgets);
+          expect(tester.getTopLeft(find.text('Тоні Старк').last).dx,
+              closeTo(tester.getTopLeft(find.text('Олег Коваль').last).dx, 1));
+        }
         await shot(label);
         await tester.tap(find.text('2 відп. у гілці'));
         for (var i = 0; i < 8; i++) {
@@ -145,7 +150,14 @@ void main() {
         await shot('$label-thread');
         await tester.pumpWidget(const SizedBox());
         await tester.pump(const Duration(seconds: 5));
-      }, () => MockClient((request) async => http.Response(jsonEncode(_respond(request)), 200, headers: {'content-type': 'application/json; charset=utf-8'})));
+      }, () => MockClient((request) async {
+        final data = _respond(request);
+        if (channel && data['conversation'] != null) {
+          data['conversation']['community_channel_id'] = 42;
+          data['conversation']['title'] = 'загальний';
+        }
+        return http.Response(jsonEncode(data), 200, headers: {'content-type': 'application/json; charset=utf-8'});
+      }));
     });
   }
 

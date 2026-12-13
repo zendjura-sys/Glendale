@@ -895,6 +895,123 @@ Future<void> openCommunityChannel(BuildContext context, Api api, String slug, Ma
   }
 }
 
+/// Однакове дерево каналів у спільноті й на окремому екрані.
+class ChannelCategory extends StatefulWidget {
+  const ChannelCategory({required this.title, required this.channels, required this.onOpen, super.key});
+  final String? title;
+  final List<Map<String, dynamic>> channels;
+  final ValueChanged<Map<String, dynamic>> onOpen;
+
+  @override
+  State<ChannelCategory> createState() => _ChannelCategoryState();
+}
+
+class _ChannelCategoryState extends State<ChannelCategory> {
+  bool expanded = true;
+
+  @override
+  Widget build(BuildContext context) {
+    final title = widget.title;
+    final unread = widget.channels.fold<int>(0, (total, ch) => total + intOf(ch['unread']));
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      if (title != null)
+        Semantics(
+          button: true,
+          expanded: expanded,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: () => setState(() => expanded = !expanded),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+              child: Row(children: [
+                AnimatedRotation(turns: expanded ? .25 : 0, duration: const Duration(milliseconds: 180),
+                  child: Icon(LucideIcons.chevronRight, color: soft, size: 17)),
+                const SizedBox(width: 6),
+                Expanded(child: Text(title, style: body(14, color: soft, weight: FontWeight.w700))),
+                if (!expanded && unread > 0) _UnreadCount(unread)
+                else Text('${widget.channels.length}', style: body(13, color: muted)),
+              ]),
+            ),
+          ),
+        ),
+      AnimatedSize(
+        duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 190),
+        alignment: Alignment.topCenter,
+        child: Column(children: [
+          if (expanded || title == null)
+            for (final channel in widget.channels)
+              _ChannelRow(channel: channel, onTap: () => widget.onOpen(channel)),
+        ]),
+      ),
+    ]);
+  }
+}
+
+class _UnreadCount extends StatelessWidget {
+  const _UnreadCount(this.count);
+  final int count;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+    decoration: BoxDecoration(color: const Color(0xffc62b57), borderRadius: BorderRadius.circular(12)),
+    child: Text(count > 99 ? '99+' : '$count', style: body(12, color: Colors.white, weight: FontWeight.w700)),
+  );
+}
+
+class _ChannelRow extends StatelessWidget {
+  const _ChannelRow({required this.channel, required this.onTap});
+  final Map<String, dynamic> channel;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final unread = intOf(channel['unread']);
+    final inVoice = channel['voice'] is List ? maps(channel['voice']) : const <Map<String, dynamic>>[];
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 48),
+        alignment: Alignment.centerLeft,
+        decoration: BoxDecoration(
+          color: unread > 0 ? const Color(0xff7786ff).withValues(alpha: .18) : null,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Icon(communityChannelIcon(channel), size: 18, color: unread > 0 ? null : muted),
+            const SizedBox(width: 10),
+            Expanded(child: Text(text(channel['name']) ?? '', style: body(14.5, color: unread > 0 ? null : soft, weight: unread > 0 ? FontWeight.w700 : FontWeight.w500), maxLines: 1, overflow: TextOverflow.ellipsis)),
+            if (channel['is_private'] == true)
+              Padding(padding: const EdgeInsets.only(right: 6), child: Icon(LucideIcons.lock, size: 14, color: soft)),
+            if (unread > 0) _UnreadCount(unread),
+          ]),
+          if (text(channel['topic']) case final String topic)
+            Padding(
+              padding: const EdgeInsets.only(left: 28, top: 3),
+              child: Text(topic, style: body(12, color: muted), maxLines: 2, overflow: TextOverflow.ellipsis),
+            ),
+          if (inVoice.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(left: 28, top: 6),
+              child: Wrap(spacing: 8, runSpacing: 6, children: [
+                for (final u in inVoice.take(6))
+                  Row(mainAxisSize: MainAxisSize.min, children: [
+                    Avatar(url: text(u['avatar_url']), name: text(u['name']) ?? '?', size: 20),
+                    const SizedBox(width: 5),
+                    Flexible(child: Text(text(u['first_name']) ?? text(u['name']) ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: body(12, color: soft))),
+                  ]),
+                if (inVoice.length > 6) Text('+${inVoice.length - 6}', style: body(12, color: muted)),
+              ]),
+            ),
+        ]),
+      ),
+    );
+  }
+}
+
 /// Канали спільноти (категорії → текстові, оголошення, голосові). Текстовий канал відкривається
 /// у звичайному чаті застосунку, голосовий — у голосовій кімнаті.
 class CommunityChannelsScreen extends StatelessWidget {
@@ -946,32 +1063,27 @@ class CommunityChannelsScreen extends StatelessWidget {
       builder: (d, reload) {
         final groups = communityChannelGroups(d);
         return ScreenScroll(
+          belowHeader: true,
           onRefresh: reload,
           children: [
             PageTitle(tr('Канали'), subtitle: text(mapOf(d['community'])['name'])),
             if (d['can_manage'] == true) Align(alignment: Alignment.centerLeft, child: GhostButton(label: tr('Новий канал'), icon: LucideIcons.plus, expand: false, compact: true, onPressed: () => _create(context, api, reload))),
             if (d['joined'] != true) EmptyState(icon: LucideIcons.lock, title: tr('Канали — для учасників'), text: tr('Вступіть у спільноту, щоб бачити канали.')),
-            for (final (title, channels) in groups) ...[
-              if (title != null) SectionLabel(title),
-              Glass(
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                child: Column(children: [
-                  for (final ch in channels)
-                    ListTile(
-                      leading: Icon(communityChannelIcon(ch), color: accent, size: 20),
-                      title: Text(text(ch['name']) ?? '', style: body(15, weight: FontWeight.w600)),
-                      subtitle: (ch['voice'] is List && (ch['voice'] as List).isNotEmpty)
-                          ? Text(tr('У каналі: {n}', {'n': '${(ch['voice'] as List).length}'}), style: body(12, color: green))
-                          : (text(ch['topic']) == null ? null : FitText(text(ch['topic'])!, style: body(12, color: faint))),
-                      trailing: intOf(ch['unread']) > 0
-                          ? Container(padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2), decoration: BoxDecoration(color: primary, borderRadius: BorderRadius.circular(10)), child: Text('${ch['unread']}', style: body(11, color: Colors.white, weight: FontWeight.w700)))
-                          : (ch['is_private'] == true ? Icon(LucideIcons.lock, size: 16, color: faint) : null),
-                      onTap: () => _open(context, api, ch),
-                    ),
-                ]),
-              ),
-              const SizedBox(height: 10),
-            ],
+            if (d['joined'] == true && groups.isEmpty)
+              QuietEmpty(icon: LucideIcons.hash, text: tr('Каналів поки немає.')),
+            if (d['joined'] == true)
+              for (final (i, (title, channels)) in groups.indexed) ...[
+                Glass(
+                  padding: const EdgeInsets.all(6),
+                  child: ChannelCategory(
+                    key: ValueKey((slug, i, title)),
+                    title: title,
+                    channels: channels,
+                    onOpen: (ch) => _open(context, api, ch),
+                  ),
+                ),
+                const SizedBox(height: 10),
+              ],
           ],
         );
       },
