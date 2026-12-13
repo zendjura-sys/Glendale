@@ -1115,6 +1115,26 @@ function AudioFxDialog({ label, channel, mic, onChange, onRestart, onClose }: { 
                     {mic && (
                         <div className={block}>
                             {toggle('Шумозаглушення', fx.noise !== false, (v) => (set({ noise: v }), onRestart?.()), 'клавіатура, вентилятор, фон')}
+                            {fx.noise !== false && (
+                                <div className="flex gap-1 pl-6">
+                                    {(
+                                        [
+                                            ['standard', 'Звичайне'],
+                                            ['rnnoise', 'RNNoise — сильніше'],
+                                        ] as const
+                                    ).map(([id, label]) => (
+                                        <button
+                                            key={id}
+                                            type="button"
+                                            aria-pressed={(fx.noiseLevel ?? 'standard') === id}
+                                            onClick={() => (set({ noiseLevel: id }), onRestart?.())}
+                                            className={`rounded-md px-2 py-1 text-[11px] ring-1 ${(fx.noiseLevel ?? 'standard') === id ? 'bg-neon-cyan/20 text-white ring-neon-cyan/50' : 'text-white/55 ring-white/10 hover:bg-white/5'}`}
+                                        >
+                                            {label}
+                                        </button>
+                                    ))}
+                                </div>
+                            )}
                         </div>
                     )}
                     <div className={block}>
@@ -1140,7 +1160,7 @@ function AudioFxDialog({ label, channel, mic, onChange, onRestart, onClose }: { 
                     </div>
                 </div>
                 {fxActive(channel.fx) && (
-                    <button type="button" onClick={() => ((channel.fx = { noise: fx.noise }), onChange())} className="mt-3 flex items-center gap-1 text-xs text-white/50 hover:text-white">
+                    <button type="button" onClick={() => ((channel.fx = { noise: fx.noise, noiseLevel: fx.noiseLevel }), onChange())} className="mt-3 flex items-center gap-1 text-xs text-white/50 hover:text-white">
                         <RotateCcw size={11} /> Скинути фільтри
                     </button>
                 )}

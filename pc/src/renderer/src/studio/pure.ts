@@ -366,6 +366,8 @@ export function maskPath(shape: MaskShape, x: number, y: number, w: number, h: n
  */
 export type AudioFx = {
     noise?: boolean;
+    /** Рівень шумодава: вбудований у Chromium або RNNoise (WASM, гасить гул, вентилятор, клавіатуру краще). */
+    noiseLevel?: 'standard' | 'rnnoise';
     gate?: { on: boolean; threshold: number };
     comp?: { on: boolean; threshold: number; ratio: number };
     limiter?: boolean;

@@ -6,6 +6,10 @@ import type { Collection } from './collections';
 import type { Theme } from './templates';
 import { mediaStore } from './media-store';
 import { personMask } from './segment';
+import { loadRnnoise, RnnoiseWorkletNode } from '@sapphi-red/web-noise-suppressor';
+import rnnoiseWasmPath from '@sapphi-red/web-noise-suppressor/rnnoise.wasm?url';
+import rnnoiseSimdWasmPath from '@sapphi-red/web-noise-suppressor/rnnoise_simd.wasm?url';
+import rnnoiseWorkletPath from '@sapphi-red/web-noise-suppressor/rnnoiseWorklet.js?url';
 import { type AutoSwitch, bgraToRgba, counterText, nextIndex, REPLAY_SEGMENT_MS, replayKeep, resolveTransition, type TimerMode, timerText, type TransitionKind, transitionFrame, chromaKey, cropRect, cssFilter, hexRgb, applyLut, bakeLut, maskPath, parseCube, type VideoFilters, type AudioFx, autoVertical, type Rect, fxParams, gateStep, rmsDb } from './pure';
 
 export type SourceKind = 'screen' | 'window' | 'camera' | 'image' | 'media' | 'browser' | 'text' | 'color' | 'goals' | 'poll' | 'timer' | 'counter' | 'scene';
@@ -806,8 +810,16 @@ export class StudioEngine {
         const { mic, desktop } = this.config;
         if (mic.enabled) {
             try {
-                this.micStream = await navigator.mediaDevices.getUserMedia({ audio: { deviceId: mic.deviceId ? { exact: mic.deviceId } : undefined, echoCancellation: true, noiseSuppression: mic.fx?.noise !== false, autoGainControl: false }, video: false });
-                this.audio.createMediaStreamSource(this.micStream).connect(this.fx.mic.input);
+                const rnnoise = mic.fx?.noise !== false && mic.fx?.noiseLevel === 'rnnoise';
+                this.micStream = await navigator.mediaDevices.getUserMedia({ audio: { deviceId: mic.deviceId ? { exact: mic.deviceId } : undefined, echoCancellation: true, noiseSuppression: mic.fx?.noise !== false && !rnnoise, autoGainControl: false }, video: false });
+                const source = this.audio.createMediaStreamSource(this.micStream);
+                this.rnnoise?.destroy();
+                this.rnnoise = null;
+                const node = rnnoise ? await this.rnnoiseNode().catch(() => null) : null;
+                if (node) {
+                    this.rnnoise = node;
+                    source.connect(node).connect(this.fx.mic.input);
+                } else source.connect(this.fx.mic.input);
             } catch {
                 this.micStream = null;
             }
@@ -827,6 +839,18 @@ export class StudioEngine {
             }
         }
         void this.audio.resume();
+    }
+
+    /** RNNoise для мікрофона: WASM вантажиться раз, worklet — у контекст студії (48 кГц). */
+    private rnnoise: RnnoiseWorkletNode | null = null;
+    private rnnoiseReady: Promise<ArrayBuffer> | null = null;
+
+    private async rnnoiseNode(): Promise<RnnoiseWorkletNode> {
+        if (!this.rnnoiseReady) {
+            this.rnnoiseReady = Promise.all([loadRnnoise({ url: rnnoiseWasmPath, simdUrl: rnnoiseSimdWasmPath }), this.audio.audioWorklet.addModule(rnnoiseWorkletPath)]).then(([wasm]) => wasm);
+            this.rnnoiseReady.catch(() => (this.rnnoiseReady = null));
+        }
+        return new RnnoiseWorkletNode(this.audio, { wasmBinary: await this.rnnoiseReady, maxChannels: 1 });
     }
 
     applyAudio(): void {
@@ -1274,6 +1298,7 @@ export class StudioEngine {
     }
 
     dispose(): void {
+        this.rnnoise?.destroy();
         if (this.recSession) void this.stopRecording();
         this.stopReplay();
         this.setStinger(null);

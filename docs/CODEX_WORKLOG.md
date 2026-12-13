@@ -90,7 +90,7 @@ LUT і маска (скрін `lut-mask.webp`): у `pure.ts` — `parseCube`, `b
 Група 17 (ПК-студія):
 1. Звук окремої програми (гра, Discord, музика) окремими каналами мікшера — потрібен нативний модуль у `pc/native` (Rust, Windows WASAPI process loopback `AUDIOCLIENT_ACTIVATION_TYPE_PROCESS_LOOPBACK`, Win10 2004+), далі — канал у `engine.ts` як mic/desktop і доріжка в `TRACKS` (`record-pure.ts`).
 2. Віртуальна камера (вихід студії як камера для Discord/Zoom) — потрібен драйвер DirectShow/Media Foundation (напр. softcam або власний), полотно → кадри через нативний модуль. Не почато.
-3. RNNoise у мікрофоні студії — зараз шумодав Chromium; бібліотека вже є (`pc/src/renderer/src/lib/noise.ts`, `@sapphi-red/web-noise-suppressor`) — вставити `RnnoiseWorkletNode` у `fxChain` мікрофона (`engine.ts`) з вибором рівня в `AudioFxDialog`.
+3. ~~RNNoise у мікрофоні студії~~ — зроблено: `AudioFx.noiseLevel` ('standard' | 'rnnoise'), `rnnoiseNode()` у `engine.ts` (вузол перед `fxChain`), перемикач у «Фільтри звуку · Мікрофон» (скрін `rnnoise.webp`). Звук наживо тут не перевірявся.
 4. Окремі профілі виводу (роздільність/бітрейт/кодувальник) для кожної гри/колекції — не зроблено.
 5. Готові віджети GameCon для джерела «Браузер»: чат ефіру й нові підписники (на сайті таких сторінок ще немає; є лише «Цілі ефіру»).
 6. ШІ-фон і LUT рахуються окремо для вертикалі 9:16 (ключ `id:v`) — подвійне навантаження; можна ділити результат між виходами.
