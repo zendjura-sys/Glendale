@@ -115,7 +115,40 @@ Map<String, dynamic> _respond(Uri uri) {
   };
 }
 
+class _PreviewPlayer extends TrackPlayer {
+  Duration? lastSeek;
+
+  void previewPosition(Duration value) {
+    position = value;
+    notifyListeners();
+  }
+
+  @override
+  Future<void> seek(Duration to) async {
+    lastSeek = to;
+    previewPosition(to);
+  }
+}
+
 void main() {
+  testWidgets('Прямий ефір на вузькому екрані не показує перемотування і повтор', (tester) async {
+    final player = _PreviewPlayer()
+      ..queue = [QueueTrack(id: null, url: '', title: 'Радіо GameCon', artist: 'Прямий ефір', live: true, seconds: 240)]
+      ..index = 0;
+    await tester.pumpWidget(MaterialApp(
+      theme: gameConTheme(),
+      home: Scaffold(body: MediaQuery(
+        data: const MediaQueryData(textScaler: TextScaler.linear(1.6)),
+        child: SizedBox(width: 300, child: MusicNowPlaying(player: player)),
+      )),
+    ));
+    await tester.pump();
+    expect(find.text('LIVE'), findsOneWidget);
+    expect(find.byType(Slider), findsNothing);
+    expect(find.byTooltip('Повтор'), findsNothing);
+    expect(find.byTooltip('Перемішати'), findsNothing);
+  });
+
   final out = Platform.environment['GC_SHOTS'];
 
   setUpAll(() async {
@@ -124,7 +157,7 @@ void main() {
   });
 
   final screens = <(String, String, String)>[
-    ('home', '/music', 'Найкраще для тебе'),
+    ('home', '/music', 'Нещодавно прослухане'),
     ('radio', '/music/radio', 'Прямий ефір'),
     ('library', '/music/library', 'Нещодавно додане'),
     ('artist', '/music/artist?name=Nightdrive%20Kyiv', 'Топ-пісні'),
@@ -139,11 +172,13 @@ void main() {
           palette = light ? arcticPalette : neonPalette;
           addTearDown(() => palette = neonPalette);
           final session = Session(prefs)..me = {'id': 1, 'name': 'Тоні Старк', 'first_name': 'Тоні', 'username': 'tonny', 'role': 'user'};
-          final player = TrackPlayer()..session = session;
-          if (name == "home") {
-            player.queue = [QueueTrack(id: 1, url: "", title: "Нічне місто", artist: "Nightdrive Kyiv", seconds: 204)];
+          final player = _PreviewPlayer()..session = session;
+          if (name == 'home') {
+            player.queue = _tracks.map((item) => QueueTrack(
+              id: item['id'], url: item['url'], title: item['title'], artist: item['artist'], seconds: item['duration'],
+            )).toList();
             player.index = 0;
-            player.position = const Duration(seconds: 84);
+
           }
           tester.view.physicalSize = const Size(1170, 2532);
           tester.view.devicePixelRatio = 3;
@@ -167,6 +202,31 @@ void main() {
             await tester.pump(const Duration(milliseconds: 100));
           }
           expect(find.text(expected), findsWidgets);
+          if (name == 'home') {
+            final card = find.byType(MusicNowPlaying);
+            Finder control(String label) => find.descendant(of: card, matching: find.byTooltip(label));
+            await tester.tap(control('Перемішати'));
+            await tester.pump();
+            expect(player.shuffle, isTrue);
+            for (final mode in ['all', 'one', 'off']) {
+              await tester.tap(control('Повтор'));
+              await tester.pump();
+              expect(player.repeatMode, mode);
+            }
+            final slider = find.descendant(of: card, matching: find.byType(Slider));
+            await tester.tap(slider);
+            await tester.pump();
+            expect(player.lastSeek!.inSeconds, closeTo(100, 1));
+            final more = find.byKey(const ValueKey('music-history-toggle'));
+            expect(find.text('Тиша'), findsNothing);
+            await tester.tap(more);
+            await tester.pump();
+            expect(find.text('Тиша'), findsOneWidget);
+            await tester.tap(more);
+            player.previewPosition(const Duration(seconds: 84));
+            await tester.pump();
+            expect(find.text('Тиша'), findsNothing);
+          }
           if (out != null) {
             await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 450)));
             await tester.pump(const Duration(milliseconds: 250));

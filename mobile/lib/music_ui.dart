@@ -588,10 +588,11 @@ class QualityBadge extends StatelessWidget {
 
 /// Рядок пісні: обкладинка (або номер), назва й виконавець, зірочка, меню «⋯».
 class SongRow extends StatefulWidget {
-  const SongRow({required this.tracks, required this.index, this.rank, this.cover = true, this.onChanged, this.onRemove, this.removeLabel, this.subtitle, this.horizontal = gutter, super.key});
+  const SongRow({this.showDuration = false, required this.tracks, required this.index, this.rank, this.cover = true, this.onChanged, this.onRemove, this.removeLabel, this.subtitle, this.horizontal = gutter, super.key});
   final List<Map<String, dynamic>> tracks;
   final int index;
   final int? rank;
+  final bool showDuration;
   final bool cover;
   final VoidCallback? onChanged;
   final VoidCallback? onRemove;
@@ -647,6 +648,8 @@ class _SongRowState extends State<SongRow> {
               ),
               if (track['favorite'] == true) Padding(padding: const EdgeInsets.only(left: 6), child: Icon(LucideIcons.star, size: 13, color: accent)),
               if (text(track['source']) == 'spotify') const Padding(padding: EdgeInsets.only(left: 6), child: SpotifyMark(size: 15)),
+              if (widget.showDuration && intOf(track['duration']) > 0 && track['live'] != true)
+                Padding(padding: const EdgeInsets.only(left: 6), child: Text(duration(intOf(track['duration'])), style: body(12, color: soft))),
               DownloadBadge(track),
               IconButton(visualDensity: VisualDensity.compact, tooltip: tr('Ще'), onPressed: _menu, icon: Icon(LucideIcons.ellipsis, size: 20, color: muted)),
             ]),

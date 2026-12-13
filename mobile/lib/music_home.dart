@@ -3,7 +3,9 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'api.dart';
+import 'core/widgets/notched_card.dart';
 import 'downloads.dart';
+import 'full_player.dart';
 import 'i18n.dart';
 import 'music.dart';
 import 'music_ui.dart';
@@ -77,17 +79,25 @@ class _HomeTab extends StatelessWidget {
       final stations = maps(home['stations']);
       final wide = MediaQuery.sizeOf(context).width;
       return MusicList(onRefresh: reload, children: [
-        // Як на сайті: замість «Головна» — привітання за місцевим часом з ім'ям людини.
-        LargeTitle(musicGreeting(AppScope.of(context).session.me ?? const {}), subtitle: tr('Твоя музика, мікси й станції — усе в одному місці')),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(gutter, 8, gutter, 0),
+          child: Row(children: [
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(tr('Музика'), style: display(24)),
+              Text(musicGreeting(AppScope.of(context).session.me ?? const {}), maxLines: 1, overflow: TextOverflow.ellipsis, style: body(13, color: soft)),
+            ])),
+            TextButton.icon(
+              style: TextButton.styleFrom(foregroundColor: ink),
+              onPressed: () => context.go('/music/library'),
+              icon: const Icon(LucideIcons.library, size: 17),
+              label: Text(tr('Медіатека')),
+            ),
+          ]),
+        ),
         MusicNowPlaying(player: AppScope.read(context).player),
-        if (picks.isNotEmpty) ...[
-          SectionHeader(tr('Найкраще для тебе')),
-          Shelf(children: [for (final item in picks) _TopPick(item: item, width: wide * 0.62 > 280 ? 280 : wide * 0.62)]),
-        ],
-        if (recent.isNotEmpty) ...[
-          SectionHeader(tr('Нещодавно прослухане')),
-          Shelf(children: [for (var i = 0; i < recent.length; i++) TrackTile(tracks: recent, index: i)]),
-        ] else
+        if (recent.isNotEmpty)
+          _RecentSongs(tracks: recent)
+        else
           Padding(
             padding: const EdgeInsets.fromLTRB(gutter, 24, gutter, 0),
             child: Glass(
@@ -99,6 +109,10 @@ class _HomeTab extends StatelessWidget {
               ]),
             ),
           ),
+        if (picks.isNotEmpty) ...[
+          SectionHeader(tr('Найкраще для тебе')),
+          Shelf(children: [for (final item in picks) _TopPick(item: item, width: (wide * 0.43).clamp(148.0, 232.0))]),
+        ],
         if (mixes.isNotEmpty) ...[
           SectionHeader(tr('Створено для тебе'), subtitle: tr('Оновлюється щопонеділка')),
           Shelf(children: [for (final mix in mixes) MixTile(mix: mix)]),
@@ -157,7 +171,7 @@ class _TopPick extends StatelessWidget {
         const SizedBox(height: 6),
         GestureDetector(
           onTap: () => station ? startStation(context, text(item['key']) ?? 'me', label: title) : openMusic(context, text(item['href'])),
-          child: MixArt(colors: colors.isEmpty ? [primary] : colors, covers: station ? stationCovers(context, item) : coversOf(item['covers']), label: title, footnote: subtitle, aspect: 4 / 5, icon: station ? LucideIcons.radio : null),
+          child: MixArt(colors: colors.isEmpty ? [primary] : colors, covers: station ? stationCovers(context, item) : coversOf(item['covers']), label: title, footnote: subtitle, aspect: 1, icon: station ? LucideIcons.radio : null),
         ),
       ]),
     );
@@ -391,7 +405,43 @@ class _RecentTile extends StatelessWidget {
   }
 }
 
-/// Відображає поточну локальну чергу, не створюючи окремого аудіоплеєра.
+class _RecentSongs extends StatefulWidget {
+  const _RecentSongs({required this.tracks});
+  final List<Map<String, dynamic>> tracks;
+
+  @override
+  State<_RecentSongs> createState() => _RecentSongsState();
+}
+
+class _RecentSongsState extends State<_RecentSongs> {
+  bool expanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final tracks = widget.tracks;
+    final count = expanded || tracks.length <= 4 ? tracks.length : 4;
+    return Column(children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(gutter, 14, gutter, 4),
+        child: Row(children: [
+          Expanded(child: Text(tr('Нещодавно прослухане'), style: display(18))),
+          if (tracks.length > 4)
+            TextButton.icon(
+              key: const ValueKey('music-history-toggle'),
+              style: TextButton.styleFrom(foregroundColor: soft),
+              onPressed: () => setState(() => expanded = !expanded),
+              icon: Icon(expanded ? LucideIcons.chevronUp : LucideIcons.chevronDown, size: 16),
+              label: Text(expanded ? tr('Згорнути') : tr('Ще')),
+            ),
+        ]),
+      ),
+      for (var i = 0; i < count; i++)
+        SongRow(tracks: tracks, index: i, showDuration: true),
+    ]);
+  }
+}
+
+/// Керування спільною чергою, включно з відтворенням у фоні.
 class MusicNowPlaying extends StatelessWidget {
   const MusicNowPlaying({required this.player, super.key});
   final TrackPlayer player;
@@ -405,43 +455,97 @@ class MusicNowPlaying extends StatelessWidget {
       final total = player.duration.inSeconds > 0 ? player.duration.inSeconds : track.seconds;
       return Padding(
         padding: const EdgeInsets.fromLTRB(gutter, 12, gutter, 0),
-        child: Glass(
-          child: LayoutBuilder(builder: (context, box) {
-            final side = (box.maxWidth * 0.34).clamp(64.0, 132.0);
-            return Row(children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(16),
-                child: SizedBox.square(dimension: side, child: track.cover == null
-                  ? Image.asset('assets/brand/lobby.webp', fit: BoxFit.cover, alignment: Alignment.centerRight)
-                  : NetImage(track.cover)),
-              ),
-              const SizedBox(width: 12),
+        child: NotchedCard(
+          gap: 8,
+          headerGap: 4,
+          badge: NotchBadge(
+            track.live ? 'LIVE' : '${player.index + 1} / ${player.queue.length}',
+            icon: track.live ? LucideIcons.radio : LucideIcons.listMusic,
+          ),
+          title: InkWell(
+            onTap: () => showFullPlayer(context, player),
+            child: LayoutBuilder(builder: (context, box) => Row(children: [
+              if (box.maxWidth >= 150) ...[
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(14),
+                  child: SizedBox.square(dimension: 72, child: track.cover == null
+                    ? Image.asset('assets/brand/lobby.webp', fit: BoxFit.cover, alignment: Alignment.centerRight)
+                    : NetImage(track.cover)),
+                ),
+                const SizedBox(width: 10),
+              ],
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(track.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: body(17, weight: FontWeight.w800)),
+                Text(track.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: body(16, weight: FontWeight.w800)),
                 Text(track.artist, maxLines: 1, overflow: TextOverflow.ellipsis, style: body(13, color: soft)),
-                const SizedBox(height: 10),
-                if (!track.live && total > 0) ...[
-                  LinearProgressIndicator(value: (player.position.inSeconds / total).clamp(0, 1), borderRadius: BorderRadius.circular(4), color: accent, backgroundColor: line),
-                  const SizedBox(height: 4),
-                  Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                    Text(duration(player.position.inSeconds), style: body(11, color: soft)),
-                    Text(duration(total), style: body(11, color: soft)),
-                  ]),
-                ],
-                Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
-                  IconButton(tooltip: tr('Попередній'), onPressed: player.prev, icon: const Icon(LucideIcons.skipBack, size: 18)),
-                  IconButton.filled(
-                    tooltip: player.playing ? tr('Пауза') : tr('Відтворити'),
-                    onPressed: () => player.toggle(),
-                    icon: Icon(player.playing ? LucideIcons.pause : LucideIcons.play, size: 19),
-                  ),
-                  IconButton(tooltip: tr('Наступний'), onPressed: () => player.next(), icon: const Icon(LucideIcons.skipForward, size: 18)),
-                ]),
               ])),
-            ]);
-          }),
+            ])),
+          ),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            if (!track.live && total > 0)
+              _SongProgress(key: ValueKey(track.key), player: player, total: total),
+            Wrap(alignment: WrapAlignment.spaceEvenly, crossAxisAlignment: WrapCrossAlignment.center, children: [
+              if (!track.live)
+                IconButton(
+                  tooltip: tr('Перемішати'),
+                  isSelected: player.shuffle,
+                  color: player.shuffle ? accent : soft,
+                  onPressed: player.toggleShuffle,
+                  icon: const Icon(LucideIcons.shuffle, size: 18),
+                ),
+              IconButton(tooltip: tr('Попередній'), onPressed: player.prev, icon: const Icon(LucideIcons.skipBack, size: 19)),
+              IconButton.filled(
+                tooltip: player.playing ? tr('Пауза') : tr('Відтворити'),
+                onPressed: () => player.toggle(),
+                icon: Icon(player.playing ? LucideIcons.pause : LucideIcons.play, size: 20),
+              ),
+              IconButton(tooltip: tr('Наступний'), onPressed: () => player.next(), icon: const Icon(LucideIcons.skipForward, size: 19)),
+              if (!track.live)
+                IconButton(
+                  tooltip: tr('Повтор'),
+                  isSelected: player.repeatMode != 'off',
+                  color: player.repeatMode == 'off' ? soft : accent,
+                  onPressed: player.toggleRepeat,
+                  icon: Icon(player.repeat ? LucideIcons.repeat1 : LucideIcons.repeat, size: 18),
+                ),
+            ]),
+          ]),
         ),
       );
     },
   );
+}
+
+class _SongProgress extends StatefulWidget {
+  const _SongProgress({required this.player, required this.total, super.key});
+  final TrackPlayer player;
+  final int total;
+
+  @override
+  State<_SongProgress> createState() => _SongProgressState();
+}
+
+class _SongProgressState extends State<_SongProgress> {
+  double? drag;
+
+  @override
+  Widget build(BuildContext context) {
+    final max = widget.total.toDouble();
+    final value = (drag ?? widget.player.position.inMilliseconds / 1000).clamp(0.0, max);
+    return Row(children: [
+      Text(duration(value.toInt()), style: body(11, color: soft)),
+      Expanded(child: Slider(
+        value: value,
+        max: max,
+        activeColor: accent,
+        inactiveColor: line,
+        semanticFormatterCallback: (v) => duration(v.toInt()),
+        onChanged: (v) => setState(() => drag = v),
+        onChangeEnd: (v) {
+          setState(() => drag = null);
+          widget.player.seek(Duration(milliseconds: (v * 1000).round()));
+        },
+      )),
+      Text(duration(widget.total), style: body(11, color: soft)),
+    ]);
+  }
 }
