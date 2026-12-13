@@ -1917,6 +1917,7 @@ function BrowserProps({ engine, source, set }: { engine: StudioEngine; source: S
               { label: 'Цілі ефіру', url: `${base}/goals` },
               { label: 'Чат ефіру', url: `${base}/chat` },
               { label: 'Нові підписники', url: `${base}/subscribers` },
+              { label: 'Момент дня', url: `${base}/moment` },
           ]
         : [];
     const apply = (): void => set({ url: url.trim(), css });

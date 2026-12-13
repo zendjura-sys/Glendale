@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Services\Broadcasts\CoStream;
 use App\Services\Broadcasts\LiveCastExtras;
 use App\Services\Broadcasts\LiveCastService;
+use App\Support\Modules\ModuleManager;
 use App\Support\Plugins\Plugins;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -94,6 +95,16 @@ class LiveCastExtrasController extends Controller
         app(Plugins::class)->ensure('livecast');
 
         return response()->json(['subscribers' => $this->extras->widgetSubscribers($livecast), 'live' => $livecast->isLive()]);
+    }
+
+    /** Прозорий віджет «Момент дня»: кліп стримера з «Моментів» (оновлюється щохвилини). */
+    public function momentWidget(Livecast $livecast): Response
+    {
+        app(Plugins::class)->ensure('livecast');
+        abort_unless(app(ModuleManager::class)->enabled('moments'), 404);
+
+        return response()->view('livecast.moment-widget', ['moment' => $this->extras->widgetMoment($livecast)])
+            ->header('Content-Security-Policy', 'frame-ancestors *');
     }
 
     public function openPoll(Request $request, Livecast $livecast): JsonResponse

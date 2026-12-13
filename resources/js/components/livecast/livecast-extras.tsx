@@ -1,4 +1,4 @@
-import { Link, router } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
 import {
     CalendarClock,
     Check,
@@ -154,6 +154,7 @@ export function GoalsEditor({
     );
     const [busy, setBusy] = useState(false);
     const widget = `${window.location.origin}/embed/livecast/${streamId}/goals`;
+    const moments = (usePage().props.modules ?? []).includes('moments');
 
     const save = async () => {
         setBusy(true);
@@ -276,6 +277,9 @@ export function GoalsEditor({
                     [
                         ['chat', tr('Чат ефіру')],
                         ['subscribers', tr('Нові підписники')],
+                        ...(moments
+                            ? ([['moment', tr('Момент дня')]] as const)
+                            : []),
                     ] as const
                 ).map(([path, label]) => (
                     <button

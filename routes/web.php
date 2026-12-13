@@ -215,6 +215,7 @@ Route::get('embed/livecast/{livecast}/chat', [LiveCastExtrasController::class, '
 Route::get('embed/livecast/{livecast}/chat.json', [LiveCastExtrasController::class, 'chatData'])->whereNumber('livecast')->middleware('throttle:60,1')->name('livecast.chat-data');
 Route::get('embed/livecast/{livecast}/subscribers', [LiveCastExtrasController::class, 'subscribersWidget'])->whereNumber('livecast')->name('livecast.subscribers-widget');
 Route::get('embed/livecast/{livecast}/subscribers.json', [LiveCastExtrasController::class, 'subscribersData'])->whereNumber('livecast')->middleware('throttle:30,1')->name('livecast.subscribers-data');
+Route::get('embed/livecast/{livecast}/moment', [LiveCastExtrasController::class, 'momentWidget'])->whereNumber('livecast')->name('livecast.moment-widget');
 Route::get('link/qr.svg', [Developer\SdkAssetsController::class, 'qr'])->middleware('throttle:60,1')->name('oauth.link.qr');
 Route::get('embed.js', [Developer\EmbedKitController::class, 'script'])->name('embed.script');
 Route::get('share', [Developer\EmbedKitController::class, 'share'])->middleware('auth')->name('share.intent');

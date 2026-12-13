@@ -8,6 +8,7 @@ use App\Models\LivecastGuest;
 use App\Models\LivecastMessage;
 use App\Models\LivecastPoll;
 use App\Models\LivecastSchedule;
+use App\Models\Moment;
 use App\Models\Post;
 use App\Models\User;
 use App\Notifications\LivecastNotice;
@@ -159,6 +160,30 @@ class LiveCastExtras
             ->all();
 
         return array_values($rows);
+    }
+
+    /**
+     * «Момент» дня стримера для віджета: найбільше вподобань за добу, інакше за тиждень, інакше останній.
+     *
+     * @return array{id: int, title: string, thumbnail: string|null, video: string|null, likes: int}|null
+     */
+    public function widgetMoment(Livecast $livecast): ?array
+    {
+        $base = fn () => Moment::query()->where('user_id', $livecast->host_id)->where('status', 'ready');
+        $moment = $base()->where('created_at', '>=', now()->subDay())->orderByDesc('likes_count')->first()
+            ?? $base()->where('created_at', '>=', now()->subWeek())->orderByDesc('likes_count')->first()
+            ?? $base()->latest('id')->first();
+        if ($moment === null) {
+            return null;
+        }
+
+        return [
+            'id' => $moment->id,
+            'title' => $moment->title,
+            'thumbnail' => $moment->thumbnail,
+            'video' => $moment->provider === 'upload' ? $moment->url : null,
+            'likes' => $moment->likes_count,
+        ];
     }
 
     /**

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Livecast;
 use App\Models\LivecastMessage;
 use App\Models\LivecastSchedule;
+use App\Models\Moment;
 use App\Models\Post;
 use App\Models\User;
 use App\Notifications\LivecastNotice;
@@ -82,6 +83,20 @@ class LiveCastExtrasTest extends TestCase
         $this->get("/embed/livecast/{$stream->id}/subscribers")->assertOk()->assertSee('Нова підписка');
         $this->getJson("/embed/livecast/{$stream->id}/subscribers.json")->assertOk()
             ->assertJsonCount(1, 'subscribers')->assertJsonPath('subscribers.0.name', $viewer->name)->assertJsonPath('subscribers.0.tier', 'Бронза');
+    }
+
+    public function test_moment_of_the_day_widget_picks_most_liked_recent_clip(): void
+    {
+        $host = User::factory()->create();
+        $stream = $this->startStream($host);
+        $this->get("/embed/livecast/{$stream->id}/moment")->assertOk()->assertDontSee('Момент дня</span>', false);
+
+        $clip = ['user_id' => $host->id, 'provider' => 'youtube', 'url' => 'https://youtu.be/x', 'status' => 'ready'];
+        Moment::query()->create($clip + ['external_id' => 'a', 'title' => 'Старий хіт', 'likes_count' => 90])->forceFill(['created_at' => now()->subDays(10)])->save();
+        Moment::query()->create($clip + ['external_id' => 'b', 'title' => 'Тихий кліп', 'likes_count' => 1]);
+        Moment::query()->create($clip + ['external_id' => 'c', 'title' => 'Ейс на мірадж', 'likes_count' => 12]);
+
+        $this->get("/embed/livecast/{$stream->id}/moment")->assertOk()->assertSee('Ейс на мірадж')->assertDontSee('Старий хіт');
     }
 
     public function test_viewers_vote_in_stream_poll_and_winner_lands_in_chat(): void
