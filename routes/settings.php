@@ -27,6 +27,7 @@ Route::middleware(['auth'])->group(function () {
     Route::patch('settings/profile', [ProfileController::class, 'update'])->name('profile.update');
 
     Route::get('settings/appearance', [AppearanceController::class, 'edit'])->name('appearance.edit');
+    Route::get('settings/appearance/photo/{filename}', [AppearanceController::class, 'photo'])->where('filename', '[a-zA-Z0-9]+[.](jpg|jpeg|png|webp)')->name('appearance.photo');
     Route::put('settings/appearance', [AppearanceController::class, 'update'])->name('appearance.update');
     Route::put('settings/theme', [AppearanceController::class, 'theme'])->name('appearance.theme');
     Route::put('settings/density', [AppearanceController::class, 'density'])->middleware('throttle:30,1')->name('appearance.density');

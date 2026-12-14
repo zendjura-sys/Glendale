@@ -19,9 +19,11 @@ use App\Support\Skins;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AppearanceController extends Controller
 {
@@ -35,9 +37,9 @@ class AppearanceController extends Controller
             'palette' => $user->palette(),
             'palettes' => Palette::all(),
             'background' => [
-                ...Backgrounds::for($user),
+                ...Backgrounds::for($user, $request->is('api/*')),
                 // Вибір показує збережений відеофон навіть після закінчення GameCon+.
-                'video' => Backgrounds::video($user->pref('background_video')),
+                'video' => Backgrounds::video(Backgrounds::videoId($user, $request->is('api/*'))),
             ],
             'backgrounds' => Backgrounds::presets(),
             'videos' => Backgrounds::videos(),
@@ -74,9 +76,22 @@ class AppearanceController extends Controller
         ]);
     }
 
+    public function photo(Request $request, string $filename): StreamedResponse
+    {
+        $path = 'wallpapers/'.$request->user()->id.'/'.$filename;
+        abort_unless($request->user()->pref('web_wallpaper') === $path && Storage::disk('local')->exists($path), 404);
+
+        return Storage::disk('local')->response($path, null, [
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
     public function update(Request $request): RedirectResponse
     {
         $data = $request->validate([
+            'background_photo' => ['nullable', 'image', 'mimes:jpeg,png,webp', 'max:8192', 'dimensions:max_width=8192,max_height=8192'],
+            'remove_background_photo' => ['sometimes', 'boolean'],
             'palette' => ['required', 'string', 'in:'.implode(',', array_column(Palette::all(), 'id'))],
             'quiet_enabled' => ['required', 'boolean'],
             'quiet_from' => ['required', 'date_format:H:i'],
@@ -182,9 +197,23 @@ class AppearanceController extends Controller
             $patch['background_motion'] = (bool) $data['background_motion'];
         }
         if (array_key_exists('background_video', $data)) {
-            $patch['background_video'] = $this->videoChoice($data['background_video'], $request->user());
+            $patch['background_video'] = $this->videoChoice($data['background_video'], $request->user(), $request->is('api/*'));
         }
-        $request->user()->mergePref($patch);
+        $user = $request->user();
+        $app = $request->is('api/*');
+        $old = $user->pref('web_wallpaper');
+        $file = $request->file('background_photo');
+        if (! $app && $file) {
+            $patch['web_wallpaper'] = $file->store('wallpapers/'.$user->id, 'local');
+            abort_unless($patch['web_wallpaper'], 500);
+            $patch['background_video'] = null;
+        } elseif (! $app && ($request->boolean('remove_background_photo') || ! empty($patch['background_video']))) {
+            $patch['web_wallpaper'] = null;
+        }
+        Backgrounds::save($user, $patch, $app);
+        if ($old && array_key_exists('web_wallpaper', $patch) && $old !== $patch['web_wallpaper'] && str_starts_with($old, 'wallpapers/'.$user->id.'/')) {
+            Storage::disk('local')->delete($old);
+        }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Вигляд збережено.']);
 
@@ -210,12 +239,12 @@ class AppearanceController extends Controller
             $patch['background_motion'] = (bool) $data['background_motion'];
         }
         if (array_key_exists('background_video', $data)) {
-            $patch['background_video'] = $this->videoChoice($data['background_video'], $user);
+            $patch['background_video'] = $this->videoChoice($data['background_video'], $user, true);
         }
-        $user->mergePref($patch);
+        Backgrounds::save($user, $patch, true);
 
         if ($request->expectsJson()) {
-            return response()->json(['background' => Backgrounds::for($user->fresh())]);
+            return response()->json(['background' => Backgrounds::for($user->fresh(), true)]);
         }
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Фон збережено.']);
 
@@ -225,7 +254,7 @@ class AppearanceController extends Controller
     /**
      * Відеофон з бібліотеки адміністрації: новий може обрати лише учасник GameCon+, прибрати свій — будь-хто.
      */
-    private function videoChoice(mixed $id, User $user): ?int
+    private function videoChoice(mixed $id, User $user, bool $app): ?int
     {
         if ($id === null || $id === '') {
             return null;
@@ -233,7 +262,7 @@ class AppearanceController extends Controller
         if (Backgrounds::video($id) === null) {
             throw ValidationException::withMessages(['background_video' => 'Цей відеофон більше недоступний.']);
         }
-        if ((int) $id !== (int) $user->pref('background_video') && ! $user->isPlus()) {
+        if ((int) $id !== (int) Backgrounds::videoId($user, $app) && ! $user->isPlus()) {
             throw ValidationException::withMessages(['background_video' => 'Відеофон доступний з GameCon+.']);
         }
 

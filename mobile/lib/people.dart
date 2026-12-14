@@ -15,6 +15,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'achievements.dart';
 import 'playing.dart';
 import 'phone.dart';
+import 'platform.dart' show isAndroid;
 import 'plus.dart';
 import 'subscription.dart';
 import 'account.dart';
@@ -586,6 +587,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Object? error;
   late PostPager pager;
   bool uploading = false;
+  Session? _session;
+  int _generation = 0;
+  final _owner = Object();
+
+  @override
+  void dispose() {
+    _session?.releasePageSkin(_owner);
+    super.dispose();
+  }
+
 
   String get name => widget.username ?? AppScope.read(context).session.username ?? '';
 
@@ -593,6 +604,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
       pager = PostPager((p) => AppScope.read(context).session.api.get('/api/v1/users/$name?page=$p'));
       _load();
     });
@@ -602,6 +614,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   void didUpdateWidget(ProfileScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.username != widget.username) {
+      _session?.releasePageSkin(_owner);
       pager = PostPager((p) => AppScope.read(context).session.api.get('/api/v1/users/$name?page=$p'));
       setState(() => page = null);
       _load();
@@ -609,28 +622,35 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> _load() async {
-    final api = AppScope.read(context).session.api;
+    final session = AppScope.read(context).session;
+    _session = session;
+    final epoch = session.shellEpoch;
+    final generation = ++_generation;
+    final api = session.api;
+    final path = widget.username == null ? '/profile' : '/u/$name';
+    bool current() => mounted && generation == _generation && session.shellEpoch == epoch;
+    void apply(Map<String, dynamic> data) {
+      if (!current()) return;
+      session.setPageSkin(_owner, path, absolute(mapOf(data['profile'])['skin_image']));
+      setState(() {
+        page = data;
+        error = null;
+      });
+    }
     try {
       // Записи вантажаться окремо: повільна стрічка не тримає й не ламає сам профіль.
       unawaited(
         pager.reset().then((_) {
-          if (mounted) setState(() {});
+          if (current()) setState(() {});
         }, onError: (_) {}),
       );
       // Спершу швидко — без повільних блоків (сетап, досягнення, Steam…), потім повна версія у фоні.
       final profile = await api.get(Api.site('/u/$name'), headers: {'X-Bridge-Lite': '1'});
-      if (!mounted) return;
-      setState(() {
-        page = profile;
-        error = null;
-      });
-      unawaited(
-        api.get(Api.site('/u/$name')).then((full) {
-          if (mounted) setState(() => page = full);
-        }, onError: (_) {}),
-      );
+      if (!current()) return;
+      apply(profile);
+      unawaited(api.get(Api.site('/u/$name')).then(apply, onError: (_) {}));
     } catch (e) {
-      if (mounted) setState(() => error = e);
+      if (current()) setState(() => error = e);
     }
   }
 
@@ -734,8 +754,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
           overlay: headerFx == 'rim' ? PlusHeaderGlow(effect: 'rim', colors: headerColors) : null,
           child: Stack(
             children: [
-              // Картинка скіна — фоном усієї картки (як на сайті), поверх — м'який перехід у колір картки.
-              if (absolute(profile['skin_image']) != null)
+              // На Android скін уже під склом усього екрана.
+              if (!isAndroid && skin)
                 Positioned.fill(
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(26),

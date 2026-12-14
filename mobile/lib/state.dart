@@ -29,6 +29,35 @@ class Session extends ChangeNotifier {
   final SharedPreferences prefs;
   final Api api;
 
+  String? get localWallpaper => myId == null ? null : prefs.getString('wallpaper.$myId');
+
+  Future<void> setLocalWallpaper(int account, String? path) async {
+    final key = 'wallpaper.$account';
+    final ok = path == null ? await prefs.remove(key) : await prefs.setString(key, path);
+    if (!ok) throw StateError(tr('Не вдалося зберегти фон.'));
+    if (myId == account) notifyListeners();
+  }
+
+  // Only mounted profile pages own a skin. Never persist it in appearance settings.
+  final _skins = <Object, ({int epoch, String path, String? url})>{};
+
+  String? skinFor(String path) => _skins.values.where((e) => e.epoch == shellEpoch && e.path == path).lastOrNull?.url;
+
+  void setPageSkin(Object owner, String path, String? url) {
+    final before = skinFor(path);
+    _skins[owner] = (epoch: shellEpoch, path: path, url: url);
+    if (before != skinFor(path)) notifyListeners();
+  }
+
+  void releasePageSkin(Object owner) {
+    final removed = _skins.remove(owner);
+    if (removed != null && removed.url != skinFor(removed.path)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (hasListeners) notifyListeners();
+      });
+    }
+  }
+
   bool get singleWindow => prefs.getBool('layout.singleWindow') ?? false;
 
   void setSingleWindow(bool value) {

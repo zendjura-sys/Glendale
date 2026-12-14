@@ -144,6 +144,8 @@ type Form = {
     notify_sections: Record<string, boolean>;
     mute_words: string[];
     hide_spoilers: boolean;
+    background_photo: File | null;
+    remove_background_photo: boolean;
     background: SiteBackgroundPreset;
     background_motion: boolean;
     background_video: number | null;
@@ -238,6 +240,8 @@ export default function Appearance({
         ),
         mute_words: muteWords,
         hide_spoilers: hideSpoilers,
+        background_photo: null,
+        remove_background_photo: false,
         background: background.preset,
         background_motion: background.motion,
         background_video: background.video?.id ?? null,
@@ -271,9 +275,25 @@ export default function Appearance({
     // Пішли зі сторінки, не зберігши, — розмір тексту повертається до збереженого.
     useEffect(() => () => applyTextSize(readTextSize()), []);
 
+    const [localPhoto, setLocalPhoto] = useState<string | null>(null);
+    useEffect(() => {
+        const file = form.data.background_photo;
+        if (!file) {
+            setLocalPhoto(null);
+            return;
+        }
+        const url = URL.createObjectURL(file);
+        setLocalPhoto(url);
+        return () => URL.revokeObjectURL(url);
+    }, [form.data.background_photo]);
+    const photo = form.data.remove_background_photo
+        ? null
+        : (localPhoto ?? background.photo);
+
     // Фон сайту змінюється одразу (попередній перегляд); піти без «Зберегти» — повернеться збережений.
     useEffect(() => {
         setBackgroundPreview({
+            photo,
             preset: form.data.background,
             motion: form.data.background_motion,
             video: isPlus
@@ -282,6 +302,7 @@ export default function Appearance({
                 : null,
         });
     }, [
+        photo,
         form.data.background,
         form.data.background_motion,
         form.data.background_video,
@@ -330,10 +351,19 @@ export default function Appearance({
         }
         if (countChanges(form.data, saved) === 0) return;
         // Іменований маршрут сайту: метод update має ще й адресу мосту застосунку (/api/v1/site/…).
-        form.submit(updateAppearance(), {
+        const upload = Boolean(form.data.background_photo);
+        form.transform((data) => (upload ? { ...data, _method: 'put' } : data));
+        const route = updateAppearance();
+        form.submit(upload ? 'post' : 'put', route.url, {
             preserveScroll: true,
             onSuccess: () => {
-                setSaved(form.data);
+                const next = {
+                    ...form.data,
+                    background_photo: null,
+                    remove_background_photo: false,
+                };
+                form.setData(next);
+                setSaved(next);
                 savedSkin.current = form.data.skin;
                 savedTheme.current = form.data.theme;
             },
@@ -592,9 +622,77 @@ export default function Appearance({
                 <SettingsCard
                     title={tr('Фон')}
                     description={tr(
-                        'Жива сцена за інтерфейсом. Видно одразу — збережіть, якщо подобається.',
+                        'Фон сайту налаштовується окремо від Android. Виберіть фото або сцену й натисніть «Зберегти».',
                     )}
                 >
+                    <div className="mb-4 flex flex-wrap items-center gap-3">
+                        {photo && (
+                            <img
+                                src={photo}
+                                alt={tr('Мій фон')}
+                                className="h-16 w-24 rounded-xl object-cover"
+                            />
+                        )}
+                        <label className="relative cursor-pointer rounded-xl bg-foreground/10 px-4 py-2 text-sm font-medium focus-within:ring-2">
+                            {photo ? tr('Замінити фото') : tr('Вибрати фото')}
+                            <input
+                                className="absolute inset-0 w-full cursor-pointer opacity-0"
+                                type="file"
+                                accept="image/jpeg,image/png,image/webp"
+                                disabled={form.processing}
+                                onChange={(event) => {
+                                    const file = event.target.files?.[0];
+                                    event.target.value = '';
+                                    if (!file) return;
+                                    if (file.size > 8 * 1024 * 1024) {
+                                        form.setError(
+                                            'background_photo',
+                                            tr(
+                                                'Розмір фото не має перевищувати 8 МБ.',
+                                            ),
+                                        );
+                                        return;
+                                    }
+                                    form.clearErrors('background_photo');
+                                    form.setData((data) => ({
+                                        ...data,
+                                        background_photo: file,
+                                        remove_background_photo: false,
+                                        background_video: null,
+                                    }));
+                                }}
+                            />
+                        </label>
+                        {photo && (
+                            <button
+                                type="button"
+                                className="text-sm hover:underline"
+                                onClick={() => {
+                                    form.clearErrors('background_photo');
+                                    form.setData((data) => ({
+                                        ...data,
+                                        background_photo: null,
+                                        remove_background_photo: Boolean(
+                                            background.photo,
+                                        ),
+                                    }));
+                                }}
+                            >
+                                {tr('Прибрати фото')}
+                            </button>
+                        )}
+                        <span className="text-xs text-muted-foreground">
+                            JPG, PNG, WebP · {tr('до 8 МБ')}
+                        </span>
+                        {form.errors.background_photo && (
+                            <span
+                                role="alert"
+                                className="text-sm text-destructive"
+                            >
+                                {form.errors.background_photo}
+                            </span>
+                        )}
+                    </div>
                     <div
                         className="grid grid-cols-2 gap-2.5 sm:grid-cols-3"
                         role="radiogroup"
@@ -602,6 +700,7 @@ export default function Appearance({
                     >
                         {BACKGROUNDS(Boolean(siteBackground)).map((item) => {
                             const active =
+                                !photo &&
                                 form.data.background === item.id &&
                                 form.data.background_video === null;
 
@@ -616,6 +715,10 @@ export default function Appearance({
                                         form.setData((data) => ({
                                             ...data,
                                             background: item.id,
+                                            background_photo: null,
+                                            remove_background_photo: Boolean(
+                                                background.photo,
+                                            ),
                                             background_video: null,
                                         }))
                                     }
@@ -697,7 +800,16 @@ export default function Appearance({
                         value={form.data.background_video}
                         isPlus={isPlus}
                         error={form.errors.background_video}
-                        onChange={(id) => form.setData('background_video', id)}
+                        onChange={(id) =>
+                            form.setData((data) => ({
+                                ...data,
+                                background_video: id,
+                                background_photo: null,
+                                remove_background_photo: Boolean(
+                                    background.photo,
+                                ),
+                            }))
+                        }
                     />
                 </SettingsCard>
 

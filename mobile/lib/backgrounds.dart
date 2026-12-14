@@ -1,4 +1,9 @@
+import 'dart:io';
 import 'dart:math' as math;
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:path_provider/path_provider.dart';
+import 'media_pick.dart';
+import 'platform.dart';
 
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -57,7 +62,8 @@ List<Decoration> _scene(String preset) => switch (preset) {
 
 /// Фон під усім застосунком — за налаштуванням із /me (`background`).
 class UserBackdrop extends StatelessWidget {
-  const UserBackdrop({required this.session, super.key});
+  const UserBackdrop({required this.session, this.path = "", super.key});
+  final String path;
   final Session session;
 
   @override
@@ -72,7 +78,9 @@ class UserBackdrop extends StatelessWidget {
         final video = mapOf(bg['video']);
         final src = videoSourceFor(context, video);
         final poster = text(video['poster']);
-        final Widget scene;
+        final skin = isAndroid ? session.skinFor(path) : null;
+        final local = isAndroid ? session.localWallpaper : null;
+        Widget scene;
         if (bg.isEmpty) {
           // Login artwork is the fallback only. Respect an explicit "none".
           scene = Image.asset('assets/brand/lobby.webp', fit: BoxFit.cover, alignment: const Alignment(.4, 0),
@@ -85,9 +93,17 @@ class UserBackdrop extends StatelessWidget {
           scene = Image.network(url, fit: BoxFit.cover, errorBuilder: (_, _, _) => const SizedBox.shrink());
         } else {
           final layers = _scene(preset);
-          if (layers.isEmpty) return const SizedBox.shrink();
+          if (layers.isEmpty && skin == null && local == null) return const SizedBox.shrink();
           scene = Stack(fit: StackFit.expand, children: [for (final d in layers) DecoratedBox(decoration: d)]);
         }
+        // Use the previous scene as a fallback while loading, including failed downloads.
+        Widget over(ImageProvider provider, Widget fallback, String id) => Image(
+          key: ValueKey(id), image: provider, fit: BoxFit.cover, excludeFromSemantics: true,
+          frameBuilder: (_, child, frame, _) => frame == null ? fallback : child,
+          errorBuilder: (_, _, _) => fallback,
+        );
+        if (local != null) scene = over(FileImage(File(local)), scene, 'personal-wallpaper');
+        if (skin != null) scene = over(CachedNetworkImageProvider(skin), scene, 'profile-wallpaper');
         // Легке затемнення (у світлій темі — висвітлення): текст і скло читаються на будь-якому фоні.
         return Stack(fit: StackFit.expand, children: [
           scene,
@@ -182,19 +198,48 @@ class BackgroundPicker extends StatefulWidget {
 class _BackgroundPickerState extends State<BackgroundPicker> {
   String? busy;
 
+  Future<void> _photo(Session session, {bool clear = false}) async {
+    final account = session.myId;
+    if (account == null) return;
+    setState(() => busy = 'photo');
+    try {
+      final old = session.localWallpaper;
+      final dir = await getApplicationSupportDirectory();
+      String? next;
+      if (!clear) {
+        final image = await MediaPick.image(maxWidth: 2160, maxHeight: 2560, imageQuality: 90);
+        if (image == null || !mounted || session.myId != account) return;
+        next = '${dir.path}/wallpaper-$account-${DateTime.now().microsecondsSinceEpoch}.img';
+        await image.saveTo(next);
+      }
+      await session.setLocalWallpaper(account, next);
+      if (old != null && old.startsWith('${dir.path}/wallpaper-$account-')) {
+        final file = File(old);
+        await FileImage(file).evict();
+        if (await file.exists()) await file.delete();
+      }
+    } catch (error) {
+      if (mounted) toast(context, error);
+    } finally {
+      if (mounted) setState(() => busy = null);
+    }
+  }
+
   Future<void> _save(Session session, Map<String, dynamic> body, {String key = 'motion'}) async {
+    final account = session.myId;
     setState(() => busy = key);
     final ok = await attempt(context, () => session.api.put(Api.site('/settings/appearance/background'), body), success: tr('Фон збережено.'));
-    if (ok) await session.refreshMe();
+    if (ok && mounted && account == session.myId) {
+      if (isAndroid && session.localWallpaper != null && (body.containsKey('background_video') || body.containsKey('background'))) {
+        await _photo(session, clear: true);
+      }
+      await session.refreshMe();
+    }
     if (mounted) setState(() => busy = null);
   }
 
-  Future<void> _pick(Session session, String preset) async {
-    setState(() => busy = preset);
-    final ok = await attempt(context, () => session.api.put(Api.site('/settings/appearance/background'), {'background': preset, 'background_video': null}));
-    if (ok) await session.refreshMe();
-    if (mounted) setState(() => busy = null);
-  }
+  Future<void> _pick(Session session, String preset) =>
+      _save(session, {'background': preset, 'background_video': null}, key: preset);
 
   @override
   Widget build(BuildContext context) {
@@ -206,12 +251,31 @@ class _BackgroundPickerState extends State<BackgroundPicker> {
     final url = text(image['mobile']) ?? text(image['desktop']);
     final plus = session.me?['plus'] != null;
     final videos = [for (final v in (bg['videos'] is List ? bg['videos'] as List : const [])) mapOf(v)];
-    final currentVideo = mapOf(bg['video'])['id'];
+    final local = isAndroid ? session.localWallpaper : null;
+    final currentVideo = local == null ? mapOf(bg['video'])['id'] : null;
     return Glass(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text(tr('Фон'), style: body(16, weight: FontWeight.w600)),
         const SizedBox(height: 4),
-        Text(tr('Сцена за інтерфейсом — та сама на сайті й у застосунку.'), style: body(13, color: muted)),
+        Text(tr('Фон застосунку налаштовується окремо від сайту.'), style: body(13, color: muted)),
+        if (isAndroid) ...[
+          const SizedBox(height: 12),
+          Row(children: [
+            if (local != null) ...[
+              ClipRRect(borderRadius: BorderRadius.circular(12),
+                child: Image.file(File(local), width: 54, height: 54, fit: BoxFit.cover, cacheWidth: 140,
+                  errorBuilder: (_, _, _) => const Icon(LucideIcons.imageOff))),
+              const SizedBox(width: 10),
+            ],
+            Expanded(child: GhostButton(label: local == null ? tr('Вибрати фото') : tr('Замінити фото'),
+              icon: LucideIcons.image, onPressed: busy == null ? () => _photo(session) : null)),
+            if (local != null)
+              IconButton(tooltip: tr('Прибрати фото'), icon: const Icon(LucideIcons.x),
+                onPressed: busy == null ? () => _photo(session, clear: true) : null),
+          ]),
+          const SizedBox(height: 6),
+          Text(tr('Фото зберігається лише на цьому пристрої для вашого акаунта.'), style: body(12, color: muted)),
+        ],
         const SizedBox(height: 12),
         LayoutBuilder(builder: (context, box) {
           final cols = math.max(3, (box.maxWidth / 110).floor());
@@ -220,7 +284,7 @@ class _BackgroundPickerState extends State<BackgroundPicker> {
             for (final p in presets)
               GestureDetector(
                 // Сцена замінює відеофон.
-                onTap: busy == null && (p != current || currentVideo != null) ? () => _pick(session, p) : null,
+                onTap: busy == null && (local != null || p != current || currentVideo != null) ? () => _pick(session, p) : null,
                 child: SizedBox(
                   width: w,
                   child: Column(children: [
@@ -230,7 +294,7 @@ class _BackgroundPickerState extends State<BackgroundPicker> {
                       decoration: BoxDecoration(
                         color: palette.voidColor,
                         borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: p == current && currentVideo == null ? primary : lineStrong, width: p == current && currentVideo == null ? 2 : 1),
+                        border: Border.all(color: local == null && p == current && currentVideo == null ? primary : lineStrong, width: local == null && p == current && currentVideo == null ? 2 : 1),
                       ),
                       child: Stack(fit: StackFit.expand, children: [
                         if (p == 'custom' && url != null)
@@ -242,7 +306,7 @@ class _BackgroundPickerState extends State<BackgroundPicker> {
                       ]),
                     ),
                     const SizedBox(height: 4),
-                    Text(backgroundLabel(p), style: body(12, color: p == current ? ink : muted, weight: p == current ? FontWeight.w700 : FontWeight.w500)),
+                    Text(backgroundLabel(p), style: body(12, color: p == current ? ink : muted, weight: local == null && p == current ? FontWeight.w700 : FontWeight.w500)),
                   ]),
                 ),
               ),

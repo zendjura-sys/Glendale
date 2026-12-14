@@ -139,6 +139,7 @@ export type VideoBackground = {
 };
 
 export type SiteBackgroundPrefs = {
+    photo?: string | null;
     preset: SiteBackgroundPreset;
     motion: boolean;
     video: VideoBackground | null;

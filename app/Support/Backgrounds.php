@@ -106,19 +106,38 @@ class Backgrounds
         return null;
     }
 
-    /**
-     * @return array{preset: string, motion: bool, video: array{id: int, title: string, mobile: string|null, desktop: string|null, poster: string|null}|null}
-     */
-    public static function for(User $user): array
+    /** Preserve the previous shared selection when either client first changes it. */
+    public static function save(User $user, array $patch, bool $app): void
     {
+        $keys = array_flip(['background', 'background_motion', 'background_video']);
+        $changes = array_intersect_key($patch, $keys);
+        if ($changes !== []) {
+            $previous = $user->pref('app_background', array_intersect_key($user->preferences ?? [], $keys));
+            if ($app) {
+                $patch = array_diff_key($patch, $keys);
+            }
+            $patch['app_background'] = $app ? array_replace($previous, $changes) : $previous;
+        }
+        $user->mergePref($patch);
+    }
+
+    public static function videoId(User $user, bool $app): mixed
+    {
+        return $app ? ($user->pref('app_background', $user->preferences)['background_video'] ?? null) : $user->pref('background_video');
+    }
+
+    public static function for(User $user, bool $app = false): array
+    {
+        $prefs = $app ? $user->pref('app_background', $user->preferences) : $user->preferences;
         $default = self::defaultPreset();
-        $preset = (string) $user->pref('background', $default);
+        $preset = (string) ($prefs['background'] ?? $default);
+        $photo = $app ? null : $user->pref('web_wallpaper');
 
         return [
             'preset' => in_array($preset, self::presets(), true) ? $preset : $default,
-            'motion' => (bool) $user->pref('background_motion', true),
-            // Відеофон — привілей GameCon+: після закінчення підписки просто не показується (налаштування лишається).
-            'video' => $user->isPlus() ? self::video($user->pref('background_video')) : null,
+            'motion' => (bool) ($prefs['background_motion'] ?? true),
+            'video' => $user->isPlus() ? self::video(self::videoId($user, $app)) : null,
+            ...($photo ? ['photo' => '/settings/appearance/photo/'.basename($photo)] : []),
         ];
     }
 }

@@ -338,7 +338,7 @@ class _AppShellState extends State<AppShell> {
                   child: Stack(
                   children: [
                     // Фон, обраний у Налаштування → Вигляд (або фірмовий з Адмінка → Дизайн).
-                    Positioned.fill(child: UserBackdrop(session: widget.session)),
+                    Positioned.fill(child: UserBackdrop(session: widget.session, path: path)),
                     Positioned.fill(child: SeasonBackdrop(season: season)),
                     // Сніг, листя, кажани — під вмістом: скло карток м'яко їх розмиває.
                     Positioned.fill(child: SeasonOverlay(season: season)),

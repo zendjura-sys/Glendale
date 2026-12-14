@@ -6,6 +6,8 @@ use App\Models\User;
 use App\Models\VideoBackground;
 use App\Support\Backgrounds;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class BackgroundSettingsTest extends TestCase
@@ -98,5 +100,37 @@ class BackgroundSettingsTest extends TestCase
         $owner->forceFill(['plus_until' => null])->save();
         $this->actingAs($guest)->get('/'.$owner->username)
             ->assertInertia(fn ($page) => $page->where('profile.background_video', null));
+    }
+
+    public function test_web_photo_is_private_and_does_not_change_app_scene(): void
+    {
+        Storage::fake('local');
+        $user = User::factory()->create();
+        $user->mergePref(['background' => 'ocean', 'background_motion' => false]);
+        $this->actingAs($user)->post('/settings/appearance', $this->form([
+            '_method' => 'put',
+            'background' => 'night',
+            'background_motion' => true,
+            'background_photo' => UploadedFile::fake()->image('photo.jpg', 120, 90),
+        ]))->assertSessionHasNoErrors()->assertRedirect();
+
+        $web = Backgrounds::for($user->refresh());
+        $path = $user->pref('web_wallpaper');
+        Storage::disk('local')->assertExists($path);
+        $this->assertSame(['preset' => 'ocean', 'motion' => false, 'video' => null], Backgrounds::for($user, true));
+        $this->get($web['photo'])->assertOk();
+        $this->actingAs(User::factory()->create())->get($web['photo'])->assertNotFound();
+        $this->actingAs($user)->put('/settings/appearance', $this->form(['remove_background_photo' => true]))->assertSessionHasNoErrors();
+        Storage::disk('local')->assertMissing($path);
+        $this->assertArrayNotHasKey('photo', Backgrounds::for($user->refresh()));
+    }
+
+    public function test_app_scene_does_not_change_web_preferences(): void
+    {
+        $user = User::factory()->create();
+        $user->mergePref(['background' => 'night']);
+        Backgrounds::save($user, ['background' => 'mesh', 'background_motion' => false], true);
+        $this->assertSame(['preset' => 'night', 'motion' => true, 'video' => null], Backgrounds::for($user->refresh()));
+        $this->assertSame('mesh', Backgrounds::for($user, true)['preset']);
     }
 }

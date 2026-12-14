@@ -338,6 +338,13 @@ export function SiteBackground({ className }: { className?: string }) {
             </div>
         );
     }
+    if (prefs.photo) {
+        return (
+            <div aria-hidden className={cn('site-bg', 'bg-still', className)}>
+                <ImageScene desktop={prefs.photo} mobile={null} />
+            </div>
+        );
+    }
     if (prefs.preset === 'custom' && siteBackground) {
         return (
             <div

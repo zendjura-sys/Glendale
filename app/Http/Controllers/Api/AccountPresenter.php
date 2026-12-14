@@ -139,7 +139,7 @@ class AccountPresenter
             'news_email' => $user->pref('news_email', false) === true,
             // Фон (Налаштування → Вигляд) і фірмовий фон з Адмінка → Дизайн — застосунок малює їх так само, як сайт.
             'background' => [
-                ...Backgrounds::for($user),
+                ...Backgrounds::for($user, true),
                 'presets' => Backgrounds::presets(),
                 'image' => Backgrounds::image(),
                 // Бібліотека відеофонів GameCon+ (Адмінка → Дизайн).

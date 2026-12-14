@@ -1,4 +1,8 @@
 import 'package:gamecon/people.dart';
+import 'package:gamecon/widgets.dart' show ScreenScroll;
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/services.dart';
+import 'package:gamecon/backgrounds.dart';
 
 // Превʼю нового скла (макети застосунку): шапка, заголовок з «назад», чипи, картки, док.
 // Знімки лише локально: GC_SHOTS=dir flutter test test/glass_design_preview_test.dart
@@ -25,12 +29,20 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'support/fonts.dart';
 
 void main() {
+  const skin = 'https://example.org/profile-skin.webp';
   final out = Platform.environment['GC_SHOTS'];
   setUpAll(() async {
     if (out != null) await loadTestFonts();
   });
 
-  for (final (screen, light) in [('glass', false), ('glass', true), ('profile', false), ('profile', true), ('family', false), ('family', true)]) {
+  for (final (screen, light) in [
+    ('glass', false),
+    ('glass', true),
+    ('profile', false),
+    ('profile', true),
+    ('family', false),
+    ('family', true),
+  ]) {
     testWidgets('нове скло будується $screen: ${light ? 'light' : 'dark'}', (tester) async {
       await http.runWithClient(
         () async {
@@ -46,17 +58,33 @@ void main() {
           tester.view.devicePixelRatio = 3.0;
           tester.view.padding = const FakeViewPadding(top: 120, bottom: 60);
           addTearDown(tester.view.reset);
+          if (screen == 'profile') {
+            final image = await tester.runAsync(() async {
+              final bytes = await rootBundle.load('assets/family_sections/listen.webp');
+              final codec = await ui.instantiateImageCodec(bytes.buffer.asUint8List());
+              final frame = await codec.getNextFrame();
+              codec.dispose();
+              return frame.image;
+            });
+            const provider = CachedNetworkImageProvider(skin);
+            PaintingBinding.instance.imageCache.putIfAbsent(
+              provider,
+              () => OneFrameImageStreamCompleter(Future.value(ImageInfo(image: image!))),
+            );
+            await session.setLocalWallpaper(1, 'assets/brand/lobby.webp');
+          }
           final router = GoRouter(
             initialLocation: '/$screen',
             routes: [
               ShellRoute(
                 builder: (_, _, child) => AppShell(session: session, player: TrackPlayer(), child: child),
                 routes: [
+                  GoRoute(path: '/away', builder: (_, _) => const ScreenScroll(belowHeader: true, children: [BackgroundPicker()])),
                   GoRoute(
                     path: '/$screen',
                     builder: (_, _) => switch (screen) {
                       'family' => const FamilyScreen(slug: 'LS'),
-                      'profile' => const ProfileScreen(username: 'tonny'),
+                      'profile' => const ProfileScreen(),
                       _ => const FamiliesScreen(),
                     },
                   ),
@@ -81,7 +109,7 @@ void main() {
             expect(find.textContaining('Тоні', findRichText: true), findsWidgets);
             expect(find.text('@tonny'), findsOneWidget);
             final play = find.byTooltip('Грати музику скіна');
-            final cover = find.byTooltip('Змінити обкладинку');
+            final cover = find.byTooltip('Скін профілю');
             expect(tester.getCenter(play).dy, lessThan(tester.getCenter(cover).dy));
             expect(tester.getCenter(play).dx, tester.getCenter(cover).dx);
           } else {
@@ -92,17 +120,39 @@ void main() {
             expect(find.text('647'), findsOneWidget);
             expect(find.text('Black Family'), findsOneWidget);
           }
-          if (out != null) {
+          Future<void> capture(String name) async {
+            if (out == null) return;
             await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 450)));
             await tester.pump(const Duration(milliseconds: 250));
             await tester.runAsync(() async {
               final boundary = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
               final image = await boundary.toImage(pixelRatio: 1);
               final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-              File('$out/$screen-${light ? 'light' : 'dark'}.png').writeAsBytesSync(bytes!.buffer.asUint8List());
+              File('$out/$name-${light ? 'light' : 'dark'}.png').writeAsBytesSync(bytes!.buffer.asUint8List());
             });
           }
+          await capture(screen);
+          if (screen == 'profile') {
+            const profileKey = ValueKey('profile-wallpaper');
+            expect(find.byKey(profileKey), findsOneWidget);
+            expect(tester.getSize(find.byKey(profileKey)), const Size(390, 844));
+            expect(session.skinFor('/profile'), skin);
+            expect(session.skinFor('/u/someone'), isNull);
+            router.go('/away');
+            await tester.pump();
+            await tester.pump(const Duration(seconds: 1));
+            expect(find.byType(UserBackdrop), findsOneWidget);
+            expect(find.byKey(profileKey), findsNothing);
+            expect(find.byKey(const ValueKey('personal-wallpaper')), findsOneWidget);
+            expect(session.localWallpaper, 'assets/brand/lobby.webp');
+            expect(find.byTooltip('Прибрати фото'), findsOneWidget);
+            await capture('wallpaper');
+            final other = Session(prefs)..me = {'id': 2};
+            expect(other.localWallpaper, isNull);
+            other.dispose();
+          }
           await tester.pumpWidget(const SizedBox());
+          router.dispose();
         },
         () => MockClient(
           (request) async => http.Response(
@@ -112,7 +162,11 @@ void main() {
                       'stats': {'families': 42, 'recruiting': 18, 'players': 647},
                       'families': {
                         'data': [
-                          for (final (name, tag, count) in [('Black Family', 'BL', 312), ('Los Santos Family', 'LS', 184), ('Vortex Family', 'VX', 267)])
+                          for (final (name, tag, count) in [
+                            ('Black Family', 'BL', 312),
+                            ('Los Santos Family', 'LS', 184),
+                            ('Vortex Family', 'VX', 267),
+                          ])
                             {
                               'name': name,
                               'tag': tag,
@@ -140,16 +194,8 @@ void main() {
                         'created_at': '2024-08-12',
                       },
                       'leaders': [
-                        {
-                          'display': 'Kira',
-                          'rank_title': 'Лідер',
-                          'nickname': 'Kira', 'username': 'kira', 'rank': 10,
-                        },
-                        {
-                          'display': 'MaxPower',
-                          'rank_title': 'Заступник',
-                          'nickname': 'MaxPower', 'username': 'max', 'rank': 9,
-                        },
+                        {'display': 'Kira', 'rank_title': 'Лідер', 'nickname': 'Kira', 'username': 'kira', 'rank': 10},
+                        {'display': 'MaxPower', 'rank_title': 'Заступник', 'nickname': 'MaxPower', 'username': 'max', 'rank': 9},
                       ],
                     }
                   : request.url.path.endsWith('/u/tonny')
@@ -160,6 +206,7 @@ void main() {
                         'username': 'tonny',
                         'is_verified': true,
                         'is_online': true,
+                        'skin_image': skin,
                         'skin_track': {'url': '/example.mp3', 'autoplay': false},
                         'status': 'Граю. Спілкуюсь. Живу в GameCon',
                         'joined_at': '2024-08-12',
