@@ -443,22 +443,40 @@ class GcSelect<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ArcticGlassContainer(
-      height: 46, radius: 14,
-      width: expand ? double.infinity : null,
-      padding: const EdgeInsets.only(left: 14, right: 8),
-      child: DropdownButtonHideUnderline(
-        child: DropdownButton<T>(
-          value: value,
-          isExpanded: expand,
-          hint: hint == null ? null : Text(hint!, style: body(14.5, color: faint)),
-          dropdownColor: popover,
-          borderRadius: BorderRadius.circular(14),
-          icon: Icon(LucideIcons.chevronDown, color: muted),
-          style: body(14.5),
-          items: [for (final item in items) DropdownMenuItem<T>(value: item.$1, child: Text(item.$2))],
-          onChanged: onChanged,
-        ),
+    final selected = items.indexWhere((item) => item.$1 == value);
+    final label = Text(
+      selected < 0 ? hint ?? '' : items[selected].$2,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: body(14.5, color: selected < 0 ? faint : ink),
+    );
+    // Use the index so a nullable selection remains distinct from a dismissed popup.
+    return PopupMenuButton<int>(
+      color: Colors.transparent,
+      elevation: 0,
+      menuPadding: EdgeInsets.zero,
+      position: PopupMenuPosition.under,
+      enabled: items.isNotEmpty,
+      onSelected: (index) => onChanged(items[index].$1),
+      itemBuilder: (_) => glassMenu<int>([
+        for (final (index, item) in items.indexed)
+          PopupMenuItem(
+            value: index,
+            child: Row(children: [
+              Expanded(child: Text(item.$2, style: body(14.5))),
+              if (index == selected) Icon(LucideIcons.check, size: 16, color: ink),
+            ]),
+          ),
+      ]),
+      child: ArcticGlassContainer(
+        height: 46, radius: 14,
+        width: expand ? double.infinity : null,
+        padding: const EdgeInsets.only(left: 14, right: 8),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          if (expand) Expanded(child: label) else Flexible(child: label),
+          const SizedBox(width: 6),
+          Icon(LucideIcons.chevronDown, color: muted, size: 18),
+        ]),
       ),
     );
   }
@@ -1402,9 +1420,9 @@ class SectionLabel extends StatelessWidget {
 
 enum ToastKind { success, error, warning, info }
 
-/// Статусне повідомлення «Лобі v2», як на сайті (.gc-toast): капсула вгорі по центру з кольоровою
-/// крапкою стану. Нові — зверху; змахнути вгору чи довго втримати — закрити. Помилки (винятки, «Не вдалося…»)
-/// стають червоними, решта — зеленими, якщо тип не вказано.
+/// Статусне повідомлення «Лобі v2», як на сайті (.gc-toast): капсула вгорі по центру з
+/// піктограмою стану. Нові — зверху; змахнути вгору чи довго втримати — закрити. Помилки (винятки, «Не вдалося…»)
+/// отримують знак оклику, решта — галочку, якщо тип не вказано.
 void toast(BuildContext context, Object message, {ToastKind? kind}) {
   final text = '$message'.replaceFirst(RegExp(r'^Exception: '), '');
   // Ліміт GameCon+ від сервера («З GameCon+ — до 25») — лише пояснення, що це, без жодної оплати.
@@ -1554,12 +1572,11 @@ class _ToastCardState extends State<_ToastCard> with TickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
-    // «Лобі v2»: капсула з кольоровою крапкою стану — як .gc-toast на сайті й у ПК.
-    final color = switch (widget.data.kind) {
-      ToastKind.success => Color(0xFF10B981),
-      ToastKind.error => Color(0xFFF43F5E),
-      ToastKind.warning => Color(0xFFF59E0B),
-      ToastKind.info => Color(0xFF6366F1),
+    final symbol = switch (widget.data.kind) {
+      ToastKind.success => Icons.check_circle_outline_rounded,
+      ToastKind.error => Icons.error_outline_rounded,
+      ToastKind.warning => Icons.warning_amber_rounded,
+      ToastKind.info => Icons.info_outline_rounded,
     };
     final action = widget.data.action;
     final curve = CurvedAnimation(parent: appear, curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic);
@@ -1585,15 +1602,8 @@ class _ToastCardState extends State<_ToastCard> with TickerProviderStateMixin {
                   constraints: const BoxConstraints(minHeight: 40),
                   padding: EdgeInsets.fromLTRB(14, 9, action != null ? 6 : 16, 9),
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    Container(
-                      width: 8,
-                      height: 8,
-                      decoration: BoxDecoration(
-                        color: color,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                    SizedBox(width: 12),
+                    Icon(symbol, size: 18, color: ink),
+                    const SizedBox(width: 9),
                     Flexible(child: Text(widget.data.text, style: body(13.5, weight: FontWeight.w500).copyWith(height: 1.35))),
                     if (action != null)
                       TextButton(

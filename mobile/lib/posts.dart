@@ -1,3 +1,4 @@
+import 'ui/flat_glass.dart' show glassMenu, GlassSurface;
 import 'core/widgets/notched_card.dart';
 import 'dart:async';
 
@@ -1844,13 +1845,13 @@ class _ComposerState extends State<Composer> {
               if (widget.wall == null && widget.community == null)
                 PopupMenuButton<String>(
                   tooltip: tr('Хто бачить запис'),
+                  color: Colors.transparent,
+                  menuPadding: EdgeInsets.zero,
                   elevation: 0,
-                  color: popover.withValues(alpha: 0.96),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-                  initialValue: visibility,
                   onSelected: (v) => setState(() => visibility = v),
                   position: PopupMenuPosition.under,
-                  itemBuilder: (_) => [
+                  itemBuilder: (_) => glassMenu<String>([
                     for (final entry in _visibility.entries)
                       PopupMenuItem(
                         value: entry.key,
@@ -1863,7 +1864,7 @@ class _ComposerState extends State<Composer> {
                           ],
                         ),
                       ),
-                  ],
+                  ]),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
                     child: Row(
@@ -2237,10 +2238,9 @@ class ReactionButton extends StatelessWidget {
             Positioned(
               left: left,
               top: anchor.dy - 62,
-              child: Material(
-                color: popover,
-                elevation: 8,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+              child: GlassSurface(
+                floating: true,
+                radius: 30,
                 child: Padding(
                   padding: const EdgeInsets.all(6),
                   child: Row(

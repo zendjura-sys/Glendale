@@ -17,6 +17,7 @@ class ArcticGlassSheetSurface extends StatelessWidget {
     // Оптичне скло шторки — без обводки й тіні.
     return ArcticGlassContainer(
       enableBlur: true,
+      floating: true,
       blur: AppBlur.sheet,
       borderRadius: const BorderRadius.vertical(top: Radius.circular(AppRadii.dock)),
       color: ArcticGlassThemeExtension.of(context).sheetFill,

@@ -1,3 +1,4 @@
+import 'ui/flat_glass.dart' show glassMenu;
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -26,7 +27,6 @@ import 'widgets.dart';
 import 'window_mode.dart';
 import 'i18n.dart';
 import 'profile_skins.dart';
-import 'language_picker.dart';
 import 'music.dart' show ListeningSwitch;
 import 'extras.dart';
 import 'shake_report.dart';
@@ -66,7 +66,9 @@ class NotificationsScreen extends StatelessWidget {
 // ───────────────────────── Налаштування ─────────────────────────
 
 class SettingsScreen extends StatefulWidget {
-  const SettingsScreen({this.initialTab, super.key});
+  const SettingsScreen({this.initialTab, super.key}) : editing = false;
+  const SettingsScreen.editProfile({super.key}) : initialTab = null, editing = true;
+  final bool editing;
   final String? initialTab;
 
   @override
@@ -74,7 +76,7 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  late String tab = ['profile', 'appearance', 'security', 'account', 'app'].contains(widget.initialTab) ? widget.initialTab! : 'profile';
+  late String tab = ['page', 'appearance', 'security', 'account', 'app'].contains(widget.initialTab) ? widget.initialTab! : 'page';
   final first = TextEditingController();
   final last = TextEditingController();
   final username = TextEditingController();
@@ -137,7 +139,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _fill(session.me ?? {});
-      _connections();
+      if (!widget.editing) _connections();
     });
   }
 
@@ -264,24 +266,28 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ScreenScroll(
       belowHeader: true,
       children: [
-        PageTitle(tr('Налаштування'), subtitle: tr('Керуйте сторінкою, приватністю та безпекою акаунта')),
-        SizedBox(height: 12),
-        Segmented(
-          options: [
-            SegmentOption('profile', tr('Профіль'), icon: LucideIcons.userRound),
-            SegmentOption('appearance', tr('Вигляд'), icon: LucideIcons.palette),
-            SegmentOption('security', tr('Безпека'), icon: LucideIcons.shield),
-            SegmentOption('account', tr('Акаунт'), icon: LucideIcons.monitorSmartphone),
-            SegmentOption('app', tr('Застосунок'), icon: LucideIcons.smartphone),
-          ],
-          selected: tab,
-          scroll: true,
-          onSelect: (value) => setState(() => tab = value),
-        ),
+        if (widget.editing)
+          PageTitle(tr('Редагувати профіль'), back: true, fallback: '/profile')
+        else ...[
+          PageTitle(tr('Налаштування'), back: true, fallback: '/profile'),
+          const SizedBox(height: 12),
+          Segmented(
+            options: [
+              SegmentOption('page', tr('Сторінка'), icon: LucideIcons.userRound),
+              SegmentOption('appearance', tr('Вигляд'), icon: LucideIcons.palette),
+              SegmentOption('security', tr('Безпека'), icon: LucideIcons.shield),
+              SegmentOption('account', tr('Акаунт'), icon: LucideIcons.monitorSmartphone),
+              SegmentOption('app', tr('Застосунок'), icon: LucideIcons.smartphone),
+            ],
+            selected: tab,
+            scroll: true,
+            onSelect: (value) => setState(() => tab = value),
+          ),
+        ],
         const SizedBox(height: 12),
         Swap(
           id: tab,
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: switch (tab) {
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: widget.editing ? _profile() : switch (tab) {
             'security' => _security(),
             'account' => [
                 SettingsGroupLabel(tr('Зв’язки й сім’я'), first: true),
@@ -328,7 +334,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 SettingsGroupLabel(tr('Ігри й оверлей')),
                 Glass(child: const _GameOverlaySettings()),
               ],
-            _ => _profile(),
+            _ => _pageSettings(),
           }),
         ),
         // Місце під панеллю змін, щоб вона не закривала останню картку.
@@ -354,16 +360,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   List<Widget> _profile() {
     return [
-      if (I18n.locales.length > 1) ...[
-        Glass(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            CardTitle(tr('Мова'), icon: LucideIcons.languages),
-            const SizedBox(height: 12),
-            LanguagePicker(api: session.api),
-          ]),
-        ),
-        const SizedBox(height: 12),
-      ],
       Glass(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           CardTitle(tr('Основне'), icon: LucideIcons.idCard),
@@ -417,9 +413,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
           LabeledField(label: tr('Вебсайт'), child: GcField(controller: website, label: 'https://', keyboard: TextInputType.url)),
         ]),
       ),
+    ];
+  }
+
+  List<Widget> _pageSettings() {
+    return [
       // Посилання згруповано за змістом: сторінка → автор і стрімер. Безпека входу — у «Безпеці»,
       // зв’язки, сім’я й батьківський контроль — в «Акаунті», звуки й жести — у «Застосунку».
-      SettingsGroupLabel(tr('Моя сторінка')),
+      SettingsGroupLabel(tr('Моя сторінка'), first: true),
       Glass(
         padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
         child: Column(children: [
@@ -665,10 +666,12 @@ class NavEditor extends StatelessWidget {
                         if (destinations.isNotEmpty)
                           PopupMenuButton<NavZone>(
                             tooltip: tr('Перемістити: {name}', {'name': item.title}),
-                            color: popover,
+                            color: Colors.transparent,
+                            menuPadding: EdgeInsets.zero,
+                            elevation: 0,
                             icon: Icon(LucideIcons.arrowRightLeft, size: 18, color: ink),
                             onSelected: (target) => run(session.placeSection(path, target)),
-                            itemBuilder: (_) => [for (final target in destinations) PopupMenuItem(value: target, child: Text(names[target]!))],
+                            itemBuilder: (_) => glassMenu<NavZone>([for (final target in destinations) PopupMenuItem(value: target, child: Text(names[target]!))]),
                           ),
                       ],
                     ),

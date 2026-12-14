@@ -1,3 +1,4 @@
+import 'ui/flat_glass.dart' show glassMenu;
 import 'core/theme/motion_tokens.dart';
 import 'dart:async';
 
@@ -975,20 +976,22 @@ class _ClanScreenState extends State<ClanScreen> {
               if ((manage && m['is_owner'] != true && m['id'] != me['id'] && (iAmOwner || myRank > intOf(m['rank']))) || (iAmOwner && m['is_owner'] != true))
                 PopupMenuButton<String>(
                   icon: Icon(LucideIcons.ellipsisVertical, size: 18, color: muted),
-                  color: popover,
+                  color: Colors.transparent,
+                  menuPadding: EdgeInsets.zero,
+                  elevation: 0,
                   onSelected: (value) async {
                     final name = text(mapOf(m['user'])['name']) ?? '';
                     if (value.startsWith('rank:')) return act(m, 'rank', int.parse(value.substring(5)));
                     if (value == 'kick' && await confirm(context, tr('Виключити {name}?', {'name': name}), danger: true, action: tr('Виключити'))) return act(m, 'kick');
                     if (value == 'transfer' && mounted && await confirm(context, tr('Передати лідерство {name}?', {'name': name}), text: tr('Ви станете офіцером, а {name} — лідером.', {'name': name}), action: tr('Передати'))) return act(m, 'transfer');
                   },
-                  itemBuilder: (_) => [
+                  itemBuilder: (_) => glassMenu<String>([
                     if (manage && (iAmOwner || myRank > intOf(m['rank'])))
                       for (final r in [1, 2, 3, 4])
                         if ((iAmOwner || r < myRank) && r != intOf(m['rank'])) PopupMenuItem(value: 'rank:$r', child: Text(tr('Ранг: {v}', {'v': titles['$r'] ?? r}), style: body(14))),
                     if (manage && (iAmOwner || myRank > intOf(m['rank']))) PopupMenuItem(value: 'kick', child: Text(tr('Виключити'), style: body(14, color: dangerSoft))),
                     if (iAmOwner) PopupMenuItem(value: 'transfer', child: Text(tr('Зробити лідером'), style: body(14, color: gold))),
-                  ],
+                  ]),
                 ),
             ]),
         ]),

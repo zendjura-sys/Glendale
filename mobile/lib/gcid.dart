@@ -158,7 +158,7 @@ class GcIdCard extends StatelessWidget {
                 TextButton.icon(
                   onPressed: () {
                     Clipboard.setData(ClipboardData(text: id));
-                    ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(tr('Номер GC ID скопійовано'))));
+                    toast(context, tr('Номер GC ID скопійовано'));
                   },
                   icon: Icon(LucideIcons.copy, size: 14, color: muted),
                   label: Text(

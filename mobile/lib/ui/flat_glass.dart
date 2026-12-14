@@ -48,6 +48,7 @@ class GlassSurface extends StatelessWidget {
     this.blur = true,
     this.focused = false,
     this.grouped = false,
+    this.floating = false,
     this.clipper,
     super.key,
   });
@@ -55,7 +56,7 @@ class GlassSurface extends StatelessWidget {
   final double radius;
   final BorderRadius? shape;
   final EdgeInsetsGeometry? padding;
-  final bool pressed, secondary, blur, grouped, focused;
+  final bool pressed, secondary, blur, grouped, focused, floating;
   final CustomClipper<Path>? clipper;
   static final filter = ImageFilter.blur(sigmaX: GlassThemeExtension.sigmaMedium, sigmaY: GlassThemeExtension.sigmaMedium);
   static bool canBlur(BuildContext context) =>
@@ -73,6 +74,9 @@ class GlassSurface extends StatelessWidget {
     final Color fill;
     if (!apply && !nested) {
       fill = g.solidFallback;
+    } else if (floating && !nested) {
+      // Floating controls need more contrast over scrolling text and imagery.
+      fill = Theme.of(context).brightness == Brightness.light ? const Color(0xC4FFFFFF) : const Color(0xA6161616);
     } else if (nested || secondary) {
       fill = pressed ? g.nestedPressed : (focused ? g.nestedHover : g.nestedFill);
     } else {
@@ -121,12 +125,44 @@ class GlassToast extends StatelessWidget {
   const GlassToast({required this.child, super.key});
   final Widget child;
   @override
-  Widget build(BuildContext context) => FlatGlass(radius: 22, child: child);
+  Widget build(BuildContext context) => FlatGlass(radius: 22, floating: true, child: child);
 }
 
 class GlassDialog extends StatelessWidget {
   const GlassDialog({required this.child, super.key});
   final Widget child;
   @override
-  Widget build(BuildContext context) => FlatGlass(radius: 28, padding: const EdgeInsets.all(24), child: child);
+  Widget build(BuildContext context) => FlatGlass(radius: 28, floating: true, padding: const EdgeInsets.all(24), child: child);
+}
+
+/// One clipped blur behind the whole list, including the gaps between rows.
+List<PopupMenuEntry<T>> glassMenu<T>(List<PopupMenuEntry<T>> items) =>
+    items.isEmpty ? [] : [_GlassMenuEntry<T>(items)];
+
+class _GlassMenuEntry<T> extends PopupMenuEntry<T> {
+  const _GlassMenuEntry(this.items);
+  final List<PopupMenuEntry<T>> items;
+
+  @override
+  double get height => items.fold<double>(16, (total, entry) => total + entry.height);
+
+  @override
+  bool represents(T? value) => items.any((entry) => entry.represents(value));
+
+  @override
+  State<_GlassMenuEntry<T>> createState() => _GlassMenuState<T>();
+}
+
+class _GlassMenuState<T> extends State<_GlassMenuEntry<T>> {
+  @override
+  Widget build(BuildContext context) => GlassSurface(
+    floating: true,
+    radius: 18,
+    padding: const EdgeInsets.symmetric(vertical: 8),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: widget.items,
+    ),
+  );
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -10,8 +11,15 @@ import 'theme.dart';
 import 'widgets.dart';
 
 /// Перевірка безпеки одним екраном + довірені друзі для відновлення акаунта.
-class SecurityCheckScreen extends StatelessWidget {
+class SecurityCheckScreen extends StatefulWidget {
   const SecurityCheckScreen({super.key});
+
+  @override
+  State<SecurityCheckScreen> createState() => _SecurityCheckScreenState();
+}
+
+class _SecurityCheckScreenState extends State<SecurityCheckScreen> {
+  final _trusted = GlobalKey();
 
   @override
   Widget build(BuildContext context) {
@@ -23,7 +31,7 @@ class SecurityCheckScreen extends StatelessWidget {
       },
       builder: (data, reload) {
         final check = mapOf(data['check']);
-        return ScreenScroll(onRefresh: reload, children: [
+        return ScreenScroll(onRefresh: reload, belowHeader: true, children: [Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           PageTitle('GC ID Protect', trailing: const GcIdShield(size: 44), subtitle: tr('Перевірка безпеки: виконано {score} з {total}', {'score': '${check['score']}', 'total': '${check['total']}'})),
           Glass(
             padding: const EdgeInsets.all(12),
@@ -37,13 +45,23 @@ class SecurityCheckScreen extends StatelessWidget {
                   ),
                   title: Text(text(i['label']) ?? '', style: body(14, weight: i['ok'] == true ? FontWeight.w500 : FontWeight.w700)),
                   subtitle: i['ok'] == true ? null : Text(text(i['hint']) ?? '', style: body(12.5, color: muted)),
-                  onTap: i['ok'] == true ? null : () => context.push(text(i['href'])?.split('#').first ?? '/settings'),
+                  onTap: i['ok'] == true ? null : switch (i['href']) {
+                    '/settings/security#trusted' => () {
+                      final target = _trusted.currentContext;
+                      if (target != null) Scrollable.ensureVisible(target, duration: const Duration(milliseconds: 280));
+                    },
+                    '/settings/security' => () => context.push('/settings?tab=security'),
+                    '/settings/account' => () => context.push('/settings?tab=account'),
+                    '/settings/connected-apps' => () => context.push('/settings/connected-apps'),
+                    '/settings/profile' => () => launchUrl(Uri.parse('${Api.root}/settings/profile'), mode: LaunchMode.externalApplication),
+                    _ => null,
+                  },
                 ),
             ]),
           ),
           const SizedBox(height: 12),
-          _TrustedFriends(initial: mapOf(data['trusted'])),
-        ]);
+          KeyedSubtree(key: _trusted, child: _TrustedFriends(initial: mapOf(data['trusted']))),
+        ])]);
       },
     );
   }

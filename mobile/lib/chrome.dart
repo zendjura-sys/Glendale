@@ -1,3 +1,4 @@
+import 'ui/flat_glass.dart' show glassMenu;
 import 'dart:math' as math;
 
 import 'package:shared_preferences/shared_preferences.dart';
@@ -344,15 +345,15 @@ class _UserMenu extends StatelessWidget {
 
     return PopupMenuButton<String>(
       tooltip: tr('Меню облікового запису'),
-      color: popover,
-      elevation: 12,
-      shadowColor: Colors.black.withValues(alpha: palette.isLight ? 0.18 : 0.6),
+      color: Colors.transparent,
+      menuPadding: EdgeInsets.zero,
+      elevation: 0,
       position: PopupMenuPosition.under,
       offset: Offset(0, 6),
       constraints: BoxConstraints(minWidth: 240, maxWidth: 260),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       onSelected: (value) => _onMenu(context, value),
-      itemBuilder: (context) => [
+      itemBuilder: (context) => glassMenu<String>([
         PopupMenuItem(
           value: 'profile',
           height: 60,
@@ -368,17 +369,13 @@ class _UserMenu extends StatelessWidget {
             Icon(LucideIcons.chevronRight, size: 17, color: muted),
           ]),
         ),
-        PopupMenuDivider(height: 1),
-        item('settings', LucideIcons.settings, tr('Налаштування')),
         if (session.isAdmin) item('admin', LucideIcons.layoutDashboard, tr('Адмін-панель')),
-        PopupMenuDivider(height: 1),
         item('support', LucideIcons.headset, tr('Звернення до підтримки')),
         item('language', LucideIcons.languages, tr('Мова')),
         item('theme', LucideIcons.palette, tr('Тема')),
         if (session.accountSwitcherOn) item('accounts', LucideIcons.usersRound, tr('Змінити акаунт')),
-        const PopupMenuDivider(height: 1),
         item('logout', LucideIcons.logOut, tr('Вийти'), color: dangerSoft),
-      ],
+      ]),
       child: Padding(
         padding: EdgeInsets.symmetric(horizontal: 4, vertical: 4),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -401,8 +398,6 @@ class _UserMenu extends StatelessWidget {
     switch (value) {
       case 'profile':
         context.go('/profile');
-      case 'settings':
-        context.go('/settings');
       case 'admin':
         launchUrl(Uri.parse('${Api.root}/admin'), mode: LaunchMode.externalApplication);
       case 'support':
@@ -428,9 +423,11 @@ class _UserMenu extends StatelessWidget {
         final point = anchor.localToGlobal(Offset(0, anchor.size.height), ancestor: overlay);
         showMenu<String>(
           context: context,
-          color: popover,
+          color: Colors.transparent,
+          elevation: 0,
+          menuPadding: EdgeInsets.zero,
           position: RelativeRect.fromRect(point & Size(anchor.size.width, 0), Offset.zero & overlay.size),
-          items: entries,
+          items: glassMenu<String>(entries),
         ).then((choice) {
           if (context.mounted && choice != null) _onMenu(context, choice);
         });
@@ -560,7 +557,6 @@ class SideList extends StatelessWidget {
             badge: nav.path == '/messages' ? session.unreadChats : 0,
           ),
         Padding(padding: EdgeInsets.symmetric(horizontal: 10, vertical: 8), child: Divider(height: 1, color: line)),
-        link(LucideIcons.settings, tr('Налаштування'), path.startsWith('/settings'), () => context.go('/settings')),
         if (session.isAdmin)
           link(LucideIcons.shieldCheck, tr('Адмін-панель'), false, () => launchUrl(Uri.parse('${Api.root}/admin'), mode: LaunchMode.externalApplication), iconColor: gold),
         Padding(
@@ -838,7 +834,7 @@ class _IslandNavState extends State<IslandNav> {
 
 /// Вміст розгорнутого острова: профіль, GameCon+, решта розділів і службові посилання — пласко, без плиток.
 /// Меню «Bento Hub» — як на сайті: профіль і GameCon+, інформер тривог, ігровий хаб
-/// (штаб сім'ї й казна, плитки 2×2), медіа 1×4, «Ще розділи» й системний акордеон.
+/// (штаб сім'ї й казна, плитки 2×2), медіа 1×4, «Ще розділи» й «Про GameCon».
 /// Поверхні суцільні: картки #0B1220, вкладене #121D31 (світла тема — білі й #F1F5F9).
 class MenuContent extends StatefulWidget {
   const MenuContent({required this.session, required this.player, required this.path, required this.rest, required this.onGo, required this.onClose, super.key});
@@ -860,7 +856,6 @@ class _MenuContentState extends State<MenuContent> {
   /// LiveCast pulse (`/livecast/pulse`) — як `LiveCastTile` на сайті.
   Map<String, dynamic>? livePulse;
   bool more = false;
-  bool system = false;
 
   // Плитки меню — той самий пласкій матовий лід, що й картки стрічки.
   Color get _l1 => palette.isLight ? const Color.fromRGBO(255, 255, 255, 0.6) : const Color.fromRGBO(255, 255, 255, 0.035);
@@ -1303,39 +1298,35 @@ class _MenuContentState extends State<MenuContent> {
               title: tr('Розділи'),
               items: [for (final item in restSections) (icon: item.icon, label: item.label, onTap: () => widget.onGo(item.path), color: null)],
             ),
-          for (final group in _menuGroups(context, session, widget.rest, widget.onGo, widget.onClose).where((g) => g.title != tr('Налаштування й допомога')))
+          for (final group in _menuGroups(session, widget.rest, widget.onGo))
             if (group.items.isNotEmpty) _MenuGroup(title: group.title, items: group.items),
           const SizedBox(height: 8),
           const MoreInGameCon(),
         ],
       ])),
 
-      // 5. Системний акордеон
-      _block(Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        _row(LucideIcons.settings, tr('Система'), () => setState(() => system = !system), color: ink),
-        if (system) ...[
-          for (final entry in _menuGroups(context, session, widget.rest, widget.onGo, widget.onClose).firstWhere((g) => g.title == tr('Налаштування й допомога')).items)
-            _row(entry.icon, entry.label, entry.onTap, color: entry.color),
-          _row(
-            palette.isLight ? LucideIcons.moon : LucideIcons.sun,
-            palette.isLight ? tr('Темна тема «Неоновий синій»') : tr('Світла тема «Крижана Арктика»'),
-            () => session.setTheme(ThemeController.instance.isLight ? 'dark' : 'light'),
+      _block(_row(LucideIcons.info, tr('Про GameCon'), () async {
+        final updates = await showGcSheet<bool>(
+          context,
+          title: tr('Про GameCon'),
+          subtitle: tr('Версія {v}', {'v': whatsNewVersion}),
+          builder: (sheet) => Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            child: _row(LucideIcons.sparkles, tr('Що нового'), () => Navigator.pop(sheet, true), color: ink),
           ),
-          Padding(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6), child: LanguagePicker(api: session.api)),
-          _row(LucideIcons.logOut, tr('Вийти'), () {
-            widget.onClose();
-            signOut(session, widget.player);
-          }, color: _red),
-        ],
-      ])),
+        );
+        if (updates == true && context.mounted) {
+          await showWhatsNew(context, session.prefs, force: true);
+        }
+      }, color: ink)),
     ]);
   }
 }
 
 typedef _MenuEntry = ({IconData icon, String label, VoidCallback onTap, Color? color});
 
-/// Категорії меню розділів: «Моє», «Для гравців», «Спільнота», «Налаштування й допомога».
-List<({String title, List<_MenuEntry> items})> _menuGroups(BuildContext context, Session session, List<NavItem> rest, ValueChanged<String> onGo, VoidCallback onClose) {
+/// Категорії меню розділів: «Моє», «Для гравців», «Спільнота».
+List<({String title, List<_MenuEntry> items})> _menuGroups(Session session, List<NavItem> rest, ValueChanged<String> onGo) {
   final shown = {for (final item in rest) item.path};
   _MenuEntry go(IconData icon, String label, String path) => (icon: icon, label: label, onTap: () => onGo(path), color: null);
   bool fresh(String path) => !shown.contains(path);
@@ -1381,44 +1372,6 @@ List<({String title, List<_MenuEntry> items})> _menuGroups(BuildContext context,
         if (fresh('/podcasts')) go(LucideIcons.mic, tr('Подкасти'), '/podcasts'),
         if (session.pluginOn('ideas_board') && fresh('/ideas')) go(LucideIcons.lightbulb, tr('Дошка ідей'), '/ideas'),
         if (fresh('/invite')) go(LucideIcons.userPlus, tr('Запросити друзів'), '/invite'),
-      ],
-    ),
-    (
-      title: tr('Налаштування й допомога'),
-      items: <_MenuEntry>[
-        go(LucideIcons.settings, tr('Налаштування'), '/settings'),
-        go(LucideIcons.panelBottom, tr('Нижня панель'), '/settings?tab=app'),
-        go(LucideIcons.lifeBuoy, tr('Довідка'), '/help'),
-        go(LucideIcons.headset, tr('Підтримка'), '/support'),
-        if (session.pluginOn('status_page')) go(LucideIcons.activity, tr('Статус GameCon'), '/status'),
-        (
-          icon: LucideIcons.sparkles,
-          label: tr('Що нового'),
-          onTap: () {
-            onClose();
-            showWhatsNew(context, session.prefs, force: true);
-          },
-          color: null,
-        ),
-        (
-          icon: LucideIcons.messageSquareHeart,
-          label: tr('Відгук адмінам'),
-          onTap: () {
-            onClose();
-            showFeedbackSheet(context);
-          },
-          color: null,
-        ),
-        if (session.isAdmin)
-          (
-            icon: LucideIcons.shieldCheck,
-            label: tr('Адмін-панель'),
-            onTap: () {
-              onClose();
-              launchUrl(Uri.parse('${Api.root}/admin'), mode: LaunchMode.externalApplication);
-            },
-            color: gold,
-          ),
       ],
     ),
   ];
@@ -1546,7 +1499,7 @@ List<NavItem> personalLinks(Session session) {
 typedef HomeAction = ({String label, IconData icon, VoidCallback onTap});
 
 List<HomeAction> moreHomeActions(BuildContext context, Session session, List<NavItem> shown) {
-  final groups = _menuGroups(context,session,shown, (path)=>context.push(path), (){});
+  final groups = _menuGroups(session, shown, (path) => context.push(path));
   return [
     for (final group in groups.skip(1).take(2))
       for (final entry in group.items)

@@ -4,9 +4,28 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gamecon/ui/flat_glass.dart';
+import 'package:gamecon/widgets.dart' show GcSelect;
 import 'package:gamecon/ui/gc_id_auth_shell.dart';
 
 void main() {
+  testWidgets('floating selection has one blur and keeps the selected value', (tester) async {
+    String? picked;
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(body: Center(child: GcSelect<String>(
+        value: 'one',
+        items: const [('one', 'Один'), ('two', 'Два')],
+        onChanged: (v) => picked = v,
+      ))),
+    ));
+    await tester.tap(find.text('Один'));
+    await tester.pumpAndSettle();
+    final popup = find.byWidgetPredicate((w) => w is GlassSurface && w.floating);
+    expect(find.descendant(of: popup, matching: find.byType(BackdropFilter)), findsOneWidget);
+    await tester.tap(find.text('Два'));
+    await tester.pumpAndSettle();
+    expect(picked, 'two');
+  });
+
   for (final theme in [ThemeData.dark(), ThemeData.light()]) {
     testWidgets('scroll across a high-contrast seam ${theme.brightness}', (tester) async {
       final boundary = GlobalKey();

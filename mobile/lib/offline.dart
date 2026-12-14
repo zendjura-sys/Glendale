@@ -1,3 +1,5 @@
+import 'ui/flat_glass.dart' show GlassSurface;
+import 'widgets.dart' show toast;
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -309,7 +311,7 @@ class _OfflinePillState extends State<OfflinePill> {
     final message = Outbox.instance.results.value;
     if (message == null || !mounted) return;
     Outbox.instance.results.value = null;
-    ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(message), behavior: SnackBarBehavior.floating));
+    toast(context, message);
   }
 
   @override
@@ -327,11 +329,12 @@ class _OfflinePillState extends State<OfflinePill> {
           liveRegion: true,
           child: GestureDetector(
             onTap: () => unawaited(Outbox.instance.flush()),
-            child: Container(
+            child: GlassSurface(
+              floating: true,
+              radius: 24,
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              decoration: BoxDecoration(color: popover, borderRadius: BorderRadius.circular(999)),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Icon(offline ? Icons.cloud_off_rounded : Icons.cloud_upload_outlined, size: 15, color: offline ? muted : accent),
+                Icon(offline ? Icons.cloud_off_rounded : Icons.cloud_upload_outlined, size: 15, color: fg),
                 const SizedBox(width: 6),
                 Text(label, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: fg)),
               ]),

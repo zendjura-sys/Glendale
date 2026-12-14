@@ -158,7 +158,7 @@ class _ProfileSkinPickerState extends State<ProfileSkinPicker> {
 ButtonStyle profileToolStyle() => IconButton.styleFrom(
   foregroundColor: Colors.white,
   backgroundColor: Colors.black.withValues(alpha: .46),
-  side: const BorderSide(color: Colors.white24),
+  side: BorderSide.none,
   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
   minimumSize: const Size.square(40),
   iconSize: 18,

@@ -644,13 +644,15 @@ class _OverlayRootState extends State<_OverlayRoot> with WidgetsBindingObserver 
               // Закрити оверлей зовсім: до наступного виходу з GameCon або вимкнути в налаштуваннях.
               PopupMenuButton<String>(
                 tooltip: tr('Закрити оверлей'),
-                color: const Color(0xFF22252C),
+                color: Colors.transparent,
+                menuPadding: EdgeInsets.zero,
+                elevation: 0,
                 icon: const Icon(Icons.power_settings_new_rounded, color: Colors.white70, size: 20),
                 onSelected: (v) => _shutdown(forever: v == 'off'),
-                itemBuilder: (_) => [
+                itemBuilder: (_) => glassMenu<String>([
                   PopupMenuItem(value: 'now', child: Text(tr('Закрити до наступного разу'), style: _text)),
                   PopupMenuItem(value: 'off', child: Text(tr('Вимкнути оверлей зовсім'), style: _text)),
-                ],
+                ]),
               ),
             ]),
           ),

@@ -14,6 +14,7 @@ class ArcticGlassContainer extends StatefulWidget {
     this.width,
     this.height,
     this.enableBlur = true,
+    this.floating = false,
     this.blur = AppBlur.card,
     this.fill,
     this.color,
@@ -38,7 +39,7 @@ class ArcticGlassContainer extends StatefulWidget {
   final double? height;
 
   /// Справжнє розмиття фону під склом (за замовчуванням увімкнене всюди).
-  final bool enableBlur;
+  final bool enableBlur, floating;
   final double blur;
 
   /// Своя заливка замість скла теми (напр. скло панелей).
@@ -76,7 +77,8 @@ class _ArcticGlassContainerState extends State<ArcticGlassContainer> {
       child: FlatGlass(
         radius: w.radius, shape: w.borderRadius, padding: w.padding,
         pressed: pressed || w.glowing, blur: w.enableBlur,
-        grouped: w.blur == AppBlur.card && w.width == double.infinity,
+        floating: w.floating,
+        grouped: !w.floating && w.blur == AppBlur.card && w.width == double.infinity,
         child: w.child,
       ),
     );

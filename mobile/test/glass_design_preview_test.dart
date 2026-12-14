@@ -1,4 +1,5 @@
 import 'package:gamecon/people.dart';
+import 'package:gamecon/settings.dart';
 import 'package:gamecon/widgets.dart' show ScreenScroll;
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/services.dart';
@@ -79,6 +80,8 @@ void main() {
               ShellRoute(
                 builder: (_, _, child) => AppShell(session: session, player: TrackPlayer(), child: child),
                 routes: [
+                  GoRoute(path: '/profile/edit', builder: (_, _) => const SettingsScreen.editProfile()),
+                  GoRoute(path: '/settings', builder: (_, state) => SettingsScreen(initialTab: state.uri.queryParameters['tab'])),
                   GoRoute(path: '/away', builder: (_, _) => const ScreenScroll(belowHeader: true, children: [BackgroundPicker()])),
                   GoRoute(
                     path: '/$screen',
@@ -109,9 +112,15 @@ void main() {
             expect(find.textContaining('Тоні', findRichText: true), findsWidgets);
             expect(find.text('@tonny'), findsOneWidget);
             final play = find.byTooltip('Грати музику скіна');
-            final cover = find.byTooltip('Скін профілю');
+            final cover = find.byTooltip('Меню профілю');
             expect(tester.getCenter(play).dy, lessThan(tester.getCenter(cover).dy));
             expect(tester.getCenter(play).dx, tester.getCenter(cover).dx);
+            final pass = find.byTooltip('Сезонний пропуск');
+            final card = find.byTooltip('Game Card');
+            expect(tester.getCenter(pass).dy, greaterThan(tester.getCenter(cover).dy));
+            expect(tester.getCenter(card).dy, greaterThan(tester.getCenter(pass).dy));
+            expect(tester.getCenter(card).dx, tester.getCenter(cover).dx);
+            expect(find.text('Редагувати профіль'), findsNothing);
           } else {
             expect(find.text('Усі сім’ї'), findsOneWidget);
             expect(find.text('Відкрити форум'), findsOneWidget);
@@ -135,9 +144,32 @@ void main() {
           if (screen == 'profile') {
             const profileKey = ValueKey('profile-wallpaper');
             expect(find.byKey(profileKey), findsOneWidget);
+            final coverBottom = tester.getBottomLeft(find.byKey(const ValueKey('profile-cover-fade'))).dy;
+            final onlineTop = tester.getTopLeft(find.text('онлайн').first).dy;
+            expect(coverBottom - onlineTop, inInclusiveRange(54, 68));
             expect(tester.getSize(find.byKey(profileKey)), const Size(390, 844));
             expect(session.skinFor('/profile'), skin);
             expect(session.skinFor('/u/someone'), isNull);
+            await tester.tap(find.byTooltip('Меню профілю'));
+            await tester.pump();
+            await tester.pump(const Duration(milliseconds: 500));
+            expect(find.text('Налаштування'), findsOneWidget);
+            expect(find.text('Скін профілю'), findsNothing);
+            expect(find.text('Редагувати профіль'), findsOneWidget);
+            await capture('profile-menu');
+            await tester.tap(find.text(light ? 'Редагувати профіль' : 'Налаштування'));
+            await tester.pump();
+            await tester.pump(const Duration(milliseconds: 500));
+            await tester.pump(const Duration(milliseconds: 500));
+            expect(find.byType(SettingsScreen), findsOneWidget);
+            expect(router.state.uri.path, light ? '/profile/edit' : '/settings');
+            expect(find.text('Основне'), light ? findsOneWidget : findsNothing);
+            expect(find.text('МОЯ СТОРІНКА'), light ? findsNothing : findsOneWidget);
+            expect(find.byKey(profileKey), findsNothing);
+            await capture(light ? 'profile-edit' : 'profile-settings');
+            router.pop();
+            await tester.pump();
+            await tester.pump(const Duration(milliseconds: 500));
             router.go('/away');
             await tester.pump();
             await tester.pump(const Duration(seconds: 1));

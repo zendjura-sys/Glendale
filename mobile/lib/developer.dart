@@ -395,7 +395,7 @@ class _AuthenticatorScreenState extends State<AuthenticatorScreen> {
             child: _CodeTile(account: accounts[i], now: now, onRemove: () => _remove(i)),
           ),
         const SizedBox(height: 4),
-        TextButton.icon(onPressed: () => context.push('/settings'), icon: Icon(LucideIcons.shieldCheck, size: 16, color: primary), label: Text(tr('Увімкнути 2FA на GameCon'), style: body(13, color: primary))),
+        TextButton.icon(onPressed: () => context.push('/settings?tab=security'), icon: Icon(LucideIcons.shieldCheck, size: 16, color: primary), label: Text(tr('Увімкнути 2FA на GameCon'), style: body(13, color: primary))),
       ],
     );
   }

@@ -319,6 +319,7 @@ GoRouter buildRouter({required Session session, required TrackPlayer player, req
             path: '/people',
             builder: (_, state) => TabSlot.route(state, '/people', () => PeopleScreen(initial: state.uri.queryParameters['q'] ?? '')),
           ),
+          GoRoute(path: '/profile/edit', builder: (_, _) => const SettingsScreen.editProfile()),
           GoRoute(path: '/profile', builder: (_, state) => TabSlot.route(state, '/profile', keptTabScreens['/profile']!)),
           GoRoute(
             path: '/u/:username/card',
@@ -789,6 +790,7 @@ GoRouter buildRouter({required Session session, required TrackPlayer player, req
           GoRoute(path: '/notifications', builder: (_, _) => const NotificationsScreen()),
           GoRoute(
             path: '/settings',
+            redirect: (_, state) => state.uri.queryParameters['tab'] == 'profile' ? '/profile/edit' : null,
             builder: (_, state) => SettingsScreen(initialTab: state.uri.queryParameters['tab']),
           ),
         ],

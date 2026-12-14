@@ -128,6 +128,7 @@ void main() {
           await tester.pumpAndSettle();
           expect(find.text('Відкрити профіль'), findsOneWidget);
           expect(find.text('Чернетки'), findsNothing);
+          expect(find.text('Налаштування'), findsNothing);
           expect(find.text('Звернення до підтримки'), findsOneWidget);
           expect(find.text('Змінити акаунт'), findsOneWidget);
           expect(find.text('Вийти'), findsOneWidget);
@@ -174,9 +175,10 @@ void main() {
           if (open) {
             await tester.tap(find.bySemanticsLabel('Меню'));
             await tester.pumpAndSettle(const Duration(milliseconds: 100));
-            // Меню Bento Hub: ігровий хаб, медіа, «Ще розділи» й системний акордеон.
+            // Меню Bento Hub: ігровий хаб, медіа, «Ще розділи» й «Про GameCon».
             expect(find.text('Ще розділи'), findsOneWidget);
-            expect(find.text('Система'), findsOneWidget);
+            expect(find.text('Система'), findsNothing);
+            expect(find.text('Про GameCon'), findsOneWidget);
           }
           Future<void> shot(String name) async {
             if (out == null) return;
@@ -195,6 +197,13 @@ void main() {
             menu.position.jumpTo(menu.position.maxScrollExtent);
             await tester.pumpAndSettle(const Duration(milliseconds: 100));
             await shot('$label-more');
+            await tester.tap(find.text('Про GameCon'));
+            await tester.pumpAndSettle();
+            expect(find.text('Що нового'), findsOneWidget);
+            await shot('$label-about');
+            await tester.tap(find.text('Що нового'));
+            await tester.pumpAndSettle();
+            expect(find.text('Що нового'), findsOneWidget);
           }
           await tester.pumpWidget(const SizedBox());
         });
@@ -306,7 +315,7 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('тости угорі, як на сайті: тип, хрестик і смужка часу', (tester) async {
+  testWidgets('скляні капсули повідомлень показують тип і зникають автоматично', (tester) async {
     SharedPreferences.setMockInitialValues({'whats_new': whatsNewVersion});
     final session = Session(await SharedPreferences.getInstance())..me = {'id': 1, 'name': 'Тоні Старк', 'first_name': 'Тоні', 'username': 'tonny'};
     palette = arcticPalette;
