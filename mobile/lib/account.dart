@@ -355,7 +355,7 @@ class _Freeze extends StatelessWidget {
     final password = TextEditingController();
     final ok = await showDialog<bool>(
       context: context,
-      builder: (dialog) => AlertDialog(
+      builder: (dialog) => GlassAlert(
         title: Text(tr('Заморозити акаунт?')),
         content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text(tr('Сторінку ніхто не бачить, усі сесії закриваються. Дані лишаються — щоб повернутися, просто увійдіть.')),
@@ -489,10 +489,11 @@ Future<void> showFeedbackSheet(BuildContext context, {String screen = 'menu'}) a
 
 
 /// Що нового в цій версії застосунку — один раз після оновлення.
-const whatsNewVersion = '1.2612.5.9';
+const whatsNewVersion = '1.2612.5.10';
 
 /// Нове саме в цій версії — зверху, окремим блоком.
 List<String> _whatsNewCurrent() => [
+      tr('Картки, вкладки й панелі отримали пласке матове скло в стилі GC ID. Каруселі зберегли власні обкладинки.'),
       tr('У друзях є чотири вкладки з лічильниками, пошук за @ніком і швидкий перехід до повідомлень.'),
       tr('У чатах є фільтри непрочитаних, особистих і групових бесід та пошук за @ніком.'),
       tr('На екрані входу обидва способи відновлення доступу зібрано в один рядок під кнопкою «Увійти».'),

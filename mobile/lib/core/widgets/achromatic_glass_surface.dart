@@ -5,16 +5,9 @@ import 'package:flutter/material.dart';
 import '../theme/glass_theme.dart';
 import '../theme/motion_tokens.dart';
 
-/// Рівні скла зі спеки: bento — картки стрічки (без розмиття, щоб не гальмувати
-/// скрол), optical — плаваючі шари (док, листи, меню) з розмиттям, nested — контроли
-/// всередині скла, recessed — «вдавлені» поля вводу.
 enum GlassTier { bento, optical, nested, recessed }
 
-/// Ахроматична скляна поверхня — одна на весь застосунок (Фаза 1 обох спек).
-/// Пласке матове скло (вказівка власника): супереліптичні кути, заливка й BackdropFilter.grouped
-/// (sigma 16) для [GlassTier.optical]; без кромок, hairline, об'єму й тіней.
-/// Висока контрастність → суцільна заливка.
-/// [onTap] вмикає пружинне натискання з тактильним відгуком.
+/// Adapter for legacy tier names. Only nested controls reuse the parent blur.
 class AchromaticGlassSurface extends StatefulWidget {
   const AchromaticGlassSurface({
     super.key,
@@ -56,7 +49,7 @@ class _AchromaticGlassSurfaceState extends State<AchromaticGlassSurface> {
   @override
   Widget build(BuildContext context) {
     final body = FlatGlass(
-      blur: widget.tier == GlassTier.optical,
+      grouped: widget.tier == GlassTier.bento,
       secondary: widget.tier == GlassTier.nested || widget.tier == GlassTier.recessed,
       pressed: _pressed, radius: _radius, padding: widget.padding, child: widget.child,
     );

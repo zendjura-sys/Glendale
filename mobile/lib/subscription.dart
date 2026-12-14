@@ -249,16 +249,7 @@ class _Hero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(22),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [primary.withValues(alpha: 0.22), const Color(0xFF8FA5FF).withValues(alpha: 0.08)],
-        ),
-      ),
+    return Glass(radius: 22, padding: const EdgeInsets.all(16),
       child: Row(children: [
         const PlusBadge(size: 44),
         const SizedBox(width: 14),

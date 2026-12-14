@@ -9,6 +9,11 @@ import 'package:gamecon/account.dart';
 import 'package:gamecon/chat.dart';
 import 'package:gamecon/chrome.dart';
 import 'package:gamecon/hub.dart';
+import 'package:gamecon/lobby.dart';
+import 'package:gamecon/core/widgets/illustrated_banner.dart';
+import 'package:gamecon/stories.dart';
+import 'package:gamecon/feed_pulse.dart';
+import 'package:gamecon/wrapped.dart';
 import 'package:gamecon/kept_tabs.dart';
 import 'package:gamecon/people.dart';
 import 'package:gamecon/shell.dart';
@@ -29,6 +34,7 @@ void main() {
     if (out != null) await loadTestFonts();
   });
   final data = {
+    'quests': List.generate(4, (i) => {'id': i}),
     'connections': [
       for (final name in ['Google', 'Discord']) {'provider': name.toLowerCase(), 'label': name, 'connected': true, 'account': 'test_user'},
     ],
@@ -50,12 +56,19 @@ void main() {
     ],
   };
   for (final light in [false, true]) {
-    for (final screen in ['hub', 'inbox', 'friends', 'notices', 'security', 'save']) {
+    for (final screen in ['lobby', 'frost', 'hub', 'inbox', 'friends', 'notices', 'security', 'save']) {
       testWidgets('$screen header and contrast light=$light', (tester) async {
         await http.runWithClient(
           () async {
             SharedPreferences.setMockInitialValues({'whats_new': whatsNewVersion});
-            final session = Session(await SharedPreferences.getInstance())..me = {'id': 1, 'name': 'Тоні Старк', 'username': 'tonny'};
+            final session = Session(await SharedPreferences.getInstance())
+              ..me = {
+                'id': 1,
+                'name': 'Тоні Старк',
+                'username': 'tonny',
+                'streak': {'days': 5},
+                'android_carousel': ['families', 'music'],
+              };
             palette = light ? arcticPalette : neonPalette;
             addTearDown(() => palette = neonPalette);
             tester.view.physicalSize = const Size(1080, 2400);
@@ -77,6 +90,44 @@ void main() {
                           child: PendingBar(count: 1, busy: false, onSave: () {}, onDiscard: () {}),
                         ),
                         'hub' => const HubScreen(),
+                        'lobby' => ScreenScroll(
+                          children: [
+                            LobbyHeader(ready: false, busy: false, onToggle: () {}),
+                            const Gap(12),
+                            const StoriesStrip(),
+                            const FeedPulse(),
+                            const WrappedBanner(year: 2026),
+                          ],
+                        ),
+                        'frost' => ScreenScroll(
+                          children: [
+                            const StoriesStrip(),
+                            const FeedPulse(),
+                            const WrappedBanner(year: 2026),
+                            const Gap(12),
+                            Segmented(
+                              options: [
+                                SegmentOption('friends', 'Друзі'),
+                                SegmentOption('rec', 'Рекомендації'),
+                                SegmentOption('act', 'Активність'),
+                              ],
+                              selected: 'friends',
+                              onSelect: (_) {},
+                            ),
+                            const Gap(12),
+                            Glass(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text('GameCon News', style: display(18)),
+                                  const Gap(8),
+                                  Text('Сьогодні о 19:00 збираємось на сервері.', style: body(15)),
+                                ],
+                              ),
+                            ),
+                            const Gap(400),
+                          ],
+                        ),
                         'inbox' => TabSlot.route(state, '/messages', () => const MessagesScreen()),
                         'friends' => TabSlot.route(state, '/friends', () => const FriendsScreen()),
                         _ => ScreenScroll(
@@ -129,6 +180,19 @@ void main() {
             }
 
             checkHeader();
+            if (screen == 'lobby') {
+              final banner = find.byType(IllustratedBanner).first;
+              expect(tester.widget<IllustratedBanner>(banner).asset, 'assets/brand/families.webp');
+              expect(find.descendant(of: banner, matching: find.byType(BackdropFilter)), findsNothing);
+            }
+            if (screen == 'frost') {
+              expect(find.text('Момент'), findsOneWidget);
+              expect(find.text('Я готовий грати'), findsOneWidget);
+              expect(find.text('Твій 2026 у GameCon'), findsOneWidget);
+              for (final type in [StoriesStrip, FeedPulse, WrappedBanner, Segmented]) {
+                expect(find.descendant(of: find.byType(type), matching: find.byType(BackdropFilter)), findsOneWidget);
+              }
+            }
             if (screen == 'security') {
               await tester.ensureVisible(find.text('Під’єднані акаунти'));
               await tester.pump(const Duration(milliseconds: 500));
@@ -205,6 +269,11 @@ void main() {
               await tester.pump(const Duration(milliseconds: 400));
               await tester.pump(const Duration(milliseconds: 450));
               expect(find.text('Віктор'), findsOneWidget);
+            }
+            if (screen == 'lobby') {
+              await tester.drag(find.byType(PageView).first, const Offset(-310, 0));
+              await tester.pumpAndSettle();
+              expect(tester.widget<IllustratedBanner>(find.byType(IllustratedBanner).last).asset, 'assets/family_sections/listen.webp');
             }
             await tester.pumpWidget(const SizedBox());
             router.dispose();

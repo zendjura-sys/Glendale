@@ -326,11 +326,8 @@ class _MovieScreenState extends State<MovieScreen> {
     final current = text(mapOf(data?['state'])['status']);
     final picked = await showDialog<String>(
       context: context,
-      builder: (dialog) => AlertDialog(
-        backgroundColor: popover,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      builder: (dialog) => GlassAlert(
         title: Text(tr('Статус перегляду'), style: display(19)),
-        contentPadding: const EdgeInsets.fromLTRB(8, 12, 8, 0),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
           for (final option in [{'key': '', 'label': tr('Не в списку')}, ...statuses])
             ListTile(

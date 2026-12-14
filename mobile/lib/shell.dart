@@ -195,7 +195,6 @@ class AppShell extends StatefulWidget {
 }
 
 class _AppShellState extends State<AppShell> {
-  final _scrolledPath = ValueNotifier<String?>(null);
 
   @override
   void initState() {
@@ -214,7 +213,6 @@ class _AppShellState extends State<AppShell> {
 
   @override
   void dispose() {
-    _scrolledPath.dispose();
     widget.session.removeListener(_onSession);
     super.dispose();
   }
@@ -327,15 +325,7 @@ class _AppShellState extends State<AppShell> {
             // Закріплені вкладки доку зберігають стан (KeptTabs): повернення — миттєве, з тією ж прокруткою.
             final page = KeyedSubtree(
               key: ValueKey(widget.session.shellEpoch),
-              child: NotificationListener<ScrollNotification>(
-                onNotification: (event) {
-                  if (event.depth == 0 && event.metrics.axis == Axis.vertical) {
-                    _scrolledPath.value = event.metrics.extentBefore > 2 ? path : null;
-                  }
-                  return false;
-                },
-                child: KeptTabs(location: uri, tabs: widget.session.navTabs, screens: keptTabScreens, child: widget.child),
-              ),
+              child: KeptTabs(location: uri, tabs: widget.session.navTabs, screens: keptTabScreens, child: widget.child),
             );
             return ShellChrome(
               bottom: bottom,
@@ -374,16 +364,9 @@ class _AppShellState extends State<AppShell> {
                       top: 0,
                       left: 0,
                       right: 0,
-                      child: ValueListenableBuilder(
-                        valueListenable: _scrolledPath,
+                      child: GlassSurface(
+                        radius: 0,
                         child: TopBar(session: widget.session, player: widget.player, wide: wide, topInset: topInset),
-                        builder: (context, scrolled, bar) => Stack(children: [
-                          Positioned.fill(child: IgnorePointer(child: AnimatedSwitcher(
-                            duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 160),
-                            child: scrolled == path ? const FlatGlass(radius: 0, child: SizedBox.expand()) : null,
-                          ))),
-                          bar!,
-                        ]),
                       ),
                     ),
                     // Вогники над шапкою, гірлянда й стрічка під нею.
@@ -802,7 +785,7 @@ class NotificationActionsBar extends StatelessWidget {
       final controller = TextEditingController();
       reply = await showDialog<String>(
         context: context,
-        builder: (context) => AlertDialog(
+        builder: (context) => GlassAlert(
           title: Text(tr('Відповісти')),
           content: TextField(controller: controller, autofocus: true, maxLength: 2000, minLines: 1, maxLines: 4, decoration: InputDecoration(hintText: tr('Ваша відповідь…'))),
           actions: [

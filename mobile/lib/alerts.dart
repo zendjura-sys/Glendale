@@ -303,9 +303,6 @@ class _AlertsScreenState extends State<AlertsScreen> {
     final customSound = AlertSound.path(appPrefs);
 
     final regionCard = Glass(
-          gradient: mine?['active'] == true
-              ? LinearGradient(colors: [const Color(0xFFEF4444).withValues(alpha: 0.18), const Color(0xFFEF4444).withValues(alpha: 0.06)])
-              : null,
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             CardTitle(tr('Мій регіон'), icon: LucideIcons.mapPin),
             GcSelect<String>(
@@ -1076,7 +1073,7 @@ class _OtherPlaces extends StatelessWidget {
     final ctrl = TextEditingController(text: '${place['label'] ?? ''}');
     final label = await showDialog<String>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => GlassAlert(
         title: Text(tr('Підпис місця')),
         content: TextField(controller: ctrl, maxLength: 30, autofocus: true, decoration: InputDecoration(hintText: tr('Наприклад, «Мама»'))),
         actions: [

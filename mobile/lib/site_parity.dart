@@ -153,7 +153,7 @@ Future<String?> askParentPin(BuildContext context, {String? title}) {
   final controller = TextEditingController();
   return showDialog<String>(
     context: context,
-    builder: (dialog) => AlertDialog(
+    builder: (dialog) => GlassAlert(
       title: Text(title ?? tr('Батьківський PIN')),
       content: TextField(
         controller: controller,

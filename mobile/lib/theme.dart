@@ -54,8 +54,8 @@ const neonPalette = GcPalette(
   deep: Color(0xFF16181D),
   popover: Color(0xFF242424),
   ink: AppColors.textPrimary,
-  soft: Color(0xFFD1D5DB),
-  muted: Color(0xFFD3D3D3),
+  soft: Color(0xFFE3E4E6),
+  muted: Color(0xFFE0E0E0),
   faint: Color(0xFFB9B9B9),
   primary: Color(0xFFFFFFFF),
   card: Color(0x1FFFFFFF),
@@ -125,7 +125,7 @@ const dangerSoft = Color(0xFFFF8FA3);
 /// Скляна поверхня (`.glass` стилю «GameCon»): матове скло без рамки.
 Color get card => palette.card;
 Color get cardTop => palette.cardTop;
-Color get raised => palette.raised;
+Color get raised => (palette.isLight ? GlassThemeExtension.light : GlassThemeExtension.dark).nestedFill;
 Color get field => palette.field;
 Color get bar => palette.bar;
 Color get line => palette.line;

@@ -27,8 +27,7 @@ class _Ring extends StatelessWidget {
       padding: const EdgeInsets.all(2.5),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(20),
-        gradient: none || seen ? null : const LinearGradient(colors: [Color(0xFF38BDF8), Color(0xFF6EE7B7)], begin: Alignment.topLeft, end: Alignment.bottomRight),
-        color: none ? Colors.transparent : (seen ? fg.withValues(alpha: 0.15) : null),
+        color: none ? Colors.transparent : ink.withValues(alpha: seen ? .15 : .8),
       ),
       child: ClipRRect(borderRadius: BorderRadius.circular(17), child: ColoredBox(color: raised, child: child)),
     );
@@ -120,13 +119,13 @@ class StoriesStripState extends State<StoriesStrip> {
                         child: Container(
                           width: 24,
                           height: 24,
-                          decoration: BoxDecoration(color: const Color(0xFF6B8AFD), borderRadius: BorderRadius.circular(8)),
-                          child: const Icon(LucideIcons.plus, size: 15, color: Colors.white),
+                          decoration: BoxDecoration(color: ink, borderRadius: BorderRadius.circular(8)),
+                          child: Icon(LucideIcons.plus, size: 15, color: badgeForeground(ink)),
                         ),
                       ),
                 child: ownIndex >= 0
                     ? _Ring(seen: list[ownIndex]['all_seen'] == true, child: _cover(list[ownIndex]))
-                    : const _Ring(seen: true, none: true, child: Center(child: Icon(LucideIcons.plus, size: 28, color: Color(0xFF38BDF8)))),
+                    : _Ring(seen: true, none: true, child: Center(child: Icon(LucideIcons.plus, size: 28, color: ink))),
               ),
               for (final i in others)
                 _Tile(
@@ -165,7 +164,7 @@ class _Tile extends StatelessWidget {
             if (badge != null) Positioned(right: -2, bottom: -2, child: badge!),
           ]),
           const SizedBox(height: 5),
-          FittedBox(fit: BoxFit.scaleDown, child: Text(label, maxLines: 1, softWrap: false, style: body(12, color: highlight ? const Color(0xFF38BDF8) : soft, weight: FontWeight.w600))),
+          FittedBox(fit: BoxFit.scaleDown, child: Text(label, maxLines: 1, softWrap: false, style: body(12, color: highlight ? ink : soft, weight: FontWeight.w600))),
         ]),
       ),
     );

@@ -243,7 +243,7 @@ class _AppLockSettingsScreenState extends State<AppLockSettingsScreen> {
     final controller = TextEditingController();
     final ok = await showDialog<bool>(
       context: context,
-      builder: (dialog) => AlertDialog(
+      builder: (dialog) => GlassAlert(
         title: Text(title),
         content: TextField(
           controller: controller,

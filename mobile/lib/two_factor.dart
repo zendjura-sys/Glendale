@@ -29,7 +29,7 @@ class _TwoFactorCardState extends State<TwoFactorCard> {
     final password = TextEditingController();
     final ok = await showDialog<bool>(
       context: context,
-      builder: (dialog) => AlertDialog(
+      builder: (dialog) => GlassAlert(
         title: Text(title),
         content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           if (text != null) ...[
@@ -116,7 +116,7 @@ class _TwoFactorCardState extends State<TwoFactorCard> {
   Future<void> _showCodes(List<String> codes) {
     return showDialog<void>(
       context: context,
-      builder: (dialog) => AlertDialog(
+      builder: (dialog) => GlassAlert(
         title: Text(tr('Коди відновлення 2FA')),
         content: SingleChildScrollView(
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -221,12 +221,12 @@ class _TotpSetupDialogState extends State<_TotpSetupDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final bottom = MediaQuery.viewInsetsOf(context).bottom;
     return Dialog(
+      backgroundColor: Colors.transparent,
+      elevation: 0,
       insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-      child: AnimatedPadding(
-        duration: const Duration(milliseconds: 150),
-        padding: EdgeInsets.only(bottom: bottom),
+      child: Glass(
+        padding: EdgeInsets.zero,
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

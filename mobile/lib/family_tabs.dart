@@ -154,7 +154,7 @@ class _QueueTabState extends State<QueueTab> {
       final rewardController = TextEditingController();
       final ok = await showDialog<bool>(
         context: context,
-        builder: (dialog) => AlertDialog(
+        builder: (dialog) => GlassAlert(
           title: Text(approve ? tr('Схвалити звіт #{v}', {'v': report['id']}) : tr('Відхилити звіт #{v}', {'v': report['id']})),
           content: Column(mainAxisSize: MainAxisSize.min, children: [
             if (approve && report['type'] == 'other') ...[

@@ -1,3 +1,4 @@
+import 'core/widgets/arctic_glass/arctic_glass_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -363,9 +364,9 @@ class _LineupBlock extends StatelessWidget {
       final roles = <int, String>{for (final p in players) intOf(mapOf(p['user'])['id']): '${p['role']}'};
       final ok = await showModalBottomSheet<bool>(
         context: context,
-        showDragHandle: true,
+        backgroundColor: Colors.transparent,
         isScrollControlled: true,
-        builder: (context) => StatefulBuilder(
+        builder: (context) => ArcticGlassSheetSurface(child: StatefulBuilder(
           builder: (context, setState) => SafeArea(
             child: ConstrainedBox(
               constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.75),
@@ -406,7 +407,7 @@ class _LineupBlock extends StatelessWidget {
               ]),
             ),
           ),
-        ),
+        )),
       );
       if (ok != true) return;
       List<int> ids(String role) => [for (final e in roles.entries) if (e.value == role) e.key];
@@ -528,7 +529,7 @@ Future<(int, int)?> askScore(BuildContext context, String home, String away) asy
   final a = TextEditingController();
   final ok = await showDialog<bool>(
     context: context,
-    builder: (context) => AlertDialog(
+    builder: (context) => GlassAlert(
       title: Text(tr('Рахунок матчу')),
       content: Column(mainAxisSize: MainAxisSize.min, children: [
         for (final (label, c) in [(home, h), (away, a)])
@@ -580,8 +581,8 @@ class ClanLeaguePanel extends StatelessWidget {
     Future<void> challenge() async {
       final picked = await showModalBottomSheet<int>(
         context: context,
-        showDragHandle: true,
-        builder: (context) => SafeArea(
+        backgroundColor: Colors.transparent,
+        builder: (context) => ArcticGlassSheetSurface(child: SafeArea(
           child: ListView(shrinkWrap: true, children: [
             Padding(padding: const EdgeInsets.fromLTRB(20, 0, 20, 8), child: Text(tr('Оберіть суперника'), style: display(16))),
             for (final o in opponents)
@@ -592,7 +593,7 @@ class ClanLeaguePanel extends StatelessWidget {
                 onTap: () => Navigator.pop(context, intOf(o['id'])),
               ),
           ]),
-        ),
+        )),
       );
       if (picked == null || !context.mounted) return;
       final note = await askText(context, tr('Примітка до виклику'), hint: tr('Примітка: формат, карта…'), action: tr('Викликати'));

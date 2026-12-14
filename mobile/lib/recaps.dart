@@ -1,3 +1,4 @@
+import 'core/widgets/arctic_glass/arctic_glass_sheet.dart';
 import 'package:flutter/material.dart';
 import 'skeletons.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -59,9 +60,9 @@ class _SmartNotifySettingsState extends State<SmartNotifySettings> {
 void showSmartNotifySettings(BuildContext context) => showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: popover,
+      backgroundColor: Colors.transparent,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
-      builder: (_) => SafeArea(child: Padding(padding: const EdgeInsets.fromLTRB(18, 16, 18, 12), child: const SmartNotifySettings())),
+      builder: (_) => ArcticGlassSheetSurface(child: SafeArea(child: Padding(padding: const EdgeInsets.fromLTRB(18, 16, 18, 12), child: const SmartNotifySettings()))),
     );
 
 /// «Мій тиждень»: дні в грі, нові друзі, моменти, записи, XP і ігри тижня.

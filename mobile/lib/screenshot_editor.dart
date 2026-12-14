@@ -93,7 +93,7 @@ class _ScreenshotEditorScreenState extends State<ScreenshotEditorScreen> {
     final controller = TextEditingController();
     final value = await showDialog<String>(
       context: context,
-      builder: (dialog) => AlertDialog(
+      builder: (dialog) => GlassAlert(
         title: Text(tr('Підпис на скріншоті')),
         content: TextField(controller: controller, autofocus: true, maxLength: 80, onSubmitted: (v) => Navigator.pop(dialog, v)),
         actions: [

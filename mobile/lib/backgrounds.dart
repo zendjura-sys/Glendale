@@ -73,7 +73,11 @@ class UserBackdrop extends StatelessWidget {
         final src = videoSourceFor(context, video);
         final poster = text(video['poster']);
         final Widget scene;
-        if (src != null && bg['motion'] != false && !MediaQuery.disableAnimationsOf(context)) {
+        if (bg.isEmpty) {
+          // Login artwork is the fallback only. Respect an explicit "none".
+          scene = Image.asset('assets/brand/lobby.webp', fit: BoxFit.cover, alignment: const Alignment(.4, 0),
+              errorBuilder: (_, _, _) => const SizedBox.shrink());
+        } else if (src != null && bg['motion'] != false && !MediaQuery.disableAnimationsOf(context)) {
           scene = _VideoBackdrop(key: ValueKey(src), url: src, poster: poster);
         } else if (poster != null) {
           scene = Image.network(poster, fit: BoxFit.cover, errorBuilder: (_, _, _) => const SizedBox.shrink());
@@ -87,7 +91,13 @@ class UserBackdrop extends StatelessWidget {
         // Легке затемнення (у світлій темі — висвітлення): текст і скло читаються на будь-якому фоні.
         return Stack(fit: StackFit.expand, children: [
           scene,
-          ColoredBox(color: palette.isLight ? Colors.white.withValues(alpha: 0.35) : Colors.black.withValues(alpha: 0.30)),
+          DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(
+            begin: Alignment.topCenter, end: Alignment.bottomCenter,
+            stops: const [0, .38, .68, 1],
+            colors: palette.isLight
+                ? const [Color(0x99ffffff), Color(0x99ffffff), Color(0xbbeeeeee), Color(0xdde5e5e5)]
+                : const [Color(0x88000000), Color(0x88000000), Color(0x99111111), Color(0xcc121212)],
+          ))),
         ]);
       },
     );

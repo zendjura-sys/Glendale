@@ -65,7 +65,7 @@ class _CommunityAmaScreenState extends State<CommunityAmaScreen> {
     final host = TextEditingController();
     final ok = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => GlassAlert(
         title: Text(tr('Оголосити AMA')),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
           GcField(controller: title, label: tr('Тема')),
@@ -134,7 +134,7 @@ class _AmaCardState extends State<_AmaCard> {
     final input = TextEditingController(text: text(q['answer']) ?? '');
     final ok = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => GlassAlert(
         title: Text(tr('Відповідь')),
         content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(text(q['body']) ?? '', style: body(14, color: soft)),

@@ -16,7 +16,6 @@ import 'widgets.dart';
 /// Стрічка за макетом (як на сайті): смуга «серія · готовий грати · завдання» і віджети між записами.
 
 const _sky = Color(0xFF38BDF8);
-const _emerald = Color(0xFF34D399);
 const _amber = Color(0xFFFBBF24);
 
 String _days(int n) => plural(n, tr('день'), tr('дні'), tr('днів'));
@@ -153,44 +152,44 @@ class FeedPulseState extends State<FeedPulse> {
             Row(
               children: [
                 if (streak > 0) ...[
-                  Expanded(child: pill(
+                  Expanded(flex: 2, child: pill(
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         const Icon(LucideIcons.flame, size: 16, color: _amber),
                         const SizedBox(width: 5),
-                        Text(
-                          '$streak ${_days(streak)}',
+                        Flexible(child: FitText(
+                          '$streak ${_days(streak)}', wrap: false,
                           style: body(
                             14,
-                            color: _amber,
+                            color: ink,
                             weight: FontWeight.w800,
                           ),
-                        ),
+                        )),
                       ],
                     ),
                   )),
                 ],
                 if (showQuests) ...[
                   if (streak > 0) const SizedBox(width: 8),
-                  Expanded(child: pill(
+                  Expanded(flex: 3, child: pill(
                     onTap: () => _toggle('quests'),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         const Icon(LucideIcons.target, size: 16, color: _sky),
                         const SizedBox(width: 5),
-                        Text(
-                          tr('Завдання {done}/{all}', {'done': done, 'all': quests.length}),
-                          style: body(14, color: _sky, weight: FontWeight.w800),
-                        ),
+                        Flexible(child: FitText(
+                          tr('Завдання {done}/{all}', {'done': done, 'all': quests.length}), wrap: false,
+                          style: body(14, color: ink, weight: FontWeight.w800),
+                        )),
                         AnimatedRotation(
                           turns: panel == 'quests' ? 0.5 : 0,
                           duration: const Duration(milliseconds: 200),
-                          child: const Icon(
+                          child: Icon(
                             LucideIcons.chevronDown,
                             size: 16,
-                            color: _sky,
+                            color: ink,
                           ),
                         ),
                       ],
@@ -209,17 +208,7 @@ class FeedPulseState extends State<FeedPulse> {
                         padding: const EdgeInsets.symmetric(horizontal: 10),
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(14),
-                          color: mine != null
-                              ? _emerald.withValues(alpha: 0.15)
-                              : null,
-                          gradient: mine != null
-                              ? null
-                              : const LinearGradient(
-                                  colors: [
-                                    Color(0xFF0EA5E9),
-                                    Color(0xFF22D3EE),
-                                  ],
-                                ),
+                          color: raised,
                         ),
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
@@ -229,9 +218,7 @@ class FeedPulseState extends State<FeedPulse> {
                                   ? LucideIcons.circleDot
                                   : LucideIcons.gamepad2,
                               size: 16,
-                              color: mine != null
-                                  ? _emerald
-                                  : const Color(0xFF04121F),
+                              color: ink,
                             ),
                             const SizedBox(width: 6),
                             Flexible(
@@ -239,9 +226,7 @@ class FeedPulseState extends State<FeedPulse> {
                                     ? '${tr('Готові')} · ${_left(text(mine['until']))}'
                                     : tr('Я готовий грати'), style: body(
                                   14,
-                                  color: mine != null
-                                      ? _emerald
-                                      : const Color(0xFF04121F),
+                                  color: ink,
                                   weight: FontWeight.w700,
                                 )),
                             ),
@@ -285,7 +270,7 @@ class FeedPulseState extends State<FeedPulse> {
                                       tr('Сезонний пропуск'),
                                       style: body(
                                         13,
-                                        color: _sky,
+                                        color: ink,
                                         weight: FontWeight.w700,
                                       ),
                                     ),
@@ -308,14 +293,14 @@ class FeedPulseState extends State<FeedPulse> {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
           decoration: BoxDecoration(
-            color: active ? _sky : raised,
+            color: active ? ink : raised,
             borderRadius: BorderRadius.circular(10),
           ),
           child: Text(
             label,
             style: body(
               12.5,
-              color: active ? const Color(0xFF04121F) : soft,
+              color: active ? badgeForeground(ink) : soft,
               weight: FontWeight.w600,
             ),
           ),
@@ -338,7 +323,7 @@ class FeedPulseState extends State<FeedPulse> {
           Container(
             padding: const EdgeInsets.fromLTRB(12, 6, 6, 6),
             decoration: BoxDecoration(
-              color: _emerald.withValues(alpha: 0.1),
+              color: raised,
               borderRadius: BorderRadius.circular(14),
             ),
             child: Row(

@@ -1,3 +1,4 @@
+import 'ui/flat_glass.dart';
 import 'dart:async';
 import 'skeletons.dart';
 import 'dart:convert';
@@ -724,7 +725,7 @@ class _OverlayRootState extends State<_OverlayRoot> with WidgetsBindingObserver 
     return Container(
       margin: const EdgeInsets.only(top: 6),
       padding: const EdgeInsets.fromLTRB(10, 6, 6, 6),
-      decoration: BoxDecoration(color: here ? const Color(0x2234D399) : Colors.white.withValues(alpha: .05), borderRadius: BorderRadius.circular(12)),
+      decoration: BoxDecoration(color: here ? Colors.white.withValues(alpha: .13) : Colors.white.withValues(alpha: .05), borderRadius: BorderRadius.circular(12)),
       child: Row(children: [
         const Icon(Icons.volume_up_rounded, size: 17, color: Colors.white70),
         const SizedBox(width: 8),
@@ -757,7 +758,7 @@ class _OverlayRootState extends State<_OverlayRoot> with WidgetsBindingObserver 
     return Container(
       margin: const EdgeInsets.fromLTRB(10, 4, 10, 4),
       padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
-      decoration: BoxDecoration(color: const Color(0x3334D399), borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0x6634D399))),
+      decoration: BoxDecoration(color: Colors.white.withValues(alpha: .08), borderRadius: BorderRadius.circular(14)),
       child: Row(children: [
         const Icon(Icons.ring_volume_rounded, color: Color(0xFF34D399), size: 20),
         const SizedBox(width: 10),
@@ -823,20 +824,7 @@ class _OverlayRootState extends State<_OverlayRoot> with WidgetsBindingObserver 
 
 
   /// Безбарвне матове скло, як у веб-SDK: розмиття й графітова димка, видно гру.
-  Widget _glass({required double radius, required Widget child}) => ClipRRect(
-        borderRadius: BorderRadius.circular(radius),
-        child: BackdropFilter(
-          filter: ui.ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: const Color(0xD912141A),
-              borderRadius: BorderRadius.circular(radius),
-              border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
-            ),
-            child: child,
-          ),
-        ),
-      );
+  Widget _glass({required double radius, required Widget child}) => GlassSurface(radius: radius, child: child);
 }
 
 class _Chip extends StatelessWidget {
@@ -855,9 +843,8 @@ class _Chip extends StatelessWidget {
           duration: const Duration(milliseconds: 180),
           padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
           decoration: BoxDecoration(
-            color: selected ? _accent.withValues(alpha: .22) : Colors.white.withValues(alpha: .05),
+            color: selected ? Colors.white.withValues(alpha: .16) : Colors.white.withValues(alpha: .05),
             borderRadius: BorderRadius.circular(99),
-            border: Border.all(color: selected ? _accent.withValues(alpha: .6) : Colors.white.withValues(alpha: .08)),
           ),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             Icon(icon, size: 15, color: selected ? Colors.white : Colors.white70),

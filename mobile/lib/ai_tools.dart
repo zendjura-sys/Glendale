@@ -149,9 +149,5 @@ class _IceIcon extends StatelessWidget {
     icon,
     size: size,
     color: AppColors.accentCyan,
-    shadows: [
-      Shadow(color: AppColors.accentCyan.withValues(alpha: 0.85), blurRadius: 8),
-      Shadow(color: AppColors.accentPrimary.withValues(alpha: 0.6), blurRadius: 18),
-    ],
   );
 }

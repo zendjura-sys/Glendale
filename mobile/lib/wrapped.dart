@@ -779,10 +779,9 @@ class _WrappedBannerState extends State<WrappedBanner> {
   Widget build(BuildContext context) {
     final prefs = AppScope.of(context).session.prefs;
     if (prefs.getBool(_key) == true) return const SizedBox.shrink();
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(24),
+    return Glass(
+      padding: EdgeInsets.zero, radius: 24,
       child: Stack(children: [
-        const Positioned.fill(child: _Backdrop(tone: 0)),
         Material(
           color: Colors.transparent,
           child: InkWell(
@@ -793,15 +792,15 @@ class _WrappedBannerState extends State<WrappedBanner> {
                 Container(
                   width: 48,
                   height: 48,
-                  decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(16)),
-                  child: const Icon(LucideIcons.sparkles, color: Colors.white),
+                  decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(16)),
+                  child: Icon(LucideIcons.sparkles, color: ink),
                 ),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(tr('Твій {year} у GameCon', {'year': widget.year}), style: display(18, color: Colors.white)),
+                    Text(tr('Твій {year} у GameCon', {'year': widget.year}), style: display(18, color: ink)),
                     const SizedBox(height: 2),
-                    Text(tr('Підсумки року готові — подивися й поділися з друзями.'), style: body(13.5, color: Colors.white70)),
+                    Text(tr('Підсумки року готові — подивися й поділися з друзями.'), style: body(13.5, color: muted)),
                   ]),
                 ),
               ]),
@@ -813,7 +812,7 @@ class _WrappedBannerState extends State<WrappedBanner> {
           right: 4,
           child: IconButton(
             tooltip: tr('Сховати'),
-            icon: NeonIcon(LucideIcons.x, size: 18, color: Colors.white70),
+            icon: NeonIcon(LucideIcons.x, size: 18, color: muted),
             onPressed: () async {
               await prefs.setBool(_key, true);
               if (mounted) setState(() {});

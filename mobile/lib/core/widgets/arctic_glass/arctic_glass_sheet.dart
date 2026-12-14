@@ -4,7 +4,7 @@ import '../../../theme.dart' show palette;
 import '../../theme/arctic_glass_theme.dart';
 import 'arctic_glass_container.dart';
 
-/// Поверхня шторки чи ШІ-поповера: glassTier3 з розмиттям 28 і ручкою 36×4.
+/// Поверхня шторки чи ШІ-поповера: GlassSurface з розмиттям Medium і ручкою 36×4.
 /// Використовується всередині прозорого showModalBottomSheet (див. [showArcticGlassSheet]).
 class ArcticGlassSheetSurface extends StatelessWidget {
   const ArcticGlassSheetSurface({required this.child, this.handle = true, super.key});

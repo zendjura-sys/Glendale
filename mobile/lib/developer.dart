@@ -343,7 +343,7 @@ class _AuthenticatorScreenState extends State<AuthenticatorScreen> {
     final secret = TextEditingController();
     final ok = await showDialog<bool>(
       context: context,
-      builder: (dialog) => AlertDialog(
+      builder: (dialog) => GlassAlert(
         title: Text(tr('Ввести ключ вручну')),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
           GcField(controller: issuer, label: tr('Сервіс (напр. GameCon)')),

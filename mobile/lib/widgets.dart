@@ -13,7 +13,6 @@ import 'package:video_player/video_player.dart';
 import 'color_vision.dart';
 import 'api.dart';
 import 'core/widgets/arctic_glass/arctic_glass.dart';
-import 'core/theme/glass_theme.dart';
 import 'core/theme/motion_tokens.dart';
 import 'plus.dart';
 import 'seasonal.dart';
@@ -25,8 +24,7 @@ import 'skeletons.dart';
 
 // ───────────────────────── Тло й логотип ─────────────────────────
 
-/// Тло всіх екранів — ArcticBackground дизайн-системи «Spatial Glass»: bgBase і два тихі сяйва
-/// (сапфір угорі ліворуч, крижаний ціан унизу праворуч).
+/// Безперервне тло під усіма маршрутами.
 class Stage extends StatelessWidget {
   const Stage({required this.child, super.key});
   final Widget child;
@@ -109,7 +107,7 @@ class Glass extends StatelessWidget {
   }
 }
 
-/// Скло нерухомих панелей (вкладки розділу, міні-плеєр): поверхня доку з розмиттям 24.
+/// Скло нерухомих панелей (вкладки розділу, міні-плеєр): поверхня доку з розмиттям Medium.
 class MatteGlass extends StatelessWidget {
   const MatteGlass({required this.child, this.borderRadius = ArcticDock.radius, this.padding, this.width, this.height, super.key});
   final Widget child;
@@ -215,15 +213,9 @@ class HeroCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // Hero — оптичне ахроматичне скло (Tier 2) без кольорового тинту, обводки й тіні.
-    final glass = GlassThemeExtension.of(context);
     return Glass(
       padding: EdgeInsets.fromLTRB(18, 18, 18, 18),
       radius: 28,
-      gradient: LinearGradient(
-        colors: [Color.alphaBlend(glass.opticalVeil, glass.opticalFillStart), glass.opticalFillEnd],
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -383,7 +375,7 @@ class GcField extends StatelessWidget {
       style: body(16).copyWith(height: 1.3),
       decoration: InputDecoration(
         hintText: label,
-        hintStyle: body(15, color: ink.withValues(alpha: .45)),
+        hintStyle: body(15, color: muted),
         prefixIcon: icon == null ? null : Icon(icon, color: muted, size: 18),
         prefixText: prefixText,
         prefixStyle: body(15, color: muted),
@@ -451,11 +443,10 @@ class GcSelect<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      height: 46,
+    return ArcticGlassContainer(
+      height: 46, radius: 14,
       width: expand ? double.infinity : null,
-      padding: EdgeInsets.only(left: 14, right: 8),
-      decoration: BoxDecoration(color: field, borderRadius: BorderRadius.circular(14)),
+      padding: const EdgeInsets.only(left: 14, right: 8),
       child: DropdownButtonHideUnderline(
         child: DropdownButton<T>(
           value: value,
@@ -493,7 +484,7 @@ class Segmented extends StatelessWidget {
   final bool compact;
 
   static const _motion = Duration(milliseconds: 260);
-  static BoxDecoration get _pill => BoxDecoration(color: palette.isLight ? card : fg.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(8));
+  static BoxDecoration get _pill => BoxDecoration(color: Colors.white.withValues(alpha: palette.isLight ? .78 : .18), borderRadius: BorderRadius.circular(999));
 
   @override
   Widget build(BuildContext context) {
@@ -529,12 +520,10 @@ class Segmented extends StatelessWidget {
       );
     }
 
-    final frame = BoxDecoration(color: fg.withValues(alpha: palette.isLight ? 0.05 : 0.04), borderRadius: BorderRadius.circular(10));
-
     if (scroll) {
-      return Container(
-        padding: EdgeInsets.all(4),
-        decoration: frame,
+      return GlassSurface(
+        radius: 999,
+        padding: const EdgeInsets.all(4),
         child: EdgeFade(
           child: SingleChildScrollView(
           scrollDirection: Axis.horizontal,
@@ -566,9 +555,9 @@ class Segmented extends StatelessWidget {
     }
 
     final index = options.indexWhere((o) => o.id == selected);
-    return Container(
-      padding: EdgeInsets.all(4),
-      decoration: frame,
+    return GlassSurface(
+      radius: 999,
+      padding: const EdgeInsets.all(4),
       child: LayoutBuilder(builder: (context, constraints) {
         final width = constraints.maxWidth / options.length;
         return Stack(children: [
@@ -671,7 +660,6 @@ class SelectPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // Кольоровий акцент позначає вибраний розділ.
-    final glass = GlassThemeExtension.of(context);
     final onSelected = ink;
     return Semantics(
       button: true,
@@ -681,14 +669,9 @@ class SelectPill extends StatelessWidget {
           if (!selected) Haptics.select();
           onTap();
         },
-        child: AnimatedContainer(
-          duration: context.motion(MotionDurations.standard),
-          curve: MotionCurves.easeOutCubic,
+        child: GlassSurface(
+          radius: 999, focused: selected,
           padding: EdgeInsets.symmetric(horizontal: compact ? 9 : 16, vertical: 10),
-          decoration: BoxDecoration(
-            color: selected ? Colors.white.withValues(alpha: palette.isLight ? .65 : .18) : glass.nestedFill,
-            borderRadius: BorderRadius.circular(999),
-          ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -716,17 +699,15 @@ class Pill extends StatelessWidget {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: background ?? color.withValues(alpha: 0.16),
+        color: background ?? raised,
         borderRadius: BorderRadius.circular(999),
-        // Без обводки — лише м'яка заливка кольору (обводка тільки якщо задана явно).
-        border: border == null ? null : Border.all(color: border!),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[Icon(icon, size: 12, color: color), SizedBox(width: 4)],
           // Довгий підпис (назва серії тощо) трохи зменшується або переноситься, а не обрізається.
-          Flexible(child: FitText(label, wrap: false, style: body(11, color: color, weight: FontWeight.w700))),
+          Flexible(child: FitText(label, wrap: false, style: body(11, color: background == null ? ink : color, weight: FontWeight.w700))),
         ],
       ),
     );
@@ -1264,8 +1245,6 @@ const islandExtent = ArcticDock.height + ArcticDock.bottom;
 /// Скругленість нижніх панелей — капсула доку (32): острів, вкладки «Музики» й міні-плеєр однакові.
 const barRadius = ArcticDock.radius;
 
-/// Іконка й підпис вкладки нижньої панелі: вибрана світиться неоновим синім (без підкладок і рамок),
-/// у темній темі яскравіше, у світлій — стриманіше. Перехід між вкладками ~200 мс.
 class NeonTabLabel extends StatelessWidget {
   const NeonTabLabel({required this.icon, required this.label, required this.active, this.badge, this.weight = FontWeight.w500, super.key});
   final IconData icon;
@@ -1282,21 +1261,14 @@ class NeonTabLabel extends StatelessWidget {
       duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 200),
       curve: Curves.easeOut,
       builder: (context, t, _) {
-        final color = Color.lerp(idle, neonBlue, t)!;
-        final strength = palette.isLight ? 0.5 : 1.0;
-        List<Shadow> glow(double near, double far) => t == 0
-            ? const []
-            : [
-                Shadow(color: neonBlue.withValues(alpha: 0.8 * strength * t), blurRadius: near),
-                Shadow(color: neonBlue.withValues(alpha: 0.35 * strength * t), blurRadius: far),
-              ];
+        final color = Color.lerp(idle, ink, t)!;
         return Column(mainAxisAlignment: MainAxisAlignment.center, children: [
           Stack(clipBehavior: Clip.none, children: [
-            Icon(icon, size: 22, color: color, shadows: glow(10, 22)),
+            Icon(icon, size: 22, color: color),
             if (badge case final b?) Positioned(right: -10, top: -4, child: b),
           ]),
           const SizedBox(height: 2),
-          FitText(label, wrap: false, style: body(11, color: color, weight: weight).copyWith(shadows: glow(6, 14))),
+          FitText(label, wrap: false, style: body(11, color: color, weight: weight)),
         ]);
       },
     );
@@ -1652,7 +1624,7 @@ Future<T?> showGcSheet<T>(BuildContext context, {String? title, String? subtitle
     useRootNavigator: true,
     isScrollControlled: true,
     useSafeArea: true,
-    // Прозора шторка: поверхню малює ArcticGlassSheetSurface (glassTier3, розмиття 28).
+    // Прозора шторка: поверхню малює ArcticGlassSheetSurface (GlassSurface Medium).
     backgroundColor: Colors.transparent,
     elevation: 0,
     // Аркуш живе в кореневому навігаторі, вище за AppScope оболонки. Тому вміст будуємо під
@@ -1705,8 +1677,8 @@ Future<T?> showGcSheet<T>(BuildContext context, {String? title, String? subtitle
   );
 }
 
-class _GlassAlert extends StatelessWidget {
-  const _GlassAlert({required this.title, required this.content, required this.actions});
+class GlassAlert extends StatelessWidget {
+  const GlassAlert({super.key, required this.title, required this.content, required this.actions});
   final Widget title;
   final Widget? content;
   final List<Widget> actions;
@@ -1730,7 +1702,7 @@ class _GlassAlert extends StatelessWidget {
 Future<bool> confirm(BuildContext context, String title, {String? text, String action = 'Так', bool danger = false}) async {
   final ok = await showDialog<bool>(
     context: context,
-    builder: (dialog) => _GlassAlert(
+    builder: (dialog) => GlassAlert(
       title: Text(title),
       content: text == null ? null : Text(text),
       actions: [
@@ -1747,7 +1719,7 @@ Future<String?> askText(BuildContext context, String title, {String hint = '', S
   final controller = TextEditingController(text: initial);
   final ok = await showDialog<bool>(
     context: context,
-    builder: (dialog) => _GlassAlert(
+    builder: (dialog) => GlassAlert(
       title: Text(title),
       content: GcField(controller: controller, label: hint, maxLines: maxLines, autofocus: true),
       actions: [
@@ -2017,10 +1989,9 @@ class PendingBar extends StatelessWidget {
                   ),
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(18),
-                    child: BackdropFilter(
-                      filter: ImageFilter.blur(sigmaX: 30, sigmaY: 30),
-                      child: Container(
-                        color: bar.withValues(alpha: 0.95),
+                    child: GlassSurface(
+                      radius: 18,
+                      child: Padding(
                         padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
                         child: Row(children: [
                           _PulseDot(animate: !reduce),
@@ -2204,16 +2175,7 @@ class NeonIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final glow = accent;
-    final child = Icon(
-      icon,
-      size: size,
-      color: color,
-      shadows: [
-        Shadow(color: glow.withValues(alpha: 0.85), blurRadius: 4),
-        Shadow(color: glow.withValues(alpha: 0.5), blurRadius: 10),
-      ],
-    );
+    final child = Icon(icon, size: size, color: color);
     if (MediaQuery.disableAnimationsOf(context)) return child;
     final dx = switch (icon) {
       LucideIcons.chevronRight || LucideIcons.arrowRight => -1.0,

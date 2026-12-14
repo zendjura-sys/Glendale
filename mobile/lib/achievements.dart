@@ -83,10 +83,10 @@ class _AchievementsPanelState extends State<AchievementsPanel> {
           Container(
             width: 48,
             height: 48,
-            decoration: BoxDecoration(gradient: buttonGradient, borderRadius: BorderRadius.circular(16)),
+            decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(16)),
             child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
               Text(tr('РІВ.'), style: body(8.5, color: fgSoft, weight: FontWeight.w700)),
-              Text('$level', style: body(18, color: Colors.white, weight: FontWeight.w800)),
+              Text('$level', style: body(18, color: ink, weight: FontWeight.w800)),
             ]),
           ),
           const SizedBox(width: 12),

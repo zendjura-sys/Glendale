@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'glass_theme.dart';
 
 // Дизайн-система «Лобі» (графіт і один акцент індиго, як на сайті — DESIGN.md): токени застосунку.
 // Графіт #131313 / #22252c / #2e333d, акцент #6b8afd; лічильники — #ff7a55. Палітра теми (theme.dart)
@@ -52,13 +53,13 @@ abstract final class AppRadii {
 
 /// Розмиття скла (docs/ACHROMATIC_GLASS_DESIGN_SPEC.md, пресет Medium).
 abstract final class AppBlur {
-  // Пресет «Liquid Glass — Medium»: sigma 16 ≈ CSS blur(20px) — однаково для всіх шарів.
-  static const card = 16.0;
-  static const control = 16.0;
-  static const fixed = 16.0;
-  static const dock = 16.0;
-  static const sheet = 16.0;
-  static const menu = 16.0;
+  // Пресет «Liquid Glass — Medium»: sigma 18 — однаково для всіх шарів.
+  static const card = GlassThemeExtension.sigmaMedium;
+  static const control = GlassThemeExtension.sigmaMedium;
+  static const fixed = GlassThemeExtension.sigmaMedium;
+  static const dock = GlassThemeExtension.sigmaMedium;
+  static const sheet = GlassThemeExtension.sigmaMedium;
+  static const menu = GlassThemeExtension.sigmaMedium;
 }
 
 /// Пляма світла на тлі: центр (Alignment), радіус градієнта, колір і прозорість.
@@ -143,18 +144,7 @@ class ArcticGlassThemeExtension extends ThemeExtension<ArcticGlassThemeExtension
   final Color body;
   final Color muted;
 
-  // Темна «iOS 27 Achromatic»: тло #07090E без кольорових плям; картки суцільні #0D1017 з кантом;
-  // скло (розмиття) — лише в нерухомих панелей: шапки, доку, міні-плеєра й шторок.
-  // Темна «Liquid Glass — Medium»: тло #07090E без кольорових плям; блоки — густе матове скло
-  // (сильне розмиття + графітова молочна тонировка), тонкий світлий кант-блік, внутрішнє світіння
-  // й м'яка зовнішня тінь. Шапка й док — щільніше безбарвне скло.
-  // «Лобі» (темна): картки — суцільний графіт L1 #22252c, натиснуто — L2 #2e333d, кант ледь помітний;
-  // док і шапка — матове скло над полотном #131313 (як на сайті).
-  // «Ахроматичне скло» (docs/ACHROMATIC_GLASS_DESIGN_SPEC.md): графітове полотно #090A0C з ледь
-  // помітними МОНОХРОМНИМИ плямами світла; картки — напівпрозоре матове скло з розмиттям тла
-  // (спільний прохід BackdropGroup), панелі — оптичне скло. Пресет «Liquid Glass — Medium»: bento
-  // rgba(28,30,34,.68), hero/капсули rgba(34,36,40,.50)+frost .04, sigma 16. Вигляд плаский: без тіней,
-  // кромок і об'єму (вказівка власника). Жодного кольору в склі.
+  // Матеріал карток і панелей визначає GlassThemeExtension.
   static const dark = ArcticGlassThemeExtension(
     light: false,
     background: [Color(0xFF101937), Color(0xFF070D20)],
