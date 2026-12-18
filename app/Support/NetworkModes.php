@@ -566,7 +566,8 @@ class NetworkModes
         }
         // «Що зміниться»: які розділи з’являться й зникнуть (з урахуванням доданих людиною).
         $modes = array_map(function (array $m) use ($user, $current, $site, $names): array {
-            $next = array_values(array_filter($site, fn (string $k) => in_array($k, $this->withExtras($m, $user)['modules'], true) || $this->isCore($k)));
+            $wanted = array_flip($this->withExtras($m, $user)['modules']);
+            $next = array_values(array_filter($site, fn (string $k) => isset($wanted[$k]) || $this->isCore($k)));
             $label = fn (array $keys): array => array_values(array_map(fn (string $k) => (string) ($names[$k] ?? $k), array_slice($keys, 0, 4)));
 
             return [

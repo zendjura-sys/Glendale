@@ -1,5 +1,6 @@
 import 'kept_tabs.dart';
 import 'tab_screens.dart';
+
 import 'dart:async';
 
 import 'package:app_links/app_links.dart';
@@ -164,16 +165,21 @@ Future<void> main() async {
   // Без мережі (група 14D): повідомлення й звіти чекають у черзі й ідуть, щойно з’явиться зв’язок.
   OfflineCache.setOwner(session.token);
   unawaited(Outbox.instance.attach(session.api, prefs));
-  try {
-    await downloads.load();
-  } catch (_) {}
   player.onStart = (track) => repairTrackMeta(session, track.toCard())
       .then((fixed) {
         if (fixed != null) player.updateMeta(fixed);
       })
       .catchError((_) {});
-  // Шторка/екран блокування й Android Auto — лише на телефоні; на ПК плеєр грає напряму.
-  if (isMobile) await GcAudioHandler.attach(player);
+  // Усе незалежне — паралельно, щоб перший кадр не чекав кожного кроку по черзі:
+  // завантажена музика, шторка/екран блокування й Android Auto (лише телефон), профіль
+  // (з кешу — миттєво, свіжий — у фоні), звуки й стиль доку.
+  await Future.wait<void>([
+    downloads.load().catchError((_) {}),
+    if (isMobile) GcAudioHandler.attach(player),
+    session.boot(),
+    GcSoundEngine.instance.init(),
+    loadDockMenuStyle(),
+  ]);
   // Лише для перевірки фонової музики на емуляторі в CI (.github/workflows/app-audio-check.yml):
   // збірка з --dart-define=GC_AUDIO_TEST_URL=… одразу вмикає трек. У звичайних збірках порожньо.
   const audioTestUrl = String.fromEnvironment('GC_AUDIO_TEST_URL');
@@ -182,14 +188,13 @@ Future<void> main() async {
     player.engine.playerStateStream.listen((s) => debugPrint('GC_AUDIO_TEST state=${s.processingState.name} playing=${s.playing}'));
     unawaited(player.play(audioTestUrl, 'GameCon CI', 'Background audio'));
   }
-  await session.boot();
   unawaited(downloads.syncFavorites());
   // GameCon Connect: що грає на сайті й інших пристроях, керування й передача музики.
   GameConnect.instance = GameConnect(session, player)..start();
   // Віджет «Моя сім'я»: фонове оновлення й свіжі дані при кожному запуску.
   // Віджети робочого столу й оверлей Android — лише на телефоні (на ПК свої вікна й оверлей).
   if (isAndroid) {
-    await HomeWidget.registerInteractivityCallback(familyWidgetBackground);
+    unawaited(HomeWidget.registerInteractivityCallback(familyWidgetBackground).then((_) => null, onError: (_) => null));
     unawaited(FamilyWidget.refresh(session.token == null ? null : session.api, prefs).then((_) => null, onError: (_) => null));
     // Віджет «Пульс GameCon»: непрочитане, друзі онлайн, завдання дня.
     unawaited(PulseWidget.refresh(session.token == null ? null : session.api).then((_) => null, onError: (_) => null));
@@ -222,8 +227,6 @@ Future<void> main() async {
     if (!clicked || context == null || player.current == null || fullPlayerOpen) return;
     unawaited(showFullPlayer(context, player, session: session));
   });
-  await GcSoundEngine.instance.init();
-  await loadDockMenuStyle();
   // Економія трафіку сама вмикається в мобільній мережі.
   unawaited(DataSaver.watch());
   // Зміна мови перебудовує весь застосунок.

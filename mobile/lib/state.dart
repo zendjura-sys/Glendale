@@ -254,6 +254,16 @@ class Session extends ChangeNotifier {
   }
 
   Future<void> boot() async {
+    // Швидкий старт: є збережений профіль — перший екран одразу з нього, свіжий /me — у фоні.
+    final cached = _token == null || embedded ? null : _cachedMe();
+    if (cached != null) {
+      me = cached;
+      _startPolling();
+      ready = true;
+      notifyListeners();
+      unawaited(_refreshAfterBoot());
+      return;
+    }
     if (_token != null) {
       try {
         me = await api.me();
@@ -291,6 +301,28 @@ class Session extends ChangeNotifier {
     }
     ready = true;
     notifyListeners();
+  }
+
+  /// Свіжий профіль після швидкого старту. Вихід — лише коли сервер не визнає токен
+  /// (401) чи акаунт заблоковано (403); без мережі й при збоях сервера лишаємося в акаунті.
+  Future<void> _refreshAfterBoot() async {
+    final token = _token;
+    try {
+      await refreshMe();
+      if (!embedded) unawaited(subscription.refreshSubscriptionStatus());
+    } catch (e) {
+      if (token == null || token != _token) return;
+      if (e is ApiException && (e.status == 401 || e.status == 403)) {
+        await clear();
+        final stale = accounts.where((a) => a.token == token).toList();
+        for (final account in stale) {
+          accounts = await AccountVault.forget(prefs, account.id);
+        }
+        notifyListeners();
+      } else {
+        _staleMe = true;
+      }
+    }
   }
 
   Future<void> saveToken(String value, Map<String, dynamic>? user, {bool remember = true}) async {

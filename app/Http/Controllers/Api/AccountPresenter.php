@@ -106,7 +106,7 @@ class AccountPresenter
             // Усі плагіни (з урахуванням режиму людини): застосунок ховає вимкнене за тими самими ключами, що й сайт.
             'plugins' => $plugins,
             // Кнопки ШІ в чаті застосунку (ШІ-редактор у полі вводу, «Підсумок від ШІ» в меню бесіди).
-            'ai' => array_intersect_key($modes->pluginsFor($user), array_flip(['ai_writer', 'ai_summary'])),
+            'ai' => array_intersect_key($plugins, array_flip(['ai_writer', 'ai_summary'])),
             // Рік «Підсумків року», коли їхній сезон (грудень — січень): банер у стрічці застосунку.
             'wrapped' => app(Plugins::class)->on('wrapped') ? app(YearInReview::class)->season() : null,
             'modes' => array_map(fn (array $mode) => ['id' => $mode['id'], 'name' => $mode['name'], 'description' => $mode['description'], 'icon' => $mode['icon']], $modes->available()),
@@ -134,7 +134,6 @@ class AccountPresenter
             'simple_ui' => (bool) $user->pref('simple_ui'),
             'tour_pending' => NewcomerController::tourPending($user),
             'accent' => is_string($user->pref('accent')) ? $user->pref('accent') : null,
-            'lobby_catalog' => MemoriesController::lobbyCatalog($user),
             // Мапа тривог: лише для людей з України (IP, профіль чи обрана область).
             'air_alerts' => app(AirAlertService::class)->isAvailableFor(request(), $user),
             // «Показувати, що я слухаю»: одне налаштування для сайту й застосунку.

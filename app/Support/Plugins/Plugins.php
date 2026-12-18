@@ -28,6 +28,11 @@ class Plugins
         'Чати' => 'messages',
     ];
 
+    private static mixed $source = null;
+
+    /** @var array{list: list<array{key: string, group: string, name: string, description: string, module: string|null, feature: string|null, default: bool}>, byKey: array<string, array{key: string, group: string, name: string, description: string, module: string|null, feature: string|null, default: bool}>}|null */
+    private static ?array $parsed = null;
+
     public function __construct(private readonly SiteSettings $settings) {}
 
     /**
@@ -35,6 +40,14 @@ class Plugins
      * є і на сайті, і в режимі людини, що зайшла (у фонових задачах — лише налаштування сайту).
      */
     public function on(string $key): bool
+    {
+        return $this->decide($key, null);
+    }
+
+    /**
+     * @param  array{plugins_off: list<string>, features: array<string, bool>}|null  $mode  режим людини, якщо вже пораховано (flags() — один раз на всі функції)
+     */
+    private function decide(string $key, ?array $mode): bool
     {
         $item = $this->find($key);
         if ($item === null) {
@@ -60,7 +73,7 @@ class Plugins
         if ($user === null) {
             return true;
         }
-        $mode = app(NetworkModes::class)->for($user);
+        $mode ??= app(NetworkModes::class)->for($user);
         if (in_array($key, $mode['plugins_off'], true)) {
             return false;
         }
@@ -176,9 +189,11 @@ class Plugins
      */
     public function flags(): array
     {
+        $user = self::viewer();
+        $mode = $user === null ? null : app(NetworkModes::class)->for($user);
         $flags = [];
         foreach ($this->items() as $item) {
-            $flags[$item['key']] = $this->on($item['key']);
+            $flags[$item['key']] = $this->decide($item['key'], $mode);
         }
 
         return $flags;
@@ -215,7 +230,21 @@ class Plugins
      */
     private function items(): array
     {
+        return self::index()['list'];
+    }
+
+    /**
+     * Розібраний config/plugins.php: список і пошук за ключем. Пам'ятаємо, доки конфіг той самий
+     * (порівняння того самого масиву — миттєве), бо flags() питає кожну функцію по черзі.
+     *
+     * @return array{list: list<array{key: string, group: string, name: string, description: string, module: string|null, feature: string|null, default: bool}>, byKey: array<string, array{key: string, group: string, name: string, description: string, module: string|null, feature: string|null, default: bool}>}
+     */
+    private static function index(): array
+    {
         $items = config('plugins');
+        if (self::$parsed !== null && self::$source === $items) {
+            return self::$parsed;
+        }
         $out = [];
         foreach (is_array($items) ? $items : [] as $item) {
             if (is_array($item) && is_string($item['key'] ?? null) && is_string($item['group'] ?? null) && is_string($item['name'] ?? null) && is_string($item['description'] ?? null)) {
@@ -228,8 +257,13 @@ class Plugins
                 ];
             }
         }
+        $byKey = [];
+        foreach ($out as $item) {
+            $byKey[$item['key']] ??= $item;
+        }
+        self::$source = $items;
 
-        return $out;
+        return self::$parsed = ['list' => $out, 'byKey' => $byKey];
     }
 
     /**
@@ -237,12 +271,6 @@ class Plugins
      */
     private function find(string $key): ?array
     {
-        foreach ($this->items() as $item) {
-            if ($item['key'] === $key) {
-                return $item;
-            }
-        }
-
-        return null;
+        return self::index()['byKey'][$key] ?? null;
     }
 }

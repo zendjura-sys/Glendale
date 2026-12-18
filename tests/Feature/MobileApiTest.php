@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Track;
 use App\Models\User;
 use App\Services\Auth\ApiTokens;
+use App\Support\Plugins\Plugins;
 use App\Support\Settings\SiteSettings;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -179,5 +180,25 @@ class MobileApiTest extends TestCase
             'email' => 'player@gamecon.test',
             'password' => 'nope-nope',
         ])->assertUnprocessable()->assertJsonValidationErrors('email');
+    }
+
+    /** Швидкий старт застосунку: /me легкий, а прапорці плагінів ті самі, що й поштучна перевірка. */
+    public function test_me_is_light_and_plugin_flags_match_single_checks(): void
+    {
+        $user = User::factory()->create();
+        $token = app(ApiTokens::class)->issue($user, 'android');
+
+        $response = $this->withToken($token)->getJson('/api/v1/me')->assertOk();
+        $this->assertArrayNotHasKey('lobby_catalog', $response->json('user'));
+        $this->assertLessThan(40_000, strlen((string) $response->getContent()));
+
+        $this->actingAs($user);
+        $plugins = app(Plugins::class);
+        $flags = $plugins->flags();
+        $this->assertNotEmpty($flags);
+        foreach ($flags as $key => $on) {
+            $this->assertSame($plugins->on($key), $on, $key);
+        }
+        $this->assertSame($flags, $response->json('user.plugins'));
     }
 }
