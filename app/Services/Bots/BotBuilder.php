@@ -474,6 +474,18 @@ class BotBuilder
     /** @param  array<string, string>  $vars */
     private function fill(string $text, array $vars): string
     {
+        // {random:1-6} — випадкове число, {pick:так|ні} — випадковий варіант (без Dev Pro).
+        $text = (string) preg_replace_callback('/\{random:(\d{1,7})-(\d{1,7})\}/', function (array $m) {
+            [$min, $max] = [(int) $m[1], (int) $m[2]];
+
+            return (string) ($min <= $max ? random_int($min, $max) : random_int($max, $min));
+        }, $text);
+        $text = (string) preg_replace_callback('/\{pick:([^{}]{1,300})\}/u', function (array $m) {
+            $options = array_values(array_filter(array_map('trim', explode('|', $m[1])), fn (string $o) => $o !== ''));
+
+            return $options === [] ? '' : $options[array_rand($options)];
+        }, $text);
+
         return (string) preg_replace_callback('/\{([a-z.]+(?::[-_\p{Ll}\p{N}]+)?)\}/u', fn ($m) => $vars[$m[1]] ?? $m[0], $text);
     }
 

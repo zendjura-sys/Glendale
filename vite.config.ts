@@ -77,6 +77,8 @@ export default defineConfig({
             'resources/sdk/gamecon-sdk.js',
             // Шаблон для сторонніх Next.js-проєктів: next-auth ставиться там, не тут.
             'resources/cms-plugins/nextjs/**',
+            // Стартові проєкти ботів для розробників — окремі проєкти, віддаються як .zip.
+            'resources/bot-templates/**',
             'bootstrap/ssr/**',
             'tailwind.config.js',
             'resources/js/actions/**',
@@ -110,6 +112,7 @@ export default defineConfig({
             'DESIGN.md',
             'PRODUCT.md',
             'tests/e2e/**',
+            'resources/bot-templates/**',
             'resources/js/components/ui/*',
             'resources/views/mail/*',
             // Каталог перекладів генерує scripts/i18n/extract.mjs.

@@ -182,6 +182,7 @@ use App\Http\Controllers\WebPushController;
 use App\Http\Controllers\WelcomeController;
 use App\Http\Controllers\WrappedController;
 use App\Models\VoiceRoom;
+use App\Services\Bots\BotTemplates;
 use App\Services\Chat\GroupStickers;
 use App\Services\Servers\ServerOAuth;
 use App\Services\Voice\RoomLive;
@@ -221,6 +222,7 @@ Route::get('share', [Developer\EmbedKitController::class, 'share'])->middleware(
 Route::get('developers/sdk', [Developer\SdkPageController::class, 'index'])->name('developers.sdk');
 // Документація ботів для власного коду (свій сервер чи VDS).
 Route::get('developers/bots', [Developer\DeveloperBotController::class, 'docs'])->name('developers.bots');
+Route::get('developers/bots/templates/{key}.zip', [Developer\DeveloperBotController::class, 'template'])->whereIn('key', array_keys(BotTemplates::CODE))->middleware('throttle:30,1')->name('developers.bots.template');
 Route::get('developers/pro', [Developer\DeveloperPortalController::class, 'pro'])->name('developers.pro');
 Route::get('developers/ideas', [Developer\DeveloperPortalController::class, 'ideas'])->name('developers.ideas');
 Route::get('developers/plugins', [Developer\CmsPluginsController::class, 'index'])->name('developers.plugins');
@@ -1634,6 +1636,7 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
         Route::put('apps/{app}/bot', [Developer\DeveloperBotController::class, 'update'])->whereNumber('app')->middleware('throttle:20,1')->name('apps.bot');
         Route::post('apps/{app}/bot/avatar', [Developer\DeveloperBotController::class, 'avatar'])->whereNumber('app')->middleware('throttle:10,1')->name('apps.bot.avatar');
         Route::put('apps/{app}/bot/builder', [Developer\DeveloperBotController::class, 'builder'])->whereNumber('app')->middleware('throttle:30,1')->name('apps.bot.builder');
+        Route::get('bots/templates', [Developer\DeveloperBotController::class, 'builderTemplates'])->name('bots.templates');
     });
     // OAuth: екран згоди (лише для тих, хто увійшов).
     Route::get('oauth/authorize', [Developer\OAuthController::class, 'authorize'])->name('oauth.authorize');

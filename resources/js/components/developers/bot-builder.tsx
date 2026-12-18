@@ -4,6 +4,7 @@ import {
     ChevronDown,
     Crown,
     Hand,
+    LayoutTemplate,
     MessageSquareReply,
     Plus,
     ShieldBan,
@@ -84,7 +85,23 @@ const emptyFilter = (): BuilderFilter => ({
 
 const emptyReply = (): BuilderReply => ({ content: '', buttons: [] });
 
-const VARIABLES = ['{user}', '{user.name}', '{server}', '{channel}', '{date}'];
+const VARIABLES = [
+    '{user}',
+    '{user.name}',
+    '{server}',
+    '{channel}',
+    '{date}',
+    '{random:1-6}',
+    '{pick:так|ні}',
+];
+
+type BuilderTemplate = {
+    key: string;
+    name: string;
+    description: string;
+    permissions: string[];
+    config: Partial<BuilderConfig>;
+};
 
 const OPTION_TYPES: [number, string][] = [
     [3, 'Текст'],
@@ -161,6 +178,53 @@ export function BotBuilderEditor({
     const patch = (next: Partial<BuilderConfig>) =>
         setState((s) => ({ ...s, ...next }));
 
+    const [templates, setTemplates] = useState<BuilderTemplate[] | null>(null);
+    const openTemplates = () => {
+        if (templates !== null) {
+            setTemplates(null);
+
+            return;
+        }
+        fetch('/developers/bots/templates', {
+            headers: { Accept: 'application/json' },
+        })
+            .then((r) => r.json())
+            .then((d: { templates: BuilderTemplate[] }) =>
+                setTemplates(d.templates),
+            )
+            .catch(() => toast.error(tr('Не вдалося завантажити шаблони.')));
+    };
+    const applyTemplate = (template: BuilderTemplate) => {
+        const filled =
+            state.commands.length > 0 ||
+            state.keywords.length > 0 ||
+            state.welcome !== null;
+        if (
+            filled &&
+            !window.confirm(
+                tr(
+                    'Шаблон замінить команди, автовідповіді, привітання й фільтр. Продовжити?',
+                ),
+            )
+        ) {
+            return;
+        }
+        setState(
+            normalize({
+                enabled: true,
+                commands: template.config.commands ?? [],
+                keywords: template.config.keywords ?? [],
+                schedule: state.schedule,
+                welcome: template.config.welcome ?? null,
+                filter: template.config.filter ?? emptyFilter(),
+            }),
+        );
+        setTemplates(null);
+        toast.success(
+            tr('Шаблон застосовано. Перевірте тексти й натисніть «Зберегти».'),
+        );
+    };
+
     const save = () =>
         router.put(`/developers/apps/${appId}/bot/builder`, state, {
             preserveScroll: true,
@@ -188,6 +252,45 @@ export function BotBuilderEditor({
                 />
                 {tr('Бот працює з конструктора')}
             </label>
+
+            <div className="space-y-2">
+                <button
+                    type="button"
+                    onClick={openTemplates}
+                    aria-expanded={templates !== null}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-white/[0.07] px-3 py-1.5 text-sm font-medium text-white hover:bg-white/[0.12]"
+                >
+                    <LayoutTemplate className="size-4 text-primary" />
+                    {tr('Почати з шаблону')}
+                </button>
+                {templates !== null && (
+                    <div className="grid gap-2 sm:grid-cols-2">
+                        {templates.map((t) => (
+                            <button
+                                key={t.key}
+                                type="button"
+                                onClick={() => applyTemplate(t)}
+                                className="rounded-xl border border-white/[0.07] p-3 text-left transition hover:border-primary/50 hover:bg-white/[0.03]"
+                            >
+                                <span className="block text-sm font-semibold text-white">
+                                    {tr(t.name)}
+                                </span>
+                                <span className="mt-0.5 block text-xs text-white/55">
+                                    {tr(t.description)}
+                                </span>
+                                {t.permissions.length > 0 && (
+                                    <span className="mt-1.5 block text-[11px] text-amber-200/80">
+                                        {tr('Потрібне право')}:{' '}
+                                        {t.permissions
+                                            .map((p) => tr(p))
+                                            .join(', ')}
+                                    </span>
+                                )}
+                            </button>
+                        ))}
+                    </div>
+                )}
+            </div>
 
             <Block
                 icon={<SquareSlash className="size-4" />}
@@ -1258,7 +1361,13 @@ function Preview({ reply }: { reply: BuilderReply }) {
             .replaceAll('{user.name}', '@oleg')
             .replaceAll('{server}', '[SCL] Scaletta')
             .replaceAll('{channel}', tr('загальний'))
-            .replaceAll('{date}', new Date().toLocaleDateString());
+            .replaceAll('{date}', new Date().toLocaleDateString())
+            // У перегляді — стале значення, щоб не блимало: перше число й перший варіант.
+            .replace(/\{random:(\d+)-(\d+)\}/g, (_, min: string) => min)
+            .replace(
+                /\{pick:([^{}]+)\}/g,
+                (_, options: string) => options.split('|')[0]?.trim() ?? '',
+            );
     const embed =
         reply.embed && (reply.embed.title || reply.embed.description)
             ? [

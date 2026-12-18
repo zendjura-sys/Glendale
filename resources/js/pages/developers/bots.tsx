@@ -1,5 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
-import { Blocks, Code2, Copy, Server } from 'lucide-react';
+import { Blocks, Code2, Copy, Download, FileCode2, Server } from 'lucide-react';
+import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { toast } from 'sonner';
 import { tr } from '@/lib/i18n';
@@ -14,10 +15,22 @@ type Props = {
         pro: { commands: number; keywords: number; schedule: number };
         app: number;
     };
+    templates: CodeTemplate[];
+};
+
+type CodeTemplate = {
+    key: string;
+    name: string;
+    description: string;
+    run: string;
+    files: string[];
+    main: string;
+    code: string;
 };
 
 const SECTIONS = [
     ['start', 'Швидкий старт'],
+    ['templates', 'Шаблони коду'],
     ['auth', 'Авторизація'],
     ['objects', 'Групи, канали, id'],
     ['permissions', 'Права'],
@@ -104,6 +117,83 @@ function Table({ rows, head }: { head: string[]; rows: ReactNode[][] }) {
     );
 }
 
+/** Стартові проєкти: вибір мови, файли, головний файл і завантаження .zip. */
+function Templates({ templates }: { templates: CodeTemplate[] }) {
+    const [key, setKey] = useState(templates[0]?.key ?? '');
+    const current = templates.find((t) => t.key === key) ?? templates[0];
+
+    if (!current) {
+        return null;
+    }
+
+    return (
+        <div className="space-y-3">
+            <div
+                role="tablist"
+                aria-label={tr('Мова')}
+                className="gc-solid-2 inline-flex gap-1 rounded-xl p-1"
+            >
+                {templates.map((t) => (
+                    <button
+                        key={t.key}
+                        type="button"
+                        role="tab"
+                        aria-selected={t.key === current.key}
+                        onClick={() => setKey(t.key)}
+                        className={
+                            t.key === current.key
+                                ? 'rounded-lg bg-primary px-3 py-1 text-sm font-medium text-white'
+                                : 'rounded-lg px-3 py-1 text-sm text-white/65 hover:bg-white/10 hover:text-white'
+                        }
+                    >
+                        {t.name}
+                    </button>
+                ))}
+            </div>
+            <div className="flex flex-wrap items-start justify-between gap-3">
+                <p className="max-w-xl">{tr(current.description)}</p>
+                <a
+                    href={`/developers/bots/templates/${current.key}.zip`}
+                    download
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-3.5 py-2 text-sm font-semibold text-white hover:brightness-110"
+                >
+                    <Download className="size-4" />
+                    {tr('Завантажити .zip')}
+                </a>
+            </div>
+            <div className="grid gap-3 md:grid-cols-[200px_1fr]">
+                <ul
+                    aria-label={tr('Файли проєкту')}
+                    className="space-y-0.5 font-mono text-[12px] text-white/60"
+                >
+                    {current.files.map((file) => (
+                        <li
+                            key={file}
+                            className={
+                                file === current.main
+                                    ? 'flex items-center gap-1.5 text-sky-300'
+                                    : 'flex items-center gap-1.5'
+                            }
+                        >
+                            <FileCode2 className="size-3.5 shrink-0" />
+                            {file}
+                        </li>
+                    ))}
+                </ul>
+                <div className="min-w-0 space-y-2">
+                    <p className="text-xs text-white/50">
+                        {current.main} — {tr('команди бота: додайте свою тут')}
+                    </p>
+                    <Code>{current.code}</Code>
+                </div>
+            </div>
+            <p className="text-xs text-white/50">{tr('Запуск')}:</p>
+            <Code>{`cp .env.example .env   # ${tr('ID застосунку, токен і публічний ключ з порталу')}
+${current.run}`}</Code>
+        </div>
+    );
+}
+
 const mono = (text: string) => (
     <code className="font-mono text-sky-300">{text}</code>
 );
@@ -115,6 +205,7 @@ export default function BotDocs({
     default_permissions,
     events,
     limits,
+    templates,
 }: Props) {
     const api = `${base}/api/bot/v10`;
 
@@ -167,6 +258,12 @@ export default function BotDocs({
                                 'Будь-яка мова й логіка на вашому сервері чи VDS. Нижче — усе, що потрібно: API, підпис, приклади й розгортання.',
                             )}
                         </p>
+                        <a
+                            href="#templates"
+                            className="mt-2 inline-block text-sm text-sky-400 hover:underline"
+                        >
+                            {tr('Шаблони коду: Node.js, Python, PHP')} →
+                        </a>
                     </div>
                 </div>
 
@@ -214,6 +311,15 @@ export default function BotDocs({
                             'Керівник групи обирає, куди додати бота, і може зняти будь-яке право. Людина може додати бота й собі в особисті повідомлення.',
                         )}
                     </p>
+                </Section>
+
+                <Section id="templates" title={tr('Шаблони коду')}>
+                    <p>
+                        {tr(
+                            'Готові стартові проєкти: перевірка підписів, команди з кнопками, модерація й події вже працюють. Завантажте, заповніть .env — і пишіть свою логіку.',
+                        )}
+                    </p>
+                    <Templates templates={templates} />
                 </Section>
 
                 <Section id="auth" title={tr('Авторизація')}>

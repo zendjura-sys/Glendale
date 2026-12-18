@@ -334,6 +334,42 @@ class GameconBotsTest extends TestCase
         $this->assertTrue($conversation->participantFor($member)->timedOut());
     }
 
+    public function test_builder_templates_fit_free_limits_and_code_templates_download(): void
+    {
+        $owner = User::factory()->create();
+        $app = $this->app($owner);
+        $templates = $this->actingAs($owner)->getJson('/developers/bots/templates')->assertOk()->json('templates');
+        $this->assertGreaterThanOrEqual(5, count($templates));
+        // Кожен шаблон зберігається без Dev Pro (у безкоштовних лімітах).
+        foreach ($templates as $template) {
+            $this->actingAs($owner)->put("/developers/apps/{$app->id}/bot/builder", ['enabled' => true, ...$template['config']])
+                ->assertSessionHasNoErrors();
+        }
+
+        // {random:a-b} і {pick:…} — випадкові значення в межах.
+        $builder = app(BotBuilder::class);
+        for ($i = 0; $i < 20; $i++) {
+            $out = $builder->render($app->fresh(), ['content' => '{random:1-6}|{pick:Орел|Решка}'], [])['content'];
+            [$n, $side] = explode('|', $out);
+            $this->assertContains((int) $n, range(1, 6));
+            $this->assertContains($side, ['Орел', 'Решка']);
+        }
+
+        // Стартові проєкти: сторінка документації і .zip без .env.
+        $this->get('/developers/bots')->assertInertia(fn ($page) => $page->has('templates', 3)->where('templates.0.key', 'node'));
+        foreach (['node', 'python', 'php'] as $key) {
+            $response = $this->get("/developers/bots/templates/{$key}.zip")->assertOk();
+            $zip = new \ZipArchive;
+            $this->assertTrue($zip->open($response->baseResponse->getFile()->getPathname()));
+            $names = array_map(fn (int $i) => (string) $zip->getNameIndex($i), range(0, $zip->numFiles - 1));
+            $this->assertContains("gamecon-bot-{$key}/README.md", $names);
+            $this->assertContains("gamecon-bot-{$key}/.env.example", $names);
+            $this->assertEmpty(array_filter($names, fn (string $n) => str_ends_with($n, '/.env')));
+            $zip->close();
+        }
+        $this->get('/developers/bots/templates/evil.zip')->assertNotFound();
+    }
+
     public function test_bot_in_direct_messages(): void
     {
         $user = User::factory()->create();

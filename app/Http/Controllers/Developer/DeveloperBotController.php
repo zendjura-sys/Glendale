@@ -8,9 +8,11 @@ use App\Models\DeveloperApp;
 use App\Services\Bots\BotBuilder;
 use App\Services\Bots\BotInteractions;
 use App\Services\Bots\BotPermissions;
+use App\Services\Bots\BotTemplates;
 use App\Services\Developer\DeveloperWebhooks;
 use App\Support\Net\PublicUrl;
 use App\Support\Plugins\Plugins;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -18,6 +20,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
  * Бот застосунку в порталі розробника: два шляхи — конструктор без коду (початківцям) або власний код
@@ -37,7 +40,26 @@ class DeveloperBotController extends Controller
             'default_permissions' => (string) BotPermissions::DEFAULT,
             'events' => array_filter(DeveloperWebhooks::EVENTS, fn (string $key) => strtoupper($key) === $key, ARRAY_FILTER_USE_KEY),
             'limits' => ['free' => BotBuilder::FREE, 'pro' => BotBuilder::PRO, 'app' => AuthenticateAppKey::PER_MINUTE],
+            'templates' => app(BotTemplates::class)->code(),
         ]);
+    }
+
+    /** Стартовий проєкт бота (.zip): Node.js, Python чи PHP. */
+    public function template(string $key, BotTemplates $templates): BinaryFileResponse
+    {
+        app(Plugins::class)->ensure('developers');
+        app(Plugins::class)->ensure('gc_bots');
+
+        return response()->download($templates->zip($key), "gamecon-bot-{$key}.zip", ['Content-Type' => 'application/zip'])->deleteFileAfterSend();
+    }
+
+    /** Шаблони конструктора (JSON для кнопки «Почати з шаблону»). */
+    public function builderTemplates(BotTemplates $templates): JsonResponse
+    {
+        app(Plugins::class)->ensure('developers');
+        app(Plugins::class)->ensure('gc_bots');
+
+        return response()->json(['templates' => $templates->builder()]);
     }
 
     public function update(Request $request, DeveloperApp $app, BotInteractions $interactions, PublicUrl $urls): RedirectResponse
