@@ -320,8 +320,13 @@ Route::prefix('v1')->group(function () {
         Route::get('phone/{id}', [AuthController::class, 'phoneStatus'])->whereUuid('id')->withoutMiddleware('throttle:20,1')->middleware('throttle:app-login-poll');
     });
 
-    Route::middleware(['auth.api', 'verified.site', 'parental'])->group(function () {
+    // Без підтвердженої пошти: профіль і повторний лист — щоб застосунок показав екран «Підтвердіть пошту».
+    Route::middleware(['auth.api', 'parental'])->group(function () {
         Route::get('me', [AuthController::class, 'me']);
+        Route::post('email/verification-notification', [AuthController::class, 'resendVerification'])->middleware('throttle:6,1');
+    });
+
+    Route::middleware(['auth.api', 'verified.site', 'parental'])->group(function () {
         // «Увійти через застосунок GameCon»: застосунок підтверджує або відхиляє вхід браузера.
         Route::prefix('auth/app-login/{id}')->whereUuid('id')->middleware('throttle:app-login-app')->group(function () {
             Route::get('/', [AppLoginApiController::class, 'show']);

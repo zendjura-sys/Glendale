@@ -77,6 +77,9 @@ class Session extends ChangeNotifier {
 
   String? get token => _token;
   Map<String, dynamic>? me;
+
+  /// Сайт вимагає підтверджену пошту, а її ще не підтверджено — показуємо екран «Підтвердіть пошту».
+  bool get needsEmailVerification => me?['email_verification_required'] == true && me?['email_verified'] == false;
   bool ready = false;
   Uri? handoff;
   String? notice;
@@ -514,6 +517,8 @@ class Session extends ChangeNotifier {
   /// Лічильники для дзвіночка й вкладки «Чати» (на сайті їх оновлює Reverb).
   Future<void> refreshCounters() async {
     if (_token == null) return;
+    // До підтвердження пошти сервер відмовляє в усьому, крім профілю.
+    if (needsEmailVerification) return;
     try {
       final notes = await api.get('/api/v1/notifications');
       final chats = await api.get('/api/v1/messages');

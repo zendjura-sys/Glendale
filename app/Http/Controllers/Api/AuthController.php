@@ -14,6 +14,7 @@ use App\Services\Auth\GcId;
 use App\Services\Auth\RegistrationRequired;
 use App\Services\Auth\SocialAuthException;
 use App\Services\Auth\SocialLogin;
+use Illuminate\Auth\Events\Registered;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -57,6 +58,8 @@ class AuthController extends ApiController
     public function register(Request $request, CreateNewUser $users): JsonResponse
     {
         $user = $users->create($request->all());
+        // Як на сайті: лист «Підтвердіть пошту» (без нього з увімкненим підтвердженням людина застрягала).
+        event(new Registered($user));
 
         return $this->issue($request, $user, created: true);
     }
@@ -207,6 +210,18 @@ class AuthController extends ApiController
     public function me(Request $request): JsonResponse
     {
         return response()->json(['user' => AccountPresenter::make($this->user($request))]);
+    }
+
+    /** Ще раз надіслати лист «Підтвердіть пошту» (екран підтвердження в застосунку). */
+    public function resendVerification(Request $request): JsonResponse
+    {
+        $user = $this->user($request);
+        if ($user->hasVerifiedEmail()) {
+            return response()->json(['verified' => true]);
+        }
+        $user->sendEmailVerificationNotification();
+
+        return response()->json(['verified' => false, 'sent' => true]);
     }
 
     private function issue(Request $request, User $user, bool $created = false, bool $challenge = true): JsonResponse

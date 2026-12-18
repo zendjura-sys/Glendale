@@ -82,7 +82,8 @@ import 'start.dart';
 import 'playing.dart';
 import 'push.dart';
 import 'boot_splash.dart';
-import 'chrome.dart' show loadDockMenuStyle;
+import 'verify_email.dart';
+import 'chrome.dart' show loadDockMenuStyle, signOut;
 import 'gamify.dart';
 import 'sound_fx.dart';
 import 'season.dart';
@@ -250,6 +251,10 @@ GoRouter buildRouter({required Session session, required TrackPlayer player, req
       final logging = state.matchedLocation == '/login';
       if (session.token == null && !logging) return '/login';
       if (session.token != null && logging) return '/feed';
+      // Пошту ще не підтверджено (Адмінка → Налаштування): лише екран підтвердження.
+      final verifying = state.matchedLocation == '/verify-email';
+      if (session.token != null && session.needsEmailVerification && !verifying) return '/verify-email';
+      if (verifying && !session.needsEmailVerification) return session.token == null ? '/login' : '/feed';
       return null;
     },
     errorBuilder: (context, state) => _Lost(onHome: () => context.go(session.token == null ? '/login' : '/feed')),
@@ -259,6 +264,10 @@ GoRouter buildRouter({required Session session, required TrackPlayer player, req
       GoRoute(
         path: '/login',
         builder: (_, _) => AuthScreen(session: session),
+      ),
+      GoRoute(
+        path: '/verify-email',
+        builder: (_, _) => VerifyEmailScreen(session: session, onSignOut: () => signOut(session, player)),
       ),
       // «Підсумки року» — на весь екран, без шапки й нижнього меню.
       GoRoute(path: '/wrapped', builder: (_, _) => const WrappedScreen()),

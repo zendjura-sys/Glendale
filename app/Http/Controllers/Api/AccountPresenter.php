@@ -22,6 +22,7 @@ use App\Support\NetworkModes;
 use App\Support\Onboarding;
 use App\Support\Plugins\Plugins;
 use App\Support\Seasons;
+use App\Support\Settings\SiteSettings;
 use App\Support\Skins;
 use App\Support\TeenMode;
 use App\Support\TrustLevel;
@@ -46,6 +47,9 @@ class AccountPresenter
             'first_name' => $user->first_name,
             'last_name' => $user->last_name,
             'email' => $user->email,
+            // Підтвердження пошти (Адмінка → Налаштування): без нього застосунок показує екран «Підтвердіть пошту».
+            'email_verified' => $user->hasVerifiedEmail(),
+            'email_verification_required' => (bool) app(SiteSettings::class)->get('email_verification'),
             'avatar_url' => $user->avatar_url,
             'cover_url' => $user->cover_url,
             'is_online' => $user->is_online,

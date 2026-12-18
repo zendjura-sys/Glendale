@@ -6,8 +6,10 @@ use App\Models\Track;
 use App\Models\User;
 use App\Services\Auth\ApiTokens;
 use App\Support\Settings\SiteSettings;
+use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -73,6 +75,42 @@ class MobileApiTest extends TestCase
         $this->postJson('/api/v1/auth/discord')
             ->assertOk()
             ->assertJsonStructure(['url']);
+    }
+
+    public function test_app_registration_with_email_verification_sends_letter_and_explains_block(): void
+    {
+        Notification::fake();
+        app(SiteSettings::class)->put(['email_verification' => true]);
+
+        // Те саме, що надсилає застосунок: terms як true, без ніка.
+        $response = $this->postJson('/api/v1/auth/register', [
+            'first_name' => 'Оля',
+            'last_name' => '',
+            'email' => 'olya@gamecon.test',
+            'password' => 'password-123',
+            'password_confirmation' => 'password-123',
+            'birthday' => '2001-05-04',
+            'terms' => true,
+            'device' => 'GameCon Flutter',
+        ])->assertCreated()
+            ->assertJsonPath('user.email_verified', false)
+            ->assertJsonPath('user.email_verification_required', true);
+
+        $user = User::query()->where('email', 'olya@gamecon.test')->firstOrFail();
+        Notification::assertSentTo($user, VerifyEmail::class);
+
+        $token = $response->json('token');
+        // Профіль і повторний лист доступні й без підтвердження.
+        $this->withToken($token)->getJson('/api/v1/me')->assertOk()->assertJsonPath('user.email_verified', false);
+        $this->withToken($token)->postJson('/api/v1/email/verification-notification')->assertOk()->assertJsonPath('sent', true);
+        Notification::assertSentToTimes($user, VerifyEmail::class, 2);
+        // Решта — зрозуміла відмова з кодом, а не англійське «not verified».
+        $this->withToken($token)->getJson('/api/v1/user/subscription-status')
+            ->assertForbidden()->assertJsonPath('code', 'email_unverified');
+
+        $user->markEmailAsVerified();
+        $this->withToken($token)->getJson('/api/v1/user/subscription-status')->assertOk();
+        $this->withToken($token)->postJson('/api/v1/email/verification-notification')->assertOk()->assertJsonPath('verified', true);
     }
 
     public function test_album_playlist_and_friend_request_state(): void
