@@ -46,6 +46,17 @@ class DeveloperProTest extends TestCase
         $this->assertSame(DeveloperApp::MAX_PER_USER, $pro->appsLimit($user->fresh()));
     }
 
+    public function test_pro_page_describes_every_feature_with_free_and_pro_limits(): void
+    {
+        $this->offer();
+        // Сторінка публічна: гість бачить склад і ціну, купівля — після входу.
+        $this->get('/developers/pro')->assertOk()->assertInertia(fn ($page) => $page->component('developers/pro')
+            ->where('pro.free.apps', DeveloperApp::MAX_PER_USER)
+            ->where('pro.bots.commands', 50)
+            ->where('pro.free.bots.commands', 10)
+            ->where('pro.active', false));
+    }
+
     public function test_ai_reply_needs_pro_and_respects_quota(): void
     {
         $this->offer();

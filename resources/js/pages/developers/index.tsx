@@ -198,6 +198,12 @@ function ProCard({ pro, signedIn }: { pro: Pro; signedIn: boolean }) {
                                   },
                               )}
                     </p>
+                    <Link
+                        href="/developers/pro"
+                        className="mt-1 inline-block text-sm font-medium text-primary hover:underline"
+                    >
+                        {tr('Усе, що дає Dev Pro →')}
+                    </Link>
                 </div>
                 {signedIn && pro.offered && (
                     <div className="flex flex-col items-end gap-2">

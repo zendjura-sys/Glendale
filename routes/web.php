@@ -221,6 +221,7 @@ Route::get('share', [Developer\EmbedKitController::class, 'share'])->middleware(
 Route::get('developers/sdk', [Developer\SdkPageController::class, 'index'])->name('developers.sdk');
 // Документація ботів для власного коду (свій сервер чи VDS).
 Route::get('developers/bots', [Developer\DeveloperBotController::class, 'docs'])->name('developers.bots');
+Route::get('developers/pro', [Developer\DeveloperPortalController::class, 'pro'])->name('developers.pro');
 Route::get('developers/ideas', [Developer\DeveloperPortalController::class, 'ideas'])->name('developers.ideas');
 Route::get('developers/plugins', [Developer\CmsPluginsController::class, 'index'])->name('developers.plugins');
 Route::get('developers/plugins/{plugin}', [Developer\CmsPluginsController::class, 'show'])->where('plugin', '[a-z]+')->name('developers.plugins.show');

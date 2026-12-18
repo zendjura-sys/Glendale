@@ -2,9 +2,11 @@
 
 namespace App\Services\Developer;
 
+use App\Http\Middleware\AuthenticateOAuthToken;
 use App\Models\DeveloperApp;
 use App\Models\User;
 use App\Services\Billing\Catalog;
+use App\Services\Bots\BotBuilder;
 use App\Services\Partners\Partners;
 use App\Support\Settings\SiteSettings;
 use Carbon\CarbonInterface;
@@ -143,6 +145,9 @@ class DeveloperPro
             'active' => $user !== null && $this->active($user),
             'until' => $user !== null ? $this->until($user)?->toIso8601String() : null,
             'ai_used' => $user !== null ? $this->aiUsed($user) : 0,
+            // Для порівняння «Безкоштовно / Pro» на сторінці оплати.
+            'free' => ['apps' => DeveloperApp::MAX_PER_USER, 'rate' => AuthenticateOAuthToken::PER_MINUTE, 'bots' => BotBuilder::FREE],
+            'bots' => in_array('bots', $features, true) ? BotBuilder::PRO : null,
         ];
     }
 

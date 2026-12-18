@@ -378,6 +378,14 @@ class DeveloperPortalController extends Controller
     }
 
     /** Купити чи продовжити GameCon Dev Pro: замовлення й оплата карткою через банк. */
+    /** /developers/pro — що дає GameCon Dev Pro, порівняння з безкоштовним і оплата. */
+    public function pro(Request $request): Response
+    {
+        app(Plugins::class)->ensure('developers');
+
+        return Inertia::render('developers/pro', ['pro' => app(DeveloperPro::class)->card($request->user())]);
+    }
+
     public function buyPro(Request $request): \Symfony\Component\HttpFoundation\Response
     {
         app(Plugins::class)->ensure('developers');
