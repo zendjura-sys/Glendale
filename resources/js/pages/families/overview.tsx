@@ -1,6 +1,8 @@
 import { Discussions } from '@/components/discussions/discussions';
 import { OnboardingCard } from '@/components/families/onboarding-card';
 import type { OnboardingCardData } from '@/components/families/onboarding-card';
+import { FamilyWelcomeCard } from '@/components/families/welcome-card';
+import type { FamilyWelcome } from '@/components/families/welcome-card';
 import { NewbieCard } from '@/components/families/newbie-card';
 import type { NewbieProgress } from '@/components/families/newbie-card';
 import { Link, router } from '@inertiajs/react';
@@ -50,6 +52,7 @@ import type { WeeklyGoal } from '@/components/families/weekly-goals';
 
 type Props = FamilyShellProps & {
     onboarding?: OnboardingCardData | null;
+    welcome?: FamilyWelcome | null;
     newbie?: NewbieProgress | null;
     stats: {
         week_earned: number;
@@ -230,6 +233,11 @@ export default function FamilyOverview(props: Props) {
         >
             {/* Огляд сім’ї — мозаїка живих блоків, як лобі: мітка у вирізі, порожнє не показуємо. */}
             <div className="gc-bento gc-lobby-bento gc-family-bento">
+                {props.welcome && (
+                    <LiveBlock wide badge={tr('Запросіть склад')} tone="accent">
+                        <FamilyWelcomeCard data={props.welcome} />
+                    </LiveBlock>
+                )}
                 <LiveBlock wide badge={tr('Мій тиждень')}>
                     <dl className="grid grid-cols-2 gap-y-3 p-4 sm:grid-cols-4 sm:divide-x sm:divide-[var(--gc-hairline)]">
                         {[

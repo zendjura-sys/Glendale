@@ -46,6 +46,36 @@ class InviteLinks
     }
 
     /**
+     * Вітальний шлях сім’ї: діюче посилання-запрошення (повторні відкриття беруть те саме, поки
+     * воно діє ще тиждень) і готовий текст оголошення про набір.
+     *
+     * @return array{invite: string, announcement: string, expires_at: string}
+     */
+    public function familyWelcome(User $user, Family $family): array
+    {
+        $link = InviteLink::query()->where('kind', InviteLink::FAMILY)->where('subject_id', $family->id)
+            ->where('user_id', $user->id)->where('expires_at', '>', now()->addDays(7))->latest('id')->first()
+            ?? $this->issue($user, InviteLink::FAMILY, $family->id);
+        $url = url('/join/'.$link->token);
+
+        return ['invite' => $url, 'announcement' => self::familyAnnouncement($family, $url), 'expires_at' => $link->expires_at->toIso8601String()];
+    }
+
+    /** Оголошення про набір (простий текст): назва, сервер, опис і посилання. */
+    public static function familyAnnouncement(Family $family, string $url): string
+    {
+        $server = $family->server?->name;
+        $about = trim(Str::limit(preg_replace('/\s+/u', ' ', (string) $family->description) ?? '', 220));
+
+        return implode("\n", array_filter([
+            "[{$family->tag}] {$family->name} набирає склад".($server ? " на сервері {$server}" : '').'!',
+            $about !== '' ? $about : null,
+            '',
+            "Вступ за посиланням — нікнейм і static ID, без анкет і очікування: {$url}",
+        ], fn (?string $line) => $line !== null));
+    }
+
+    /**
      * @return array{kind: string, name: string, href: string, needs_identity: bool}
      */
     public function preview(InviteLink $link): array

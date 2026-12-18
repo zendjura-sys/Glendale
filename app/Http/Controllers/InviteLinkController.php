@@ -27,7 +27,11 @@ class InviteLinkController extends Controller
 
     public function family(Request $request, Family $family): JsonResponse
     {
-        return $this->issued($this->links->issue($request->user(), InviteLink::FAMILY, $family->id));
+        $link = $this->links->issue($request->user(), InviteLink::FAMILY, $family->id);
+        $url = url('/join/'.$link->token);
+
+        // Разом із посиланням — готовий текст оголошення про набір (вітальний шлях у застосунку).
+        return response()->json(['url' => $url, 'announcement' => InviteLinks::familyAnnouncement($family, $url)]);
     }
 
     public function community(Request $request, Community $community): JsonResponse

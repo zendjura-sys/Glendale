@@ -18,9 +18,11 @@ use App\Services\Families\FamilyCharter;
 use App\Services\Families\FamilyNewbies;
 use App\Services\Families\FamilyRating;
 use App\Services\Families\FamilyService;
+use App\Services\Families\FamilyTemplates;
 use App\Services\Families\MemberStats;
 use App\Services\Families\WeeklyGoals;
 use App\Services\ImageStorage;
+use App\Services\InviteLinks;
 use App\Support\Modules\ModuleManager;
 use App\Support\Plugins\Plugins;
 use Illuminate\Database\Eloquent\Builder;
@@ -99,6 +101,8 @@ class FamilyController extends FamilyBaseController
         return Inertia::render('families/create', [
             'servers' => $this->servers(),
             'server' => $request->string('server')->toString() ?: null,
+            // Вітальний шлях, крок 2: готові шаблони й шаблони сімей кожного сервера.
+            'templates' => app(FamilyTemplates::class)->forCreate(),
         ]);
     }
 
@@ -111,6 +115,7 @@ class FamilyController extends FamilyBaseController
             'tag' => ['required', 'string', 'min:2', 'max:8', 'regex:/^[A-Za-z0-9А-Яа-яІіЇїЄєҐґ]+$/u', Rule::unique('families', 'tag')->where('server_id', $request->integer('server_id'))->whereNull('deleted_at')],
             'description' => ['nullable', 'string', 'max:2000'],
             'logo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:8192'],
+            'template' => ['nullable', 'string', 'max:40'],
             ...self::nicknameRules(),
         ], [
             ...self::nicknameMessages(),
@@ -129,9 +134,15 @@ class FamilyController extends FamilyBaseController
             $family->forceFill(['logo_path' => $images->store($request->file('logo'), 'families/logos', cover: [512, 512])['path']])->save();
         }
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => "Сім’ю [{$family->tag}] {$family->name} створено! Після верифікації відкриються набір і чат."]);
+        // Вітальний шлях: шаблон (ранги, ставки, статут) — одразу при створенні.
+        if (filled($data['template'] ?? null)) {
+            app(FamilyTemplates::class)->apply($family, (string) $data['template'], $request->user());
+        }
 
-        return to_route('families.show', $family);
+        Inertia::flash('toast', ['type' => 'success', 'message' => "Сім’ю [{$family->tag}] {$family->name} створено! Запросіть склад — посилання вже готове."]);
+
+        // Крок 3 — вітальна картка з посиланням-запрошенням і текстом оголошення.
+        return to_route('families.show', ['family' => $family, 'welcome' => 1]);
     }
 
     public function show(Request $request, Family $family, FamilyRating $rating, MemberStats $stats): Response
@@ -145,6 +156,10 @@ class FamilyController extends FamilyBaseController
 
         return $this->page($family, $member, 'families/overview', 'overview', [
             'onboarding' => FamilyOnboardingController::card($family, $member),
+            // Вітальний шлях лідера (одразу після створення): запрошення й текст оголошення.
+            'welcome' => $request->boolean('welcome') && $can['members.manage']
+                ? app(InviteLinks::class)->familyWelcome($request->user(), $family)
+                : null,
             // Шлях новачка: XP, скільки до авторангу й наставник (лише поки людина новачок).
             'newbie' => app(FamilyNewbies::class)->progress($family, $member),
             'donation' => Inertia::defer(fn () => app(MonobankJar::class)->card($family->donation_jar, $family->donation_note)),

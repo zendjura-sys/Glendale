@@ -4,6 +4,7 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -469,6 +470,12 @@ class _CreateFamilyScreenState extends State<CreateFamilyScreen> {
   final staticId = TextEditingController();
   XFile? logo;
   bool busy = false;
+  // Крок 2 — шаблон рангів і правил: вбудовані + сім’ї обраного сервера.
+  List<Map<String, dynamic>> builtinTemplates = [];
+  Map<String, dynamic> serverTemplates = {};
+  String template = '';
+  // Крок 3 — після створення: посилання-запрошення й текст оголошення (на цьому ж екрані).
+  ({String slug, String invite, String announcement})? welcome;
 
   @override
   void initState() {
@@ -479,6 +486,11 @@ class _CreateFamilyScreenState extends State<CreateFamilyScreen> {
         if (!mounted) return;
         setState(() {
           servers = maps(data['servers']);
+          final templates = data['templates'];
+          if (templates is Map) {
+            builtinTemplates = maps(templates['builtin']);
+            serverTemplates = templates['servers'] is Map ? Map<String, dynamic>.from(templates['servers'] as Map) : {};
+          }
           final preset = servers.where((s) => s['slug'] == data['server']).firstOrNull;
           serverId = preset == null ? null : intOf(preset['id']);
         });
@@ -508,10 +520,24 @@ class _CreateFamilyScreenState extends State<CreateFamilyScreen> {
         'description': description.text.trim(),
         'rp_nickname': nickname.text.trim(),
         'static_id': staticId.text.trim(),
+        if (template.isNotEmpty) 'template': template,
       }, files);
       if (!mounted) return;
       toast(context, text(result['message']) ?? tr('Сім’ю створено!'));
-      context.go(appPathFor(text(result['redirect'])));
+      final redirect = text(result['redirect']);
+      final segments = Uri.tryParse(redirect ?? '')?.pathSegments ?? const <String>[];
+      final slug = segments.length >= 2 && segments.first == 'f' ? segments[1] : null;
+      if (slug == null) {
+        context.go(appPathFor(redirect));
+        return;
+      }
+      try {
+        final link = await session.api.post(Api.site('/f/$slug/invite-link'));
+        if (!mounted) return;
+        setState(() => welcome = (slug: slug, invite: text(link['url']) ?? '', announcement: text(link['announcement']) ?? ''));
+      } catch (_) {
+        if (mounted) context.go('/families/$slug');
+      }
     } catch (e) {
       if (mounted) toast(context, e);
     } finally {
@@ -519,8 +545,50 @@ class _CreateFamilyScreenState extends State<CreateFamilyScreen> {
     }
   }
 
+  List<Map<String, dynamic>> get _templates => [...builtinTemplates, ...maps(serverTemplates['$serverId'])];
+
+  void _copy(String value, String done) {
+    Clipboard.setData(ClipboardData(text: value));
+    toast(context, done);
+  }
+
+  Widget _welcome(({String slug, String invite, String announcement}) w) {
+    return ScreenScroll(
+      belowHeader: true,
+      children: [
+        Text(tr('Запросіть склад'), style: display(19)),
+        const SizedBox(height: 12),
+        Glass(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            CardTitle(tr('Посилання-запрошення'), icon: LucideIcons.link2),
+            const SizedBox(height: 6),
+            Text(tr('Сім’я готова. Надішліть посилання гравцям — вони вступлять за нікнеймом і static ID, без анкет.'), style: body(12.5, color: muted)),
+            const SizedBox(height: 10),
+            SelectableText(w.invite, style: body(13.5)),
+            const SizedBox(height: 10),
+            PrimaryButton(label: tr('Копіювати'), icon: LucideIcons.copy, onPressed: () => _copy(w.invite, tr('Посилання скопійовано'))),
+          ]),
+        ),
+        const SizedBox(height: 12),
+        Glass(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            CardTitle(tr('Текст оголошення'), icon: LucideIcons.megaphone),
+            const SizedBox(height: 10),
+            SelectableText(w.announcement, style: body(13.5)),
+            const SizedBox(height: 10),
+            GhostButton(label: tr('Копіювати оголошення'), icon: LucideIcons.copy, onPressed: () => _copy(w.announcement, tr('Оголошення скопійовано'))),
+          ]),
+        ),
+        const SizedBox(height: 14),
+        PrimaryButton(label: tr('До сім’ї'), icon: LucideIcons.arrowRight, onPressed: () => context.go('/families/${w.slug}')),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final w = welcome;
+    if (w != null) return _welcome(w);
     final ready = serverId != null && name.text.trim().length >= 2 && tag.text.trim().length >= 2 && nickname.text.trim().isNotEmpty && staticId.text.trim().isNotEmpty;
     return ScreenScroll(
       belowHeader: true,
@@ -582,8 +650,25 @@ class _CreateFamilyScreenState extends State<CreateFamilyScreen> {
             GcField(controller: staticId, label: 'Static ID', dense: true, keyboard: TextInputType.number, onChanged: (_) => setState(() {})),
           ]),
         ),
+        SizedBox(height: 12),
+        Glass(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            CardTitle(tr('Шаблон рангів і правил'), icon: LucideIcons.layoutTemplate),
+            SizedBox(height: 10),
+            GcSelect<String>(
+              value: template,
+              expand: true,
+              items: [('', tr('Без шаблону')), for (final t in _templates) (text(t['key']) ?? '', text(t['name']) ?? '')],
+              onChanged: (v) => setState(() => template = v ?? ''),
+            ),
+            if (_templates.where((t) => t['key'] == template).firstOrNull case final t?) ...[
+              SizedBox(height: 6),
+              Text('${text(t['note']) ?? ''}\n${(t['ranks'] is List ? (t['ranks'] as List).take(4).join(' · ') : '')}', style: body(12.5, color: muted)),
+            ],
+          ]),
+        ),
         SizedBox(height: 14),
-        Text(tr('Після створення сім’я пройде верифікацію платформою — тоді відкриються набір і чат.'), style: body(12.5, color: muted)),
+        Text(tr('Одразу після створення отримаєте посилання-запрошення для складу.'), style: body(12.5, color: muted)),
         SizedBox(height: 10),
         PrimaryButton(label: tr('Створити сім’ю'), icon: LucideIcons.check, busy: busy, onPressed: ready ? _submit : null),
       ],

@@ -61,11 +61,45 @@ class FamilyTemplates
      */
     public function list(Family $family): array
     {
+        return [...$this->builtin(), ...$this->sharedList($this->shared($family))];
+    }
+
+    /**
+     * Для створення сім’ї (вітальний шлях): вбудовані шаблони й шаблони сімей кожного сервера.
+     *
+     * @return array{builtin: list<array{key: string, name: string, note: string, source: string, ranks: list<string>}>, servers: array<int, list<array{key: string, name: string, note: string, source: string, ranks: list<string>}>>}
+     */
+    public function forCreate(): array
+    {
+        $servers = [];
+        $all = Family::query()->whereIn('status', Family::WORKING)->where('settings->share_template', true)
+            ->orderByDesc('members_count')->limit(300)->get();
+        foreach ($all->groupBy('server_id') as $serverId => $families) {
+            $servers[(int) $serverId] = $this->sharedList($families->take(6));
+        }
+
+        return ['builtin' => $this->builtin(), 'servers' => $servers];
+    }
+
+    /** @return list<array{key: string, name: string, note: string, source: string, ranks: list<string>}> */
+    private function builtin(): array
+    {
         $list = [];
         foreach (self::BUILTIN as $key => $t) {
             $list[] = ['key' => $key, 'name' => $t['name'], 'note' => $t['note'], 'source' => 'builtin', 'ranks' => array_values($t['ranks'])];
         }
-        foreach ($this->shared($family) as $other) {
+
+        return $list;
+    }
+
+    /**
+     * @param  Collection<int, Family>  $families
+     * @return list<array{key: string, name: string, note: string, source: string, ranks: list<string>}>
+     */
+    private function sharedList(Collection $families): array
+    {
+        $list = [];
+        foreach ($families as $other) {
             $list[] = [
                 'key' => 'family:'.$other->id,
                 'name' => "[{$other->tag}] {$other->name}",

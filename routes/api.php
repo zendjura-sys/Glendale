@@ -1656,6 +1656,8 @@ Route::prefix('v1')->group(function () {
                     // Сторінки сім’ї — props ті самі, що бачить сайт (права FamilyGate, гроші в копійках).
                     Route::get('/', [Families\FamilyController::class, 'show']);
                     Route::post('apply', [Families\FamilyController::class, 'apply'])->middleware('throttle:10,10');
+                    // Вітальний шлях: посилання-запрошення й оголошення для Discord.
+                    Route::post('invite-link', [InviteLinkController::class, 'family'])->middleware('throttle:20,1');
                     Route::get('chat', [Families\FamilyController::class, 'chat']);
                     // Союзи й війни (лише сім’ї одного сервера) та історія сім’ї.
                     Route::get('relations', [Families\FamilyRelationController::class, 'index']);

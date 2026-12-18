@@ -9,9 +9,20 @@ import { cn } from '@/lib/utils';
 import type { ServerOption } from '@/types';
 import { tr } from '@/lib/i18n';
 
-type Props = { servers: ServerOption[]; server: string | null };
+type Template = {
+    key: string;
+    name: string;
+    note: string;
+    source: 'builtin' | 'server';
+    ranks: string[];
+};
+type Props = {
+    servers: ServerOption[];
+    server: string | null;
+    templates: { builtin: Template[]; servers: Record<number, Template[]> };
+};
 
-export default function CreateFamily({ servers, server }: Props) {
+export default function CreateFamily({ servers, server, templates }: Props) {
     const preset = servers.find((s) => s.slug === server);
     const form = useForm({
         server_id: preset?.id ?? servers[0]?.id ?? 0,
@@ -21,11 +32,17 @@ export default function CreateFamily({ servers, server }: Props) {
         rp_nickname: '',
         static_id: '',
         logo: null as File | null,
+        template: '',
     });
     const { data, setData, errors } = form;
     const fileRef = useRef<HTMLInputElement>(null);
     const [logo, setLogo] = useState<string | null>(null);
 
+    // Крок 2: готовий шаблон (ранги, ставки, статут) — вбудований або сім’ї вашого сервера.
+    const choices = [
+        ...templates.builtin,
+        ...(templates.servers[data.server_id] ?? []),
+    ];
     const submit = () => form.post('/families', { forceFormData: true });
 
     return (
@@ -49,7 +66,7 @@ export default function CreateFamily({ servers, server }: Props) {
                             </h1>
                             <p className="text-sm text-white/50">
                                 {tr(
-                                    'Ви станете лідером (ранг 10). Після верифікації адміністрацією відкриються набір і чат.',
+                                    'Ви станете лідером (ранг 10). Одразу після створення отримаєте посилання-запрошення для складу.',
                                 )}
                             </p>
                         </div>
@@ -229,6 +246,55 @@ export default function CreateFamily({ servers, server }: Props) {
                                     {data.rp_nickname} [{data.static_id}]
                                 </span>
                             </div>
+                        )}
+                    </div>
+
+                    <div className="mt-3.5">
+                        <div className="mb-1.5 text-xs font-medium text-white/60">
+                            {tr('Шаблон рангів і правил')}
+                        </div>
+                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                            {[
+                                {
+                                    key: '',
+                                    name: tr('Без шаблону'),
+                                    note: tr('Налаштую ранги й правила сам'),
+                                    source: 'builtin' as const,
+                                    ranks: [],
+                                },
+                                ...choices,
+                            ].map((t) => (
+                                <button
+                                    key={t.key || 'none'}
+                                    type="button"
+                                    onClick={() => setData('template', t.key)}
+                                    aria-pressed={data.template === t.key}
+                                    className={cn(
+                                        'rounded-2xl p-3 text-left transition',
+                                        data.template === t.key
+                                            ? 'bg-amber-300/10'
+                                            : 'gc-solid-2 hover:bg-[var(--gc-l3)]',
+                                    )}
+                                >
+                                    <div className="truncate text-sm font-medium text-white">
+                                        {t.name}
+                                    </div>
+                                    <div className="text-xs text-white/40">
+                                        {t.note}
+                                    </div>
+                                    {t.ranks.length > 0 && (
+                                        <div className="mt-1 truncate text-xs text-white/55">
+                                            {t.ranks.slice(0, 4).join(' · ')}
+                                            {t.ranks.length > 4 ? ' …' : ''}
+                                        </div>
+                                    )}
+                                </button>
+                            ))}
+                        </div>
+                        {errors.template && (
+                            <p className="mt-1 text-xs text-red-400">
+                                {errors.template}
+                            </p>
                         )}
                     </div>
 
