@@ -1,0 +1,447 @@
+<?php
+
+namespace App\Services\Bots;
+
+use App\Models\BotInstall;
+use App\Models\Conversation;
+use App\Models\DeveloperApp;
+use App\Models\Message;
+use App\Models\User;
+use App\Services\Ai\AiClient;
+use App\Services\Developer\DeveloperPro;
+use App\Services\Messenger;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use Throwable;
+
+/**
+ * Конструктор ботів без коду (для початківців). Бот працює на серверах GameCon: команди через «/» з відповіддю
+ * (текст, картка, кнопки), кнопки з власною відповіддю, автовідповіді на слова, привітання після встановлення.
+ * Dev Pro: більше команд і автовідповідей, випадкові варіанти, розклад постів, ШІ-відповіді.
+ * Відповіді — ті самі об’єкти Discord, що й у ботів з кодом (тип 4/7, embeds, components).
+ */
+class BotBuilder
+{
+    public const FREE = ['commands' => 10, 'keywords' => 10, 'schedule' => 0];
+
+    public const PRO = ['commands' => 50, 'keywords' => 50, 'schedule' => 10];
+
+    public const MATCHES = ['contains', 'exact', 'starts'];
+
+    public function __construct(
+        private readonly BotCommandRegistry $registry,
+        private readonly BotMessages $messages,
+        private readonly BotHub $hub,
+    ) {}
+
+    /** Бот зібраний у конструкторі й не має власного коду (Interactions Endpoint URL). */
+    public static function active(DeveloperApp $app): bool
+    {
+        return (bool) ($app->bot_builder['enabled'] ?? false) && $app->interactions_url === null;
+    }
+
+    public function pro(DeveloperApp $app): bool
+    {
+        $owner = $app->user;
+
+        return $owner !== null && app(DeveloperPro::class)->has($owner, 'bots');
+    }
+
+    /** @return array{commands: int, keywords: int, schedule: int} */
+    public function limits(DeveloperApp $app): array
+    {
+        return $this->pro($app) ? self::PRO : self::FREE;
+    }
+
+    /**
+     * Зберегти конструктор: перевірити, урізати до лімітів і синхронізувати команди «/».
+     *
+     * @param  array<string, mixed>  $raw
+     * @return array<string, mixed>
+     */
+    public function save(DeveloperApp $app, array $raw): array
+    {
+        $pro = $this->pro($app);
+        $limits = $this->limits($app);
+        $commands = array_values(is_array($raw['commands'] ?? null) ? $raw['commands'] : []);
+        $keywords = array_values(is_array($raw['keywords'] ?? null) ? $raw['keywords'] : []);
+        $schedule = array_values(is_array($raw['schedule'] ?? null) ? $raw['schedule'] : []);
+        foreach (['commands' => $commands, 'keywords' => $keywords, 'schedule' => $schedule] as $key => $list) {
+            if (count($list) > $limits[$key]) {
+                throw ValidationException::withMessages([$key => $limits[$key] === 0
+                    ? 'Розклад постів — у GameCon Dev Pro.'
+                    : "Без Dev Pro — до {$limits[$key]}. З Dev Pro — до ".self::PRO[$key].'.']);
+            }
+        }
+        $config = [
+            'enabled' => (bool) ($raw['enabled'] ?? false),
+            'commands' => [],
+            'keywords' => [],
+            'schedule' => [],
+            'welcome' => null,
+        ];
+        foreach ($commands as $i => $command) {
+            $options = [];
+            foreach (array_slice(array_values(is_array($command['options'] ?? null) ? $command['options'] : []), 0, 5) as $option) {
+                $options[] = [
+                    'name' => (string) ($option['name'] ?? ''),
+                    'description' => (string) ($option['description'] ?? ''),
+                    'type' => in_array((int) ($option['type'] ?? 3), [3, 4, 5, 6], true) ? (int) $option['type'] : 3,
+                    'required' => (bool) ($option['required'] ?? false),
+                ];
+            }
+            $config['commands'][] = [
+                'name' => mb_strtolower(trim((string) ($command['name'] ?? ''))),
+                'description' => trim((string) ($command['description'] ?? '')),
+                'options' => $options,
+                'reply' => $this->reply($command['reply'] ?? null, "commands.{$i}.reply", $pro),
+            ];
+        }
+        foreach ($keywords as $i => $keyword) {
+            $text = trim((string) ($keyword['text'] ?? ''));
+            if ($text === '' || mb_strlen($text) > 100) {
+                throw ValidationException::withMessages(["keywords.{$i}.text" => 'Слово чи фраза — від 1 до 100 символів.']);
+            }
+            $config['keywords'][] = [
+                'text' => $text,
+                'match' => in_array($keyword['match'] ?? '', self::MATCHES, true) ? $keyword['match'] : 'contains',
+                'reply' => $this->reply($keyword['reply'] ?? null, "keywords.{$i}.reply", $pro),
+            ];
+        }
+        foreach ($schedule as $i => $post) {
+            $time = (string) ($post['time'] ?? '');
+            if (! preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $time)) {
+                throw ValidationException::withMessages(["schedule.{$i}.time" => 'Час у форматі ГГ:ХХ.']);
+            }
+            $config['schedule'][] = [
+                'every' => ($post['every'] ?? 'daily') === 'weekly' ? 'weekly' : 'daily',
+                'weekday' => max(1, min(7, (int) ($post['weekday'] ?? 1))),
+                'time' => $time,
+                'reply' => $this->reply($post['reply'] ?? null, "schedule.{$i}.reply", $pro, ephemeralAllowed: false),
+            ];
+        }
+        if (is_array($raw['welcome'] ?? null) && filled($raw['welcome']['content'] ?? null) || is_array($raw['welcome']['embed'] ?? null)) {
+            $config['welcome'] = $this->reply($raw['welcome'], 'welcome', $pro, ephemeralAllowed: false);
+        }
+        // Команди «/» конструктора — глобальні команди бота (як PUT /applications/{id}/commands).
+        $this->registry->overwrite($app, null, array_map(fn (array $c) => [
+            'name' => $c['name'], 'description' => $c['description'], 'options' => $c['options'],
+        ], $config['commands']));
+        $app->forceFill(['bot_builder' => $config])->save();
+
+        return $config;
+    }
+
+    /**
+     * Одна відповідь: текст (зі змінними), картка, до 5 кнопок; Dev Pro — випадкові варіанти й ШІ.
+     *
+     * @return array<string, mixed>
+     */
+    private function reply(mixed $raw, string $path, bool $pro, bool $ephemeralAllowed = true, int $depth = 0): array
+    {
+        $raw = is_array($raw) ? $raw : [];
+        $content = trim((string) ($raw['content'] ?? ''));
+        $variants = array_values(array_filter(array_map(fn ($v) => trim((string) $v), is_array($raw['variants'] ?? null) ? $raw['variants'] : []), fn (string $v) => $v !== ''));
+        $ai = (bool) ($raw['ai'] ?? false);
+        if (($variants !== [] || $ai) && ! $pro) {
+            throw ValidationException::withMessages([$path => 'Випадкові варіанти й ШІ-відповіді — у GameCon Dev Pro.']);
+        }
+        if (mb_strlen($content) > BotMessages::CONTENT_MAX || count($variants) > 10) {
+            throw ValidationException::withMessages([$path => 'Текст — до 2000 символів, варіантів — до 10.']);
+        }
+        $embed = null;
+        if (is_array($raw['embed'] ?? null) && (filled($raw['embed']['title'] ?? null) || filled($raw['embed']['description'] ?? null))) {
+            $embed = $this->messages->embeds([[
+                'title' => $raw['embed']['title'] ?? null,
+                'description' => $raw['embed']['description'] ?? null,
+                'url' => $raw['embed']['url'] ?? null,
+                'color' => $raw['embed']['color'] ?? null,
+                'image' => filled($raw['embed']['image'] ?? null) ? ['url' => $raw['embed']['image']] : null,
+            ]])[0] ?? null;
+        }
+        $buttons = [];
+        foreach (array_slice(array_values(is_array($raw['buttons'] ?? null) ? $raw['buttons'] : []), 0, 5) as $j => $button) {
+            $label = trim((string) ($button['label'] ?? ''));
+            if ($label === '' || mb_strlen($label) > 80) {
+                throw ValidationException::withMessages(["{$path}.buttons.{$j}.label" => 'Напис кнопки — від 1 до 80 символів.']);
+            }
+            $url = trim((string) ($button['url'] ?? ''));
+            if ($url !== '') {
+                if (! str_starts_with($url, 'https://') || filter_var($url, FILTER_VALIDATE_URL) === false) {
+                    throw ValidationException::withMessages(["{$path}.buttons.{$j}.url" => 'Посилання — лише https://.']);
+                }
+                $buttons[] = ['label' => $label, 'style' => 5, 'url' => $url];
+
+                continue;
+            }
+            if ($depth > 0) {
+                throw ValidationException::withMessages(["{$path}.buttons.{$j}" => 'У відповіді на кнопку — лише кнопки-посилання.']);
+            }
+            $id = preg_match('/^[a-z0-9]{6,16}$/', (string) ($button['id'] ?? '')) ? (string) $button['id'] : Str::lower(Str::random(10));
+            $buttons[] = [
+                'label' => $label,
+                'style' => in_array((int) ($button['style'] ?? 1), [1, 2, 3, 4], true) ? (int) ($button['style'] ?? 1) : 1,
+                'id' => $id,
+                // Замінити повідомлення з кнопкою (тип 7) чи відповісти новим (тип 4).
+                'update' => (bool) ($button['update'] ?? false),
+                'reply' => $this->reply($button['reply'] ?? null, "{$path}.buttons.{$j}.reply", $pro, $ephemeralAllowed, $depth + 1),
+            ];
+        }
+        if ($content === '' && $variants === [] && $embed === null && ! $ai) {
+            throw ValidationException::withMessages([$path => 'Відповідь порожня: додайте текст або картку.']);
+        }
+
+        return [
+            'content' => $content,
+            'variants' => $variants,
+            'ai' => $ai,
+            'ephemeral' => $ephemeralAllowed && (bool) ($raw['ephemeral'] ?? false),
+            'embed' => $embed,
+            'buttons' => $buttons,
+        ];
+    }
+
+    /**
+     * Відповідь на взаємодію (замість коду розробника).
+     *
+     * @param  array<string, mixed>  $payload  Interaction у форматі Discord
+     * @return array<string, mixed>|null
+     */
+    public function respond(DeveloperApp $app, array $payload, User $user): ?array
+    {
+        $config = $app->bot_builder ?? [];
+        $data = $payload['data'] ?? [];
+        $vars = $this->variables($payload, $user);
+        if ((int) $payload['type'] === 2) {
+            $commands = array_slice($config['commands'] ?? [], 0, $this->limits($app)['commands']);
+            foreach ($commands as $command) {
+                if ($command['name'] === ($data['name'] ?? null)) {
+                    foreach ($data['options'] ?? [] as $option) {
+                        $vars['option:'.$option['name']] = $option['type'] === 6
+                            ? (string) ($data['resolved']['users'][$option['value']]['global_name'] ?? '')
+                            : (is_bool($option['value']) ? ($option['value'] ? 'так' : 'ні') : (string) $option['value']);
+                    }
+
+                    return ['type' => BotInteractions::CHANNEL_MESSAGE, 'data' => $this->render($app, $command['reply'], $vars, $this->prompt($data))];
+                }
+            }
+
+            return null;
+        }
+        $button = $this->findButton($config, (string) ($data['custom_id'] ?? ''));
+        if ($button === null) {
+            return null;
+        }
+
+        return [
+            'type' => $button['update'] ? BotInteractions::UPDATE_MESSAGE : BotInteractions::CHANNEL_MESSAGE,
+            'data' => $this->render($app, $button['reply'], $vars, $button['label']),
+        ];
+    }
+
+    /**
+     * Автовідповідь на повідомлення людини в каналі бота (не частіше разу на 3 с у бесіді).
+     */
+    public function onMessage(DeveloperApp $app, BotInstall $install, Conversation $conversation, Message $message, User $author): void
+    {
+        $text = mb_strtolower(trim((string) $message->body));
+        if ($text === '' || str_starts_with($text, '/') || ! $install->can(BotPermissions::SEND_MESSAGES)) {
+            return;
+        }
+        $keywords = array_slice($app->bot_builder['keywords'] ?? [], 0, $this->limits($app)['keywords']);
+        foreach ($keywords as $keyword) {
+            $needle = mb_strtolower($keyword['text']);
+            $hit = match ($keyword['match']) {
+                'exact' => $text === $needle,
+                'starts' => str_starts_with($text, $needle),
+                default => str_contains($text, $needle),
+            };
+            if (! $hit) {
+                continue;
+            }
+            if (! Cache::add("bots:kw:{$app->id}:{$conversation->id}", 1, 3)) {
+                return;
+            }
+            $vars = $this->variables(['channel' => BotObjects::channel($conversation, $this->hub), 'guild_id' => $install->target_type !== 'user' ? 'x' : null], $author, $install);
+            $this->post($app, $install, $conversation, $keyword['reply'], $vars, (string) $message->body, $message->id);
+
+            return;
+        }
+    }
+
+    /** Привітання після встановлення — у перший канал групи чи в ЛС. */
+    public function welcome(DeveloperApp $app, BotInstall $install, User $actor): void
+    {
+        $reply = $app->bot_builder['welcome'] ?? null;
+        $channel = $this->hub->channels($install)->first();
+        if (! self::active($app) || ! is_array($reply) || $channel === null || ! $install->can(BotPermissions::SEND_MESSAGES)) {
+            return;
+        }
+        $this->post($app, $install, $channel, $reply, $this->variables(['guild_id' => $install->target_type !== 'user' ? 'x' : null], $actor, $install), '');
+    }
+
+    /** Розклад постів (Dev Pro): щохвилини, час — київський. */
+    public function runSchedule(): int
+    {
+        $now = now('Europe/Kyiv');
+        $sent = 0;
+        DeveloperApp::query()->where('bot_enabled', true)->whereNull('blocked_at')->whereNull('interactions_url')->whereNotNull('bot_builder')->each(function (DeveloperApp $app) use ($now, &$sent) {
+            $posts = $app->bot_builder['schedule'] ?? [];
+            if (! self::active($app) || $posts === [] || ! $this->pro($app)) {
+                return;
+            }
+            foreach ($posts as $i => $post) {
+                $due = $post['time'] === $now->format('H:i') && ($post['every'] === 'daily' || (int) $post['weekday'] === $now->dayOfWeekIso);
+                if (! $due || ! Cache::add("bots:sched:{$app->id}:{$i}:".$now->format('YmdHi'), 1, 120)) {
+                    continue;
+                }
+                foreach ($app->botInstalls()->get() as $install) {
+                    $channel = $this->hub->channels($install)->first();
+                    if ($channel !== null && $install->can(BotPermissions::SEND_MESSAGES)) {
+                        rescue(fn () => $this->post($app, $install, $channel, $post['reply'], $this->variables(['guild_id' => $install->target_type !== 'user' ? 'x' : null], null, $install), ''), report: true);
+                        $sent++;
+                    }
+                }
+            }
+        });
+
+        return $sent;
+    }
+
+    /**
+     * @param  array<string, mixed>  $reply
+     * @param  array<string, string>  $vars
+     */
+    private function post(DeveloperApp $app, BotInstall $install, Conversation $conversation, array $reply, array $vars, string $prompt, ?int $replyTo = null): void
+    {
+        $built = $this->messages->build($app, $this->render($app, $reply, $vars, $prompt), $install->permissions | BotPermissions::EMBED_LINKS);
+        app(Messenger::class)->sendFromBot($conversation, $built + ['reply_to_id' => $replyTo]);
+    }
+
+    /**
+     * Відповідь конструктора → дані повідомлення Discord (content, embeds, components, flags).
+     *
+     * @param  array<string, mixed>  $reply
+     * @param  array<string, string>  $vars
+     * @return array<string, mixed>
+     */
+    public function render(DeveloperApp $app, array $reply, array $vars, string $prompt = ''): array
+    {
+        $pro = $this->pro($app);
+        $content = $reply['content'] ?? '';
+        if ($pro && ($reply['variants'] ?? []) !== []) {
+            $content = (string) collect([$content, ...$reply['variants']])->filter()->random();
+        }
+        if ($pro && ($reply['ai'] ?? false)) {
+            $content = $this->ai($app, $content, $prompt) ?? $content;
+        }
+        $content = $this->fill($content, $vars);
+        $embeds = [];
+        if (is_array($reply['embed'] ?? null)) {
+            $embed = $reply['embed'];
+            foreach (['title', 'description'] as $key) {
+                if (isset($embed[$key])) {
+                    $embed[$key] = $this->fill((string) $embed[$key], $vars);
+                }
+            }
+            $embeds[] = $embed;
+        }
+        $components = [];
+        if (($reply['buttons'] ?? []) !== []) {
+            $components[] = ['type' => 1, 'components' => array_map(fn (array $b) => isset($b['url'])
+                ? ['type' => 2, 'style' => 5, 'label' => $b['label'], 'url' => $b['url']]
+                : ['type' => 2, 'style' => $b['style'], 'label' => $b['label'], 'custom_id' => 'gcb:'.$b['id']], $reply['buttons'])];
+        }
+
+        return array_filter([
+            'content' => $content,
+            'embeds' => $embeds,
+            'components' => $components,
+            'flags' => ($reply['ephemeral'] ?? false) ? BotInteractions::EPHEMERAL : null,
+        ], fn ($v) => $v !== null);
+    }
+
+    /**
+     * Змінні: {user}, {user.name}, {server}, {channel}, {date}, {option:назва}.
+     *
+     * @param  array<string, mixed>  $payload
+     * @return array<string, string>
+     */
+    private function variables(array $payload, ?User $user, ?BotInstall $install = null): array
+    {
+        $server = 'особисті повідомлення';
+        if (($payload['guild_id'] ?? null) !== null) {
+            $installModel = $install ?? (isset($payload['guild_id']) && ($parsed = BotObjects::parseGuild((string) $payload['guild_id'])) !== null
+                ? BotInstall::query()->where('target_type', $parsed[0])->where('target_id', $parsed[1])->first() : null);
+            $server = $installModel !== null ? (string) ($this->hub->installPayload($installModel)['name'] ?? '') : '';
+        }
+
+        return [
+            'user' => $user !== null ? $user->name : 'всім',
+            'user.name' => $user !== null ? '@'.$user->username : '',
+            'server' => $server,
+            'channel' => (string) ($payload['channel']['name'] ?? ''),
+            'date' => now('Europe/Kyiv')->format('d.m.Y'),
+        ];
+    }
+
+    /** @param  array<string, string>  $vars */
+    private function fill(string $text, array $vars): string
+    {
+        return (string) preg_replace_callback('/\{([a-z.]+(?::[-_\p{Ll}\p{N}]+)?)\}/u', fn ($m) => $vars[$m[1]] ?? $m[0], $text);
+    }
+
+    /** @param  array<string, mixed>  $data */
+    private function prompt(array $data): string
+    {
+        return '/'.($data['name'] ?? '').' '.implode(' ', array_map(fn ($o) => is_scalar($o['value'] ?? null) ? (string) $o['value'] : '', $data['options'] ?? []));
+    }
+
+    /** ШІ-відповідь (Dev Pro): текст відповіді — інструкція для ШІ. Квота — місячна квота власника. */
+    private function ai(DeveloperApp $app, string $instruction, string $prompt): ?string
+    {
+        $owner = $app->user;
+        $pro = app(DeveloperPro::class);
+        if ($owner === null || ! app(AiClient::class)->configured() || ! $pro->takeAi($owner)) {
+            return null;
+        }
+        try {
+            $system = 'Ти бот «'.Str::limit($app->botName(), 40).'» у GameCon. Відповідай коротко (до 1500 символів) українською. Інструкція власника: '.Str::limit($instruction, 1000);
+
+            return Str::limit(app(AiClient::class)->complete($system, [['role' => 'user', 'content' => Str::limit($prompt ?: 'Привітайся.', 1500)]], 600, [], 'developers'), 1900);
+        } catch (Throwable $e) {
+            Log::info('bots: builder ai failed', ['app' => $app->id, 'error' => Str::limit($e->getMessage(), 200)]);
+
+            return null;
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $config
+     * @return array<string, mixed>|null
+     */
+    private function findButton(array $config, string $customId): ?array
+    {
+        if (! str_starts_with($customId, 'gcb:')) {
+            return null;
+        }
+        $id = substr($customId, 4);
+        $replies = [
+            ...array_column($config['commands'] ?? [], 'reply'),
+            ...array_column($config['keywords'] ?? [], 'reply'),
+            ...array_column($config['schedule'] ?? [], 'reply'),
+            ...(is_array($config['welcome'] ?? null) ? [$config['welcome']] : []),
+        ];
+        foreach ($replies as $reply) {
+            foreach ($reply['buttons'] ?? [] as $button) {
+                if (($button['id'] ?? null) === $id) {
+                    return $button;
+                }
+            }
+        }
+
+        return null;
+    }
+}

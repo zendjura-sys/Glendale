@@ -26,6 +26,7 @@ class DeveloperPro
         'rate' => ['setting' => 'dev_pro_f_rate', 'label' => 'Вищий ліміт запитів API'],
         'ai' => ['setting' => 'dev_pro_f_ai', 'label' => 'ШІ-відповіді для форуму й ботів'],
         'support' => ['setting' => 'dev_pro_f_support', 'label' => 'Пріоритет у підтримці'],
+        'bots' => ['setting' => 'dev_pro_f_bots', 'label' => 'Конструктор ботів: більше команд, розклад, випадкові й ШІ-відповіді'],
     ];
 
     public const DAYS = 30;

@@ -52,7 +52,20 @@ class MessengerPresenter
             'body' => LinkCards::withoutLink($message->body, is_array($meta['card'] ?? null) ? $meta['card'] : null),
             'user' => $this->author($message->conversation_id, $message->user),
             'guest' => is_array($meta['guest'] ?? null) ? ['name' => (string) ($meta['guest']['name'] ?? 'Гість')] : null,
-            'bot' => is_array($meta['bot'] ?? null) ? ['name' => (string) ($meta['bot']['name'] ?? 'Бот')] : null,
+            'bot' => is_array($meta['bot'] ?? null) ? [
+                'name' => (string) ($meta['bot']['name'] ?? 'Бот'),
+                'app_id' => isset($meta['bot']['app_id']) ? (int) $meta['bot']['app_id'] : null,
+                'avatar' => is_string($meta['bot']['avatar'] ?? null) ? $meta['bot']['avatar'] : null,
+            ] : null,
+            // Боти розробників (як у Discord): картки, рядки кнопок і списки, хто викликав команду, «бот думає…».
+            'embeds' => is_array($meta['embeds'] ?? null) ? $meta['embeds'] : null,
+            'components' => is_array($meta['components'] ?? null) ? $meta['components'] : null,
+            'interaction' => is_array($meta['interaction'] ?? null) ? [
+                'name' => (string) ($meta['interaction']['name'] ?? ''),
+                'user' => (string) ($meta['interaction']['user']['global_name'] ?? ''),
+            ] : null,
+            'loading' => (bool) ($meta['loading'] ?? false),
+            'ephemeral' => (bool) ($meta['ephemeral'] ?? false),
             'scam' => is_string($meta['scam'] ?? null) ? $meta['scam'] : null,
             'reply_to' => $reply ? [
                 'id' => $reply->id,

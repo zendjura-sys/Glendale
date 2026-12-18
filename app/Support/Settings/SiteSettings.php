@@ -147,6 +147,7 @@ class SiteSettings
         'dev_pro_f_rate' => true,
         'dev_pro_f_ai' => true,
         'dev_pro_f_support' => true,
+        'dev_pro_f_bots' => true,
         'dev_pro_apps' => 30,
         'dev_pro_rate' => 600,
         'dev_pro_ai_quota' => 1000,

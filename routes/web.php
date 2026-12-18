@@ -15,6 +15,7 @@ use App\Http\Controllers\AuthorSubscriptionController;
 use App\Http\Controllers\AvatarCharacterController;
 use App\Http\Controllers\BillingController;
 use App\Http\Controllers\BioLinksController;
+use App\Http\Controllers\Bots;
 use App\Http\Controllers\CallController;
 use App\Http\Controllers\CardController;
 use App\Http\Controllers\CharacterController;
@@ -746,6 +747,10 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
             Route::delete('{conversation}/members/{user}/restrict', [ChatToolsController::class, 'lift'])->name('members.lift');
             Route::post('{conversation}/background', [ChatToolsController::class, 'background'])->middleware('throttle:30,1')->name('background');
             Route::get('{conversation}/bots', [ChatBotController::class, 'index'])->name('bots.index');
+            // Боти розробників (як у Discord): команди «/» і кнопки під повідомленнями.
+            Route::get('{conversation}/commands', [Bots\BotController::class, 'commands'])->middleware('throttle:120,1')->name('commands');
+            Route::post('{conversation}/commands/{command}', [Bots\BotController::class, 'run'])->whereNumber('command')->middleware('throttle:30,1')->name('commands.run');
+            Route::post('components/{message}', [Bots\BotController::class, 'component'])->whereNumber('message')->middleware('throttle:60,1')->name('components');
             Route::put('{conversation}/bots/ai', [ChatBotController::class, 'ai'])->middleware('throttle:30,1')->name('bots.ai');
             Route::post('{conversation}/ai/summary', [AiController::class, 'summary'])->middleware('throttle:20,1')->name('ai.summary');
             Route::put('{conversation}/bots/welcome', [ChatBotController::class, 'welcome'])->middleware('throttle:30,1')->name('bots.welcome');
@@ -1601,6 +1606,11 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
     Route::put('ready', [ReadyToPlayController::class, 'update'])->middleware('throttle:30,1')->name('ready.update');
     Route::delete('ready', [ReadyToPlayController::class, 'destroy'])->name('ready.destroy');
     // Мапа тривог і радар цілей (лише для України).
+    // Боти: встановити в сім’ю, клан чи гільдію, спільноту або в ЛС; прибрати; список у групі.
+    Route::get('bots/installed', [Bots\BotController::class, 'installed'])->middleware('throttle:60,1')->name('bots.installed');
+    Route::get('bots/{client}/install', [Bots\BotController::class, 'show'])->name('bots.install');
+    Route::post('bots/{client}/install', [Bots\BotController::class, 'install'])->middleware('throttle:20,1')->name('bots.install.store');
+    Route::delete('bot-installs/{install}', [Bots\BotController::class, 'destroy'])->whereNumber('install')->name('bots.uninstall');
     // Розробникам: свої застосунки, ключі, токен бота, особистий токен.
     Route::prefix('developers')->name('developers.')->group(function () {
         Route::post('apps', [Developer\DeveloperPortalController::class, 'store'])->middleware('throttle:10,1')->name('apps.store');
@@ -1617,6 +1627,10 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
         Route::post('apps/{app}/webhook/secret', [Developer\DeveloperPortalController::class, 'webhookSecret'])->whereNumber('app')->middleware('throttle:10,1')->name('apps.webhook.secret');
         Route::post('apps/{app}/webhook/test', [Developer\DeveloperPortalController::class, 'webhookTest'])->whereNumber('app')->middleware('throttle:10,1')->name('apps.webhook.test');
         Route::delete('apps/{app}', [Developer\DeveloperPortalController::class, 'destroy'])->whereNumber('app')->name('apps.destroy');
+        // Бот застосунку: ім’я, аватар, Interactions Endpoint URL, наміри; конструктор без коду.
+        Route::put('apps/{app}/bot', [Developer\DeveloperBotController::class, 'update'])->whereNumber('app')->middleware('throttle:20,1')->name('apps.bot');
+        Route::post('apps/{app}/bot/avatar', [Developer\DeveloperBotController::class, 'avatar'])->whereNumber('app')->middleware('throttle:10,1')->name('apps.bot.avatar');
+        Route::put('apps/{app}/bot/builder', [Developer\DeveloperBotController::class, 'builder'])->whereNumber('app')->middleware('throttle:30,1')->name('apps.bot.builder');
     });
     // OAuth: екран згоди (лише для тих, хто увійшов).
     Route::get('oauth/authorize', [Developer\OAuthController::class, 'authorize'])->name('oauth.authorize');

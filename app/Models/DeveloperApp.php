@@ -2,10 +2,12 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * Застосунок стороннього розробника (OAuth-клієнт).
@@ -20,6 +22,16 @@ use Illuminate\Support\Carbon;
  * @property string $public_key
  * @property string|null $bot_token SHA-256 токена бота
  * @property Carbon|null $bot_token_at
+ * @property bool $bot_enabled
+ * @property string|null $bot_name
+ * @property string|null $bot_avatar_path
+ * @property bool $bot_public
+ * @property string|null $interactions_url
+ * @property string|null $bot_public_key Ed25519 (hex) — перевірка підпису взаємодій
+ * @property string|null $bot_signing_key приватний ключ Ed25519 (hex, зашифровано)
+ * @property bool $bot_message_content
+ * @property array<string, mixed>|null $bot_builder конструктор ботів без коду
+ * @property-read string|null $bot_avatar_url
  * @property bool $confidential
  * @property list<string> $redirect_uris
  * @property array<string, mixed>|null $overlay
@@ -112,9 +124,9 @@ class DeveloperApp extends Model
         return $this->overlayConfig($this->overlay_draft ?? $this->overlay ?? []);
     }
 
-    protected $fillable = ['user_id', 'name', 'description', 'website', 'client_id', 'client_secret', 'public_key', 'bot_token', 'bot_token_at', 'confidential', 'redirect_uris', 'scopes', 'blocked_at', 'blocked_reason', 'overlay', 'overlay_draft', 'overlay_versions', 'overlay_published_at', 'webhook_url', 'webhook_secret', 'webhook_events', 'rate_limit'];
+    protected $fillable = ['user_id', 'name', 'description', 'website', 'client_id', 'client_secret', 'public_key', 'bot_token', 'bot_token_at', 'confidential', 'redirect_uris', 'scopes', 'blocked_at', 'blocked_reason', 'overlay', 'overlay_draft', 'overlay_versions', 'overlay_published_at', 'webhook_url', 'webhook_secret', 'webhook_events', 'rate_limit', 'bot_enabled', 'bot_name', 'bot_avatar_path', 'bot_public', 'interactions_url', 'bot_public_key', 'bot_signing_key', 'bot_message_content', 'bot_builder'];
 
-    protected $hidden = ['client_secret', 'bot_token', 'webhook_secret'];
+    protected $hidden = ['client_secret', 'bot_token', 'webhook_secret', 'bot_signing_key'];
 
     protected function casts(): array
     {
@@ -131,6 +143,11 @@ class DeveloperApp extends Model
             'webhook_secret' => 'encrypted',
             'webhook_events' => 'array',
             'rate_limit' => 'integer',
+            'bot_enabled' => 'boolean',
+            'bot_public' => 'boolean',
+            'bot_message_content' => 'boolean',
+            'bot_signing_key' => 'encrypted',
+            'bot_builder' => 'array',
         ];
     }
 
@@ -144,6 +161,24 @@ class DeveloperApp extends Model
     public function tokens(): HasMany
     {
         return $this->hasMany(DeveloperToken::class);
+    }
+
+    /** Ім’я бота в чатах (за замовчуванням — назва застосунку). */
+    public function botName(): string
+    {
+        return $this->bot_name ?: $this->name;
+    }
+
+    /** @return Attribute<string|null, never> */
+    protected function botAvatarUrl(): Attribute
+    {
+        return Attribute::get(fn () => $this->bot_avatar_path ? Storage::disk('public')->url($this->bot_avatar_path) : null);
+    }
+
+    /** @return HasMany<BotInstall, $this> */
+    public function botInstalls(): HasMany
+    {
+        return $this->hasMany(BotInstall::class);
     }
 
     public function blocked(): bool

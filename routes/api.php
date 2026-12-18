@@ -25,6 +25,8 @@ use App\Http\Controllers\AuthorSubscriptionController;
 use App\Http\Controllers\AvatarCharacterController;
 use App\Http\Controllers\BillingController;
 use App\Http\Controllers\BioLinksController;
+use App\Http\Controllers\Bots\BotApiController;
+use App\Http\Controllers\Bots\BotController;
 use App\Http\Controllers\CallController;
 use App\Http\Controllers\CardController;
 use App\Http\Controllers\CharacterController;
@@ -258,6 +260,36 @@ Route::prefix('developer/v1')->group(function () {
         Route::get('app', [DeveloperApiController::class, 'app']);
         Route::get('users/{username}', [DeveloperApiController::class, 'publicUser']);
         Route::get('users/{username}/posts', [DeveloperApiController::class, 'publicPosts']);
+    });
+});
+// API ботів GameCon — шляхи й об’єкти Discord API v10. Токен бота: «Authorization: Bot gcb_…».
+Route::prefix('bot/v10')->group(function () {
+    // Відповіді на взаємодії — за токеном взаємодії (15 хвилин), без токена бота.
+    Route::post('interactions/{interaction}/{token}/callback', [BotApiController::class, 'callback'])->whereNumber('interaction')->middleware('throttle:300,1');
+    Route::post('webhooks/{application}/{token}', [BotApiController::class, 'followup'])->whereNumber('application')->middleware('throttle:300,1');
+    Route::patch('webhooks/{application}/{token}/messages/@original', [BotApiController::class, 'editOriginal'])->whereNumber('application')->middleware('throttle:300,1');
+    Route::delete('webhooks/{application}/{token}/messages/@original', [BotApiController::class, 'deleteOriginal'])->whereNumber('application')->middleware('throttle:300,1');
+    Route::middleware('appkey:bot')->group(function () {
+        Route::get('users/@me', [BotApiController::class, 'me']);
+        Route::get('applications/@me', [BotApiController::class, 'application']);
+        Route::get('users/@me/guilds', [BotApiController::class, 'guilds']);
+        Route::post('users/@me/channels', [BotApiController::class, 'dm'])->middleware('throttle:60,1');
+        Route::get('guilds/{guild}', [BotApiController::class, 'guild'])->whereNumber('guild');
+        Route::get('guilds/{guild}/channels', [BotApiController::class, 'guildChannels'])->whereNumber('guild');
+        Route::get('channels/{channel}', [BotApiController::class, 'channel'])->whereNumber('channel');
+        Route::get('channels/{channel}/messages', [BotApiController::class, 'messages'])->whereNumber('channel');
+        Route::get('channels/{channel}/messages/{message}', [BotApiController::class, 'message'])->whereNumber(['channel', 'message']);
+        Route::post('channels/{channel}/messages', [BotApiController::class, 'send'])->whereNumber('channel')->middleware('throttle:120,1');
+        Route::patch('channels/{channel}/messages/{message}', [BotApiController::class, 'edit'])->whereNumber(['channel', 'message'])->middleware('throttle:120,1');
+        Route::delete('channels/{channel}/messages/{message}', [BotApiController::class, 'destroy'])->whereNumber(['channel', 'message'])->middleware('throttle:120,1');
+        Route::get('applications/{application}/commands', [BotApiController::class, 'commands'])->whereNumber('application');
+        Route::put('applications/{application}/commands', [BotApiController::class, 'overwriteCommands'])->whereNumber('application')->middleware('throttle:20,1');
+        Route::post('applications/{application}/commands', [BotApiController::class, 'createCommand'])->whereNumber('application')->middleware('throttle:60,1');
+        Route::delete('applications/{application}/commands/{command}', [BotApiController::class, 'deleteCommand'])->whereNumber(['application', 'command']);
+        Route::get('applications/{application}/guilds/{guild}/commands', [BotApiController::class, 'commands'])->whereNumber(['application', 'guild']);
+        Route::put('applications/{application}/guilds/{guild}/commands', [BotApiController::class, 'overwriteCommands'])->whereNumber(['application', 'guild'])->middleware('throttle:20,1');
+        Route::post('applications/{application}/guilds/{guild}/commands', [BotApiController::class, 'createCommand'])->whereNumber(['application', 'guild'])->middleware('throttle:60,1');
+        Route::delete('applications/{application}/guilds/{guild}/commands/{command}', [BotApiController::class, 'deleteGuildCommand'])->whereNumber(['application', 'guild', 'command']);
     });
 });
 Route::post('webhooks/ukraine-alarm', UkraineAlarmWebhookController::class)->middleware('throttle:120,1')->name('alerts.ukraine-alarm.webhook');
@@ -595,6 +627,9 @@ Route::prefix('v1')->group(function () {
         // ПК-програма купує пакети карткою через monobank (не застосунок Android — там лише Google Play).
         Route::post('pc/billing/purchase', [BillingController::class, 'purchaseFromPc'])->middleware('throttle:10,1');
         Route::prefix('site')->middleware(BridgeSiteAction::class)->group(function () {
+            Route::get('bots/installed', [BotController::class, 'installed'])->middleware('throttle:60,1');
+            Route::post('bots/{client}/install', [BotController::class, 'install'])->middleware('throttle:20,1');
+            Route::delete('bot-installs/{install}', [BotController::class, 'destroy'])->whereNumber('install');
             Route::prefix('hub')->middleware('module:messages')->group(function () {
                 Route::get('data', [ChatHubController::class, 'data'])->middleware('throttle:120,1');
                 Route::get('spaces/{space}', [ChatHubController::class, 'space'])->middleware('throttle:120,1');
@@ -1147,6 +1182,9 @@ Route::prefix('v1')->group(function () {
             Route::prefix('messages')->middleware('module:messages')->whereNumber(['conversation', 'message'])->group(function () {
                 Route::get('saved', [MessengerController::class, 'saved']);
                 Route::get('{conversation}/catch-up', [MessengerController::class, 'catchUp'])->middleware('throttle:60,1');
+                Route::get('{conversation}/commands', [BotController::class, 'commands'])->middleware('throttle:120,1');
+                Route::post('{conversation}/commands/{command}', [BotController::class, 'run'])->middleware('throttle:30,1');
+                Route::post('components/{message}', [BotController::class, 'component'])->middleware('throttle:60,1');
                 Route::post('{conversation}/settings', [MessengerController::class, 'update']);
                 Route::post('{conversation}/members', [MessengerController::class, 'addMembers']);
                 Route::delete('{conversation}/members/{user}', [MessengerController::class, 'removeMember']);

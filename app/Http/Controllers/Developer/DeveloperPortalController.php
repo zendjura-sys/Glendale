@@ -10,6 +10,8 @@ use App\Models\DeveloperToken;
 use App\Models\DeveloperWebhookDelivery;
 use App\Models\PaymentOrder;
 use App\Services\Billing\Checkout;
+use App\Services\Bots\BotBuilder;
+use App\Services\Bots\BotPermissions;
 use App\Services\Developer\DeveloperPro;
 use App\Services\Developer\DeveloperWebhooks;
 use App\Services\Developer\OAuthServer;
@@ -335,6 +337,21 @@ class DeveloperPortalController extends Controller
             'users' => DeveloperToken::query()->where('developer_app_id', $app->id)->whereNull('revoked_at')->distinct()->count('user_id'),
             'created_at' => $app->created_at?->toIso8601String(),
             'rate_limit' => $app->rate_limit,
+            // Бот: конструктор без коду або власний код (Interactions Endpoint URL + вебхук).
+            'bot' => [
+                'enabled' => $app->bot_enabled,
+                'name' => $app->bot_name,
+                'avatar' => $app->bot_avatar_url,
+                'public' => $app->bot_public,
+                'interactions_url' => $app->interactions_url,
+                'public_key' => $app->bot_public_key,
+                'message_content' => $app->bot_message_content,
+                'installs' => $app->botInstalls()->count(),
+                'install_url' => url('/bots/'.$app->client_id.'/install?permissions='.BotPermissions::DEFAULT),
+                'builder' => $app->bot_builder ?? ['enabled' => false, 'commands' => [], 'keywords' => [], 'schedule' => [], 'welcome' => null],
+                'limits' => app(BotBuilder::class)->limits($app),
+                'pro' => app(BotBuilder::class)->pro($app),
+            ],
             'webhook' => [
                 'url' => $app->webhook_url,
                 'events' => $app->webhook_events ?? [],

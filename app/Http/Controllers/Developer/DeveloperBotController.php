@@ -1,0 +1,101 @@
+<?php
+
+namespace App\Http\Controllers\Developer;
+
+use App\Http\Controllers\Controller;
+use App\Models\DeveloperApp;
+use App\Services\Bots\BotBuilder;
+use App\Services\Bots\BotInteractions;
+use App\Support\Net\PublicUrl;
+use App\Support\Plugins\Plugins;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Бот застосунку в порталі розробника: два шляхи — конструктор без коду (початківцям) або власний код
+ * на своєму сервері через Interactions Endpoint URL і вебхук подій (профі).
+ */
+class DeveloperBotController extends Controller
+{
+    public function update(Request $request, DeveloperApp $app, BotInteractions $interactions, PublicUrl $urls): RedirectResponse
+    {
+        $this->mine($request, $app);
+        $data = $request->validate([
+            'enabled' => ['required', 'boolean'],
+            'name' => ['nullable', 'string', 'min:2', 'max:40'],
+            'public' => ['required', 'boolean'],
+            'interactions_url' => ['nullable', 'string', 'max:500', 'url:https'],
+            'message_content' => ['required', 'boolean'],
+        ]);
+        $url = trim((string) ($data['interactions_url'] ?? ''));
+        if ($url !== '' && $url !== $app->interactions_url) {
+            if (! $urls->allowed($url, ['https'])) {
+                throw ValidationException::withMessages(['interactions_url' => 'Потрібна публічна адреса https:// вашого сервера.']);
+            }
+            // Як у Discord: адресу зберігаємо, лише якщо вона відповіла на PING з правильним підписом.
+            if (! $interactions->verifyEndpoint($app, $url)) {
+                throw ValidationException::withMessages(['interactions_url' => 'Адреса не відповіла {"type":1} на перевірочний PING. Перевірте підпис і спробуйте ще раз.']);
+            }
+        }
+        $app->forceFill([
+            'bot_enabled' => $data['enabled'],
+            'bot_name' => filled($data['name'] ?? null) ? trim($data['name']) : null,
+            'bot_public' => $data['public'],
+            'interactions_url' => $url !== '' ? $url : null,
+            'bot_message_content' => $data['message_content'],
+        ])->save();
+        if ($app->bot_enabled) {
+            $interactions->ensureKeys($app);
+        }
+        Log::info('developer.app.bot', ['by' => $request->user()->id, 'app' => $app->id, 'enabled' => $app->bot_enabled, 'endpoint' => $url !== '']);
+
+        return back()->with('success', $app->bot_enabled && $app->bot_token === null
+            ? 'Бота збережено. Створіть токен бота, щоб він міг працювати через API.'
+            : 'Бота збережено.');
+    }
+
+    public function avatar(Request $request, DeveloperApp $app): RedirectResponse
+    {
+        $this->mine($request, $app);
+        $request->validate(['avatar' => ['required', 'image', 'mimes:png,jpg,jpeg,webp', 'max:2048', 'dimensions:min_width=64,min_height=64']]);
+        $old = $app->bot_avatar_path;
+        $app->forceFill(['bot_avatar_path' => $request->file('avatar')->store('bots', 'public')])->save();
+        if ($old !== null) {
+            Storage::disk('public')->delete($old);
+        }
+        Log::info('developer.app.bot_avatar', ['by' => $request->user()->id, 'app' => $app->id]);
+
+        return back()->with('success', 'Аватар бота оновлено.');
+    }
+
+    public function builder(Request $request, DeveloperApp $app, BotBuilder $builder): RedirectResponse
+    {
+        $this->mine($request, $app);
+        $request->validate([
+            'enabled' => ['required', 'boolean'],
+            'commands' => ['array'],
+            'keywords' => ['array'],
+            'schedule' => ['array'],
+            'welcome' => ['nullable', 'array'],
+        ]);
+        $config = $builder->save($app, $request->only(['enabled', 'commands', 'keywords', 'schedule', 'welcome']));
+        if ($config['enabled'] && ! $app->bot_enabled) {
+            $app->forceFill(['bot_enabled' => true])->save();
+        }
+        Log::info('developer.app.bot_builder', ['by' => $request->user()->id, 'app' => $app->id, 'commands' => count($config['commands']), 'keywords' => count($config['keywords'])]);
+
+        return back()->with('success', $app->interactions_url !== null && $config['enabled']
+            ? 'Конструктор збережено. Поки задано Interactions Endpoint URL, команди обробляє ваш код.'
+            : 'Конструктор збережено.');
+    }
+
+    private function mine(Request $request, DeveloperApp $app): void
+    {
+        app(Plugins::class)->ensure('developers');
+        app(Plugins::class)->ensure('gc_bots');
+        abort_unless($app->user_id === $request->user()->id, 404);
+    }
+}

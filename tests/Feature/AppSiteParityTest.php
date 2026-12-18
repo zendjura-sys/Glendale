@@ -140,6 +140,17 @@ class AppSiteParityTest extends TestCase
         $this->withToken($token)->putJson('/api/v1/site/music/jam', ['auto_invite' => true])->assertOk();
     }
 
+    public function test_app_bridge_has_bots(): void
+    {
+        $routes = collect(Route::getRoutes()->getRoutes())->map(fn ($r) => $r->methods()[0].' '.$r->uri());
+        foreach (['GET api/v1/site/bots/installed', 'POST api/v1/site/bots/{client}/install', 'DELETE api/v1/site/bot-installs/{install}',
+            'GET api/v1/site/messages/{conversation}/commands', 'POST api/v1/site/messages/{conversation}/commands/{command}', 'POST api/v1/site/messages/components/{message}'] as $route) {
+            $this->assertTrue($routes->contains($route), $route);
+        }
+        $user = User::factory()->create();
+        $this->withToken($this->app_token($user))->getJson('/api/v1/site/bots/installed?type=user&id='.$user->id)->assertOk()->assertJsonPath('can_manage', true);
+    }
+
     public function test_app_bridge_has_party_group_three(): void
     {
         $routes = collect(Route::getRoutes()->getRoutes())->map(fn ($r) => $r->methods()[0].' '.$r->uri());

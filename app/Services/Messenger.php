@@ -21,6 +21,7 @@ use App\Models\UserBlock;
 use App\Notifications\Mention;
 use App\Services\Antispam\LinkFilter;
 use App\Services\Antispam\ScamGuard;
+use App\Services\Bots\BotEvents;
 use App\Services\Chat\ChatBots;
 use App\Services\Chat\ChatStreaks;
 use App\Services\Chat\GroupStickers;
@@ -412,6 +413,54 @@ class Messenger
         return $message;
     }
 
+    /**
+     * Повідомлення бота GameCon (застосунок розробника): текст, картки й кнопки вже перевірені в BotMessages.
+     *
+     * @param  array{body: ?string, meta: array<string, mixed>, reply_to_id?: int|null}  $attributes
+     */
+    public function sendFromBot(Conversation $conversation, array $attributes): Message
+    {
+        $replyTo = $attributes['reply_to_id'] ?? null;
+        if ($replyTo !== null && ! $conversation->messages()->whereKey($replyTo)->exists()) {
+            $replyTo = null;
+        }
+        $message = DB::transaction(function () use ($conversation, $attributes, $replyTo) {
+            $message = $conversation->messages()->create([
+                'type' => Message::TYPE_TEXT,
+                'body' => $attributes['body'],
+                'user_id' => null,
+                'reply_to_id' => $replyTo,
+                'meta' => $attributes['meta'],
+            ]);
+            $this->touch($conversation, $message);
+
+            return $message;
+        });
+        $this->broadcastNew($conversation, $message);
+
+        return $message;
+    }
+
+    /**
+     * Бот змінює своє повідомлення (текст, картки, кнопки).
+     *
+     * @param  array{body: ?string, meta: array<string, mixed>}  $attributes
+     */
+    public function editFromBot(Message $message, array $attributes): Message
+    {
+        $message->update(['body' => $attributes['body'], 'meta' => $attributes['meta'], 'edited_at' => now()]);
+        $payload = $this->presenter->message($this->presenter->load($message));
+        $this->broadcast(new MessageUpdated($message->conversation_id, $payload));
+
+        return $message;
+    }
+
+    /** Видалення ботом (своє повідомлення або чуже з правом MANAGE_MESSAGES). */
+    public function deleteByBot(Message $message): void
+    {
+        $this->remove($message);
+    }
+
     public function sendSticker(Conversation $conversation, User $sender, Sticker $sticker, ?int $replyToId = null): Message
     {
         $group = app(GroupStickers::class)->badge($sticker);
@@ -645,6 +694,7 @@ class Messenger
         if (! $scheduled) {
             $this->broadcastNew($conversation, $message);
             rescue(fn () => app(ChatStreaks::class)->touch($conversation, $sender), report: true);
+            rescue(fn () => app(BotEvents::class)->created($conversation, $message, $sender), report: true);
         }
 
         return $message;
@@ -708,6 +758,7 @@ class Messenger
 
         $payload = $this->presenter->message($this->presenter->load($message));
         $this->broadcast(new MessageUpdated($message->conversation_id, $payload));
+        rescue(fn () => app(BotEvents::class)->updated($message), report: true);
 
         return $message;
     }
@@ -736,6 +787,7 @@ class Messenger
     private function remove(Message $message): void
     {
         $conversation = $message->conversation;
+        rescue(fn () => app(BotEvents::class)->deleted($message), report: true);
 
         DB::transaction(function () use ($message, $conversation) {
             $message->delete();

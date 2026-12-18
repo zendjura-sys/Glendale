@@ -23,6 +23,13 @@ class DeveloperWebhooks
         'app.authorized' => 'Людина підключила застосунок',
         'app.revoked' => 'Людина відкликала доступ',
         'post.created' => 'Новий допис людини (право posts:read)',
+        // Події бота — назви як у шлюзі Discord (Gateway Events).
+        'GUILD_CREATE' => 'Бота встановили в групу чи ЛС',
+        'GUILD_DELETE' => 'Бота прибрали з групи чи ЛС',
+        'MESSAGE_CREATE' => 'Нове повідомлення в каналі бота (згадка, ЛС або всі — з наміром MESSAGE_CONTENT)',
+        'MESSAGE_UPDATE' => 'Повідомлення змінено',
+        'MESSAGE_DELETE' => 'Повідомлення видалено',
+        'INTERACTION_CREATE' => 'Команда чи натиск кнопки (якщо не задано Interactions Endpoint URL)',
     ];
 
     /** Скільки останніх доставок тримаємо на застосунок. */

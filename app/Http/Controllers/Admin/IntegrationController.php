@@ -595,6 +595,7 @@ class IntegrationController extends Controller
                     ['name' => 'ai_quota', 'setting' => 'dev_pro_ai_quota', 'type' => 'text', 'label' => 'ШІ-відповідей на місяць', 'placeholder' => '1000',
                         'rules' => ['nullable', 'integer', 'min:1', 'max:1000000'], 'message' => 'Ціле число від 1.'],
                     ['name' => 'f_support', 'setting' => 'dev_pro_f_support', 'type' => 'bool', 'label' => 'Пріоритет у підтримці', 'rules' => ['required', 'boolean']],
+                    ['name' => 'f_bots', 'setting' => 'dev_pro_f_bots', 'type' => 'bool', 'label' => 'Конструктор ботів: розширені можливості', 'rules' => ['required', 'boolean']],
                 ],
             ],
             'igdb' => [

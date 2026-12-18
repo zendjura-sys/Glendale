@@ -2,6 +2,19 @@
 
 Робоча гілка — `ccr-bdc730e6-usrla4`. Завдання та їхні позначки зберігаються в [backlog.md](backlog.md). Тут наведено рішення, перевірки та обмеження для наступного розробника. Перед продовженням звірте журнал із поточним кодом і `git log`.
 
+## 2026-12-18 · Боти GameCon 1:1 як Discord — сервер (фаза A)
+
+Два шляхи для творців: **початківці** — конструктор без коду (бот працює на GameCon), **профі** — власний код на своєму сервері/VDS (REST API + Interactions Endpoint + вебхук подій).
+
+- Міграція `2026_12_19_000100_create_gamecon_bots` (потрібен `php artisan migrate`): поля бота в `developer_apps` (`bot_enabled`, `bot_name`, аватар, `bot_public`, `interactions_url`, пара Ed25519, намір `bot_message_content`, `bot_builder`), `conversations.bot_app_id` (ЛС з ботом), `bot_installs`, `bot_commands`, `bot_interactions`.
+- Встановлення в сім’ю, клан/гільдію, спільноту (публічні текстові канали) і в ЛС: `BotHub`, `/bots/{client_id}/install?permissions=`; права — біти Discord (`BotPermissions`).
+- REST `/api/bot/v10/…` (`BotApiController`): `users/@me`, `users/@me/guilds`, `users/@me/channels`, `guilds/{id}[/channels]`, `channels/{id}/messages` (GET/POST/PATCH/DELETE), `applications/{id}[/guilds/{guild}]/commands`, `interactions/{id}/{token}/callback`, `webhooks/{app}/{token}[/messages/@original]`. Id групи = код типу × 10^15 + id (`BotObjects`).
+- Взаємодії (`BotInteractions`): підписаний Ed25519 POST (`X-Signature-*`, PING/PONG при збереженні адреси), без адреси — подія `INTERACTION_CREATE` на вебхук; відповіді 4/5/6/7, приховані `flags: 64` (подія `bot.ephemeral` на канал людини).
+- Події вебхука в назвах Discord: `GUILD_CREATE/DELETE`, `MESSAGE_CREATE/UPDATE/DELETE` (текст лише з наміром, у ЛС чи зі згадкою), `INTERACTION_CREATE`. Команда текстом «/назва …» теж працює.
+- Конструктор (`BotBuilder`): команди з параметрами, відповіді (текст зі змінними, картка, до 5 кнопок із власною відповіддю), автовідповіді на слова, привітання. Без Pro — 10 команд і 10 автовідповідей; Dev Pro (функція `bots`, `dev_pro_f_bots`) — до 50, випадкові варіанти, ШІ-відповіді (квота Dev Pro), розклад постів (`bots:tick` щохвилини).
+- Плагін `gc_bots` (модуль messages), лобі `messages.bots`, міст `site/` для застосунку, тести `GameconBotsTest`, `AppSiteParityTest::test_app_bridge_has_bots`.
+- Далі: UI сайту (портал, конструктор, документація для профі, сторінка встановлення, картки/кнопки/меню «/» у чаті), Android і ПК; оновити сторінку оплати Dev Pro.
+
 ## 2026-12-18 · Прибрано інтеграції серверів Telegram/Discord · 1.2612.6.7
 
 Рішення власника: стороннім месенджерам людей не віддаємо. **Вхід через Discord лишається** (OAuth, прив’язка, «Граю в…» з Rich Presence). **Дані в БД не чіпаємо** (таблиці `bot_links`, `crosspost_targets`, `discord_role_grants`, поля `webhooks`, `discord_*`, `telegram_*` лишаються без використання — міграцій видалення немає).

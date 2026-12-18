@@ -1,0 +1,232 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\BotInstall;
+use App\Models\BotInteraction;
+use App\Models\Conversation;
+use App\Models\DeveloperApp;
+use App\Models\Family;
+use App\Models\GtaServer;
+use App\Models\Message;
+use App\Models\User;
+use App\Services\Bots\BotBuilder;
+use App\Services\Bots\BotHub;
+use App\Services\Bots\BotObjects;
+use App\Services\Bots\BotPermissions;
+use App\Services\Developer\DeveloperPro;
+use App\Services\Developer\OAuthServer;
+use App\Services\Families\FamilyChat;
+use App\Services\Families\FamilyService;
+use App\Services\Messenger;
+use App\Support\Settings\SiteSettings;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request as HttpRequest;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
+use Tests\TestCase;
+
+/** Боти GameCon 1:1 як Discord: встановлення в групи й ЛС, REST API, взаємодії з підписом, конструктор без коду. */
+class GameconBotsTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function app(User $owner, array $extra = []): DeveloperApp
+    {
+        return DeveloperApp::query()->forceCreate([
+            'user_id' => $owner->id, 'name' => 'Dice', 'client_id' => Str::random(24), 'public_key' => Str::random(32),
+            'confidential' => true, 'redirect_uris' => [], 'scopes' => ['profile'], 'bot_enabled' => true, ...$extra,
+        ]);
+    }
+
+    /** @return array{0: Family, 1: User, 2: Conversation} */
+    private function family(): array
+    {
+        $leader = User::factory()->create();
+        $server = GtaServer::query()->create(['slug' => 'b-rp', 'name' => 'Bot RP', 'platform' => 'pc', 'multiplayer' => 'ragemp', 'status' => GtaServer::STATUS_PUBLISHED, 'origin' => 'seed']);
+        $family = app(FamilyService::class)->create($leader, ['server_id' => $server->id, 'name' => 'Bots', 'tag' => 'BOT', 'rp_nickname' => 'Bo_Ts', 'static_id' => '7']);
+        $conversation = app(FamilyChat::class)->ensure($family->fresh());
+
+        return [$family->fresh(), $leader, $conversation];
+    }
+
+    private function token(DeveloperApp $app): string
+    {
+        return app(OAuthServer::class)->newBotToken($app);
+    }
+
+    public function test_leader_installs_bot_and_bot_posts_via_discord_style_api(): void
+    {
+        [$family, $leader, $conversation] = $this->family();
+        $app = $this->app(User::factory()->create());
+        $token = $this->token($app);
+
+        // Чужа людина не може встановити бота в сім’ю.
+        $stranger = User::factory()->create();
+        $this->actingAs($stranger)->postJson("/bots/{$app->client_id}/install", ['target_type' => 'family', 'target_id' => $family->id, 'permissions' => [BotPermissions::VIEW_CHANNEL]])->assertForbidden();
+
+        $this->actingAs($leader)->postJson("/bots/{$app->client_id}/install", [
+            'target_type' => 'family', 'target_id' => $family->id,
+            'permissions' => [BotPermissions::VIEW_CHANNEL, BotPermissions::SEND_MESSAGES, BotPermissions::EMBED_LINKS, BotPermissions::USE_APPLICATION_COMMANDS],
+        ])->assertOk();
+
+        $headers = ['Authorization' => 'Bot '.$token];
+        $this->getJson('/api/bot/v10/users/@me', $headers)->assertOk()->assertJsonPath('bot', true)->assertJsonPath('username', 'Dice');
+        $guild = BotObjects::guildId('family', $family->id);
+        $this->getJson('/api/bot/v10/users/@me/guilds', $headers)->assertOk()->assertJsonPath('0.id', $guild)->assertJsonPath('0.kind', 'family');
+        $this->getJson("/api/bot/v10/guilds/{$guild}/channels", $headers)->assertOk()->assertJsonPath('0.id', (string) $conversation->id);
+
+        $sent = $this->postJson("/api/bot/v10/channels/{$conversation->id}/messages", [
+            'content' => 'Привіт @all!',
+            'embeds' => [['title' => 'Кубик', 'description' => 'Випало 6', 'color' => 0x5865F2]],
+            'components' => [['type' => 1, 'components' => [['type' => 2, 'style' => 1, 'label' => 'Ще раз', 'custom_id' => 'roll']]]],
+        ], $headers)->assertOk()->assertJsonPath('author.bot', true)->json();
+        $message = Message::query()->findOrFail((int) $sent['id']);
+        // Без права MENTION_EVERYONE @all нейтралізується; картка й кнопка — у meta.
+        $this->assertStringNotContainsString('@all', (string) $message->body);
+        $this->assertSame('Кубик', $message->meta['embeds'][0]['title']);
+        $this->assertSame('roll', $message->meta['components'][0]['components'][0]['custom_id']);
+
+        // Бот без права READ_MESSAGE_HISTORY не читає історію.
+        $this->getJson("/api/bot/v10/channels/{$conversation->id}/messages", $headers)->assertForbidden();
+        // Чужий канал — невідомий.
+        $other = Conversation::query()->create(['type' => Conversation::TYPE_GROUP, 'title' => 'x', 'owner_id' => $stranger->id]);
+        $this->postJson("/api/bot/v10/channels/{$other->id}/messages", ['content' => 'hi'], $headers)->assertNotFound();
+    }
+
+    public function test_builder_bot_answers_commands_buttons_and_keywords(): void
+    {
+        [$family, $leader, $conversation] = $this->family();
+        $owner = User::factory()->create();
+        $app = $this->app($owner);
+        $this->actingAs($owner)->put("/developers/apps/{$app->id}/bot/builder", [
+            'enabled' => true,
+            'commands' => [[
+                'name' => 'hello', 'description' => 'Привітатися', 'options' => [['name' => 'who', 'description' => 'Кого', 'type' => 3, 'required' => false]],
+                'reply' => ['content' => 'Привіт, {option:who}! Від {user} у {server}', 'embed' => ['title' => 'Вітання'], 'buttons' => [['label' => 'Правила', 'reply' => ['content' => 'Правила: без токсичності', 'ephemeral' => true]]]],
+            ]],
+            'keywords' => [['text' => 'збір', 'match' => 'contains', 'reply' => ['content' => 'Збір о 20:00!']]],
+            'welcome' => ['content' => 'Дякую, що додали мене!'],
+        ])->assertSessionHasNoErrors();
+        $this->actingAs($leader)->postJson("/bots/{$app->client_id}/install", ['target_type' => 'family', 'target_id' => $family->id, 'permissions' => [BotPermissions::VIEW_CHANNEL, BotPermissions::SEND_MESSAGES, BotPermissions::EMBED_LINKS, BotPermissions::USE_APPLICATION_COMMANDS]])->assertOk();
+        // Привітання після встановлення.
+        $this->assertTrue(Message::query()->where('conversation_id', $conversation->id)->where('body', 'Дякую, що додали мене!')->exists());
+
+        $commands = $this->actingAs($leader)->getJson("/messages/{$conversation->id}/commands")->assertOk()->json('commands');
+        $this->assertSame('hello', $commands[0]['name']);
+        $result = $this->actingAs($leader)->postJson("/messages/{$conversation->id}/commands/{$commands[0]['id']}", ['options' => ['who' => 'клан']])->assertOk()->json();
+        $reply = Message::query()->findOrFail($result['message_id']);
+        $this->assertSame("Привіт, клан! Від {$leader->name} у [BOT] Bots", $reply->body);
+        $this->assertSame('hello', $reply->meta['interaction']['name']);
+
+        // Кнопка з прихованою відповіддю — бачить лише той, хто натиснув.
+        $customId = $reply->meta['components'][0]['components'][0]['custom_id'];
+        $click = $this->actingAs($leader)->postJson("/messages/components/{$reply->id}", ['custom_id' => $customId])->assertOk()->json();
+        $this->assertSame('Правила: без токсичності', $click['ephemeral']['body']);
+        $this->assertTrue($click['ephemeral']['ephemeral']);
+
+        // Автовідповідь на слово.
+        app(Messenger::class)->send($conversation, $leader, 'Коли збір сьогодні?');
+        $this->assertTrue(Message::query()->where('conversation_id', $conversation->id)->where('body', 'Збір о 20:00!')->exists());
+
+        // Команда текстом: «/hello друзі».
+        app(Messenger::class)->send($conversation, $leader, '/hello друзі');
+        $this->assertTrue(Message::query()->where('conversation_id', $conversation->id)->where('body', 'like', 'Привіт, друзі!%')->exists());
+    }
+
+    public function test_builder_limits_free_and_pro(): void
+    {
+        $owner = User::factory()->create();
+        $app = $this->app($owner);
+        $commands = array_map(fn (int $i) => ['name' => "cmd{$i}", 'description' => 'Команда', 'reply' => ['content' => 'ok']], range(1, 11));
+        $this->actingAs($owner)->put("/developers/apps/{$app->id}/bot/builder", ['enabled' => true, 'commands' => $commands])->assertSessionHasErrors('commands');
+        $this->actingAs($owner)->put("/developers/apps/{$app->id}/bot/builder", ['enabled' => true, 'commands' => array_slice($commands, 0, 10)])->assertSessionHasNoErrors();
+        $this->actingAs($owner)->put("/developers/apps/{$app->id}/bot/builder", ['enabled' => true, 'commands' => [['name' => 'r', 'description' => 'Випадково', 'reply' => ['content' => 'a', 'variants' => ['b']]]]])->assertSessionHasErrors('commands.0.reply');
+        $this->actingAs($owner)->put("/developers/apps/{$app->id}/bot/builder", ['enabled' => true, 'schedule' => [['time' => '20:00', 'reply' => ['content' => 'Збір']]]])->assertSessionHasErrors('schedule');
+
+        // З Dev Pro — до 50 команд, розклад і випадкові варіанти.
+        app(SiteSettings::class)->put(['dev_pro_enabled' => true]);
+        app(DeveloperPro::class)->extend($owner);
+        $this->assertSame(BotBuilder::PRO, app(BotBuilder::class)->limits($app->fresh()));
+        $this->actingAs($owner)->put("/developers/apps/{$app->id}/bot/builder", ['enabled' => true, 'commands' => $commands,
+            'schedule' => [['time' => '20:00', 'every' => 'daily', 'reply' => ['content' => 'Збір', 'variants' => ['Час!']]]]])->assertSessionHasNoErrors();
+        $this->assertCount(11, $app->fresh()->bot_builder['commands']);
+    }
+
+    public function test_interactions_endpoint_gets_signed_request_and_ephemeral_reply(): void
+    {
+        [$family, $leader, $conversation] = $this->family();
+        $owner = User::factory()->create();
+        $app = $this->app($owner);
+        $this->token($app);
+        Http::fake(function (HttpRequest $request) {
+            $body = json_decode($request->body(), true);
+
+            return Http::response($body['type'] === 1 ? ['type' => 1] : ['type' => 4, 'data' => ['content' => 'Тільки тобі: 4', 'flags' => 64]]);
+        });
+        $this->actingAs($owner)->put("/developers/apps/{$app->id}/bot", ['enabled' => true, 'public' => true, 'message_content' => false, 'interactions_url' => 'https://93.184.216.34/interactions'])->assertSessionHasNoErrors();
+        $app->refresh();
+        $this->assertSame('https://93.184.216.34/interactions', $app->interactions_url);
+        // PING підписано ключем бота — перевіряється публічним ключем із порталу.
+        Http::assertSent(function (HttpRequest $request) use ($app) {
+            $signature = hex2bin($request->header('X-Signature-Ed25519')[0]);
+
+            return sodium_crypto_sign_verify_detached($signature, $request->header('X-Signature-Timestamp')[0].$request->body(), hex2bin($app->bot_public_key));
+        });
+
+        $this->actingAs($leader)->postJson("/bots/{$app->client_id}/install", ['target_type' => 'family', 'target_id' => $family->id, 'permissions' => [BotPermissions::VIEW_CHANNEL, BotPermissions::SEND_MESSAGES, BotPermissions::USE_APPLICATION_COMMANDS]])->assertOk();
+        $headers = ['Authorization' => 'Bot '.app(OAuthServer::class)->newBotToken($app)];
+        $command = $this->putJson("/api/bot/v10/applications/{$app->id}/commands", [['name' => 'roll', 'description' => 'Кинути кубик', 'options' => [['name' => 'sides', 'description' => 'Граней', 'type' => 4, 'min_value' => 2, 'max_value' => 100]]]], $headers)
+            ->assertOk()->json('0');
+        $result = $this->actingAs($leader)->postJson("/messages/{$conversation->id}/commands/{$command['id']}", ['options' => ['sides' => 6]])->assertOk()->json();
+        $this->assertSame('Тільки тобі: 4', $result['ephemeral']['body']);
+        Http::assertSent(fn (HttpRequest $request) => ($request->data()['type'] ?? null) === 2
+            && $request->data()['data']['options'][0]['value'] === 6
+            && $request->data()['guild_id'] === BotObjects::guildId('family', $family->id)
+            && $request->data()['member']['user']['id'] === (string) $leader->id);
+    }
+
+    public function test_gateway_style_bot_answers_through_callback_and_followup(): void
+    {
+        [$family, $leader, $conversation] = $this->family();
+        $owner = User::factory()->create();
+        $app = $this->app($owner);
+        $headers = ['Authorization' => 'Bot '.$this->token($app)];
+        $app->forceFill(['webhook_url' => 'https://93.184.216.34/hook', 'webhook_secret' => 'whsec_x', 'webhook_events' => ['INTERACTION_CREATE']])->save();
+        Http::fake();
+        app(BotHub::class)->install($app->fresh(), $leader, $family, BotPermissions::DEFAULT);
+        $command = $this->postJson("/api/bot/v10/applications/{$app->id}/commands", ['name' => 'ping', 'description' => 'Пінг'], $headers)->assertCreated()->json();
+
+        $this->actingAs($leader)->postJson("/messages/{$conversation->id}/commands/{$command['id']}")->assertOk()->assertJsonPath('pending', true);
+        $interaction = BotInteraction::query()->latest('id')->firstOrFail();
+        // Токен взаємодії відомий лише боту — підставляємо новий для перевірки маршруту.
+        $token = 'gci_'.Str::random(60);
+        $interaction->forceFill(['token_hash' => hash('sha256', $token)])->save();
+
+        $this->postJson("/api/bot/v10/interactions/{$interaction->id}/{$token}/callback", ['type' => 5])->assertNoContent();
+        $this->postJson("/api/bot/v10/interactions/{$interaction->id}/{$token}/callback", ['type' => 4, 'data' => ['content' => 'x']])->assertStatus(400);
+        $this->patchJson("/api/bot/v10/webhooks/{$app->id}/{$token}/messages/@original", ['content' => 'Понг!'])->assertOk()->assertJsonPath('content', 'Понг!');
+        $this->postJson("/api/bot/v10/webhooks/{$app->id}/{$token}", ['content' => 'І ще одне'])->assertOk();
+        $this->assertSame(2, Message::query()->where('conversation_id', $conversation->id)->whereIn('body', ['Понг!', 'І ще одне'])->count());
+    }
+
+    public function test_bot_in_direct_messages(): void
+    {
+        $user = User::factory()->create();
+        $app = $this->app(User::factory()->create());
+        $headers = ['Authorization' => 'Bot '.$this->token($app)];
+        $this->actingAs($user)->postJson("/bots/{$app->client_id}/install", ['target_type' => 'user', 'target_id' => $user->id, 'permissions' => [BotPermissions::VIEW_CHANNEL, BotPermissions::SEND_MESSAGES]])->assertOk();
+        // Іншій людині в ЛС бота не встановиш.
+        $this->actingAs($user)->postJson("/bots/{$app->client_id}/install", ['target_type' => 'user', 'target_id' => User::factory()->create()->id, 'permissions' => [BotPermissions::VIEW_CHANNEL]])->assertForbidden();
+
+        $channel = $this->postJson('/api/bot/v10/users/@me/channels', ['recipient_id' => (string) $user->id], $headers)->assertOk()->assertJsonPath('type', 1)->json();
+        $this->postJson("/api/bot/v10/channels/{$channel['id']}/messages", ['content' => 'Привіт у ЛС'], $headers)->assertOk();
+        $this->assertNotNull(Conversation::query()->find((int) $channel['id'])->participantFor($user));
+        $this->assertSame(1, BotInstall::query()->where('target_type', 'user')->count());
+
+        // Прибрати бота може сама людина.
+        $install = BotInstall::query()->firstOrFail();
+        $this->actingAs($user)->deleteJson("/bot-installs/{$install->id}")->assertOk();
+        $this->postJson("/api/bot/v10/channels/{$channel['id']}/messages", ['content' => 'ще'], $headers)->assertNotFound();
+    }
+}

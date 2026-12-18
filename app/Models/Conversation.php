@@ -24,9 +24,10 @@ use Illuminate\Support\Facades\Storage;
  * @property Carbon|null $last_message_at
  * @property array<string, mixed>|null $automod
  * @property int|null $community_channel_id бесіда текстового каналу спільноти
+ * @property int|null $bot_app_id особисті повідомлення з ботом цього застосунку
  * @property-read string|null $avatar_url
  */
-#[Fillable(['type', 'title', 'avatar_path', 'owner_id', 'family_id', 'direct_key', 'last_message_id', 'last_message_at', 'slow_seconds', 'automod', 'community_channel_id', 'background'])]
+#[Fillable(['type', 'title', 'avatar_path', 'owner_id', 'family_id', 'direct_key', 'last_message_id', 'last_message_at', 'slow_seconds', 'automod', 'community_channel_id', 'background', 'bot_app_id'])]
 class Conversation extends Model
 {
     public const TYPE_DIRECT = 'direct';
