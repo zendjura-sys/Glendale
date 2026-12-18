@@ -54,7 +54,11 @@ class _LobbyBlocksState extends State<LobbyBlocks> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) => _load());
-    timer = Timer.periodic(const Duration(minutes: 1), (_) => _load());
+    // Щохвилинне оновлення — лише коли лобі на екрані: не в згорнутому застосунку й не з іншої вкладки.
+    timer = Timer.periodic(const Duration(minutes: 1), (_) {
+      if (!mounted || WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed || !TickerMode.valuesOf(context).enabled) return;
+      _load();
+    });
   }
 
   @override
@@ -66,26 +70,25 @@ class _LobbyBlocksState extends State<LobbyBlocks> {
   Future<void> _load() async {
     final session = AppScope.read(context).session;
     if (session.token == null) return;
+    // Чотири незалежні запити — паралельно: блок оновлюється за час найповільнішого, а не їх суми.
+    Future<T> optional<T>(bool on, T fallback, Future<T> Function() load) async {
+      if (!on) return fallback;
+      try {
+        return await load();
+      } catch (_) {
+        return fallback;
+      }
+    }
+
     try {
-      final p = await session.api.get('/api/v1/me/pulse-widget');
-      List<Map<String, dynamic>> w = const [];
-      if (session.modules?.contains('quests') ?? true) {
-        try {
-          w = maps((await session.api.get(Api.site('/quests')))['weekly']);
-        } catch (_) {}
-      }
-      var pt = party;
-      if (session.modules?.contains('party') ?? true) {
-        try {
-          pt = mapOf((await session.api.get('/api/v1/me/now'))['party']);
-        } catch (_) {}
-      }
-      bool r = ready;
-      if (session.pluginOn('ready_to_play')) {
-        try {
-          r = (await session.api.get(Api.site('/ready')))['mine'] is Map;
-        } catch (_) {}
-      }
+      final pulseFuture = session.api.get('/api/v1/me/pulse-widget');
+      final weeklyFuture = optional<List<Map<String, dynamic>>>(session.modules?.contains('quests') ?? true, const [], () async => maps((await session.api.get(Api.site('/quests')))['weekly']));
+      final partyFuture = optional<Map<String, dynamic>>(session.modules?.contains('party') ?? true, party, () async => mapOf((await session.api.get(Api.site('/me/now?only=party')))['party']));
+      final readyFuture = optional<bool>(session.pluginOn('ready_to_play'), ready, () async => (await session.api.get(Api.site('/ready')))['mine'] is Map);
+      final p = await pulseFuture;
+      final w = await weeklyFuture;
+      final pt = await partyFuture;
+      final r = await readyFuture;
       if (mounted) {
         setState(() {
           pulse = p;

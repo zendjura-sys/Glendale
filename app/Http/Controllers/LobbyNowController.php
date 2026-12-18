@@ -38,36 +38,43 @@ class LobbyNowController extends Controller
     {
         $user = $request->user();
 
-        return response()->json([
-            'shifts' => $modules->enabled('families') ? $this->shifts($user) : [],
+        // Застосунок просить лише свої блоки (?only=party) — решта розділів не рахується.
+        $only = array_filter(explode(',', (string) $request->query('only', '')));
+        $sections = [
+            'shifts' => fn () => $modules->enabled('families') ? $this->shifts($user) : [],
             // Відкриті голосування сім’ї, де людина ще не голосувала.
-            'polls' => $modules->enabled('families') ? $this->polls($user) : [],
+            'polls' => fn () => $modules->enabled('families') ? $this->polls($user) : [],
             // Майно сім’ї, яке людина взяла й ще не повернула (лише підключені сервери).
-            'assets' => $modules->enabled('families') ? $this->assets($user) : [],
+            'assets' => fn () => $modules->enabled('families') ? $this->assets($user) : [],
             // Шлях новачка в сім’ї: XP до авторангу й наставник.
-            'newbie' => $modules->enabled('families') ? $this->newbie($user) : null,
-            'chats' => $modules->enabled('messages') ? $this->chats($user, $presenter, $messenger) : [],
+            'newbie' => fn () => $modules->enabled('families') ? $this->newbie($user) : null,
+            'chats' => fn () => $modules->enabled('messages') ? $this->chats($user, $presenter, $messenger) : [],
             // Досягнення друзів за тиждень (нове з’являється після перерахунку бейджів).
-            'achievements' => $modules->enabled('friends') ? $achievements->friendsFeed($friends->friendIds($user)) : [],
+            'achievements' => fn () => $modules->enabled('friends') ? $achievements->friendsFeed($friends->friendIds($user)) : [],
             // Живі вікторини в моїх спільнотах (№225).
-            'quizzes' => $modules->enabled('communities') && app(Plugins::class)->on('community_quiz') ? $this->quizzes($user) : [],
+            'quizzes' => fn () => $modules->enabled('communities') && app(Plugins::class)->on('community_quiz') ? $this->quizzes($user) : [],
             // Ліга кланів: незіграні матчі моїх кланів (виклик, звіт, спір).
-            'league' => $modules->enabled('clans') && app(Plugins::class)->on('clan_league') ? app(ClanLeague::class)->nowFor($user) : [],
+            'league' => fn () => $modules->enabled('clans') && app(Plugins::class)->on('clan_league') ? app(ClanLeague::class)->nowFor($user) : [],
             // Кіберкоманди, за якими стежу: найближчий матч і свіжий результат.
-            'clan_follow' => $modules->enabled('clans') && app(Plugins::class)->on('clan_follow') ? app(ClanFollows::class)->nowFor($user) : [],
+            'clan_follow' => fn () => $modules->enabled('clans') && app(Plugins::class)->on('clan_follow') ? app(ClanFollows::class)->nowFor($user) : [],
             // Рейди моїх гільдій найближчі дві доби: вільні слоти й мій запис.
-            'guild_raids' => $modules->enabled('clans') ? app(GuildRaids::class)->nowFor($user) : [],
+            'guild_raids' => fn () => $modules->enabled('clans') ? app(GuildRaids::class)->nowFor($user) : [],
             // Мій сервер: нові баги, петиції, правки хроніки; свіжа відповідь на мою петицію.
-            'server_hub' => $modules->enabled('servers') ? app(ServerCommunity::class)->nowFor($user) : [],
+            'server_hub' => fn () => $modules->enabled('servers') ? app(ServerCommunity::class)->nowFor($user) : [],
             // Турніри, де я граю: матчі наживо з поточним рахунком.
-            'tournament_live' => $modules->enabled('servers') && app(Plugins::class)->on('server_tournaments') && app(Plugins::class)->on('tournament_spectator') ? app(TournamentSpectator::class)->nowFor($user) : [],
+            'tournament_live' => fn () => $modules->enabled('servers') && app(Plugins::class)->on('server_tournaments') && app(Plugins::class)->on('tournament_spectator') ? app(TournamentSpectator::class)->nowFor($user) : [],
             // Мої ігри з ПК, у які друзі грають просто зараз.
-            'pc_library' => $modules->enabled('games') && app(Plugins::class)->on('pc_library') ? app(PcLibrary::class)->nowFor($user) : [],
+            'pc_library' => fn () => $modules->enabled('games') && app(Plugins::class)->on('pc_library') ? app(PcLibrary::class)->nowFor($user) : [],
             // Паті й гра з друзями: підбір «Хочу грати зараз», тренування сьогодні, виклик, у що грають друзі.
-            'party' => $modules->enabled('party') ? app(PartyExtras::class)->nowFor($user) : null,
+            'party' => fn () => $modules->enabled('party') ? app(PartyExtras::class)->nowFor($user) : null,
             // Прогноз на матч ліги чужих кланів: «хто переможе?» за XP.
-            'predict' => $modules->enabled('clans') && app(Plugins::class)->on('clan_league') && app(Plugins::class)->on('league_predictions') ? app(ClanLeaguePredictions::class)->nowFor($user) : null,
-        ]);
+            'predict' => fn () => $modules->enabled('clans') && app(Plugins::class)->on('clan_league') && app(Plugins::class)->on('league_predictions') ? app(ClanLeaguePredictions::class)->nowFor($user) : null,
+        ];
+        if ($only !== []) {
+            $sections = array_intersect_key($sections, array_flip($only));
+        }
+
+        return response()->json(array_map(fn (\Closure $section) => $section(), $sections));
     }
 
     /**

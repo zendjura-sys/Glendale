@@ -1061,15 +1061,31 @@ class NetImage extends StatelessWidget {
     final src = absolute(url);
     final image = src == null
         ? Container(width: width, height: height, color: raised)
-        : CachedNetworkImage(
-            imageUrl: src,
-            fit: fit,
-            width: width,
-            height: height,
-            placeholder: (_, _) => Container(color: raised),
-            errorWidget: (_, _, _) => Container(color: raised, child: Icon(LucideIcons.imageOff, color: faint)),
+        : LayoutBuilder(
+            builder: (context, box) => CachedNetworkImage(
+              imageUrl: src,
+              fit: fit,
+              width: width,
+              height: height,
+              // Декодуємо під розмір на екрані, а не повне фото: аватарка 40 px не тримає в пам'яті
+              // 3000-піксельний кадр, і прокрутка стрічки не смикається на декодуванні.
+              memCacheWidth: decodeWidth(width ?? box.maxWidth, height ?? box.maxHeight, MediaQuery.devicePixelRatioOf(context)),
+              placeholder: (_, _) => Container(color: raised),
+              errorWidget: (_, _, _) => Container(color: raised, child: Icon(LucideIcons.imageOff, color: faint)),
+            ),
           );
     return radius == 0 ? image : ClipRRect(borderRadius: BorderRadius.circular(radius), child: image);
+  }
+
+  /// Ширина декодування: більша сторона місця (щоб «cover» не розмивався) × щільність екрана,
+  /// округлена вгору до 64 px — сусідні розміри ділять один кеш. Невідомий розмір — повне фото.
+  static int? decodeWidth(double width, double height, double dpr) {
+    final w = width.isFinite && width > 0 ? width : null;
+    final h = height.isFinite && height > 0 ? height : null;
+    final side = [?w, ?h].fold<double>(0, (a, b) => b > a ? b : a);
+    if (side <= 0) return null;
+    final px = (side * dpr / 64).ceil() * 64;
+    return px >= 4096 ? null : px;
   }
 }
 

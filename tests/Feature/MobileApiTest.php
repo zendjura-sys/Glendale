@@ -201,4 +201,19 @@ class MobileApiTest extends TestCase
         }
         $this->assertSame($flags, $response->json('user.plugins'));
     }
+
+    /** Лобі застосунку бере з /me/now лише «Паті» (?only=party) — інші розділи не рахуються. */
+    public function test_lobby_now_returns_only_requested_sections(): void
+    {
+        $user = User::factory()->create();
+        $token = app(ApiTokens::class)->issue($user, 'android');
+
+        $full = $this->withToken($token)->getJson('/api/v1/site/me/now')->assertOk()->json();
+        $this->assertArrayHasKey('shifts', $full);
+        $this->assertArrayHasKey('party', $full);
+
+        $only = $this->withToken($token)->getJson('/api/v1/site/me/now?only=party')->assertOk()->json();
+        $this->assertSame(['party'], array_keys($only));
+        $this->assertSame($full['party'], $only['party']);
+    }
 }
