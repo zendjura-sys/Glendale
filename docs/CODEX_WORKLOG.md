@@ -39,6 +39,7 @@
 Рішення власника: стороннім месенджерам людей не віддаємо. **Вхід через Discord лишається** (OAuth, прив’язка, «Граю в…» з Rich Presence). **Дані в БД не чіпаємо** (таблиці `bot_links`, `crosspost_targets`, `discord_role_grants`, поля `webhooks`, `discord_*`, `telegram_*` лишаються без використання — міграцій видалення немає).
 
 Прибрано (код, маршрути, UI сайту/Android/ПК, плагіни, тести):
+
 - боти груп у Telegram/Discord (`BotHub`, `BotLinkController`, вебхук Telegram, Interactions Discord, `bots:roles`, `bots:discord-commands`, `RelayToBots`, прив’язка Telegram в «Акаунт»);
 - автопостинг (`Crossposting`, `SendCrosspost`, `CrosspostController`, плагін `crossposting`);
 - вебхуки/бот Telegram сім’ї (`FamilyBot`): тижневий звіт — лише в чат; тривоги — у чат сім’ї (`FamilyChat::announce`); «Надіслати підсумки сезону» прибрано;
