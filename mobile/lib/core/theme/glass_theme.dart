@@ -36,8 +36,11 @@ class GlassThemeExtension extends ThemeExtension<GlassThemeExtension> {
   final Color focus;
   final Color solidFallback;
 
-  /// Розмиття Medium: стала сигма для карток і панелей.
-  static const sigmaMedium = 18.0;
+  /// Розмиття Medium (як Liquid Glass Medium): фон під склом — м'які плями без деталей.
+  static const sigmaMedium = 24.0;
+
+  /// Тонка світла грань по краю скла (без кольору).
+  Color get rim => textPrimary.computeLuminance() > 0.5 ? const Color.fromRGBO(255, 255, 255, 0.10) : const Color.fromRGBO(255, 255, 255, 0.60);
 
   /// Радіуси: панель / картка / контрол. Вкладений = зовнішній − відступ.
   static const radiusPanel = 28.0;
@@ -47,10 +50,11 @@ class GlassThemeExtension extends ThemeExtension<GlassThemeExtension> {
   static double innerRadius(double outer, double padding) => (outer - padding).clamp(4.0, outer);
 
   static const dark = GlassThemeExtension(
-    bentoFill: Color.fromRGBO(18, 20, 24, 0.48),
-    opticalFillStart: Color.fromRGBO(18, 20, 24, 0.48),
-    opticalFillEnd: Color.fromRGBO(18, 20, 24, 0.48),
-    opticalVeil: Color.fromRGBO(255, 255, 255, 0.07),
+    // Безбарвне скло: нейтральна напівпрозора заливка, колір блоку дає лише фон під ним.
+    bentoFill: Color.fromRGBO(0, 0, 0, 0.36),
+    opticalFillStart: Color.fromRGBO(0, 0, 0, 0.36),
+    opticalFillEnd: Color.fromRGBO(0, 0, 0, 0.36),
+    opticalVeil: Color.fromRGBO(255, 255, 255, 0.04),
     nestedFill: Color.fromRGBO(255, 255, 255, 0.08),
     nestedHover: Color.fromRGBO(255, 255, 255, 0.13),
     nestedPressed: Color.fromRGBO(255, 255, 255, 0.05),
@@ -64,9 +68,9 @@ class GlassThemeExtension extends ThemeExtension<GlassThemeExtension> {
   );
 
   static const light = GlassThemeExtension(
-    bentoFill: Color.fromRGBO(255, 255, 255, 0.52),
-    opticalFillStart: Color.fromRGBO(255, 255, 255, 0.52),
-    opticalFillEnd: Color.fromRGBO(255, 255, 255, 0.52),
+    bentoFill: Color.fromRGBO(255, 255, 255, 0.48),
+    opticalFillStart: Color.fromRGBO(255, 255, 255, 0.48),
+    opticalFillEnd: Color.fromRGBO(255, 255, 255, 0.48),
     opticalVeil: Color.fromRGBO(255, 255, 255, 0),
     nestedFill: Color.fromRGBO(255, 255, 255, 0.62),
     nestedHover: Color.fromRGBO(255, 255, 255, 0.78),

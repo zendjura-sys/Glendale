@@ -89,6 +89,14 @@ class GlassSurface extends StatelessWidget {
       content = grouped ? BackdropFilter.grouped(filter: filter, child: content) : BackdropFilter(filter: filter, child: content);
     }
     content = clipper == null ? ClipRRect(borderRadius: corners, child: content) : ClipPath(clipper: clipper, child: content);
+    // Грань скла: тонка світла лінія по краю, як на Liquid Glass Medium (лише зовнішній шар).
+    if (clipper == null && !nested && apply) {
+      content = DecoratedBox(
+        position: DecorationPosition.foreground,
+        decoration: BoxDecoration(borderRadius: corners, border: Border.all(color: g.rim, width: 1)),
+        child: content,
+      );
+    }
     if (apply) content = RepaintBoundary(child: content);
     return clipper == null
         ? content
@@ -132,7 +140,8 @@ class GlassDialog extends StatelessWidget {
   const GlassDialog({required this.child, super.key});
   final Widget child;
   @override
-  Widget build(BuildContext context) => FlatGlass(radius: 28, floating: true, padding: const EdgeInsets.all(24), child: child);
+  // Картка входу — те саме безбарвне скло Medium: колір дає фон під нею.
+  Widget build(BuildContext context) => FlatGlass(radius: 28, padding: const EdgeInsets.all(24), child: child);
 }
 
 /// One clipped blur behind the whole list, including the gaps between rows.

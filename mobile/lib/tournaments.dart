@@ -330,7 +330,7 @@ class TournamentView extends StatelessWidget {
         const SizedBox(height: 16),
         Container(
           padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(color: primary.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(12), border: Border.all(color: primary.withValues(alpha: 0.25))),
+          decoration: BoxDecoration(color: field, borderRadius: BorderRadius.circular(12), border: Border.all(color: line)),
           child: Row(children: [
             Icon(LucideIcons.trophy, color: primary, size: 26),
             const SizedBox(width: 12),

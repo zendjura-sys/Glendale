@@ -23,7 +23,7 @@ class GcIdAuthShell extends StatelessWidget {
         Image(image: background ?? const AssetImage('assets/brand/lobby.webp'),
           fit: BoxFit.cover, alignment: const Alignment(.4, 0),
           errorBuilder: (_, _, _) => const SizedBox.shrink()),
-        ColoredBox(color: dark ? const Color(0x88000000) : const Color(0x99ffffff)),
+        ColoredBox(color: dark ? const Color(0x4d000000) : const Color(0x80ffffff)),
         SafeArea(child: Column(children: [
           if (onClose != null)
             Align(alignment: AlignmentDirectional.centerStart,

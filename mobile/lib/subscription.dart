@@ -588,7 +588,7 @@ class _PlanTile extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         child: Ink(
           padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(color: primary.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(16)),
+          decoration: BoxDecoration(color: field, borderRadius: BorderRadius.circular(16)),
           child: Row(
             children: [
               Expanded(
