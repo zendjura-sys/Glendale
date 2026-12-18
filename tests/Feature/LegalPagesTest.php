@@ -95,7 +95,8 @@ class LegalPagesTest extends TestCase
 
     public function test_pricing_lists_only_products_on_sale(): void
     {
-        $all = count((array) config('plus.products'));
+        // GameCon+ і пакети (config/plus.php) та предмети магазину оформлення (config/shop.php).
+        $all = count((array) config('plus.products')) + count((array) config('shop.items'));
         $this->get('/pricing')->assertOk()->assertInertia(fn (Assert $page) => $page
             ->component('legal/pricing')
             ->has('products', $all)

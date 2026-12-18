@@ -50,7 +50,10 @@ class AppSubscriptionStatusTest extends TestCase
             if ($needle === 'http' && preg_match('#https?://[^"]*(billing|plus|pricing|donat|checkout)#i', $json)) {
                 $this->fail('Посилання на оплату у відповіді для застосунку: '.$json);
             }
-            if ($needle !== 'http') {
+            if ($needle === 'balance') {
+                // «play_balance» — «Баланс гри й життя», не гроші; шукаємо лише окреме слово.
+                $this->assertDoesNotMatchRegularExpression('/(?<![a-z_.])balance/i', $json, '«balance» у відповіді для застосунку');
+            } elseif ($needle !== 'http') {
                 $this->assertStringNotContainsStringIgnoringCase($needle, $json, "«{$needle}» у відповіді для застосунку");
             }
         }
