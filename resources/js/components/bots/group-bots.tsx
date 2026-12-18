@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { Bot, Code2, Trash2 } from 'lucide-react';
+import { Bot, Code2, Search, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
@@ -74,13 +74,22 @@ export function GroupBots({
                               )}
                     </p>
                 </div>
-                <Link
-                    href="/developers#bots"
-                    className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-white/[0.07] px-3 py-1.5 text-xs font-medium text-(color:--gc-text-primary) hover:bg-white/[0.12]"
-                >
-                    <Code2 className="size-3.5" />
-                    {tr('Створити свого')}
-                </Link>
+                <div className="flex shrink-0 gap-1.5">
+                    <Link
+                        href="/bots"
+                        className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-primary/15 px-3 py-1.5 text-xs font-medium text-primary hover:bg-primary/25"
+                    >
+                        <Search className="size-3.5" />
+                        {tr('Каталог')}
+                    </Link>
+                    <Link
+                        href="/developers#bots"
+                        className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-white/[0.07] px-3 py-1.5 text-xs font-medium text-(color:--gc-text-primary) hover:bg-white/[0.12]"
+                    >
+                        <Code2 className="size-3.5" />
+                        {tr('Створити свого')}
+                    </Link>
+                </div>
             </header>
 
             {bots === null ? (

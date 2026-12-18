@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -468,6 +469,11 @@ class _GroupBotsCardState extends State<GroupBotsCard> {
           Icon(LucideIcons.bot, size: 18, color: primary),
           const SizedBox(width: 8),
           Expanded(child: Text(tr('Боти'), style: body(15.5, weight: FontWeight.w700))),
+          TextButton.icon(
+            onPressed: () => context.push('/bots'),
+            icon: Icon(LucideIcons.search, size: 16, color: primary),
+            label: Text(tr('Каталог'), style: body(13, color: primary, weight: FontWeight.w600)),
+          ),
         ]),
         const SizedBox(height: 4),
         Text(
@@ -651,6 +657,145 @@ class _BotInstallScreenState extends State<BotInstallScreen> {
       PrimaryButton(label: tr('Додати бота'), icon: LucideIcons.bot, busy: busy, onPressed: target == null ? null : _install),
       const SizedBox(height: 8),
       Text(tr('Бот бачить лише відкриті текстові канали й чат групи. Прибрати його можна будь-коли в налаштуваннях групи.'), style: body(12, color: muted)),
+    ]);
+  }
+}
+
+/// Каталог ботів (як на сайті /bots): пошук, категорії, популярні/нові, «Додати» — на екран встановлення.
+class BotCatalogScreen extends StatefulWidget {
+  const BotCatalogScreen({super.key});
+
+  @override
+  State<BotCatalogScreen> createState() => _BotCatalogScreenState();
+}
+
+class _BotCatalogScreenState extends State<BotCatalogScreen> {
+  final search = TextEditingController();
+  Map<String, dynamic>? data;
+  Object? error;
+  String category = '';
+  String sort = 'popular';
+  int page = 1;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_load()));
+  }
+
+  @override
+  void dispose() {
+    search.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load({int to = 1}) async {
+    final q = search.text.trim();
+    final query = [
+      if (q.isNotEmpty) 'q=${Uri.encodeQueryComponent(q)}',
+      if (category.isNotEmpty) 'category=$category',
+      if (sort != 'popular') 'sort=$sort',
+      if (to > 1) 'page=$to',
+    ].join('&');
+    try {
+      final next = await AppScope.read(context).session.api.get(Api.site('/bots${query.isEmpty ? '' : '?$query'}'));
+      if (!mounted) return;
+      setState(() {
+        error = null;
+        page = to;
+        final old = data;
+        if (to > 1 && old != null) {
+          final bots = mapOf(next['bots']);
+          bots['data'] = [...maps(mapOf(old['bots'])['data']), ...maps(bots['data'])];
+          next['bots'] = bots;
+        }
+        data = next;
+      });
+    } catch (e) {
+      if (mounted) setState(() => error = e);
+    }
+  }
+
+  void _filter(void Function() change) {
+    setState(change);
+    unawaited(_load());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final d = data;
+    final categories = d == null ? const <String, dynamic>{} : mapOf(d['categories']);
+    final paged = d == null ? const <String, dynamic>{} : mapOf(d['bots']);
+    final bots = maps(paged['data']);
+    final more = intOf(paged['current_page']) < intOf(paged['last_page']);
+    return ScreenScroll(onRefresh: _load, children: [
+      PageTitle(tr('Каталог ботів'), subtitle: tr('Модерація, міні-ігри й сповіщення для вашої групи'), back: true),
+      SearchField(controller: search, hint: tr('Пошук: назва чи що вміє бот'), onSearch: (_) => _filter(() {})),
+      const SizedBox(height: 10),
+      ChipRow(
+        options: [('', tr('Усі')), for (final e in categories.entries) (e.key, tr('${e.value}'))],
+        selected: category,
+        onSelect: (v) => _filter(() => category = v),
+      ),
+      const SizedBox(height: 8),
+      ChipRow(
+        compact: true,
+        options: [('popular', tr('Популярні')), ('new', tr('Нові'))],
+        selected: sort,
+        onSelect: (v) => _filter(() => sort = v),
+      ),
+      const SizedBox(height: 12),
+      if (d == null)
+        error != null ? Glass(child: Text(tr('Не вдалося завантажити каталог.'), style: body(14, color: muted))) : const LoadingSkeleton()
+      else if (bots.isEmpty)
+        EmptyState(
+          icon: LucideIcons.bot,
+          title: search.text.trim().isNotEmpty || category.isNotEmpty ? tr('Нічого не знайшли') : tr('У каталозі ще немає ботів'),
+          text: search.text.trim().isNotEmpty || category.isNotEmpty ? tr('Спробуйте інше слово чи категорію.') : null,
+        )
+      else ...[
+        for (final bot in bots)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Glass(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(children: [
+                  BotAvatar(bot: bot, size: 44),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(text(bot['name']) ?? '', style: body(15.5, weight: FontWeight.w700)),
+                      Text(
+                        [
+                          if (categories[bot['category']] != null) tr('${categories[bot['category']]}'),
+                          '${intOf(bot['installs'])} ${plural(intOf(bot['installs']), tr('група'), tr('групи'), tr('груп'))}',
+                          if (bot['builder'] == true) tr('конструктор'),
+                        ].join(' · '),
+                        style: body(12, color: muted),
+                      ),
+                    ]),
+                  ),
+                ]),
+                if (text(bot['description']) != null) ...[
+                  const SizedBox(height: 8),
+                  Text(text(bot['description'])!, style: body(13.5, color: soft), maxLines: 3, overflow: TextOverflow.ellipsis),
+                ],
+                if (_names(bot['commands']).isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  Text(_names(bot['commands']).map((c) => '/$c').join('  '), style: body(12.5, color: primary), maxLines: 1, overflow: TextOverflow.ellipsis),
+                ],
+                const SizedBox(height: 10),
+                PrimaryButton(
+                  label: tr('Додати'),
+                  icon: LucideIcons.plus,
+                  compact: true,
+                  onPressed: () => context.push('/bots/${Uri.encodeComponent(text(bot['client_id']) ?? '')}/install?permissions=${text(bot['permissions']) ?? ''}'),
+                ),
+              ]),
+            ),
+          ),
+        if (more) GhostButton(label: tr('Показати ще'), onPressed: () => _load(to: page + 1)),
+      ],
     ]);
   }
 }

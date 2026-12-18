@@ -11,6 +11,7 @@ use App\Models\DeveloperWebhookDelivery;
 use App\Models\PaymentOrder;
 use App\Services\Billing\Checkout;
 use App\Services\Bots\BotBuilder;
+use App\Services\Bots\BotCatalog;
 use App\Services\Bots\BotPermissions;
 use App\Services\Developer\DeveloperPro;
 use App\Services\Developer\DeveloperWebhooks;
@@ -351,6 +352,15 @@ class DeveloperPortalController extends Controller
                 'builder' => $app->bot_builder ?? ['enabled' => false, 'commands' => [], 'keywords' => [], 'schedule' => [], 'welcome' => null],
                 'limits' => app(BotBuilder::class)->limits($app),
                 'pro' => app(BotBuilder::class)->pro($app),
+                // Каталог ботів: показ, опис, категорія; status — listed / off / removed / not_ready.
+                'catalog' => [
+                    'listed' => $app->bot_listed,
+                    'description' => $app->bot_description,
+                    'category' => $app->bot_category,
+                    'status' => app(BotCatalog::class)->status($app),
+                    'removed_reason' => $app->bot_unlisted_reason,
+                    'categories' => BotCatalog::CATEGORIES,
+                ],
             ],
             'webhook' => [
                 'url' => $app->webhook_url,

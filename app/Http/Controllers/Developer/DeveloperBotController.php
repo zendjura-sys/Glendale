@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Middleware\AuthenticateAppKey;
 use App\Models\DeveloperApp;
 use App\Services\Bots\BotBuilder;
+use App\Services\Bots\BotCatalog;
 use App\Services\Bots\BotInteractions;
 use App\Services\Bots\BotPermissions;
 use App\Services\Bots\BotTemplates;
@@ -17,6 +18,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -71,7 +73,17 @@ class DeveloperBotController extends Controller
             'public' => ['required', 'boolean'],
             'interactions_url' => ['nullable', 'string', 'max:500', 'url:https'],
             'message_content' => ['required', 'boolean'],
+            'listed' => ['sometimes', 'boolean'],
+            'description' => ['nullable', 'string', 'max:300'],
+            'category' => ['nullable', 'string', Rule::in(array_keys(BotCatalog::CATEGORIES))],
         ]);
+        // Приватний бот у каталозі не показується: вимикаємо показ разом із «Публічний».
+        $listed = (bool) ($data['listed'] ?? $app->bot_listed) && $data['public'];
+        $description = trim((string) (array_key_exists('description', $data) ? $data['description'] : $app->bot_description));
+        $category = array_key_exists('category', $data) ? $data['category'] : $app->bot_category;
+        if ($listed && (mb_strlen($description) < BotCatalog::DESCRIPTION_MIN || $category === null)) {
+            throw ValidationException::withMessages(['listed' => 'Для каталогу потрібні опис (від '.BotCatalog::DESCRIPTION_MIN.' символів) і категорія.']);
+        }
         $url = trim((string) ($data['interactions_url'] ?? ''));
         if ($url !== '' && $url !== $app->interactions_url) {
             if (! $urls->allowed($url, ['https'])) {
@@ -88,6 +100,9 @@ class DeveloperBotController extends Controller
             'bot_public' => $data['public'],
             'interactions_url' => $url !== '' ? $url : null,
             'bot_message_content' => $data['message_content'],
+            'bot_listed' => $listed,
+            'bot_description' => $description !== '' ? $description : null,
+            'bot_category' => $category,
         ])->save();
         if ($app->bot_enabled) {
             $interactions->ensureKeys($app);

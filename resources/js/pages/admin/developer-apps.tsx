@@ -1,5 +1,12 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { AppWindow, Ban, CheckCircle2, Gauge, Webhook } from 'lucide-react';
+import {
+    AppWindow,
+    Ban,
+    CheckCircle2,
+    Gauge,
+    LayoutGrid,
+    Webhook,
+} from 'lucide-react';
 import { PageHeader, Pagination } from '@/components/gc/admin';
 import { EmptyState } from '@/components/gc/widget';
 import { timeAgo } from '@/lib/format';
@@ -21,6 +28,9 @@ type Item = {
     rate_limit: number | null;
     webhook: boolean;
     webhook_failed: number;
+    bot_listed: boolean;
+    bot_unlisted: boolean;
+    bot_unlisted_reason: string | null;
 };
 
 /** Адмінка → Застосунки розробників: хто створив, скільки людей підключили, блокування (у журналі). */
@@ -54,6 +64,20 @@ export default function DeveloperApps({
         router.post(
             `/admin/developer-apps/${app.id}/block`,
             { blocked: !app.blocked, reason },
+            { preserveScroll: true },
+        );
+    };
+
+    const catalog = (app: Item) => {
+        const reason = app.bot_unlisted
+            ? null
+            : prompt(
+                  tr('Чому прибираємо з каталогу ботів (побачить розробник)'),
+              );
+        if (!app.bot_unlisted && reason === null) return;
+        router.post(
+            `/admin/developer-apps/${app.id}/bot-catalog`,
+            { unlisted: !app.bot_unlisted, reason },
             { preserveScroll: true },
         );
     };
@@ -127,7 +151,27 @@ export default function DeveloperApps({
                                             : ''}
                                     </p>
                                 )}
+                                {app.bot_unlisted && (
+                                    <p className="text-xs text-amber-300">
+                                        {tr('Прибрано з каталогу ботів')}
+                                        {app.bot_unlisted_reason
+                                            ? `: ${app.bot_unlisted_reason}`
+                                            : ''}
+                                    </p>
+                                )}
                             </div>
+                            {(app.bot_listed || app.bot_unlisted) && (
+                                <button
+                                    type="button"
+                                    onClick={() => catalog(app)}
+                                    className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium text-white/75 hover:bg-white/[0.06]"
+                                >
+                                    <LayoutGrid className="size-4 text-amber-300" />
+                                    {app.bot_unlisted
+                                        ? tr('Повернути в каталог')
+                                        : tr('Прибрати з каталогу')}
+                                </button>
+                            )}
                             <button
                                 type="button"
                                 onClick={() => setLimit(app)}

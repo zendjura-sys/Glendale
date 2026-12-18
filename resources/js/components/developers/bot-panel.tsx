@@ -33,6 +33,14 @@ export type BotInfo = {
         filter: number;
     };
     pro: boolean;
+    catalog: {
+        listed: boolean;
+        description: string | null;
+        category: string | null;
+        status: 'off' | 'removed' | 'listed' | 'not_ready';
+        removed_reason: string | null;
+        categories: Record<string, string>;
+    };
 };
 
 const copy = (value: string) => {
@@ -60,17 +68,26 @@ export function BotPanel({
             ? 'code'
             : 'builder',
     );
-    const [form, setForm] = useState({
+    const [form, setForm] = useState<BotForm>({
         enabled: bot.enabled,
         name: bot.name ?? '',
         public: bot.public,
         interactions_url: bot.interactions_url ?? '',
         message_content: bot.message_content,
+        listed: bot.catalog.listed,
+        description: bot.catalog.description ?? '',
+        category: bot.catalog.category ?? '',
     });
     const [busy, setBusy] = useState(false);
     const save = (next = form) =>
         router.put(`/developers/apps/${appId}/bot`, next, {
             preserveScroll: true,
+            onError: (errors) => {
+                if (errors.listed) {
+                    setForm((f) => ({ ...f, listed: false }));
+                    toast.error(errors.listed);
+                }
+            },
             onStart: () => setBusy(true),
             onFinish: () => setBusy(false),
         });
@@ -191,6 +208,14 @@ export function BotPanel({
                             'Публічний бот — додати може будь-хто (інакше лише ви)',
                         )}
                     </label>
+                    {form.public && (
+                        <CatalogSettings
+                            form={form}
+                            setForm={setForm}
+                            save={save}
+                            catalog={bot.catalog}
+                        />
+                    )}
 
                     <div
                         role="tablist"
@@ -328,6 +353,117 @@ export function BotPanel({
                     )}
                 </>
             )}
+        </div>
+    );
+}
+
+type BotForm = {
+    enabled: boolean;
+    name: string;
+    public: boolean;
+    interactions_url: string;
+    message_content: boolean;
+    listed: boolean;
+    description: string;
+    category: string;
+};
+
+/** Показ у каталозі ботів (/bots): опис, категорія й поточний стан. */
+function CatalogSettings({
+    form,
+    setForm,
+    save,
+    catalog,
+}: {
+    form: BotForm;
+    setForm: (form: BotForm) => void;
+    save: (next?: BotForm) => void;
+    catalog: BotInfo['catalog'];
+}) {
+    const status =
+        catalog.status === 'listed'
+            ? { text: tr('У каталозі'), tone: 'text-emerald-300' }
+            : catalog.status === 'removed'
+              ? {
+                    text: tr('Адміністрація прибрала з каталогу: {reason}', {
+                        reason: catalog.removed_reason ?? '—',
+                    }),
+                    tone: 'text-red-300',
+                }
+              : catalog.status === 'not_ready'
+                ? {
+                      text: tr(
+                          'Ще не видно: потрібен токен бота або увімкнений конструктор.',
+                      ),
+                      tone: 'text-amber-300',
+                  }
+                : null;
+
+    return (
+        <div className="space-y-2 rounded-xl bg-black/20 p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+                <label className="flex items-center gap-2 text-sm text-white/80">
+                    <input
+                        type="checkbox"
+                        className="size-4 accent-(--primary)"
+                        checked={form.listed}
+                        onChange={(e) => {
+                            const next = { ...form, listed: e.target.checked };
+                            setForm(next);
+                            save(next);
+                        }}
+                    />
+                    {tr('Показувати в каталозі ботів')}
+                </label>
+                <Link
+                    href="/bots"
+                    className="text-xs text-sky-400 hover:underline"
+                >
+                    {tr('Відкрити каталог')}
+                </Link>
+            </div>
+            {form.listed && status && (
+                <p className={cn('text-xs', status.tone)}>{status.text}</p>
+            )}
+            <div className="grid gap-2 sm:grid-cols-[1fr_12rem]">
+                <label className="grid gap-1 text-xs text-white/60">
+                    {tr('Опис для каталогу (від 20 символів)')}
+                    <textarea
+                        value={form.description}
+                        maxLength={300}
+                        rows={2}
+                        placeholder={tr(
+                            'Що вміє бот і кому він стане в пригоді',
+                        )}
+                        onChange={(e) =>
+                            setForm({ ...form, description: e.target.value })
+                        }
+                        onBlur={() => save()}
+                        className="resize-none rounded-xl bg-black/30 px-3 py-2 text-sm text-white ring-1 ring-white/10 outline-none focus:ring-primary/60"
+                    />
+                </label>
+                <label className="grid content-start gap-1 text-xs text-white/60">
+                    {tr('Категорія')}
+                    <select
+                        value={form.category}
+                        onChange={(e) => {
+                            const next = { ...form, category: e.target.value };
+                            setForm(next);
+                            save(next);
+                        }}
+                        className="rounded-xl bg-black/30 px-3 py-2 text-sm text-white ring-1 ring-white/10 outline-none focus:ring-primary/60"
+                    >
+                        <option value="">{tr('Оберіть…')}</option>
+                        {Object.entries(catalog.categories).map(
+                            ([key, label]) => (
+                                <option key={key} value={key}>
+                                    {tr(label)}
+                                </option>
+                            ),
+                        )}
+                    </select>
+                </label>
+            </div>
         </div>
     );
 }

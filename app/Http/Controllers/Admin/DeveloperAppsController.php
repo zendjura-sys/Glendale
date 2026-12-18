@@ -35,6 +35,9 @@ class DeveloperAppsController extends Controller
                 'webhook' => $a->webhook_url !== null,
                 'webhook_failed' => DeveloperWebhookDelivery::query()->where('developer_app_id', $a->id)->where('status', DeveloperWebhookDelivery::STATUS_FAILED)->where('created_at', '>=', now()->subDay())->count(),
                 'created_at' => $a->created_at?->toIso8601String(),
+                'bot_listed' => $a->bot_listed,
+                'bot_unlisted' => $a->bot_unlisted_at !== null,
+                'bot_unlisted_reason' => $a->bot_unlisted_reason,
             ]);
 
         return Inertia::render('admin/developer-apps', ['apps' => $apps, 'default_limit' => AuthenticateOAuthToken::PER_MINUTE]);
@@ -50,6 +53,19 @@ class DeveloperAppsController extends Controller
         Log::info('admin.developer_app.block', ['by' => $request->user()->id, 'app' => $app->id, 'blocked' => $data['blocked'], 'reason' => $data['reason'] ?? null]);
 
         return back()->with('success', $data['blocked'] ? 'Застосунок заблоковано, токени відкликано.' : 'Застосунок розблоковано.');
+    }
+
+    /** Прибрати бота з каталогу ботів чи повернути (бот працює далі). */
+    public function catalog(Request $request, DeveloperApp $app): RedirectResponse
+    {
+        $data = $request->validate(['unlisted' => ['required', 'boolean'], 'reason' => ['nullable', 'string', 'max:200']]);
+        $app->forceFill([
+            'bot_unlisted_at' => $data['unlisted'] ? now() : null,
+            'bot_unlisted_reason' => $data['unlisted'] ? ($data['reason'] ?? null) : null,
+        ])->save();
+        Log::info('admin.developer_app.bot_catalog', ['by' => $request->user()->id, 'app' => $app->id, 'unlisted' => $data['unlisted'], 'reason' => $data['reason'] ?? null]);
+
+        return back()->with('success', $data['unlisted'] ? 'Бота прибрано з каталогу.' : 'Бота повернуто в каталог.');
     }
 
     /** Свій ліміт запитів на хвилину для застосунку (порожньо — звичайний). */

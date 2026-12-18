@@ -222,6 +222,8 @@ Route::get('share', [Developer\EmbedKitController::class, 'share'])->middleware(
 Route::get('developers/sdk', [Developer\SdkPageController::class, 'index'])->name('developers.sdk');
 // Документація ботів для власного коду (свій сервер чи VDS).
 Route::get('developers/bots', [Developer\DeveloperBotController::class, 'docs'])->name('developers.bots');
+// Каталог ботів — відкритий і для гостей (кнопка «Додати» веде на вхід).
+Route::get('bots', [Bots\BotController::class, 'catalog'])->middleware('throttle:120,1')->name('bots.catalog');
 Route::get('developers/bots/templates/{key}.zip', [Developer\DeveloperBotController::class, 'template'])->whereIn('key', array_keys(BotTemplates::CODE))->middleware('throttle:30,1')->name('developers.bots.template');
 Route::get('developers/pro', [Developer\DeveloperPortalController::class, 'pro'])->name('developers.pro');
 Route::get('developers/ideas', [Developer\DeveloperPortalController::class, 'ideas'])->name('developers.ideas');
@@ -1975,6 +1977,7 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
         Route::get('push-stats', [Admin\PushStatsController::class, 'index'])->name('push-stats.index');
         Route::post('developer-apps/{app}/block', [Admin\DeveloperAppsController::class, 'block'])->whereNumber('app')->name('developer-apps.block');
         Route::put('developer-apps/{app}/limit', [Admin\DeveloperAppsController::class, 'limit'])->whereNumber('app')->name('developer-apps.limit');
+        Route::post('developer-apps/{app}/bot-catalog', [Admin\DeveloperAppsController::class, 'catalog'])->whereNumber('app')->name('developer-apps.bot-catalog');
         Route::post('alerts/check', [Admin\AlertsController::class, 'check'])->middleware('throttle:10,1')->name('alerts.check');
         Route::post('alerts/webhook', [Admin\AlertsController::class, 'webhook'])->middleware('throttle:10,1')->name('alerts.webhook');
         Route::get('links', [Admin\LinkCheckController::class, 'index'])->name('links.index');

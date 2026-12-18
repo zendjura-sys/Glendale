@@ -31,6 +31,11 @@ use Illuminate\Support\Facades\Storage;
  * @property string|null $bot_signing_key приватний ключ Ed25519 (hex, зашифровано)
  * @property bool $bot_message_content
  * @property array<string, mixed>|null $bot_builder конструктор ботів без коду
+ * @property bool $bot_listed показувати в каталозі ботів
+ * @property string|null $bot_description опис для каталогу
+ * @property string|null $bot_category категорія каталогу (BotCatalog::CATEGORIES)
+ * @property Carbon|null $bot_unlisted_at адміністрація прибрала з каталогу
+ * @property string|null $bot_unlisted_reason
  * @property-read string|null $bot_avatar_url
  * @property bool $confidential
  * @property list<string> $redirect_uris
@@ -148,6 +153,8 @@ class DeveloperApp extends Model
             'bot_message_content' => 'boolean',
             'bot_signing_key' => 'encrypted',
             'bot_builder' => 'array',
+            'bot_listed' => 'boolean',
+            'bot_unlisted_at' => 'datetime',
         ];
     }
 

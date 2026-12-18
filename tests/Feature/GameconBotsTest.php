@@ -11,7 +11,9 @@ use App\Models\Family;
 use App\Models\GtaServer;
 use App\Models\Message;
 use App\Models\User;
+use App\Services\Auth\ApiTokens;
 use App\Services\Bots\BotBuilder;
+use App\Services\Bots\BotCatalog;
 use App\Services\Bots\BotHub;
 use App\Services\Bots\BotObjects;
 use App\Services\Bots\BotPermissions;
@@ -368,6 +370,46 @@ class GameconBotsTest extends TestCase
             $zip->close();
         }
         $this->get('/developers/bots/templates/evil.zip')->assertNotFound();
+    }
+
+    public function test_bot_catalog_lists_only_ready_bots_and_admin_can_unlist(): void
+    {
+        [$family, $leader] = $this->family();
+        $owner = User::factory()->create();
+        $dice = $this->app($owner, ['name' => 'Dice']);
+        $this->token($dice);
+        $hidden = $this->app($owner, ['name' => 'Hidden']);
+        $this->token($hidden);
+
+        // Без опису й категорії в каталог не пускаємо.
+        $form = ['enabled' => true, 'public' => true, 'message_content' => false];
+        $this->actingAs($owner)->put("/developers/apps/{$dice->id}/bot", [...$form, 'listed' => true])->assertSessionHasErrors('listed');
+        $this->actingAs($owner)->put("/developers/apps/{$dice->id}/bot", [...$form, 'listed' => true, 'description' => 'Кубики, монетка й інші розваги для чату.', 'category' => 'games'])->assertSessionHasNoErrors();
+        app(BotHub::class)->install($dice->fresh(), $leader, $family, BotPermissions::DEFAULT);
+        // Не в каталозі: прапорець вимкнено.
+        $this->assertSame('off', app(BotCatalog::class)->status($hidden->fresh()));
+
+        $this->get('/bots')->assertOk()->assertInertia(fn ($page) => $page->component('bots/catalog')
+            ->has('bots.data', 1)->where('bots.data.0.name', 'Dice')->where('bots.data.0.installs', 1)->where('bots.data.0.category', 'games'));
+        $this->get('/bots?q=монетка')->assertInertia(fn ($page) => $page->has('bots.data', 1));
+        $this->get('/bots?category=moderation')->assertInertia(fn ($page) => $page->has('bots.data', 0));
+        $this->get('/bots?category=evil')->assertSessionHasErrors('category');
+
+        // Заблокований чи вимкнений бот зникає з каталогу.
+        $dice->forceFill(['bot_enabled' => false])->save();
+        $this->get('/bots')->assertInertia(fn ($page) => $page->has('bots.data', 0));
+        $dice->forceFill(['bot_enabled' => true])->save();
+
+        // Адміністрація прибирає з каталогу — бот працює далі, розробник бачить причину.
+        $admin = User::factory()->create(['role' => 'admin']);
+        $this->actingAs($admin)->post("/admin/developer-apps/{$dice->id}/bot-catalog", ['unlisted' => true, 'reason' => 'Оманливий опис'])->assertRedirect();
+        $this->get('/bots')->assertInertia(fn ($page) => $page->has('bots.data', 0));
+        $this->assertSame('removed', app(BotCatalog::class)->status($dice->fresh()));
+        $this->actingAs($admin)->post("/admin/developer-apps/{$dice->id}/bot-catalog", ['unlisted' => false])->assertRedirect();
+        $this->get('/bots')->assertInertia(fn ($page) => $page->has('bots.data', 1));
+
+        // Застосунок: той самий каталог через міст.
+        $this->withToken(app(ApiTokens::class)->issue($leader, 'android'))->getJson('/api/v1/site/bots')->assertOk()->assertJsonPath('bots.data.0.name', 'Dice');
     }
 
     public function test_bot_in_direct_messages(): void

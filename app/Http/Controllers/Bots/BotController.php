@@ -8,6 +8,7 @@ use App\Models\BotInstall;
 use App\Models\Conversation;
 use App\Models\DeveloperApp;
 use App\Models\Message;
+use App\Services\Bots\BotCatalog;
 use App\Services\Bots\BotCommandRegistry;
 use App\Services\Bots\BotHub;
 use App\Services\Bots\BotInteractions;
@@ -31,6 +32,24 @@ class BotController extends Controller
         private readonly BotCommandRegistry $registry,
         private readonly BotInteractions $interactions,
     ) {}
+
+    /** Каталог ботів: /bots?q=&category=&sort=popular|new */
+    public function catalog(Request $request, BotCatalog $catalog): Response
+    {
+        app(Plugins::class)->ensure('gc_bots');
+        $data = $request->validate([
+            'q' => ['nullable', 'string', 'max:60'],
+            'category' => ['nullable', 'string', Rule::in(array_keys(BotCatalog::CATEGORIES))],
+            'sort' => ['nullable', Rule::in(BotCatalog::SORTS)],
+        ]);
+        $sort = $data['sort'] ?? 'popular';
+
+        return Inertia::render('bots/catalog', [
+            'bots' => $catalog->search($data['q'] ?? null, $data['category'] ?? null, $sort),
+            'categories' => BotCatalog::CATEGORIES,
+            'filters' => ['q' => $data['q'] ?? '', 'category' => $data['category'] ?? null, 'sort' => $sort],
+        ]);
+    }
 
     /** Сторінка встановлення: /bots/{client_id}/install?permissions=… */
     public function show(Request $request, string $client): Response
