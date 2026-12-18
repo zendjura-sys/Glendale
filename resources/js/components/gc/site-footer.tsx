@@ -187,7 +187,9 @@ export function SiteFooter({
                         <GcIdShield className="h-8" />
                         <span className="leading-tight">
                             <span className="block text-[12px] font-semibold text-white/85 [html[data-theme=light]_&]:text-slate-800">
-                                GC ID Protect
+                                {tr('Захищено {name}', {
+                                    name: 'GC ID Protect',
+                                })}
                             </span>
                             <span className="block text-[11px] text-white/45 [html[data-theme=light]_&]:text-slate-500">
                                 {tr('Один акаунт · 2FA · ключі доступу')}

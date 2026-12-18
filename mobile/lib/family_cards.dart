@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'api.dart';
+import 'core/theme/glass_theme.dart';
 import 'i18n.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -144,7 +145,7 @@ class ImageCard extends StatelessWidget {
                   ).createShader(rect),
                   child: ClipRect(
                     child: BackdropFilter(
-                      filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+                      filter: ImageFilter.blur(sigmaX: GlassThemeExtension.sigmaMedium, sigmaY: GlassThemeExtension.sigmaMedium),
                       child: DecoratedBox(
                         decoration: BoxDecoration(
                           gradient: LinearGradient(
@@ -170,11 +171,11 @@ class ImageCard extends StatelessWidget {
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(99),
                       child: BackdropFilter(
-                        filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+                        filter: ImageFilter.blur(sigmaX: GlassThemeExtension.sigmaMedium, sigmaY: GlassThemeExtension.sigmaMedium),
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                           decoration: BoxDecoration(
-                            color: hot ? primary : (light ? Colors.white.withValues(alpha: 0.6) : Colors.white.withValues(alpha: 0.12)),
+                            color: hot ? primary : (light ? Colors.white.withValues(alpha: 0.48) : Colors.white.withValues(alpha: 0.12)),
                             borderRadius: BorderRadius.circular(99),
                             border: Border.all(color: hot ? Colors.transparent : Colors.white.withValues(alpha: light ? 0.8 : 0.16)),
                           ),
@@ -410,11 +411,11 @@ class FamilyHeroCard extends StatelessWidget {
     Widget chip(String label, [IconData? icon]) => ClipRRect(
           borderRadius: BorderRadius.circular(99),
           child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+            filter: ImageFilter.blur(sigmaX: GlassThemeExtension.sigmaMedium, sigmaY: GlassThemeExtension.sigmaMedium),
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
               decoration: BoxDecoration(
-                color: light ? Colors.white.withValues(alpha: 0.6) : Colors.white.withValues(alpha: 0.12),
+                color: light ? Colors.white.withValues(alpha: 0.48) : Colors.white.withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(99),
                 border: Border.all(color: Colors.white.withValues(alpha: light ? 0.85 : 0.16)),
               ),
@@ -449,7 +450,7 @@ class FamilyHeroCard extends StatelessWidget {
               ).createShader(rect),
               child: ClipRect(
                 child: BackdropFilter(
-                  filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+                  filter: ImageFilter.blur(sigmaX: GlassThemeExtension.sigmaMedium, sigmaY: GlassThemeExtension.sigmaMedium),
                   child: DecoratedBox(
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
