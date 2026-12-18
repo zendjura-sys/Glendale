@@ -6,6 +6,7 @@ import {
     Split,
     ChartLine,
     Unlink,
+    Bug,
     Gauge,
     HeartPulse,
     Activity,
@@ -325,6 +326,11 @@ function groups(): { title: string; description: string; items: Item[] }[] {
                     icon: HeartPulse,
                 },
                 { label: tr('Швидкість'), href: '/admin/vitals', icon: Gauge },
+                {
+                    label: tr('Помилки застосунку'),
+                    href: '/admin/app-errors',
+                    icon: Bug,
+                },
                 {
                     label: tr('Доставка пушів'),
                     href: '/admin/push-stats',

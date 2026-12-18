@@ -2,6 +2,8 @@ import 'kept_tabs.dart';
 import 'tab_screens.dart';
 
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io' show HttpException;
 
 import 'package:app_links/app_links.dart';
 import 'package:audio_service/audio_service.dart';
@@ -15,7 +17,10 @@ import 'package:home_widget/home_widget.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'ai_helpers.dart';
+import 'package:http/http.dart' as http;
 import 'api.dart';
+import 'error_reporter.dart';
+import 'account.dart' show whatsNewVersion;
 import 'app_login.dart';
 import 'audio.dart';
 import 'full_player.dart' show showFullPlayer, fullPlayerOpen;
@@ -150,6 +155,23 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   if (isMobile) await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   final prefs = await SharedPreferences.getInstance();
+  // Звіти про помилки (Адмінка → Помилки застосунку) — найпершими, щоб ловити й збої старту.
+  GoRouter? reportRouter;
+  ErrorReporter(
+    prefs: prefs,
+    version: whatsNewVersion,
+    platform: isAndroid ? 'android' : 'pc',
+    route: () => reportRouter?.state.matchedLocation,
+    send: (reports) async {
+      final response = await http.post(
+        Uri.parse('${Api.root}/api/v1/app/errors'),
+        headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
+        body: jsonEncode({'reports': reports}),
+      ).timeout(const Duration(seconds: 20));
+      // Збій сервера — спробуємо пізніше; відхилений звіт (422) повторювати немає сенсу.
+      if (response.statusCode >= 500 || response.statusCode == 429) throw HttpException('${response.statusCode}');
+    },
+  ).install();
   // Тема до першого кадру (збережена на телефоні); з акаунта — після входу (Session).
   ThemeController.instance.init(prefs);
   // Словник мови — до першого кадру (збережений на телефоні), свіжий — із сервера у фоні.
@@ -219,6 +241,7 @@ Future<void> main() async {
     // Без інтернету, але з завантаженою музикою — одразу в розділ музики.
     initialLocation: session.token == null ? '/login' : (!Api.online.value && !downloads.isEmpty ? '/music' : '/feed'),
   );
+  reportRouter = router;
 
   unawaited(refreshLanguage(session.api));
   // Натиснули картку плеєра в шторці чи на заблокованому екрані — розгортаємо «Зараз грає».
