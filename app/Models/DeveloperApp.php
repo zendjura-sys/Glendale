@@ -36,6 +36,7 @@ use Illuminate\Support\Facades\Storage;
  * @property string|null $bot_category категорія каталогу (BotCatalog::CATEGORIES)
  * @property Carbon|null $bot_unlisted_at адміністрація прибрала з каталогу
  * @property string|null $bot_unlisted_reason
+ * @property bool $protect_seal_webhooks Шифрувати дані вебхуків сертифікатом GC ID Protect
  * @property-read string|null $bot_avatar_url
  * @property bool $confidential
  * @property list<string> $redirect_uris
@@ -154,6 +155,7 @@ class DeveloperApp extends Model
             'bot_signing_key' => 'encrypted',
             'bot_builder' => 'array',
             'bot_listed' => 'boolean',
+            'protect_seal_webhooks' => 'boolean',
             'bot_unlisted_at' => 'datetime',
         ];
     }
@@ -180,6 +182,12 @@ class DeveloperApp extends Model
     protected function botAvatarUrl(): Attribute
     {
         return Attribute::get(fn () => $this->bot_avatar_path ? Storage::disk('public')->url($this->bot_avatar_path) : null);
+    }
+
+    /** @return HasMany<ProtectCertificate, $this> */
+    public function protectCertificates(): HasMany
+    {
+        return $this->hasMany(ProtectCertificate::class);
     }
 
     /** @return HasMany<BotInstall, $this> */

@@ -2,6 +2,15 @@
 
 Робоча гілка — `ccr-bdc730e6-usrla4`. Завдання та їхні позначки зберігаються в [backlog.md](backlog.md). Тут наведено рішення, перевірки та обмеження для наступного розробника. Перед продовженням звірте журнал із поточним кодом і `git log`.
 
+## 2026-12-19 — GC ID Protect Certification (Claude)
+
+- Напис у футері «Захищено GC ID» → «GC ID Protect».
+- Власний центр сертифікації: `App\Services\Protect\GcIdProtect` (Root CA → Issuing CA → сертифікати), команда `php artisan gcid-protect:init` (кореневий ключ під паролем власника, решта — під `APP_KEY`; див. `docs/SECRETS.md` §4a).
+- Рівні: Базовий (RSA 2048, 365 днів, пошта), Посилений (3072, 180, 2FA), Максимальний (4096, 90, 2FA + Dev Pro); рівень — у політиці сертифіката `2.25.…/1-3`.
+- Розробник: CSR у порталі (приватний ключ лишається в нього), завантаження з ланцюгом, відкликання, до 3 чинних.
+- У проєкті: вебхуки підписано службовим сертифікатом GameCon (`X-GameCon-Protect-Signature`), дані вебхуків і `userinfo` (`X-GameCon-Protect: seal`) шифруються сертифікатом застосунку (JWE RSA-OAEP + A256GCM). Публічно: `/gcid-protect`, `/gcid-protect/{root.crt,issuing.crt,chain.pem,gamecon.crt}`, `/gcid-protect/status/{serial}` (підписана відповідь). Адмінка: `/admin/gcid-protect` (відкликання в журналі).
+- Перевірки: pint, phpstan, `npm run check`, tsc, i18n, `GcIdProtectTest` + тести розробників/лобі/режимів.
+
 ## 2026-12-19 — Каталог ботів (Claude)
 
 - `/bots` (міст `GET api/v1/site/bots`): пошук, 6 категорій, популярні/нові; показ лише робочих ботів (увімкнений, публічний, не заблокований, з токеном або конструктором). `App\Services\Bots\BotCatalog`.

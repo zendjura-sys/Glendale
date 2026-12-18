@@ -94,6 +94,17 @@ app(SiteSettings::class)->putSecret('kodik_token', $value); // null или '' �
 
 ---
 
+## 4a. GC ID Protect Certification (центр сертифікації)
+
+- Каталог `GCID_PROTECT_DIR` (за замовчуванням `storage/app/private/gcid-protect`, не в git):
+  `root.crt`, `issuing.crt` (публічні), `root.key` (зашифрований паролем власника, AES-256),
+  `issuing.key` і `service.key` (зашифровані `APP_KEY`).
+- Створює власник на сервері: `php artisan gcid-protect:init` (пароль ніде не зберігається — у менеджер паролів).
+  Після створення `root.key` бажано перенести офлайн: він потрібен лише для нового видавничого центру.
+- Перевипуск `APP_KEY` робить `issuing.key` і `service.key` нечитабельними → потрібен `gcid-protect:init --force`
+  (усі видані сертифікати буде відкликано). Службовий сертифікат щороку: `gcid-protect:init --renew-service`.
+- Приватні ключі розробників на GameCon не потрапляють: розробник надсилає лише CSR.
+
 ## 5. Что публично «по природе» (это не утечка)
 
 - `mobile/android/app/google-services.json` — Firebase‑конфиг Android. Он всё равно внутри каждого APK.

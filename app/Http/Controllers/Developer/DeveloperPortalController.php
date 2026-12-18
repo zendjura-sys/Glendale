@@ -9,6 +9,7 @@ use App\Models\DeveloperApp;
 use App\Models\DeveloperToken;
 use App\Models\DeveloperWebhookDelivery;
 use App\Models\PaymentOrder;
+use App\Models\ProtectCertificate;
 use App\Services\Billing\Checkout;
 use App\Services\Bots\BotBuilder;
 use App\Services\Bots\BotCatalog;
@@ -17,6 +18,7 @@ use App\Services\Developer\DeveloperPro;
 use App\Services\Developer\DeveloperWebhooks;
 use App\Services\Developer\OAuthServer;
 use App\Services\Geo\CountryRestrictions;
+use App\Services\Protect\GcIdProtect;
 use App\Services\Voice\LiveKit;
 use App\Support\Developer\ApiCatalog;
 use App\Support\I18n\Locales;
@@ -58,6 +60,14 @@ class DeveloperPortalController extends Controller
             // Пакет GameCon Dev Pro (№305): що входить, ціна, чи діє.
             'pro' => app(DeveloperPro::class)->card($user),
             'reveal' => session('developer_reveal'),
+            // GC ID Protect Certification: рівні й чого бракує власникові для кожного.
+            'protect' => [
+                'ready' => app(GcIdProtect::class)->ready(),
+                'levels' => collect(GcIdProtect::LEVELS)->map(fn (array $l, string $key) => [
+                    'key' => $key, 'label' => $l['label'], 'days' => $l['days'], 'bits' => $l['bits'], 'needs' => $l['needs'],
+                    'missing' => $user ? app(GcIdProtect::class)->missing($user, $key) : null,
+                ])->values(),
+            ],
             // Мови для SDK: «авто» завжди; конкретна — якщо не заборонено для країни розробника.
             'sdk_locales' => $this->canPickLocale() ? app(Locales::class)->allOptions() : [],
         ]);
@@ -368,6 +378,21 @@ class DeveloperPortalController extends Controller
                 'has_secret' => $app->webhook_secret !== null,
                 'deliveries' => DeveloperWebhookDelivery::query()->where('developer_app_id', $app->id)->latest('id')->limit(10)->get()
                     ->map(fn (DeveloperWebhookDelivery $d) => ['id' => $d->id, 'event' => $d->event, 'status' => $d->status, 'code' => $d->response_code, 'attempts' => $d->attempts, 'error' => $d->error, 'at' => $d->created_at?->toIso8601String()])->values(),
+            ],
+            // GC ID Protect Certification: сертифікати застосунку й шифрування вебхуків.
+            'protect' => [
+                'seal_webhooks' => $app->protect_seal_webhooks,
+                'certificates' => $app->protectCertificates()->latest('id')->limit(10)->get()
+                    ->map(fn (ProtectCertificate $c) => [
+                        'id' => $c->id,
+                        'serial' => $c->serial,
+                        'level' => $c->level,
+                        'key_bits' => $c->key_bits,
+                        'fingerprint' => $c->fingerprint,
+                        'not_after' => $c->not_after->toIso8601String(),
+                        'status' => $c->status(),
+                        'revoke_reason' => $c->revoke_reason,
+                    ])->values(),
             ],
         ];
     }

@@ -13,6 +13,8 @@ use App\Models\User;
 use App\Models\UserBlock;
 use App\Services\FriendshipService;
 use App\Services\Presence\PlayingStatus;
+use App\Services\Protect\GcIdProtect;
+use App\Services\Protect\Jwe;
 use App\Support\Developer\ApiCatalog;
 use App\Support\Modules\ModuleManager;
 use App\Support\Plugins\Plugins;
@@ -89,7 +91,7 @@ class DeveloperApiController extends Controller
         $token = $request->attributes->get('oauth_token');
         $email = $token->can('email');
 
-        return response()->json([
+        $info = [
             'sub' => (string) $user->id,
             'id' => $user->id,
             'preferred_username' => $user->username,
@@ -102,7 +104,19 @@ class DeveloperApiController extends Controller
             'email_verified' => $email ? $user->email_verified_at !== null : null,
             // Токен для дзвіночка на сайті (embed.js data-gamecon-bell): лише з правом notifications.
             'bell_token' => $token->can('notifications') && $token->app !== null ? EmbedKitController::bellToken($user, $token->app) : null,
-        ]);
+        ];
+        // GC ID Protect: «X-GameCon-Protect: seal» — профіль зашифровано сертифікатом застосунку (JWE).
+        if (strtolower((string) $request->header('X-GameCon-Protect')) === 'seal') {
+            $cert = $token->app !== null ? app(GcIdProtect::class)->activeFor($token->app) : null;
+            if ($cert === null) {
+                return response()->json(['message' => 'У застосунку немає чинного сертифіката GC ID Protect.'], 409);
+            }
+
+            return response()->json(['sub' => (string) $user->id, 'kid' => $cert->serial, 'sealed' => Jwe::seal($cert->certificate, $cert->serial, (string) json_encode($info, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES))])
+                ->header('Cache-Control', 'no-store');
+        }
+
+        return response()->json($info);
     }
 
     /** Публічний профіль за ніком (закритий профіль — лише ім’я й аватар). */

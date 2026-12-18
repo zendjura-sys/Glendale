@@ -24,6 +24,8 @@ import {
     type WebhookInfo,
 } from '@/components/developers/webhook-panel';
 import { BotPanel } from '@/components/developers/bot-panel';
+import { ProtectPanel } from '@/components/developers/protect-panel';
+import type { ProtectInfo } from '@/components/developers/protect-panel';
 import type { BotInfo } from '@/components/developers/bot-panel';
 import { tr } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
@@ -51,6 +53,7 @@ type DevApp = {
     rate_limit: number | null;
     webhook: WebhookInfo;
     bot: BotInfo;
+    protect: ProtectInfo;
 };
 
 type Props = {
@@ -838,6 +841,12 @@ function AppCard({
             />
 
             <WebhookPanel appId={app.id} webhook={app.webhook} />
+
+            <ProtectPanel
+                appId={app.id}
+                clientId={app.client_id}
+                protect={app.protect}
+            />
 
             {app.rate_limit && (
                 <p className="text-xs text-white/45">

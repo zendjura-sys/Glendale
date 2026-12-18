@@ -132,6 +132,7 @@ use App\Http\Controllers\PostSeriesController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProfileSocialController;
 use App\Http\Controllers\PromoController;
+use App\Http\Controllers\ProtectController;
 use App\Http\Controllers\PublicPageController;
 use App\Http\Controllers\QuestController;
 use App\Http\Controllers\RailController;
@@ -226,6 +227,10 @@ Route::get('developers/bots', [Developer\DeveloperBotController::class, 'docs'])
 Route::get('bots', [Bots\BotController::class, 'catalog'])->middleware('throttle:120,1')->name('bots.catalog');
 Route::get('developers/bots/templates/{key}.zip', [Developer\DeveloperBotController::class, 'template'])->whereIn('key', array_keys(BotTemplates::CODE))->middleware('throttle:30,1')->name('developers.bots.template');
 Route::get('developers/pro', [Developer\DeveloperPortalController::class, 'pro'])->name('developers.pro');
+// GC ID Protect Certification: опис, сертифікати центру, стан сертифіката за номером (публічно).
+Route::get('gcid-protect', [ProtectController::class, 'index'])->name('gcid-protect');
+Route::get('gcid-protect/{file}', [ProtectController::class, 'file'])->whereIn('file', ['root.crt', 'issuing.crt', 'chain.pem', 'gamecon.crt'])->middleware('throttle:60,1')->name('gcid-protect.file');
+Route::get('gcid-protect/status/{serial}', [ProtectController::class, 'status'])->where('serial', '[0-9A-Fa-f]{1,32}')->middleware('throttle:120,1')->name('gcid-protect.status');
 Route::get('developers/ideas', [Developer\DeveloperPortalController::class, 'ideas'])->name('developers.ideas');
 Route::get('developers/plugins', [Developer\CmsPluginsController::class, 'index'])->name('developers.plugins');
 Route::get('developers/plugins/{plugin}', [Developer\CmsPluginsController::class, 'show'])->where('plugin', '[a-z]+')->name('developers.plugins.show');
@@ -1639,6 +1644,11 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
         Route::post('apps/{app}/bot/avatar', [Developer\DeveloperBotController::class, 'avatar'])->whereNumber('app')->middleware('throttle:10,1')->name('apps.bot.avatar');
         Route::put('apps/{app}/bot/builder', [Developer\DeveloperBotController::class, 'builder'])->whereNumber('app')->middleware('throttle:30,1')->name('apps.bot.builder');
         Route::get('bots/templates', [Developer\DeveloperBotController::class, 'builderTemplates'])->name('bots.templates');
+        // GC ID Protect Certification: сертифікати застосунку (CSR → сертифікат), шифрування вебхуків.
+        Route::post('apps/{app}/protect', [Developer\ProtectCertificatesController::class, 'store'])->whereNumber('app')->middleware('throttle:10,1')->name('apps.protect.store');
+        Route::get('apps/{app}/protect/{certificate}', [Developer\ProtectCertificatesController::class, 'download'])->whereNumber(['app', 'certificate'])->name('apps.protect.download');
+        Route::post('apps/{app}/protect/{certificate}/revoke', [Developer\ProtectCertificatesController::class, 'revoke'])->whereNumber(['app', 'certificate'])->middleware('throttle:20,1')->name('apps.protect.revoke');
+        Route::put('apps/{app}/protect/seal', [Developer\ProtectCertificatesController::class, 'seal'])->whereNumber('app')->middleware('throttle:20,1')->name('apps.protect.seal');
     });
     // OAuth: екран згоди (лише для тих, хто увійшов).
     Route::get('oauth/authorize', [Developer\OAuthController::class, 'authorize'])->name('oauth.authorize');
@@ -1974,6 +1984,8 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
         Route::put('health/threshold', [Admin\HealthController::class, 'threshold'])->name('health.threshold');
         Route::get('alerts', [Admin\AlertsController::class, 'index'])->name('alerts.index');
         Route::get('developer-apps', [Admin\DeveloperAppsController::class, 'index'])->name('developer-apps.index');
+        Route::get('gcid-protect', [Admin\ProtectCertificatesController::class, 'index'])->name('gcid-protect.index');
+        Route::post('gcid-protect/{certificate}/revoke', [Admin\ProtectCertificatesController::class, 'revoke'])->whereNumber('certificate')->name('gcid-protect.revoke');
         Route::get('push-stats', [Admin\PushStatsController::class, 'index'])->name('push-stats.index');
         Route::post('developer-apps/{app}/block', [Admin\DeveloperAppsController::class, 'block'])->whereNumber('app')->name('developer-apps.block');
         Route::put('developer-apps/{app}/limit', [Admin\DeveloperAppsController::class, 'limit'])->whereNumber('app')->name('developer-apps.limit');

@@ -7,6 +7,8 @@ use App\Models\DeveloperApp;
 use App\Models\DeveloperToken;
 use App\Models\DeveloperWebhookDelivery;
 use App\Models\User;
+use App\Services\Protect\GcIdProtect;
+use App\Services\Protect\Jwe;
 use App\Support\Net\PublicUrl;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
@@ -101,8 +103,27 @@ class DeveloperWebhooks
 
             return false;
         }
-        $body = (string) json_encode($delivery->payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        $payload = $delivery->payload;
+        // GC ID Protect: дані події шифруються сертифікатом застосунку (JWE), якщо розробник це ввімкнув.
+        $protect = app(GcIdProtect::class);
+        $cert = $app->protect_seal_webhooks ? $protect->activeFor($app) : null;
+        if ($cert !== null && array_key_exists('data', $payload)) {
+            $payload['sealed'] = Jwe::seal($cert->certificate, $cert->serial, (string) json_encode($payload['data'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+            unset($payload['data']);
+        }
+        $body = (string) json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         $timestamp = (string) now()->timestamp;
+        $headers = [
+            'X-GameCon-Event' => $delivery->event,
+            'X-GameCon-Delivery' => (string) ($delivery->payload['id'] ?? $delivery->id),
+            'X-GameCon-Timestamp' => $timestamp,
+            'X-GameCon-Signature' => 'sha256='.self::sign($app->webhook_secret, $timestamp, $body),
+        ];
+        // Підпис службовим сертифікатом GameCon — перевіряється ланцюгом GC ID Protect без спільного секрету.
+        if (($signed = $protect->signService($timestamp.'.'.$body)) !== null) {
+            $headers['X-GameCon-Protect-Certificate'] = $signed['serial'];
+            $headers['X-GameCon-Protect-Signature'] = 'rsa-sha256='.$signed['signature'];
+        }
         $options = ['allow_redirects' => false];
         $resolve = PublicUrl::curlResolve($inspected);
         if ($resolve !== [] && defined('CURLOPT_RESOLVE')) {
@@ -111,12 +132,7 @@ class DeveloperWebhooks
         try {
             $response = Http::connectTimeout(4)->timeout(8)->withOptions($options)
                 ->withUserAgent('GameCon-Webhooks/1.0 (+https://gamecon.online/developers)')
-                ->withHeaders([
-                    'X-GameCon-Event' => $delivery->event,
-                    'X-GameCon-Delivery' => (string) ($delivery->payload['id'] ?? $delivery->id),
-                    'X-GameCon-Timestamp' => $timestamp,
-                    'X-GameCon-Signature' => 'sha256='.self::sign($app->webhook_secret, $timestamp, $body),
-                ])
+                ->withHeaders($headers)
                 ->withBody($body, 'application/json')
                 ->post($url);
             $ok = $response->successful();

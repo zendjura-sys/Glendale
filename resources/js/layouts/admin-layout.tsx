@@ -391,6 +391,11 @@ function groups(): { title: string; description: string; items: Item[] }[] {
                     href: '/admin/developer-apps',
                     icon: Code2,
                 },
+                {
+                    label: 'GC ID Protect Certification',
+                    href: '/admin/gcid-protect',
+                    icon: ShieldCheck,
+                },
             ],
         },
         {
