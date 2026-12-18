@@ -1,4 +1,4 @@
-import { Lightbulb, Trash2, Upload } from 'lucide-react';
+import { Lightbulb, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Button, Card, Input, Loading, StatTile, useAction, useSite } from '@/components/kit';
 import { useNav } from '@/lib/nav';
@@ -30,7 +30,6 @@ export function CommunityGrowth({ slug }: { slug: string }) {
     const partners = useSite<Partners>(`/c/${slug}/partners`);
     const manage = roles.data?.can_manage ?? false;
     const insights = useSite<Insights>(manage ? `/c/${slug}/insights` : null);
-    const discord = useSite<{ linked: boolean }>(manage ? `/c/${slug}/discord` : null);
     const { run, busy } = useAction();
     const [pick, setPick] = useState<number[] | null>(null);
     const [name, setName] = useState('');
@@ -128,11 +127,6 @@ export function CommunityGrowth({ slug }: { slug: string }) {
                                 Додати
                             </Button>
                         </div>
-                        {discord.data && (
-                            <Button disabled={busy || !discord.data.linked} onClick={() => void run('POST', `/c/${slug}/discord/import`, {}, undefined, reloadAll)}>
-                                <Upload size={15} /> {discord.data.linked ? 'Перенести сервер Discord' : 'Підключіть бота Discord, щоб перенести сервер'}
-                            </Button>
-                        )}
                     </div>
                 )}
             </Card>

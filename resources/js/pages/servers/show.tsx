@@ -6,7 +6,6 @@ import {
     ServerVerifiedBadge,
 } from '@/components/servers/server-verified';
 import type { VerificationData } from '@/components/servers/server-verified';
-import { CrosspostButton } from '@/components/gc/crosspost-button';
 import { EmbedButton } from '@/components/gc/embed-button';
 import {
     ArrowLeft,
@@ -62,7 +61,6 @@ type Props = {
     events: CalendarEvent[];
     event_hosts: { id: number | null; name: string }[];
     event_types: Record<string, string>;
-    discord_events: { connected: boolean; invite: string | null };
     playing_now: UserCard[];
     playing_count: number;
     saved: boolean;
@@ -125,7 +123,6 @@ export default function ServerShow({
     events,
     event_hosts,
     event_types,
-    discord_events,
     playing_now,
     playing_count,
     saved,
@@ -363,30 +360,6 @@ export default function ServerShow({
                         </p>
                     ) : (
                         <EventList events={events} />
-                    )}
-                    {discord_events.connected ? (
-                        <p className="mt-3 text-xs text-white/40">
-                            {tr(
-                                'Події з Discord проєкту підтягуються автоматично.',
-                            )}
-                        </p>
-                    ) : (
-                        discord_events.invite && (
-                            <p className="mt-3 text-xs text-white/45">
-                                {tr('Адміністрація проєкту? Додайте')}{' '}
-                                <a
-                                    href={discord_events.invite}
-                                    target="_blank"
-                                    rel="noreferrer noopener"
-                                    className="text-sky-400 hover:text-white"
-                                >
-                                    {tr('бота GameCon')}
-                                </a>{' '}
-                                {tr(
-                                    'на свій Discord — заплановані події звідти самі з’являться тут і в календарі гравців.',
-                                )}
-                            </p>
-                        )
                     )}
                     {event_hosts.length > 0 && (
                         <details className="gc-solid-2 mt-4 rounded-2xl p-3">
@@ -868,9 +841,6 @@ export default function ServerShow({
                                     path={`/widget/s/${server.slug}`}
                                 />
                                 <ServerWidgetBuilder slug={server.slug} />
-                                <CrosspostButton
-                                    owner={{ type: 'server', id: server.id }}
-                                />
                             </div>
                         )}
                         {newsOn && ownership.is_owner && (

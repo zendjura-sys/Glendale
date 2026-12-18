@@ -434,13 +434,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
           if (session.pluginOn('cosmetics_shop')) _link(LucideIcons.sparkles, tr('Моє оформлення'), '/settings/my-look'),
         ]),
       ),
-      if (session.pluginOn('stream_schedule') || session.pluginOn('crossposting') || session.pluginOn('author_subscriptions')) ...[
+      if (session.pluginOn('stream_schedule') || session.pluginOn('author_subscriptions')) ...[
         SettingsGroupLabel(tr('Автор і стрімер')),
         Glass(
           padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
           child: Column(children: [
             if (session.pluginOn('stream_schedule')) _link(LucideIcons.calendarClock, tr('Розклад стрімів'), '/settings/stream-schedule', hint: tr('Коли ви в ефірі — глядачі бачать найближчий стрім')),
-            if (session.pluginOn('crossposting')) _link(LucideIcons.send, tr('Автопостинг'), '/settings/crosspost', hint: tr('Записи й старт стріму в Discord або Telegram')),
             if (session.pluginOn('author_subscriptions')) _link(LucideIcons.heartHandshake, tr('Підписки'), '/settings/subscriptions', hint: tr('Платні рівні для підписників')),
           ]),
         ),

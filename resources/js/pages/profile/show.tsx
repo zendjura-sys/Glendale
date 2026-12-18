@@ -11,7 +11,6 @@ import {
     usePage,
 } from '@inertiajs/react';
 import { ErrorBoundary } from '@/components/gc/error-boundary';
-import { CrosspostButton } from '@/components/gc/crosspost-button';
 import { AuthorStatsButton } from '@/components/profile/author-stats';
 import { AccountCard } from '@/components/profile/account-card';
 import type { AccountCardData } from '@/components/profile/account-card';
@@ -999,12 +998,6 @@ export default function ProfileShow({
                                         path={`/widget/u/${profile.username}`}
                                     />
                                 )}
-                                <CrosspostButton
-                                    owner={{
-                                        type: 'user',
-                                        id: profile.id,
-                                    }}
-                                />
                                 <AuthorStatsButton />
                                 {pixelOn && (
                                     <Link

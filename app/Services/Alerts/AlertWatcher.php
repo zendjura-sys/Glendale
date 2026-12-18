@@ -5,7 +5,7 @@ namespace App\Services\Alerts;
 use App\Models\Family;
 use App\Models\User;
 use App\Notifications\AirAlertNotice;
-use App\Services\Families\FamilyBot;
+use App\Services\Families\FamilyChat;
 use App\Services\Push\PushNotifier;
 use Carbon\CarbonImmutable;
 use Illuminate\Notifications\DatabaseNotification;
@@ -315,7 +315,7 @@ class AlertWatcher
     }
 
     /**
-     * Сім’ї, що ввімкнули тривоги в боті: regionId → id сімей. Вебхуки зашифровані, тож читаємо в PHP (сімей мало).
+     * Сім’ї, що ввімкнули тривоги в чаті: regionId → id сімей. Вебхуки зашифровані, тож читаємо в PHP (сімей мало).
      *
      * @return array<string, list<int>>
      */
@@ -325,8 +325,7 @@ class AlertWatcher
         Family::query()->whereNotNull('webhooks')->select(['id', 'webhooks'])->chunkById(500, function ($families) use (&$out) {
             foreach ($families as $family) {
                 $unit = $family->webhook('alerts');
-                $bot = $family->webhook('discord') || ($family->webhook('telegram_token') && $family->webhook('telegram_chat'));
-                if (is_string($unit) && $unit !== '' && $bot) {
+                if (is_string($unit) && $unit !== '') {
                     $out[$unit][] = $family->id;
                 }
             }
@@ -336,7 +335,7 @@ class AlertWatcher
     }
 
     /**
-     * Тривога чи відбій у бот сім’ї. У черзі — щоб повільний Discord/Telegram не затримував пуші людям.
+     * Тривога чи відбій у чат сім’ї. У черзі — щоб не затримувати пуші людям.
      *
      * @param  list<int>  $families
      */
@@ -357,7 +356,7 @@ class AlertWatcher
             dispatch(function () use ($id, $text) {
                 $family = Family::query()->find($id);
                 if ($family !== null) {
-                    rescue(fn () => app(FamilyBot::class)->send($family, $text, 'Тривога'), report: false);
+                    rescue(fn () => app(FamilyChat::class)->announce($family, $text), report: false);
                 }
             });
         }

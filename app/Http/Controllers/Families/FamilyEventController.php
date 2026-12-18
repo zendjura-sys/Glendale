@@ -6,7 +6,6 @@ use App\Models\Family;
 use App\Models\FamilyEvent;
 use App\Models\FamilyEventAttendance;
 use App\Models\FamilySeason;
-use App\Services\Families\FamilyAudit;
 use App\Services\Families\FamilyEvents;
 use App\Services\Families\FamilyRating;
 use App\Services\Families\SeasonCard;
@@ -189,7 +188,6 @@ class FamilyEventController extends FamilyBaseController
                     'top' => $s->top,
                     'image' => "/f/{$family->slug}/rating/seasons/{$s->number}.png",
                 ])->values(),
-            'can_share' => $this->gate->can($member, $family, 'settings.manage') && ($family->webhook('discord') || $family->webhook('telegram_token')),
         ]);
     }
 
@@ -205,23 +203,6 @@ class FamilyEventController extends FamilyBaseController
             'Cache-Control' => 'private, max-age=3600',
             'Content-Disposition' => 'inline; filename="season-'.$number.'.png"',
         ]);
-    }
-
-    /** Надіслати картинку підсумків у Discord і Telegram сім’ї (ті, що підключені в налаштуваннях). */
-    public function shareSeason(Request $request, Family $family, int $number, SeasonCard $cards, FamilyAudit $audit): RedirectResponse
-    {
-        $member = $this->member($request, $family, 'settings.manage', write: true);
-        $season = FamilySeason::query()->where('family_id', $family->id)->where('number', $number)->firstOrFail();
-        $result = $cards->share($family, $season);
-        $audit->log($family, 'SEASON_SHARE', $member, null, ['season' => $number, 'channels' => $result]);
-        $ok = array_keys(array_filter($result));
-        Inertia::flash('toast', $result === []
-            ? ['type' => 'error', 'message' => 'Підключіть Discord чи Telegram у налаштуваннях сім’ї.']
-            : ($ok !== []
-                ? ['type' => 'success', 'message' => 'Надіслано: '.implode(', ', array_map('ucfirst', $ok)).'.']
-                : ['type' => 'error', 'message' => 'Не вдалося надіслати — перевірте вебхук і бота.']));
-
-        return back();
     }
 
     public function endSeason(Request $request, Family $family, FamilyRating $rating): RedirectResponse

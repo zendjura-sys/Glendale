@@ -7,7 +7,6 @@ use App\Models\GtaServer;
 use App\Services\Alerts\UkraineAlarm;
 use App\Services\Donations\MonobankJar;
 use App\Services\Families\FamilyAudit;
-use App\Services\Families\FamilyBot;
 use App\Services\Families\FamilyChat;
 use App\Services\Families\FamilyNotifier;
 use App\Services\Families\FamilyTemplates;
@@ -45,10 +44,7 @@ class FamilySettingsController extends FamilyBaseController
                 'is_recruiting' => $family->is_recruiting,
             ],
             'webhooks' => [
-                'discord' => $family->webhook('discord') ? Str::mask((string) $family->webhook('discord'), '•', 40, -6) : null,
-                'telegram_token' => $family->webhook('telegram_token') ? Str::mask((string) $family->webhook('telegram_token'), '•', 4, -4) : null,
-                'telegram_chat' => $family->webhook('telegram_chat'),
-                // Тривоги в боті: обране місце з довідника UkraineAlarm.
+                // Тривоги в чаті сім’ї: обране місце з довідника UkraineAlarm.
                 'alerts' => $this->alertPlace($family->webhook('alerts')),
             ],
             'jar' => ['url' => $family->donation_jar, 'note' => $family->donation_note],
@@ -277,63 +273,27 @@ class FamilySettingsController extends FamilyBaseController
         return back();
     }
 
+    /** Тривоги в чаті сім’ї: місце з довідника (решта старих полів вебхуків більше не використовується). */
     public function webhooks(Request $request, Family $family, FamilyAudit $audit): RedirectResponse
     {
         $member = $this->member($request, $family, 'settings.manage', write: true);
         $data = $request->validate([
-            'discord' => ['nullable', 'string', 'max:300', 'regex:'.FamilyBot::DISCORD_PATTERN],
-            'telegram_token' => ['nullable', 'string', 'max:80', 'regex:'.FamilyBot::TELEGRAM_TOKEN_PATTERN],
-            'telegram_chat' => ['nullable', 'string', 'max:40', 'regex:/^(-?\d{5,20}|@\w{4,40})$/'],
             'alerts' => ['nullable', 'string', 'max:20'],
-            'clear' => ['nullable', Rule::in(['discord', 'telegram', 'alerts'])],
-        ], [
-            'discord.regex' => 'Вставте адресу вебхука Discord: https://discord.com/api/webhooks/…',
-            'telegram_token.regex' => 'Токен бота від @BotFather має вигляд 123456789:AA…',
-            'telegram_chat.regex' => 'Chat ID — число (для груп від’ємне) або @канал.',
+            'clear' => ['nullable', Rule::in(['alerts'])],
         ]);
 
         $hooks = $family->webhooks ?? [];
-        if (($data['clear'] ?? null) === 'discord') {
-            unset($hooks['discord']);
-        } elseif (($data['clear'] ?? null) === 'telegram') {
-            unset($hooks['telegram_token'], $hooks['telegram_chat']);
-        } elseif (($data['clear'] ?? null) === 'alerts') {
+        if (($data['clear'] ?? null) === 'alerts') {
             unset($hooks['alerts']);
-        } else {
-            if (filled($data['alerts'] ?? null)) {
-                abort_unless($this->alertPlace($data['alerts']) !== null, 422, 'Такого місця немає в довіднику тривог.');
-                $hooks['alerts'] = $data['alerts'];
-            }
-            foreach (['discord', 'telegram_token'] as $key) {
-                if (filled($data[$key] ?? null)) {
-                    $hooks[$key] = trim((string) $data[$key]);
-                }
-            }
-            if (array_key_exists('telegram_chat', $data)) {
-                $hooks['telegram_chat'] = $data['telegram_chat'];
-            }
+        } elseif (filled($data['alerts'] ?? null)) {
+            abort_unless($this->alertPlace($data['alerts']) !== null, 422, 'Такого місця немає в довіднику тривог.');
+            $hooks['alerts'] = $data['alerts'];
         }
 
         $family->update(['webhooks' => $hooks]);
-        $audit->log($family, 'WEBHOOKS_UPDATE', $member, null, [
-            'discord' => isset($hooks['discord']),
-            'telegram' => isset($hooks['telegram_token'], $hooks['telegram_chat']),
-            'alerts' => $hooks['alerts'] ?? null,
-        ]);
+        $audit->log($family, 'WEBHOOKS_UPDATE', $member, null, ['alerts' => $hooks['alerts'] ?? null]);
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Налаштування бота збережено.']);
-
-        return back();
-    }
-
-    public function test(Request $request, Family $family, FamilyBot $bot): RedirectResponse
-    {
-        $this->member($request, $family, 'settings.manage', write: true);
-        $result = $bot->send($family, 'Тестове повідомлення від GameCon. Якщо ви це бачите — бот налаштовано ✅', "[{$family->tag}] {$family->name}");
-
-        Inertia::flash('toast', $result === []
-            ? ['type' => 'error', 'message' => 'Спершу додайте вебхук Discord або бота Telegram.']
-            : ['type' => in_array(false, $result, true) ? 'error' : 'success', 'message' => collect($result)->map(fn ($ok, $k) => ($k === 'discord' ? 'Discord' : 'Telegram').': '.($ok ? 'надіслано' : 'помилка'))->implode(' · ')]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Налаштування тривог збережено.']);
 
         return back();
     }
@@ -344,7 +304,7 @@ class FamilySettingsController extends FamilyBaseController
         abort_unless($family->isActive(), 423, 'Сім’ю призупинено — звіт недоступний.');
 
         $result = $digest->send($family, force: true) ?? [];
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Тижневий звіт надіслано: '.(collect($result)->filter()->keys()->map(fn ($k) => ['chat' => 'чат', 'discord' => 'Discord', 'telegram' => 'Telegram'][$k] ?? $k)->implode(', ') ?: 'немає каналів')]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Тижневий звіт надіслано: '.(($result['chat'] ?? false) ? 'чат сім’ї' : 'немає каналів (увімкніть чат)')]);
 
         return back();
     }

@@ -174,7 +174,6 @@ String appPathFor(String? sitePath) {
     case 'me':
       return rest(1) == 'author-stats' ? '/me/author-stats' : '/feed';
     case 'settings':
-      if (rest(1) == 'crosspost') return '/settings/crosspost$query';
       if (['links', 'account-type', 'pixel-avatar', 'subscriptions', 'stream-schedule'].contains(rest(1))) return '/settings/${rest(1)}';
       return rest(1) == 'keyword-alerts' ? '/keyword-alerts' : '/settings';
     case 'id':

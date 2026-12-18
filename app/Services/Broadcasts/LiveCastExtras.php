@@ -12,7 +12,6 @@ use App\Models\Moment;
 use App\Models\Post;
 use App\Models\User;
 use App\Notifications\LivecastNotice;
-use App\Services\Crosspost\Crossposting;
 use App\Services\FriendshipService;
 use App\Support\Plugins\Plugins;
 use Carbon\CarbonInterface;
@@ -526,11 +525,6 @@ class LiveCastExtras
                 'body' => $text."\n\nПриходьте дивитися — /livecast",
                 'visibility' => Post::VISIBILITY_PUBLIC,
                 'comments_enabled' => true,
-            ]);
-            app(Crossposting::class)->dispatch('user', $host->id, 'streams', [
-                'title' => $host->name.': ефір о '.$at,
-                'text' => $schedule->title,
-                'url' => url('/livecast'),
             ]);
             foreach (User::query()->whereIn('id', $this->friendships->friendIds($host))->get() as $friend) {
                 $friend->notify(new LivecastNotice('livecast_soon', 'проведе ефір о '.$at, '/livecast', $host->id, $schedule->title));

@@ -58,8 +58,6 @@ export default function EventsIndex({
                             modules.includes('games') && tr('ігор'),
                         ]),
                     })}{' '}
-                    {modules.includes('servers') &&
-                        tr('Події серверів з Discord підтягуються самі.')}{' '}
                     {modules.includes('games') &&
                         tr('Події ігор з IGDB підтягуються самі.')}{' '}
                     {tr('Час показано у вашому часовому поясі.')}{' '}

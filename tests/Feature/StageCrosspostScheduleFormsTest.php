@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Models\Community;
 use App\Models\CommunityMember;
-use App\Models\CrosspostTarget;
 use App\Models\User;
 use App\Models\VoiceParticipant;
 use App\Models\VoiceRoom;
@@ -21,8 +20,6 @@ use Tests\TestCase;
 class StageCrosspostScheduleFormsTest extends TestCase
 {
     use RefreshDatabase;
-
-    private const WEBHOOK = 'https://discord.com/api/webhooks/123456789012/abcdefghijklmnopqrstuvwxyz_ABCDEF';
 
     private function community(User $owner, string $privacy = Community::PRIVACY_OPEN): Community
     {
@@ -100,28 +97,13 @@ class StageCrosspostScheduleFormsTest extends TestCase
         $this->assertFalse(VoiceParticipant::query()->where('user_id', $listener->id)->value('speaker'));
     }
 
-    public function test_own_public_post_goes_to_discord_webhook(): void
+    public function test_own_public_post_is_not_sent_outside_gamecon(): void
     {
-        Http::fake(['discord.com/*' => Http::response(null, 204)]);
+        Http::fake();
         $user = User::factory()->create();
-        $other = User::factory()->create();
-
-        $this->actingAs($other)->postJson("/crosspost/user/{$user->id}", ['platform' => 'discord', 'target' => self::WEBHOOK, 'events' => ['posts']])->assertForbidden();
-        $this->actingAs($user)->postJson("/crosspost/user/{$user->id}", ['platform' => 'discord', 'target' => 'https://evil.test/hook', 'events' => ['posts']])->assertStatus(422);
-        $this->actingAs($user)->postJson("/crosspost/user/{$user->id}", ['platform' => 'discord', 'target' => self::WEBHOOK, 'events' => ['posts']])
-            ->assertCreated()
-            ->assertJsonCount(1, 'targets')
-            ->assertJsonMissing(['target' => self::WEBHOOK]);
-
-        // Адреса вебхука в базі зашифрована.
-        $this->assertStringNotContainsString('webhooks', (string) CrosspostTarget::query()->toBase()->value('target'));
-
-        $this->actingAs($user)->post('/posts', ['body' => 'Сьогодні стрім о 20:00', 'visibility' => 'public'])->assertSessionHasNoErrors();
-        Http::assertSent(fn ($request) => $request->url() === self::WEBHOOK && str_contains((string) $request['embeds'][0]['description'], 'Сьогодні стрім'));
-
-        // Приватний запис — нікуди.
-        $this->actingAs($user)->post('/posts', ['body' => 'Тільки для друзів', 'visibility' => 'friends'])->assertSessionHasNoErrors();
-        $this->assertFalse(collect(Http::recorded())->contains(fn ($pair) => str_contains((string) json_encode($pair[0]->data(), JSON_UNESCAPED_UNICODE), 'Тільки для друзів')));
+        $this->actingAs($user)->post('/posts', ['body' => 'Мій запис', 'visibility' => 'public'])->assertSessionHasNoErrors();
+        $this->postJson('/crosspost/user/'.$user->id, [])->assertNotFound();
+        Http::assertNothingSent();
     }
 
     public function test_stream_schedule_shows_next_slot_on_profile(): void

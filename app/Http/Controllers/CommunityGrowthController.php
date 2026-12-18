@@ -10,7 +10,6 @@ use App\Models\CommunityRole;
 use App\Models\User;
 use App\Notifications\AccountNotice;
 use App\Services\Communities\CommunityInsights;
-use App\Services\Communities\DiscordImport;
 use App\Services\Communities\InviteSeasons;
 use App\Support\Plugins\Plugins;
 use Illuminate\Http\JsonResponse;
@@ -18,7 +17,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Ріст спільноти (група 15C): ролі й онбординг при вступі, перенесення сервера Discord,
+ * Ріст спільноти (група 15C): ролі й онбординг при вступі,
  * сезони запрошень, статистика з порадами для керівників і партнерства спільнот.
  */
 class CommunityGrowthController extends Controller
@@ -118,30 +117,6 @@ class CommunityGrowthController extends Controller
         $role->delete();
 
         return response()->json(['message' => 'Роль видалено.']);
-    }
-
-    public function discordImport(Request $request, Community $community, DiscordImport $import): JsonResponse
-    {
-        app(Plugins::class)->ensure('community_discord_import');
-        $user = $request->user();
-        abort_unless($this->manages($user, $community), 403);
-        $done = $import->run($community, $user);
-        CommunityLog::record($community, $user, 'discord.import', null, "канали {$done['channels']}, ролі {$done['roles']}, закріплене {$done['pins']}");
-
-        return response()->json([
-            'done' => $done,
-            'message' => "Перенесено: категорій {$done['categories']}, каналів {$done['channels']}, ролей {$done['roles']}, закріплених {$done['pins']}.",
-        ]);
-    }
-
-    /** Чи підключено Discord (для кнопки перенесення). */
-    public function discordStatus(Request $request, Community $community, DiscordImport $import): JsonResponse
-    {
-        app(Plugins::class)->ensure('community_discord_import');
-        abort_unless($this->manages($request->user(), $community), 403);
-        $link = $import->link($community);
-
-        return response()->json(['linked' => $link !== null, 'title' => $link?->title]);
     }
 
     public function season(InviteSeasons $seasons): JsonResponse

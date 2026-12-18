@@ -5,8 +5,6 @@ namespace App\Providers;
 use App\Http\Middleware\BridgeSiteAction;
 use App\Jobs\CheckImage;
 use App\Jobs\NotifyNewEpisodes;
-use App\Jobs\RelayToBots;
-use App\Models\ClanEvent;
 use App\Models\Comment;
 use App\Models\Community;
 use App\Models\Family;
@@ -174,10 +172,6 @@ class AppServiceProvider extends ServiceProvider
                 CheckImage::dispatch('post_image', $attachment->id);
             }
         });
-
-        // Нова подія сім’ї чи клану — картка з кнопками в підключені чати Telegram / Discord.
-        FamilyEvent::created(fn (FamilyEvent $event) => RelayToBots::maybe('family', $event->family_id, 'family_event', $event->id));
-        ClanEvent::created(fn (ClanEvent $event) => RelayToBots::maybe('clan', $event->clan_id, 'clan_event', $event->id));
 
         Relation::enforceMorphMap([
             'user' => User::class,

@@ -6,14 +6,12 @@ import {
     Plus,
     Tags,
     Trash2,
-    Upload,
 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Widget } from '@/components/gc/widget';
 import { api } from '@/lib/api';
 import { LOCALE, tr } from '@/lib/i18n';
-import { usePlugin } from '@/lib/plugins';
 import { cn } from '@/lib/utils';
 
 type Role = {
@@ -101,36 +99,22 @@ function RoleChip({
     );
 }
 
-/** Ролі спільноти: вибір при вступі (онбординг), свої ролі, керування й перенесення з Discord. */
+/** Ролі спільноти: вибір при вступі (онбординг), свої ролі й керування. */
 export function CommunityRoles({ slug }: { slug: string }) {
-    const importOn = usePlugin('community_discord_import');
     const [data, setData] = useState<RolesPayload | null>(null);
     const [pick, setPick] = useState<number[]>([]);
     const [editing, setEditing] = useState(false);
     const [name, setName] = useState('');
     const [color, setColor] = useState('#6b8afd');
-    const [discord, setDiscord] = useState<{
-        linked: boolean;
-        title: string | null;
-    } | null>(null);
-    const [busy, setBusy] = useState(false);
 
     const load = useCallback(() => {
         void api<RolesPayload>('GET', `/c/${slug}/roles`)
             .then((d) => {
                 setData(d);
                 setPick(d.roles.filter((r) => r.mine).map((r) => r.id));
-                if (d.can_manage && importOn) {
-                    void api<{ linked: boolean; title: string | null }>(
-                        'GET',
-                        `/c/${slug}/discord`,
-                    )
-                        .then(setDiscord)
-                        .catch(() => undefined);
-                }
             })
             .catch(() => undefined);
-    }, [slug, importOn]);
+    }, [slug]);
     useEffect(load, [load]);
 
     if (!data) return null;
@@ -156,16 +140,6 @@ export function CommunityRoles({ slug }: { slug: string }) {
                 load();
             })
             .catch(fail);
-    };
-    const runImport = () => {
-        setBusy(true);
-        api<{ message: string }>('POST', `/c/${slug}/discord/import`)
-            .then((r) => {
-                toast.success(r.message);
-                load();
-            })
-            .catch(fail)
-            .finally(() => setBusy(false));
     };
 
     return (
@@ -333,21 +307,6 @@ export function CommunityRoles({ slug }: { slug: string }) {
                                 <Plus className="size-4" />
                             </button>
                         </div>
-                        {importOn && discord && (
-                            <button
-                                type="button"
-                                disabled={!discord.linked || busy}
-                                onClick={runImport}
-                                className="flex w-full items-center justify-center gap-2 rounded-xl border border-[var(--gc-hairline)] px-3 py-2 text-sm text-[var(--gc-text)] hover:bg-[var(--gc-hover)] disabled:opacity-50"
-                            >
-                                <Upload className="size-4" />
-                                {discord.linked
-                                    ? tr('Перенести сервер Discord')
-                                    : tr(
-                                          'Підключіть бота Discord, щоб перенести сервер',
-                                      )}
-                            </button>
-                        )}
                     </div>
                 )}
             </div>

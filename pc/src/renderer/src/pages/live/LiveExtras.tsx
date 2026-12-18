@@ -440,7 +440,7 @@ export function ScheduleCard(): React.JSX.Element {
                     <Button small tone="primary" type="submit">
                         <CalendarClock size={14} /> Запланувати
                     </Button>
-                    <p className="text-xs text-white/40">За годину до старту — анонс у стрічці, Discord і Telegram, друзям — сповіщення.</p>
+                    <p className="text-xs text-white/40">За годину до старту — анонс у стрічці, друзям — сповіщення.</p>
                 </form>
             </div>
         </Card>

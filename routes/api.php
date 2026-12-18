@@ -25,7 +25,6 @@ use App\Http\Controllers\AuthorSubscriptionController;
 use App\Http\Controllers\AvatarCharacterController;
 use App\Http\Controllers\BillingController;
 use App\Http\Controllers\BioLinksController;
-use App\Http\Controllers\Bots;
 use App\Http\Controllers\CallController;
 use App\Http\Controllers\CardController;
 use App\Http\Controllers\CharacterController;
@@ -51,7 +50,6 @@ use App\Http\Controllers\CommunityQuizController;
 use App\Http\Controllers\CommunityStickerController;
 use App\Http\Controllers\CosmeticsShopController;
 use App\Http\Controllers\CreatorController;
-use App\Http\Controllers\CrosspostController;
 use App\Http\Controllers\Developer\ConnectedAppsController;
 use App\Http\Controllers\Developer\DeveloperApiController;
 use App\Http\Controllers\Developer\EmbedKitController;
@@ -204,8 +202,6 @@ use Illuminate\Support\Facades\Route;
 // Вебхук сервера голосу LiveKit (підпис перевіряє контролер).
 Route::post('livekit/webhook', [VoiceController::class, 'webhook'])->middleware('throttle:600,1');
 
-// Боти GameCon: оновлення Telegram (секрет у заголовку) і кнопки Discord (підпис Ed25519).
-Route::post('bots/telegram', Bots\TelegramWebhookController::class)->middleware('throttle:600,1')->name('bots.telegram.webhook');
 // Вебхук UkraineAlarm v3 (миттєві тривоги й відбої): лише сигнал перевірити API.
 // Публічний API для сторонніх застосунків (OAuth-токен людини або ключ застосунку).
 Route::prefix('developer/v1')->group(function () {
@@ -271,7 +267,6 @@ Route::post('webhooks/livecast/{provider}/{hook}', LiveCastDonationWebhookContro
     ->where('hook', '[A-Za-z0-9]{16,64}')
     ->middleware('throttle:300,1')
     ->name('livecast.webhooks');
-Route::post('bots/discord/interactions', Bots\DiscordInteractionsController::class)->middleware('throttle:600,1')->name('bots.discord.interactions');
 
 // «Увійти через GameCon» для серверів: обмін коду, профіль гравця, синхронізація онлайну.
 Route::prefix('oauth')->group(function () {
@@ -676,8 +671,6 @@ Route::prefix('v1')->group(function () {
                 Route::post('c/{community}/roles', [CommunityGrowthController::class, 'storeRole'])->middleware('throttle:30,1');
                 Route::post('c/{community}/roles/{role}/assign', [CommunityGrowthController::class, 'assign'])->whereNumber('role')->withoutScopedBindings()->middleware('throttle:120,1');
                 Route::delete('c/{community}/roles/{role}', [CommunityGrowthController::class, 'destroyRole'])->whereNumber('role')->withoutScopedBindings();
-                Route::get('c/{community}/discord', [CommunityGrowthController::class, 'discordStatus']);
-                Route::post('c/{community}/discord/import', [CommunityGrowthController::class, 'discordImport'])->middleware('throttle:3,1');
                 Route::get('c/{community}/insights', [CommunityGrowthController::class, 'insights']);
                 Route::get('c/{community}/partners', [CommunityGrowthController::class, 'partners']);
                 Route::post('c/{community}/partners', [CommunityGrowthController::class, 'proposePartner'])->middleware('throttle:10,1');
@@ -854,15 +847,13 @@ Route::prefix('v1')->group(function () {
             Route::delete('capsules/{capsule}', [RecapController::class, 'destroyCapsule'])->whereNumber('capsule');
             Route::put('settings/account/profanity', [SettingsAccountController::class, 'profanity']);
             Route::put('settings/account/teen-mode', [SettingsAccountController::class, 'teenMode']);
-            // «Зв’язки й дані»: Telegram/Discord, сервери з входом через GameCon, вивантаження даних.
+            // «Зв’язки й дані»: сервери з входом через GameCon, вивантаження даних.
             Route::get('settings/account', [SettingsAccountController::class, 'edit']);
             Route::delete('settings/account/connections/{client}', [SettingsAccountController::class, 'disconnect'])->whereNumber('client');
             Route::get('settings/account/export', [SettingsAccountController::class, 'export'])->middleware('throttle:3,60');
             Route::post('settings/account/exports', [SettingsAccountController::class, 'requestArchive'])->middleware('throttle:3,60');
             Route::get('settings/account/exports/{export}', [SettingsAccountController::class, 'downloadArchive'])->whereNumber('export')->middleware('throttle:10,1');
             Route::put('settings/account/login-alerts', [SettingsAccountController::class, 'loginAlerts']);
-            Route::post('bots/telegram/account', [Bots\BotLinkController::class, 'telegramAccount'])->middleware('throttle:10,1');
-            Route::delete('bots/telegram/account', [Bots\BotLinkController::class, 'telegramUnlink']);
             // «Вигляд профілю»: тема за грою (порядок блоків — у settings/appearance).
             Route::put('settings/game-theme', [GameThemeController::class, 'update'])->middleware('throttle:20,1');
             // GameCon+: оформлення (колір і анімація ніку, рамка, кольори сторінки, ефект шапки).
@@ -918,12 +909,6 @@ Route::prefix('v1')->group(function () {
             Route::get('settings/subscriptions', [AuthorSubscriptionController::class, 'settings']);
             Route::put('settings/subscriptions/tiers', [AuthorSubscriptionController::class, 'saveTiers'])->middleware('throttle:20,1');
             Route::patch('author-subscriptions/{user}', [AuthorSubscriptionController::class, 'autoRenew']);
-            Route::prefix('crosspost/{type}/{id}')->whereIn('type', ['user', 'server'])->whereNumber('id')->group(function () {
-                Route::get('/', [CrosspostController::class, 'index']);
-                Route::post('/', [CrosspostController::class, 'store'])->middleware('throttle:10,1');
-                Route::patch('{target}', [CrosspostController::class, 'update'])->whereNumber('target');
-                Route::delete('{target}', [CrosspostController::class, 'destroy'])->whereNumber('target');
-            });
             Route::get('games/{game}/achievements', [SetupController::class, 'game'])->middleware(['module:games', 'throttle:30,1']);
             Route::get('u/{user:username}/achievements', [SetupController::class, 'achievements'])->middleware('throttle:30,1');
             Route::middleware('module:games')->controller(GameStatsController::class)->group(function () {
@@ -1656,7 +1641,7 @@ Route::prefix('v1')->group(function () {
                     // Сторінки сім’ї — props ті самі, що бачить сайт (права FamilyGate, гроші в копійках).
                     Route::get('/', [Families\FamilyController::class, 'show']);
                     Route::post('apply', [Families\FamilyController::class, 'apply'])->middleware('throttle:10,10');
-                    // Вітальний шлях: посилання-запрошення й оголошення для Discord.
+                    // Вітальний шлях: посилання-запрошення й текст оголошення.
                     Route::post('invite-link', [InviteLinkController::class, 'family'])->middleware('throttle:20,1');
                     Route::get('chat', [Families\FamilyController::class, 'chat']);
                     // Союзи й війни (лише сім’ї одного сервера) та історія сім’ї.
@@ -1757,7 +1742,6 @@ Route::prefix('v1')->group(function () {
                         Route::post('discipline/{punishment}/revoke', [Families\FamilyDisciplineController::class, 'revoke']);
 
                         Route::post('events', [Families\FamilyEventController::class, 'store'])->middleware('family.section:events')->middleware('throttle:20,1');
-                        Route::post('rating/seasons/{number}/share', [Families\FamilyEventController::class, 'shareSeason'])->whereNumber('number')->middleware(['family.section:rating', 'throttle:6,1']);
                         Route::post('events/{event}/rsvp', [Families\FamilyEventController::class, 'rsvp'])->middleware('family.section:events');
                         Route::post('events/{event}/close', [Families\FamilyEventController::class, 'close'])->middleware('family.section:events');
                     });
@@ -1765,7 +1749,6 @@ Route::prefix('v1')->group(function () {
                     Route::post('settings/profile', [Families\FamilySettingsController::class, 'profile']);
                     Route::put('settings/server', [Families\FamilySettingsController::class, 'server'])->middleware('throttle:10,1');
                     Route::put('settings/webhooks', [Families\FamilySettingsController::class, 'webhooks']);
-                    Route::post('settings/webhooks/test', [Families\FamilySettingsController::class, 'test'])->middleware('throttle:6,1');
                     Route::post('settings/digest', [Families\FamilySettingsController::class, 'digest'])->middleware('throttle:3,10');
                 });
             });

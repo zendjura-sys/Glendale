@@ -31,27 +31,6 @@ class SeasonCard
         return $disk->path($path);
     }
 
-    /**
-     * Надіслати картинку в Discord/Telegram сім’ї.
-     *
-     * @return array<string, bool>
-     */
-    public function share(Family $family, FamilySeason $season): array
-    {
-        $podium = implode("\n", array_map(
-            fn (array $r) => ['🥇', '🥈', '🥉'][$r['place'] - 1].' '.$r['name'].' — '.$r['points'].' б.',
-            array_slice(array_values($season->top), 0, 3),
-        ));
-
-        return app(FamilyBot::class)->sendImage(
-            $family,
-            $this->png($family, $season),
-            "season-{$season->number}.png",
-            $podium !== '' ? $podium : 'Цього сезону ніхто не набрав балів.',
-            "🏆 Підсумки сезону {$season->number}",
-        );
-    }
-
     public function png(Family $family, FamilySeason $season): string
     {
         return (string) file_get_contents($this->path($family, $season));

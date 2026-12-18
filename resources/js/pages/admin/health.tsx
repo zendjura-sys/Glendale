@@ -377,7 +377,7 @@ export default function Health({ report }: { report: Report }) {
                 </button>
                 <p className="basis-full text-xs text-white/40">
                     {tr(
-                        'Чат для алертів задається в «Інтеграції → Бот Telegram» (тип «Збої»).',
+                        'Чат для алертів задається в «Інтеграції → Алерти в Telegram» (тип «Збої»).',
                     )}
                 </p>
             </form>

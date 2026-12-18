@@ -644,10 +644,6 @@ GoRouter buildRouter({required Session session, required TrackPlayer player, req
           GoRoute(path: '/settings/social', builder: (_, _) => const SocialSettingsScreen()),
           GoRoute(path: '/settings/subscriptions', builder: (_, _) => const AuthorTiersScreen()),
           GoRoute(path: '/settings/stream-schedule', builder: (_, _) => const StreamScheduleScreen()),
-          GoRoute(
-            path: '/settings/crosspost',
-            builder: (_, state) => CrosspostScreen(ownerType: state.uri.queryParameters['type'] == 'server' ? 'server' : 'user', ownerId: int.tryParse(state.uri.queryParameters['id'] ?? '')),
-          ),
           GoRoute(path: '/me/author-stats', builder: (_, _) => const AuthorStatsScreen()),
           GoRoute(path: '/settings/connected-apps', builder: (_, _) => const ConnectedAppsScreen()),
           GoRoute(path: '/authenticator', builder: (_, _) => const AuthenticatorScreen()),

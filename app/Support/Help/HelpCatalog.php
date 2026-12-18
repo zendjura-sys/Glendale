@@ -1727,7 +1727,6 @@ class HelpCatalog
                 ]),
                 self::shot('account-notify', 'Сповіщення', [
                     'browser' => 'Сповіщення в браузері.',
-                    'bots' => 'Сповіщення в Telegram і Discord.',
                 ]),
                 self::note('Сповіщення не приходять? Перевірте дозвіл у налаштуваннях Android і чи не обмежено фонову роботу застосунку режимом енергозбереження.'),
             ], ['safety/notifications', 'app/install']),

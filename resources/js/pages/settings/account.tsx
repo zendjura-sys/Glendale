@@ -20,11 +20,6 @@ import { cn } from '@/lib/utils';
 
 type Props = {
     gcid?: GcIdSummary;
-    telegram: {
-        available: boolean;
-        username: string | null;
-        discord: string | null;
-    };
     connections: {
         client_id: number;
         name: string;
@@ -116,7 +111,6 @@ function statusLabel(status: Props['appeals'][number]['status']): string {
 
 export default function Account({
     gcid,
-    telegram,
     connections,
     sessions,
     tokens,
@@ -149,68 +143,6 @@ export default function Account({
                     description={tr('Push-сповіщення сайту на цьому пристрої.')}
                 >
                     <WebPushSettings />
-                </SettingsCard>
-                <SettingsCard
-                    list
-                    title={tr('Telegram і Discord')}
-                    description={tr(
-                        'Щоб кнопки «Піду» в групах ботів GameCon записували саме вас.',
-                    )}
-                >
-                    <div>
-                        <div className="gc-row flex flex-wrap items-center gap-3 py-3">
-                            <span className="min-w-0 flex-1 text-sm text-white">
-                                Telegram
-                                <span className="block text-xs text-white/45">
-                                    {telegram.username !== null
-                                        ? telegram.username
-                                            ? `@${telegram.username}`
-                                            : tr('Прив’язано')
-                                        : tr('Не прив’язано')}
-                                </span>
-                            </span>
-                            {telegram.username !== null ? (
-                                <button
-                                    type="button"
-                                    onClick={() =>
-                                        router.delete(
-                                            '/bots/telegram/account',
-                                            options,
-                                        )
-                                    }
-                                    className="text-sm font-medium text-red-400 hover:text-red-400"
-                                >
-                                    {tr('Відв’язати')}
-                                </button>
-                            ) : telegram.available ? (
-                                <button
-                                    type="button"
-                                    onClick={() =>
-                                        router.post('/bots/telegram/account')
-                                    }
-                                    className="btn-glow h-9 rounded-xl px-4 text-sm font-semibold"
-                                >
-                                    {tr('Прив’язати Telegram')}
-                                </button>
-                            ) : (
-                                <span className="text-xs text-white/40">
-                                    {tr('Скоро')}
-                                </span>
-                            )}
-                        </div>
-                        <div className="gc-row flex flex-wrap items-center gap-3 py-3">
-                            <span className="min-w-0 flex-1 text-sm text-white">
-                                Discord
-                                <span className="block text-xs text-white/45">
-                                    {telegram.discord !== null
-                                        ? telegram.discord || tr('Прив’язано')
-                                        : tr(
-                                              'Увійдіть через Discord на сторінці входу, щоб прив’язати.',
-                                          )}
-                                </span>
-                            </span>
-                        </div>
-                    </div>
                 </SettingsCard>
                 {connections.length > 0 && (
                     <SettingsCard

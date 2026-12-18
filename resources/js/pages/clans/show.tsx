@@ -56,7 +56,6 @@ import { cn, formText } from '@/lib/utils';
 import type { ClanCard, UserCard } from '@/types';
 import { ClanLogo } from './index';
 import { eventTime } from '@/lib/event-time';
-import { BotsCard } from '@/components/bots/bots-card';
 import { CommunityVerification } from '@/components/gc/community-verification';
 import { DeleteZone } from '@/components/gc/delete-zone';
 import {
@@ -424,7 +423,7 @@ export default function ClanShow(props: Props) {
             !!props.plus_pack,
         ],
     ].filter((t) => t[3]) as [string, string, typeof Users, boolean][];
-    // ?tab=settings — сюди повертає підключення бота Discord.
+    // ?tab=… — відкрити потрібну вкладку за посиланням.
     const [open, setOpen] = useState<string | null>(() => {
         if (typeof window === 'undefined') return null;
         const q = new URLSearchParams(window.location.search).get('tab');
@@ -802,9 +801,6 @@ export default function ClanShow(props: Props) {
                     type={clan.type === 'guild' ? 'guild' : 'clan'}
                     id={clan.id}
                 />
-            )}
-            {tab === 'settings' && props.settings && (
-                <BotsCard type="clan" id={clan.id} />
             )}
             {tab === 'settings' && props.settings && (
                 <SettingsTab

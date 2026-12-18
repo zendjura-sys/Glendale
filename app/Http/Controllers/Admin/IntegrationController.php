@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\BotLink;
 use App\Models\Game;
 use App\Models\ImageFlag;
 use App\Models\MovieSource;
@@ -24,7 +23,6 @@ use App\Services\Auth\DiscordOAuth;
 use App\Services\Auth\FirebaseAuth;
 use App\Services\Billing\GooglePlay;
 use App\Services\Billing\MonobankAcquiring;
-use App\Services\Bots\DiscordApi;
 use App\Services\Bots\TelegramApi;
 use App\Services\Cinema\CinemaException;
 use App\Services\Cinema\FlixcdnClient;
@@ -324,7 +322,7 @@ class IntegrationController extends Controller
             'discord' => [
                 'label' => 'Discord',
                 'group' => 'auth',
-                'description' => 'Вхід і реєстрація в один клік, прив’язка Discord до профілю та RP-сімей. З ботом — автоматичний статус «Граю в…» з Discord Rich Presence і події серверів із Discord у календарі.',
+                'description' => 'Вхід і реєстрація в один клік, прив’язка Discord до профілю та RP-сімей. З ботом — автоматичний статус «Граю в…» з Discord Rich Presence.',
                 'docs' => 'https://discord.com/developers/applications',
                 'steps' => [
                     'Discord Developer Portal → New Application → OAuth2.',
@@ -333,7 +331,6 @@ class IntegrationController extends Controller
                     'Для статусу «Граю в…»: у тому ж застосунку → Bot → Reset Token, скопіюйте токен; увімкніть Presence Intent і Server Members Intent.',
                     'OAuth2 → URL Generator → scope «bot» → відкрийте посилання й додайте бота на Discord-сервер GameCon. ID сервера: ПКМ по серверу → «Копіювати ID» (потрібен режим розробника).',
                     'Гравці мають прив’язати Discord у GameCon, бути на цьому Discord-сервері й увімкнути показ активності.',
-                    'Календар: якщо адміністрація проєкту GTA додасть цього ж бота на свій Discord (посилання — на сторінці сервера в розділі «Події»), заплановані події того Discord самі з’являться в календарі GameCon.',
                 ],
                 'configured' => $this->discord->configured(),
                 'stat' => User::query()->whereNotNull('discord_id')->count().' профілів із Discord',
@@ -398,20 +395,19 @@ class IntegrationController extends Controller
                 ],
             ],
             'telegram_bot' => [
-                'label' => 'Бот Telegram',
+                'label' => 'Алерти в Telegram',
                 'group' => 'bots',
-                'description' => 'Офіційний бот GameCon: сім’ї, клани й спільноти додають його в свої групи одним натисканням. Події з кнопками «Піду / Не піду», нагадування, пости й меню — без команд.',
+                'description' => 'Службовий бот лише для команди GameCon: збої, нові помилки, невдалі платежі й скарги в чат адміністраторів. Користувачам і групам не видно.',
                 'docs' => 'https://t.me/BotFather',
                 'steps' => [
                     'Відкрийте @BotFather → /newbot, задайте ім’я (наприклад, GameCon) і username, скопіюйте токен сюди.',
-                    'У @BotFather → /setjoingroups → Enable, щоб бота можна було додавати в групи.',
-                    'Натисніть «Перевірити»: сайт запам’ятає @username бота й сам підключить вебхук '.url('/api/bots/telegram').'.',
-                    'Далі керівники груп натискають «Додати в Telegram» у налаштуваннях своєї сім’ї, клану чи спільноти.',
+                    'Додайте бота в групу чи канал адміністраторів і вкажіть ID чату нижче.',
+                    'Натисніть «Перевірити»: сайт запам’ятає @username бота й надішле тестовий алерт.',
                 ],
                 'configured' => app(TelegramApi::class)->token() !== null,
-                'stat' => BotLink::query()->where('platform', BotLink::TELEGRAM)->count().' груп · '.User::query()->whereNotNull('telegram_id')->count().' прив’язаних акаунтів',
+                'stat' => app(AdminAlerts::class)->chat() !== null ? 'чат адміністраторів підключено' : 'чат не вказано',
                 'test' => function () {
-                    $ok = app(TelegramApi::class)->connect(url('/api/bots/telegram')) !== null;
+                    $ok = app(TelegramApi::class)->check() !== null;
                     // Якщо вказано чат адміністраторів — заодно надсилаємо туди тестовий алерт.
                     if ($ok && app(AdminAlerts::class)->chat() !== null) {
                         $ok = app(AdminAlerts::class)->test();
@@ -431,27 +427,6 @@ class IntegrationController extends Controller
                     ['name' => 'alert_health', 'setting' => 'admin_alert_health', 'type' => 'bool', 'label' => 'Алерт: Збої: черга задач, пуші, тривоги'],
                     ['name' => 'alert_payments', 'setting' => 'admin_alert_payments', 'type' => 'bool', 'label' => 'Алерт: Невдалі платежі'],
                     ['name' => 'alert_reports', 'setting' => 'admin_alert_reports', 'type' => 'bool', 'label' => 'Алерт: Скарги в черзі модерації'],
-                ],
-            ],
-            'discord_bot' => [
-                'label' => 'Бот Discord',
-                'group' => 'bots',
-                'description' => 'Той самий застосунок Discord, що й для входу: бот публікує картки з кнопками в обраний канал сервера групи й видає ролі за складом.',
-                'docs' => 'https://discord.com/developers/applications',
-                'steps' => [
-                    'Client ID, Client Secret і Bot Token беруться з блоку «Discord» вище — вони вже мають бути заповнені.',
-                    'Developer Portal → ваш застосунок → OAuth2 → Redirects: додайте '.route('bots.discord.callback').'.',
-                    'General Information → скопіюйте Public Key сюди.',
-                    'Там же Interactions Endpoint URL: '.url('/api/bots/discord/interactions').' — збережіть (Discord перевірить адресу; спершу збережіть Public Key тут і задеплойте).',
-                    'Ролі: роль бота на сервері групи має бути вище за ролі, які він видає.',
-                ],
-                'configured' => app(DiscordApi::class)->configured() && app(DiscordApi::class)->publicKey() !== null,
-                'stat' => BotLink::query()->where('platform', BotLink::DISCORD)->count().' серверів',
-                'test' => fn () => app(DiscordApi::class)->publicKey() !== null && $this->discord->testCredentials(),
-                'fields' => [
-                    ['name' => 'public_key', 'setting' => 'discord_public_key', 'type' => 'text', 'label' => 'Public Key', 'placeholder' => '64 символи hex',
-                        'env' => config('services.discord.public_key'),
-                        'rules' => ['nullable', 'string', 'regex:/^[0-9a-fA-F]{64}$/'], 'message' => 'Public Key — 64 символи 0–9, a–f.'],
                 ],
             ],
             'twitch' => [

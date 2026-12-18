@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import 'api.dart';
 import 'i18n.dart';
@@ -12,7 +11,7 @@ import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-// «Зв’язки й дані» — як картки на сторінці «Акаунт» сайту: Telegram і Discord для ботів,
+// «Зв’язки й дані» — як картки на сторінці «Акаунт» сайту:
 // сервери з входом через GameCon (скасувати доступ) і вивантаження своїх даних.
 // «Вигляд профілю» — тема сторінки за улюбленою грою й порядок блоків профілю.
 
@@ -47,56 +46,12 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
     return Remote(
       load: () => api.get(Api.site('/settings/account')),
       builder: (d, reload) {
-        final telegram = mapOf(d['telegram']);
         final connections = maps(d['connections']);
-        final linked = telegram['username'] != null;
         return ScreenScroll(
           onRefresh: reload,
           children: [
-            PageTitle(tr('Зв’язки й дані'), subtitle: tr('Месенджери, сервери з входом через GameCon і ваші дані.')),
-            Glass(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                CardTitle(tr('Telegram і Discord'), icon: LucideIcons.messagesSquare),
-                Text(tr('Щоб кнопки «Піду» в групах ботів GameCon записували саме вас.'), style: body(12.5, color: muted)),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text('Telegram', style: body(14.5, weight: FontWeight.w600)),
-                  subtitle: Text(linked ? (text(telegram['username']) == null || text(telegram['username'])!.isEmpty ? tr('Прив’язано') : '@${telegram['username']}') : tr('Не прив’язано'), style: body(12.5, color: muted)),
-                  trailing: linked
-                      ? TextButton(
-                          onPressed: () async {
-                            await attempt(context, () => api.delete(Api.site('/bots/telegram/account')));
-                            await reload();
-                          },
-                          child: Text(tr('Відв’язати'), style: body(13, color: dangerSoft)),
-                        )
-                      : telegram['available'] == true
-                          ? TextButton(
-                              onPressed: () async {
-                                try {
-                                  final r = await api.post(Api.site('/bots/telegram/account'));
-                                  final url = text(r['redirect']);
-                                  if (url != null) await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
-                                } catch (e) {
-                                  if (context.mounted) toast(context, e);
-                                }
-                              },
-                              child: Text(tr('Прив’язати'), style: body(13, color: primary)),
-                            )
-                          : Text(tr('Скоро'), style: body(12, color: faint)),
-                ),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text('Discord', style: body(14.5, weight: FontWeight.w600)),
-                  subtitle: Text(
-                    telegram['discord'] != null ? (text(telegram['discord']) ?? tr('Прив’язано')) : tr('Увійдіть через Discord на сторінці входу, щоб прив’язати.'),
-                    style: body(12.5, color: muted),
-                  ),
-                ),
-              ]),
-            ),
+            PageTitle(tr('Зв’язки й дані'), subtitle: tr('Сервери з входом через GameCon і ваші дані.')),
             if (connections.isNotEmpty) ...[
-              const SizedBox(height: 12),
               Glass(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                   CardTitle(tr('Підключені сервери'), icon: LucideIcons.server),

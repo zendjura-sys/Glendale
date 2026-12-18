@@ -15,7 +15,6 @@ use App\Http\Controllers\AuthorSubscriptionController;
 use App\Http\Controllers\AvatarCharacterController;
 use App\Http\Controllers\BillingController;
 use App\Http\Controllers\BioLinksController;
-use App\Http\Controllers\Bots;
 use App\Http\Controllers\CallController;
 use App\Http\Controllers\CardController;
 use App\Http\Controllers\CharacterController;
@@ -43,7 +42,6 @@ use App\Http\Controllers\CommunityStickerController;
 use App\Http\Controllers\CommunityWidgetController;
 use App\Http\Controllers\CosmeticsShopController;
 use App\Http\Controllers\CreatorController;
-use App\Http\Controllers\CrosspostController;
 use App\Http\Controllers\DesktopWidgetController;
 use App\Http\Controllers\Developer;
 use App\Http\Controllers\DiscussionController;
@@ -182,7 +180,6 @@ use App\Http\Controllers\WatchPartyController;
 use App\Http\Controllers\WebPushController;
 use App\Http\Controllers\WelcomeController;
 use App\Http\Controllers\WrappedController;
-use App\Models\BotLink;
 use App\Models\VoiceRoom;
 use App\Services\Chat\GroupStickers;
 use App\Services\Servers\ServerOAuth;
@@ -571,12 +568,6 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
     Route::delete('me/character', [AvatarCharacterController::class, 'destroy'])->name('character.destroy');
     Route::post('secrets/{key}', [CreatorController::class, 'secret'])->middleware('throttle:10,1')->name('secrets.unlock');
     Route::put('settings/stream-schedule', [SetupController::class, 'schedule'])->middleware('throttle:30,1')->name('stream-schedule.update');
-    Route::prefix('crosspost/{type}/{id}')->whereIn('type', ['user', 'server'])->whereNumber('id')->name('crosspost.')->group(function () {
-        Route::get('/', [CrosspostController::class, 'index'])->name('index');
-        Route::post('/', [CrosspostController::class, 'store'])->middleware('throttle:10,1')->name('store');
-        Route::patch('{target}', [CrosspostController::class, 'update'])->whereNumber('target')->name('update');
-        Route::delete('{target}', [CrosspostController::class, 'destroy'])->whereNumber('target')->name('destroy');
-    });
     Route::get('memes/new', [SetupController::class, 'meme'])->name('memes.create');
     Route::get('games/{game}/achievements', [SetupController::class, 'game'])->middleware(['module:games', 'throttle:30,1'])->name('games.achievements');
     Route::get('u/{user:username}/achievements', [SetupController::class, 'achievements'])->middleware('throttle:30,1')->name('profile.achievements');
@@ -654,18 +645,6 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
     Route::post('thanks', [ThanksController::class, 'store'])->middleware('throttle:60,1')->name('thanks.store');
     // «Увійти через GameCon» для серверів — документація (OAuth серверів і застосунків розробників — один /oauth/authorize).
     Route::get('developers/servers', fn () => Inertia\Inertia::render('developers/oauth', ['scopes' => ServerOAuth::SCOPES, 'base' => url('/')]))->name('developers.servers');
-    Route::prefix('bots')->name('bots.')->group(function () {
-        Route::get('{type}/{id}', [Bots\BotLinkController::class, 'state'])->whereIn('type', BotLink::OWNERS)->whereNumber('id')->middleware('throttle:30,1')->name('state');
-        Route::post('{type}/{id}/telegram', [Bots\BotLinkController::class, 'telegram'])->whereIn('type', BotLink::OWNERS)->whereNumber('id')->middleware('throttle:20,1')->name('telegram');
-        Route::post('{type}/{id}/discord', [Bots\BotLinkController::class, 'discord'])->whereIn('type', BotLink::OWNERS)->whereNumber('id')->middleware('throttle:20,1')->name('discord');
-        Route::get('discord/callback', [Bots\BotLinkController::class, 'discordCallback'])->name('discord.callback');
-        Route::patch('links/{link}', [Bots\BotLinkController::class, 'update'])->whereNumber('link')->name('update');
-        Route::post('links/{link}/panel', [Bots\BotLinkController::class, 'panel'])->whereNumber('link')->middleware('throttle:10,1')->name('panel');
-        Route::post('links/{link}/roles', [Bots\BotLinkController::class, 'roles'])->whereNumber('link')->middleware('throttle:6,1')->name('roles');
-        Route::delete('links/{link}', [Bots\BotLinkController::class, 'destroy'])->whereNumber('link')->name('destroy');
-        Route::post('telegram/account', [Bots\BotLinkController::class, 'telegramAccount'])->middleware('throttle:10,1')->name('telegram.account');
-        Route::delete('telegram/account', [Bots\BotLinkController::class, 'telegramUnlink'])->name('telegram.unlink');
-    });
     Route::get('push/web/key', [WebPushController::class, 'key'])->name('web-push.key');
     Route::post('push/web', [WebPushController::class, 'store'])->middleware('throttle:20,1')->name('web-push.store');
     Route::delete('push/web', [WebPushController::class, 'destroy'])->name('web-push.destroy');
@@ -843,8 +822,6 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
             Route::post('roles', [CommunityGrowthController::class, 'storeRole'])->middleware('throttle:30,1')->name('roles.store');
             Route::post('roles/{role}/assign', [CommunityGrowthController::class, 'assign'])->whereNumber('role')->withoutScopedBindings()->middleware('throttle:120,1')->name('roles.assign');
             Route::delete('roles/{role}', [CommunityGrowthController::class, 'destroyRole'])->whereNumber('role')->withoutScopedBindings()->name('roles.destroy');
-            Route::get('discord', [CommunityGrowthController::class, 'discordStatus'])->name('discord.status');
-            Route::post('discord/import', [CommunityGrowthController::class, 'discordImport'])->middleware('throttle:3,1')->name('discord.import');
             Route::get('insights', [CommunityGrowthController::class, 'insights'])->name('insights');
             Route::get('partners', [CommunityGrowthController::class, 'partners'])->name('partners.index');
             Route::post('partners', [CommunityGrowthController::class, 'proposePartner'])->middleware('throttle:10,1')->name('partners.store');
@@ -1571,7 +1548,6 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
             Route::delete('shifts/{shift}', [Families\FamilyShiftController::class, 'destroy'])->middleware('family.section:shifts')->whereNumber('shift')->name('shifts.destroy');
             Route::get('rating', [Families\FamilyEventController::class, 'rating'])->middleware('family.section:rating')->name('rating');
             Route::get('rating/seasons/{number}.png', [Families\FamilyEventController::class, 'seasonImage'])->whereNumber('number')->middleware('family.section:rating')->name('rating.season.image');
-            Route::post('rating/seasons/{number}/share', [Families\FamilyEventController::class, 'shareSeason'])->whereNumber('number')->middleware(['family.section:rating', 'throttle:6,1'])->name('rating.season.share');
             Route::post('rating/season', [Families\FamilyEventController::class, 'endSeason'])->middleware('family.section:rating')->middleware('throttle:5,1')->name('rating.season');
 
             Route::get('assets', [Families\FamilyAssetController::class, 'index'])->name('assets');
@@ -1593,7 +1569,6 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
             Route::delete('/', [Families\FamilySettingsController::class, 'destroy'])->middleware('leader.2fa')->name('destroy');
             Route::put('settings/webhooks', [Families\FamilySettingsController::class, 'webhooks'])->name('settings.webhooks');
             Route::put('settings/jar', [Families\FamilySettingsController::class, 'jar'])->name('settings.jar');
-            Route::post('settings/webhooks/test', [Families\FamilySettingsController::class, 'test'])->middleware('throttle:6,1')->name('settings.webhooks.test');
             Route::post('settings/digest', [Families\FamilySettingsController::class, 'digest'])->middleware('throttle:3,10')->name('settings.digest');
         });
     });

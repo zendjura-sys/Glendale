@@ -1,6 +1,5 @@
 import { router, useForm } from '@inertiajs/react';
 import {
-    Bot,
     CalendarClock,
     CalendarDays,
     ClipboardList,
@@ -53,7 +52,6 @@ import {
 import { uah } from '@/lib/money';
 import { cn } from '@/lib/utils';
 import type { FamilyShellProps } from '@/types';
-import { BotsCard } from '@/components/bots/bots-card';
 import { CommunityVerification } from '@/components/gc/community-verification';
 import { DeleteZone } from '@/components/gc/delete-zone';
 import { PlaceDialog } from '@/components/alerts/alert-place';
@@ -96,9 +94,6 @@ type Props = FamilyShellProps & {
         is_recruiting: boolean;
     };
     webhooks: {
-        discord: string | null;
-        telegram_token: string | null;
-        telegram_chat: string | null;
         alerts: { id: string; name: string; path: string } | null;
     };
     digest: {
@@ -236,7 +231,7 @@ export default function FamilySettings(props: Props) {
                     },
                     { id: 'goals', label: tr('Завдання тижня'), icon: Target },
                     { id: 'jar', label: tr('Банка'), icon: PiggyBank },
-                    { id: 'bots', label: tr('Боти й звіт'), icon: Bot },
+                    { id: 'bots', label: tr('Тривоги й звіт'), icon: Siren },
                     ...(props.can_delete
                         ? [
                               {
@@ -316,7 +311,6 @@ export default function FamilySettings(props: Props) {
                 id="bots"
                 className="grid scroll-mt-40 grid-cols-1 gap-4 lg:grid-cols-2"
             >
-                <BotsCard type="family" id={family.id} />
                 <WebhooksPanel base={base} webhooks={webhooks} />
                 <Panel
                     title={tr('Тижневий звіт')}
@@ -698,182 +692,55 @@ function WebhooksPanel({
     base: string;
     webhooks: Props['webhooks'];
 }) {
-    const form = useForm({
-        discord: '',
-        telegram_token: '',
-        telegram_chat: webhooks.telegram_chat ?? '',
-    });
-
     const [placeOpen, setPlaceOpen] = useState(false);
-    const clear = (target: 'discord' | 'telegram' | 'alerts') =>
-        router.put(
-            `${base}/settings/webhooks`,
-            { clear: target },
-            { preserveScroll: true },
-        );
+    const save = (data: { alerts?: string; clear?: 'alerts' }) =>
+        router.put(`${base}/settings/webhooks`, data, { preserveScroll: true });
 
     return (
-        <Panel
-            title={tr('Боти Discord і Telegram')}
-            icon={Bot}
-            actions={
-                <button
-                    type="button"
-                    onClick={() =>
-                        router.post(
-                            `${base}/settings/webhooks/test`,
-                            {},
-                            { preserveScroll: true },
-                        )
-                    }
-                    className={cn(btnGhost, 'h-9')}
-                >
-                    {tr('Тест')}
-                </button>
-            }
-        >
-            <p className="mb-3 text-xs text-white/45">
-                {tr(
-                    'Сюди надходитимуть тижневі звіти, схвалення великих виплат і анонси подій.',
-                )}
-            </p>
-            <div className="space-y-3">
-                <Field
-                    label={tr('Вебхук Discord')}
-                    hint={
-                        webhooks.discord
-                            ? tr('Підключено: {discord}', {
-                                  discord: webhooks.discord,
-                              })
-                            : tr('Налаштування каналу → Інтеграції → Вебхуки')
-                    }
-                    error={form.errors.discord}
-                >
-                    <div className="flex gap-2">
-                        <input
-                            value={form.data.discord}
-                            onChange={(e) =>
-                                form.setData('discord', e.target.value)
-                            }
-                            placeholder="https://discord.com/api/webhooks/…"
-                            className={inputClass}
-                        />
-                        {webhooks.discord && (
-                            <button
-                                type="button"
-                                onClick={() => clear('discord')}
-                                className={btnGhost}
-                            >
-                                {tr('Вимкнути')}
-                            </button>
-                        )}
-                    </div>
-                </Field>
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_160px]">
-                    <Field
-                        label={tr('Токен Telegram-бота')}
-                        hint={
-                            webhooks.telegram_token
-                                ? tr('Підключено: {telegram_token}', {
-                                      telegram_token: webhooks.telegram_token,
-                                  })
-                                : tr('Створіть бота в @BotFather')
-                        }
-                        error={form.errors.telegram_token}
-                    >
-                        <input
-                            value={form.data.telegram_token}
-                            onChange={(e) =>
-                                form.setData('telegram_token', e.target.value)
-                            }
-                            placeholder="123456789:AA…"
-                            className={cn(inputClass, 'font-mono')}
-                        />
-                    </Field>
-                    <Field label="Chat ID" error={form.errors.telegram_chat}>
-                        <input
-                            value={form.data.telegram_chat}
-                            onChange={(e) =>
-                                form.setData('telegram_chat', e.target.value)
-                            }
-                            placeholder="-1001234567890"
-                            className={cn(inputClass, 'font-mono')}
-                        />
-                    </Field>
-                </div>
-                <Field
-                    label={tr('Тривоги в боті')}
-                    hint={
-                        webhooks.alerts
-                            ? webhooks.alerts.path
-                            : tr(
-                                  'Бот напише про початок і відбій тривоги в обраному місці.',
-                              )
-                    }
-                >
-                    <div className="flex gap-2">
-                        <button
-                            type="button"
-                            onClick={() => setPlaceOpen(true)}
-                            className={cn(
-                                inputClass,
-                                'flex items-center gap-2 text-left',
-                            )}
-                        >
-                            <Siren className="size-4 shrink-0 text-white/45" />
-                            <span className="truncate">
-                                {webhooks.alerts?.name ?? tr('Оберіть місце')}
-                            </span>
-                        </button>
-                        {webhooks.alerts && (
-                            <button
-                                type="button"
-                                onClick={() => clear('alerts')}
-                                className={btnGhost}
-                            >
-                                {tr('Вимкнути')}
-                            </button>
-                        )}
-                    </div>
-                </Field>
-                <PlaceDialog
-                    open={placeOpen}
-                    onClose={() => setPlaceOpen(false)}
-                    onPick={(id) => {
-                        setPlaceOpen(false);
-                        router.put(
-                            `${base}/settings/webhooks`,
-                            { alerts: id },
-                            { preserveScroll: true },
-                        );
-                    }}
-                />
-                <div className="flex justify-end gap-2">
-                    {webhooks.telegram_token && (
-                        <button
-                            type="button"
-                            onClick={() => clear('telegram')}
-                            className={btnGhost}
-                        >
-                            {tr('Вимкнути Telegram')}
-                        </button>
-                    )}
+        <Panel title={tr('Тривоги в чаті сім’ї')} icon={Siren}>
+            <Field
+                label={tr('Місце')}
+                hint={
+                    webhooks.alerts
+                        ? webhooks.alerts.path
+                        : tr(
+                              'У чат сім’ї прийде повідомлення про початок і відбій тривоги в обраному місці.',
+                          )
+                }
+            >
+                <div className="flex gap-2">
                     <button
                         type="button"
-                        disabled={form.processing}
-                        onClick={() =>
-                            form.put(`${base}/settings/webhooks`, {
-                                preserveScroll: true,
-                                onSuccess: () =>
-                                    form.reset('discord', 'telegram_token'),
-                            })
-                        }
-                        className={btnPrimary}
+                        onClick={() => setPlaceOpen(true)}
+                        className={cn(
+                            inputClass,
+                            'flex items-center gap-2 text-left',
+                        )}
                     >
-                        {tr('Зберегти')}
+                        <Siren className="size-4 shrink-0 text-white/45" />
+                        <span className="truncate">
+                            {webhooks.alerts?.name ?? tr('Оберіть місце')}
+                        </span>
                     </button>
+                    {webhooks.alerts && (
+                        <button
+                            type="button"
+                            onClick={() => save({ clear: 'alerts' })}
+                            className={btnGhost}
+                        >
+                            {tr('Вимкнути')}
+                        </button>
+                    )}
                 </div>
-            </div>
+            </Field>
+            <PlaceDialog
+                open={placeOpen}
+                onClose={() => setPlaceOpen(false)}
+                onPick={(id) => {
+                    setPlaceOpen(false);
+                    save({ alerts: id });
+                }}
+            />
         </Panel>
     );
 }

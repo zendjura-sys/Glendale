@@ -28,7 +28,6 @@ class _CommunityGrowthScreenState extends State<CommunityGrowthScreen> {
   Map<String, dynamic>? roles;
   Map<String, dynamic>? partners;
   Map<String, dynamic>? insights;
-  Map<String, dynamic>? discord;
   Object? error;
   bool busy = false;
   Set<int> pick = {};
@@ -67,13 +66,11 @@ class _CommunityGrowthScreenState extends State<CommunityGrowthScreen> {
       final manage = r['can_manage'] == true;
       final p = _on('community_partners') ? await _try('/partners') : null;
       final i = manage && _on('community_insights') ? await _try('/insights') : null;
-      final d = manage && _on('community_discord_import') ? await _try('/discord') : null;
       if (!mounted) return;
       setState(() {
         roles = r;
         partners = p;
         insights = i;
-        discord = d;
         error = null;
         pick = {for (final role in maps(r['roles'])) if (role['mine'] == true) intOf(role['id'])};
       });
@@ -187,15 +184,6 @@ class _CommunityGrowthScreenState extends State<CommunityGrowthScreen> {
                     },
             ),
           ]),
-          if (discord != null) ...[
-            const SizedBox(height: 10),
-            GhostButton(
-              label: discord!['linked'] == true ? tr('Перенести сервер Discord') : tr('Підключіть бота Discord, щоб перенести сервер'),
-              icon: LucideIcons.upload,
-              expand: true,
-              onPressed: discord!['linked'] == true && !busy ? () => _act(() => api.post(_url('/discord/import'), {})) : null,
-            ),
-          ],
         ],
       ]),
     );

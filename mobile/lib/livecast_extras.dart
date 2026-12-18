@@ -579,7 +579,7 @@ class _LiveScheduleBoxState extends State<LiveScheduleBox> {
     final ok = await showGcSheet<bool>(
       context,
       title: tr('Запланувати ефір'),
-      subtitle: tr('За годину до старту — анонс у стрічці, Discord і Telegram, друзям — сповіщення.'),
+      subtitle: tr('За годину до старту — анонс у стрічці, друзям — сповіщення.'),
       builder: (sheet) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

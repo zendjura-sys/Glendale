@@ -20,9 +20,7 @@ use App\Models\Tournament;
 use App\Models\User;
 use App\Notifications\GroupInvite;
 use App\Services\Billing\Shop;
-use App\Services\Crosspost\Crossposting;
 use App\Services\EventCalendar;
-use App\Services\Events\DiscordEventSync;
 use App\Services\Families\FamilyRating;
 use App\Services\FollowAlerts;
 use App\Services\FriendshipService;
@@ -196,11 +194,6 @@ class ServerController extends Controller
             'events' => $calendar->forServer($server, $request->user()),
             'event_hosts' => $calendar->hosts($server, $request->user()),
             'event_types' => ServerEvent::TYPES,
-            // Події з Discord проєкту підтягуються, коли туди додано бота GameCon.
-            'discord_events' => [
-                'connected' => $server->discord_events_at !== null && $server->discord_events_at->gt(now()->subDay()),
-                'invite' => $server->discord_invite ? app(DiscordEventSync::class)->botInviteUrl() : null,
-            ],
             'playing_now' => $playing->playingNow('server', $server->id, $friendships->friendIds($request->user())),
             'playing_count' => $playing->countNow('server', $server->id),
             'saved' => app(SavedItems::class)->has($request->user(), 'server', $server->id),
@@ -352,13 +345,6 @@ class ServerController extends Controller
             'gta_server_id' => $server->id,
             'user_id' => $request->user()->id,
             'body' => trim($data['body']),
-        ]);
-        // Новину — і в Discord / Telegram сервера (автопостинг власника).
-        app(Crossposting::class)->dispatch('server', $server->id, 'news', [
-            'title' => 'Новина сервера '.$server->name,
-            'text' => Str::limit(trim($data['body']), 900),
-            'url' => url('/servers/'.$server->slug),
-            'image' => $server->icon,
         ]);
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Новину опубліковано.']);
 

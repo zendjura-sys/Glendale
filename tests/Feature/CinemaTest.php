@@ -409,21 +409,20 @@ class CinemaTest extends TestCase
         $this->assertStringNotContainsString('КіноПошук', $response->getContent());
         $response->assertInertia(fn (Assert $page) => $page
             ->component('admin/integrations')
-            ->has('cinema', 34)
+            ->has('cinema', 33)
             ->where('cinema', fn ($cards) => collect($cards)->firstWhere('key', 'ai')['fields'][4]['info']['models'][0]['provider'] === 'Groq')
             ->where('cinema.2.key', 'push')
             ->where('cinema.3.key', 'telegram_bot')
-            ->where('cinema.4.key', 'discord_bot')
-            ->where('cinema.5.key', 'twitch')
-            ->where('cinema.6.key', 'sightengine')
-            ->where('cinema.7.key', 'voice')
-            ->where('cinema.8.key', 'edge')
-            ->where('cinema.9.key', 'backups')
-            ->where('cinema.10.key', 'dev_pro')
-            ->where('cinema.11.key', 'igdb')
-            ->where('cinema.12.key', 'rawg')
-            ->where('cinema.13.key', 'kodik')
-            ->where('cinema.13.configured', true));
+            ->where('cinema.4.key', 'twitch')
+            ->where('cinema.5.key', 'sightengine')
+            ->where('cinema.6.key', 'voice')
+            ->where('cinema.7.key', 'edge')
+            ->where('cinema.8.key', 'backups')
+            ->where('cinema.9.key', 'dev_pro')
+            ->where('cinema.10.key', 'igdb')
+            ->where('cinema.11.key', 'rawg')
+            ->where('cinema.12.key', 'kodik')
+            ->where('cinema.12.configured', true));
 
         Http::fake(['kodik-api.com/*' => Http::response(['results' => []])]);
         $this->actingAs($admin)->post('/admin/integrations/cinema/kodik/test')->assertRedirect();

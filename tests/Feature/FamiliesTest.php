@@ -555,12 +555,13 @@ class FamiliesTest extends TestCase
 
     public function test_weekly_digest_lists_only_earnings_above_one_hryvnia(): void
     {
-        Http::fake(['discord.com/api/webhooks/*' => Http::response(null, 204)]);
+        Http::fake();
         $rich = $this->member();
         $poor = $this->member(2, 'Sal_Tessio', '40004');
         $bank = app(FamilyBank::class);
         $bank->post($this->family, $rich, 'report_reward', 450000, 0, $this->leader, 'Бізвар');
         $bank->post($this->family, $poor, 'report_reward', 100, 0, $this->leader, 'Копійки');
+        // Старий вебхук Discord у базі лишився, але звіт іде лише в чат сім’ї.
         $this->family->update(['webhooks' => ['discord' => 'https://discord.com/api/webhooks/123/abc']]);
 
         $digest = app(WeeklyDigest::class);
@@ -569,10 +570,10 @@ class FamiliesTest extends TestCase
         $this->assertSame($rich->id, $built['lines'][0]['member']->id);
 
         $result = $digest->send($this->family->fresh());
-        $this->assertSame(['chat' => true, 'discord' => true], $result);
+        $this->assertSame(['chat' => true], $result);
         $this->assertStringContainsString('Tony_Moretti [20002] — 4 500 ₴', (string) Message::query()->latest('id')->value('body'));
         $this->assertNull($digest->send($this->family->fresh()));
-        Http::assertSentCount(1);
+        Http::assertNothingSent();
     }
 
     public function test_rating_respects_toggles(): void

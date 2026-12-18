@@ -202,7 +202,7 @@ class AppSiteParityTest extends TestCase
         $owner = User::factory()->create();
         $community = app(CommunityService::class)->create($owner, ['name' => 'Ріст', 'type' => 'group', 'privacy' => 'open', 'wall' => 'open', 'category' => 'games']);
         $token = $this->app_token($owner);
-        foreach (['roles' => 'can_manage', 'insights' => 'numbers.members', 'partners' => 'can_manage', 'discord' => 'linked'] as $path => $key) {
+        foreach (['roles' => 'can_manage', 'insights' => 'numbers.members', 'partners' => 'can_manage'] as $path => $key) {
             $this->actingAs($owner)->getJson("/c/{$community->slug}/{$path}")->assertOk()->assertJsonStructure([explode('.', $key)[0]]);
             $this->withToken($token)->getJson("/api/v1/site/c/{$community->slug}/{$path}")->assertOk()->assertJsonStructure([explode('.', $key)[0]]);
         }
@@ -939,12 +939,12 @@ class AppSiteParityTest extends TestCase
         $this->withToken($token)->putJson('/api/v1/site/music/rooms/community/999/policy', ['who' => 'off'])->assertNotFound();
     }
 
-    public function test_app_sets_stream_schedule_and_crossposting_through_bridge(): void
+    public function test_app_sets_stream_schedule_through_bridge(): void
     {
         $user = User::factory()->create();
         $token = $this->app_token($user);
         $plugins = $this->withToken($token)->getJson('/api/v1/me')->json('user.plugins');
-        foreach (['stream_schedule', 'crossposting', 'author_stats', 'author_subscriptions'] as $key) {
+        foreach (['stream_schedule', 'author_stats', 'author_subscriptions'] as $key) {
             $this->assertArrayHasKey($key, $plugins);
         }
         $this->withToken($token)->putJson('/api/v1/site/settings/stream-schedule', ['slots' => [['day' => 5, 'time' => '20:00', 'title' => 'CS2']]])->assertSuccessful();
@@ -953,7 +953,7 @@ class AppSiteParityTest extends TestCase
             'X-Inertia-Partial-Component' => 'profile/show',
             'X-Inertia-Partial-Data' => 'streamSchedule',
         ])->getJson('/api/v1/site/u/'.$user->username)->assertOk()->assertJsonPath('streamSchedule.0.title', 'CS2');
-        $this->withToken($token)->getJson("/api/v1/site/crosspost/user/{$user->id}")->assertOk()->assertJsonStructure(['targets', 'events']);
+        $this->assertArrayNotHasKey('crossposting', $plugins);
     }
 
     public function test_app_manages_author_tiers_through_bridge(): void
@@ -1134,7 +1134,7 @@ class AppSiteParityTest extends TestCase
         Game::query()->create(['slug' => 'cs2', 'name' => 'CS2', 'letter' => 'C', 'category' => 'pc', 'is_published' => true]);
         $user = User::factory()->create();
         $token = $this->app_token($user);
-        $this->withToken($token)->getJson('/api/v1/site/settings/account')->assertOk()->assertJsonStructure(['telegram', 'connections']);
+        $this->withToken($token)->getJson('/api/v1/site/settings/account')->assertOk()->assertJsonStructure(['connections'])->assertJsonMissingPath('telegram');
         $this->assertSame(200, $this->withToken($token)->get('/api/v1/site/settings/account/export')->baseResponse->getStatusCode());
         $game = Game::query()->where('slug', 'cs2')->value('id');
         // Кольори теми беруться з обкладинки: без неї сервер чесно відмовляє (як на сайті).

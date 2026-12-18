@@ -2,6 +2,22 @@
 
 Робоча гілка — `ccr-bdc730e6-usrla4`. Завдання та їхні позначки зберігаються в [backlog.md](backlog.md). Тут наведено рішення, перевірки та обмеження для наступного розробника. Перед продовженням звірте журнал із поточним кодом і `git log`.
 
+## 2026-12-18 · Прибрано інтеграції серверів Telegram/Discord · 1.2612.6.7
+
+Рішення власника: стороннім месенджерам людей не віддаємо. **Вхід через Discord лишається** (OAuth, прив’язка, «Граю в…» з Rich Presence). **Дані в БД не чіпаємо** (таблиці `bot_links`, `crosspost_targets`, `discord_role_grants`, поля `webhooks`, `discord_*`, `telegram_*` лишаються без використання — міграцій видалення немає).
+
+Прибрано (код, маршрути, UI сайту/Android/ПК, плагіни, тести):
+- боти груп у Telegram/Discord (`BotHub`, `BotLinkController`, вебхук Telegram, Interactions Discord, `bots:roles`, `bots:discord-commands`, `RelayToBots`, прив’язка Telegram в «Акаунт»);
+- автопостинг (`Crossposting`, `SendCrosspost`, `CrosspostController`, плагін `crossposting`);
+- вебхуки/бот Telegram сім’ї (`FamilyBot`): тижневий звіт — лише в чат; тривоги — у чат сім’ї (`FamilyChat::announce`); «Надіслати підсумки сезону» прибрано;
+- перенесення спільноти з Discord (`DiscordImport`, плагін `community_discord_import`);
+- події серверів із Discord (`DiscordEventSync`, `events:sync --servers`);
+- анонси LiveCast/стрімів у Discord/Telegram.
+
+Лишилось: службовий Telegram-бот **лише для алертів адмінам** (`TelegramApi::check`, `AdminAlerts`); посилання Discord/Telegram самих GTA‑серверів у каталозі (дані про сторонні сервери).
+
+Далі: власні боти GameCon за моделлю Discord (застосунок‑бот із токеном, slash‑команди, події, повідомлення з картками й кнопками, права, встановлення в сім’ю/клан/гільдію/спільноту й ЛС).
+
 ## 2026-12-18 · Вітальний шлях сім’ї · 1.2612.6.6
 
 - Створення сім’ї за 3 кроки (сайт `families/create`, застосунок `CreateFamilyScreen`): сервер і назва → шаблон рангів і правил (`FamilyTemplates::forCreate`: вбудовані + сім’ї сервера, що діляться шаблоном) → посилання-запрошення й текст оголошення.

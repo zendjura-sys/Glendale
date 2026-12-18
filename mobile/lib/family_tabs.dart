@@ -1606,9 +1606,6 @@ class _SettingsTabState extends State<SettingsTab> {
   };
 
   late final hooks = mapOf(widget.ctx.data['webhooks']);
-  final discord = TextEditingController();
-  final telegramToken = TextEditingController();
-  late final telegramChat = TextEditingController(text: text(hooks['telegram_chat']) ?? '');
 
   FamilyContext get ctx => widget.ctx;
 
@@ -1616,7 +1613,7 @@ class _SettingsTabState extends State<SettingsTab> {
 
   @override
   void dispose() {
-    for (final c in [name, tag, description, discord, telegramToken, telegramChat, ...numbers.values]) {
+    for (final c in [name, tag, description, ...numbers.values]) {
       c.dispose();
     }
     super.dispose();
@@ -1819,21 +1816,14 @@ class _SettingsTabState extends State<SettingsTab> {
         ],
       ),
       _card(
-        title: tr('Боти Discord і Telegram'),
-        icon: LucideIcons.bot,
-        subtitle: tr('Сюди надходитимуть тижневі звіти, схвалення великих виплат і анонси подій.'),
-        trailing: GhostButton(label: tr('Тест'), compact: true, expand: false, onPressed: () => attempt(context, () => ctx.api.post(ctx.path('settings/webhooks/test')))),
+        title: tr('Тривоги в чаті сім’ї'),
+        icon: LucideIcons.siren,
+        subtitle: tr('У чат сім’ї прийде повідомлення про початок і відбій тривоги в обраному місці.'),
         children: [
-          LabeledField(label: tr('Вебхук Discord'), hint: text(hooks['discord']) ?? tr('Налаштування каналу → Інтеграції → Вебхуки'), child: GcField(controller: discord, label: 'https://discord.com/api/webhooks/…', dense: true)),
-          const SizedBox(height: 8),
-          LabeledField(label: tr('Токен Telegram-бота'), hint: text(hooks['telegram_token']) ?? tr('Створіть бота в @BotFather'), child: GcField(controller: telegramToken, label: '123456789:AA…', dense: true)),
-          const SizedBox(height: 8),
-          LabeledField(label: 'Chat ID', child: GcField(controller: telegramChat, label: '-1001234567890', dense: true)),
-          const SizedBox(height: 8),
-          // Тривоги в боті: те саме дерево місць, що й у розділі «Тривоги».
+          // Те саме дерево місць, що й у розділі «Тривоги».
           LabeledField(
-            label: tr('Тривоги в боті'),
-            hint: text(mapOf(hooks['alerts'])['path']) ?? tr('Бот напише про початок і відбій тривоги в обраному місці.'),
+            label: tr('Місце'),
+            hint: text(mapOf(hooks['alerts'])['path']),
             child: Row(children: [
               Expanded(
                 child: GhostButton(
@@ -1850,22 +1840,6 @@ class _SettingsTabState extends State<SettingsTab> {
                 TextButton(onPressed: () => ctx.act(context, () => ctx.api.put(ctx.path('settings/webhooks'), {'clear': 'alerts'})), child: Text(tr('Вимкнути'), style: body(12.5, color: dangerSoft))),
             ]),
           ),
-          const SizedBox(height: 10),
-          Row(children: [
-            if (hooks['discord'] != null) TextButton(onPressed: () => ctx.act(context, () => ctx.api.put(ctx.path('settings/webhooks'), {'clear': 'discord'})), child: Text(tr('Прибрати Discord'), style: body(12.5, color: dangerSoft))),
-            if (hooks['telegram_token'] != null) TextButton(onPressed: () => ctx.act(context, () => ctx.api.put(ctx.path('settings/webhooks'), {'clear': 'telegram'})), child: Text(tr('Прибрати Telegram'), style: body(12.5, color: dangerSoft))),
-            const Spacer(),
-            PrimaryButton(
-              label: tr('Зберегти'),
-              compact: true,
-              expand: false,
-              onPressed: () => ctx.act(context, () => ctx.api.put(ctx.path('settings/webhooks'), {
-                    if (discord.text.trim().isNotEmpty) 'discord': discord.text.trim(),
-                    if (telegramToken.text.trim().isNotEmpty) 'telegram_token': telegramToken.text.trim(),
-                    'telegram_chat': telegramChat.text.trim().isEmpty ? null : telegramChat.text.trim(),
-                  })),
-            ),
-          ]),
         ],
       ),
       _card(

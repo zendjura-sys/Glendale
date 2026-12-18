@@ -1,12 +1,5 @@
 import { router } from '@inertiajs/react';
-import {
-    BarChart3,
-    Download,
-    Flag,
-    ImageIcon,
-    Send,
-    Trophy,
-} from 'lucide-react';
+import { BarChart3, Download, Flag, ImageIcon, Trophy } from 'lucide-react';
 import { FamilyShell } from '@/components/families/family-shell';
 import { Empty, Panel, RankBadge, Segmented } from '@/components/families/ui';
 import { uah } from '@/lib/money';
@@ -21,7 +14,7 @@ type Season = {
     started_at: string | null;
     ended_at: string;
     top: { place: number; name: string; points: number }[];
-    /** Картинка підсумків для Discord/Telegram. */
+    /** Картинка підсумків сезону. */
     image: string;
 };
 
@@ -30,8 +23,6 @@ type Props = FamilyShellProps & {
     periods: Record<Period, string>;
     season: { number: number; started_at: string | null; can_end: boolean };
     seasons: Season[];
-    /** Чи можна надіслати підсумки в підключені Discord/Telegram. */
-    can_share?: boolean;
     leaderboard: LeaderboardRow[];
     config: {
         bizwar: boolean;
@@ -207,24 +198,6 @@ export default function FamilyRating(props: Props) {
                                                 <Download className="size-3.5" />
                                                 {tr('Завантажити')}
                                             </a>
-                                            {props.can_share && (
-                                                <button
-                                                    type="button"
-                                                    onClick={() =>
-                                                        router.post(
-                                                            `/f/${family.slug}/rating/seasons/${s.number}/share`,
-                                                            {},
-                                                            {
-                                                                preserveScroll: true,
-                                                            },
-                                                        )
-                                                    }
-                                                    className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[var(--gc-active)] px-2.5 text-xs font-semibold text-[var(--gc-accent)]"
-                                                >
-                                                    <Send className="size-3.5" />
-                                                    {tr('У Discord / Telegram')}
-                                                </button>
-                                            )}
                                         </div>
                                     )}
                                 </li>

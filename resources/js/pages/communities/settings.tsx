@@ -28,7 +28,6 @@ import { CommunityAvatar } from '@/components/gc/community-avatar';
 import { SettingsCard } from '@/layouts/settings/layout';
 import { cn } from '@/lib/utils';
 import type { CommunityDetails } from '@/types';
-import { BotsCard } from '@/components/bots/bots-card';
 import { tr } from '@/lib/i18n';
 import { usePlugin } from '@/lib/plugins';
 import { AiDescriptionButton } from '@/components/communities/ai-description-button';
@@ -495,7 +494,6 @@ export default function CommunitySettings({
                         <Error message={remove.errors.confirm} />
                     </SettingsCard>
                 )}
-                <BotsCard type="community" id={community.id} />
             </div>
         </>
     );

@@ -1188,7 +1188,7 @@ export function ScheduleSection({ upcoming }: { upcoming: ScheduleItem[] }) {
                 </button>
                 <p className="w-full text-xs text-white/40">
                     {tr(
-                        'За годину до старту — анонс у стрічці, Discord і Telegram, друзям — сповіщення.',
+                        'За годину до старту — анонс у стрічці, друзям — сповіщення.',
                     )}
                 </p>
                 {mine && mine.length > 0 && (

@@ -2,17 +2,13 @@
 
 namespace Tests\Feature;
 
-use App\Models\BotLink;
 use App\Models\Community;
-use App\Models\CommunityChannel;
 use App\Models\CommunityMember;
-use App\Models\CommunityWikiPage;
 use App\Models\User;
 use App\Services\Communities\CommunityChannels;
 use App\Services\Communities\InviteSeasons;
 use App\Services\CommunityService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
@@ -56,46 +52,6 @@ class CommunityGrowthTest extends TestCase
 
         $this->actingAs($owner)->deleteJson("{$base}/{$sniper}")->assertOk();
         $this->assertDatabaseMissing('community_roles', ['id' => $sniper]);
-    }
-
-    public function test_discord_import_copies_channels_roles_and_pins_once(): void
-    {
-        config(['services.discord.bot_token' => 'test-token', 'services.discord.client_id' => '1', 'services.discord.api_url' => 'https://discord.test/api']);
-        $owner = User::factory()->create();
-        $community = $this->community($owner);
-        $url = "/c/{$community->slug}/discord/import";
-        $this->actingAs($owner)->postJson($url)->assertStatus(422);
-
-        BotLink::query()->create(['platform' => BotLink::DISCORD, 'owner_type' => 'community', 'owner_id' => $community->id, 'guild_id' => '77', 'title' => 'Сервер', 'linked_by' => $owner->id]);
-        Http::fake([
-            'discord.test/api/v10/guilds/77/channels' => Http::response([
-                ['id' => '1', 'type' => 4, 'name' => 'Ігри', 'position' => 0],
-                ['id' => '2', 'type' => 0, 'name' => 'тімейти', 'parent_id' => '1', 'position' => 1, 'topic' => 'Шукаємо склад'],
-                ['id' => '3', 'type' => 2, 'name' => 'Голос CS2', 'parent_id' => '1', 'position' => 2],
-                ['id' => '4', 'type' => 13, 'name' => 'сцена', 'position' => 3],
-            ]),
-            'discord.test/api/v10/guilds/77/roles' => Http::response([
-                ['id' => '9', 'name' => '@everyone', 'color' => 0, 'position' => 0],
-                ['id' => '10', 'name' => 'Модератор', 'color' => 16711680, 'position' => 2],
-                ['id' => '11', 'name' => 'Бот', 'managed' => true, 'position' => 1],
-            ]),
-            'discord.test/api/v10/channels/2/pins' => Http::response([['content' => 'Правило: без токсичності', 'author' => ['username' => 'admin'], 'timestamp' => '2026-01-01T00:00:00Z']]),
-            'discord.test/*' => Http::response([]),
-        ]);
-
-        $this->actingAs($owner)->postJson($url)->assertOk()
-            ->assertJsonPath('done.categories', 1)->assertJsonPath('done.channels', 2)->assertJsonPath('done.roles', 1)->assertJsonPath('done.pins', 1);
-        $channel = CommunityChannel::query()->where('community_id', $community->id)->where('name', 'тімейти')->firstOrFail();
-        $this->assertSame('Шукаємо склад', $channel->topic);
-        $this->assertNotNull($channel->category_id);
-        $this->assertSame(CommunityChannel::VOICE, CommunityChannel::query()->where('name', 'Голос CS2')->value('type'));
-        $this->assertDatabaseHas('community_roles', ['community_id' => $community->id, 'name' => 'Модератор', 'color' => '#ff0000', 'self_assign' => false]);
-        $this->assertStringContainsString('без токсичності', (string) CommunityWikiPage::query()->where('community_id', $community->id)->value('body'));
-        $this->assertDatabaseHas('community_logs', ['action' => 'discord.import']);
-
-        // Повтор нічого не дублює.
-        $this->actingAs($owner)->postJson($url)->assertOk()->assertJsonPath('done.channels', 0)->assertJsonPath('done.roles', 0);
-        $this->assertSame(1, $community->channelCategories()->where('name', 'Ігри')->count());
     }
 
     public function test_invite_season_board_badge_and_explore(): void

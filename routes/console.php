@@ -38,7 +38,7 @@ Schedule::command('families:tick')->everyFifteenMinutes()->withoutOverlapping(30
 Schedule::command('party:tick')->everyFiveMinutes()->withoutOverlapping(10);
 // Донати Donatik / Donatello через API для живих LiveCast (на додачу до вебхуків).
 Schedule::command('livecast:poll-donations')->everyMinute()->withoutOverlapping(5);
-// Розклад LiveCast: автоанонс у стрічці, Discord/Telegram і друзям за годину до ефіру.
+// Розклад LiveCast: автоанонс у стрічці й друзям за годину до ефіру.
 Schedule::call(fn () => app(LiveCastExtras::class)->announceDue())->name('livecast:announce')->everyFiveMinutes()->withoutOverlapping(5);
 Schedule::command('families:tick --digest')->weeklyOn(0, '23:59')->timezone('Europe/Kyiv')->withoutOverlapping(30);
 // Особиста зведення рахунку в банку сім’ї — у неділю ввечері, поки тиждень ще не закінчився.
@@ -79,8 +79,7 @@ Schedule::command('posts:publish')->everyMinute()->withoutOverlapping(5);
 Schedule::command('messages:tick')->everyMinute()->withoutOverlapping(5);
 Schedule::command('events:remind')->everyFiveMinutes()->withoutOverlapping(10);
 Schedule::command('plus:deliver-gifts')->everyFifteenMinutes()->withoutOverlapping(10);
-// Події серверів із Discord — що 15 хвилин, події й виходи ігор з IGDB — щогодини.
-Schedule::command('events:sync --servers')->everyFifteenMinutes()->withoutOverlapping(15);
+// Події й виходи ігор з IGDB — щогодини.
 Schedule::command('events:sync --games')->hourlyAt(25)->withoutOverlapping(30);
 // «Граю в…»: бот Discord слухає до 55 хв і перезапускається; Steam опитуємо що дві хвилини.
 Schedule::command('discord:presence')->everyMinute()->withoutOverlapping(60)->runInBackground();
@@ -97,10 +96,6 @@ Schedule::command('cards:autopilot')->everyThirtyMinutes()->withoutOverlapping(3
 Schedule::command('levels:sync')->hourlyAt(23)->withoutOverlapping(30)->runInBackground();
 Schedule::command('achievements:rarity')->dailyAt('05:10')->timezone('Europe/Kyiv')->withoutOverlapping(60)->runInBackground();
 Schedule::command('games:sync')->dailyAt('04:40')->timezone('Europe/Kyiv')->withoutOverlapping(120)->runInBackground();
-
-// Ролі Discord за складом груп, де підключено бота GameCon.
-Schedule::command('bots:roles')->hourly()->withoutOverlapping(30)->runInBackground();
-Schedule::command('bots:discord-commands')->dailyAt('04:17')->timezone('Europe/Kyiv')->withoutOverlapping(10);
 
 // «Зараз у стрімі»: Twitch пакетами, YouTube по черзі.
 Schedule::command('streams:check')->everyThreeMinutes()->withoutOverlapping(10)->runInBackground();

@@ -320,9 +320,9 @@ export default function AdminIntegrations({ spotify, cinema }: Props) {
                     ],
                     [
                         'bots',
-                        tr('Боти, стріми й автоперевірка'),
+                        tr('Алерти, стріми й автоперевірка'),
                         tr(
-                            'Офіційні боти GameCon для груп у Telegram і Discord, позначка LIVE для стрімерів Twitch і автоперевірка фото.',
+                            'Службові алерти адміністраторам у Telegram, позначка LIVE для стрімерів Twitch і автоперевірка фото.',
                         ),
                     ],
                     [
