@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -82,7 +81,7 @@ class ErrorReporter {
       'kind': kind,
       'message': message.length > 4000 ? message.substring(0, 4000) : message,
       if (stackText.isNotEmpty) 'stack': stackText.length > 20000 ? stackText.substring(0, 20000) : stackText,
-      if (_route() case final r?) 'route': r,
+      'route': ?_route(),
       'os': _os(),
     };
     final queue = _queue()..add(report);
