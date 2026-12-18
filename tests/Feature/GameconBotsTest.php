@@ -431,4 +431,56 @@ class GameconBotsTest extends TestCase
         $this->actingAs($user)->deleteJson("/bot-installs/{$install->id}")->assertOk();
         $this->postJson("/api/bot/v10/channels/{$channel['id']}/messages", ['content' => 'ще'], $headers)->assertNotFound();
     }
+
+    public function test_bot_stats_count_usage_and_pro_unlocks_longer_periods_and_commands(): void
+    {
+        [$family, $leader, $conversation] = $this->family();
+        $owner = User::factory()->create();
+        $app = $this->app($owner);
+        $this->actingAs($owner)->put("/developers/apps/{$app->id}/bot/builder", [
+            'enabled' => true,
+            'commands' => [['name' => 'roll', 'description' => 'Кубик', 'reply' => ['content' => 'Випало {random:1-6}', 'buttons' => [['label' => 'Ще', 'reply' => ['content' => 'Ок']]]]]],
+            'keywords' => [['text' => 'збір', 'match' => 'contains', 'reply' => ['content' => 'Збір о 20:00!']]],
+        ])->assertSessionHasNoErrors();
+        $this->actingAs($leader)->postJson("/bots/{$app->client_id}/install", ['target_type' => 'family', 'target_id' => $family->id, 'permissions' => [BotPermissions::VIEW_CHANNEL, BotPermissions::SEND_MESSAGES, BotPermissions::EMBED_LINKS, BotPermissions::USE_APPLICATION_COMMANDS]])->assertOk();
+        $command = $this->actingAs($leader)->getJson("/messages/{$conversation->id}/commands")->json('commands.0');
+        $first = $this->actingAs($leader)->postJson("/messages/{$conversation->id}/commands/{$command['id']}", [])->assertOk()->json();
+        $this->actingAs($leader)->postJson("/messages/{$conversation->id}/commands/{$command['id']}", [])->assertOk();
+        $reply = Message::query()->findOrFail($first['message_id']);
+        $this->actingAs($leader)->postJson("/messages/components/{$reply->id}", ['custom_id' => $reply->meta['components'][0]['components'][0]['custom_id']])->assertOk();
+        app(Messenger::class)->send($conversation, $leader, 'Коли збір?');
+
+        // Чужий не бачить статистику.
+        $this->actingAs($leader)->getJson("/developers/apps/{$app->id}/bot/stats")->assertNotFound();
+
+        $stats = $this->actingAs($owner)->getJson("/developers/apps/{$app->id}/bot/stats?days=30")->assertOk()->json();
+        // Без Dev Pro — лише 7 днів і без розбивки по командах.
+        $this->assertSame(7, $stats['days']);
+        $this->assertCount(7, $stats['series']);
+        $this->assertFalse($stats['pro']);
+        $this->assertSame([], $stats['commands']);
+        $this->assertSame(1, $stats['totals']['installs']);
+        $this->assertSame(2, $stats['totals']['commands']);
+        $this->assertSame(1, $stats['totals']['components']);
+        $this->assertSame(1, $stats['totals']['auto_replies']);
+        $this->assertGreaterThanOrEqual(3, $stats['totals']['messages']);
+        $this->assertSame(1, $stats['installs_now']);
+        $this->assertSame(['family' => 1], $stats['places']);
+        $this->assertSame(2, $stats['series'][6]['commands']);
+
+        app(SiteSettings::class)->put(['dev_pro_enabled' => true]);
+        app(DeveloperPro::class)->extend($owner);
+        $pro = $this->actingAs($owner)->getJson("/developers/apps/{$app->id}/bot/stats?days=90")->assertOk()->json();
+        $this->assertSame(90, $pro['days']);
+        $this->assertCount(90, $pro['series']);
+        $this->assertSame([['name' => 'roll', 'count' => 2]], $pro['commands']);
+        // Невідомий період — повертаємося до 7 днів.
+        $this->assertSame(7, $this->actingAs($owner)->getJson("/developers/apps/{$app->id}/bot/stats?days=365")->json('days'));
+
+        // Видалення бота з групи теж рахується.
+        app(BotHub::class)->uninstall(BotInstall::query()->firstOrFail(), $leader);
+        $after = $this->actingAs($owner)->getJson("/developers/apps/{$app->id}/bot/stats")->json();
+        $this->assertSame(1, $after['totals']['uninstalls']);
+        $this->assertSame(0, $after['installs_now']);
+    }
 }

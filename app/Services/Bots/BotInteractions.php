@@ -147,12 +147,15 @@ class BotInteractions
             'expires_at' => now()->addMinutes(BotInteraction::TTL_MINUTES),
         ]);
         $payload = $this->payload($interaction, $token, $install, $conversation, $user, $message);
+        BotStats::hit($app->id, $type === 2 ? 'commands' : 'components', $type === 2 ? (string) ($data['name'] ?? '') : '');
         Log::info('bots: interaction', ['app' => $app->id, 'type' => $type, 'conversation' => $conversation->id, 'by' => $user->id]);
 
         $response = null;
         if ($app->interactions_url !== null) {
             $response = $this->post($app, $app->interactions_url, $payload);
             if ($response === null) {
+                BotStats::hit($app->id, 'errors');
+
                 return ['ephemeral' => $this->notice($app, $conversation, 'Бот не відповів. Спробуйте пізніше.'), 'message_id' => null, 'pending' => false];
             }
         } elseif (BotBuilder::active($app)) {

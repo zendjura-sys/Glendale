@@ -402,6 +402,9 @@ class BotBuilder
     {
         $built = $this->messages->build($app, $this->render($app, $reply, $vars, $prompt), $install->permissions | BotPermissions::EMBED_LINKS);
         app(Messenger::class)->sendFromBot($conversation, $built + ['reply_to_id' => $replyTo]);
+        if ($replyTo !== null) {
+            BotStats::hit($app->id, 'auto_replies');
+        }
     }
 
     /**

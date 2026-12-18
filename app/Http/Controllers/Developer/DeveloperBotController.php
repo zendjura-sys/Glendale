@@ -9,6 +9,7 @@ use App\Services\Bots\BotBuilder;
 use App\Services\Bots\BotCatalog;
 use App\Services\Bots\BotInteractions;
 use App\Services\Bots\BotPermissions;
+use App\Services\Bots\BotStats;
 use App\Services\Bots\BotTemplates;
 use App\Services\Developer\DeveloperWebhooks;
 use App\Support\Net\PublicUrl;
@@ -148,6 +149,14 @@ class DeveloperBotController extends Controller
         return back()->with('success', $app->interactions_url !== null && $config['enabled']
             ? 'Конструктор збережено. Поки задано Interactions Endpoint URL, команди обробляє ваш код.'
             : 'Конструктор збережено.');
+    }
+
+    /** Статистика бота: без Dev Pro — 7 днів, з Dev Pro — 30/90 днів і найпопулярніші команди. */
+    public function stats(Request $request, DeveloperApp $app, BotStats $stats): JsonResponse
+    {
+        $this->mine($request, $app);
+
+        return response()->json($stats->report($app, (int) $request->integer('days', BotStats::FREE_DAYS)));
     }
 
     private function mine(Request $request, DeveloperApp $app): void

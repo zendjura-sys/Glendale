@@ -125,6 +125,7 @@ class BotHub
         Log::info('bots: installed', ['app' => $app->id, 'target' => $type.':'.$target->id, 'by' => $actor->id, 'permissions' => $install->permissions]);
         $this->emit($app, 'GUILD_CREATE', BotObjects::guild($install, $this));
         if ($install->wasRecentlyCreated) {
+            BotStats::hit($app->id, 'installs');
             rescue(fn () => app(BotBuilder::class)->welcome($app, $install, $actor), report: true);
         }
 
@@ -140,6 +141,7 @@ class BotHub
         $guild = BotObjects::guild($install, $this);
         $install->delete();
         $this->forget($payload['type'], $payload['id']);
+        BotStats::hit($app->id, 'uninstalls');
         Log::info('bots: removed', ['app' => $app->id, 'target' => $payload['type'].':'.$payload['id'], 'by' => $actor->id]);
         $this->emit($app, 'GUILD_DELETE', ['id' => $guild['id'], 'unavailable' => false]);
     }

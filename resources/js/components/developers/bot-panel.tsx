@@ -12,6 +12,7 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { BotBuilderEditor } from '@/components/developers/bot-builder';
 import type { BuilderConfig } from '@/components/developers/bot-builder';
+import { BotStats } from '@/components/developers/bot-stats';
 import { tr } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
@@ -216,6 +217,7 @@ export function BotPanel({
                             catalog={bot.catalog}
                         />
                     )}
+                    <BotStats appId={appId} />
 
                     <div
                         role="tablist"

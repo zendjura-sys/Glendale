@@ -7,6 +7,7 @@ use App\Models\DeveloperApp;
 use App\Models\DeveloperToken;
 use App\Models\DeveloperWebhookDelivery;
 use App\Models\User;
+use App\Services\Bots\BotStats;
 use App\Services\Protect\GcIdProtect;
 use App\Services\Protect\Jwe;
 use App\Support\Net\PublicUrl;
@@ -136,6 +137,7 @@ class DeveloperWebhooks
                 ->withBody($body, 'application/json')
                 ->post($url);
             $ok = $response->successful();
+            BotStats::hit($app->id, $ok ? 'events_ok' : 'events_failed');
             $delivery->forceFill([
                 'status' => $ok ? DeveloperWebhookDelivery::STATUS_OK : DeveloperWebhookDelivery::STATUS_FAILED,
                 'response_code' => $response->status(),
@@ -144,6 +146,7 @@ class DeveloperWebhooks
 
             return $ok;
         } catch (\Throwable $e) {
+            BotStats::hit($app->id, 'events_failed');
             $delivery->forceFill(['status' => DeveloperWebhookDelivery::STATUS_FAILED, 'error' => Str::limit('Немає з’єднання: '.$e->getMessage(), 290)])->save();
 
             return false;

@@ -1035,15 +1035,27 @@ class FamilyIdentityBanner extends StatelessWidget {
         ClipRRect(
           borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
           child: Stack(children: [
-            Positioned.fill(child: text(family['cover_url']) != null
-                ? NetImage(text(family['cover_url']))
-                : Image.asset('assets/brand/families.webp', fit: BoxFit.cover)),
+            // Обкладинка сама тане до прозорості й переходить у скло картки — без суцільної заливки,
+            // тож на межі з рядком статистики немає лінії (у світлій і темній темах).
+            Positioned.fill(child: ShaderMask(
+              blendMode: BlendMode.dstIn,
+              shaderCallback: (rect) => const LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Colors.black, Colors.black, Colors.transparent],
+                stops: [0, .35, 1],
+              ).createShader(rect),
+              child: text(family['cover_url']) != null
+                  ? NetImage(text(family['cover_url']))
+                  : Image.asset('assets/brand/families.webp', fit: BoxFit.cover),
+            )),
+            // М’яка підкладка під назвою: найщільніша посередині, до низу знову прозора.
             Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(
               gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter,
                 colors: palette.isLight
-                    ? const [Color(0x00edf3ff), Color(0xf5edf3ff)]
-                    : const [Color(0x00090f22), Color(0xfc090f22)],
-                stops: const [.14, .82]),
+                    ? const [Color(0x00edf3ff), Color(0x8cedf3ff), Color(0x00edf3ff)]
+                    : const [Color(0x00090f22), Color(0x99090f22), Color(0x00090f22)],
+                stops: const [.1, .6, 1]),
             ))),
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 90, 6, 14),

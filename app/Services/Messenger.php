@@ -23,6 +23,7 @@ use App\Notifications\Mention;
 use App\Services\Antispam\LinkFilter;
 use App\Services\Antispam\ScamGuard;
 use App\Services\Bots\BotEvents;
+use App\Services\Bots\BotStats;
 use App\Services\Chat\ChatBots;
 use App\Services\Chat\ChatStreaks;
 use App\Services\Chat\GroupStickers;
@@ -438,6 +439,9 @@ class Messenger
             return $message;
         });
         $this->broadcastNew($conversation, $message);
+        if (is_int($appId = $attributes['meta']['bot']['app_id'] ?? null)) {
+            BotStats::hit($appId, 'messages');
+        }
 
         return $message;
     }
