@@ -323,7 +323,7 @@ class _PostCardState extends State<PostCard> {
 
     return Padding(
       padding: EdgeInsets.only(bottom: 12),
-      // Допис — картка з вирізом (NotchedCard): автор на рівні мітки «Допис», одна фігура без шва.
+      // Допис — цільна картка (NotchedCard): автор на рівні мітки «Допис», одна фігура без шва.
       child: NotchedCard(
         padding: EdgeInsets.fromLTRB(16, 16, 16, 14),
         radius: 20,

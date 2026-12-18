@@ -13,7 +13,7 @@ import 'theme.dart';
 import 'widgets.dart';
 
 /// «Лобі v2» — спільні елементи сторінок сім’ї, клану й гільдії (docs/plans/lobby-v2-redesign.md):
-/// компактна шапка-ідентичність, особиста панель із капсулою у вирізі, 4 швидкі дії, сегментовані
+/// компактна шапка-ідентичність, особиста панель із капсулою в куті, 4 швидкі дії, сегментовані
 /// вкладки з підрозділами-чипами і значок верифікації за заявкою. Без стіни плиток і без FAB.
 
 /// Шапка спільноти: емблема, `[TAG]`, назва, значок верифікації, один рядок мети й дві дії.
@@ -63,7 +63,7 @@ class CommunityIdentity extends StatelessWidget {
 }
 
 /// Особиста панель: нік і ранг ліворуч, баланс смарагдом, кнопка чату; стан (зміна, лідер) —
-/// капсулою у вирізі картки, тож текст ніколи не заходить під неї.
+/// капсулою в куті картки, тож текст ніколи не заходить під неї.
 class CommunityPersonalPanel extends StatelessWidget {
   const CommunityPersonalPanel({required this.nick, required this.rank, this.balance, this.status, this.statusLive = false, this.onChat, this.chatCount = 0, super.key});
   final String nick;

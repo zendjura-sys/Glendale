@@ -8,18 +8,16 @@ class _NotchSize extends ValueNotifier<Size> {
   _NotchSize() : super(Size.zero);
 }
 
-/// Картка GameCon з вирізом під мітку в правому верхньому куті — як `NotchedCard` на сайті й у ПК.
+/// Картка GameCon класичної форми: рівний заокруглений прямокутник без вирізу, мітка-капсула лежить
+/// усередині правого верхнього кута — як блоки на сайті (з 18.12 без вирізів і «вушок»).
 ///
-/// Правила (див. завдання від 21.11):
-/// * **Одна фігура без шва.** Фон і грань — один [Path] ([NotchedCardBorder]); жодних двох контейнерів
-///   («вушко» + тіло) і жодної плашки кольору тла поверх картки.
-/// * **Заголовок на рівні вирізу.** Перший рядок ([title]) починається від верхнього відступу;
+/// Правила:
+/// * **Одна фігура без шва.** Фон і грань — один заокруглений прямокутник; жодної плашки кольору тла.
+/// * **Заголовок на рівні капсули.** Перший рядок ([title]) починається від верхнього відступу;
 ///   ліворуч — [Expanded], праворуч — мітка природної ширини, тож будь-яка мітка («Допис», «Онлайн»,
 ///   «Можливо, знайомі») не наїжджає на заголовок.
-/// * **Виріз не сплющується.** Картка з міткою має [minHeight] (глибина вирізу + радіус кута + запас),
-///   глибина й ширина вирізу — у фіксованих пікселях за розміром мітки, без масштабування.
-/// * **Мітка прив’язана до кута** (зазор [gap] до країв і до лінії вирізу), а рядок заголовка резервує
-///   під неї місце — текст, лічильники й дії ([actions]) ніколи не заходять під виріз.
+/// * **Мітка прив’язана до кута** (рівний відступ від країв), а рядок заголовка резервує під неї
+///   місце — текст, лічильники й дії ([actions]) ніколи не заходять під капсулу.
 /// * **Однорядкова картка** (лише [title]) — вміст по центру висоти.
 /// * **Легка для стрічок.** Форма малюється [CustomPainter]-ом, без `ClipPath`/`saveLayer`; виріз
 ///   оновлюється в тому ж кадрі (розмір мітки береться під час розкладки).
@@ -37,7 +35,7 @@ class NotchedCard extends StatefulWidget {
     this.headerGap = 10,
     this.onTap,
     this.color,
-    this.minHeight = 62,
+    this.minHeight = 50,
     super.key,
   });
 
@@ -65,8 +63,7 @@ class NotchedCard extends StatefulWidget {
   /// Свій фон (тон «живого» блоку); за замовчуванням — `surfaceContainer`.
   final Color? color;
 
-  /// Мінімальна висота картки з міткою: глибина вирізу (мітка + 2 зазори) + радіус кута + запас,
-  /// щоб у вузької однорядкової картки виріз ніколи не сплющувався. Без мітки не діє.
+  /// Мінімальна висота картки з міткою: капсула з відступами зверху й знизу. Без мітки не діє.
   final double minHeight;
 
   @override
@@ -98,7 +95,7 @@ class _NotchedCardState extends State<NotchedCard> {
             if (hasBadge)
               Padding(
                 padding: EdgeInsets.only(left: w.gap + 4),
-                child: _CornerPin(anchor: _anchor, gap: w.gap, child: _ReportSize(notifier: _notch, child: w.badge!)),
+                child: _CornerPin(anchor: _anchor, gap: w.gap + 4, child: _ReportSize(notifier: _notch, child: w.badge!)),
               ),
           ])
         : null;
@@ -123,7 +120,7 @@ class _NotchedCardState extends State<NotchedCard> {
 
     final painted = FlatGlass(
       grouped: true,
-      clipper: _NotchClipper(hasBadge ? _notch : null, w.gap, w.radius),
+      clipper: _NotchClipper(null, w.gap, w.radius),
       child: body,
     );
 
@@ -133,7 +130,7 @@ class _NotchedCardState extends State<NotchedCard> {
       type: MaterialType.transparency,
       child: InkWell(
         onTap: w.onTap,
-        customBorder: _InkShape(notch: _notch, gap: w.gap, radius: w.radius),
+        customBorder: _InkShape(gap: w.gap, radius: w.radius),
         child: card,
       ),
     );
@@ -251,8 +248,7 @@ class _NotchClipper extends CustomClipper<Path> {
 
 /// Форма хвилі натискання — та сама, що й у картки.
 class _InkShape extends ShapeBorder {
-  const _InkShape({required this.notch, required this.gap, required this.radius});
-  final ValueListenable<Size> notch;
+  const _InkShape({required this.gap, required this.radius});
   final double gap;
   final double radius;
 
@@ -261,7 +257,7 @@ class _InkShape extends ShapeBorder {
   @override
   Path getInnerPath(Rect rect, {TextDirection? textDirection}) => getOuterPath(rect);
   @override
-  Path getOuterPath(Rect rect, {TextDirection? textDirection}) => notchedCardPath(rect, notch: _notchOf(notch, gap), radius: radius);
+  Path getOuterPath(Rect rect, {TextDirection? textDirection}) => notchedCardPath(rect, notch: Size.zero, radius: radius);
   @override
   void paint(Canvas canvas, Rect rect, {TextDirection? textDirection}) {}
   @override

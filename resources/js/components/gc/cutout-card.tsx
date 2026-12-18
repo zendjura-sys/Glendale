@@ -47,9 +47,8 @@ export function buildCutoutPath(
 }
 
 /**
- * «Лобі v2»: картка зі справжнім прозорим вирізом під капсулу. Обгортка прозора — жодних
- * «заплаток» кольору тла чи подвійних рамок; вміст отримує відступ справа під виріз лише в
- * першому рядку (`headerInset`), тож текст ніколи не заходить під капсулу.
+ * Картка класичної форми (рівний заокруглений прямокутник) з капсулою всередині правого верхнього
+ * кута. Перший рядок (`CutoutHeader`) резервує місце справа, тож текст ніколи не заходить під капсулу.
  */
 export function CutoutCard({
     badge,
@@ -97,14 +96,8 @@ export function CutoutCard({
     const d = useMemo(
         () =>
             dims.w > 0 && dims.h > 0
-                ? buildCutoutPath(
-                      dims.w,
-                      dims.h,
-                      badge ? dims.bw + gap : 0,
-                      badge ? dims.bh + gap : 0,
-                      radius,
-                      notchRadius,
-                  )
+                ? // Класична форма: рівна заокруглена картка без вирізу, капсула — всередині кута.
+                  buildCutoutPath(dims.w, dims.h, 0, 0, radius, notchRadius)
                 : '',
         [dims, gap, radius, notchRadius, badge],
     );
@@ -115,9 +108,9 @@ export function CutoutCard({
             className={cn('relative bg-transparent', className)}
             style={
                 {
-                    '--cutout-w': badge ? `${dims.bw + gap}px` : '0px',
-                    '--cutout-h': badge ? `${dims.bh + gap}px` : '0px',
-                    minHeight: badge ? dims.bh + gap + radius + 12 : undefined,
+                    '--cutout-w': badge ? `${dims.bw + gap + 2}px` : '0px',
+                    '--cutout-h': badge ? `${dims.bh + gap + 2}px` : '0px',
+                    minHeight: badge ? dims.bh + (gap + 2) * 2 : undefined,
                 } as React.CSSProperties
             }
         >
@@ -169,7 +162,11 @@ export function CutoutCard({
                 </svg>
             )}
             {badge && (
-                <div ref={badgeRef} className="absolute top-0 right-0 z-10">
+                <div
+                    ref={badgeRef}
+                    className="absolute z-10"
+                    style={{ top: gap + 2, right: gap + 2 }}
+                >
                     {badge}
                 </div>
             )}
@@ -178,7 +175,7 @@ export function CutoutCard({
     );
 }
 
-/** Перший рядок картки з вирізом: праворуч резервує місце під капсулу. */
+/** Перший рядок картки: праворуч резервує місце під капсулу. */
 export function CutoutHeader({
     children,
     className,
@@ -199,7 +196,7 @@ export function CutoutHeader({
     );
 }
 
-/** Капсула у вирізі: кольорова крапка стану + короткий текст. */
+/** Капсула в куті картки: кольорова крапка стану + короткий текст. */
 export function CutoutBadge({
     children,
     tone = 'indigo',

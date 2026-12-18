@@ -214,7 +214,7 @@ class LeagueTable extends StatelessWidget {
   }
 }
 
-/// Картка матчу з міткою стану у вирізі. З [clanId] і [canManage] — дії сторони матчу.
+/// Картка матчу з міткою стану у капсулі в куті. З [clanId] і [canManage] — дії сторони матчу.
 class LeagueMatchCard extends StatelessWidget {
   const LeagueMatchCard({required this.match, this.clanSlug, this.clanId, this.canManage = false, this.onChanged, this.prediction, this.points, this.members = const [], this.faceit = false, super.key});
   final Map<String, dynamic> match;

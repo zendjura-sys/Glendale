@@ -9249,42 +9249,18 @@ html[data-theme='light'] #gc-boot-root {
 .gc-live-block {
     position: relative;
 }
-/* Мітка в «вирізі» правого верхнього кута блоку (як вкладка): фон вирізу — колір сторінки,
-   увігнуті заокруглення по боках роблять кут картки плавним. */
+/* Класична форма блоку: рівна заокруглена картка без вирізу; мітка-капсула лежить усередині,
+   у правому верхньому куті, з рівним відступом від країв. */
 .gc-live-badge {
     position: absolute;
-    top: 0;
-    right: 0;
+    top: 10px;
+    right: 10px;
     z-index: 3;
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    /* Виріз росте з довжиною назви, але не ширший за блок (мінус місце під заокруглення). */
-    max-width: calc(100% - 28px);
-    padding: 0 0 6px 6px;
-    border-bottom-left-radius: 14px;
-    background: var(--gc-page);
+    max-width: calc(100% - 20px);
     pointer-events: none;
-}
-.gc-live-badge::before,
-.gc-live-badge::after {
-    content: '';
-    position: absolute;
-    width: 14px;
-    height: 14px;
-    background: radial-gradient(
-        circle at 0 100%,
-        transparent 13.5px,
-        var(--gc-page) 14px
-    );
-}
-.gc-live-badge::before {
-    top: 0;
-    right: 100%;
-}
-.gc-live-badge::after {
-    top: 100%;
-    right: 0;
 }
 .gc-live-badge__pill {
     display: inline-flex;
@@ -9346,9 +9322,8 @@ html[data-theme='light'] #gc-boot-root {
 }
 .gc-new-tag--corner {
     position: absolute;
-    top: -9px;
-    left: 14px;
-    box-shadow: 0 0 0 3px var(--gc-page);
+    top: 10px;
+    left: 12px;
     z-index: 3;
     pointer-events: none;
 }
@@ -9409,7 +9384,7 @@ html[data-theme='light'] #gc-boot-root {
         padding: 16px;
     }
 }
-/* Блок — одна картка: внутрішні картки віджетів і дописів без власного фону й рамки (без шва під вирізом). */
+/* Блок — одна картка: внутрішні картки віджетів і дописів без власного фону й рамки. */
 :root[data-skin] .gc-lobby-bento .gc-live-block > :not(.gc-live-badge),
 :root[data-skin]
     .gc-lobby-bento
@@ -9634,25 +9609,18 @@ html[data-theme='light'] .gc-now-tile .gc-glass-input::placeholder {
 }
 
 /* ==========================================================================
-   Картка лобі з вирізом (без «ватерлінії»): один контейнер, один фон, радіус 16.
-   Виріз — float праворуч із фоном сторінки й увігнутими переходами; заголовок і
-   кнопки («Усі», «⋯») починаються на рівні вирізу й самі поступаються йому шириною.
+   Картка лобі класичної форми: один контейнер, один фон, радіус 16, без вирізу.
+   Капсула — float праворуч усередині картки; заголовок і кнопки («Усі», «⋯»)
+   починаються на її рівні й самі поступаються їй шириною.
    ========================================================================== */
 .gc-lobby-bento {
     --card-r: 16px;
 }
 .gc-lobby-bento .gc-live-block {
-    /* Без overflow: hidden — інакше заокруглення картки підрізає бірку у вирізі. */
     display: flow-root;
-    /* Не нижча за виріз (бірка + відступ) + радіус кута + запас: виріз ніколи не сплющується. */
-    min-height: 62px;
+    min-height: 50px;
     border-radius: var(--card-r);
     background: var(--gc-l1);
-}
-.gc-lobby-bento {
-    /* Радіус вирізу = радіус бірки (12) + відступ (5). */
-    --notch-pad: 5px;
-    --notch-r: 17px;
 }
 .gc-lobby-bento .gc-live-badge {
     position: relative;
@@ -9660,32 +9628,22 @@ html[data-theme='light'] .gc-now-tile .gc-glass-input::placeholder {
     right: auto;
     float: right;
     margin: 0 0 4px 10px;
-    padding: 0 0 var(--notch-pad) var(--notch-pad);
-    border-bottom-left-radius: var(--notch-r);
+    padding: 10px 10px 0 0;
 }
-.gc-lobby-bento .gc-live-badge::before,
-.gc-lobby-bento .gc-live-badge::after {
-    width: var(--notch-r);
-    height: var(--notch-r);
-    background: radial-gradient(
-        circle at 0 100%,
-        transparent calc(var(--notch-r) - 0.5px),
-        var(--gc-page) var(--notch-r)
-    );
-}
-/* Фото на всю площу — виріз лежить поверх картинки. */
+/* Фото на всю площу — капсула лежить поверх картинки, у куті. */
 .gc-lobby-bento .gc-live-block:has(> .gc-media-block) > .gc-live-badge {
     position: absolute;
-    top: 0;
-    right: 0;
+    top: 10px;
+    right: 10px;
     float: none;
     margin: 0;
+    padding: 0;
 }
 .gc-lobby-bento .gc-media-block,
 .gc-lobby-bento .gc-live-block > :not(.gc-live-badge) {
     border-radius: var(--card-r);
 }
-/* Плитки «Зараз» усередині картки — звичайний потік (не flex), щоб обтікати виріз. */
+/* Плитки «Зараз» усередині картки — звичайний потік (не flex), щоб обтікати капсулу. */
 .gc-lobby-bento .gc-now-tile {
     display: block;
     min-height: 0;
@@ -9760,13 +9718,13 @@ html:root.gc-vk[data-theme='light'] .gc-lobby-search .ios-header-search {
     height: 44px;
     border-radius: 22px;
 }
-/* Меню «⋯» допису — під вирізом біля правого краю картки, не між автором і міткою. */
+/* Меню «⋯» допису — під капсулою біля правого краю картки, не між автором і міткою. */
 .gc-lobby-bento .gc-live-block:has(> .gc-live-badge) .gc-post {
     position: relative;
 }
 .gc-lobby-bento .gc-live-block:has(> .gc-live-badge) [data-post-menu] {
     position: absolute;
-    top: 34px;
+    top: 42px;
     right: 10px;
 }
 .gc-new-dot {

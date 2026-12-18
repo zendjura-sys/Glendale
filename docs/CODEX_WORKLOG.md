@@ -297,3 +297,10 @@ LUT і маска (скрін `lut-mask.webp`): у `pure.ts` — `parseCube`, `b
 - Тести, що застаріли й тепер виправлені: `AppSubscriptionStatusTest` (слово `play_balance`), `LegalPagesTest` (тарифи містять товари оформлення з `config/shop.php`), `EventExtrasTest` (передача сім’ї вимагає 2FA лідера).
 - Перевірки. `php artisan test`: 1327 тестів, після виправлень червоним лишається тільки відомий `LinkPreviewPhotosTest`, бо в контейнері немає інтернету. phpstan і pint на змінених файлах чисті. `npm run check`, `types:check` і `i18n:check` пройшли. `flutter analyze` без помилок і попереджень. `flutter test` пройшов: 277 тестів плюс новий `verify_email_test.dart`.
 - Не перевірено. Робота на gamecon.online: з контейнера сайт недоступний. Посилання з листа веде на сторінку сайту `/email/verify/...`, і перед підтвердженням там треба увійти.
+
+## 2026-12-18 · Android 1.2612.6.3+231 · швидкий запуск і класична форма блоків (Claude)
+
+- **Запуск застосунку.** `Session.boot()`: є `me.cache` — перший екран одразу з нього, `/api/v1/me` у фоні (`_refreshAfterBoot`); вихід з акаунта лише на 401/403. `main()` запускає незалежні кроки паралельно (`Future.wait`). Тест — `mobile/test/fast_boot_test.dart`.
+- **Сервер `/me`.** `Plugins::flags()` більше не квадратичний (індекс `config/plugins.php` за ключем, режим людини — один раз через `decide()`), `NetworkModes::switcher()` не перераховує розділи для кожного модуля. `/me` у тесті 1488 → 43 мс. `lobby_catalog` прибрано з `/me` (36 КБ, жоден клієнт не читав) — 55,8 → 19,3 КБ. Тест — `MobileApiTest::test_me_is_light_and_plugin_flags_match_single_checks`.
+- **Форма блоків (лише сайт і Android, ПК не змінювався).** Без вирізу під мітку й без «вилазок» за край: `.gc-live-badge` і `CutoutCard` на сайті, `NotchedCard` в Android — рівна заокруглена картка, капсула всередині правого верхнього кута (відступ 10px). Правило в `DESIGN.md` — «The Classic Card Rule».
+- Перевірки: phpstan 0, pint, vp check, types, i18n, режими/плагіни/паритет (146 тестів), `flutter analyze` без помилок, `flutter test` — усі зелені.

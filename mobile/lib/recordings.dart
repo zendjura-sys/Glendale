@@ -87,7 +87,7 @@ class _RecordingsListState extends State<RecordingsList> {
 
 const _statusLabels = {'pending': 'Чекає ефіру', 'recording': 'Пишеться', 'failed': 'Не вдалося'};
 
-/// Картка запису: вид (LiveCast / GameCast) у вирізі, назва, ведучий, тривалість.
+/// Картка запису: вид (LiveCast / GameCast) у капсулі в куті, назва, ведучий, тривалість.
 class RecordingTile extends StatelessWidget {
   const RecordingTile({required this.recording, super.key});
   final Map<String, dynamic> recording;

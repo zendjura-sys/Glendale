@@ -114,7 +114,7 @@ class EventTile extends StatelessWidget {
     final isClan = event['kind'] == 'clan';
     final isGame = event['kind'] == 'game';
     final link = text(event['url']);
-    // Подія — картка з вирізом: тип події в мітці, час і назва — на її рівні.
+    // Подія — цільна картка: тип події в мітці, час і назва — на її рівні.
     return NotchedCard(
       padding: const EdgeInsets.all(12),
       radius: 18,

@@ -20,7 +20,7 @@ import 'theme.dart';
 import 'widgets.dart';
 
 /// Лобі на головній застосунку (#3): ті самі живі блоки й той самий порядок, що людина задала
-/// на сайті (home_layout). Кожен блок — графітова картка з міткою «у вирізі» кута, як на сайті;
+/// на сайті (home_layout). Кожен блок — графітова картка класичної форми з капсулою в куті, як на сайті;
 /// порожній блок не показуємо. Розділи вимкнених модулів не з’являються.
 class LobbyBlocks extends StatefulWidget {
   const LobbyBlocks({required this.composer, this.showWidgets = true, super.key});
@@ -250,7 +250,7 @@ class _LobbyBlocksState extends State<LobbyBlocks> {
 
 enum _Tone { live, accent, alert }
 
-/// Блок лобі: суцільна графітова картка, мітка «у вирізі» правого верхнього кута (як на сайті).
+/// Блок лобі: суцільна графітова картка, капсула-мітка всередині правого верхнього кута (як на сайті).
 extension on _LobbyBlocksState {
   /// «Паті»: пошук «Хочу грати зараз», тренування сьогодні, виклик, друзі в грі.
   Widget? _partyBlock(BuildContext context) {
@@ -292,8 +292,8 @@ class _LobbyCard extends StatelessWidget {
       _Tone.accent => primary,
       null => null,
     };
-    // Одна фігура з вирізом (NotchedCard): перший рядок блоку — на рівні мітки, без порожньої смуги зверху.
-    // Одна фігура з вирізом (NotchedCard): однорядковий блок — по центру висоти, мітка в куті.
+    // Одна цільна картка (NotchedCard): перший рядок блоку — на рівні мітки, без порожньої смуги зверху.
+    // Одна цільна картка (NotchedCard): однорядковий блок — по центру висоти, мітка в куті.
     return NotchedCard(
       title: child,
       badge: badge == null ? null : NotchBadge(badge!, dot: dot),
