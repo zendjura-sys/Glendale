@@ -3,9 +3,12 @@
 namespace App\Http\Controllers\Developer;
 
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\AuthenticateAppKey;
 use App\Models\DeveloperApp;
 use App\Services\Bots\BotBuilder;
 use App\Services\Bots\BotInteractions;
+use App\Services\Bots\BotPermissions;
+use App\Services\Developer\DeveloperWebhooks;
 use App\Support\Net\PublicUrl;
 use App\Support\Plugins\Plugins;
 use Illuminate\Http\RedirectResponse;
@@ -13,6 +16,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
+use Inertia\Response;
 
 /**
  * Бот застосунку в порталі розробника: два шляхи — конструктор без коду (початківцям) або власний код
@@ -20,6 +25,21 @@ use Illuminate\Validation\ValidationException;
  */
 class DeveloperBotController extends Controller
 {
+    /** Документація для профі: REST API, взаємодії, події, приклади коду, розміщення на VDS. */
+    public function docs(): Response
+    {
+        app(Plugins::class)->ensure('developers');
+        app(Plugins::class)->ensure('gc_bots');
+
+        return Inertia::render('developers/bots', [
+            'base' => url('/'),
+            'permissions' => array_map(fn (array $p) => ['bit' => (string) $p['bit'], 'label' => $p['label']], BotPermissions::describe(BotPermissions::all())),
+            'default_permissions' => (string) BotPermissions::DEFAULT,
+            'events' => array_filter(DeveloperWebhooks::EVENTS, fn (string $key) => strtoupper($key) === $key, ARRAY_FILTER_USE_KEY),
+            'limits' => ['free' => BotBuilder::FREE, 'pro' => BotBuilder::PRO, 'app' => AuthenticateAppKey::PER_MINUTE],
+        ]);
+    }
+
     public function update(Request $request, DeveloperApp $app, BotInteractions $interactions, PublicUrl $urls): RedirectResponse
     {
         $this->mine($request, $app);

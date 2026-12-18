@@ -66,6 +66,7 @@ import {
 } from '@/components/gc/settings-kit';
 import type { LucideIcon } from 'lucide-react';
 import { LOCALE, tr } from '@/lib/i18n';
+import { GroupBots } from '@/components/bots/group-bots';
 import { FamilyAiHelper } from '@/components/families/ai-helper';
 import { SectionTiles } from '@/components/families/section-tiles';
 import type { Live, SectionTab } from '@/components/families/section-tiles';
@@ -801,6 +802,9 @@ export default function ClanShow(props: Props) {
                     type={clan.type === 'guild' ? 'guild' : 'clan'}
                     id={clan.id}
                 />
+            )}
+            {tab === 'settings' && props.settings && (
+                <GroupBots type="clan" id={clan.id} />
             )}
             {tab === 'settings' && props.settings && (
                 <SettingsTab

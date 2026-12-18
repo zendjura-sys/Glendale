@@ -219,6 +219,8 @@ Route::get('embed.js', [Developer\EmbedKitController::class, 'script'])->name('e
 Route::get('share', [Developer\EmbedKitController::class, 'share'])->middleware('auth')->name('share.intent');
 // Розробникам → плагіни «Увійти через GameCon» для CMS і форумів.
 Route::get('developers/sdk', [Developer\SdkPageController::class, 'index'])->name('developers.sdk');
+// Документація ботів для власного коду (свій сервер чи VDS).
+Route::get('developers/bots', [Developer\DeveloperBotController::class, 'docs'])->name('developers.bots');
 Route::get('developers/ideas', [Developer\DeveloperPortalController::class, 'ideas'])->name('developers.ideas');
 Route::get('developers/plugins', [Developer\CmsPluginsController::class, 'index'])->name('developers.plugins');
 Route::get('developers/plugins/{plugin}', [Developer\CmsPluginsController::class, 'show'])->where('plugin', '[a-z]+')->name('developers.plugins.show');

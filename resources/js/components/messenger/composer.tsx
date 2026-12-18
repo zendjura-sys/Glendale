@@ -7,6 +7,9 @@ import {
     useChatRooms,
 } from './chat-mentions';
 import type { MentionOption } from './chat-mentions';
+import { SlashForm, SlashMenu, slashMatches } from './slash-commands';
+import type { SlashValues } from './slash-commands';
+import type { BotCommandItem } from '@/types/messenger';
 import { GifPicker } from '@/components/gc/gif-picker';
 import {
     BarChart3,
@@ -80,6 +83,9 @@ type Props = {
     onPollCreated?: (message: ChatMessage) => void;
     /** Учасники бесіди — підказки після @. */
     people?: UserCard[];
+    /** Команди ботів бесіди (меню після «/»). */
+    botCommands?: BotCommandItem[];
+    onBotCommand?: (command: BotCommandItem, values: SlashValues) => void;
 };
 
 function useOutsideClose(
@@ -113,6 +119,8 @@ export function Composer({
     pollConversationId = null,
     onPollCreated,
     people = [],
+    botCommands = [],
+    onBotCommand,
 }: Props) {
     const { site, modules } = usePage().props;
     const vanishOn = usePlugin('disappearing_messages');
@@ -164,9 +172,24 @@ export function Composer({
         start: number;
     } | null>(null);
     const [mentionActive, setMentionActive] = useState(0);
+    const [slashActive, setSlashActive] = useState(0);
+    const [slashCommand, setSlashCommand] = useState<BotCommandItem | null>(
+        null,
+    );
     const mentionList = mention
         ? mentionOptions(mention.kind, mention.query, people, rooms)
         : [];
+    const slashList = editing ? [] : slashMatches(body, botCommands);
+    const pickSlash = (command: BotCommandItem) => {
+        if (command.options.length === 0) {
+            onBotCommand?.(command, {});
+            setBody('');
+            if (draftKey) writeDraft(draftKey, '');
+        } else {
+            setSlashCommand(command);
+            setBody('');
+        }
+    };
     const pickMention = (option: MentionOption) => {
         const el = textRef.current;
         if (!el || !mention) return;
@@ -410,6 +433,17 @@ export function Composer({
                 addFiles(event.dataTransfer.files);
             }}
         >
+            {!editing && slashCommand && (
+                <SlashForm
+                    command={slashCommand}
+                    people={people.map((p) => ({ id: p.id, name: p.name }))}
+                    onCancel={() => setSlashCommand(null)}
+                    onSubmit={(values) => {
+                        onBotCommand?.(slashCommand, values);
+                        setSlashCommand(null);
+                    }}
+                />
+            )}
             {!editing && pickingGif && (
                 <div className="mb-2">
                     <GifPicker
@@ -920,6 +954,14 @@ export function Composer({
 
                     {/* 2. Єдина капсула тексту — без подвійної блакитної рамки */}
                     <div className="relative flex min-h-[42px] min-w-0 flex-1 items-end gap-1.5 rounded-[22px] border border-white/[0.12] bg-[#12151E]/90 px-3.5 py-1.5 transition-all focus-within:border-white/[0.24] focus-within:bg-[#161A25]">
+                        <SlashMenu
+                            commands={slashList}
+                            active={Math.min(
+                                slashActive,
+                                Math.max(slashList.length - 1, 0),
+                            )}
+                            onPick={pickSlash}
+                        />
                         <MentionMenu
                             options={mentionList}
                             active={Math.min(
@@ -945,6 +987,7 @@ export function Composer({
                                     ),
                                 );
                                 setMentionActive(0);
+                                setSlashActive(0);
                             }}
                             onBlur={() => setMention(null)}
                             onPaste={(event) => {
@@ -957,6 +1000,40 @@ export function Composer({
                                 }
                             }}
                             onKeyDown={(event) => {
+                                if (slashList.length > 0) {
+                                    if (
+                                        event.key === 'ArrowDown' ||
+                                        event.key === 'ArrowUp'
+                                    ) {
+                                        event.preventDefault();
+                                        const step =
+                                            event.key === 'ArrowDown' ? 1 : -1;
+                                        setSlashActive(
+                                            (i) =>
+                                                (i + step + slashList.length) %
+                                                slashList.length,
+                                        );
+
+                                        return;
+                                    }
+                                    if (
+                                        (event.key === 'Enter' ||
+                                            event.key === 'Tab') &&
+                                        !event.nativeEvent.isComposing
+                                    ) {
+                                        event.preventDefault();
+                                        pickSlash(
+                                            slashList[
+                                                Math.min(
+                                                    slashActive,
+                                                    slashList.length - 1,
+                                                )
+                                            ],
+                                        );
+
+                                        return;
+                                    }
+                                }
                                 if (mentionList.length > 0) {
                                     if (event.key === 'ArrowDown') {
                                         event.preventDefault();

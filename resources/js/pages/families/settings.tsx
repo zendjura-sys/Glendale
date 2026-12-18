@@ -56,6 +56,7 @@ import { CommunityVerification } from '@/components/gc/community-verification';
 import { DeleteZone } from '@/components/gc/delete-zone';
 import { PlaceDialog } from '@/components/alerts/alert-place';
 import { tr } from '@/lib/i18n';
+import { GroupBots } from '@/components/bots/group-bots';
 
 type Settings = {
     rates: Record<string, number>;
@@ -307,6 +308,7 @@ export default function FamilySettings(props: Props) {
                 />
             </SettingsAnchor>
             <CommunityVerification type="family" id={family.id} />
+            <GroupBots type="family" id={family.id} />
             <div
                 id="bots"
                 className="grid scroll-mt-40 grid-cols-1 gap-4 lg:grid-cols-2"

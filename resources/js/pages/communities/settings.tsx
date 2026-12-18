@@ -29,6 +29,7 @@ import { SettingsCard } from '@/layouts/settings/layout';
 import { cn } from '@/lib/utils';
 import type { CommunityDetails } from '@/types';
 import { tr } from '@/lib/i18n';
+import { GroupBots } from '@/components/bots/group-bots';
 import { usePlugin } from '@/lib/plugins';
 import { AiDescriptionButton } from '@/components/communities/ai-description-button';
 
@@ -444,6 +445,8 @@ export default function CommunitySettings({
                         'Вставте посилання на банку Monobank — на сторінці спільноти з’явиться картка «Підтримати» з прогресом збору. Порожнє поле — прибрати картку.',
                     )}
                 />
+
+                <GroupBots type="community" id={community.id} />
 
                 <StatsCard stats={stats} />
 

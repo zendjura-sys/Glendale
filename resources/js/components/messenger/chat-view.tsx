@@ -46,6 +46,7 @@ import { VerifiedBadge } from '@/components/gc/verified-badge';
 import { PlusBadge } from '@/components/gc/plus';
 import { useRealtime } from '@/hooks/use-realtime';
 import { api, ApiError } from '@/lib/api';
+import type { BotResult } from './bot-message';
 import { dayLabel, lastSeen, plural } from '@/lib/format';
 import { inbox } from '@/lib/inbox';
 import { getPlayerState } from '@/lib/player';
@@ -53,6 +54,7 @@ import { cn } from '@/lib/utils';
 import { leaveVoice, startCall, useVoice } from '@/lib/voice';
 import type { CallState } from '@/lib/voice';
 import type {
+    BotCommandItem,
     ChatPin,
     Attachment,
     ChatAttachment,
@@ -312,6 +314,36 @@ export function ChatView({
                 : [...current, message],
         );
     };
+
+    // Команди «/» ботів, встановлених у цій бесіді.
+    const devBotsOn = usePlugin('gc_bots');
+    const [botCommands, setBotCommands] = useState<BotCommandItem[]>([]);
+    useEffect(() => {
+        setBotCommands([]);
+        if (!devBotsOn || active.type !== 'group') return;
+        let cancelled = false;
+        api<{ commands: BotCommandItem[] }>(
+            'GET',
+            `/messages/${active.id}/commands`,
+        )
+            .then((data) => !cancelled && setBotCommands(data.commands))
+            .catch(() => undefined);
+
+        return () => {
+            cancelled = true;
+        };
+    }, [active.id, active.type, devBotsOn]);
+
+    // Приховані відповіді ботів (бачу лише я) — на особистому каналі.
+    useRealtime(`App.Models.User.${me.id}`, {
+        'bot.ephemeral': (event: {
+            conversation_id: number;
+            message: ChatMessage;
+        }) => {
+            if (event.conversation_id === active.id)
+                appendIncoming(event.message);
+        },
+    });
 
     const whisper = useRealtime(`conversation.${active.id}`, {
         'message.sent': ({ message }: { message: ChatMessage }) => {
@@ -770,6 +802,9 @@ export function ChatView({
     });
 
     const actions: BubbleActions = {
+        onBotResult: (result) => {
+            if (result.ephemeral) appendIncoming(result.ephemeral);
+        },
         onReplace: (message) =>
             setMessages((current) =>
                 current.map((m) => (m.id === message.id ? message : m)),
@@ -1719,6 +1754,25 @@ export function ChatView({
                 onTyping={onTyping}
                 onEditLast={onEditLast}
                 people={active.members}
+                botCommands={botCommands}
+                onBotCommand={(command, values) =>
+                    void api<BotResult>(
+                        'POST',
+                        `/messages/${active.id}/commands/${command.id}`,
+                        { options: values },
+                    )
+                        .then((result) => {
+                            if (result.ephemeral)
+                                appendIncoming(result.ephemeral);
+                            else if (result.pending)
+                                toast(
+                                    tr('{name} обробляє команду…', {
+                                        name: command.bot.name,
+                                    }),
+                                );
+                        })
+                        .catch((e) => toast.error((e as Error).message))
+                }
             />
 
             {lightbox && (

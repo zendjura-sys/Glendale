@@ -44,7 +44,7 @@ class BotBuilder
 
     public function pro(DeveloperApp $app): bool
     {
-        $owner = $app->user;
+        $owner = $app->relationLoaded('user') ? $app->user : User::query()->find($app->user_id);
 
         return $owner !== null && app(DeveloperPro::class)->has($owner, 'bots');
     }
@@ -157,7 +157,7 @@ class BotBuilder
                 'title' => $raw['embed']['title'] ?? null,
                 'description' => $raw['embed']['description'] ?? null,
                 'url' => $raw['embed']['url'] ?? null,
-                'color' => $raw['embed']['color'] ?? null,
+                'color' => is_string($raw['embed']['color'] ?? null) && preg_match('/^#?[0-9a-f]{6}$/i', $raw['embed']['color']) ? (int) hexdec(ltrim($raw['embed']['color'], '#')) : (is_numeric($raw['embed']['color'] ?? null) ? (int) $raw['embed']['color'] : null),
                 'image' => filled($raw['embed']['image'] ?? null) ? ['url' => $raw['embed']['image']] : null,
             ]])[0] ?? null;
         }
@@ -402,7 +402,7 @@ class BotBuilder
     /** ШІ-відповідь (Dev Pro): текст відповіді — інструкція для ШІ. Квота — місячна квота власника. */
     private function ai(DeveloperApp $app, string $instruction, string $prompt): ?string
     {
-        $owner = $app->user;
+        $owner = $app->relationLoaded('user') ? $app->user : User::query()->find($app->user_id);
         $pro = app(DeveloperPro::class);
         if ($owner === null || ! app(AiClient::class)->configured() || ! $pro->takeAi($owner)) {
             return null;

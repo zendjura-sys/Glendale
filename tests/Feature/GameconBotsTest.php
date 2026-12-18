@@ -134,6 +134,20 @@ class GameconBotsTest extends TestCase
         $this->assertTrue(Message::query()->where('conversation_id', $conversation->id)->where('body', 'like', 'Привіт, друзі!%')->exists());
     }
 
+    public function test_install_and_docs_pages_render(): void
+    {
+        [$family, $leader] = $this->family();
+        $app = $this->app(User::factory()->create());
+        $this->token($app);
+        $this->actingAs($leader)->get("/bots/{$app->client_id}/install?permissions=".BotPermissions::DEFAULT)->assertOk()
+            ->assertInertia(fn ($page) => $page->component('bots/install')->where('bot.name', 'Dice')
+                ->where('targets.1.type', 'family')->has('permissions', count(BotPermissions::LABELS)));
+        $this->get('/developers/bots')->assertOk()->assertInertia(fn ($page) => $page->component('developers/bots')->has('events.INTERACTION_CREATE'));
+        // Кілька застосунків одного автора — без лінивого завантаження власника (раніше 500).
+        $this->app($app->user, ['name' => 'Second', 'bot_builder' => ['enabled' => true]]);
+        $this->actingAs($app->user)->get('/developers')->assertOk()->assertInertia(fn ($page) => $page->where('apps.1.bot.limits.commands', 10));
+    }
+
     public function test_builder_limits_free_and_pro(): void
     {
         $owner = User::factory()->create();

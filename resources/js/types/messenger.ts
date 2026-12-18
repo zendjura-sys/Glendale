@@ -122,6 +122,51 @@ export type ChatPoll = {
     mine: number[];
 };
 
+export type BotEmbed = {
+    title?: string;
+    description?: string;
+    url?: string;
+    color?: number | null;
+    author?: { name?: string; url?: string; icon_url?: string };
+    fields?: { name: string; value: string; inline?: boolean }[];
+    image?: { url: string };
+    thumbnail?: { url: string };
+    footer?: { text?: string; icon_url?: string };
+    timestamp?: string;
+};
+
+export type BotComponent = {
+    type: 2 | 3;
+    style?: 1 | 2 | 3 | 4 | 5;
+    label?: string;
+    custom_id?: string;
+    url?: string;
+    disabled?: boolean;
+    emoji?: { name?: string };
+    placeholder?: string;
+    options?: { label: string; value: string; description?: string }[];
+    min_values?: number;
+    max_values?: number;
+};
+
+export type BotComponentRow = { type: 1; components: BotComponent[] };
+
+/** Команда бота через «/» (меню над полем введення). */
+export type BotCommandItem = {
+    id: number;
+    app_id: number;
+    bot: { name: string; app_id: number; avatar: string | null };
+    name: string;
+    description: string;
+    options: {
+        name: string;
+        description: string;
+        type: 3 | 4 | 5 | 6 | 10;
+        required?: boolean;
+        choices?: { name: string; value: string | number }[];
+    }[];
+};
+
 export type ChatMessage = {
     id: number;
     conversation_id: number;
@@ -131,8 +176,20 @@ export type ChatMessage = {
     user: UserCard | null;
     /** Повідомлення гостя без акаунта (гостьовий чат спільноти). */
     guest?: { name: string } | null;
-    /** Повідомлення бота бесіди (привітання, автопост). */
-    bot?: { name: string } | null;
+    /** Повідомлення бота: внутрішнього (привітання, автопост) чи бота розробника (app_id). */
+    bot?: {
+        name: string;
+        app_id?: number | null;
+        avatar?: string | null;
+    } | null;
+    /** Бот розробника (як у Discord): картки, кнопки й списки, хто викликав команду. */
+    embeds?: BotEmbed[] | null;
+    components?: BotComponentRow[] | null;
+    interaction?: { name: string; user: string } | null;
+    /** «Бот думає…» (відкладена відповідь). */
+    loading?: boolean;
+    /** Видно лише мені (приховане повідомлення бота), id < 0. */
+    ephemeral?: boolean;
     /** Схоже на шахрайство: пояснення, отримувач бачить розмитим. */
     scam?: string | null;
     sticker?: StickerItem | null;

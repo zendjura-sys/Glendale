@@ -393,20 +393,21 @@ class BotInteractions
      */
     private function ephemeral(BotInteraction $interaction, array $built): array
     {
-        return $this->present($interaction->conversation_id, 'e'.$interaction->id, $built);
+        // Від’ємний id: приховане повідомлення не з бази, але клієнти зберігають його в списку як звичайне.
+        return $this->present($interaction->conversation_id, -$interaction->id, $built);
     }
 
     /** @return array<string, mixed> */
     private function notice(DeveloperApp $app, Conversation $conversation, string $text): array
     {
-        return $this->present($conversation->id, 'n'.Str::random(8), ['body' => $text, 'meta' => ['bot' => BotMessages::author($app)]]);
+        return $this->present($conversation->id, -random_int(1_000_000_000, 2_000_000_000), ['body' => $text, 'meta' => ['bot' => BotMessages::author($app)]]);
     }
 
     /**
      * @param  array{body: ?string, meta: array<string, mixed>}  $built
      * @return array<string, mixed>
      */
-    private function present(int $conversationId, string $id, array $built): array
+    private function present(int $conversationId, int $id, array $built): array
     {
         $message = new Message(['conversation_id' => $conversationId, 'type' => Message::TYPE_TEXT, 'body' => $built['body'], 'meta' => [...$built['meta'], 'ephemeral' => true]]);
         $message->id = 0;

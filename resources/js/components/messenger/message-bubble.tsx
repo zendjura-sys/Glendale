@@ -1,6 +1,13 @@
 import { StickerMedia } from '@/components/gc/stickers';
 import { ChatText } from './chat-mentions';
 import { LinkCard } from './link-card';
+import {
+    BotComponents,
+    BotEmbeds,
+    BotInteractionLine,
+    BotThinking,
+} from './bot-message';
+import type { BotResult } from './bot-message';
 import { Link, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import {
@@ -79,6 +86,8 @@ export type BubbleActions = {
     isPinned?: (message: ChatMessage) => boolean;
     /** Відкрити гілку під повідомленням (групи). */
     onThread?: (message: ChatMessage) => void;
+    /** Відповідь бота на кнопку чи список: приховане повідомлення лише для мене. */
+    onBotResult?: (result: BotResult) => void;
 };
 
 type Props = {
@@ -280,11 +289,19 @@ export function MessageBubble({
                             />
                         </Link>
                     )}
-                    {showAvatar && message.bot && (
-                        <span className="flex size-8 items-center justify-center rounded-full bg-primary/20 text-sky-400">
-                            <Bot className="size-4" />
-                        </span>
-                    )}
+                    {showAvatar &&
+                        message.bot &&
+                        (message.bot.avatar ? (
+                            <img
+                                src={message.bot.avatar}
+                                alt={message.bot.name}
+                                className="size-8 rounded-full object-cover"
+                            />
+                        ) : (
+                            <span className="flex size-8 items-center justify-center rounded-full bg-primary/20 text-sky-400">
+                                <Bot className="size-4" />
+                            </span>
+                        ))}
                     {showAvatar && message.guest && (
                         <span className="flex size-8 items-center justify-center rounded-full bg-white/10 text-xs font-semibold text-white/70">
                             {message.guest.name.slice(0, 1).toUpperCase()}
@@ -352,7 +369,10 @@ export function MessageBubble({
                         </div>
                     )}
 
-                    {showAuthor && message.bot && (
+                    {message.interaction && (
+                        <BotInteractionLine interaction={message.interaction} />
+                    )}
+                    {(showAuthor || message.ephemeral) && message.bot && (
                         <div className="mb-0.5 flex min-w-0 items-center gap-1.5">
                             <span className="truncate text-[13px] font-semibold text-sky-400">
                                 {message.bot.name}
@@ -360,6 +380,11 @@ export function MessageBubble({
                             <span className="rounded-full bg-primary/20 px-1.5 text-[10px] leading-4 text-sky-400">
                                 {tr('бот')}
                             </span>
+                            {message.ephemeral && (
+                                <span className="text-[10px] text-white/45">
+                                    {tr('Бачите лише ви')}
+                                </span>
+                            )}
                         </div>
                     )}
                     {showAuthor && message.guest && (
@@ -604,6 +629,20 @@ export function MessageBubble({
                                     </span>
                                 ))
                             )}
+                            {message.loading && message.bot && (
+                                <BotThinking name={message.bot.name} />
+                            )}
+                            {message.embeds && message.embeds.length > 0 && (
+                                <BotEmbeds embeds={message.embeds} />
+                            )}
+                            {message.components &&
+                                message.components.length > 0 && (
+                                    <BotComponents
+                                        message={message}
+                                        rows={message.components}
+                                        onResult={actions.onBotResult}
+                                    />
+                                )}
                             <span className="float-right mt-1.5 ml-2.5 translate-y-0.5">
                                 {meta}
                             </span>
@@ -684,7 +723,7 @@ export function MessageBubble({
                 )}
             </div>
 
-            {!pending && (
+            {!pending && !message.ephemeral && (
                 <div
                     className={cn(
                         'gc-float-menu pointer-events-none mb-1 flex shrink-0 items-center gap-0.5 rounded-xl bg-[#0d1222]/90 p-0.5 opacity-0 backdrop-blur transition group-hover/msg:pointer-events-auto group-hover/msg:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100',

@@ -1,0 +1,1204 @@
+import { router } from '@inertiajs/react';
+import {
+    CalendarClock,
+    ChevronDown,
+    Crown,
+    Hand,
+    MessageSquareReply,
+    Plus,
+    Sparkles,
+    SquareSlash,
+    Trash2,
+} from 'lucide-react';
+import { useState } from 'react';
+import type { ReactNode } from 'react';
+import { toast } from 'sonner';
+import { BotEmbeds } from '@/components/messenger/bot-message';
+import { tr } from '@/lib/i18n';
+import { cn } from '@/lib/utils';
+
+export type BuilderButton = {
+    label: string;
+    style?: number;
+    url?: string;
+    id?: string;
+    update?: boolean;
+    reply?: BuilderReply;
+};
+
+export type BuilderReply = {
+    content: string;
+    variants?: string[];
+    ai?: boolean;
+    ephemeral?: boolean;
+    embed?: {
+        title?: string;
+        description?: string;
+        color?: number | null;
+        image?: string | { url: string };
+        url?: string;
+    } | null;
+    buttons?: BuilderButton[];
+};
+
+type Option = {
+    name: string;
+    description: string;
+    type: number;
+    required: boolean;
+};
+
+export type BuilderConfig = {
+    enabled: boolean;
+    commands: {
+        name: string;
+        description: string;
+        options: Option[];
+        reply: BuilderReply;
+    }[];
+    keywords: { text: string; match: string; reply: BuilderReply }[];
+    schedule: {
+        every: string;
+        weekday: number;
+        time: string;
+        reply: BuilderReply;
+    }[];
+    welcome: BuilderReply | null;
+};
+
+const emptyReply = (): BuilderReply => ({ content: '', buttons: [] });
+
+const VARIABLES = ['{user}', '{user.name}', '{server}', '{channel}', '{date}'];
+
+const OPTION_TYPES: [number, string][] = [
+    [3, 'Текст'],
+    [4, 'Ціле число'],
+    [5, 'Так / ні'],
+    [6, 'Людина'],
+];
+
+const STYLES: [number, string][] = [
+    [1, 'Основна'],
+    [2, 'Сіра'],
+    [3, 'Зелена'],
+    [4, 'Червона'],
+];
+
+const WEEKDAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд'];
+
+const input =
+    'rounded-lg bg-black/30 px-2.5 py-1.5 text-sm text-white ring-1 ring-white/10 outline-none focus:ring-primary/60';
+
+/** Нормалізуємо збережене (картинка картки зберігається як {url}). */
+function normalize(config: BuilderConfig): BuilderConfig {
+    const fix = (reply: BuilderReply): BuilderReply => ({
+        ...reply,
+        embed: reply.embed
+            ? {
+                  ...reply.embed,
+                  image:
+                      typeof reply.embed.image === 'object'
+                          ? reply.embed.image.url
+                          : reply.embed.image,
+              }
+            : null,
+        buttons: (reply.buttons ?? []).map((b) => ({
+            ...b,
+            reply: b.reply ? fix(b.reply) : undefined,
+        })),
+    });
+
+    return {
+        enabled: config.enabled,
+        commands: config.commands.map((c) => ({ ...c, reply: fix(c.reply) })),
+        keywords: config.keywords.map((k) => ({ ...k, reply: fix(k.reply) })),
+        schedule: config.schedule.map((s) => ({ ...s, reply: fix(s.reply) })),
+        welcome: config.welcome ? fix(config.welcome) : null,
+    };
+}
+
+/**
+ * Конструктор бота без коду: команди «/», кнопки з відповідями, автовідповіді на слова, привітання,
+ * розклад постів. Без Dev Pro — 10 команд і 10 автовідповідей; з Dev Pro — до 50, розклад, випадкові й ШІ-відповіді.
+ */
+export function BotBuilderEditor({
+    appId,
+    config,
+    limits,
+    pro,
+    hasEndpoint,
+}: {
+    appId: number;
+    config: BuilderConfig;
+    limits: { commands: number; keywords: number; schedule: number };
+    pro: boolean;
+    hasEndpoint: boolean;
+}) {
+    const [state, setState] = useState<BuilderConfig>(() => normalize(config));
+    const [busy, setBusy] = useState(false);
+    const patch = (next: Partial<BuilderConfig>) =>
+        setState((s) => ({ ...s, ...next }));
+
+    const save = () =>
+        router.put(`/developers/apps/${appId}/bot/builder`, state, {
+            preserveScroll: true,
+            onStart: () => setBusy(true),
+            onFinish: () => setBusy(false),
+            onError: (errors) =>
+                toast.error(Object.values(errors)[0] ?? tr('Перевірте поля.')),
+        });
+
+    return (
+        <div className="space-y-3">
+            {hasEndpoint && (
+                <p className="rounded-xl bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
+                    {tr(
+                        'Задано Interactions Endpoint URL — команди й кнопки обробляє ваш код. Щоб працював конструктор, очистіть адресу у «Власний код».',
+                    )}
+                </p>
+            )}
+            <label className="flex items-center gap-2 text-sm text-white/85">
+                <input
+                    type="checkbox"
+                    className="size-4 accent-(--primary)"
+                    checked={state.enabled}
+                    onChange={(e) => patch({ enabled: e.target.checked })}
+                />
+                {tr('Бот працює з конструктора')}
+            </label>
+
+            <Block
+                icon={<SquareSlash className="size-4" />}
+                title={tr('Команди через «/»')}
+                count={`${state.commands.length}/${limits.commands}`}
+                onAdd={
+                    state.commands.length < limits.commands
+                        ? () =>
+                              patch({
+                                  commands: [
+                                      ...state.commands,
+                                      {
+                                          name: '',
+                                          description: '',
+                                          options: [],
+                                          reply: emptyReply(),
+                                      },
+                                  ],
+                              })
+                        : undefined
+                }
+                hint={tr(
+                    'Назва — малими літерами без пробілів (до 32). Відповідь бачать усі або лише той, хто викликав.',
+                )}
+            >
+                {state.commands.map((command, i) => (
+                    <Item
+                        key={i}
+                        title={
+                            command.name
+                                ? `/${command.name}`
+                                : tr('Нова команда')
+                        }
+                        subtitle={command.description}
+                        onRemove={() =>
+                            patch({
+                                commands: state.commands.filter(
+                                    (_, j) => j !== i,
+                                ),
+                            })
+                        }
+                    >
+                        <div className="grid gap-2 sm:grid-cols-[180px_1fr]">
+                            <input
+                                value={command.name}
+                                placeholder="roll"
+                                maxLength={32}
+                                aria-label={tr('Назва команди')}
+                                onChange={(e) =>
+                                    patch({
+                                        commands: state.commands.map((c, j) =>
+                                            j === i
+                                                ? {
+                                                      ...c,
+                                                      name: e.target.value
+                                                          .toLowerCase()
+                                                          .replace(/\s+/g, '-'),
+                                                  }
+                                                : c,
+                                        ),
+                                    })
+                                }
+                                className={cn(input, 'font-mono')}
+                            />
+                            <input
+                                value={command.description}
+                                placeholder={tr('Що робить команда')}
+                                maxLength={100}
+                                aria-label={tr('Опис команди')}
+                                onChange={(e) =>
+                                    patch({
+                                        commands: state.commands.map((c, j) =>
+                                            j === i
+                                                ? {
+                                                      ...c,
+                                                      description:
+                                                          e.target.value,
+                                                  }
+                                                : c,
+                                        ),
+                                    })
+                                }
+                                className={input}
+                            />
+                        </div>
+                        <Options
+                            options={command.options}
+                            onChange={(options) =>
+                                patch({
+                                    commands: state.commands.map((c, j) =>
+                                        j === i ? { ...c, options } : c,
+                                    ),
+                                })
+                            }
+                        />
+                        <ReplyEditor
+                            reply={command.reply}
+                            pro={pro}
+                            extraVars={command.options.map(
+                                (o) => `{option:${o.name}}`,
+                            )}
+                            onChange={(reply) =>
+                                patch({
+                                    commands: state.commands.map((c, j) =>
+                                        j === i ? { ...c, reply } : c,
+                                    ),
+                                })
+                            }
+                        />
+                    </Item>
+                ))}
+            </Block>
+
+            <Block
+                icon={<MessageSquareReply className="size-4" />}
+                title={tr('Автовідповіді')}
+                count={`${state.keywords.length}/${limits.keywords}`}
+                hint={tr(
+                    'Бот відповідає, коли в чаті пишуть слово чи фразу (не частіше разу на 3 секунди).',
+                )}
+                onAdd={
+                    state.keywords.length < limits.keywords
+                        ? () =>
+                              patch({
+                                  keywords: [
+                                      ...state.keywords,
+                                      {
+                                          text: '',
+                                          match: 'contains',
+                                          reply: emptyReply(),
+                                      },
+                                  ],
+                              })
+                        : undefined
+                }
+            >
+                {state.keywords.map((keyword, i) => (
+                    <Item
+                        key={i}
+                        title={
+                            keyword.text
+                                ? `«${keyword.text}»`
+                                : tr('Нова автовідповідь')
+                        }
+                        onRemove={() =>
+                            patch({
+                                keywords: state.keywords.filter(
+                                    (_, j) => j !== i,
+                                ),
+                            })
+                        }
+                    >
+                        <div className="grid gap-2 sm:grid-cols-[1fr_200px]">
+                            <input
+                                value={keyword.text}
+                                placeholder={tr('збір')}
+                                maxLength={100}
+                                aria-label={tr('Слово чи фраза')}
+                                onChange={(e) =>
+                                    patch({
+                                        keywords: state.keywords.map((k, j) =>
+                                            j === i
+                                                ? { ...k, text: e.target.value }
+                                                : k,
+                                        ),
+                                    })
+                                }
+                                className={input}
+                            />
+                            <select
+                                value={keyword.match}
+                                aria-label={tr('Як шукати')}
+                                onChange={(e) =>
+                                    patch({
+                                        keywords: state.keywords.map((k, j) =>
+                                            j === i
+                                                ? {
+                                                      ...k,
+                                                      match: e.target.value,
+                                                  }
+                                                : k,
+                                        ),
+                                    })
+                                }
+                                className={input}
+                            >
+                                <option value="contains">
+                                    {tr('Містить')}
+                                </option>
+                                <option value="starts">
+                                    {tr('Починається з')}
+                                </option>
+                                <option value="exact">
+                                    {tr('Точно збігається')}
+                                </option>
+                            </select>
+                        </div>
+                        <ReplyEditor
+                            reply={keyword.reply}
+                            pro={pro}
+                            noEphemeral
+                            onChange={(reply) =>
+                                patch({
+                                    keywords: state.keywords.map((k, j) =>
+                                        j === i ? { ...k, reply } : k,
+                                    ),
+                                })
+                            }
+                        />
+                    </Item>
+                ))}
+            </Block>
+
+            <Block
+                icon={<Hand className="size-4" />}
+                title={tr('Привітання')}
+                hint={tr(
+                    'Одне повідомлення в чат групи чи ЛС одразу після встановлення.',
+                )}
+                onAdd={
+                    state.welcome
+                        ? undefined
+                        : () => patch({ welcome: emptyReply() })
+                }
+            >
+                {state.welcome && (
+                    <Item
+                        title={tr('Привітання')}
+                        onRemove={() => patch({ welcome: null })}
+                    >
+                        <ReplyEditor
+                            reply={state.welcome}
+                            pro={pro}
+                            noEphemeral
+                            onChange={(welcome) => patch({ welcome })}
+                        />
+                    </Item>
+                )}
+            </Block>
+
+            <Block
+                icon={<CalendarClock className="size-4" />}
+                title={tr('Розклад постів')}
+                pro={!pro}
+                count={
+                    pro
+                        ? `${state.schedule.length}/${limits.schedule}`
+                        : undefined
+                }
+                hint={tr(
+                    'Щодня чи щотижня в заданий час (за Києвом) — у перший канал кожної групи.',
+                )}
+                onAdd={
+                    pro && state.schedule.length < limits.schedule
+                        ? () =>
+                              patch({
+                                  schedule: [
+                                      ...state.schedule,
+                                      {
+                                          every: 'daily',
+                                          weekday: 1,
+                                          time: '20:00',
+                                          reply: emptyReply(),
+                                      },
+                                  ],
+                              })
+                        : undefined
+                }
+            >
+                {state.schedule.map((post, i) => (
+                    <Item
+                        key={i}
+                        title={`${post.every === 'daily' ? tr('Щодня') : WEEKDAYS[post.weekday - 1]} ${post.time}`}
+                        onRemove={() =>
+                            patch({
+                                schedule: state.schedule.filter(
+                                    (_, j) => j !== i,
+                                ),
+                            })
+                        }
+                    >
+                        <div className="flex flex-wrap gap-2">
+                            <select
+                                value={
+                                    post.every === 'daily' ? 0 : post.weekday
+                                }
+                                aria-label={tr('Коли')}
+                                onChange={(e) => {
+                                    const day = Number(e.target.value);
+                                    patch({
+                                        schedule: state.schedule.map((p, j) =>
+                                            j === i
+                                                ? {
+                                                      ...p,
+                                                      every:
+                                                          day === 0
+                                                              ? 'daily'
+                                                              : 'weekly',
+                                                      weekday: day || 1,
+                                                  }
+                                                : p,
+                                        ),
+                                    });
+                                }}
+                                className={input}
+                            >
+                                <option value={0}>{tr('Щодня')}</option>
+                                {WEEKDAYS.map((d, k) => (
+                                    <option key={d} value={k + 1}>
+                                        {tr(d)}
+                                    </option>
+                                ))}
+                            </select>
+                            <input
+                                type="time"
+                                value={post.time}
+                                aria-label={tr('Час')}
+                                onChange={(e) =>
+                                    patch({
+                                        schedule: state.schedule.map((p, j) =>
+                                            j === i
+                                                ? { ...p, time: e.target.value }
+                                                : p,
+                                        ),
+                                    })
+                                }
+                                className={input}
+                            />
+                        </div>
+                        <ReplyEditor
+                            reply={post.reply}
+                            pro={pro}
+                            noEphemeral
+                            onChange={(reply) =>
+                                patch({
+                                    schedule: state.schedule.map((p, j) =>
+                                        j === i ? { ...p, reply } : p,
+                                    ),
+                                })
+                            }
+                        />
+                    </Item>
+                ))}
+            </Block>
+
+            {!pro && (
+                <p className="flex items-start gap-2 rounded-xl bg-amber-400/10 px-3 py-2 text-xs text-amber-100">
+                    <Crown className="mt-0.5 size-3.5 shrink-0" />
+                    {tr(
+                        'GameCon Dev Pro: до 50 команд і 50 автовідповідей, розклад постів, випадкові варіанти відповіді й ШІ-відповіді.',
+                    )}
+                </p>
+            )}
+
+            <button
+                type="button"
+                disabled={busy}
+                onClick={save}
+                className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+            >
+                {tr('Зберегти бота')}
+            </button>
+        </div>
+    );
+}
+
+function Block({
+    icon,
+    title,
+    hint,
+    count,
+    pro,
+    onAdd,
+    children,
+}: {
+    icon: ReactNode;
+    title: string;
+    hint?: string;
+    count?: string;
+    pro?: boolean;
+    onAdd?: () => void;
+    children: ReactNode;
+}) {
+    return (
+        <section className="space-y-2 rounded-xl border border-white/[0.07] p-3">
+            <header className="flex items-start gap-2">
+                <span className="mt-0.5 text-primary">{icon}</span>
+                <div className="min-w-0 flex-1">
+                    <p className="flex items-center gap-2 text-sm font-semibold text-white">
+                        {title}
+                        {count && (
+                            <span className="rounded-full bg-white/[0.07] px-2 text-[11px] font-normal text-white/55">
+                                {count}
+                            </span>
+                        )}
+                        {pro && (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/15 px-2 text-[11px] font-medium text-amber-200">
+                                <Crown className="size-3" />
+                                Dev Pro
+                            </span>
+                        )}
+                    </p>
+                    {hint && <p className="text-xs text-white/45">{hint}</p>}
+                </div>
+                {onAdd && (
+                    <button
+                        type="button"
+                        onClick={onAdd}
+                        className="inline-flex items-center gap-1 rounded-lg bg-white/[0.07] px-2.5 py-1 text-xs font-medium text-white hover:bg-white/[0.12]"
+                    >
+                        <Plus className="size-3.5" />
+                        {tr('Додати')}
+                    </button>
+                )}
+            </header>
+            {children}
+        </section>
+    );
+}
+
+function Item({
+    title,
+    subtitle,
+    onRemove,
+    children,
+}: {
+    title: string;
+    subtitle?: string;
+    onRemove: () => void;
+    children: ReactNode;
+}) {
+    const [open, setOpen] = useState(true);
+
+    return (
+        <div className="rounded-lg bg-black/20">
+            <div className="flex items-center gap-2 px-2.5 py-2">
+                <button
+                    type="button"
+                    onClick={() => setOpen(!open)}
+                    className="flex min-w-0 flex-1 items-center gap-2 text-left"
+                >
+                    <ChevronDown
+                        className={cn(
+                            'size-4 text-white/50 transition',
+                            !open && '-rotate-90',
+                        )}
+                    />
+                    <span className="truncate font-mono text-sm text-sky-300">
+                        {title}
+                    </span>
+                    {subtitle && (
+                        <span className="truncate text-xs text-white/45">
+                            {subtitle}
+                        </span>
+                    )}
+                </button>
+                <button
+                    type="button"
+                    onClick={onRemove}
+                    aria-label={tr('Видалити')}
+                    className="rounded-md p-1 text-white/45 hover:bg-red-500/10 hover:text-red-300"
+                >
+                    <Trash2 className="size-4" />
+                </button>
+            </div>
+            {open && <div className="space-y-2 px-2.5 pb-2.5">{children}</div>}
+        </div>
+    );
+}
+
+function Options({
+    options,
+    onChange,
+}: {
+    options: Option[];
+    onChange: (o: Option[]) => void;
+}) {
+    return (
+        <div className="space-y-1.5">
+            {options.map((option, i) => (
+                <div key={i} className="flex flex-wrap items-center gap-1.5">
+                    <input
+                        value={option.name}
+                        placeholder={tr('параметр')}
+                        maxLength={32}
+                        aria-label={tr('Назва параметра')}
+                        onChange={(e) =>
+                            onChange(
+                                options.map((o, j) =>
+                                    j === i
+                                        ? {
+                                              ...o,
+                                              name: e.target.value
+                                                  .toLowerCase()
+                                                  .replace(/\s+/g, '-'),
+                                          }
+                                        : o,
+                                ),
+                            )
+                        }
+                        className={cn(input, 'w-32 font-mono')}
+                    />
+                    <input
+                        value={option.description}
+                        placeholder={tr('Підказка')}
+                        maxLength={100}
+                        aria-label={tr('Підказка параметра')}
+                        onChange={(e) =>
+                            onChange(
+                                options.map((o, j) =>
+                                    j === i
+                                        ? { ...o, description: e.target.value }
+                                        : o,
+                                ),
+                            )
+                        }
+                        className={cn(input, 'min-w-0 flex-1')}
+                    />
+                    <select
+                        value={option.type}
+                        aria-label={tr('Тип')}
+                        onChange={(e) =>
+                            onChange(
+                                options.map((o, j) =>
+                                    j === i
+                                        ? { ...o, type: Number(e.target.value) }
+                                        : o,
+                                ),
+                            )
+                        }
+                        className={input}
+                    >
+                        {OPTION_TYPES.map(([v, l]) => (
+                            <option key={v} value={v}>
+                                {tr(l)}
+                            </option>
+                        ))}
+                    </select>
+                    <label className="flex items-center gap-1 text-xs text-white/60">
+                        <input
+                            type="checkbox"
+                            checked={option.required}
+                            onChange={(e) =>
+                                onChange(
+                                    options.map((o, j) =>
+                                        j === i
+                                            ? {
+                                                  ...o,
+                                                  required: e.target.checked,
+                                              }
+                                            : o,
+                                    ),
+                                )
+                            }
+                        />
+                        {tr("обов'язковий")}
+                    </label>
+                    <button
+                        type="button"
+                        aria-label={tr('Видалити')}
+                        onClick={() =>
+                            onChange(options.filter((_, j) => j !== i))
+                        }
+                        className="rounded-md p-1 text-white/45 hover:text-red-300"
+                    >
+                        <Trash2 className="size-3.5" />
+                    </button>
+                </div>
+            ))}
+            {options.length < 5 && (
+                <button
+                    type="button"
+                    onClick={() =>
+                        onChange([
+                            ...options,
+                            {
+                                name: '',
+                                description: '',
+                                type: 3,
+                                required: false,
+                            },
+                        ])
+                    }
+                    className="text-xs text-sky-400 hover:underline"
+                >
+                    + {tr('Параметр команди')}
+                </button>
+            )}
+        </div>
+    );
+}
+
+/** Відповідь: текст зі змінними, картка, кнопки; Dev Pro — варіанти й ШІ. Праворуч — як це виглядатиме. */
+function ReplyEditor({
+    reply,
+    pro,
+    onChange,
+    noEphemeral,
+    extraVars = [],
+    nested = false,
+}: {
+    reply: BuilderReply;
+    pro: boolean;
+    onChange: (reply: BuilderReply) => void;
+    noEphemeral?: boolean;
+    extraVars?: string[];
+    nested?: boolean;
+}) {
+    const [embedOpen, setEmbedOpen] = useState(Boolean(reply.embed));
+    const set = (next: Partial<BuilderReply>) =>
+        onChange({ ...reply, ...next });
+    const buttons = reply.buttons ?? [];
+
+    return (
+        <div
+            className={cn('grid gap-3', !nested && 'lg:grid-cols-[1fr_260px]')}
+        >
+            <div className="space-y-2">
+                <textarea
+                    value={reply.content}
+                    rows={3}
+                    maxLength={2000}
+                    placeholder={
+                        reply.ai
+                            ? tr('Інструкція для ШІ: як відповідати')
+                            : tr('Текст відповіді')
+                    }
+                    aria-label={tr('Текст відповіді')}
+                    onChange={(e) => set({ content: e.target.value })}
+                    className={cn(input, 'w-full resize-y')}
+                />
+                <div className="flex flex-wrap gap-1">
+                    {[...VARIABLES, ...extraVars].map((v) => (
+                        <button
+                            key={v}
+                            type="button"
+                            onClick={() =>
+                                set({ content: `${reply.content}${v}` })
+                            }
+                            className="rounded-md bg-white/[0.06] px-1.5 py-0.5 font-mono text-[11px] text-white/65 hover:bg-white/[0.12]"
+                        >
+                            {v}
+                        </button>
+                    ))}
+                </div>
+                <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-white/70">
+                    {!noEphemeral && (
+                        <label className="flex items-center gap-1.5">
+                            <input
+                                type="checkbox"
+                                checked={Boolean(reply.ephemeral)}
+                                onChange={(e) =>
+                                    set({ ephemeral: e.target.checked })
+                                }
+                            />
+                            {tr('Бачить лише той, хто викликав')}
+                        </label>
+                    )}
+                    <label
+                        className={cn(
+                            'flex items-center gap-1.5',
+                            !pro && 'opacity-50',
+                        )}
+                    >
+                        <input
+                            type="checkbox"
+                            disabled={!pro}
+                            checked={Boolean(reply.ai)}
+                            onChange={(e) => set({ ai: e.target.checked })}
+                        />
+                        <Sparkles className="size-3.5 text-amber-300" />
+                        {tr('ШІ-відповідь')}
+                        {!pro && <Crown className="size-3 text-amber-300" />}
+                    </label>
+                    <button
+                        type="button"
+                        onClick={() => {
+                            setEmbedOpen(!embedOpen);
+                            if (embedOpen) set({ embed: null });
+                        }}
+                        className="text-sky-400 hover:underline"
+                    >
+                        {embedOpen
+                            ? tr('Прибрати картку')
+                            : `+ ${tr('Картка')}`}
+                    </button>
+                </div>
+                {pro && (
+                    <div className="space-y-1">
+                        {(reply.variants ?? []).map((v, i) => (
+                            <div key={i} className="flex gap-1.5">
+                                <input
+                                    value={v}
+                                    aria-label={tr('Варіант відповіді')}
+                                    onChange={(e) =>
+                                        set({
+                                            variants: (
+                                                reply.variants ?? []
+                                            ).map((x, j) =>
+                                                j === i ? e.target.value : x,
+                                            ),
+                                        })
+                                    }
+                                    className={cn(input, 'min-w-0 flex-1')}
+                                />
+                                <button
+                                    type="button"
+                                    aria-label={tr('Видалити')}
+                                    onClick={() =>
+                                        set({
+                                            variants: (
+                                                reply.variants ?? []
+                                            ).filter((_, j) => j !== i),
+                                        })
+                                    }
+                                    className="text-white/45 hover:text-red-300"
+                                >
+                                    <Trash2 className="size-3.5" />
+                                </button>
+                            </div>
+                        ))}
+                        {(reply.variants ?? []).length < 10 && (
+                            <button
+                                type="button"
+                                onClick={() =>
+                                    set({
+                                        variants: [
+                                            ...(reply.variants ?? []),
+                                            '',
+                                        ],
+                                    })
+                                }
+                                className="text-xs text-sky-400 hover:underline"
+                            >
+                                + {tr('Випадковий варіант')}
+                            </button>
+                        )}
+                    </div>
+                )}
+                {embedOpen && (
+                    <div className="grid gap-1.5 rounded-lg border-l-4 border-primary bg-black/20 p-2">
+                        <input
+                            value={reply.embed?.title ?? ''}
+                            placeholder={tr('Заголовок картки')}
+                            maxLength={256}
+                            aria-label={tr('Заголовок картки')}
+                            onChange={(e) =>
+                                set({
+                                    embed: {
+                                        ...reply.embed,
+                                        title: e.target.value,
+                                    },
+                                })
+                            }
+                            className={input}
+                        />
+                        <textarea
+                            value={reply.embed?.description ?? ''}
+                            rows={2}
+                            placeholder={tr('Опис')}
+                            aria-label={tr('Опис картки')}
+                            onChange={(e) =>
+                                set({
+                                    embed: {
+                                        ...reply.embed,
+                                        description: e.target.value,
+                                    },
+                                })
+                            }
+                            className={input}
+                        />
+                        <div className="flex gap-1.5">
+                            <input
+                                type="color"
+                                aria-label={tr('Колір')}
+                                value={`#${(reply.embed?.color ?? 0x5b6cff).toString(16).padStart(6, '0')}`}
+                                onChange={(e) =>
+                                    set({
+                                        embed: {
+                                            ...reply.embed,
+                                            color: parseInt(
+                                                e.target.value.slice(1),
+                                                16,
+                                            ),
+                                        },
+                                    })
+                                }
+                                className="h-8 w-10 rounded bg-transparent"
+                            />
+                            <input
+                                value={
+                                    typeof reply.embed?.image === 'string'
+                                        ? reply.embed.image
+                                        : ''
+                                }
+                                placeholder={tr('Картинка: https://…')}
+                                aria-label={tr('Картинка картки')}
+                                onChange={(e) =>
+                                    set({
+                                        embed: {
+                                            ...reply.embed,
+                                            image: e.target.value,
+                                        },
+                                    })
+                                }
+                                className={cn(input, 'min-w-0 flex-1')}
+                            />
+                        </div>
+                    </div>
+                )}
+                <div className="space-y-1.5">
+                    {buttons.map((button, i) => {
+                        const isLink = button.url !== undefined;
+                        const update = (next: Partial<BuilderButton>) =>
+                            set({
+                                buttons: buttons.map((b, j) =>
+                                    j === i ? { ...b, ...next } : b,
+                                ),
+                            });
+
+                        return (
+                            <div
+                                key={i}
+                                className="space-y-1.5 rounded-lg bg-white/[0.03] p-2"
+                            >
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                    <input
+                                        value={button.label}
+                                        placeholder={tr('Напис кнопки')}
+                                        maxLength={80}
+                                        aria-label={tr('Напис кнопки')}
+                                        onChange={(e) =>
+                                            update({ label: e.target.value })
+                                        }
+                                        className={cn(input, 'w-40')}
+                                    />
+                                    {isLink ? (
+                                        <input
+                                            value={button.url}
+                                            placeholder="https://"
+                                            aria-label={tr('Посилання кнопки')}
+                                            onChange={(e) =>
+                                                update({ url: e.target.value })
+                                            }
+                                            className={cn(
+                                                input,
+                                                'min-w-0 flex-1 font-mono',
+                                            )}
+                                        />
+                                    ) : (
+                                        <>
+                                            <select
+                                                value={button.style ?? 1}
+                                                aria-label={tr('Колір кнопки')}
+                                                onChange={(e) =>
+                                                    update({
+                                                        style: Number(
+                                                            e.target.value,
+                                                        ),
+                                                    })
+                                                }
+                                                className={input}
+                                            >
+                                                {STYLES.map(([v, l]) => (
+                                                    <option key={v} value={v}>
+                                                        {tr(l)}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                            <label className="flex items-center gap-1 text-xs text-white/60">
+                                                <input
+                                                    type="checkbox"
+                                                    checked={Boolean(
+                                                        button.update,
+                                                    )}
+                                                    onChange={(e) =>
+                                                        update({
+                                                            update: e.target
+                                                                .checked,
+                                                        })
+                                                    }
+                                                />
+                                                {tr('замінити повідомлення')}
+                                            </label>
+                                        </>
+                                    )}
+                                    <button
+                                        type="button"
+                                        aria-label={tr('Видалити')}
+                                        onClick={() =>
+                                            set({
+                                                buttons: buttons.filter(
+                                                    (_, j) => j !== i,
+                                                ),
+                                            })
+                                        }
+                                        className="ml-auto text-white/45 hover:text-red-300"
+                                    >
+                                        <Trash2 className="size-3.5" />
+                                    </button>
+                                </div>
+                                {!isLink && button.reply && (
+                                    <ReplyEditor
+                                        nested
+                                        reply={button.reply}
+                                        pro={pro}
+                                        noEphemeral={noEphemeral}
+                                        onChange={(r) => update({ reply: r })}
+                                    />
+                                )}
+                            </div>
+                        );
+                    })}
+                    {buttons.length < 5 && (
+                        <div className="flex gap-3 text-xs">
+                            {!nested && (
+                                <button
+                                    type="button"
+                                    onClick={() =>
+                                        set({
+                                            buttons: [
+                                                ...buttons,
+                                                {
+                                                    label: '',
+                                                    style: 1,
+                                                    reply: emptyReply(),
+                                                },
+                                            ],
+                                        })
+                                    }
+                                    className="text-sky-400 hover:underline"
+                                >
+                                    + {tr('Кнопка з відповіддю')}
+                                </button>
+                            )}
+                            <button
+                                type="button"
+                                onClick={() =>
+                                    set({
+                                        buttons: [
+                                            ...buttons,
+                                            { label: '', url: '' },
+                                        ],
+                                    })
+                                }
+                                className="text-sky-400 hover:underline"
+                            >
+                                + {tr('Кнопка-посилання')}
+                            </button>
+                        </div>
+                    )}
+                </div>
+            </div>
+            {!nested && <Preview reply={reply} />}
+        </div>
+    );
+}
+
+/** Як відповідь виглядатиме в чаті. */
+function Preview({ reply }: { reply: BuilderReply }) {
+    const sample = (text: string) =>
+        text
+            .replaceAll('{user}', tr('Олег'))
+            .replaceAll('{user.name}', '@oleg')
+            .replaceAll('{server}', '[SCL] Scaletta')
+            .replaceAll('{channel}', tr('загальний'))
+            .replaceAll('{date}', new Date().toLocaleDateString());
+    const embed =
+        reply.embed && (reply.embed.title || reply.embed.description)
+            ? [
+                  {
+                      title: sample(reply.embed.title ?? ''),
+                      description: sample(reply.embed.description ?? ''),
+                      color: reply.embed.color ?? undefined,
+                      image:
+                          typeof reply.embed.image === 'string' &&
+                          reply.embed.image.startsWith('https://')
+                              ? { url: reply.embed.image }
+                              : undefined,
+                  },
+              ]
+            : [];
+
+    return (
+        <div className="self-start rounded-xl bg-[#0d1018] p-3">
+            <p className="mb-1.5 text-[11px] font-semibold tracking-wide text-white/40 uppercase">
+                {tr('Перегляд')}
+            </p>
+            <p className="flex items-center gap-1.5 text-[13px] font-semibold text-sky-400">
+                {tr('Ваш бот')}
+                <span className="rounded-full bg-primary/20 px-1.5 text-[10px] leading-4">
+                    {tr('бот')}
+                </span>
+                {reply.ephemeral && (
+                    <span className="text-[10px] font-normal text-white/45">
+                        {tr('Бачите лише ви')}
+                    </span>
+                )}
+            </p>
+            {reply.ai ? (
+                <p className="mt-1 flex items-center gap-1.5 text-[13px] text-amber-200/80 italic">
+                    <Sparkles className="size-3.5" />
+                    {tr('ШІ напише відповідь за вашою інструкцією')}
+                </p>
+            ) : (
+                reply.content && (
+                    <p className="mt-1 text-[13.5px] whitespace-pre-wrap text-white/90">
+                        {sample(reply.content)}
+                    </p>
+                )
+            )}
+            {embed.length > 0 && <BotEmbeds embeds={embed} />}
+            {(reply.buttons ?? []).length > 0 && (
+                <div className="mt-1.5 flex flex-wrap gap-1.5">
+                    {(reply.buttons ?? []).map((b, i) => (
+                        <span
+                            key={i}
+                            className={cn(
+                                'inline-flex h-7 items-center rounded-lg px-2.5 text-[12px] font-medium',
+                                b.url !== undefined || b.style === 2
+                                    ? 'bg-white/10 text-white'
+                                    : b.style === 3
+                                      ? 'bg-emerald-600 text-white'
+                                      : b.style === 4
+                                        ? 'bg-red-600 text-white'
+                                        : 'bg-primary text-white',
+                            )}
+                        >
+                            {b.label || tr('Кнопка')}
+                        </span>
+                    ))}
+                </div>
+            )}
+        </div>
+    );
+}

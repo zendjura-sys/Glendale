@@ -1,4 +1,4 @@
-import { Head, router } from '@inertiajs/react';
+import { Head, router, usePage } from '@inertiajs/react';
 import { AppWindow, ChevronDown, Code2, Gamepad2, Layers } from 'lucide-react';
 import { useState } from 'react';
 import { Toggle } from '@/components/gc/admin';
@@ -6,6 +6,7 @@ import { OverlayCompanion } from '@/components/developers/overlay-companion';
 import { SettingsCard } from '@/layouts/settings/layout';
 import { timeAgo } from '@/lib/format';
 import { tr } from '@/lib/i18n';
+import { GroupBots } from '@/components/bots/group-bots';
 import { cn } from '@/lib/utils';
 
 type ConnectedApp = {
@@ -23,6 +24,7 @@ type ConnectedApp = {
 
 /** Налаштування → Застосунки: кому дано доступ через «Увійти через GameCon». */
 export default function ConnectedApps({ apps }: { apps: ConnectedApp[] }) {
+    const { auth } = usePage().props;
     const [open, setOpen] = useState<number | null>(null);
     const disconnect = (app: ConnectedApp) => {
         if (
@@ -160,6 +162,9 @@ export default function ConnectedApps({ apps }: { apps: ConnectedApp[] }) {
                     {tr('Створити свій застосунок — для розробників')}
                 </a>
             </SettingsCard>
+            <div className="mt-4">
+                <GroupBots type="user" id={auth.user.id} />
+            </div>
         </>
     );
 }

@@ -23,6 +23,8 @@ import {
     WebhookPanel,
     type WebhookInfo,
 } from '@/components/developers/webhook-panel';
+import { BotPanel } from '@/components/developers/bot-panel';
+import type { BotInfo } from '@/components/developers/bot-panel';
 import { tr } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
@@ -48,6 +50,7 @@ type DevApp = {
     overlay_versions: { published_at: string | null }[];
     rate_limit: number | null;
     webhook: WebhookInfo;
+    bot: BotInfo;
 };
 
 type Props = {
@@ -82,7 +85,7 @@ const TABS = [
     ['apps', 'Мої застосунки'],
     ['oauth', 'OAuth 2.1'],
     ['api', 'API'],
-    ['bots', 'Боти й ключі'],
+    ['bots', 'Боти'],
 ] as const;
 
 function copy(value: string) {
@@ -821,6 +824,13 @@ function AppCard({
                 </button>
             </div>
 
+            <BotPanel
+                appId={app.id}
+                appName={app.name}
+                hasToken={app.has_bot}
+                bot={app.bot}
+            />
+
             <WebhookPanel appId={app.id} webhook={app.webhook} />
 
             {app.rate_limit && (
@@ -1098,8 +1108,39 @@ function BotDocs({ base, limits }: { base: string; limits: Props['limits'] }) {
     return (
         <section className="gc-solid space-y-4 rounded-2xl p-3.5 text-sm text-white/75">
             <h2 className="font-display text-xl font-bold text-white">
-                {tr('Ключі застосунку й боти')}
+                {tr('Боти GameCon')}
             </h2>
+            <div className="grid gap-2 sm:grid-cols-2">
+                <div className="rounded-xl bg-white/[0.04] p-3">
+                    <p className="font-semibold text-white">
+                        {tr('Початківцям — конструктор')}
+                    </p>
+                    <p className="mt-1 text-white/60">
+                        {tr(
+                            'Без коду й без сервера: команди через «/», картки, кнопки, автовідповіді, привітання. Створіть застосунок → «Бот» → «Конструктор».',
+                        )}
+                    </p>
+                </div>
+                <div className="rounded-xl bg-white/[0.04] p-3">
+                    <p className="font-semibold text-white">
+                        {tr('Профі — власний код')}
+                    </p>
+                    <p className="mt-1 text-white/60">
+                        {tr(
+                            'Ваш бот на своєму сервері чи VDS: REST API й взаємодії як у Discord, підпис Ed25519, події на вебхук.',
+                        )}{' '}
+                        <Link
+                            href="/developers/bots"
+                            className="text-sky-400 hover:underline"
+                        >
+                            {tr('Повна документація')}
+                        </Link>
+                    </p>
+                </div>
+            </div>
+            <h3 className="font-semibold text-white">
+                {tr('Ключі застосунку')}
+            </h3>
             <ul className="grid gap-2">
                 <li>
                     <b className="text-white">Client ID</b> (
