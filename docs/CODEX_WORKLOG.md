@@ -290,6 +290,7 @@ LUT і маска (скрін `lut-mask.webp`): у `pure.ts` — `parseCube`, `b
 - Перевірки версії 1.2612.6.1+229. Повний flutter test пройшов (277 успішних, 11 пропущено). Окремо пройшли 22 перевірки з GC_SHOTS. Flutter analyze без помилок і попереджень, 222 інформаційні повідомлення. Каталог перекладів перевірено.
 
 ## 2026-12-18 · Android 1.2612.6.2+230 · реєстрація в застосунку (Claude)
+
 - Причина. Коли в Адмінці ввімкнено підтвердження пошти, `/api/v1/me` після реєстрації відповідав 403. `Session.boot()` на 403 стирав токен, і людина знову опинялась на вході. Лист підтвердження з API не надсилався: `AuthController::register` не викликав подію `Registered`.
 - Сервер. `register` надсилає лист. `GET /api/v1/me` і новий `POST /api/v1/email/verification-notification` (throttle 6,1) працюють без підтвердженої пошти. Решта `/api/*` відповідає 403 з `code: email_unverified`. Профіль має `email_verified` і `email_verification_required`.
 - Застосунок. `Session.needsEmailVerification`, маршрут `/verify-email` (`verify_email.dart`): повторний лист, перевірка після повернення з пошти, вихід. Лічильники не опитуються до підтвердження.

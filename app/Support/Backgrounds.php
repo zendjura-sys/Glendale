@@ -106,7 +106,11 @@ class Backgrounds
         return null;
     }
 
-    /** Preserve the previous shared selection when either client first changes it. */
+    /**
+     * Preserve the previous shared selection when either client first changes it.
+     *
+     * @param  array<string, mixed>  $patch
+     */
     public static function save(User $user, array $patch, bool $app): void
     {
         $keys = array_flip(['background', 'background_motion', 'background_video']);
@@ -126,6 +130,9 @@ class Backgrounds
         return $app ? ($user->pref('app_background', $user->preferences)['background_video'] ?? null) : $user->pref('background_video');
     }
 
+    /**
+     * @return array{preset: string, motion: bool, video: array{id: int, title: string, mobile: string|null, desktop: string|null, poster: string|null}|null, photo?: string}
+     */
     public static function for(User $user, bool $app = false): array
     {
         $prefs = $app ? $user->pref('app_background', $user->preferences) : $user->preferences;

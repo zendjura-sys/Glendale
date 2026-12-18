@@ -205,7 +205,7 @@ class AppearanceController extends Controller
         $file = $request->file('background_photo');
         if (! $app && $file) {
             $patch['web_wallpaper'] = $file->store('wallpapers/'.$user->id, 'local');
-            abort_unless($patch['web_wallpaper'], 500);
+            abort_unless($patch['web_wallpaper'] !== false, 500);
             $patch['background_video'] = null;
         } elseif (! $app && ($request->boolean('remove_background_photo') || ! empty($patch['background_video']))) {
             $patch['web_wallpaper'] = null;
