@@ -10,6 +10,7 @@ import 'package:http/http.dart' as http;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'api.dart';
+import 'chat_bots.dart';
 import 'offline.dart';
 import 'profile_social.dart';
 import 'discussions.dart';
@@ -1005,6 +1006,7 @@ class _FamilyScreenState extends State<FamilyScreen> {
         ] else ...[
           if (group == 'base' && intOf(family['owner_id']) == AppScope.read(context).session.myId)
             CommunityVerificationCard(type: 'family', id: intOf(family['id'])),
+          if (group == 'base') ...[const SizedBox(height: 10), GroupBotsCard(type: 'family', id: intOf(family['id'])), const SizedBox(height: 10)],
           Swap(id: section, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: sectionBody)),
         ],
       ],

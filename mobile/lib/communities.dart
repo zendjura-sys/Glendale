@@ -8,6 +8,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'api.dart';
+import 'chat_bots.dart';
 import 'community_shell.dart';
 import 'parity.dart';
 import 'family_cards.dart';
@@ -1523,6 +1524,7 @@ class _CommunitySettingsScreenState extends State<CommunitySettingsScreen> {
         PrimaryButton(label: tr('Зберегти'), icon: LucideIcons.check, busy: busy, onPressed: _save),
         const SizedBox(height: 10),
         GhostButton(label: tr('Учасники й заявки'), icon: LucideIcons.usersRound, onPressed: () => context.push('/communities/${widget.slug}/members')),
+        if (intOf(mapOf(data['community'])['id']) > 0) ...[const SizedBox(height: 14), GroupBotsCard(type: 'community', id: intOf(mapOf(data['community'])['id']))],
         if (data['isOwner'] == true) ...[
           const SizedBox(height: 22),
           DangerButton(label: tr('Видалити спільноту'), icon: LucideIcons.trash2, expand: true, onPressed: _delete),

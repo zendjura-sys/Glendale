@@ -26,6 +26,7 @@ import 'audio.dart';
 import 'full_player.dart' show showFullPlayer, fullPlayerOpen;
 import 'auth_screen.dart';
 import 'chat.dart';
+import 'chat_bots.dart';
 import 'hub.dart';
 import 'clan_league.dart';
 import 'clans.dart';
@@ -646,6 +647,7 @@ GoRouter buildRouter({required Session session, required TrackPlayer player, req
           GoRoute(path: '/settings/stream-schedule', builder: (_, _) => const StreamScheduleScreen()),
           GoRoute(path: '/me/author-stats', builder: (_, _) => const AuthorStatsScreen()),
           GoRoute(path: '/settings/connected-apps', builder: (_, _) => const ConnectedAppsScreen()),
+          GoRoute(path: '/bots/:client/install', builder: (_, state) => BotInstallScreen(client: state.pathParameters['client']!, permissions: state.uri.queryParameters['permissions'])),
           GoRoute(path: '/authenticator', builder: (_, _) => const AuthenticatorScreen()),
           GoRoute(path: '/settings/app-lock', builder: (_, _) => const AppLockSettingsScreen()),
           GoRoute(path: '/settings/account-type', builder: (_, _) => const AccountTypeScreen()),

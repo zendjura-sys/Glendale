@@ -1,6 +1,7 @@
 import { ArrowLeft, Paperclip, Send } from 'lucide-react';
 import { LayoutPanelLeft, Maximize } from 'lucide-react';
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from 'react';
+import { type BotEmbed, BotEmbeds, BotButtons, type BotRow } from '@/components/BotBlocks';
 import { CARD_KINDS, type CardKind, type ChatCard, ChatCardBlock, ChatCardPicker } from '@/components/ChatCards';
 import { NotchBadge, NotchedCard } from '@/components/NotchedCard';
 import { Avatar, Empty, IconButton } from '@/components/ui';
@@ -9,7 +10,18 @@ import { api, type User, useLive } from '@/lib/api';
 import { useMe } from '@/lib/me';
 
 type Conversation = { id: number; title: string; avatar_url: string | null; unread: number; type: string; peer?: User | null; last_message?: { body?: string | null; preview?: string | null } | null };
-type Message = { id: number; body: string | null; preview?: string | null; user: User | null; created_at: string; card?: ChatCard | null };
+type Message = {
+    id: number;
+    body: string | null;
+    preview?: string | null;
+    user: User | null;
+    created_at: string;
+    card?: ChatCard | null;
+    bot?: { name: string } | null;
+    embeds?: BotEmbed[] | null;
+    components?: BotRow[] | null;
+    interaction?: { name: string; user: string } | null;
+};
 
 /**
  * Messenger: список діалогів і активний чат. Надіслане повідомлення одразу з’являється в усіх
@@ -129,8 +141,21 @@ function Chat({ conversation, onBack, onRead }: { conversation: Conversation; on
                         <div key={m.id} className={`flex items-end gap-2 ${mine ? 'justify-end' : ''}`}>
                             {!mine && <Avatar user={m.user} size={24} />}
                             <div data-selectable className={`max-w-[78%] rounded-2xl px-3 py-1.5 text-[13px] leading-snug ${mine ? 'bg-neon-violet/80 text-white' : 'bg-white/[0.07] text-white/90'}`}>
+                                {m.bot && (
+                                    <p className="text-[11px] font-semibold text-indigo-300">
+                                        {m.bot.name} <span className="rounded bg-indigo-500/25 px-1 text-[10px]">бот</span>
+                                        {m.interaction && (
+                                            <span className="font-normal text-white/45">
+                                                {' '}
+                                                · {m.interaction.user} /{m.interaction.name}
+                                            </span>
+                                        )}
+                                    </p>
+                                )}
                                 {m.card && <ChatCardBlock card={m.card} />}
                                 {m.body ?? (m.card ? null : m.preview)}
+                                {m.embeds && m.embeds.length > 0 && <BotEmbeds embeds={m.embeds} />}
+                                {m.components && m.components.length > 0 && <BotButtons messageId={m.id} rows={m.components} onDone={() => void reload()} />}
                             </div>
                         </div>
                     );

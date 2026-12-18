@@ -11,6 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'api.dart';
+import 'chat_bots.dart';
 import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -78,6 +79,7 @@ class _ConnectedAppsScreenState extends State<ConnectedAppsScreen> {
       onRefresh: _load,
       children: [
         PageTitle(tr('Підключені застосунки'), subtitle: tr('Сайти, боти й програми, яким ви дозволили доступ через «Увійти через GameCon».')),
+        if (AppScope.read(context).session.myId != null) ...[GroupBotsCard(type: 'user', id: AppScope.read(context).session.myId!), const SizedBox(height: 10)],
         if (list == null)
           const LoadingSkeleton()
         else if (list.isEmpty)

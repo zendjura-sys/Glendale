@@ -19,6 +19,7 @@ import 'ai_tools.dart';
 import 'api.dart';
 import 'data_saver.dart';
 import 'catch_up.dart';
+import 'chat_bots.dart';
 import 'chat_cards.dart';
 import 'chat_extras.dart';
 import 'chat_fun.dart';
@@ -529,6 +530,7 @@ class _ChatScreenState extends State<ChatScreen> {
   int? flashId;
   bool catchUpClosed = false;
   final _reacting = <int>{};
+  List<Map<String, dynamic>> botCommands = const [];
 
   Api get api => AppScope.read(context).session.api;
   int? get myId => AppScope.read(context).session.myId;
@@ -625,6 +627,11 @@ class _ChatScreenState extends State<ChatScreen> {
         error = null;
       });
       _markRead();
+      if (devBotsOn(context)) {
+        unawaited(loadBotCommands(api, widget.id).then((list) {
+          if (mounted) setState(() => botCommands = list);
+        }));
+      }
     } catch (e) {
       if (mounted) setState(() => error = e);
     }
@@ -1466,8 +1473,9 @@ class _ChatScreenState extends State<ChatScreen> {
                                 group: group,
                                 channel: channel,
                                 read: id <= readUpTo,
-                                onMenu: () => _messageMenu(message),
+                                onMenu: id <= 0 ? () {} : () => _messageMenu(message),
                                 onQuote: _jumpTo,
+                                onBotResult: _botResult,
                                 conversationId: widget.id,
                                 onThread: () => _openThread(message),
                                 canReact: reactionsOn,
@@ -1537,7 +1545,35 @@ class _ChatScreenState extends State<ChatScreen> {
     return date == null ? '' : '${date.year}-${date.month}-${date.day}';
   }
 
+  /// Відповідь бота на команду чи кнопку: ефемерну показуємо одразу (її немає в історії), решта прийде з оновленням.
+  void _botResult(Map<String, dynamic> result) {
+    final ephemeral = result['ephemeral'];
+    if (ephemeral is Map) {
+      setState(() => messages.add(mapOf(ephemeral)));
+    } else {
+      unawaited(_refresh());
+    }
+  }
+
+  Future<void> _pickBotCommand(Map<String, dynamic> command) async {
+    input.clear();
+    setState(() {});
+    final values = await askBotOptions(context, command);
+    if (values == null || !mounted) return;
+    try {
+      final result = await api.post(Api.site('/messages/${widget.id}/commands/${command['id']}'), {'options': values});
+      if (!mounted) return;
+      if (result['pending'] == true && result['ephemeral'] is! Map) {
+        toast(context, tr('{name} обробляє команду…', {'name': text(mapOf(command['bot'])['name']) ?? ''}));
+      }
+      _botResult(result);
+    } catch (e) {
+      if (mounted) toast(context, e);
+    }
+  }
+
   Widget _composer() {
+    final slash = botCommands.isEmpty ? const <Map<String, dynamic>>[] : slashMatches(botCommands, input.text);
     final banner = editing != null
         ? (tr('Редагування'), text(editing!['body']) ?? '', LucideIcons.pencil)
         : replyTo != null
@@ -1549,6 +1585,7 @@ class _ChatScreenState extends State<ChatScreen> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          if (editing == null && slash.isNotEmpty) BotSlashMenu(commands: slash, onPick: _pickBotCommand),
           if (banner != null)
             Padding(
               padding: const EdgeInsets.fromLTRB(8, 2, 0, 6),
@@ -2255,6 +2292,7 @@ class _Bubble extends StatelessWidget {
     this.mine,
     this.onToggle,
     this.onAdd,
+    this.onBotResult,
   });
   final Map<String, dynamic> message;
   final bool own;
@@ -2270,6 +2308,7 @@ class _Bubble extends StatelessWidget {
   final String? mine;
   final ValueChanged<String>? onToggle;
   final VoidCallback? onAdd;
+  final ValueChanged<Map<String, dynamic>>? onBotResult;
 
   @override
   Widget build(BuildContext context) {
@@ -2329,8 +2368,10 @@ class _Bubble extends StatelessWidget {
               if (bot) Pill(label: tr('бот'), color: const Color(0xFF8FA5FF)),
               if (guest) Pill(label: tr('гість'), color: muted),
               if (rank != null && !bot && !guest) Pill(label: '${rank['rank']} ${rank['title'] ?? ''}'.trim(), color: muted),
+              if (message['ephemeral'] == true) Text(tr('Бачите лише ви'), style: body(11, color: muted)),
             ]),
           ),
+        if (message['interaction'] is Map) BotInteractionLine(interaction: mapOf(message['interaction'])),
         if (reply != null)
           GestureDetector(
             onTap: reply['deleted'] == true ? null : () => onQuote(intOf(reply['id'])),
@@ -2395,6 +2436,10 @@ class _Bubble extends StatelessWidget {
             )
           else
             emojiText(bodyText, mapOf(message['emoji']), body(15, color: own && !flat ? Colors.white : ink).copyWith(height: 1.35)),
+        if (message['loading'] == true) BotThinking(name: authorName),
+        if (maps(message['embeds']).isNotEmpty) BotEmbeds(embeds: maps(message['embeds'])),
+        if (maps(message['components']).isNotEmpty)
+          BotComponents(message: message, onResult: (result) => onBotResult?.call(result)),
         if (thread != null && intOf(thread['count']) > 0)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 6),

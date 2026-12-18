@@ -9,6 +9,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'api.dart';
+import 'chat_bots.dart';
 import 'community_shell.dart';
 import 'profile_social.dart';
 import 'clan_league.dart';
@@ -638,6 +639,7 @@ class _ClanScreenState extends State<ClanScreen> {
           ],
         ] else ...[
           if (group == 'base' && me?['is_owner'] == true) CommunityVerificationCard(type: guild ? 'guild' : 'clan', id: intOf(clan['id'])),
+          if (group == 'base') ...[const SizedBox(height: 10), GroupBotsCard(type: 'clan', id: intOf(clan['id'])), const SizedBox(height: 10)],
           ...switch (current) {
             'news' => _news(d, can),
             'events' => _events(d, can),

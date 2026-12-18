@@ -628,6 +628,7 @@ Route::prefix('v1')->group(function () {
         Route::post('pc/billing/purchase', [BillingController::class, 'purchaseFromPc'])->middleware('throttle:10,1');
         Route::prefix('site')->middleware(BridgeSiteAction::class)->group(function () {
             Route::get('bots/installed', [BotController::class, 'installed'])->middleware('throttle:60,1');
+            Route::get('bots/{client}/install', [BotController::class, 'show'])->middleware('throttle:60,1');
             Route::post('bots/{client}/install', [BotController::class, 'install'])->middleware('throttle:20,1');
             Route::delete('bot-installs/{install}', [BotController::class, 'destroy'])->whereNumber('install');
             Route::prefix('hub')->middleware('module:messages')->group(function () {
