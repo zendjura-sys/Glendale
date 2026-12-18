@@ -26,7 +26,12 @@ export type BotInfo = {
     installs: number;
     install_url: string;
     builder: BuilderConfig;
-    limits: { commands: number; keywords: number; schedule: number };
+    limits: {
+        commands: number;
+        keywords: number;
+        schedule: number;
+        filter: number;
+    };
     pro: boolean;
 };
 

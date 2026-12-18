@@ -102,6 +102,7 @@ class FamilyAuditLog extends Model
         'EVENT_CLOSE' => 'Підсумок події',
         'WEBHOOKS_UPDATE' => 'Налаштування бота',
         'DIGEST_SENT' => 'Тижневий звіт виплат',
+        'BOT_MODERATION' => 'Модерація ботом',
     ];
 
     protected static function booted(): void

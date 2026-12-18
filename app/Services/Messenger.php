@@ -12,6 +12,7 @@ use App\Jobs\TranscribeVoiceMessage;
 use App\Models\CommunityChannel;
 use App\Models\Conversation;
 use App\Models\ConversationParticipant;
+use App\Models\DeveloperApp;
 use App\Models\Message;
 use App\Models\MessageAttachment;
 use App\Models\MessageReaction;
@@ -988,6 +989,26 @@ class Messenger
     public function noticeBy(Conversation $conversation, User $actor, string $text): Message
     {
         $message = DB::transaction(fn () => $this->system($conversation, $actor, $text));
+        $this->broadcastUpdated($conversation);
+
+        return $message;
+    }
+
+    /** Службовий рядок від імені бота (модерація: тайм-аут, фільтр слів). */
+    public function noticeByBot(Conversation $conversation, DeveloperApp $app, string $text): Message
+    {
+        $message = DB::transaction(function () use ($conversation, $app, $text) {
+            $message = $conversation->messages()->create([
+                'user_id' => null,
+                'type' => Message::TYPE_SYSTEM,
+                'body' => $app->botName().' '.$text,
+                'meta' => ['bot_app_id' => $app->id],
+            ]);
+            $this->touch($conversation, $message);
+            DB::afterCommit(fn () => $this->broadcastNew($conversation, $message));
+
+            return $message;
+        });
         $this->broadcastUpdated($conversation);
 
         return $message;

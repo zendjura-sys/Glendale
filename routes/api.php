@@ -276,6 +276,9 @@ Route::prefix('bot/v10')->group(function () {
         Route::post('users/@me/channels', [BotApiController::class, 'dm'])->middleware('throttle:60,1');
         Route::get('guilds/{guild}', [BotApiController::class, 'guild'])->whereNumber('guild');
         Route::get('guilds/{guild}/channels', [BotApiController::class, 'guildChannels'])->whereNumber('guild');
+        Route::get('guilds/{guild}/members/{user}', [BotApiController::class, 'member'])->whereNumber(['guild', 'user']);
+        Route::patch('guilds/{guild}/members/{user}', [BotApiController::class, 'modifyMember'])->whereNumber(['guild', 'user'])->middleware('throttle:60,1');
+        Route::post('channels/{channel}/messages/bulk-delete', [BotApiController::class, 'bulkDelete'])->whereNumber('channel')->middleware('throttle:30,1');
         Route::get('channels/{channel}', [BotApiController::class, 'channel'])->whereNumber('channel');
         Route::get('channels/{channel}/messages', [BotApiController::class, 'messages'])->whereNumber('channel');
         Route::get('channels/{channel}/messages/{message}', [BotApiController::class, 'message'])->whereNumber(['channel', 'message']);

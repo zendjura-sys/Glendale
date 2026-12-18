@@ -7,6 +7,7 @@ use App\Models\BotCommand;
 use App\Models\BotInstall;
 use App\Models\BotInteraction;
 use App\Models\Conversation;
+use App\Models\ConversationParticipant;
 use App\Models\DeveloperApp;
 use App\Models\Message;
 use App\Models\User;
@@ -14,6 +15,7 @@ use App\Services\Bots\BotCommandRegistry;
 use App\Services\Bots\BotHub;
 use App\Services\Bots\BotInteractions;
 use App\Services\Bots\BotMessages;
+use App\Services\Bots\BotModeration;
 use App\Services\Bots\BotObjects;
 use App\Services\Bots\BotPermissions;
 use App\Services\Messenger;
@@ -21,6 +23,7 @@ use App\Support\Plugins\Plugins;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Carbon;
 
 /**
  * REST API ботів GameCon — ті самі шляхи й об’єкти, що в Discord API v10 (/api/bot/v10/…).
@@ -34,6 +37,7 @@ class BotApiController extends Controller
         private readonly BotCommandRegistry $registry,
         private readonly BotInteractions $interactions,
         private readonly Messenger $messenger,
+        private readonly BotModeration $moderation,
     ) {}
 
     public function me(Request $request): JsonResponse
@@ -161,9 +165,65 @@ class BotApiController extends Controller
         $found = Message::query()->where('conversation_id', $conversation->id)->findOrFail($message);
         $own = (int) ($found->meta['bot']['app_id'] ?? 0) === $this->app($request)->id;
         abort_unless($own || ($install->can(BotPermissions::MANAGE_MESSAGES) && $found->type !== Message::TYPE_SYSTEM), 403, 'Missing Permissions');
+        $author = $own ? null : $found->user;
         $this->messenger->deleteByBot($found);
+        if (! $own && $install->target_type !== 'user') {
+            $this->moderation->log($install, 'message_delete', $author, 'видалив повідомлення'.($author !== null ? " {$author->name}" : ''), $this->moderation->reason($request->header('X-Audit-Log-Reason')));
+        }
 
         return response()->noContent();
+    }
+
+    /** POST /channels/{id}/messages/bulk-delete — від 2 до 100 повідомлень (MANAGE_MESSAGES). */
+    public function bulkDelete(Request $request, int $channel): Response
+    {
+        [$install, $conversation] = $this->channelFor($request, $channel, BotPermissions::MANAGE_MESSAGES);
+        abort_if($install->target_type === 'user', 403, 'Missing Permissions');
+        $ids = $request->validate(['messages' => ['required', 'array', 'min:2', 'max:'.BotModeration::BULK_MAX], 'messages.*' => ['required', 'regex:/^\d+$/']])['messages'];
+        $this->moderation->bulkDelete($install, $conversation, array_values(array_map('intval', $ids)), $request->header('X-Audit-Log-Reason'));
+
+        return response()->noContent();
+    }
+
+    /** GET /guilds/{guild}/members/{user} */
+    public function member(Request $request, string $guild, int $user): JsonResponse
+    {
+        $install = $this->install($request, $guild);
+        $target = User::query()->find($user);
+        $row = $target !== null ? $this->moderation->member($install, $target) : null;
+        abort_if($target === null || $row === null || $install->target_type === 'user', 404, 'Unknown Member');
+
+        return response()->json($this->memberObject($target, $row));
+    }
+
+    /** PATCH /guilds/{guild}/members/{user} — тайм-аут: communication_disabled_until (ISO 8601 або null). */
+    public function modifyMember(Request $request, string $guild, int $user): JsonResponse
+    {
+        $install = $this->install($request, $guild);
+        $data = $request->validate(['communication_disabled_until' => ['present', 'nullable', 'date']]);
+        $target = User::query()->find($user);
+        abort_if($target === null, 404, 'Unknown Member');
+        $until = $data['communication_disabled_until'] !== null ? Carbon::parse($data['communication_disabled_until']) : null;
+        $this->moderation->timeout($install, $target, $until, $request->header('X-Audit-Log-Reason'));
+        $row = $this->moderation->member($install, $target);
+        abort_if($row === null, 404, 'Unknown Member');
+
+        return response()->json($this->memberObject($target, $row));
+    }
+
+    /** @return array<string, mixed> */
+    private function memberObject(User $user, ConversationParticipant $row): array
+    {
+        return [
+            'user' => BotObjects::user($user),
+            'nick' => null,
+            'roles' => [],
+            'joined_at' => $row->joined_at?->toIso8601String(),
+            'communication_disabled_until' => $row->timedOut() ? $row->timeout_until?->toIso8601String() : null,
+            'deaf' => false,
+            'mute' => false,
+            'flags' => 0,
+        ];
     }
 
     public function commands(Request $request, int $application, ?string $guild = null): JsonResponse

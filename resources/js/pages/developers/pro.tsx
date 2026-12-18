@@ -12,7 +12,12 @@ import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { tr } from '@/lib/i18n';
 
-type BotLimits = { commands: number; keywords: number; schedule: number };
+type BotLimits = {
+    commands: number;
+    keywords: number;
+    schedule: number;
+    filter: number;
+};
 
 type Pro = {
     offered: boolean;
@@ -61,6 +66,12 @@ function BotTable({ free, pro }: { free: BotLimits; pro: BotLimits }) {
     const rows: [string, ReactNode, ReactNode][] = [
         [tr('Команди через «/»'), free.commands, pro.commands],
         [tr('Автовідповіді на слова'), free.keywords, pro.keywords],
+        [tr('Слова у фільтрі'), free.filter, pro.filter],
+        [
+            tr('Тайм-аут за заборонені слова'),
+            <Minus key="f" className="size-4 text-white/30" />,
+            <Check key="p" className="size-4 text-emerald-400" />,
+        ],
         [
             tr('Розклад постів'),
             <Minus key="f" className="size-4 text-white/30" />,

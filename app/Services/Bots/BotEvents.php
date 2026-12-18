@@ -29,8 +29,9 @@ class BotEvents
         }
         foreach ($installs as $install) {
             $app = $install->app;
-            if (BotBuilder::active($app)) {
-                app(BotBuilder::class)->onMessage($app, $install, $conversation, $message, $author);
+            // Фільтр слів конструктора видалив повідомлення — іншим ботам його вже не показуємо.
+            if (BotBuilder::active($app) && app(BotBuilder::class)->onMessage($app, $install, $conversation, $message, $author)) {
+                return;
             }
             $this->emit($install, 'MESSAGE_CREATE', $message);
         }

@@ -24,9 +24,14 @@ use Throwable;
  */
 class BotBuilder
 {
-    public const FREE = ['commands' => 10, 'keywords' => 10, 'schedule' => 0];
+    public const FREE = ['commands' => 10, 'keywords' => 10, 'schedule' => 0, 'filter' => 20];
 
-    public const PRO = ['commands' => 50, 'keywords' => 50, 'schedule' => 10];
+    public const PRO = ['commands' => 50, 'keywords' => 50, 'schedule' => 10, 'filter' => 100];
+
+    /** Фільтр слів: видалити повідомлення, або (Dev Pro) ще й тайм-аут на 5 хв, годину чи добу. */
+    public const FILTER_ACTIONS = ['delete', 'timeout'];
+
+    public const FILTER_MINUTES = [5, 60, 1440];
 
     public const MATCHES = ['contains', 'exact', 'starts'];
 
@@ -49,7 +54,7 @@ class BotBuilder
         return $owner !== null && app(DeveloperPro::class)->has($owner, 'bots');
     }
 
-    /** @return array{commands: int, keywords: int, schedule: int} */
+    /** @return array{commands: int, keywords: int, schedule: int, filter: int} */
     public function limits(DeveloperApp $app): array
     {
         return $this->pro($app) ? self::PRO : self::FREE;
@@ -81,6 +86,7 @@ class BotBuilder
             'keywords' => [],
             'schedule' => [],
             'welcome' => null,
+            'filter' => $this->filter(is_array($raw['filter'] ?? null) ? $raw['filter'] : [], $limits['filter'], $pro),
         ];
         foreach ($commands as $i => $command) {
             $options = [];
@@ -132,6 +138,41 @@ class BotBuilder
         $app->forceFill(['bot_builder' => $config])->save();
 
         return $config;
+    }
+
+    /**
+     * Фільтр слів: список (до ліміту), дія й строк тайм-ауту.
+     *
+     * @param  array<string, mixed>  $raw
+     * @return array{words: list<string>, action: string, minutes: int, notice: bool}
+     */
+    private function filter(array $raw, int $limit, bool $pro): array
+    {
+        $words = [];
+        foreach (is_array($raw['words'] ?? null) ? $raw['words'] : [] as $word) {
+            $word = mb_strtolower(trim((string) $word));
+            if ($word === '') {
+                continue;
+            }
+            if (mb_strlen($word) > 50) {
+                throw ValidationException::withMessages(['filter.words' => 'Слово чи фраза у фільтрі — до 50 символів.']);
+            }
+            $words[$word] = true;
+        }
+        if (count($words) > $limit) {
+            throw ValidationException::withMessages(['filter.words' => 'Без Dev Pro — до '.self::FREE['filter'].' слів у фільтрі. З Dev Pro — до '.self::PRO['filter'].'.']);
+        }
+        $action = in_array($raw['action'] ?? '', self::FILTER_ACTIONS, true) ? (string) $raw['action'] : 'delete';
+        if ($action === 'timeout' && ! $pro) {
+            throw ValidationException::withMessages(['filter.action' => 'Тайм-аут за заборонені слова — у GameCon Dev Pro.']);
+        }
+
+        return [
+            'words' => array_keys($words),
+            'action' => $action,
+            'minutes' => in_array((int) ($raw['minutes'] ?? 0), self::FILTER_MINUTES, true) ? (int) $raw['minutes'] : 5,
+            'notice' => (bool) ($raw['notice'] ?? true),
+        ];
     }
 
     /**
@@ -242,13 +283,21 @@ class BotBuilder
     }
 
     /**
-     * Автовідповідь на повідомлення людини в каналі бота (не частіше разу на 3 с у бесіді).
+     * Фільтр слів, потім автовідповідь на повідомлення людини в каналі бота (не частіше разу на 3 с у бесіді).
+     *
+     * @return bool повідомлення видалено фільтром
      */
-    public function onMessage(DeveloperApp $app, BotInstall $install, Conversation $conversation, Message $message, User $author): void
+    public function onMessage(DeveloperApp $app, BotInstall $install, Conversation $conversation, Message $message, User $author): bool
     {
         $text = mb_strtolower(trim((string) $message->body));
-        if ($text === '' || str_starts_with($text, '/') || ! $install->can(BotPermissions::SEND_MESSAGES)) {
-            return;
+        if ($text === '') {
+            return false;
+        }
+        if ($this->filtered($app, $install, $conversation, $message, $author, $text)) {
+            return true;
+        }
+        if (str_starts_with($text, '/') || ! $install->can(BotPermissions::SEND_MESSAGES)) {
+            return false;
         }
         $keywords = array_slice($app->bot_builder['keywords'] ?? [], 0, $this->limits($app)['keywords']);
         foreach ($keywords as $keyword) {
@@ -262,13 +311,48 @@ class BotBuilder
                 continue;
             }
             if (! Cache::add("bots:kw:{$app->id}:{$conversation->id}", 1, 3)) {
-                return;
+                return false;
             }
             $vars = $this->variables(['channel' => BotObjects::channel($conversation, $this->hub), 'guild_id' => $install->target_type !== 'user' ? 'x' : null], $author, $install);
             $this->post($app, $install, $conversation, $keyword['reply'], $vars, (string) $message->body, $message->id);
 
-            return;
+            return false;
         }
+
+        return false;
+    }
+
+    /** Заборонене слово: видалити (MANAGE_MESSAGES), за Dev Pro — ще й тайм-аут (MODERATE_MEMBERS). Адмінів не чіпає. */
+    private function filtered(DeveloperApp $app, BotInstall $install, Conversation $conversation, Message $message, User $author, string $text): bool
+    {
+        $filter = $app->bot_builder['filter'] ?? null;
+        if (! is_array($filter) || ($filter['words'] ?? []) === [] || $install->target_type === 'user' || ! $install->can(BotPermissions::MANAGE_MESSAGES)) {
+            return false;
+        }
+        $words = array_slice($filter['words'], 0, $this->limits($app)['filter']);
+        $hit = null;
+        foreach ($words as $word) {
+            if (preg_match('/(?<![\p{L}\p{N}])'.preg_quote((string) $word, '/').'(?![\p{L}\p{N}])/u', $text) === 1) {
+                $hit = (string) $word;
+                break;
+            }
+        }
+        $moderation = app(BotModeration::class);
+        if ($hit === null || $moderation->protected($install, $author)) {
+            return false;
+        }
+        app(Messenger::class)->deleteByBot($message);
+        $timeout = ($filter['action'] ?? 'delete') === 'timeout' && $this->pro($app) && $install->can(BotPermissions::MODERATE_MEMBERS);
+        if ($timeout) {
+            $moderation->timeout($install, $author, now()->addMinutes((int) ($filter['minutes'] ?? 5)), 'заборонене слово', $conversation);
+        } else {
+            if ((bool) ($filter['notice'] ?? true)) {
+                app(Messenger::class)->noticeByBot($conversation, $app, "прибрав повідомлення {$author->name}: заборонене слово");
+            }
+            $moderation->log($install, 'filter', $author, 'прибрав повідомлення із забороненим словом', $hit);
+        }
+
+        return true;
     }
 
     /** Привітання після встановлення — у перший канал групи чи в ЛС. */

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\BotInstall;
 use App\Models\BotInteraction;
 use App\Models\Conversation;
+use App\Models\ConversationParticipant;
 use App\Models\DeveloperApp;
 use App\Models\Family;
 use App\Models\GtaServer;
@@ -264,6 +265,73 @@ class GameconBotsTest extends TestCase
         Http::fake();
         app(BotHub::class)->emit($app->fresh(), 'MESSAGE_CREATE', ['id' => '1']);
         Http::assertNothingSent();
+    }
+
+    public function test_bot_moderates_with_timeout_bulk_delete_and_audit_log(): void
+    {
+        [$family, $leader, $conversation] = $this->family();
+        $member = User::factory()->create();
+        ConversationParticipant::query()->create(['conversation_id' => $conversation->id, 'user_id' => $member->id, 'role' => ConversationParticipant::ROLE_MEMBER, 'joined_at' => now()]);
+        $app = $this->app(User::factory()->create());
+        $headers = ['Authorization' => 'Bot '.$this->token($app), 'X-Audit-Log-Reason' => rawurlencode('Спам у чаті')];
+        $install = app(BotHub::class)->install($app->fresh(), $leader, $family, BotPermissions::DEFAULT);
+        $guild = BotObjects::guildId('family', $family->id);
+        $until = now()->addHour()->toIso8601String();
+
+        // Без MODERATE_MEMBERS — тайм-аут заборонено.
+        $this->patchJson("/api/bot/v10/guilds/{$guild}/members/{$member->id}", ['communication_disabled_until' => $until], $headers)->assertForbidden();
+        $install->forceFill(['permissions' => BotPermissions::DEFAULT | BotPermissions::MODERATE_MEMBERS | BotPermissions::MANAGE_MESSAGES])->save();
+
+        // Лідера сім’ї бот не чіпає; довше 28 днів — не можна.
+        $this->patchJson("/api/bot/v10/guilds/{$guild}/members/{$leader->id}", ['communication_disabled_until' => $until], $headers)->assertForbidden();
+        $this->patchJson("/api/bot/v10/guilds/{$guild}/members/{$member->id}", ['communication_disabled_until' => now()->addDays(30)->toIso8601String()], $headers)->assertStatus(400);
+
+        $this->patchJson("/api/bot/v10/guilds/{$guild}/members/{$member->id}", ['communication_disabled_until' => $until], $headers)
+            ->assertOk()->assertJsonPath('user.id', (string) $member->id)->assertJsonPath('communication_disabled_until', fn ($v) => $v !== null);
+        $this->actingAs($member)->postJson("/messages/{$conversation->id}", ['body' => 'привіт'])->assertForbidden();
+        $this->assertTrue(Message::query()->where('conversation_id', $conversation->id)->where('type', Message::TYPE_SYSTEM)->where('body', 'like', '%писати до%Спам у чаті%')->exists());
+        $this->assertDatabaseHas('family_audit_logs', ['family_id' => $family->id, 'action' => 'BOT_MODERATION']);
+
+        // Зняти тайм-аут.
+        $this->patchJson("/api/bot/v10/guilds/{$guild}/members/{$member->id}", ['communication_disabled_until' => null], $headers)->assertOk()->assertJsonPath('communication_disabled_until', null);
+        $this->getJson("/api/bot/v10/guilds/{$guild}/members/{$member->id}", $headers)->assertOk()->assertJsonPath('communication_disabled_until', null);
+
+        // Масове видалення: 2–100 повідомлень.
+        $a = app(Messenger::class)->send($conversation, $member, 'спам 1');
+        $b = app(Messenger::class)->send($conversation, $member, 'спам 2');
+        $this->postJson("/api/bot/v10/channels/{$conversation->id}/messages/bulk-delete", ['messages' => [(string) $a->id]], $headers)->assertStatus(422);
+        $this->postJson("/api/bot/v10/channels/{$conversation->id}/messages/bulk-delete", ['messages' => [(string) $a->id, (string) $b->id]], $headers)->assertNoContent();
+        $this->assertSame(0, Message::query()->whereKey([$a->id, $b->id])->whereNull('deleted_at')->where('body', 'like', 'спам%')->count());
+    }
+
+    public function test_builder_word_filter_deletes_and_pro_times_out(): void
+    {
+        [$family, $leader, $conversation] = $this->family();
+        $member = User::factory()->create();
+        ConversationParticipant::query()->create(['conversation_id' => $conversation->id, 'user_id' => $member->id, 'role' => ConversationParticipant::ROLE_MEMBER, 'joined_at' => now()]);
+        $owner = User::factory()->create();
+        $app = $this->app($owner);
+        // Тайм-аут за слова — лише з Dev Pro.
+        $this->actingAs($owner)->put("/developers/apps/{$app->id}/bot/builder", ['enabled' => true, 'filter' => ['words' => ['казино'], 'action' => 'timeout']])->assertSessionHasErrors('filter.action');
+        $this->actingAs($owner)->put("/developers/apps/{$app->id}/bot/builder", ['enabled' => true, 'filter' => ['words' => ['Казино', 'казино', 'скам'], 'action' => 'delete']])->assertSessionHasNoErrors();
+        $this->assertSame(['казино', 'скам'], $app->fresh()->bot_builder['filter']['words']);
+        app(BotHub::class)->install($app->fresh(), $leader, $family, BotPermissions::DEFAULT | BotPermissions::MANAGE_MESSAGES | BotPermissions::MODERATE_MEMBERS);
+
+        $bad = app(Messenger::class)->send($conversation, $member, 'Найкраще КАЗИНО тут');
+        $this->assertNull(Message::query()->whereKey($bad->id)->where('body', 'like', '%КАЗИНО%')->first());
+        $this->assertTrue(Message::query()->where('conversation_id', $conversation->id)->where('body', 'like', '%заборонене слово%')->exists());
+        // Слово всередині іншого не спрацьовує; адміністраторів фільтр не чіпає.
+        $ok = app(Messenger::class)->send($conversation, $member, 'скамейка у парку');
+        $this->assertNotNull(Message::query()->find($ok->id)?->body);
+        $leaderMsg = app(Messenger::class)->send($conversation, $leader, 'казино заборонено');
+        $this->assertSame('казино заборонено', Message::query()->find($leaderMsg->id)?->body);
+
+        // Dev Pro: ще й тайм-аут.
+        app(SiteSettings::class)->put(['dev_pro_enabled' => true]);
+        app(DeveloperPro::class)->extend($owner);
+        $this->actingAs($owner)->put("/developers/apps/{$app->id}/bot/builder", ['enabled' => true, 'filter' => ['words' => ['казино'], 'action' => 'timeout', 'minutes' => 60]])->assertSessionHasNoErrors();
+        app(Messenger::class)->send($conversation, $member, 'казино!');
+        $this->assertTrue($conversation->participantFor($member)->timedOut());
     }
 
     public function test_bot_in_direct_messages(): void

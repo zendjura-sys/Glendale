@@ -6,6 +6,7 @@ import {
     Hand,
     MessageSquareReply,
     Plus,
+    ShieldBan,
     Sparkles,
     SquareSlash,
     Trash2,
@@ -64,7 +65,22 @@ export type BuilderConfig = {
         reply: BuilderReply;
     }[];
     welcome: BuilderReply | null;
+    filter?: BuilderFilter | null;
 };
+
+export type BuilderFilter = {
+    words: string[];
+    action: 'delete' | 'timeout';
+    minutes: number;
+    notice: boolean;
+};
+
+const emptyFilter = (): BuilderFilter => ({
+    words: [],
+    action: 'delete',
+    minutes: 5,
+    notice: true,
+});
 
 const emptyReply = (): BuilderReply => ({ content: '', buttons: [] });
 
@@ -114,6 +130,7 @@ function normalize(config: BuilderConfig): BuilderConfig {
         keywords: config.keywords.map((k) => ({ ...k, reply: fix(k.reply) })),
         schedule: config.schedule.map((s) => ({ ...s, reply: fix(s.reply) })),
         welcome: config.welcome ? fix(config.welcome) : null,
+        filter: config.filter ?? emptyFilter(),
     };
 }
 
@@ -130,7 +147,12 @@ export function BotBuilderEditor({
 }: {
     appId: number;
     config: BuilderConfig;
-    limits: { commands: number; keywords: number; schedule: number };
+    limits: {
+        commands: number;
+        keywords: number;
+        schedule: number;
+        filter?: number;
+    };
     pro: boolean;
     hasEndpoint: boolean;
 }) {
@@ -406,6 +428,13 @@ export function BotBuilderEditor({
                 )}
             </Block>
 
+            <FilterBlock
+                filter={state.filter ?? emptyFilter()}
+                limit={limits.filter ?? 20}
+                pro={pro}
+                onChange={(filter) => patch({ filter })}
+            />
+
             <Block
                 icon={<CalendarClock className="size-4" />}
                 title={tr('Розклад постів')}
@@ -529,6 +558,103 @@ export function BotBuilderEditor({
                 {tr('Зберегти бота')}
             </button>
         </div>
+    );
+}
+
+/** Фільтр слів: бот прибирає повідомлення із забороненими словами; Dev Pro — ще й тайм-аут. */
+function FilterBlock({
+    filter,
+    limit,
+    pro,
+    onChange,
+}: {
+    filter: BuilderFilter;
+    limit: number;
+    pro: boolean;
+    onChange: (filter: BuilderFilter) => void;
+}) {
+    const count = filter.words.filter((w) => w.trim() !== '').length;
+
+    return (
+        <Block
+            icon={<ShieldBan className="size-4" />}
+            title={tr('Фільтр слів')}
+            count={`${count}/${limit}`}
+            hint={tr(
+                'Бот видаляє повідомлення із забороненими словами. Потрібне право «Видаляти чужі повідомлення»; адміністраторів групи фільтр не чіпає.',
+            )}
+        >
+            <textarea
+                value={filter.words.join('\n')}
+                rows={4}
+                aria-label={tr('Заборонені слова, кожне з нового рядка')}
+                placeholder={tr('Кожне слово чи фраза — з нового рядка')}
+                onChange={(e) =>
+                    onChange({ ...filter, words: e.target.value.split('\n') })
+                }
+                className={cn(input, 'w-full resize-y')}
+            />
+            <div className="flex flex-wrap items-center gap-2">
+                <select
+                    value={filter.action}
+                    aria-label={tr('Що робити')}
+                    onChange={(e) =>
+                        onChange({
+                            ...filter,
+                            action: e.target.value as BuilderFilter['action'],
+                        })
+                    }
+                    className={input}
+                >
+                    <option value="delete">{tr('Лише видалити')}</option>
+                    <option value="timeout" disabled={!pro}>
+                        {pro
+                            ? tr('Видалити й дати тайм-аут')
+                            : tr('Видалити й дати тайм-аут — Dev Pro')}
+                    </option>
+                </select>
+                {filter.action === 'timeout' && (
+                    <select
+                        value={filter.minutes}
+                        aria-label={tr('Тайм-аут на')}
+                        onChange={(e) =>
+                            onChange({
+                                ...filter,
+                                minutes: Number(e.target.value),
+                            })
+                        }
+                        className={input}
+                    >
+                        <option value={5}>{tr('5 хвилин')}</option>
+                        <option value={60}>{tr('Година')}</option>
+                        <option value={1440}>{tr('Доба')}</option>
+                    </select>
+                )}
+                {filter.action === 'delete' && (
+                    <label className="flex items-center gap-2 text-xs text-white/70">
+                        <input
+                            type="checkbox"
+                            className="size-4 accent-(--primary)"
+                            checked={filter.notice}
+                            onChange={(e) =>
+                                onChange({
+                                    ...filter,
+                                    notice: e.target.checked,
+                                })
+                            }
+                        />
+                        {tr('Писати в чат, що повідомлення прибрано')}
+                    </label>
+                )}
+            </div>
+            {filter.action === 'timeout' && (
+                <p className="text-xs text-white/45">
+                    {tr(
+                        'Для тайм-ауту дайте боту право «Тимчасово забороняти писати (тайм-аут)» під час встановлення.',
+                    )}
+                </p>
+            )}
+        </Block>
     );
 }
 

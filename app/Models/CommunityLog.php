@@ -49,6 +49,7 @@ class CommunityLog extends Model
         'partner.request' => 'Запропонував партнерство',
         'partner.accept' => 'Прийняв партнерство',
         'partner.remove' => 'Розірвав партнерство',
+        'bot.moderation' => 'Модерація ботом',
     ];
 
     protected function casts(): array

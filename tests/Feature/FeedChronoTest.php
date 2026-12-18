@@ -18,6 +18,8 @@ class FeedChronoTest extends TestCase
 
     public function test_friends_tab_is_chronological_and_only_friends_hides_communities(): void
     {
+        // Нічна стрічка (23:00–06:00) ховає спільноти — тест про денний режим.
+        $this->travelTo(now('Europe/Kyiv')->setTime(12, 0));
         $me = User::factory()->create();
         $friend = User::factory()->create();
         Friendship::query()->create(['requester_id' => $me->id, 'addressee_id' => $friend->id, 'status' => Friendship::ACCEPTED, 'accepted_at' => now()]);

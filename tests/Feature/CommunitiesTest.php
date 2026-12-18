@@ -107,6 +107,8 @@ class CommunitiesTest extends TestCase
 
     public function test_public_page_posts_are_published_as_community_and_only_by_managers(): void
     {
+        // Нічна стрічка (23:00–06:00) ховає спільноти — тест про денний режим.
+        $this->travelTo(now('Europe/Kyiv')->setTime(12, 0));
         [$owner, $member] = User::factory()->count(2)->create();
         $page = $this->community($owner, ['type' => Community::TYPE_PUBLIC, 'wall' => Community::WALL_CLOSED]);
         app(CommunityService::class)->join($page, $member);

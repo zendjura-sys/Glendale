@@ -22,6 +22,9 @@ final class BotPermissions
 
     public const USE_APPLICATION_COMMANDS = 1 << 31;
 
+    /** Тайм-аут учасників (communication_disabled_until), як у Discord. */
+    public const MODERATE_MEMBERS = 1 << 40;
+
     /** Назви для екрана встановлення. */
     public const LABELS = [
         self::VIEW_CHANNEL => 'Бачити канали й чати',
@@ -31,6 +34,7 @@ final class BotPermissions
         self::MANAGE_MESSAGES => 'Видаляти чужі повідомлення',
         self::MENTION_EVERYONE => 'Згадувати всіх (@all)',
         self::USE_APPLICATION_COMMANDS => 'Команди через «/»',
+        self::MODERATE_MEMBERS => 'Тимчасово забороняти писати (тайм-аут)',
     ];
 
     public const DEFAULT = self::VIEW_CHANNEL | self::SEND_MESSAGES | self::EMBED_LINKS | self::READ_MESSAGE_HISTORY | self::USE_APPLICATION_COMMANDS;

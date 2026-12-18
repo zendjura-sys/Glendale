@@ -100,8 +100,9 @@ class DeveloperBotController extends Controller
             'keywords' => ['array'],
             'schedule' => ['array'],
             'welcome' => ['nullable', 'array'],
+            'filter' => ['nullable', 'array'],
         ]);
-        $config = $builder->save($app, $request->only(['enabled', 'commands', 'keywords', 'schedule', 'welcome']));
+        $config = $builder->save($app, $request->only(['enabled', 'commands', 'keywords', 'schedule', 'welcome', 'filter']));
         if ($config['enabled'] && ! $app->bot_enabled) {
             $app->forceFill(['bot_enabled' => true])->save();
         }

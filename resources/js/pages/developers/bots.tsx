@@ -328,8 +328,32 @@ curl ${api}/users/@me/guilds -H "Authorization: Bot $GAMECON_TOKEN"`}</Code>
                                 mono('/channels/{id}/messages/{id}'),
                                 tr('Видалити своє чи чуже (MANAGE_MESSAGES)'),
                             ],
+                            [
+                                'POST',
+                                mono('/channels/{id}/messages/bulk-delete'),
+                                tr(
+                                    '2–100 повідомлень до 14 днів ({messages: [id…]}, MANAGE_MESSAGES)',
+                                ),
+                            ],
+                            [
+                                'GET',
+                                mono('/guilds/{guild.id}/members/{user.id}'),
+                                tr('Учасник групи'),
+                            ],
+                            [
+                                'PATCH',
+                                mono('/guilds/{guild.id}/members/{user.id}'),
+                                tr(
+                                    'Тайм-аут: communication_disabled_until (ISO 8601 до 28 днів або null), MODERATE_MEMBERS',
+                                ),
+                            ],
                         ]}
                     />
+                    <p>
+                        {tr(
+                            'Модерація: власника, адміністраторів групи й команду GameCon бот не чіпає. Причину передавайте в заголовку X-Audit-Log-Reason (URL-кодовано) — вона з’явиться в чаті й у журналі групи.',
+                        )}
+                    </p>
                 </Section>
 
                 <Section id="permissions" title={tr('Права')}>
