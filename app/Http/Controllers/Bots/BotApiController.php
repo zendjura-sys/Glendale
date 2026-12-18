@@ -17,6 +17,7 @@ use App\Services\Bots\BotMessages;
 use App\Services\Bots\BotObjects;
 use App\Services\Bots\BotPermissions;
 use App\Services\Messenger;
+use App\Support\Plugins\Plugins;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -207,6 +208,7 @@ class BotApiController extends Controller
     {
         $found = BotInteraction::query()->whereKey($interaction)->where('token_hash', hash('sha256', $token))->first();
         abort_if($found === null || $found->expired(), 404, 'Unknown interaction');
+        $this->usable($found->app);
         $this->interactions->respond($found, $request->all());
 
         return response()->noContent();
@@ -241,6 +243,7 @@ class BotApiController extends Controller
     private function byToken(int $application, string $token): BotInteraction
     {
         $app = DeveloperApp::query()->findOrFail($application);
+        $this->usable($app);
 
         return $this->interactions->findByToken($app, $token);
     }
@@ -293,9 +296,17 @@ class BotApiController extends Controller
     {
         $app = $request->attributes->get('developer_app');
         abort_unless($app instanceof DeveloperApp && $request->attributes->get('developer_bot') === true, 401);
-        abort_unless($app->bot_enabled, 403, 'Увімкніть бота в порталі розробника.');
+        $this->usable($app);
 
         return $app;
+    }
+
+    /** Бот працює, лише поки боти увімкнені на сайті, застосунок не заблоковано і бот увімкнений розробником. */
+    private function usable(?DeveloperApp $app): void
+    {
+        abort_unless(app(Plugins::class)->onForSite('gc_bots'), 404, 'Боти вимкнені на сайті.');
+        abort_if($app === null || $app->blocked(), 403, 'Застосунок заблоковано.');
+        abort_unless($app->bot_enabled, 403, 'Увімкніть бота в порталі розробника.');
     }
 
     private function install(Request $request, string $guild): BotInstall

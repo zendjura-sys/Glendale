@@ -224,6 +224,48 @@ class GameconBotsTest extends TestCase
         $this->assertSame(2, Message::query()->where('conversation_id', $conversation->id)->whereIn('body', ['Понг!', 'І ще одне'])->count());
     }
 
+    public function test_blocked_disabled_or_switched_off_bot_cannot_use_any_endpoint(): void
+    {
+        [$family, $leader, $conversation] = $this->family();
+        $app = $this->app(User::factory()->create());
+        $headers = ['Authorization' => 'Bot '.$this->token($app)];
+        app(BotHub::class)->install($app->fresh(), $leader, $family, BotPermissions::DEFAULT);
+        $command = $this->postJson("/api/bot/v10/applications/{$app->id}/commands", ['name' => 'ping', 'description' => 'Пінг'], $headers)->assertCreated()->json();
+        $this->actingAs($leader)->postJson("/messages/{$conversation->id}/commands/{$command['id']}")->assertOk();
+        $interaction = BotInteraction::query()->latest('id')->firstOrFail();
+        $token = 'gci_'.Str::random(60);
+        $interaction->forceFill(['token_hash' => hash('sha256', $token)])->save();
+        $hit = fn () => [
+            $this->postJson("/api/bot/v10/interactions/{$interaction->id}/{$token}/callback", ['type' => 5])->status(),
+            $this->postJson("/api/bot/v10/webhooks/{$app->id}/{$token}", ['content' => 'x'])->status(),
+            $this->patchJson("/api/bot/v10/webhooks/{$app->id}/{$token}/messages/@original", ['content' => 'x'])->status(),
+            $this->deleteJson("/api/bot/v10/webhooks/{$app->id}/{$token}/messages/@original")->status(),
+            $this->getJson('/api/bot/v10/users/@me', $headers)->status(),
+        ];
+
+        // Розробник вимкнув бота — 403 скрізь.
+        $app->forceFill(['bot_enabled' => false])->save();
+        $this->assertSame([403, 403, 403, 403, 403], $hit());
+
+        // Адміністрація вимкнула ботів на сайті — 404 скрізь, навіть для увімкненого бота.
+        $app->forceFill(['bot_enabled' => true])->save();
+        app(SiteSettings::class)->put(['plugins' => ['gc_bots' => false]]);
+        $this->assertSame([404, 404, 404, 404, 404], $hit());
+
+        // Заблокований застосунок: токен бота не приймається (401), токен взаємодії — 403.
+        app(SiteSettings::class)->put(['plugins' => ['gc_bots' => true]]);
+        $app->forceFill(['blocked_at' => now()])->save();
+        $this->assertSame([403, 403, 403, 403, 401], $hit());
+        $this->assertSame(0, Message::query()->where('conversation_id', $conversation->id)->where('body', 'x')->count());
+
+        // Події на вебхук не йдуть, поки боти вимкнені на сайті.
+        $app->forceFill(['blocked_at' => null, 'webhook_url' => 'https://93.184.216.34/hook', 'webhook_secret' => 'whsec_x', 'webhook_events' => ['MESSAGE_CREATE']])->save();
+        app(SiteSettings::class)->put(['plugins' => ['gc_bots' => false]]);
+        Http::fake();
+        app(BotHub::class)->emit($app->fresh(), 'MESSAGE_CREATE', ['id' => '1']);
+        Http::assertNothingSent();
+    }
+
     public function test_bot_in_direct_messages(): void
     {
         $user = User::factory()->create();

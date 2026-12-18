@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Services\Clans\ClanService;
 use App\Services\Developer\DeveloperWebhooks;
 use App\Services\Families\FamilyGate;
+use App\Support\Plugins\Plugins;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -307,7 +308,8 @@ class BotHub
      */
     public function emit(DeveloperApp $app, string $event, array $data): void
     {
-        if ($app->webhook_url !== null) {
+        // Вимкнені на сайті боти, заблоковані чи вимкнені розробником — не отримують жодних подій.
+        if ($app->webhook_url !== null && $app->bot_enabled && ! $app->blocked() && app(Plugins::class)->onForSite('gc_bots')) {
             rescue(fn () => app(DeveloperWebhooks::class)->emit($app, $event, $data), report: true);
         }
     }
