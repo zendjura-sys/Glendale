@@ -118,6 +118,8 @@ class PushNotifier
     public function message(Conversation $conversation, Message $message, array $payload): void
     {
         if ($message->user_id === null) {
+            $this->botMessage($conversation, $message, $payload);
+
             return;
         }
 
@@ -130,6 +132,48 @@ class PushNotifier
         $recipients = User::query()->whereIn('id', $recipients)->get(['id', 'preferences'])
             // Гра на ПК: близькі друзі проходять крізь «Не турбувати».
             ->reject(fn (User $u) => $u->doNotDisturb() && ! ($u->pref('presence') !== 'dnd' && app(GameFocus::class)->isClose($u, $message->user_id)))->pluck('id')->all();
+        $this->sendMessagePush($conversation, $message, $payload, $recipients, (string) ($payload['user']['name'] ?? 'GameCon'), $payload['user']['first_name'] ?? null);
+    }
+
+    /**
+     * Повідомлення бота: в особистій бесіді з ботом — людині; у групі — лише тому, кому бот відповів
+     * (на його повідомлення чи команду), щоб боти не засипали пушами весь чат.
+     *
+     * @param  array<string, mixed>  $payload
+     */
+    private function botMessage(Conversation $conversation, Message $message, array $payload): void
+    {
+        $bot = $message->meta['bot'] ?? null;
+        if (! is_array($bot)) {
+            return;
+        }
+        if ($conversation->bot_app_id !== null) {
+            $targets = $conversation->activeParticipants()->pluck('user_id')->all();
+        } else {
+            $replyTo = $message->reply_to_id !== null ? Message::query()->whereKey($message->reply_to_id)->value('user_id') : null;
+            $invoker = $message->meta['interaction']['user']['id'] ?? null;
+            $targets = array_values(array_filter([$replyTo, is_numeric($invoker) ? (int) $invoker : null]));
+        }
+        if ($targets === []) {
+            return;
+        }
+        $recipients = $conversation->activeParticipants()
+            ->whereIn('user_id', $targets)
+            ->where('is_muted', false)
+            ->pluck('user_id')
+            ->all();
+        $recipients = User::query()->whereIn('id', $recipients)->get(['id', 'preferences'])
+            ->reject(fn (User $u) => $u->doNotDisturb())->pluck('id')->all();
+        $name = (string) ($bot['name'] ?? 'Бот');
+        $this->sendMessagePush($conversation, $message, $payload, $recipients, $name, $name, true);
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     * @param  array<int, int|string>  $recipients
+     */
+    private function sendMessagePush(Conversation $conversation, Message $message, array $payload, array $recipients, string $author, ?string $firstName, bool $bot = false): void
+    {
         $recipients = array_values(array_unique([
             ...($this->fcm->configured() ? PushDevice::query()->whereIn('user_id', $recipients)->distinct()->pluck('user_id')->all() : []),
             ...WebPushSubscription::query()->whereIn('user_id', $recipients)->distinct()->pluck('user_id')->all(),
@@ -138,11 +182,11 @@ class PushNotifier
             return;
         }
 
-        $author = (string) ($payload['user']['name'] ?? 'GameCon');
         $preview = Str::limit((string) ($payload['preview'] ?? 'Повідомлення'), 180);
-        $group = $conversation->isGroup();
+        // Особиста бесіда з ботом технічно групова, але показуємо її як діалог: заголовок — ім’я бота.
+        $group = $conversation->isGroup() && $conversation->bot_app_id === null;
         $title = $group ? (string) ($conversation->title ?: 'Бесіда') : $author;
-        $body = $group ? ($payload['user']['first_name'] ?? $author).': '.$preview : $preview;
+        $body = $group ? ($firstName ?? $author).': '.$preview : $preview;
 
         // Режим стримера (вручну чи сам під час ефіру): на екрані не має бути імен і текстів листування.
         $streamers = array_flip(User::query()->whereIn('id', $recipients)->get()
@@ -162,6 +206,7 @@ class PushNotifier
                     'text' => $hide ? 'Нове повідомлення' : $preview,
                     'streamer' => $hide ? '1' : '0',
                     'group' => $group ? '1' : '0',
+                    'bot' => $bot ? '1' : '0',
                     'url' => '/messages/'.$conversation->id,
                 ],
                 self::CHANNEL_MESSAGES,

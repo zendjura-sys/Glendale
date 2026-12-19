@@ -1512,6 +1512,7 @@ class _ChatScreenState extends State<ChatScreen> {
                 ],
               ),
             ),
+            if (chat['bot'] is Map) DirectBotBar(conversationId: widget.id, bot: mapOf(chat['bot']), onChanged: () => unawaited(_refresh())),
             if (timeout != null)
               Padding(
                 padding: EdgeInsets.fromLTRB(16, 14, 16, 16 + ShellChrome.bottomOf(context)),

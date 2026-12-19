@@ -161,6 +161,30 @@ class BotController extends Controller
         return $app;
     }
 
+    /**
+     * Особиста бесіда з ботом: людина вимикає бота (він більше не пише й не надсилає сповіщень) або вмикає знову.
+     */
+    public function direct(Request $request, Conversation $conversation): JsonResponse
+    {
+        app(Plugins::class)->ensure('gc_bots');
+        $user = $request->user();
+        abort_unless($conversation->bot_app_id !== null && (int) $conversation->owner_id === $user->id, 404);
+        $enabled = $request->validate(['enabled' => ['required', 'boolean']])['enabled'];
+        $app = DeveloperApp::query()->findOrFail($conversation->bot_app_id);
+        $install = BotInstall::query()->where('developer_app_id', $app->id)->where('target_type', 'user')->where('target_id', $user->id)->first();
+        if (! $enabled && $install !== null) {
+            $this->hub->uninstall($install, $user);
+        } elseif ($enabled && $install === null) {
+            $this->hub->install($app, $user, $user, BotPermissions::DEFAULT, greet: false);
+        }
+
+        return response()->json([
+            'ok' => true,
+            'enabled' => (bool) $enabled,
+            'message' => $enabled ? 'Бота «'.$app->botName().'» увімкнено.' : 'Бота «'.$app->botName().'» вимкнено: він більше не писатиме вам.',
+        ]);
+    }
+
     private function participant(Request $request, Conversation $conversation): void
     {
         abort_if($conversation->participantFor($request->user()) === null, 404);

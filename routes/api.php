@@ -1191,6 +1191,7 @@ Route::prefix('v1')->group(function () {
             Route::prefix('messages')->middleware('module:messages')->whereNumber(['conversation', 'message'])->group(function () {
                 Route::get('saved', [MessengerController::class, 'saved']);
                 Route::get('{conversation}/catch-up', [MessengerController::class, 'catchUp'])->middleware('throttle:60,1');
+                Route::put('{conversation}/bot', [BotController::class, 'direct'])->middleware('throttle:20,1');
                 Route::get('{conversation}/commands', [BotController::class, 'commands'])->middleware('throttle:120,1');
                 Route::post('{conversation}/commands/{command}', [BotController::class, 'run'])->middleware('throttle:30,1');
                 Route::post('components/{message}', [BotController::class, 'component'])->middleware('throttle:60,1');

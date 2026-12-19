@@ -2,9 +2,11 @@
 
 namespace App\Services;
 
+use App\Models\BotInstall;
 use App\Models\CommunityChannel;
 use App\Models\Conversation;
 use App\Models\ConversationParticipant;
+use App\Models\DeveloperApp;
 use App\Models\Family;
 use App\Models\FamilyMember;
 use App\Models\Message;
@@ -458,6 +460,26 @@ class MessengerPresenter
                     ->all()
                 : [],
             'members_count' => $participants->count(),
+            // Особиста бесіда з ботом: хто це і чи не вимкнула його людина.
+            'bot' => $conversation->bot_app_id !== null ? $this->directBot($conversation, $viewer) : null,
+        ];
+    }
+
+    /**
+     * @return array{app_id: int, name: string, avatar: string|null, enabled: bool}|null
+     */
+    private function directBot(Conversation $conversation, User $viewer): ?array
+    {
+        $app = DeveloperApp::query()->find($conversation->bot_app_id);
+        if ($app === null) {
+            return null;
+        }
+
+        return [
+            'app_id' => $app->id,
+            'name' => $app->botName(),
+            'avatar' => $app->bot_avatar_url,
+            'enabled' => BotInstall::query()->where('developer_app_id', $app->id)->where('target_type', 'user')->where('target_id', $viewer->id)->exists(),
         ];
     }
 

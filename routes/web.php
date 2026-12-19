@@ -759,7 +759,8 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
             Route::delete('{conversation}/members/{user}/restrict', [ChatToolsController::class, 'lift'])->name('members.lift');
             Route::post('{conversation}/background', [ChatToolsController::class, 'background'])->middleware('throttle:30,1')->name('background');
             Route::get('{conversation}/bots', [ChatBotController::class, 'index'])->name('bots.index');
-            // Боти розробників (як у Discord): команди «/» і кнопки під повідомленнями.
+            // Боти розробників: команди «/» і кнопки під повідомленнями.
+            Route::put('{conversation}/bot', [Bots\BotController::class, 'direct'])->middleware('throttle:20,1')->name('bot.direct');
             Route::get('{conversation}/commands', [Bots\BotController::class, 'commands'])->middleware('throttle:120,1')->name('commands');
             Route::post('{conversation}/commands/{command}', [Bots\BotController::class, 'run'])->whereNumber('command')->middleware('throttle:30,1')->name('commands.run');
             Route::post('components/{message}', [Bots\BotController::class, 'component'])->whereNumber('message')->middleware('throttle:60,1')->name('components');

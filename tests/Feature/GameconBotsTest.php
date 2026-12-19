@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Jobs\SendPushNotification;
 use App\Models\BotInstall;
 use App\Models\BotInteraction;
 use App\Models\Conversation;
@@ -11,6 +12,7 @@ use App\Models\Family;
 use App\Models\GtaServer;
 use App\Models\Message;
 use App\Models\User;
+use App\Models\WebPushSubscription;
 use App\Services\Auth\ApiTokens;
 use App\Services\Bots\BotBuilder;
 use App\Services\Bots\BotCatalog;
@@ -28,6 +30,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as HttpRequest;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -541,5 +544,48 @@ class GameconBotsTest extends TestCase
         DB::table('bot_gateway_events')->update(['created_at' => now()->subHours(25)]);
         $this->assertSame([], $this->getJson('/api/bot/v10/gateway/events?after=0', $headers)->json('events'));
         $this->assertSame(count($seqs), app(BotGateway::class)->prune());
+    }
+
+    public function test_bot_messages_push_and_person_can_switch_bot_off_in_direct_messages(): void
+    {
+        Queue::fake();
+        [$family, $leader, $conversation] = $this->family();
+        $app = $this->app(User::factory()->create());
+        $headers = ['Authorization' => 'Bot '.$this->token($app)];
+        $member = User::factory()->create();
+        WebPushSubscription::query()->forceCreate(['user_id' => $member->id, 'endpoint' => 'https://push.example/'.$member->id, 'endpoint_hash' => hash('sha256', 'm'.$member->id), 'p256dh' => 'k', 'auth' => 't']);
+        WebPushSubscription::query()->forceCreate(['user_id' => $leader->id, 'endpoint' => 'https://push.example/'.$leader->id, 'endpoint_hash' => hash('sha256', 'l'.$leader->id), 'p256dh' => 'k', 'auth' => 't']);
+
+        // Особисті повідомлення: людина ставить бота собі, бот пише — приходить пуш з іменем бота.
+        $this->actingAs($member)->postJson("/bots/{$app->client_id}/install", ['target_type' => 'user', 'target_id' => $member->id, 'permissions' => [BotPermissions::VIEW_CHANNEL, BotPermissions::SEND_MESSAGES]])->assertOk();
+        $dm = $this->postJson('/api/bot/v10/users/@me/channels', ['recipient_id' => (string) $member->id], $headers)->assertOk()->json('id');
+        $this->postJson("/api/bot/v10/channels/{$dm}/messages", ['content' => 'Нагадування: рейд о 20:00'], $headers)->assertOk();
+        Queue::assertPushed(SendPushNotification::class, fn ($job) => $job->userId === $member->id && $job->title === 'Dice' && str_contains($job->body, 'рейд') && $job->data['bot'] === '1');
+
+        // Бесіда показує, що це бот, і дає його вимкнути.
+        $this->actingAs($member)->getJson("/messages/{$dm}/bot")->assertStatus(405);
+        $this->actingAs($member)->putJson("/messages/{$dm}/bot", ['enabled' => false])->assertOk()->assertJsonPath('enabled', false);
+        $this->postJson("/api/bot/v10/channels/{$dm}/messages", ['content' => 'Ще раз'], $headers)->assertNotFound();
+        $this->postJson('/api/bot/v10/users/@me/channels', ['recipient_id' => (string) $member->id], $headers)->assertForbidden();
+        // Чужу бесіду з ботом не чіпаємо.
+        $this->actingAs($leader)->putJson("/messages/{$dm}/bot", ['enabled' => true])->assertNotFound();
+        // Увімкнути знову — без повторного вітання від бота.
+        $app->forceFill(['bot_builder' => ['enabled' => true, 'welcome' => ['content' => 'Привіт!']], 'interactions_url' => null])->save();
+        $before = Message::query()->where('conversation_id', $dm)->count();
+        $this->actingAs($member)->putJson("/messages/{$dm}/bot", ['enabled' => true])->assertOk();
+        $this->assertSame($before, Message::query()->where('conversation_id', $dm)->count());
+        $this->postJson("/api/bot/v10/channels/{$dm}/messages", ['content' => 'Я знову тут'], $headers)->assertOk();
+
+        // У групі бот без відповіді нікому пушів не шле; відповідь на повідомлення — лише автору.
+        $this->actingAs($leader)->postJson("/bots/{$app->client_id}/install", ['target_type' => 'family', 'target_id' => $family->id, 'permissions' => [BotPermissions::VIEW_CHANNEL, BotPermissions::SEND_MESSAGES]])->assertOk();
+        ConversationParticipant::query()->firstOrCreate(['conversation_id' => $conversation->id, 'user_id' => $member->id], ['role' => 'member', 'joined_at' => now()]);
+        Queue::fake();
+        $this->postJson("/api/bot/v10/channels/{$conversation->id}/messages", ['content' => 'Оголошення для всіх'], $headers)->assertOk();
+        Queue::assertNotPushed(SendPushNotification::class);
+        $asked = app(Messenger::class)->send($conversation, $member, 'Коли рейд?');
+        Queue::fake();
+        $this->postJson("/api/bot/v10/channels/{$conversation->id}/messages", ['content' => 'О 20:00', 'message_reference' => ['message_id' => (string) $asked->id]], $headers)->assertOk();
+        Queue::assertPushed(SendPushNotification::class, 1);
+        Queue::assertPushed(SendPushNotification::class, fn ($job) => $job->userId === $member->id && $job->body === 'Dice: О 20:00');
     }
 }

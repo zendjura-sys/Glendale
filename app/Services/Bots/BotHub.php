@@ -109,7 +109,8 @@ class BotHub
         return $out;
     }
 
-    public function install(DeveloperApp $app, User $actor, Family|Clan|Community|User $target, int $permissions): BotInstall
+    /** @param  bool  $greet  false — без вітання (людина знову вмикає бота в ЛС) */
+    public function install(DeveloperApp $app, User $actor, Family|Clan|Community|User $target, int $permissions, bool $greet = true): BotInstall
     {
         abort_unless($this->usable($app, $actor), 404, 'Цього бота не можна встановити.');
         abort_unless($this->canManage($actor, $target), 403, 'Встановлювати ботів можуть лише керівники групи.');
@@ -126,7 +127,9 @@ class BotHub
         $this->emit($app, 'GUILD_CREATE', BotObjects::guild($install, $this));
         if ($install->wasRecentlyCreated) {
             BotStats::hit($app->id, 'installs');
-            rescue(fn () => app(BotBuilder::class)->welcome($app, $install, $actor), report: true);
+            if ($greet) {
+                rescue(fn () => app(BotBuilder::class)->welcome($app, $install, $actor), report: true);
+            }
         }
 
         return $install;

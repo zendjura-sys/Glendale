@@ -271,6 +271,8 @@ export type ConversationDetails = {
         | null;
     can_write: boolean;
     is_muted: boolean;
+    /** Особиста бесіда з ботом: хто це і чи не вимкнула його людина. */
+    bot?: import('@/components/messenger/direct-bot-bar').DirectBot | null;
     share_receipts?: boolean;
     slow_seconds?: number;
     automod?: {

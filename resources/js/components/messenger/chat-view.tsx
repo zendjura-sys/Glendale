@@ -41,6 +41,7 @@ import {
 } from 'react';
 import { toast } from 'sonner';
 import { CatchUpCard } from './catch-up';
+import { DirectBotBar } from './direct-bot-bar';
 import { Lightbox } from '@/components/gc/media-grid';
 import { VerifiedBadge } from '@/components/gc/verified-badge';
 import { PlusBadge } from '@/components/gc/plus';
@@ -1716,6 +1717,9 @@ export function ChatView({
                         'Немає з’єднання. Пишіть далі — повідомлення надішлються, щойно мережа повернеться.',
                     )}
                 </div>
+            )}
+            {active.bot && (
+                <DirectBotBar conversationId={active.id} bot={active.bot} />
             )}
             {smartOn && active.can_write && (
                 <SmartReplies

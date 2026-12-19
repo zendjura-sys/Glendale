@@ -799,3 +799,66 @@ class _BotCatalogScreenState extends State<BotCatalogScreen> {
     ]);
   }
 }
+
+/// Особиста бесіда з ботом: видно, що це бот, і його можна вимкнути —
+/// тоді він більше не пише й не надсилає сповіщень (як на сайті).
+class DirectBotBar extends StatefulWidget {
+  const DirectBotBar({super.key, required this.conversationId, required this.bot, required this.onChanged});
+
+  final int conversationId;
+  final Map<String, dynamic> bot;
+  final VoidCallback onChanged;
+
+  @override
+  State<DirectBotBar> createState() => _DirectBotBarState();
+}
+
+class _DirectBotBarState extends State<DirectBotBar> {
+  bool busy = false;
+
+  Future<void> _toggle() async {
+    final enabled = widget.bot['enabled'] == true;
+    setState(() => busy = true);
+    try {
+      final res = await AppScope.read(context).session.api.put(Api.site('/messages/${widget.conversationId}/bot'), {'enabled': !enabled});
+      if (!mounted) return;
+      toast(context, text(res['message']) ?? tr('Готово'));
+      widget.onChanged();
+    } catch (e) {
+      if (mounted) toast(context, e);
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bot = widget.bot;
+    final enabled = bot['enabled'] == true;
+    final name = text(bot['name']) ?? tr('Бот');
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+      child: Glass(
+        padding: const EdgeInsets.fromLTRB(10, 8, 6, 8),
+        child: Row(children: [
+          BotAvatar(bot: bot, size: 26),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              enabled
+                  ? tr('Це бот «{name}». Він може писати вам і надсилати сповіщення.', {'name': name})
+                  : tr('Ви вимкнули бота «{name}»: він не пише вам і не надсилає сповіщень.', {'name': name}),
+              style: body(12, color: muted),
+            ),
+          ),
+          const SizedBox(width: 6),
+          TextButton.icon(
+            onPressed: busy ? null : _toggle,
+            icon: const Icon(LucideIcons.power, size: 15),
+            label: Text(enabled ? tr('Вимкнути бота') : tr('Увімкнути'), style: body(12, weight: FontWeight.w600)),
+          ),
+        ]),
+      ),
+    );
+  }
+}
