@@ -11,6 +11,7 @@ use App\Services\Moderation\ContentFilter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -98,10 +99,11 @@ class ArticleController extends Controller
         $filter->ensureCanPost($user);
         $data = $this->validated($request);
         $attributes = $this->attributes($data, $filter, $article);
-        if ($request->hasFile('cover') && $article->cover_path) {
-            Storage::disk('public')->delete($article->cover_path);
-        }
+        $previous = [$article->cover_path, $article->carousel_poster_path];
         $article->update($attributes);
+        foreach (array_filter(array_diff($previous, [$article->cover_path, $article->carousel_poster_path])) as $path) {
+            Storage::disk('public')->delete($path);
+        }
 
         return redirect('/articles/'.$article->slug);
     }
@@ -112,6 +114,9 @@ class ArticleController extends Controller
         abort_unless($article->user_id === $user->id || $user->isStaff(), 403);
         if ($article->user_id !== $user->id) {
             Log::info('moderation: article deleted', ['article' => $article->id, 'author' => $article->user_id, 'by' => $user->id]);
+        }
+        if ($article->carousel_poster_path) {
+            Storage::disk('public')->delete($article->carousel_poster_path);
         }
         if ($article->cover_path) {
             Storage::disk('public')->delete($article->cover_path);
@@ -144,6 +149,7 @@ class ArticleController extends Controller
             'excerpt' => ['nullable', 'string', 'max:300'],
             'body' => ['required', 'string', 'min:50', 'max:100000'],
             'game_id' => ['nullable', 'integer', 'exists:games,id'],
+            'carousel_poster' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:10240', 'dimensions:min_width=440,min_height=200,max_width=8192,max_height=8192'],
             'cover' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
             'publish' => ['required', 'boolean'],
         ], ['body.min' => 'Стаття має бути щонайменше на кілька речень.']);
@@ -179,6 +185,11 @@ class ArticleController extends Controller
             if ($file !== null && ! is_array($file)) {
                 $attributes['cover_path'] = app(ImageStorage::class)->store($file, 'articles', 1920)['path'];
             }
+        }
+
+        $poster = request()->file('carousel_poster');
+        if ($poster instanceof UploadedFile) {
+            $attributes['carousel_poster_path'] = app(ImageStorage::class)->store($poster, 'carousel', 1320, [1320, 600])['path'];
         }
 
         return $attributes;

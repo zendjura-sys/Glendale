@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Storage;
 /**
  * Стаття: огляд, історія чи гайд. Текст — Markdown, на сторінці — зміст за заголовками.
  *
+ * @property string|null $carousel_poster_path
  * @property int $id
  * @property int $user_id
  * @property int|null $game_id
@@ -29,7 +30,7 @@ use Illuminate\Support\Facades\Storage;
  * @property-read User $user
  * @property-read Game|null $game
  */
-#[Fillable(['user_id', 'game_id', 'slug', 'title', 'excerpt', 'cover_path', 'body', 'is_published', 'published_at', 'reading_minutes'])]
+#[Fillable(['carousel_poster_path', 'user_id', 'game_id', 'slug', 'title', 'excerpt', 'cover_path', 'body', 'is_published', 'published_at', 'reading_minutes'])]
 class Article extends Model
 {
     protected function casts(): array

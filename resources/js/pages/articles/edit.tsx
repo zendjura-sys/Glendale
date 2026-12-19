@@ -63,6 +63,7 @@ export default function ArticleEdit({ article }: Props) {
         body: article?.body ?? '',
         game_id: article?.game?.id ?? (null as number | null),
         cover: null as File | null,
+        carousel_poster: null as File | null,
         publish: article?.is_published ?? false,
     });
     const draftsOn = usePlugin('local_drafts');
@@ -222,6 +223,25 @@ export default function ArticleEdit({ article }: Props) {
                             className="mt-1 block w-full text-sm text-white/70 file:mr-3 file:rounded-lg file:border-0 file:bg-white/10 file:px-3 file:py-1.5 file:text-sm file:text-white"
                         />
                     </label>
+                    <label className="text-xs text-white/55">
+                        {tr('Постер каруселі · 1320 × 600')}
+                        <input
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp"
+                            onChange={(e) =>
+                                form.setData(
+                                    'carousel_poster',
+                                    e.target.files?.[0] ?? null,
+                                )
+                            }
+                            className="mt-1 block w-full text-sm text-white/70 file:mr-3 file:rounded-lg file:border-0 file:bg-white/10 file:px-3 file:py-1.5 file:text-sm file:text-white"
+                        />
+                    </label>
+                    {form.errors.carousel_poster && (
+                        <p className="text-sm text-red-400">
+                            {form.errors.carousel_poster}
+                        </p>
+                    )}
                     <div className="relative text-xs text-white/55">
                         {tr('Гра (необов’язково)')}
                         {game ? (

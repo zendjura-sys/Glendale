@@ -16,9 +16,11 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /**
+ * @property string|null $carousel_poster_path
  * @property int $id
  * @property int $author_id
  * @property string $wall_type
@@ -55,7 +57,7 @@ use Illuminate\Support\Str;
  * @property Carbon|null $slow_mode_until
  * @property bool $slow_mode_auto
  */
-#[Fillable(['author_id', 'wall_type', 'wall_id', 'as_community', 'body', 'music', 'movie_id', 'link', 'card', 'visibility', 'audience', 'is_pinned', 'is_draft', 'comments_enabled', 'spoiler', 'edited_at', 'publish_at', 'archived_at', 'shared_post_id', 'quoted_post_id', 'sticker', 'is_pending', 'tag', 'lang', 'subscribers_only', 'series_id', 'series_position', 'slow_mode_seconds', 'slow_mode_until', 'slow_mode_auto'])]
+#[Fillable(['carousel_poster_path', 'author_id', 'wall_type', 'wall_id', 'as_community', 'body', 'music', 'movie_id', 'link', 'card', 'visibility', 'audience', 'is_pinned', 'is_draft', 'comments_enabled', 'spoiler', 'edited_at', 'publish_at', 'archived_at', 'shared_post_id', 'quoted_post_id', 'sticker', 'is_pending', 'tag', 'lang', 'subscribers_only', 'series_id', 'series_position', 'slow_mode_seconds', 'slow_mode_until', 'slow_mode_auto'])]
 class Post extends Model
 {
     /** @use HasFactory<PostFactory> */
@@ -63,6 +65,11 @@ class Post extends Model
 
     protected static function booted(): void
     {
+        static::forceDeleted(static function (Post $post) {
+            if ($post->carousel_poster_path) {
+                Storage::disk('public')->delete($post->carousel_poster_path);
+            }
+        });
         // #Згадки ігор: запис з’являється на сторінці гри.
         static::saved(function (Post $post) {
             if ($post->wasChanged('body') || $post->wasRecentlyCreated) {

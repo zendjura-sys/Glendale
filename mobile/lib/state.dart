@@ -147,7 +147,11 @@ class Session extends ChangeNotifier {
   HomeNavigation get navigation {
     final cards = me?['android_carousel'];
     return HomeNavigation(
-      visible: visibleNav(modules, menuOrder),
+      visible: [
+        ...visibleNav(modules, menuOrder),
+        ...extraSections(modules, pluginOn),
+        ...personalLinks(modules, pluginOn),
+      ],
       tabs: navTabs,
       cards: cards is List ? cards.whereType<String>().toList() : const ['ready', 'party', 'servers', 'clans'],
       ready: pluginOn('ready_to_play'),

@@ -159,7 +159,7 @@ class _FeedScreenState extends State<FeedScreen> {
       children: [
         const IncidentBanner(),
         if (night) ...[NightFeedCard(onDisabled: _reload), const SizedBox(height: 12)],
-        LobbyBlocks(showWidgets: tab == 'friends', composer: Composer(compact: true, onPosted: _reload)),
+        LobbyBlocks(highlights: mapOf(pager.first['android_highlights']), showWidgets: tab == 'friends', composer: Composer(compact: true, onPosted: _reload)),
         HomeCarousels(key: carousels),
         StoriesStrip(key: stories),
         FeedPulse(key: pulse),
@@ -265,7 +265,16 @@ class _FeedScreenState extends State<FeedScreen> {
             onAction: () => context.push('/people'),
           )
         else ...[
-          for (final post in pager.posts) PostCard(key: ValueKey('post-${post['id']}'), post: post, onDeleted: () => pager.posts.remove(post)),
+          for (final post in pager.posts) PostCard(lobbyPreview: true, key: ValueKey('post-${post['id']}'), post: post, onDeleted: () {
+            if (!mounted) return;
+            setState(() {
+              pager.posts.remove(post);
+              final highlights = mapOf(pager.first['android_highlights']);
+              if (mapOf(highlights['posts'])['id'] == post['id']) {
+                pager.first['android_highlights'] = highlights..remove('posts');
+              }
+            });
+          }),
           LoadMore(more: pager.more, onMore: _more, feed: true),
         ],
         if (suggestions.isNotEmpty && ready && shows('suggestions')) ...[

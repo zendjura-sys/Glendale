@@ -162,6 +162,7 @@ export function PostComposer({
         community: string | null;
         as_community: boolean;
         images: File[];
+        carousel_poster: File | null;
         poll: {
             question: string;
             options: string[];
@@ -185,6 +186,7 @@ export function PostComposer({
             community?.type === 'public' ||
             (community?.canPostAsCommunity ?? false),
         images: [],
+        carousel_poster: null,
         poll: null,
     });
     const asCommunity = !!community && form.data.as_community;
@@ -304,6 +306,7 @@ export function PostComposer({
                 form.reset(
                     'body',
                     'images',
+                    'carousel_poster',
                     'poll',
                     'spoiler',
                     'subscribers_only',
@@ -611,6 +614,39 @@ export function PostComposer({
                                 </button>
                             ))}
                         </div>
+                    )}
+                    <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-white/70">
+                        {form.data.carousel_poster?.name ??
+                            tr('Постер каруселі · 1320 × 600')}
+                        <input
+                            key={form.data.carousel_poster?.name ?? 'empty'}
+                            type="file"
+                            className="sr-only"
+                            accept="image/jpeg,image/png,image/webp"
+                            onChange={(event) =>
+                                form.setData(
+                                    'carousel_poster',
+                                    event.target.files?.[0] ?? null,
+                                )
+                            }
+                        />
+                    </label>
+                    {form.data.carousel_poster && (
+                        <button
+                            type="button"
+                            className="px-2"
+                            aria-label={tr('Прибрати постер')}
+                            onClick={() =>
+                                form.setData('carousel_poster', null)
+                            }
+                        >
+                            ×
+                        </button>
+                    )}
+                    {form.errors.carousel_poster && (
+                        <p className="text-sm text-red-400">
+                            {form.errors.carousel_poster}
+                        </p>
                     )}
                     {form.errors.body && (
                         <p className="mt-1 text-xs text-red-400">

@@ -341,7 +341,7 @@ class _ArticleEditScreenState extends State<ArticleEditScreen> {
   final title = TextEditingController();
   final excerpt = TextEditingController();
   final bodyText = TextEditingController();
-  XFile? cover;
+  XFile? cover, carouselPoster;
   bool publish = true;
   bool busy = false;
   bool loaded = false;
@@ -384,7 +384,10 @@ class _ArticleEditScreenState extends State<ArticleEditScreen> {
       () async => api.upload(
         Api.site(widget.slug == null ? '/articles' : '/articles/${widget.slug}'),
         {'title': title.text.trim(), 'excerpt': excerpt.text.trim(), 'body': bodyText.text, 'publish': publish ? '1' : '0'},
-        [if (cover != null) await http.MultipartFile.fromPath('cover', cover!.path, filename: cover!.name)],
+        [
+          if (cover != null) await http.MultipartFile.fromPath('cover', cover!.path, filename: cover!.name),
+          if (carouselPoster case final poster?) await http.MultipartFile.fromPath('carousel_poster', poster.path, filename: poster.name),
+        ],
       ),
       success: publish ? tr('Статтю опубліковано.') : tr('Чернетку збережено.'),
     );
@@ -434,6 +437,16 @@ class _ArticleEditScreenState extends State<ArticleEditScreen> {
             onPressed: () async {
               final picked = await MediaPick.image(imageQuality: 88);
               if (picked != null) setState(() => cover = picked);
+            },
+          ),
+          const SizedBox(height: 8),
+          GhostButton(
+            label: carouselPoster == null ? tr('Постер каруселі · 1320 × 600') : tr('Прибрати постер'),
+            icon: carouselPoster == null ? LucideIcons.panelsTopLeft : LucideIcons.x,
+            compact: true,
+            onPressed: () async {
+              final picked = carouselPoster == null ? await MediaPick.image(imageQuality: 90) : null;
+              if (mounted) setState(() => carouselPoster = picked);
             },
           ),
           const SizedBox(height: 8),

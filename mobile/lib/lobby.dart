@@ -1,7 +1,7 @@
 import 'nav_items.dart';
+import 'player_view.dart';
 import 'settings.dart' show NavEditor;
 import 'sections.dart' show MoreInGameCon;
-import 'chrome.dart';
 import 'presence.dart';
 import 'status_emoji.dart';
 import 'core/widgets/arctic_glass/animated_lucide_icon.dart';
@@ -25,8 +25,9 @@ import 'widgets.dart';
 /// на сайті (home_layout). Кожен блок — графітова картка класичної форми з капсулою в куті, як на сайті;
 /// порожній блок не показуємо. Розділи вимкнених модулів не з’являються.
 class LobbyBlocks extends StatefulWidget {
-  const LobbyBlocks({required this.composer, this.showWidgets = true, super.key});
+  const LobbyBlocks({required this.composer, this.highlights = const {}, this.showWidgets = true, super.key});
   final Widget composer;
+  final Map<String, dynamic> highlights;
   final bool showWidgets;
 
   @override
@@ -128,7 +129,7 @@ class _LobbyBlocksState extends State<LobbyBlocks> {
     bool allowed(String key) => _modules.containsKey(key) && (_modules[key] == null || modules == null || modules.contains(_modules[key]));
 
     final blocks = <Widget>[
-      LobbyHeader(ready: ready, busy: busy, onToggle: _toggleReady),
+      LobbyHeader(highlights: widget.highlights, ready: ready, busy: busy, onToggle: _toggleReady),
       widget.composer,
       if (widget.showWidgets) ...[
         ?_partyBlock(context),
@@ -308,7 +309,8 @@ class _LobbyCard extends StatelessWidget {
 }
 
 class LobbyHeader extends StatelessWidget {
-  const LobbyHeader({required this.ready, required this.busy, required this.onToggle, super.key});
+  const LobbyHeader({this.highlights = const {}, required this.ready, required this.busy, required this.onToggle, super.key});
+  final Map<String, dynamic> highlights;
   final bool ready;
   final bool busy;
   final VoidCallback onToggle;
@@ -321,11 +323,14 @@ class LobbyHeader extends StatelessWidget {
       builder: (context, _) {
         final layout = session.navigation;
         final links = {for (final item in layout.items.values) item.path.substring(1): item};
-        final slides = layout.zones[NavZone.carousel]!.map((p) => p.substring(1)).toList();
+        final slides = [
+          for (final path in layout.zones[NavZone.carousel]!)
+            if (path != '/news' && path != '/posts' || highlights[path.substring(1)] is Map) path.substring(1),
+        ];
         return Column(
           children: [
             if (slides.isNotEmpty) ...[
-              _LobbyCarousel(key: ValueKey(slides.join(',')), slides: slides, links: links, ready: ready, busy: busy, onToggle: onToggle),
+              _LobbyCarousel(highlights: highlights, key: ValueKey(slides.join(',')), slides: slides, links: links, ready: ready, busy: busy, onToggle: onToggle),
               const SizedBox(height: 12),
             ],
             LobbyShortcuts(layout: layout),
@@ -337,7 +342,8 @@ class LobbyHeader extends StatelessWidget {
 }
 
 class _LobbyCarousel extends StatefulWidget {
-  const _LobbyCarousel({required this.slides, required this.links, required this.ready, required this.busy, required this.onToggle, super.key});
+  const _LobbyCarousel({required this.highlights, required this.slides, required this.links, required this.ready, required this.busy, required this.onToggle, super.key});
+  final Map<String, dynamic> highlights;
   final List<String> slides;
   final Map<String, NavItem> links;
   final bool ready, busy;
@@ -360,8 +366,10 @@ class _LobbyCarouselState extends State<_LobbyCarousel> {
   Widget build(BuildContext context) {
     final count = widget.slides.length;
     final still = MediaQuery.disableAnimationsOf(context);
-    return SizedBox(
-      height: 164 + (MediaQuery.textScalerOf(context).scale(16) - 16).clamp(0, 40) * 5,
+    final firstDot = (index - 3).clamp(0, count > 7 ? count - 7 : 0);
+    final minHeight = 164 + (MediaQuery.textScalerOf(context).scale(16) - 16).clamp(0, 40) * 5;
+    return LayoutBuilder(builder: (_, box) => SizedBox(
+      height: (box.maxWidth * 600 / 1320).clamp(minHeight, double.infinity).toDouble(),
       child: Stack(
         alignment: Alignment.bottomCenter,
         children: [
@@ -373,9 +381,21 @@ class _LobbyCarouselState extends State<_LobbyCarousel> {
               final key = widget.slides[i];
               final item = widget.links[key];
               final ready = key == 'ready';
+              if (key == 'music') return const _MusicSlide();
+              final highlight = mapOf(widget.highlights[key]);
+              if (highlight.isNotEmpty && const {'news', 'articles', 'posts'}.contains(key)) {
+                final path = key == 'posts' ? '/posts/${intOf(highlight['id'])}' : '/articles/${Uri.encodeComponent('${highlight['slug']}')}';
+                return _PosterSlide(data: highlight, label: item!.label, onTap: () => context.push(path));
+              }
+              final session = AppScope.of(context).session;
               final (asset, subtitle) = switch (key) {
                 'families' => ('brand/families', tr('Знайдіть сім’ю або відкрийте форум.')),
-                'music' => ('family_sections/listen', tr('Чарти, плейлисти й нові треки.')),
+                'messages' => ('family_sections/chat', tr('Непрочитаних чатів: {n}', {'n': '${session.unreadChats}'})),
+                'photos' => ('family_sections/photos', tr('Переглянути альбоми')),
+                'friends' || 'people' || 'invite' => ('family_sections/members', tr('Знайдіть друзів у GameCon')),
+                'articles' => ('family_sections/news', tr('Читайте нові публікації')),
+                'quests' || 'cards' => ('family_sections/rating', tr('Ваші досягнення')),
+                'ready' => ('brand/lobby', tr('Друзі побачать, що ви шукаєте компанію.')),
                 'events' => ('family_sections/events', tr('Календар зустрічей і подій.')),
                 'tournaments' => ('family_sections/league', tr('Змагання й челенджі серверів.')),
                 'communities' => ('family_sections/chat', tr('Спілкуйтеся у своїх каналах.')),
@@ -384,7 +404,13 @@ class _LobbyCarouselState extends State<_LobbyCarousel> {
                 'clans' => ('family_sections/hero', tr('Клани та гільдії гравців.')),
                 'servers' => ('family_sections/queue', tr('Оберіть сервер для гри.')),
                 'games' => ('family_sections/rating', tr('Відкрийте каталог ігор.')),
-                _ => ('brand/lobby', tr('Друзі побачать, що ви шукаєте компанію.')),
+                _ => switch (_Category.forPath('/$key')) {
+                  _Category.games => ('family_sections/league', tr('Ігровий простір')),
+                  _Category.media => ('family_sections/listen', tr('Медіа')),
+                  _Category.personal => ('family_sections/history', tr('Особисте')),
+                  _Category.social => ('family_sections/talk', tr('Спілкування')),
+                  _Category.tools => ('family_sections/settings', tr('Інструменти')),
+                },
               };
               return IllustratedBanner(
                 asset: 'assets/$asset.webp',
@@ -430,7 +456,7 @@ class _LobbyCarouselState extends State<_LobbyCarousel> {
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                for (int i = 0; i < count; i++)
+                for (int i = firstDot; i < count && i < firstDot + 7; i++)
                   Semantics(
                     selected: i == index,
                     button: true,
@@ -455,6 +481,108 @@ class _LobbyCarouselState extends State<_LobbyCarousel> {
             ),
         ],
       ),
+    ));
+  }
+}
+
+class _PosterSlide extends StatelessWidget {
+  const _PosterSlide({required this.label, required this.data, required this.onTap});
+  final String label;
+  final Map<String, dynamic> data;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    child: GestureDetector(
+      onTap: onTap,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(22),
+        child: Stack(fit: StackFit.expand, children: [
+          NetImage(text(data['poster'])),
+          const DecoratedBox(decoration: BoxDecoration(
+            gradient: LinearGradient(begin: Alignment.bottomCenter, end: Alignment.topCenter, colors: [Colors.black87, Colors.black54, Colors.transparent]),
+          )),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.end, children: [
+              Text(label, style: body(12, color: Colors.white, weight: FontWeight.w600)),
+              const SizedBox(height: 4),
+              Row(children: [
+                Expanded(child: Text(text(data['title']) ?? tr('Відкрити запис'), maxLines: 2, overflow: TextOverflow.ellipsis, style: display(19).copyWith(color: Colors.white))),
+                const Icon(LucideIcons.arrowRight, color: Colors.white),
+              ]),
+            ]),
+          ),
+        ]),
+      ),
+    ),
+  );
+}
+
+class _MusicSlide extends StatelessWidget {
+  const _MusicSlide();
+
+  @override
+  Widget build(BuildContext context) {
+    final player = AppScope.of(context).player;
+    return ListenableBuilder(
+      listenable: player,
+      builder: (context, _) {
+        final track = player.current;
+        if (track == null) {
+          return IllustratedBanner(
+            asset: 'assets/family_sections/listen.webp',
+            child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(tr('Музика'), style: display(22).copyWith(color: Colors.white)),
+              const SizedBox(height: 10),
+              Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: PrimaryButton(
+                label: tr('Обрати трек'), icon: LucideIcons.music, compact: true, expand: false, onPressed: () => context.push('/music'),
+              ))),
+            ]),
+          );
+        }
+        final duration = player.duration.inMilliseconds;
+        return ClipRRect(
+          borderRadius: BorderRadius.circular(22),
+          child: Stack(fit: StackFit.expand, children: [
+            Image.asset('assets/family_sections/listen.webp', fit: BoxFit.cover, excludeFromSemantics: true),
+            const ColoredBox(color: Colors.black54),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 10, 10, 19),
+              child: Column(children: [
+                Expanded(child: Row(children: [
+                  Expanded(child: InkWell(
+                    onTap: () => showFullPlayer(context, player),
+                    child: Row(children: [
+                      TrackCover(url: track.cover, seed: track.key, size: 56, radius: 14),
+                      const SizedBox(width: 12),
+                      Expanded(child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text(track.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: display(17).copyWith(color: Colors.white)),
+                        Text(track.artist, maxLines: 1, overflow: TextOverflow.ellipsis, style: body(13, color: Colors.white)),
+                      ])),
+                    ]),
+                  )),
+                  IconButton(tooltip: tr('Музика'), color: Colors.white, icon: const Icon(LucideIcons.library), onPressed: () => context.push('/music')),
+                ])),
+                if (!track.live) LinearProgressIndicator(
+                  value: duration <= 0 ? 0 : (player.position.inMilliseconds / duration).clamp(0.0, 1.0),
+                  minHeight: 3, color: Colors.white, backgroundColor: Colors.white30,
+                ),
+                Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  IconButton(tooltip: tr('Попередній трек'), color: Colors.white, icon: const Icon(LucideIcons.skipBack), onPressed: player.prev),
+                  IconButton.filled(
+                    tooltip: player.playing ? tr('Пауза') : tr('Відтворити'),
+                    style: IconButton.styleFrom(backgroundColor: Colors.white, foregroundColor: Colors.black),
+                    icon: Icon(player.playing ? LucideIcons.pause : LucideIcons.play), onPressed: player.toggle,
+                  ),
+                  IconButton(tooltip: tr('Наступний трек'), color: Colors.white, icon: const Icon(LucideIcons.skipForward), onPressed: player.next),
+                ]),
+              ]),
+            ),
+          ]),
+        );
+      },
     );
   }
 }
@@ -476,8 +604,6 @@ class _LobbyShortcutsState extends State<LobbyShortcuts> {
     HomeAction action(NavItem item) => (label: item.label, icon: item.icon, onTap: () => context.push(item.path));
     final extra = <String, HomeAction>{
       for (final path in widget.layout.zones[NavZone.more]!) path: action(items[path]!),
-      for (final item in [...extraSections(session), ...personalLinks(session)])
-        if (!items.containsKey(item.path)) item.path: action(item),
       '/presence': (label: tr('Мережевий статус'), icon: LucideIcons.circleDot, onTap: () => showPresenceSheet(context)),
       if (session.pluginOn('status_emoji'))
         '/status': (label: tr('Статус'), icon: LucideIcons.smile, onTap: () => showStatusEmojiSheet(context)),

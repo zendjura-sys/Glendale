@@ -33,11 +33,12 @@ final _visibility = {'public': (LucideIcons.globe, tr('Усім')), 'friends': (
 // ───────────────────────── Картка запису ─────────────────────────
 
 class PostCard extends StatefulWidget {
-  const PostCard({required this.post, this.onDeleted, this.onChanged, this.expanded = false, super.key});
+  const PostCard({required this.post, this.onDeleted, this.onChanged, this.expanded = false, this.lobbyPreview = false, super.key});
   final Map<String, dynamic> post;
   final VoidCallback? onDeleted;
   final VoidCallback? onChanged;
   final bool expanded;
+  final bool lobbyPreview;
 
   @override
   State<PostCard> createState() => _PostCardState();
@@ -472,7 +473,7 @@ class _PostCardState extends State<PostCard> {
               if (images.isNotEmpty)
                 Padding(
                   padding: EdgeInsets.only(top: 12),
-                  child: MediaGrid(items: images),
+                  child: MediaGrid(items: images, preview: widget.lobbyPreview),
                 ),
               if (music != null)
                 Padding(
@@ -604,7 +605,8 @@ bool _isVideoName(String name) => RegExp(r'\.(mp4|webm|mov|m4v|3gp)$', caseSensi
 
 /// Медіа поста як `MediaGrid` сайту: 1 — на всю ширину, 2 — поруч, 3 — мозаїка, 4–10 — карусель-альбом.
 class MediaGrid extends StatelessWidget {
-  const MediaGrid({required this.items, super.key});
+  const MediaGrid({required this.items, this.preview = false, super.key});
+  final bool preview;
   final List<Map<String, dynamic>> items;
 
   static bool isVideo(Map<String, dynamic> item) => item['type'] == 'video';
@@ -635,6 +637,25 @@ class MediaGrid extends StatelessWidget {
       onTap: () => _open(context, i),
       child: MediaThumb(item: shown[i], height: height),
     );
+    if (preview && shown.length == 1 && !isVideo(shown.first)) {
+      final width = intOf(shown.first['width']);
+      final height = intOf(shown.first['height']);
+      return Center(
+        child: FractionallySizedBox(
+          widthFactor: .5,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(16),
+            child: AspectRatio(
+              aspectRatio: width > 0 && height > 0 ? width / height : 4 / 3,
+              child: GestureDetector(
+                onTap: () => _open(context, 0),
+                child: NetImage(text(shown.first['url']), fit: BoxFit.contain),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
     return ClipRRect(
       borderRadius: BorderRadius.circular(18),
       child: switch (shown.length) {
@@ -1326,6 +1347,7 @@ class Composer extends StatefulWidget {
 
 class _ComposerState extends State<Composer> {
   final input = TextEditingController();
+  XFile? carouselPoster;
   late final images = <XFile>[...widget.initialImages];
   Map<String, dynamic>? track;
   Map<String, dynamic>? gif;
@@ -1492,7 +1514,10 @@ class _ComposerState extends State<Composer> {
         if (draft) 'draft': '1',
         if (!draft && publishAt != null) 'publish_at': publishAt!.toUtc().toIso8601String(),
       };
-      final files = [for (final image in images) await http.MultipartFile.fromPath('images[]', image.path, filename: image.name)];
+      final files = [
+        for (final image in images) await http.MultipartFile.fromPath('images[]', image.path, filename: image.name),
+        if (carouselPoster case final poster?) await http.MultipartFile.fromPath('carousel_poster', poster.path, filename: poster.name),
+      ];
       await api.upload('/api/v1/posts', fields, files);
       if (!mounted) return;
       if (draft) {
@@ -1502,6 +1527,7 @@ class _ComposerState extends State<Composer> {
       }
       input.clear();
       images.clear();
+      carouselPoster = null;
       setState(() {
         track = null;
         gif = null;
@@ -1525,6 +1551,13 @@ class _ComposerState extends State<Composer> {
   /// Стрічка вкладень під «+» (як на сайті): фото, GIF, стікер, музика, кіно, гра/конфіг, сервер, опитування, мем.
   List<_Tool> _attachments(Session session) => [
     _Tool(LucideIcons.imagePlus, tr('Фото й відео'), const Color(0xFF38BDF8), active: images.isNotEmpty, onTap: _pickImages),
+    _Tool(LucideIcons.panelsTopLeft, carouselPoster == null ? tr('Постер каруселі · 1320 × 600') : tr('Прибрати постер'), ink,
+      active: carouselPoster != null,
+      onTap: () async {
+        final picked = carouselPoster == null ? await MediaPick.image(imageQuality: 90) : null;
+        if (mounted) setState(() => carouselPoster = picked);
+      },
+    ),
     if (session.pluginOn('gif_search')) _Tool(LucideIcons.imagePlay, 'GIF', const Color(0xFF34D399), active: gif != null, onTap: _pickGif),
     _Tool(LucideIcons.smile, tr('Стікер'), const Color(0xFFFBBF24), active: sticker != null, onTap: _pickSticker),
     if (session.modules?.contains('music') ?? true) _Tool(LucideIcons.music2, tr('Музика'), const Color(0xFF22D3EE), active: track != null, onTap: _pickMusic),

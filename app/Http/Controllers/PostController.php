@@ -156,6 +156,7 @@ class PostController extends Controller
             'community' => ['nullable', 'string'],
             'as_community' => ['nullable', 'boolean'],
             'tag' => ['nullable', 'string', 'max:24'],
+            'carousel_poster' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:10240', 'dimensions:min_width=440,min_height=200,max_width=8192,max_height=8192'],
             'images' => ['nullable', 'array', 'max:'.$maxFiles],
             // Фото й відео разом — до max_attachments; відео до 50 МБ (фото — за налаштуванням сайту).
             'images.*' => ['file', 'mimes:jpg,jpeg,png,webp,gif,mp4,webm,mov', 'max:'.max($maxKb, 51200), function (string $attribute, mixed $file, \Closure $fail) use ($maxKb) {
@@ -224,7 +225,10 @@ class PostController extends Controller
         $publishAt = $this->schedule($request, $data);
 
         $post = DB::transaction(function () use ($request, $user, $wallOwner, $data, $asCommunity, $music, $movieId, $card, $publishAt, $pending, $tag) {
+            $poster = $request->file('carousel_poster');
             $post = Post::query()->create([
+                'carousel_poster_path' => $poster instanceof UploadedFile
+                    ? $this->images->store($poster, 'carousel', 1320, [1320, 600])['path'] : null,
                 'author_id' => $user->id,
                 'wall_type' => $wallOwner->getMorphClass(),
                 'wall_id' => $wallOwner->id,
