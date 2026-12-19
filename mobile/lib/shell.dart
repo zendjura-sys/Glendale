@@ -32,6 +32,8 @@ import 'wear.dart';
 import 'widgets.dart';
 import 'window_mode.dart';
 import 'i18n.dart';
+import 'web_links.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 /// Переводить посилання сайту (`/f/black`, `/c/clan`, `/tonny.morales`) у маршрути застосунку.
 String appPathFor(String? sitePath) {
@@ -258,6 +260,17 @@ class _AppShellState extends State<AppShell> {
     if (fromWidget != null) {
       widget.session.consumeLink();
       context.push(fromWidget);
+      return;
+    }
+    // Посилання сайту (https://gamecon.online/…): той самий екран тут, інакше — сторінка у вбудованому браузері.
+    if (siteLinkPath(uri) != null) {
+      widget.session.consumeLink();
+      final route = appRouteForSiteLink(GoRouter.of(context), uri);
+      if (route != null) {
+        context.push(route);
+      } else {
+        unawaited(launchUrl(uri, mode: LaunchMode.inAppBrowserView));
+      }
       return;
     }
     if (uri.host != 'spotify') return;

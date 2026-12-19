@@ -94,6 +94,40 @@
                 <data android:scheme="https" android:host="gamecon.online" android:pathPrefix="/app-login/"/>
                 <!-- Посилання-запрошення бота: /bots/{client}/install — відкривається екран «Додати бота». -->
                 <data android:scheme="https" android:host="gamecon.online" android:pathPrefix="/bots/"/>
+                <!-- Посилання на вміст сайту відкриваються в застосунку (web_links.dart): профілі, пости, чати,
+                     сім'ї, клани, спільноти, ігри, сервери, музика… Екрана немає — сторінка у вбудованому браузері. -->
+                <data android:scheme="https" android:host="gamecon.online" android:pathPrefix="/u/"/>
+                <data android:scheme="https" android:host="gamecon.online" android:pathPrefix="/posts/"/>
+                <data android:scheme="https" android:host="gamecon.online" android:pathPrefix="/messages"/>
+                <data android:scheme="https" android:host="gamecon.online" android:pathPrefix="/families"/>
+                <data android:scheme="https" android:host="gamecon.online" android:pathPrefix="/clans"/>
+                <data android:scheme="https" android:host="gamecon.online" android:pathPrefix="/communities"/>
+                <data android:scheme="https" android:host="gamecon.online" android:pathPrefix="/discussions"/>
+                <data android:scheme="https" android:host="gamecon.online" android:pathPrefix="/games"/>
+                <data android:scheme="https" android:host="gamecon.online" android:pathPrefix="/servers"/>
+                <data android:scheme="https" android:host="gamecon.online" android:pathPrefix="/music"/>
+                <data android:scheme="https" android:host="gamecon.online" android:pathPrefix="/streams"/>
+                <data android:scheme="https" android:host="gamecon.online" android:pathPrefix="/party"/>
+                <data android:scheme="https" android:host="gamecon.online" android:pathPrefix="/invite"/>
+                <data android:scheme="https" android:host="gamecon.online" android:pathPrefix="/join"/>
+                <data android:scheme="https" android:host="gamecon.online" android:pathPrefix="/people"/>
+                <data android:scheme="https" android:host="gamecon.online" android:pathPrefix="/friends"/>
+                <data android:scheme="https" android:host="gamecon.online" android:pathPrefix="/photos"/>
+                <data android:scheme="https" android:host="gamecon.online" android:pathPrefix="/albums"/>
+                <data android:scheme="https" android:host="gamecon.online" android:pathPrefix="/articles"/>
+                <data android:scheme="https" android:host="gamecon.online" android:pathPrefix="/memes"/>
+                <data android:scheme="https" android:host="gamecon.online" android:pathPrefix="/tournaments"/>
+                <data android:scheme="https" android:host="gamecon.online" android:pathPrefix="/game-nights"/>
+                <data android:scheme="https" android:host="gamecon.online" android:pathPrefix="/podcasts"/>
+                <data android:scheme="https" android:host="gamecon.online" android:pathPrefix="/tierlists"/>
+                <data android:scheme="https" android:host="gamecon.online" android:pathPrefix="/series"/>
+                <data android:scheme="https" android:host="gamecon.online" android:pathPrefix="/shows"/>
+                <data android:scheme="https" android:host="gamecon.online" android:pathPrefix="/season"/>
+                <data android:scheme="https" android:host="gamecon.online" android:pathPrefix="/quests"/>
+                <data android:scheme="https" android:host="gamecon.online" android:pathPrefix="/cards"/>
+                <data android:scheme="https" android:host="gamecon.online" android:pathPrefix="/duels"/>
+                <data android:scheme="https" android:host="gamecon.online" android:pathPrefix="/t/"/>
+                <data android:scheme="https" android:host="gamecon.online" android:pathPrefix="/pp/"/>
             </intent-filter>
             <!-- Ярлики на іконці: «Я в укритті» й «Мапа тривог» (довге натискання на іконку). -->
             <meta-data

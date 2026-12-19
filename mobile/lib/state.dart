@@ -14,6 +14,7 @@ import 'nav_items.dart';
 import 'subscription.dart';
 import 'theme_controller.dart';
 import 'i18n.dart';
+import 'web_links.dart';
 
 class Session extends ChangeNotifier {
   Session(this.prefs, {this.embedded = false}) : api = Api(() => _token) {
@@ -566,7 +567,7 @@ class Session extends ChangeNotifier {
   }
 
   void takeLink(Uri uri) {
-    if (uri.scheme != 'gamecon' && appLoginIdFrom(uri) == null) return;
+    if (uri.scheme != 'gamecon' && appLoginIdFrom(uri) == null && siteLinkPath(uri) == null) return;
     handoff = uri;
     notifyListeners();
   }
