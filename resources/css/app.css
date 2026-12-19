@@ -10604,6 +10604,123 @@ html:root[data-theme='light'] :is(.gc-pill-primary, .gc-tour__next) {
     color: var(--home-sub);
 }
 
+/* Головна: картки, кнопки й текст через токени теми — без анімованих «променів». */
+.gc-home {
+    --home-card: rgb(17 22 36 / 0.72);
+    --home-card-solid: #111624;
+    --home-line: rgb(255 255 255 / 0.08);
+    --home-line-strong: rgb(255 255 255 / 0.16);
+    --home-bubble: rgb(255 255 255 / 0.07);
+    --home-shadow:
+        0 1px 0 rgb(255 255 255 / 0.04) inset, 0 18px 40px rgb(0 0 0 / 0.35);
+}
+:root[data-theme='light'] .gc-home {
+    --home-card: rgb(255 255 255 / 0.82);
+    --home-card-solid: #ffffff;
+    --home-line: rgb(15 23 42 / 0.08);
+    --home-line-strong: rgb(15 23 42 / 0.16);
+    --home-bubble: #eef1f7;
+    --home-shadow:
+        0 1px 2px rgb(15 23 42 / 0.04), 0 14px 36px rgb(15 23 42 / 0.07);
+}
+.gc-home .gc-home-title {
+    color: var(--home-title);
+}
+.gc-home .gc-home-muted {
+    color: var(--home-sub);
+}
+.gc-home .gc-home-card {
+    background: var(--home-card-solid);
+    border: 1px solid var(--home-line);
+    box-shadow: var(--home-shadow);
+    color: var(--home-title);
+}
+@supports (backdrop-filter: blur(1px)) {
+    .gc-home .gc-home-card {
+        background: var(--home-card);
+        backdrop-filter: blur(18px) saturate(1.2);
+        -webkit-backdrop-filter: blur(18px) saturate(1.2);
+    }
+}
+.gc-home .gc-home-card--hover {
+    transition:
+        border-color 0.2s ease,
+        transform 0.2s ease;
+}
+.gc-home .gc-home-card--hover:hover {
+    border-color: var(--home-line-strong);
+    transform: translateY(-2px);
+}
+.gc-home .gc-home-bubble {
+    background: var(--home-bubble);
+    color: var(--home-title);
+}
+.gc-home .gc-home-ring {
+    box-shadow: 0 0 0 2px var(--home-card-solid);
+}
+.gc-home .gc-home-chip {
+    background: var(--home-card);
+    border: 1px solid var(--home-line);
+    color: var(--home-sub);
+}
+.gc-home .gc-home-link {
+    color: var(--home-title);
+}
+.gc-home .gc-home-link:hover {
+    color: #6366f1;
+}
+.gc-home .gc-home-cta {
+    display: inline-flex;
+    height: 3.25rem;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 9999px;
+    padding: 0 1.75rem;
+    font-size: 15px;
+    font-weight: 600;
+    background: #6366f1;
+    color: #fff;
+    box-shadow: 0 8px 24px rgb(99 102 241 / 0.32);
+    transition:
+        background-color 0.2s ease,
+        transform 0.15s ease;
+}
+.gc-home .gc-home-cta:hover {
+    background: #4f46e5;
+}
+.gc-home .gc-home-cta:active {
+    transform: scale(0.98);
+}
+.gc-home .gc-home-cta:focus-visible {
+    outline: 2px solid #818cf8;
+    outline-offset: 3px;
+}
+.gc-home .gc-home-cta--ghost {
+    background: transparent;
+    color: var(--home-title);
+    border: 1px solid var(--home-line-strong);
+    box-shadow: none;
+}
+.gc-home .gc-home-cta--ghost:hover {
+    background: var(--home-bubble);
+}
+.gc-home .gc-home-final {
+    background:
+        radial-gradient(
+            70% 90% at 50% 0%,
+            rgb(99 102 241 / 0.22) 0%,
+            transparent 60%
+        ),
+        var(--home-card-solid);
+    border: 1px solid var(--home-line);
+    box-shadow: var(--home-shadow);
+}
+/* Кнопка з обертовим променем: промінь не виходить за межі кнопки. */
+.glow-pill {
+    overflow: hidden;
+}
+
 /* GC ID: градієнт напису PROTECT для відповідної теми. */
 .gcid-for-light {
     display: none;
