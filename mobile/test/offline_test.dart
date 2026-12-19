@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gamecon/api.dart';
 import 'package:gamecon/offline.dart';
@@ -72,5 +73,27 @@ void main() {
     expect(seen, ['/api/v1/site/f/clan/reports', '/api/v1/messages/7']);
     expect(Outbox.instance.jobs, isEmpty);
     expect(Outbox.instance.results.value, contains('Чат закрито'));
+  });
+
+  testWidgets('черга бесіди видна в розмові, її можна скасувати', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    await tester.runAsync(() async {
+      await Outbox.instance.attach(Api(() => 'token-a'), prefs, listen: false);
+      await Outbox.instance.add(kind: 'message', path: '/api/v1/messages/7', fields: {'body': 'до зустрічі'}, label: 'до зустрічі');
+      await Outbox.instance.add(kind: 'message', path: '/api/v1/messages/8', fields: {'body': 'інша бесіда'}, label: 'інша бесіда');
+    });
+    await tester.pumpWidget(const MaterialApp(home: Scaffold(body: QueuedMessages(path: '/api/v1/messages/7'))));
+    expect(find.text('до зустрічі'), findsOneWidget);
+    expect(find.text('інша бесіда'), findsNothing);
+    expect(find.text('Очікує мережі'), findsOneWidget);
+
+    await tester.runAsync(() async {
+      await tester.tap(find.byTooltip('Скасувати'));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    });
+    await tester.pump();
+    expect(find.text('до зустрічі'), findsNothing);
+    expect(Outbox.instance.of('message').map((j) => j.label), ['інша бесіда']);
   });
 }

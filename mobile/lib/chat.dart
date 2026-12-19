@@ -545,14 +545,27 @@ class _ChatScreenState extends State<ChatScreen> {
       _load();
     });
     unawaited(Push.instance?.seenChat(widget.id));
+    Outbox.instance.addListener(_onOutbox);
+    _queued = Outbox.instance.of('message', '/api/v1/messages/${widget.id}').length;
     poll = Timer.periodic(const Duration(seconds: 4), (_) => _refresh());
     scroll.addListener(() {
       if (scroll.position.pixels > scroll.position.maxScrollExtent - 300) _older();
     });
   }
 
+  /// Скільки повідомлень цієї бесіди чекало в черзі; черга поменшала — підтягуємо надіслане.
+  int _queued = 0;
+
+  void _onOutbox() {
+    final now = Outbox.instance.of('message', '/api/v1/messages/${widget.id}').length;
+    final sent = now < _queued;
+    _queued = now;
+    if (sent && mounted) unawaited(_load());
+  }
+
   @override
   void dispose() {
+    Outbox.instance.removeListener(_onOutbox);
     poll?.cancel();
     _draftTimer?.cancel();
     if (_draftListening) input.removeListener(_scheduleDraft);
@@ -1513,6 +1526,7 @@ class _ChatScreenState extends State<ChatScreen> {
               ),
             ),
             if (chat['bot'] is Map) DirectBotBar(conversationId: widget.id, bot: mapOf(chat['bot']), onChanged: () => unawaited(_refresh())),
+            QueuedMessages(path: '/api/v1/messages/${widget.id}'),
             if (timeout != null)
               Padding(
                 padding: EdgeInsets.fromLTRB(16, 14, 16, 16 + ShellChrome.bottomOf(context)),

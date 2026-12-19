@@ -345,3 +345,58 @@ class _OfflinePillState extends State<OfflinePill> {
     );
   }
 }
+
+/// Повідомлення бесіди, що чекають мережі: видно в самій розмові, можна надіслати зараз або скасувати.
+class QueuedMessages extends StatelessWidget {
+  const QueuedMessages({required this.path, super.key});
+  final String path;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: Outbox.instance,
+      builder: (context, _) {
+        final jobs = Outbox.instance.of('message', path).toList();
+        if (jobs.isEmpty) return const SizedBox.shrink();
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(10, 6, 10, 2),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            for (final job in jobs)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 4),
+                child: Semantics(
+                  label: tr('Очікує мережі: {text}', {'text': job.label}),
+                  child: GlassSurface(
+                    radius: 14,
+                    padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Icon(Icons.schedule_rounded, size: 15, color: muted),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                          Text(job.label, maxLines: 2, overflow: TextOverflow.ellipsis, style: body(13.5)),
+                          Text(job.files.isEmpty ? tr('Очікує мережі') : tr('Очікує мережі · вкладень: {n}', {'n': job.files.length}), style: body(11, color: muted)),
+                        ]),
+                      ),
+                      IconButton(
+                        tooltip: tr('Надіслати зараз'),
+                        visualDensity: VisualDensity.compact,
+                        onPressed: () => unawaited(Outbox.instance.flush()),
+                        icon: Icon(Icons.refresh_rounded, size: 18, color: primary),
+                      ),
+                      IconButton(
+                        tooltip: tr('Скасувати'),
+                        visualDensity: VisualDensity.compact,
+                        onPressed: () => unawaited(Outbox.instance.remove(job)),
+                        icon: Icon(Icons.close_rounded, size: 18, color: muted),
+                      ),
+                    ]),
+                  ),
+                ),
+              ),
+          ]),
+        );
+      },
+    );
+  }
+}
