@@ -1,4 +1,4 @@
-import 'ui/flat_glass.dart' show glassMenu;
+import 'ui/flat_glass.dart' show GlassSurface, glassMenu;
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -750,7 +750,7 @@ class MenuOrderEditor extends StatelessWidget {
                 next.insert(to, next.removeAt(from));
                 save([for (final item in next) item.path.substring(1)]);
               },
-              proxyDecorator: (child, _, _) => Material(color: popover, elevation: 6, borderRadius: BorderRadius.circular(14), child: child),
+              proxyDecorator: (child, _, _) => GlassSurface(radius: 14, floating: true, child: child),
               itemBuilder: (context, i) {
                 final item = items[i];
                 return Padding(

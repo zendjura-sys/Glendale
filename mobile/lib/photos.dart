@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'api.dart';
+import 'ui/flat_glass.dart' show GlassSurface;
 import 'core/widgets/arctic_glass/arctic_glass.dart';
 import 'feed.dart';
 import 'posts.dart';
@@ -788,43 +789,46 @@ class _PhotoScreenState extends State<PhotoScreen> {
               if (showInfo)
                 Container(
                   constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.45),
-                  decoration: BoxDecoration(color: popover, border: Border(top: BorderSide(color: lineStrong))),
-                  child: ListView(
-                    shrinkWrap: true,
-                    padding: const EdgeInsets.fromLTRB(14, 12, 14, 16),
-                    children: [
-                      Row(children: [
-                        if (user.isNotEmpty) ...[
-                          Avatar(url: text(user['avatar_url']), name: text(user['name']) ?? '?', size: 32),
+                  child: GlassSurface(
+                    floating: true,
+                    shape: const BorderRadius.vertical(top: Radius.circular(20)),
+                    child: ListView(
+                      shrinkWrap: true,
+                      padding: const EdgeInsets.fromLTRB(14, 12, 14, 16),
+                      children: [
+                        Row(children: [
+                          if (user.isNotEmpty) ...[
+                            Avatar(url: text(user['avatar_url']), name: text(user['name']) ?? '?', size: 32),
+                            const SizedBox(width: 10),
+                          ],
+                          Expanded(
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              Text(text(user['name']) ?? text(mapOf(album['owner'])['name']) ?? '', style: body(13.5, weight: FontWeight.w700)),
+                              FitText('${album['title']} · ${ago(photo['created_at'])}', style: body(12, color: muted)),
+                            ]),
+                          ),
+                          IconButton(
+                            onPressed: _like,
+                            icon: Icon(photo['liked'] == true ? LucideIcons.heart600 : LucideIcons.heart, color: photo['liked'] == true ? const Color(0xFFFB7185) : soft),
+                          ),
+                          Text(compact(photo['likes_count']), style: body(13, color: soft)),
                           const SizedBox(width: 10),
-                        ],
-                        Expanded(
-                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text(text(user['name']) ?? text(mapOf(album['owner'])['name']) ?? '', style: body(13.5, weight: FontWeight.w700)),
-                            FitText('${album['title']} · ${ago(photo['created_at'])}', style: body(12, color: muted)),
-                          ]),
+                          Icon(LucideIcons.eye, size: 16, color: faint),
+                          const SizedBox(width: 4),
+                          Text(compact(photo['views_count']), style: body(12, color: faint)),
+                        ]),
+                        if (text(photo['caption']) != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(text(photo['caption'])!, style: body(14, color: soft))),
+                        const SizedBox(height: 8),
+                        CommentsThread(
+                          key: ValueKey('photo-comments-$id'),
+                          endpoint: Api.site('/photos/$id/comments'),
+                          initial: maps(data!['comments']),
+                          total: intOf(photo['comments_count']),
+                          canComment: can['comment'] != false,
+                          onCount: (value) => setState(() => photo['comments_count'] = value),
                         ),
-                        IconButton(
-                          onPressed: _like,
-                          icon: Icon(photo['liked'] == true ? LucideIcons.heart600 : LucideIcons.heart, color: photo['liked'] == true ? const Color(0xFFFB7185) : soft),
-                        ),
-                        Text(compact(photo['likes_count']), style: body(13, color: soft)),
-                        const SizedBox(width: 10),
-                        Icon(LucideIcons.eye, size: 16, color: faint),
-                        const SizedBox(width: 4),
-                        Text(compact(photo['views_count']), style: body(12, color: faint)),
-                      ]),
-                      if (text(photo['caption']) != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(text(photo['caption'])!, style: body(14, color: soft))),
-                      const SizedBox(height: 8),
-                      CommentsThread(
-                        key: ValueKey('photo-comments-$id'),
-                        endpoint: Api.site('/photos/$id/comments'),
-                        initial: maps(data!['comments']),
-                        total: intOf(photo['comments_count']),
-                        canComment: can['comment'] != false,
-                        onCount: (value) => setState(() => photo['comments_count'] = value),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
             ]),

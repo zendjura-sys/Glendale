@@ -1,6 +1,6 @@
 import 'package:gamecon/people.dart';
 import 'package:gamecon/settings.dart';
-import 'package:gamecon/widgets.dart' show ScreenScroll;
+import 'package:gamecon/widgets.dart' show NetImage, ScreenScroll;
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/services.dart';
 import 'package:gamecon/backgrounds.dart';
@@ -68,10 +68,16 @@ void main() {
               return frame.image;
             });
             const provider = CachedNetworkImageProvider(skin);
-            PaintingBinding.instance.imageCache.putIfAbsent(
-              provider,
-              () => OneFrameImageStreamCompleter(Future.value(ImageInfo(image: image!))),
-            );
+            // The wallpaper uses the original image. NetImage requests the cover at the card width.
+            final logicalWidth = tester.view.physicalSize.width / tester.view.devicePixelRatio - 28;
+            final cover = ResizeImage.resizeIfNeeded(NetImage.decodeWidth(logicalWidth, 0, tester.view.devicePixelRatio), null, provider);
+            for (final key in [provider, await cover.obtainKey(ImageConfiguration.empty)]) {
+              PaintingBinding.instance.imageCache.putIfAbsent(
+                key,
+                () => OneFrameImageStreamCompleter(Future.value(ImageInfo(image: image!.clone()))),
+              );
+            }
+            image!.dispose();
             await session.setLocalWallpaper(1, 'assets/brand/lobby.webp');
           }
           final router = GoRouter(

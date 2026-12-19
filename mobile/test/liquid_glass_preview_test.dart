@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gamecon/core/widgets/arctic_glass/arctic_glass.dart';
 import 'package:gamecon/theme.dart';
@@ -15,9 +16,18 @@ void main() {
   for (final light in [false, true]) {
     testWidgets('liquid glass medium: ${light ? 'light' : 'dark'}', (tester) async {
       palette = light ? arcticPalette : neonPalette;
-      tester.view.physicalSize = const Size(1200, 900);
+      tester.view.physicalSize = const Size(1200, 620);
       tester.view.devicePixelRatio = 2;
       addTearDown(tester.view.reset);
+      addTearDown(() => palette = neonPalette);
+      final art = await tester.runAsync(() async {
+        final bytes = await rootBundle.load('assets/brand/lobby.webp');
+        final codec = await ui.instantiateImageCodec(bytes.buffer.asUint8List());
+        final image = (await codec.getNextFrame()).image;
+        codec.dispose();
+        return image;
+      });
+      addTearDown(art!.dispose);
       final key = GlobalKey();
       await tester.pumpWidget(MaterialApp(
         theme: gameConTheme(),
@@ -27,35 +37,34 @@ void main() {
             Positioned.fill(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               const Expanded(child: ColoredBox(color: Colors.white)),
               const Expanded(child: ColoredBox(color: Color(0xFF0A84FF))),
-              // «Фото»: теплі плями, як вулиця на еталоні.
-              Expanded(
-                child: DecoratedBox(
-                  decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFB8A48A), Color(0xFF6B5B45), Color(0xFFE0A050), Color(0xFF8A4A2A)])),
-                  child: Stack(children: [
-                    for (final (x, y, c) in [(30.0, 200.0, Color(0xFFD9692E)), (120.0, 420.0, Color(0xFFF2C14E)), (60.0, 600.0, Color(0xFF3C2A1E))])
-                      Positioned(left: x, top: y, child: Container(width: 90, height: 90, decoration: BoxDecoration(color: c, shape: BoxShape.circle))),
-                  ]),
-                ),
-              ),
+              Expanded(child: RawImage(image: art, fit: BoxFit.cover)),
             ])),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(40, 60, 40, 40),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                for (final h in [130.0, 130.0]) ...[
-                  ArcticGlassContainer(height: h, radius: 28, child: const SizedBox.expand()),
-                  const SizedBox(height: 40),
-                ],
-              ]),
+            const Center(
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: 32),
+                child: ArcticGlassContainer(height: 130, radius: 28, child: SizedBox.expand()),
+              ),
             ),
           ]),
         ),
       ));
       await tester.pumpAndSettle();
       final out = Platform.environment['GC_SHOTS'];
-      if (out == null) return;
+
       await tester.runAsync(() async {
         final boundary = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
         final image = await boundary.toImage(pixelRatio: 1);
+        addTearDown(image.dispose);
+        final pixels = (await image.toByteData(format: ui.ImageByteFormat.rawRgba))!;
+        int channel(int x, int c) => pixels.getUint8((155 * image.width + x) * 4 + c);
+        // Neutral over white, still blue in the middle, with a softened but local transition.
+        expect((channel(100, 0) - channel(100, 2)).abs(), lessThanOrEqualTo(1));
+        expect(channel(300, 2) - channel(300, 0), greaterThan(125));
+        final contrast = channel(100, 0) - channel(300, 0);
+        final width = [for (int x = 100; x < 300; ++x) (channel(x, 0) - channel(300, 0)) / contrast]
+            .where((v) => v > 0.1 && v < 0.9).length;
+        expect(width, inInclusiveRange(23, 45));
+        if (out == null) return;
         final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
         File('$out/liquid-glass-${light ? 'light' : 'dark'}.png').writeAsBytesSync(bytes!.buffer.asUint8List());
       });

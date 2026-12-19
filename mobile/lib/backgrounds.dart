@@ -111,8 +111,8 @@ class UserBackdrop extends StatelessWidget {
             begin: Alignment.topCenter, end: Alignment.bottomCenter,
             stops: const [0, .38, .68, 1],
             colors: palette.isLight
-                ? const [Color(0x99ffffff), Color(0x99ffffff), Color(0xbbeeeeee), Color(0xdde5e5e5)]
-                : const [Color(0x88000000), Color(0x88000000), Color(0x99111111), Color(0xcc121212)],
+                ? const [Color(0x99ffffff), Color(0x99ffffff), Color(0xa3ffffff), Color(0xadffffff)]
+                : const [Color(0x88000000), Color(0x88000000), Color(0x90000000), Color(0x99000000)],
           ))),
         ]);
       },

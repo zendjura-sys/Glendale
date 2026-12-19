@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'api.dart';
+import 'ui/flat_glass.dart' show GlassSurface;
 import 'i18n.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -34,11 +35,9 @@ class CatchUpCard extends StatelessWidget {
     final count = intOf(data['count']);
     final people = intOf(data['people']);
     final sections = maps(data['sections']);
-    return Material(
-      color: card.withValues(alpha: 0.96),
-      elevation: 8,
-      shadowColor: Colors.black54,
-      borderRadius: BorderRadius.circular(18),
+    return GlassSurface(
+      radius: 18,
+      floating: true,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 10, 8, 12),
         child: Column(

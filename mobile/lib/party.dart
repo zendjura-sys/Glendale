@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'api.dart';
+import 'ui/flat_glass.dart' show GlassSurface;
 import 'teammates.dart';
 import 'i18n.dart';
 import 'state.dart';
@@ -546,9 +547,8 @@ class _TimePoll extends StatelessWidget {
           for (final option in options)
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
-              child: Material(
-                color: card,
-                borderRadius: BorderRadius.circular(12),
+              child: GlassSurface(
+                radius: 12,
                 child: InkWell(
                   borderRadius: BorderRadius.circular(12),
                   onTap: !active

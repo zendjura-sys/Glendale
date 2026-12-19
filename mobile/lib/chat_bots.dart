@@ -6,6 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'api.dart';
+import 'ui/flat_glass.dart' show GlassSurface;
 import 'i18n.dart';
 import 'skeletons.dart';
 import 'state.dart';
@@ -285,26 +286,29 @@ class BotSlashMenu extends StatelessWidget {
     return Container(
       constraints: const BoxConstraints(maxHeight: 260),
       margin: const EdgeInsets.only(bottom: 6),
-      decoration: BoxDecoration(color: popover, borderRadius: BorderRadius.circular(14), border: Border.all(color: line)),
-      child: ListView(shrinkWrap: true, padding: const EdgeInsets.symmetric(vertical: 4), children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(14, 6, 14, 4),
-          child: Text(tr('Команди ботів').toUpperCase(), style: body(11, color: muted, weight: FontWeight.w700)),
-        ),
-        for (final c in commands)
-          InkWell(
-            onTap: () => onPick(c),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              child: Row(children: [
-                BotAvatar(bot: mapOf(c['bot']), size: 30),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text.rich(TextSpan(children: [
-                      TextSpan(text: '/${c['name']}', style: body(14, color: ink, weight: FontWeight.w700)),
-                      for (final o in maps(c['options'])) TextSpan(text: '  ${o['name']}${o['required'] == true ? '' : '?'}', style: body(12, color: muted)),
-                    ])),
+      child: GlassSurface(
+        radius: 14,
+        floating: true,
+        child: ListView(shrinkWrap: true, padding: const EdgeInsets.symmetric(vertical: 4), children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 6, 14, 4),
+            child: Text(tr('Команди ботів').toUpperCase(), style: body(11, color: muted, weight: FontWeight.w700)),
+          ),
+          for (final c in commands)
+            InkWell(
+              onTap: () => onPick(c),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                child: Row(children: [
+                  BotAvatar(bot: mapOf(c['bot']), size: 30),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text.rich(TextSpan(children: [
+                        TextSpan(text: '/${c['name']}', style: body(14, color: ink, weight: FontWeight.w700)),
+                        for (final o in maps(c['options'])) TextSpan(text: '  ${o['name']}${o['required'] == true ? '' : '?'}', style: body(12, color: muted)),
+        ]),
+      ),
                     if (text(c['description']) != null) Text(text(c['description'])!, maxLines: 1, overflow: TextOverflow.ellipsis, style: body(12, color: muted)),
                   ]),
                 ),
@@ -312,7 +316,7 @@ class BotSlashMenu extends StatelessWidget {
               ]),
             ),
           ),
-      ]),
+      ])),
     );
   }
 }

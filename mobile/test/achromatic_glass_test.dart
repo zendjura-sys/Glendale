@@ -5,7 +5,7 @@ import 'package:gamecon/theme.dart' show neonPalette, arcticPalette;
 import 'package:gamecon/core/theme/motion_tokens.dart';
 import 'package:gamecon/core/widgets/achromatic_glass_surface.dart';
 
-bool _achromatic(Color c) => (c.r - c.g).abs() < 0.001 && (c.g - c.b).abs() < 0.03;
+bool _achromatic(Color c) => (c.r - c.g).abs() < 0.001 && (c.g - c.b).abs() < 0.001;
 
 Widget _wrap(Widget child, {bool highContrast = false}) => MaterialApp(
       theme: ThemeData(extensions: const [GlassThemeExtension.dark]),
@@ -30,7 +30,7 @@ void main() {
 
   test('скло без колірного відтінку: вкладені шари ахроматичні', () {
     for (final g in [GlassThemeExtension.dark, GlassThemeExtension.light]) {
-      for (final c in [g.nestedFill, g.nestedHover, g.nestedPressed, g.recessed, g.opticalVeil]) {
+      for (final c in [g.surface, g.bentoFill, g.solidFallback, g.nestedFill, g.nestedHover, g.nestedPressed, g.recessed, g.opticalVeil]) {
         expect(_achromatic(c), isTrue, reason: '$c');
       }
     }

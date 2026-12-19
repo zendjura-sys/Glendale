@@ -76,7 +76,7 @@ class GlassSurface extends StatelessWidget {
       fill = g.solidFallback;
     } else if (floating && !nested) {
       // Floating controls need more contrast over scrolling text and imagery.
-      fill = Theme.of(context).brightness == Brightness.light ? const Color(0xC4FFFFFF) : const Color(0xA6161616);
+      fill = Theme.of(context).brightness == Brightness.light ? const Color(0xA6FFFFFF) : const Color(0x94161616);
     } else if (nested || secondary) {
       fill = pressed ? g.nestedPressed : (focused ? g.nestedHover : g.nestedFill);
     } else {
@@ -89,14 +89,6 @@ class GlassSurface extends StatelessWidget {
       content = grouped ? BackdropFilter.grouped(filter: filter, child: content) : BackdropFilter(filter: filter, child: content);
     }
     content = clipper == null ? ClipRRect(borderRadius: corners, child: content) : ClipPath(clipper: clipper, child: content);
-    // Грань скла: тонка світла лінія по краю, як на Liquid Glass Medium (лише зовнішній шар).
-    if (clipper == null && !nested && apply) {
-      content = DecoratedBox(
-        position: DecorationPosition.foreground,
-        decoration: BoxDecoration(borderRadius: corners, border: Border.all(color: g.rim, width: 1)),
-        child: content,
-      );
-    }
     if (apply) content = RepaintBoundary(child: content);
     return clipper == null
         ? content

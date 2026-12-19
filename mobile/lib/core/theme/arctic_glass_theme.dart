@@ -14,7 +14,7 @@ abstract final class AppColors {
   // Скло: tier1 — елементи списків, tier2 — картки й поля, tier3 — шторки та поповери.
   static const glassTier1 = Color.fromRGBO(255, 255, 255, 0.04);
   static const glassTier2 = Color.fromRGBO(255, 255, 255, 0.07);
-  static const glassTier3 = Color.fromRGBO(19, 22, 29, 0.85);
+  static const glassTier3 = Color.fromRGBO(22, 22, 22, 0.85);
 
   // Рамки
   static const borderHairline = Color.fromRGBO(255, 255, 255, 0.08);
@@ -37,7 +37,7 @@ abstract final class AppColors {
   // Текст світлої теми
   static const lightTitle = Color(0xFF111827);
   static const lightBody = Color(0xFF374151);
-  static const lightMuted = Color(0xFF4B5563);
+  static const lightMuted = Color(0xFF414B58);
 
   /// Мерехтіння скелетонів: графіт → ледь світліший → графіт.
   static const shimmer = [Color.fromRGBO(255, 255, 255, 0.03), Color.fromRGBO(255, 255, 255, 0.08), Color.fromRGBO(255, 255, 255, 0.03)];

@@ -37,10 +37,7 @@ class GlassThemeExtension extends ThemeExtension<GlassThemeExtension> {
   final Color solidFallback;
 
   /// Розмиття Medium (як Liquid Glass Medium): фон під склом — м'які плями без деталей.
-  static const sigmaMedium = 24.0;
-
-  /// Тонка світла грань по краю скла (без кольору).
-  Color get rim => textPrimary.computeLuminance() > 0.5 ? const Color.fromRGBO(255, 255, 255, 0.10) : const Color.fromRGBO(255, 255, 255, 0.60);
+  static const sigmaMedium = 13.0;
 
   /// Радіуси: панель / картка / контрол. Вкладений = зовнішній − відступ.
   static const radiusPanel = 28.0;
@@ -64,13 +61,13 @@ class GlassThemeExtension extends ThemeExtension<GlassThemeExtension> {
     textPrimary: Color(0xFFF5F6F8),
     textSecondary: Color.fromRGBO(245, 246, 248, 0.62),
     focus: Color.fromRGBO(255, 255, 255, 0.70),
-    solidFallback: Color.fromRGBO(22, 24, 28, 0.94),
+    solidFallback: Color.fromRGBO(24, 24, 24, 0.94),
   );
 
   static const light = GlassThemeExtension(
-    bentoFill: Color.fromRGBO(255, 255, 255, 0.48),
-    opticalFillStart: Color.fromRGBO(255, 255, 255, 0.48),
-    opticalFillEnd: Color.fromRGBO(255, 255, 255, 0.48),
+    bentoFill: Color.fromRGBO(255, 255, 255, 0.36),
+    opticalFillStart: Color.fromRGBO(255, 255, 255, 0.36),
+    opticalFillEnd: Color.fromRGBO(255, 255, 255, 0.36),
     opticalVeil: Color.fromRGBO(255, 255, 255, 0),
     nestedFill: Color.fromRGBO(255, 255, 255, 0.62),
     nestedHover: Color.fromRGBO(255, 255, 255, 0.78),
@@ -81,7 +78,7 @@ class GlassThemeExtension extends ThemeExtension<GlassThemeExtension> {
     textPrimary: Color(0xFF0F1115),
     textSecondary: Color.fromRGBO(15, 17, 21, 0.62),
     focus: Color.fromRGBO(15, 17, 21, 0.60),
-    solidFallback: Color.fromRGBO(250, 250, 251, 0.94),
+    solidFallback: Color.fromRGBO(250, 250, 250, 0.94),
   );
 
   static GlassThemeExtension of(BuildContext context) =>

@@ -3,6 +3,7 @@ import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 
+import 'core/theme/glass_theme.dart';
 import 'i18n.dart';
 import 'sound_fx.dart';
 
@@ -96,7 +97,7 @@ class _BootSplashState extends State<BootSplash> with TickerProviderStateMixin {
                     ClipRRect(
                       borderRadius: BorderRadius.circular(26),
                       child: BackdropFilter(
-                        filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+                        filter: ImageFilter.blur(sigmaX: GlassThemeExtension.sigmaMedium, sigmaY: GlassThemeExtension.sigmaMedium),
                         child: Container(
                           width: 92,
                           height: 92,
@@ -104,8 +105,6 @@ class _BootSplashState extends State<BootSplash> with TickerProviderStateMixin {
                           decoration: BoxDecoration(
                             color: Colors.white.withValues(alpha: 0.06),
                             borderRadius: BorderRadius.circular(26),
-                            border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
-                            boxShadow: const [BoxShadow(color: Color.fromRGBO(0, 0, 0, 0.65), blurRadius: 40, offset: Offset(0, 16))],
                           ),
                           child: AnimatedBuilder(
                             animation: beam,
