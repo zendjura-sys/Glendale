@@ -5,6 +5,7 @@ import {
     Code2,
     Copy,
     FlaskConical,
+    Flag,
     ImagePlus,
     Link2,
     Radio,
@@ -30,6 +31,7 @@ export type BotInfo = {
     gateway_at: string | null;
     installs: number;
     sandbox: { name: string; url: string } | null;
+    reports: Record<string, number>;
     install_url: string;
     builder: BuilderConfig;
     limits: {
@@ -145,6 +147,15 @@ export function BotPanel({
                         <Users className="size-3.5" />
                         {tr('Встановлено: {n}', { n: bot.installs })}
                     </p>
+                    {Object.keys(bot.reports).length > 0 && (
+                        <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-red-300">
+                            <Flag className="size-3.5" />
+                            {tr('Скарги людей:')}{' '}
+                            {Object.entries(bot.reports)
+                                .map(([label, n]) => `${tr(label)} — ${n}`)
+                                .join(', ')}
+                        </p>
+                    )}
                 </div>
                 <label className="flex items-center gap-2 text-sm text-white/80">
                     <input

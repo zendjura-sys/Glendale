@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Bots;
 use App\Http\Controllers\Controller;
 use App\Models\BotCommand;
 use App\Models\BotInstall;
+use App\Models\BotReport;
 use App\Models\Conversation;
 use App\Models\DeveloperApp;
 use App\Models\Message;
@@ -13,6 +14,7 @@ use App\Services\Bots\BotCommandRegistry;
 use App\Services\Bots\BotHub;
 use App\Services\Bots\BotInteractions;
 use App\Services\Bots\BotPermissions;
+use App\Services\Bots\BotReports;
 use App\Support\Plugins\Plugins;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -68,7 +70,10 @@ class BotController extends Controller
                 'website' => $app->website,
                 'builder' => (bool) ($app->bot_builder['enabled'] ?? false),
                 'servers' => $app->botInstalls()->where('target_type', '!=', 'user')->count(),
+                'mine' => $app->user_id === $request->user()->id,
+                'reported' => BotReport::query()->where('developer_app_id', $app->id)->where('user_id', $request->user()->id)->where('status', 'open')->exists(),
             ],
+            'report_reasons' => BotReport::REASONS,
             'permissions' => BotPermissions::describe($asked),
             'targets' => $this->hub->installTargets($request->user()),
             'installed' => BotInstall::query()->where('developer_app_id', $app->id)->get(['target_type', 'target_id'])
@@ -151,6 +156,20 @@ class BotController extends Controller
         ]);
 
         return response()->json($this->interactions->component($request->user(), $message, $data['custom_id'], $data['values'] ?? []));
+    }
+
+    /** Скарга на бота: причина й коментар; одна відкрита на людину. */
+    public function report(Request $request, string $client, BotReports $reports): RedirectResponse
+    {
+        app(Plugins::class)->ensure('gc_bots');
+        $app = $this->bot($request, $client);
+        $data = $request->validate([
+            'reason' => ['required', Rule::in(array_keys(BotReport::REASONS))],
+            'note' => ['nullable', 'string', 'max:500'],
+        ]);
+        $reports->report($app, $request->user(), $data['reason'], $data['note'] ?? null);
+
+        return back()->with('success', 'Дякуємо! Скаргу отримали — модератори перевірять бота.');
     }
 
     private function bot(Request $request, string $client): DeveloperApp

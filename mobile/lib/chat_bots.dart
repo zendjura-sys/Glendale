@@ -657,7 +657,58 @@ class _BotInstallScreenState extends State<BotInstallScreen> {
       PrimaryButton(label: tr('Додати бота'), icon: LucideIcons.bot, busy: busy, onPressed: target == null ? null : _install),
       const SizedBox(height: 8),
       Text(tr('Бот бачить лише відкриті текстові канали й чат групи. Прибрати його можна будь-коли в налаштуваннях групи.'), style: body(12, color: muted)),
+      if (bot['mine'] != true) ...[
+        const SizedBox(height: 10),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            onPressed: () => _report(mapOf(d['report_reasons'])),
+            icon: Icon(LucideIcons.flag, size: 16, color: muted),
+            label: Text(bot['reported'] == true ? tr('Скаргу надіслано — змінити') : tr('Поскаржитися на бота'), style: body(13, color: muted)),
+          ),
+        ),
+      ],
     ]);
+  }
+
+  /// Скарга на бота: причина й подробиці (одна відкрита на людину — повторна оновлює її).
+  Future<void> _report(Map<String, dynamic> reasons) async {
+    final note = TextEditingController();
+    String? reason;
+    final sent = await showGcSheet<bool>(
+      context,
+      title: tr('Що не так з ботом?'),
+      builder: (sheet) => StatefulBuilder(
+        builder: (sheet, setSheet) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Wrap(spacing: 8, runSpacing: 6, children: [
+            for (final e in reasons.entries)
+              ChoiceChip(label: Text(tr(text(e.value) ?? e.key)), selected: reason == e.key, onSelected: (_) => setSheet(() => reason = e.key)),
+          ]),
+          const SizedBox(height: 12),
+          GcField(controller: note, label: tr('Подробиці (необов’язково)'), maxLines: 3),
+          const SizedBox(height: 12),
+          PrimaryButton(
+            label: tr('Надіслати скаргу'),
+            icon: LucideIcons.flag,
+            onPressed: reason == null
+                ? null
+                : () async {
+                    try {
+                      await AppScope.read(context).session.api.post(Api.site('/bots/${Uri.encodeComponent(widget.client)}/report'), {'reason': reason, 'note': note.text});
+                      if (sheet.mounted) Navigator.of(sheet).pop(true);
+                    } catch (e) {
+                      if (sheet.mounted) toast(sheet, e);
+                    }
+                  },
+          ),
+        ]),
+      ),
+    );
+    note.dispose();
+    if (sent == true && mounted) {
+      toast(context, tr('Дякуємо! Скаргу отримали — модератори перевірять бота.'));
+      unawaited(_load());
+    }
   }
 }
 

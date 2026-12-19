@@ -4,9 +4,11 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\AuthenticateOAuthToken;
+use App\Models\BotReport;
 use App\Models\DeveloperApp;
 use App\Models\DeveloperToken;
 use App\Models\DeveloperWebhookDelivery;
+use App\Services\Bots\BotReports;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -38,9 +40,14 @@ class DeveloperAppsController extends Controller
                 'bot_listed' => $a->bot_listed,
                 'bot_unlisted' => $a->bot_unlisted_at !== null,
                 'bot_unlisted_reason' => $a->bot_unlisted_reason,
+                'reports' => BotReport::query()->with('user:id,name,username')->where('developer_app_id', $a->id)->where('status', 'open')->latest('id')->limit(10)->get()
+                    ->map(fn (BotReport $r) => ['id' => $r->id, 'reason' => BotReport::REASONS[$r->reason] ?? $r->reason, 'note' => $r->note, 'user' => $r->user?->username, 'at' => $r->created_at?->toIso8601String()])->values(),
+                'reports_open' => BotReport::query()->where('developer_app_id', $a->id)->where('status', 'open')->count(),
             ]);
 
-        return Inertia::render('admin/developer-apps', ['apps' => $apps, 'default_limit' => AuthenticateOAuthToken::PER_MINUTE]);
+        $reported = DeveloperApp::query()->whereIn('id', BotReport::query()->where('status', 'open')->select('developer_app_id'))->count();
+
+        return Inertia::render('admin/developer-apps', ['reported' => $reported, 'apps' => $apps, 'default_limit' => AuthenticateOAuthToken::PER_MINUTE]);
     }
 
     public function block(Request $request, DeveloperApp $app): RedirectResponse
@@ -66,6 +73,16 @@ class DeveloperAppsController extends Controller
         Log::info('admin.developer_app.bot_catalog', ['by' => $request->user()->id, 'app' => $app->id, 'unlisted' => $data['unlisted'], 'reason' => $data['reason'] ?? null]);
 
         return back()->with('success', $data['unlisted'] ? 'Бота прибрано з каталогу.' : 'Бота повернуто в каталог.');
+    }
+
+    /** Скарги на бота розібрано: закрити всі відкриті; restore — повернути в каталог, якщо ховала автоматика. */
+    public function resolveReports(Request $request, DeveloperApp $app, BotReports $reports): RedirectResponse
+    {
+        $restore = $request->boolean('restore');
+        $n = $reports->resolve($app, $request->user(), $restore);
+        Log::info('admin.developer_app.bot_reports', ['by' => $request->user()->id, 'app' => $app->id, 'resolved' => $n, 'restore' => $restore]);
+
+        return back()->with('success', "Скарги закрито: {$n}.");
     }
 
     /** Свій ліміт запитів на хвилину для застосунку (порожньо — звичайний). */

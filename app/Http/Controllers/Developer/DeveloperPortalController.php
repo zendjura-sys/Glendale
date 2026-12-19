@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Developer;
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\AuthenticateAppKey;
 use App\Http\Middleware\AuthenticateOAuthToken;
+use App\Models\BotReport;
 use App\Models\DeveloperApp;
 use App\Models\DeveloperToken;
 use App\Models\DeveloperWebhookDelivery;
@@ -14,6 +15,7 @@ use App\Services\Billing\Checkout;
 use App\Services\Bots\BotBuilder;
 use App\Services\Bots\BotCatalog;
 use App\Services\Bots\BotPermissions;
+use App\Services\Bots\BotReports;
 use App\Services\Bots\BotSandbox;
 use App\Services\Developer\DeveloperPro;
 use App\Services\Developer\DeveloperWebhooks;
@@ -373,6 +375,8 @@ class DeveloperPortalController extends Controller
                 'message_content' => $app->bot_message_content,
                 'gateway_at' => $app->bot_gateway_at?->toIso8601String(),
                 'installs' => $app->botInstalls()->count(),
+                // Відкриті скарги людей за причинами (без імен).
+                'reports' => collect(app(BotReports::class)->summary($app))->mapWithKeys(fn (int $n, string $k) => [BotReport::REASONS[$k] ?? $k => $n])->all(),
                 'sandbox' => ($c = app(BotSandbox::class)->find($app)) ? ['name' => $c->name, 'url' => '/c/'.$c->slug.'/channels'] : null,
                 'install_url' => url('/bots/'.$app->client_id.'/install?permissions='.BotPermissions::DEFAULT),
                 'builder' => $app->bot_builder ?? ['enabled' => false, 'commands' => [], 'keywords' => [], 'schedule' => [], 'welcome' => null],

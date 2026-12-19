@@ -1,5 +1,5 @@
 import { Head, router } from '@inertiajs/react';
-import { Bot, Check, ExternalLink, Shield, Users } from 'lucide-react';
+import { Bot, Check, ExternalLink, Flag, Shield, Users } from 'lucide-react';
 import { useState } from 'react';
 import { plural } from '@/lib/format';
 import { tr } from '@/lib/i18n';
@@ -16,7 +16,10 @@ type Props = {
         website: string | null;
         builder: boolean;
         servers: number;
+        mine: boolean;
+        reported: boolean;
     };
+    report_reasons: Record<string, string>;
     permissions: { bit: number; label: string; on: boolean }[];
     targets: Target[];
     installed: string[];
@@ -28,6 +31,7 @@ export default function BotInstall({
     permissions,
     targets,
     installed,
+    report_reasons,
 }: Props) {
     const [target, setTarget] = useState<string>(() => {
         const free = targets.find(
@@ -205,8 +209,109 @@ export default function BotInstall({
                             'Бот бачить лише відкриті текстові канали й чат групи. Прибрати його можна будь-коли в налаштуваннях групи.',
                         )}
                     </p>
+                    {!bot.mine && (
+                        <ReportBot
+                            client={bot.client_id}
+                            reported={bot.reported}
+                            reasons={report_reasons}
+                        />
+                    )}
                 </section>
             </div>
         </>
+    );
+}
+
+/** Скарга на бота: причина й коментар (одна відкрита на людину — повторна оновлює її). */
+function ReportBot({
+    client,
+    reported,
+    reasons,
+}: {
+    client: string;
+    reported: boolean;
+    reasons: Record<string, string>;
+}) {
+    const [open, setOpen] = useState(false);
+    const [reason, setReason] = useState('');
+    const [note, setNote] = useState('');
+    const [busy, setBusy] = useState(false);
+
+    if (!open) {
+        return (
+            <button
+                type="button"
+                onClick={() => setOpen(true)}
+                className="inline-flex items-center gap-1.5 text-xs text-(color:--gc-text-secondary) hover:text-red-400"
+            >
+                <Flag className="size-3.5" />
+                {reported
+                    ? tr('Скаргу надіслано — змінити')
+                    : tr('Поскаржитися на бота')}
+            </button>
+        );
+    }
+
+    return (
+        <div className="space-y-3 rounded-xl border border-(color:--gc-border) p-3">
+            <p className="text-sm font-semibold text-(color:--gc-text-primary)">
+                {tr('Що не так з ботом?')}
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+                {Object.entries(reasons).map(([key, label]) => (
+                    <button
+                        key={key}
+                        type="button"
+                        aria-pressed={reason === key}
+                        onClick={() => setReason(key)}
+                        className={cn(
+                            'rounded-full px-3 py-1 text-xs ring-1 ring-(color:--gc-border)',
+                            reason === key
+                                ? 'bg-red-500/15 text-red-400 ring-red-500/40'
+                                : 'text-(color:--gc-text-secondary)',
+                        )}
+                    >
+                        {tr(label)}
+                    </button>
+                ))}
+            </div>
+            <textarea
+                value={note}
+                maxLength={500}
+                rows={2}
+                onChange={(e) => setNote(e.target.value)}
+                placeholder={tr('Подробиці (необов’язково)')}
+                aria-label={tr('Подробиці скарги')}
+                className="w-full rounded-xl bg-black/20 px-3 py-2 text-sm text-(color:--gc-text-primary) ring-1 ring-(color:--gc-border) outline-none"
+            />
+            <div className="flex gap-2">
+                <button
+                    type="button"
+                    disabled={!reason || busy}
+                    onClick={() =>
+                        router.post(
+                            `/bots/${client}/report`,
+                            { reason, note },
+                            {
+                                preserveScroll: true,
+                                onStart: () => setBusy(true),
+                                onFinish: () => setBusy(false),
+                                onSuccess: () => setOpen(false),
+                            },
+                        )
+                    }
+                    className="rounded-xl bg-red-500/90 px-3 py-1.5 text-sm font-semibold text-white disabled:opacity-50"
+                >
+                    {tr('Надіслати скаргу')}
+                </button>
+                <button
+                    type="button"
+                    onClick={() => setOpen(false)}
+                    className="rounded-xl px-3 py-1.5 text-sm text-(color:--gc-text-secondary)"
+                >
+                    {tr('Скасувати')}
+                </button>
+            </div>
+        </div>
     );
 }

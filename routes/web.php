@@ -1624,6 +1624,7 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
     // Боти: встановити в сім’ю, клан чи гільдію, спільноту або в ЛС; прибрати; список у групі.
     Route::get('bots/installed', [Bots\BotController::class, 'installed'])->middleware('throttle:60,1')->name('bots.installed');
     Route::get('bots/{client}/install', [Bots\BotController::class, 'show'])->name('bots.install');
+    Route::post('bots/{client}/report', [Bots\BotController::class, 'report'])->middleware('throttle:10,1')->name('bots.report');
     Route::post('bots/{client}/install', [Bots\BotController::class, 'install'])->middleware('throttle:20,1')->name('bots.install.store');
     Route::delete('bot-installs/{install}', [Bots\BotController::class, 'destroy'])->whereNumber('install')->name('bots.uninstall');
     // Розробникам: свої застосунки, ключі, токен бота, особистий токен.
@@ -1996,6 +1997,7 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
         Route::post('developer-apps/{app}/block', [Admin\DeveloperAppsController::class, 'block'])->whereNumber('app')->name('developer-apps.block');
         Route::put('developer-apps/{app}/limit', [Admin\DeveloperAppsController::class, 'limit'])->whereNumber('app')->name('developer-apps.limit');
         Route::post('developer-apps/{app}/bot-catalog', [Admin\DeveloperAppsController::class, 'catalog'])->whereNumber('app')->name('developer-apps.bot-catalog');
+        Route::post('developer-apps/{app}/bot-reports/resolve', [Admin\DeveloperAppsController::class, 'resolveReports'])->whereNumber('app')->name('developer-apps.bot-reports');
         Route::post('alerts/check', [Admin\AlertsController::class, 'check'])->middleware('throttle:10,1')->name('alerts.check');
         Route::post('alerts/webhook', [Admin\AlertsController::class, 'webhook'])->middleware('throttle:10,1')->name('alerts.webhook');
         Route::get('links', [Admin\LinkCheckController::class, 'index'])->name('links.index');

@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Jobs\BuildDataExport;
+use App\Models\BotReport;
 use App\Models\BroadcastRecording;
 use App\Models\Clan;
 use App\Models\ClanLeagueMatch;
@@ -55,6 +56,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 /** Розділи сайту, які застосунок відкриває через міст /api/v1/site: ті самі контролери, відповіді — JSON. */
@@ -221,6 +223,22 @@ class AppSiteParityTest extends TestCase
         // Права ролі змінюються і з застосунку.
         $role = $this->withToken($token)->postJson("/api/v1/site/c/{$community->slug}/roles", ['name' => 'Модератор'])->assertOk()->json('role.id');
         $this->withToken($token)->putJson("/api/v1/site/c/{$community->slug}/roles/{$role}", ['permissions' => ['announce']])->assertOk()->assertJsonPath('role.permissions', ['announce']);
+    }
+
+    public function test_app_and_site_report_bot(): void
+    {
+        $app = DeveloperApp::query()->forceCreate([
+            'user_id' => User::factory()->create()->id, 'name' => 'Бот', 'client_id' => Str::random(24), 'client_secret' => hash('sha256', 'x'),
+            'public_key' => Str::random(32), 'confidential' => true, 'redirect_uris' => [], 'scopes' => ['profile'],
+            'bot_enabled' => true, 'bot_public' => true, 'bot_token' => Str::random(40),
+        ]);
+        $user = User::factory()->create();
+        $token = $this->app_token($user);
+        $this->withToken($token)->getJson("/api/v1/site/bots/{$app->client_id}/install")->assertOk()
+            ->assertJsonPath('bot.reported', false)->assertJsonPath('report_reasons.spam', 'Спам або реклама');
+        $this->withToken($token)->postJson("/api/v1/site/bots/{$app->client_id}/report", ['reason' => 'broken'])->assertOk();
+        $this->actingAs($user)->post("/bots/{$app->client_id}/report", ['reason' => 'spam'])->assertSessionHas('success');
+        $this->assertSame('spam', BotReport::query()->sole()->reason);
     }
 
     public function test_app_and_site_get_community_event_attendees(): void

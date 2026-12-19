@@ -1,5 +1,6 @@
 import { Head, Link, router } from '@inertiajs/react';
 import {
+    Flag,
     AppWindow,
     Ban,
     CheckCircle2,
@@ -31,16 +32,39 @@ type Item = {
     bot_listed: boolean;
     bot_unlisted: boolean;
     bot_unlisted_reason: string | null;
+    reports: {
+        id: number;
+        reason: string;
+        note: string | null;
+        user: string | null;
+        at: string | null;
+    }[];
+    reports_open: number;
 };
 
 /** Адмінка → Застосунки розробників: хто створив, скільки людей підключили, блокування (у журналі). */
 export default function DeveloperApps({
     apps,
     default_limit,
+    reported,
 }: {
     apps: Paginated<Item>;
     default_limit: number;
+    reported: number;
 }) {
+    const resolve = (app: Item) => {
+        const restore = confirm(
+            tr(
+                'Закрити скарги на «{name}». Якщо бота сховала автоматика — повернути його в каталог?',
+                { name: app.name },
+            ),
+        );
+        router.post(
+            `/admin/developer-apps/${app.id}/bot-reports/resolve`,
+            { restore },
+            { preserveScroll: true },
+        );
+    };
     const setLimit = (app: Item) => {
         const value = prompt(
             tr(
@@ -91,6 +115,12 @@ export default function DeveloperApps({
                     'OAuth-застосунки й боти з /developers. Блокування одразу відкликає всі токени застосунку. Ліміт запитів можна змінити для кожного (у журналі).',
                 )}
             />
+            {reported > 0 && (
+                <p className="mb-3 flex items-center gap-2 rounded-xl bg-red-500/10 px-3 py-2 text-sm text-red-300 ring-1 ring-red-500/25">
+                    <Flag className="size-4" />
+                    {tr('Ботів зі скаргами: {n}', { n: reported })}
+                </p>
+            )}
             {apps.data.length === 0 ? (
                 <EmptyState
                     icon={AppWindow}
@@ -158,6 +188,41 @@ export default function DeveloperApps({
                                             ? `: ${app.bot_unlisted_reason}`
                                             : ''}
                                     </p>
+                                )}
+                                {app.reports_open > 0 && (
+                                    <div className="mt-2 space-y-1 rounded-xl bg-red-500/[0.07] p-2.5 ring-1 ring-red-500/20">
+                                        <p className="flex items-center gap-1.5 text-xs font-semibold text-red-300">
+                                            <Flag className="size-3.5" />
+                                            {tr('Скарг: {n}', {
+                                                n: app.reports_open,
+                                            })}
+                                            <button
+                                                type="button"
+                                                onClick={() => resolve(app)}
+                                                className="ml-auto rounded-lg px-2 py-0.5 text-xs font-medium text-white/80 hover:bg-white/[0.08]"
+                                            >
+                                                {tr('Закрити скарги')}
+                                            </button>
+                                        </p>
+                                        {app.reports.map((r) => (
+                                            <p
+                                                key={r.id}
+                                                className="text-xs text-white/70"
+                                            >
+                                                <span className="font-medium text-white/85">
+                                                    {tr(r.reason)}
+                                                </span>
+                                                {r.note ? ` — ${r.note}` : ''}
+                                                <span className="text-white/40">
+                                                    {' · @'}
+                                                    {r.user}
+                                                    {r.at
+                                                        ? ` · ${timeAgo(r.at)}`
+                                                        : ''}
+                                                </span>
+                                            </p>
+                                        ))}
+                                    </div>
                                 )}
                             </div>
                             {(app.bot_listed || app.bot_unlisted) && (
