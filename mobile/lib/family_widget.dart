@@ -34,11 +34,13 @@ class FamilyWidget {
     'place': tr('Місце в рейтингу'),
     'bizwar': tr('Бізвари за тиждень'),
     'event': tr('Найближча подія'),
+    'online': tr('Хто зараз онлайн'),
+    'unread': tr('Нове в чаті сім’ї'),
     'shift': tr('Моя зміна'),
     'treasury': tr('Казна сім’ї (для скарбників)'),
     'warns': tr('Попередження'),
   };
-  static const defaultBlocks = ['balance', 'week', 'place', 'bizwar', 'event', 'shift'];
+  static const defaultBlocks = ['balance', 'week', 'place', 'bizwar', 'event', 'shift', 'online', 'unread'];
 
   static List<String> chosenBlocks(SharedPreferences prefs) => prefs.getStringList(_blocksKey) ?? defaultBlocks;
   static String? chosenFamily(SharedPreferences prefs) => prefs.getString(_familyKey);
@@ -115,7 +117,11 @@ class FamilyWidget {
       unawaited(LiveCards.instance.cancelShift());
     }
 
+    final online = intOf(w['online']);
+    final unread = intOf(w['unread']);
     final extras = [
+      if (show.contains('online') && online > 0) tr('🟢 {n} онлайн', {'n': online}),
+      if (show.contains('unread') && unread > 0) tr('💬 {n} нових', {'n': unread >= 100 ? '99+' : unread}),
       if (show.contains('treasury') && show.contains('balance') && treasury != null) tr('Казна {v}', {'v': hryvnia(treasury)}),
       if (show.contains('warns') && warns > 0) '⚠ $warns/${intOf(w['warn_limit'], 3)}',
     ];

@@ -2,12 +2,15 @@
 
 namespace App\Services\Families;
 
+use App\Models\ConversationParticipant;
 use App\Models\Family;
 use App\Models\FamilyEvent;
 use App\Models\FamilyMember;
 use App\Models\FamilyPunishment;
 use App\Models\FamilyReport;
 use App\Models\FamilyShift;
+use App\Models\Message;
+use App\Models\User;
 
 /**
  * Особиста статистика учасника сім’ї: той самий розрахунок для огляду сім’ї на сайті
@@ -66,8 +69,25 @@ class MemberStats
             ->where('ends_at', '>', now())->where('starts_at', '<', now()->addDay())
             ->orderBy('starts_at')->first();
 
+        // Хто з сім’ї зараз у мережі (з урахуванням «невидимки») і скільки нового в чаті сім’ї.
+        $viewer = $member->user;
+        $online = User::query()
+            ->whereIn('id', FamilyMember::query()->where('family_id', $family->id)->where('status', FamilyMember::STATUS_ACTIVE)->select('user_id'))
+            ->where('last_seen_at', '>', now()->subMinutes(5))
+            ->get()
+            ->filter(fn (User $u) => ! $u->hiddenFrom($viewer))
+            ->count();
+        $unread = 0;
+        if ($family->conversation_id !== null) {
+            $read = ConversationParticipant::query()->where('conversation_id', $family->conversation_id)->where('user_id', $viewer->id)->whereNull('left_at')->value('last_read_message_id');
+            $unread = Message::query()->where('conversation_id', $family->conversation_id)
+                ->where('id', '>', (int) $read)->where('user_id', '!=', $viewer->id)->limit(100)->count();
+        }
+
         return [
             'family' => $family->toCard(),
+            'online' => $online,
+            'unread' => $unread,
             'member' => [
                 'display' => $member->displayName(),
                 'rank' => $member->rank,

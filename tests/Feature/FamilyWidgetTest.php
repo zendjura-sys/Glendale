@@ -5,7 +5,9 @@ namespace Tests\Feature;
 use App\Models\FamilyMember;
 use App\Models\FamilyShift;
 use App\Models\GtaServer;
+use App\Models\Message;
 use App\Models\User;
+use App\Services\Families\FamilyChat;
 use App\Services\Families\FamilyService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -55,5 +57,27 @@ class FamilyWidgetTest extends TestCase
             ->assertJsonPath('families.0.treasury', 0);
 
         $this->withToken($this->token(User::factory()->create()))->getJson('/api/v1/me/family-widget')->assertJsonCount(0, 'families');
+    }
+
+    public function test_widget_counts_online_members_and_unread_family_chat(): void
+    {
+        $server = GtaServer::query()->create(['slug' => 'w-rp', 'name' => 'W RP', 'platform' => 'pc', 'multiplayer' => 'ragemp', 'status' => GtaServer::STATUS_PUBLISHED, 'origin' => 'seed']);
+        $leader = User::factory()->create();
+        $family = app(FamilyService::class)->create($leader, ['server_id' => $server->id, 'name' => 'Online', 'tag' => 'ONL', 'rp_nickname' => 'On_Line', 'static_id' => '1']);
+        $conversation = app(FamilyChat::class)->ensure($family->fresh());
+        $friend = User::factory()->create(['last_seen_at' => now()]);
+        $ghost = User::factory()->create(['last_seen_at' => now()]);
+        $ghost->mergePref(['presence' => 'invisible']);
+        $ghost->save();
+        foreach ([[$friend, '2'], [$ghost, '3']] as [$u, $id]) {
+            $family->members()->create(['user_id' => $u->id, 'rp_nickname' => 'M_'.$id, 'static_id' => $id, 'rank' => 1, 'status' => FamilyMember::STATUS_ACTIVE, 'joined_at' => now()]);
+        }
+        $conversation->participants()->create(['user_id' => $friend->id, 'role' => 'member']);
+        Message::query()->create(['conversation_id' => $conversation->id, 'user_id' => $friend->id, 'type' => Message::TYPE_TEXT, 'body' => 'збір о 20:00']);
+        Message::query()->create(['conversation_id' => $conversation->id, 'user_id' => $leader->id, 'type' => Message::TYPE_TEXT, 'body' => 'ок']);
+
+        // Сам лідер щойно зайшов (токен), друг онлайн, «невидимку» не рахуємо; своє повідомлення — не нове.
+        $this->withToken($this->token($leader))->getJson('/api/v1/me/family-widget')
+            ->assertOk()->assertJsonPath('families.0.online', 2)->assertJsonPath('families.0.unread', 1);
     }
 }
