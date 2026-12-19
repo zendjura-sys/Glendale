@@ -4981,8 +4981,6 @@ html:has(.am:not(.am-in-site)) body {
 }
 /* Довга стрічка: легше розмиття (12px), щоб десятки карток не переповнювали відеопам'ять. */
 :root[data-skin='gamecon'] .gc-post:not(.am *)::before {
-    -webkit-backdrop-filter: blur(12px) saturate(150%);
-    backdrop-filter: blur(12px) saturate(150%);
 }
 /* Панелі з розмиттям із класів Tailwind (шапка, меню, діалоги) — теж на власному шарі GPU. */
 [class*='backdrop-blur'] {
@@ -7039,33 +7037,22 @@ body {
     box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08);
 }
 
-/* ---------- 21st craft: Input Group Glass (ai2) — dark depth/smoke ---------- */
-.input-glass,
-.auth-form [data-slot='input'],
-html:root.gc-vk[data-theme] .ios-header-search {
-    border-radius: 9999px !important;
-    background: linear-gradient(
-        180deg,
-        rgb(255 255 255 / 0.07) 0%,
-        rgb(255 255 255 / 0.03) 100%
-    ) !important;
-    border: 1px solid rgb(255 255 255 / 0.12) !important;
-    box-shadow:
-        inset 0 1px 0 rgb(255 255 255 / 0.1),
-        0 8px 20px rgb(0 0 0 / 0.25) !important;
+/* Однорядкові поля зберігають однаковий центр для тексту й іконок. */
+input.input-glass,
+.ios-header-search input,
+input.gc-glass-input {
+    padding-block: 0;
+    line-height: 1.4;
 }
-/* Багаторядкове поле — не пігулка: звичайне скруглення, інакше текст ховається в заокругленнях. */
+.auth-form [data-slot='input']:has(+ button) {
+    padding-right: 3rem;
+}
+.ios-header-search input {
+    height: 100%;
+    background: transparent !important;
+}
 textarea.input-glass {
     border-radius: 16px !important;
-}
-.input-glass:focus,
-.input-glass:focus-within,
-.auth-form [data-slot='input']:focus,
-.auth-form [data-slot='input']:focus-visible {
-    border-color: rgb(61 139 255 / 0.65) !important;
-    box-shadow:
-        inset 0 1px 0 rgb(255 255 255 / 0.12),
-        0 0 0 3px rgb(61 139 255 / 0.22) !important;
 }
 
 /* Content cards — Spotify elevation */
@@ -9430,28 +9417,13 @@ html[data-theme='light'] #gc-boot-root {
     box-shadow: none !important;
 }
 
-/* ==========================================================================
-   Матове скло (як в iPhone): 10% непрозорого білого, 90% прозорості + розмиття.
-   Small — кнопки й чипи; Medium — поле вводу (текст під ним не читається);
-   зона підпису — Small-розмиття з м’яким переходом у чисту картинку.
-   ========================================================================== */
-/* Тема темна — 10% темного; світла — 10% білого (нижче). Решта 90% — прозорість + розмиття. */
+/* Суцільні елементи керування поверх обкладинок. */
 .gc-glass-s,
 .gc-glass-m {
-    background: rgb(19 19 19 / 0.1);
-    border: 1px solid rgb(255 255 255 / 0.16);
-    box-shadow:
-        inset 0 1px 0 rgb(255 255 255 / 0.25),
-        0 6px 18px -10px rgb(0 0 0 / 0.45);
-    color: #fff;
-}
-.gc-glass-s {
-    -webkit-backdrop-filter: blur(12px) saturate(170%);
-    backdrop-filter: blur(12px) saturate(170%);
-}
-.gc-glass-m {
-    -webkit-backdrop-filter: blur(28px) saturate(170%);
-    backdrop-filter: blur(28px) saturate(170%);
+    background: #25282f;
+    border: none;
+    box-shadow: none;
+    color: white;
 }
 .gc-glass-btn {
     position: relative;
@@ -9510,17 +9482,6 @@ html[data-theme='light'] .gc-glass-btn:hover {
 .gc-glass-input::placeholder {
     color: rgb(255 255 255 / 0.78);
 }
-/* Світла тема поза фото: те саме скло, але текст темний (над фото — завжди білий). */
-html[data-theme='light'] .gc-now-tile .gc-glass-s,
-html[data-theme='light'] .gc-now-tile .gc-glass-m {
-    background: rgb(32 32 34 / 0.06);
-    border-color: rgb(32 32 34 / 0.12);
-    color: var(--gc-text);
-}
-html[data-theme='light'] .gc-now-tile .gc-glass-input::placeholder {
-    color: var(--gc-text-2);
-}
-
 /* ---------- Медіа-блок: фото/постер — заливка блоку з його пропорціями ---------- */
 .gc-media-block {
     position: relative;
@@ -9584,8 +9545,7 @@ html[data-theme='light'] .gc-now-tile .gc-glass-input::placeholder {
     position: absolute;
     inset: 0;
     background: linear-gradient(to top, rgb(0 0 0 / 0.35), rgb(0 0 0 / 0));
-    -webkit-backdrop-filter: blur(12px) saturate(150%);
-    backdrop-filter: blur(12px) saturate(150%);
+
     -webkit-mask-image: linear-gradient(to top, #000 45%, transparent);
     mask-image: linear-gradient(to top, #000 45%, transparent);
     pointer-events: none;
@@ -9695,27 +9655,6 @@ html[data-theme='light'] .gc-now-tile .gc-glass-input::placeholder {
 }
 
 /* ---------- Доробки лобі: щільний док, «⋯» під вирізом, червона крапка «нове» ---------- */
-/* Шапка й навбар — Liquid Glass Medium: 10% тону (темна — темного, світла — білого), світла кромка
-   зверху, м’яка тінь і сильне розмиття — текст карток під ними не читається. */
-html:root.gc-vk[data-theme] .gc-dock-bar,
-html:root.gc-vk[data-theme] .gc-lobby-top__bar {
-    background: rgb(19 19 19 / 0.1);
-    border: 1px solid rgb(255 255 255 / 0.14);
-    box-shadow:
-        inset 0 1px 0 rgb(255 255 255 / 0.22),
-        inset 0 -1px 0 rgb(255 255 255 / 0.05),
-        0 16px 40px -14px rgb(0 0 0 / 0.55);
-    -webkit-backdrop-filter: blur(30px) saturate(180%);
-    backdrop-filter: blur(30px) saturate(180%);
-}
-html:root.gc-vk[data-theme='light'] .gc-dock-bar,
-html:root.gc-vk[data-theme='light'] .gc-lobby-top__bar {
-    background: rgb(255 255 255 / 0.1);
-    border-color: rgb(255 255 255 / 0.55);
-    box-shadow:
-        inset 0 1px 0 rgb(255 255 255 / 0.8),
-        0 16px 40px -14px rgb(15 17 25 / 0.25);
-}
 html:root.gc-vk[data-theme] .gc-lobby-top__bar {
     margin-top: 10px;
     height: 60px;
@@ -9725,32 +9664,13 @@ html:root.gc-vk[data-theme] .gc-lobby-top__bar {
 html:root.gc-vk[data-theme] .gc-dock-bar {
     border-radius: 26px;
 }
-/* Шапка лежить на склі — градієнтна підкладка більше не потрібна. */
 .gc-lobby-top::before {
     display: none;
 }
-/* Поле пошуку — Liquid Glass Large: ще сильніше розмиття, більший радіус і висота. */
-html:root.gc-vk[data-theme] .gc-lobby-search .ios-header-search {
-    height: 44px;
-    padding: 0 16px;
-    border-radius: 22px;
-    background: rgb(19 19 19 / 0.1) !important;
-    border: 1px solid rgb(255 255 255 / 0.16) !important;
-    box-shadow:
-        inset 0 1px 0 rgb(255 255 255 / 0.2),
-        0 10px 30px -14px rgb(0 0 0 / 0.5) !important;
-    -webkit-backdrop-filter: blur(44px) saturate(180%) !important;
-    backdrop-filter: blur(44px) saturate(180%) !important;
-}
-html:root.gc-vk[data-theme='light'] .gc-lobby-search .ios-header-search {
-    background: rgb(255 255 255 / 0.1) !important;
-    border-color: rgb(255 255 255 / 0.6) !important;
-}
-/* Поле вводу в блоках — теж Large. */
+html:root.gc-vk[data-theme] .gc-lobby-search .ios-header-search,
 .gc-glass-input.gc-glass-m {
-    -webkit-backdrop-filter: blur(44px) saturate(180%);
-    backdrop-filter: blur(44px) saturate(180%);
     height: 44px;
+    padding-inline: 16px;
     border-radius: 22px;
 }
 /* Меню «⋯» допису — під капсулою біля правого краю картки, не між автором і міткою. */
@@ -9828,22 +9748,6 @@ html:root.gc-vk[data-theme='light'][data-accent] {
     background: var(--user-accent) !important;
 }
 
-/* Міні-плеєр — те саме скло Liquid Glass Medium, що й навбар (як у макеті). */
-html:root.gc-vk[data-theme] .gc-player-glass,
-html:root.gc-vk[data-theme] .gc-player-glass.glass-matte {
-    background: rgb(19 19 19 / 0.1) !important;
-    border: 1px solid rgb(255 255 255 / 0.14) !important;
-    box-shadow:
-        inset 0 1px 0 rgb(255 255 255 / 0.22),
-        0 16px 40px -14px rgb(0 0 0 / 0.55) !important;
-    -webkit-backdrop-filter: blur(30px) saturate(180%) !important;
-    backdrop-filter: blur(30px) saturate(180%) !important;
-}
-html:root.gc-vk[data-theme='light'] .gc-player-glass,
-html:root.gc-vk[data-theme='light'] .gc-player-glass.glass-matte {
-    background: rgb(255 255 255 / 0.1) !important;
-    border-color: rgb(255 255 255 / 0.55) !important;
-}
 html:root.gc-vk[data-theme] .gc-player-glass::before {
     display: none !important;
 }
@@ -10625,13 +10529,6 @@ html:root[data-theme='light'] :is(.gc-pill-primary, .gc-tour__next) {
 .gc-glass-stat > * {
     border-color: color-mix(in srgb, var(--home-title) 10%, transparent);
 }
-@supports (backdrop-filter: blur(1px)) {
-    .gc-glass-stat {
-        background: var(--home-glass);
-        backdrop-filter: blur(16px) saturate(1.2);
-        -webkit-backdrop-filter: blur(16px) saturate(1.2);
-    }
-}
 .gc-glass-stat .text-white {
     color: var(--home-title);
 }
@@ -10669,13 +10566,6 @@ html:root[data-theme='light'] :is(.gc-pill-primary, .gc-tour__next) {
     border: 1px solid var(--home-line);
     box-shadow: var(--home-shadow);
     color: var(--home-title);
-}
-@supports (backdrop-filter: blur(1px)) {
-    .gc-home .gc-home-card {
-        background: var(--home-card);
-        backdrop-filter: blur(18px) saturate(1.2);
-        -webkit-backdrop-filter: blur(18px) saturate(1.2);
-    }
 }
 .gc-home .gc-home-card--hover {
     transition:
@@ -10918,23 +10808,73 @@ html:is(
 
 /* GameCon phone shell and communication workspace */
 :root {
-    --gc-floating: rgb(25 25 25 / 86%);
+    --gc-floating: #191919;
     --gc-tile: rgb(255 255 255 / 8%);
 }
 :root[data-theme='light'] {
-    --gc-floating: rgb(255 255 255 / 81%);
+    --gc-floating: #fff;
     --gc-tile: rgb(15 15 15 / 6%);
 }
-html:root.gc-vk[data-theme] .gc-web-pop,
-html:root.gc-vk[data-theme] .gc-dock-sheet,
-html:root.gc-vk[data-theme] .gc-dock-bar,
-html:root.gc-vk[data-theme] .gc-lobby-top__bar {
-    background: var(--gc-floating);
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
-    box-shadow: none;
-    border: 0;
-    color: var(--gc-text);
+@layer base {
+    /* Незалежно від фону користувача поверхні вебверсії непрозорі. */
+    *,
+    *::before,
+    *::after {
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+    }
+    :is(.gc-web-pop, .gc-dock-sheet, .gc-dock-bar, .gc-lobby-top__bar) {
+        border: none !important;
+        color: var(--gc-text);
+    }
+    :is(
+        .gc-web-pop,
+        .gc-dock-sheet,
+        .gc-dock-bar,
+        .gc-lobby-top__bar,
+        .gc-player-glass,
+        .glass,
+        .glass-strong,
+        .glass-matte,
+        .ios-glass-panel,
+        .ios-glass-bar,
+        .app-header-wrapper,
+        .gc-bar,
+        .liquid-glass,
+        .gc-sidebar-glass,
+        .ios-float,
+        .am-glass,
+        .gc-frosted-capsule,
+        .arctic-menu,
+        .sheen-pill--glass,
+        .gs-bento,
+        .gs-optical,
+        .gc-glass-stat,
+        .gc-pocket-quick > button
+    ) {
+        background: var(--gc-floating) !important;
+        box-shadow: none !important;
+    }
+    :is(
+        .input-glass,
+        .ios-header-search,
+        .gc-glass-input,
+        .gc-now-tile .gc-glass-s,
+        .gs-nested,
+        .gs-recessed
+    ) {
+        background: var(--gc-surface-slot, var(--gc-floating)) !important;
+        color: var(--gc-text-primary, var(--foreground)) !important;
+        box-shadow: none !important;
+    }
+    :is(.ios-header-search input, .ios-header-search svg),
+    :is(.input-glass, .gc-glass-input, .ios-header-search input)::placeholder {
+        color: inherit !important;
+    }
+    :is(.input-glass, .ios-header-search, .gc-glass-input):focus-within {
+        outline: 2px solid var(--gc-accent, #4884ef) !important;
+        outline-offset: 1px;
+    }
 }
 .gc-web-pop {
     max-height: min(
@@ -11265,7 +11205,6 @@ html:root.gc-vk[data-theme] .gc-lobby-top__bar {
         position: sticky;
         right: 0;
         background: var(--gc-floating);
-        backdrop-filter: blur(18px);
     }
     .gc-pocket-expand {
         display: grid;

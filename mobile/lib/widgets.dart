@@ -363,7 +363,10 @@ class GcField extends StatelessWidget {
   }
 
   Widget _field() {
+    final single = obscure || maxLines == 1;
+    final style = body(16).copyWith(height: 1.3);
     return TextField(
+      textAlignVertical: single ? TextAlignVertical.center : TextAlignVertical.top,
       controller: controller,
       obscureText: obscure,
       enabled: enabled,
@@ -374,14 +377,15 @@ class GcField extends StatelessWidget {
       onChanged: onChanged,
       onSubmitted: (_) => onSubmit?.call(),
       textInputAction: maxLines > 1 ? TextInputAction.newline : (onSubmit != null ? TextInputAction.search : TextInputAction.next),
-      style: body(16).copyWith(height: 1.3),
+      style: style,
       decoration: InputDecoration(
+        constraints: single ? const BoxConstraints(minHeight: 48) : null,
         hintText: label,
-        hintStyle: body(15, color: muted),
+        hintStyle: style.copyWith(color: muted),
         prefixIcon: icon == null ? null : Icon(icon, color: muted, size: 18),
         suffixIcon: suffixIcon,
         prefixText: prefixText,
-        prefixStyle: body(15, color: muted),
+        prefixStyle: style.copyWith(color: muted),
         filled: false,
         isDense: true,
         contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: dense ? 11 : 15),

@@ -311,13 +311,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 SettingsGroupLabel(tr('Акаунт')),
                 AccountSettings(),
               ],
-            'appearance' => [SettingsGroupLabel(tr('Тема й фон'), first: true), ThemePicker(selected: theme, onSelect: _pickTheme), const SizedBox(height: 12), const BackgroundPicker(), SettingsGroupLabel(tr('Сторінка')), const ProfileSkinPicker(), SettingsGroupLabel(tr('Розділи й режими')), const SectionsPicker(), const SizedBox(height: 12), const ModeContextCard()],
+            'appearance' => [SettingsGroupLabel(tr('Тема й фон'), first: true), ThemePicker(selected: theme, onSelect: _pickTheme), const SizedBox(height: 12), const BackgroundPicker(), SettingsGroupLabel(tr('Сторінка')), const ProfileSkinPicker(), SettingsGroupLabel(tr('Розміщення розділів')), const NavEditor(), const SizedBox(height: 12), const MenuOrderEditor(), SettingsGroupLabel(tr('Розділи й режими')), const SectionsPicker(), const SizedBox(height: 12), const ModeContextCard()],
             'app' => [
-                SettingsGroupLabel(tr('Панель і віджети'), first: true),
-                const NavEditor(),
-                const SizedBox(height: 12),
-                const MenuOrderEditor(),
-                const SizedBox(height: 12),
+                SettingsGroupLabel(tr('Віджети'), first: true),
                 const FamilyWidgetSettings(),
                 SettingsGroupLabel(tr('Звуки й керування')),
                 Glass(
@@ -688,7 +684,7 @@ class NavEditor extends StatelessWidget {
                 CardTitle(tr('Розташування розділів'), icon: LucideIcons.layoutGrid),
                 const SizedBox(height: 8),
                 Text(
-                  tr('Перетягуйте рядки за лівий край. Стрілки праворуч переносять розділ без дублювання. Коли список заповнений, спершу звільніть місце.'),
+                  tr('Перетягуйте рядки за лівий край. Стрілки праворуч переносять розділ без дублювання. У заповненій нижній панелі спершу звільніть місце. Якщо швидких кнопок уже п’ять, остання перейде в «Більше».'),
                   style: body(13, color: muted),
                 ),
                 const SizedBox(height: 8),

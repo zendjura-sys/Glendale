@@ -1551,6 +1551,8 @@ class _ComposerState extends State<Composer> {
   /// Стрічка вкладень під «+» (як на сайті): фото, GIF, стікер, музика, кіно, гра/конфіг, сервер, опитування, мем.
   List<_Tool> _attachments(Session session) => [
     _Tool(LucideIcons.imagePlus, tr('Фото й відео'), const Color(0xFF38BDF8), active: images.isNotEmpty, onTap: _pickImages),
+    if (session.pluginOn('gif_search')) _Tool(LucideIcons.imagePlay, 'GIF', const Color(0xFF34D399), active: gif != null, onTap: _pickGif),
+    _Tool(LucideIcons.smile, tr('Стікер'), const Color(0xFFFBBF24), active: sticker != null, onTap: _pickSticker),
     _Tool(LucideIcons.panelsTopLeft, carouselPoster == null ? tr('Постер каруселі · 1320 × 600') : tr('Прибрати постер'), ink,
       active: carouselPoster != null,
       onTap: () async {
@@ -1558,8 +1560,6 @@ class _ComposerState extends State<Composer> {
         if (mounted) setState(() => carouselPoster = picked);
       },
     ),
-    if (session.pluginOn('gif_search')) _Tool(LucideIcons.imagePlay, 'GIF', const Color(0xFF34D399), active: gif != null, onTap: _pickGif),
-    _Tool(LucideIcons.smile, tr('Стікер'), const Color(0xFFFBBF24), active: sticker != null, onTap: _pickSticker),
     if (session.modules?.contains('music') ?? true) _Tool(LucideIcons.music2, tr('Музика'), const Color(0xFF22D3EE), active: track != null, onTap: _pickMusic),
     if (session.modules?.contains('games') ?? true) _Tool(LucideIcons.gamepad2, tr('Гра / Конфіг'), const Color(0xFF34D399), active: card?['kind'] == 'game' || card?['kind'] == 'game_event', onTap: () => _pickCard('game')),
     if (session.modules?.contains('servers') ?? true) _Tool(LucideIcons.server, tr('Сервер GTA'), const Color(0xFFFBBF24), active: card?['kind'] == 'server' || card?['kind'] == 'server_event', onTap: () => _pickCard('server')),

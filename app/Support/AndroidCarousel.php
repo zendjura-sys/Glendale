@@ -113,7 +113,7 @@ final class AndroidCarousel
 
     /**
      * @param  list<string>  $cards
-     * @return array<string, array{title:string, slug:string, poster:string}>
+     * @return array<string, array{title:string, slug:string, poster:?string}>
      */
     public static function articles(array $cards): array
     {
@@ -122,15 +122,16 @@ final class AndroidCarousel
             if (! in_array($key, $cards, true)) {
                 continue;
             }
-            $article = Article::query()->published()->whereNotNull('carousel_poster_path')
+            $article = Article::query()->published()
+                ->when($key === 'articles', fn ($q) => $q->whereNotNull('carousel_poster_path'))
                 ->whereHas('user', fn ($q) => $q->whereNull('banned_at')->whereNull('frozen_at')
                     ->where('role', $key === 'news' ? '=' : '!=', User::ROLE_ADMIN))
                 ->latest('published_at')->latest('id')->first();
-            if ($article && $article->carousel_poster_path) {
+            if ($article) {
                 $result[$key] = [
                     'title' => $article->title,
                     'slug' => $article->slug,
-                    'poster' => Storage::disk('public')->url($article->carousel_poster_path),
+                    'poster' => $article->carousel_poster_path ? Storage::disk('public')->url($article->carousel_poster_path) : null,
                 ];
             }
         }

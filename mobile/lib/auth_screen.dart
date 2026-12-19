@@ -578,6 +578,7 @@ class _PillFieldState extends State<_PillField> {
     const SizedBox(height: 5),
     GlassTextField(child: TextField(
       controller: widget.controller,
+      textAlignVertical: TextAlignVertical.center,
       keyboardType: widget.keyboard, autofocus: widget.autofocus,
       obscureText: widget.obscure && !visible,
       autocorrect: false, enableSuggestions: !widget.obscure,

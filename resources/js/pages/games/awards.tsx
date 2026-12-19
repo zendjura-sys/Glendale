@@ -124,7 +124,7 @@ function Picker({
                     </DialogDescription>
                 </div>
                 <label className="relative block">
-                    <Search className="pointer-events-none absolute top-3 left-3 size-4 text-white/35" />
+                    <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-white/35" />
                     <input
                         value={q}
                         onChange={(e) => setQ(e.target.value)}

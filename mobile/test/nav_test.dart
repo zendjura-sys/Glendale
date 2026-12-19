@@ -103,7 +103,9 @@ void main() {
     unique(NavZone.carousel);
     await session.placeSection('/music', NavZone.more);
     unique(NavZone.more);
+    final displaced = session.navigation.zones[NavZone.quick]!.last;
     await session.placeSection('/music', NavZone.quick);
+    expect(session.navigation.zones[NavZone.more], contains(displaced));
     unique(NavZone.quick);
     session.me = {
       'id': 43,

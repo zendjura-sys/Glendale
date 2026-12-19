@@ -499,7 +499,7 @@ class _PosterSlide extends StatelessWidget {
       child: ClipRRect(
         borderRadius: BorderRadius.circular(22),
         child: Stack(fit: StackFit.expand, children: [
-          NetImage(text(data['poster'])),
+          if (text(data['poster']) case final poster?) NetImage(poster) else const ColoredBox(color: Color(0xff252832), child: Align(alignment: Alignment.topRight, child: Icon(LucideIcons.newspaper, size: 96, color: Colors.white12))),
           const DecoratedBox(decoration: BoxDecoration(
             gradient: LinearGradient(begin: Alignment.bottomCenter, end: Alignment.topCenter, colors: [Colors.black87, Colors.black54, Colors.transparent]),
           )),

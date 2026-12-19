@@ -171,6 +171,9 @@ class Session extends ChangeNotifier {
     final key = _layoutKey;
     layout.zones[current]!.remove(path);
     final target = layout.zones[destination]!;
+    if (destination == NavZone.quick && target.length == 5) {
+      layout.zones[NavZone.more]!.insert(0, target.removeLast());
+    }
     target.insert((index ?? target.length).clamp(0, target.length), path);
     final next = [
       for (final entry in layout.zones.entries)

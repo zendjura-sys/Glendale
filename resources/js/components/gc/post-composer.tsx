@@ -709,7 +709,7 @@ export function PostComposer({
                                     <button
                                         type="button"
                                         onClick={() => setEditing(index)}
-                                        className="absolute top-1.5 left-1.5 rounded-full bg-black/60 p-1 text-white opacity-0 backdrop-blur transition group-hover:opacity-100 [@media(hover:none)]:opacity-100"
+                                        className="absolute top-1.5 left-1.5 rounded-full bg-zinc-900 p-1 text-white opacity-0 transition group-hover:opacity-100 [@media(hover:none)]:opacity-100"
                                         aria-label={tr('Редагувати фото')}
                                     >
                                         <SlidersHorizontal className="size-3.5" />
@@ -724,7 +724,7 @@ export function PostComposer({
                                     <button
                                         type="button"
                                         onClick={() => setMarking(index)}
-                                        className="absolute bottom-1.5 left-1.5 rounded-full bg-black/60 p-1 text-white opacity-0 backdrop-blur transition group-hover:opacity-100 [@media(hover:none)]:opacity-100"
+                                        className="absolute bottom-1.5 left-1.5 rounded-full bg-zinc-900 p-1 text-white opacity-0 transition group-hover:opacity-100 [@media(hover:none)]:opacity-100"
                                         aria-label={tr(
                                             'Розмити ніки, стрілки, текст',
                                         )}
@@ -742,7 +742,7 @@ export function PostComposer({
                                         ),
                                     )
                                 }
-                                className="absolute top-1.5 right-1.5 rounded-full bg-black/60 p-1 text-white opacity-0 backdrop-blur transition group-hover:opacity-100 [@media(hover:none)]:opacity-100"
+                                className="absolute top-1.5 right-1.5 rounded-full bg-zinc-900 p-1 text-white opacity-0 transition group-hover:opacity-100 [@media(hover:none)]:opacity-100"
                                 aria-label={tr('Прибрати фото')}
                             >
                                 <X className="size-3.5" />
@@ -962,7 +962,7 @@ export function PostComposer({
                         type="button"
                         onClick={() => setGif(null)}
                         aria-label={tr('Прибрати GIF')}
-                        className="absolute top-1.5 right-1.5 rounded-full bg-black/60 p-1 text-white backdrop-blur"
+                        className="absolute top-1.5 right-1.5 rounded-full bg-zinc-900 p-1 text-white"
                     >
                         <X className="size-3.5" />
                     </button>

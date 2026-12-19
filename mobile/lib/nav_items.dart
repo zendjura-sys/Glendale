@@ -176,7 +176,9 @@ class HomeNavigation {
     for (final path in eligible) {
       add(NavZone.carousel, path);
     }
-    for (final path in ['/games', '/communities', '/music', '/families', '/tournaments', '/party']) {
+    for (final path in ['/games', '/communities', '/music', '/families', '/tournaments', '/party',
+      '/photos', '/events', '/clans', '/moments', '/discussions', '/quests', '/servers', '/articles', '/phone', '/people',
+    ]) {
       add(NavZone.quick, path);
     }
     for (final path in items.keys) {
@@ -192,7 +194,7 @@ class HomeNavigation {
   bool allows(String path, NavZone zone) => switch (zone) {
     NavZone.dock => navItem(path) != null && zones[zone]!.length < maxNav,
     NavZone.carousel => eligible.contains(path),
-    NavZone.quick => !carouselOnly.contains(path) && zones[zone]!.length < 5,
+    NavZone.quick => !carouselOnly.contains(path),
     NavZone.more => !carouselOnly.contains(path),
   };
 }

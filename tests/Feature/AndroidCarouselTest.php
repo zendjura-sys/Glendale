@@ -55,6 +55,10 @@ class AndroidCarouselTest extends TestCase
         $cards = AndroidCarousel::articles(['articles', 'news']);
         $this->assertSame($article->slug, $cards['articles']['slug']);
         $this->assertNotSame($article->slug, $cards['news']['slug']);
+        $this->actingAs($admin)->post('/articles', ['title' => 'Остання новина'] + $data)->assertRedirect();
+        $latest = AndroidCarousel::articles(['news'])['news'];
+        $this->assertSame('Остання новина', $latest['title']);
+        $this->assertNull($latest['poster']);
         $article->update(['is_published' => false]);
         $this->assertSame([], AndroidCarousel::articles(['articles']));
     }

@@ -54,9 +54,10 @@ void main() {
   testWidgets('Player and poster share the lobby without duplicating shortcuts', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final session = Session(await SharedPreferences.getInstance())..me = {
-      'modules': ['feed', 'music', 'articles', 'games', 'communities', 'families', 'servers', 'party'],
+      'modules': ['feed', 'music', 'articles', 'photos', 'events', 'clans', 'moments', 'quests', 'phone', 'games', 'communities', 'families', 'servers', 'party'],
       'android_carousel': ['music', 'news', 'posts', 'articles', 'games', 'communities', 'families', 'servers', 'party'],
     };
+    expect(session.navigation.zones[NavZone.quick], ['/photos', '/clans', '/moments', '/quests', '/phone']);
     final player = _Player()
       ..queue = [
         QueueTrack(id: 1, url: '', title: 'Neon Skyline', artist: 'Nightdrive Kyiv'),

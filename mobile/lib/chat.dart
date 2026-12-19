@@ -1791,6 +1791,7 @@ class _ChatScreenState extends State<ChatScreen> {
   Widget _field() {
     final aiWriter = AppScope.read(context).session.aiOn('ai_writer');
     return GlassTextField(child: TextField(
+      textAlignVertical: TextAlignVertical.center,
       controller: input,
       focusNode: focus,
       minLines: 1,
