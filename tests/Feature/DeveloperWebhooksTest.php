@@ -89,6 +89,29 @@ class DeveloperWebhooksTest extends TestCase
         $this->assertSame(500, $deliveries[0]->response_code);
     }
 
+    public function test_log_keeps_response_and_owner_can_redeliver(): void
+    {
+        Http::fake(['hooks.example.com/*' => Http::sequence()->push('down', 503)->push('{"ok":true}', 200)]);
+        $owner = User::factory()->create();
+        $app = $this->app($owner);
+        $app->forceFill(['webhook_url' => 'https://hooks.example.com/gc', 'webhook_secret' => 'whsec_test', 'webhook_events' => ['post.created']])->save();
+
+        $this->actingAs($owner)->post("/developers/apps/{$app->id}/webhook/test");
+        $delivery = DeveloperWebhookDelivery::query()->where('developer_app_id', $app->id)->sole();
+        $this->assertSame(DeveloperWebhookDelivery::STATUS_FAILED, $delivery->status);
+        $this->assertSame('down', $delivery->response_body);
+        $this->assertNotNull($delivery->duration_ms);
+
+        // Чужий не повторить; свій — так.
+        $this->actingAs(User::factory()->create())->post("/developers/apps/{$app->id}/webhook/deliveries/{$delivery->id}/redeliver")->assertNotFound();
+        $this->actingAs($owner)->post("/developers/apps/{$app->id}/webhook/deliveries/{$delivery->id}/redeliver")->assertSessionHas('success');
+
+        $delivery->refresh();
+        $this->assertSame(DeveloperWebhookDelivery::STATUS_OK, $delivery->status);
+        $this->assertSame('{"ok":true}', $delivery->response_body);
+        $this->assertSame('{"ok":true}', $delivery->toLog()['response']);
+    }
+
     public function test_admin_sets_rate_limit_used_by_api(): void
     {
         $owner = User::factory()->create();

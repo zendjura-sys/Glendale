@@ -2,6 +2,15 @@
 
 Робоча гілка — `ccr-bdc730e6-usrla4`. Завдання та їхні позначки зберігаються в [backlog.md](backlog.md). Тут наведено рішення, перевірки та обмеження для наступного розробника. Перед продовженням звірте журнал із поточним кодом і `git log`.
 
+## 2026-12-19 — Журнал вебхуків (#25)
+
+- `developer_webhook_deliveries`: нові поля `response_body` (до 1000 символів) і `duration_ms` (нова міграція).
+- `DeveloperWebhooks::deliver()` зберігає відповідь сервера й час; `redeliver()` повторює доставку.
+- Маршрут `POST /developers/apps/{app}/webhook/deliveries/{delivery}/redeliver` (лише власник, throttle 20/хв, аудит `developer.webhook.redeliver`).
+- `webhook-panel.tsx`: «Журнал доставок» — розгортання рядка: що надіслали, що відповів сервер, «Надіслати ще раз».
+- Лобі: `messages.webhook_log`. Тест: `DeveloperWebhooksTest::test_log_keeps_response_and_owner_can_redeliver`.
+- Перевірки: pint, phpstan 0, npm check/types/i18n, Developer/Lobby тести — зелені.
+
 ## 2026-12-19 — Пісочниця API (#24)
 
 - `resources/js/components/developers/api-sandbox.tsx`: замість статичного прикладу — консоль справжніх GET-запитів (`/catalog`, `public/*` з ключем `X-GameCon-Key`, `me`, `friends`, `notifications`, `groups` з OAuth-токеном): статус, час, залишок ліміту, відповідь, готовий curl.

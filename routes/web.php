@@ -1641,6 +1641,7 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
         Route::put('apps/{app}/webhook', [Developer\DeveloperPortalController::class, 'webhook'])->whereNumber('app')->middleware('throttle:20,1')->name('apps.webhook');
         Route::post('apps/{app}/webhook/secret', [Developer\DeveloperPortalController::class, 'webhookSecret'])->whereNumber('app')->middleware('throttle:10,1')->name('apps.webhook.secret');
         Route::post('apps/{app}/webhook/test', [Developer\DeveloperPortalController::class, 'webhookTest'])->whereNumber('app')->middleware('throttle:10,1')->name('apps.webhook.test');
+        Route::post('apps/{app}/webhook/deliveries/{delivery}/redeliver', [Developer\DeveloperPortalController::class, 'webhookRedeliver'])->whereNumber(['app', 'delivery'])->middleware('throttle:20,1')->name('apps.webhook.redeliver');
         Route::delete('apps/{app}', [Developer\DeveloperPortalController::class, 'destroy'])->whereNumber('app')->name('apps.destroy');
         // Бот застосунку: ім’я, аватар, Interactions Endpoint URL, наміри; конструктор без коду.
         Route::put('apps/{app}/bot', [Developer\DeveloperBotController::class, 'update'])->whereNumber('app')->middleware('throttle:20,1')->name('apps.bot');

@@ -287,6 +287,19 @@ class DeveloperPortalController extends Controller
         return back()->with($delivery ? 'success' : 'error', $delivery ? 'Тестовий виклик надіслано — результат з’явиться в журналі.' : 'Спершу збережіть адресу вебхука.');
     }
 
+    /** Повтор доставки з журналу (та сама подія ще раз). */
+    public function webhookRedeliver(Request $request, DeveloperApp $app, DeveloperWebhookDelivery $delivery, DeveloperWebhooks $webhooks): RedirectResponse
+    {
+        $this->mine($request, $app);
+        abort_unless($delivery->developer_app_id === $app->id, 404);
+        abort_if($delivery->status === DeveloperWebhookDelivery::STATUS_PENDING, 422, 'Ця доставка ще в дорозі.');
+        abort_unless($app->webhook_url && $app->webhook_secret, 422, 'Спершу збережіть адресу вебхука.');
+        $webhooks->redeliver($delivery);
+        Log::info('developer.webhook.redeliver', ['by' => $request->user()->id, 'app' => $app->id, 'delivery' => $delivery->id]);
+
+        return back()->with('success', 'Надсилаємо ще раз — результат з’явиться в журналі.');
+    }
+
     public function destroy(Request $request, DeveloperApp $app): RedirectResponse
     {
         $this->mine($request, $app);
@@ -377,8 +390,8 @@ class DeveloperPortalController extends Controller
                 'url' => $app->webhook_url,
                 'events' => $app->webhook_events ?? [],
                 'has_secret' => $app->webhook_secret !== null,
-                'deliveries' => DeveloperWebhookDelivery::query()->where('developer_app_id', $app->id)->latest('id')->limit(10)->get()
-                    ->map(fn (DeveloperWebhookDelivery $d) => ['id' => $d->id, 'event' => $d->event, 'status' => $d->status, 'code' => $d->response_code, 'attempts' => $d->attempts, 'error' => $d->error, 'at' => $d->created_at?->toIso8601String()])->values(),
+                'deliveries' => DeveloperWebhookDelivery::query()->where('developer_app_id', $app->id)->latest('id')->limit(20)->get()
+                    ->map(fn (DeveloperWebhookDelivery $d) => $d->toLog())->values(),
             ],
             // GC ID Protect Certification: сертифікати застосунку й шифрування вебхуків.
             'protect' => [

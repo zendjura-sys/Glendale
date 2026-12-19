@@ -130,6 +130,7 @@ class DeveloperWebhooks
         if ($resolve !== [] && defined('CURLOPT_RESOLVE')) {
             $options['curl'] = [CURLOPT_RESOLVE => $resolve];
         }
+        $started = microtime(true);
         try {
             $response = Http::connectTimeout(4)->timeout(8)->withOptions($options)
                 ->withUserAgent('GameCon-Webhooks/1.0 (+https://gamecon.online/developers)')
@@ -141,16 +142,25 @@ class DeveloperWebhooks
             $delivery->forceFill([
                 'status' => $ok ? DeveloperWebhookDelivery::STATUS_OK : DeveloperWebhookDelivery::STATUS_FAILED,
                 'response_code' => $response->status(),
+                'response_body' => Str::limit(trim($response->body()), 990, '…') ?: null,
+                'duration_ms' => (int) round((microtime(true) - $started) * 1000),
                 'error' => $ok ? null : 'Сервер відповів кодом '.$response->status().'.',
             ])->save();
 
             return $ok;
         } catch (\Throwable $e) {
             BotStats::hit($app->id, 'events_failed');
-            $delivery->forceFill(['status' => DeveloperWebhookDelivery::STATUS_FAILED, 'error' => Str::limit('Немає з’єднання: '.$e->getMessage(), 290)])->save();
+            $delivery->forceFill(['status' => DeveloperWebhookDelivery::STATUS_FAILED, 'response_code' => null, 'response_body' => null, 'duration_ms' => (int) round((microtime(true) - $started) * 1000), 'error' => Str::limit('Немає з’єднання: '.$e->getMessage(), 290)])->save();
 
             return false;
         }
+    }
+
+    /** Повтор уручну з журналу: та сама подія (той самий id доставки) ще раз, з новими спробами. */
+    public function redeliver(DeveloperWebhookDelivery $delivery): void
+    {
+        $delivery->forceFill(['status' => DeveloperWebhookDelivery::STATUS_PENDING, 'error' => null])->save();
+        DeliverDeveloperWebhook::dispatch($delivery->id)->afterCommit();
     }
 
     /** Підпис, який розробник перевіряє у себе тим самим секретом. */

@@ -1,5 +1,5 @@
 import { router } from '@inertiajs/react';
-import { Check, Send, Webhook } from 'lucide-react';
+import { Check, ChevronDown, RotateCcw, Send, Webhook } from 'lucide-react';
 import { useState } from 'react';
 import { timeAgo } from '@/lib/format';
 import { tr } from '@/lib/i18n';
@@ -16,6 +16,9 @@ export type WebhookInfo = {
         code: number | null;
         attempts: number;
         error: string | null;
+        duration_ms: number | null;
+        response: string | null;
+        payload: unknown;
         at: string | null;
     }[];
 };
@@ -42,6 +45,7 @@ export function WebhookPanel({
 }) {
     const [url, setUrl] = useState(webhook.url ?? '');
     const [events, setEvents] = useState<string[]>(webhook.events);
+    const [open, setOpen] = useState<number | null>(null);
     const base = `/developers/apps/${appId}/webhook`;
     const opts = { preserveScroll: true };
 
@@ -132,41 +136,105 @@ export function WebhookPanel({
                 )}
             </div>
             {webhook.deliveries.length > 0 && (
-                <ul className="divide-y divide-white/[0.05] text-xs">
-                    {webhook.deliveries.map((d) => (
-                        <li
-                            key={d.id}
-                            className="flex items-center gap-2 py-1.5"
-                        >
-                            <span
-                                className={cn(
-                                    'size-2 shrink-0 rounded-full',
-                                    d.status === 'ok'
-                                        ? 'bg-emerald-400'
-                                        : d.status === 'failed'
-                                          ? 'bg-rose-400'
-                                          : 'bg-white/30',
+                <div className="space-y-1">
+                    <p className="text-xs font-semibold text-white/60">
+                        {tr('Журнал доставок')}
+                    </p>
+                    <ul className="divide-y divide-white/[0.05] text-xs">
+                        {webhook.deliveries.map((d) => (
+                            <li key={d.id} className="py-1">
+                                <button
+                                    type="button"
+                                    aria-expanded={open === d.id}
+                                    onClick={() =>
+                                        setOpen(open === d.id ? null : d.id)
+                                    }
+                                    className="flex w-full items-center gap-2 rounded-lg py-1 text-left hover:bg-white/[0.03]"
+                                >
+                                    <span
+                                        className={cn(
+                                            'size-2 shrink-0 rounded-full',
+                                            d.status === 'ok'
+                                                ? 'bg-emerald-400'
+                                                : d.status === 'failed'
+                                                  ? 'bg-rose-400'
+                                                  : 'bg-white/30',
+                                        )}
+                                    />
+                                    <span className="font-mono text-white/80">
+                                        {d.event}
+                                    </span>
+                                    <span className="text-white/45">
+                                        {d.code ?? '—'}
+                                        {d.duration_ms !== null &&
+                                            ` · ${d.duration_ms} ${tr('мс')}`}
+                                        {d.attempts > 1 &&
+                                            ` · ${tr('спроб: {n}', { n: d.attempts })}`}
+                                    </span>
+                                    {d.error && (
+                                        <span className="min-w-0 flex-1 truncate text-rose-300/80">
+                                            {d.error}
+                                        </span>
+                                    )}
+                                    <span className="ml-auto shrink-0 text-white/35">
+                                        {d.at ? timeAgo(d.at) : ''}
+                                    </span>
+                                    <ChevronDown
+                                        className={cn(
+                                            'size-3.5 shrink-0 text-white/40 transition',
+                                            open === d.id && 'rotate-180',
+                                        )}
+                                    />
+                                </button>
+                                {open === d.id && (
+                                    <div className="mt-1 space-y-2 pb-2">
+                                        <div>
+                                            <p className="text-white/50">
+                                                {tr('Що надіслали')}
+                                            </p>
+                                            <pre className="mt-1 max-h-56 overflow-auto rounded-lg bg-black/30 p-2 font-mono text-[11px] leading-4 break-all whitespace-pre-wrap text-sky-200">
+                                                {JSON.stringify(
+                                                    d.payload,
+                                                    null,
+                                                    2,
+                                                )}
+                                            </pre>
+                                        </div>
+                                        <div>
+                                            <p className="text-white/50">
+                                                {tr('Що відповів ваш сервер')}
+                                            </p>
+                                            <pre className="mt-1 max-h-40 overflow-auto rounded-lg bg-black/30 p-2 font-mono text-[11px] leading-4 break-all whitespace-pre-wrap text-white/75">
+                                                {d.response ??
+                                                    (d.code === null
+                                                        ? tr('Відповіді немає')
+                                                        : tr(
+                                                              'Порожня відповідь',
+                                                          ))}
+                                            </pre>
+                                        </div>
+                                        {d.status !== 'pending' && (
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    router.post(
+                                                        `${base}/deliveries/${d.id}/redeliver`,
+                                                        {},
+                                                        opts,
+                                                    )
+                                                }
+                                                className="inline-flex items-center gap-1.5 rounded-lg bg-white/[0.07] px-3 py-1.5 text-xs font-medium text-white hover:bg-white/[0.11]"
+                                            >
+                                                <RotateCcw className="size-3.5" />
+                                                {tr('Надіслати ще раз')}
+                                            </button>
+                                        )}
+                                    </div>
                                 )}
-                            />
-                            <span className="font-mono text-white/80">
-                                {d.event}
-                            </span>
-                            <span className="text-white/45">
-                                {d.code ?? '—'}
-                                {d.attempts > 1 &&
-                                    ` · ${tr('спроб: {n}', { n: d.attempts })}`}
-                            </span>
-                            {d.error && (
-                                <span className="min-w-0 flex-1 truncate text-rose-300/80">
-                                    {d.error}
-                                </span>
-                            )}
-                            <span className="ml-auto shrink-0 text-white/35">
-                                {d.at ? timeAgo(d.at) : ''}
-                            </span>
-                        </li>
-                    ))}
-                </ul>
+                            </li>
+                        ))}
+                    </ul>
+                </div>
             )}
         </div>
     );
