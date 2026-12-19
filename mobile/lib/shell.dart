@@ -325,7 +325,9 @@ class _AppShellState extends State<AppShell> {
             final bottom = hideChrome ? 0.0 : systemBottom + (bottomBar ? islandExtent : 8) + (playing ? miniPlayerExtent : 0) + (inCall ? voiceBarExtent : 0);
             final contentLeft = wide ? sideNavWidth + 28 : 0.0;
             // Великий планшет (1280+ dp): третя колонка праворуч — друзі онлайн і бесіди.
-            final rail = wide && screen.width >= railScreenWidth && !inMusic && !hideChrome;
+            // Чати на планшеті й так у дві панелі — права колонка там зайва.
+            final inChats = path.startsWith('/messages');
+            final rail = wide && screen.width >= railScreenWidth && !inMusic && !inChats && !hideChrome;
             final contentRight = rail ? railWidth + 28 : (wide ? 16.0 : 0.0);
             // Сезон із профілю (App\Support\Seasons): прикраси тла, вмісту, шапки й аватарів.
             final season = text(widget.session.me?['season']);
@@ -365,7 +367,8 @@ class _AppShellState extends State<AppShell> {
                           removeTop: true,
                           child: Center(
                             child: ConstrainedBox(
-                              constraints: BoxConstraints(maxWidth: wide || tabletPortrait ? contentWidth : double.infinity),
+                              // Чати займають усю ширину: є місце для двох панелей.
+                              constraints: BoxConstraints(maxWidth: (wide || tabletPortrait) && !inChats ? contentWidth : double.infinity),
                               child: SizedBox.expand(child: page),
                             ),
                           ),

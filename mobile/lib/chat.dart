@@ -34,6 +34,7 @@ import 'video_note.dart';
 import 'voice_note.dart';
 import 'voice_room.dart';
 import 'widgets.dart';
+import 'window_mode.dart';
 import 'i18n.dart';
 import 'skeletons.dart';
 import 'media_pick.dart';
@@ -73,11 +74,21 @@ class ChatDrafts {
 class MessagesScreen extends StatefulWidget {
   const MessagesScreen({this.selected, super.key});
 
-  /// Планшет (ширина ≥ 900): відкрита бесіда праворуч, список ліворуч.
+  /// Планшет чи розкладний (доступно ≥ 680): відкрита бесіда праворуч, список ліворуч.
   final int? selected;
 
-  /// З якої ширини чати — дві панелі.
-  static const splitWidth = 900.0;
+  /// З якої доступної ширини чати — дві панелі (планшет, розкладний телефон).
+  static const splitWidth = 680.0;
+
+  /// Чи вистачить місця на дві панелі: ширина екрана мінус бічне меню оболонки.
+  static bool splits(BuildContext context) {
+    final width = MediaQuery.sizeOf(context).width;
+    final wide = useSideNavigation(width, AppScope.read(context).session.singleWindow);
+    return width - (wide ? sideNavWidth + 44 : 0) >= splitWidth;
+  }
+
+  /// Ширина списку бесід у двох панелях: ~38 % місця, у межах 300–380.
+  static double listWidth(double available) => (available * 0.38).clamp(300.0, 380.0);
 
   @override
   State<MessagesScreen> createState() => _MessagesScreenState();
@@ -126,11 +137,20 @@ class _MessagesScreenState extends State<MessagesScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final split = MediaQuery.sizeOf(context).width >= MessagesScreen.splitWidth;
-    if (!split) return _list(context, split: false);
-    // Планшет: список (360) | бесіда. Вибір бесіди не відкриває новий екран, а міняє праву панель.
+    return LayoutBuilder(builder: (context, box) {
+      final split = box.maxWidth >= MessagesScreen.splitWidth;
+      if (!split) {
+        // Місця на дві панелі забракло (повернули чи склали екран) — відкрита бесіда на весь екран.
+        return selected == null ? _list(context, split: false) : ChatScreen(key: ValueKey('single-$selected'), id: selected!);
+      }
+      return _split(context, MessagesScreen.listWidth(box.maxWidth));
+    });
+  }
+
+  Widget _split(BuildContext context, double listWidth) {
+    // Планшет: список | бесіда. Вибір бесіди не відкриває новий екран, а міняє праву панель.
     return Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      SizedBox(width: 360, child: _list(context, split: true)),
+      SizedBox(width: listWidth, child: _list(context, split: true)),
       VerticalDivider(width: 1, thickness: 1, color: fg.withValues(alpha: 0.08)),
       Expanded(
         child: selected == null
