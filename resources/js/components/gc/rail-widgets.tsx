@@ -43,6 +43,8 @@ export type RailData = {
         id: number;
         name: string;
         owner: string;
+        /** family | clan | community */
+        owner_type?: string;
         href: string;
         count: number;
         people: UserCard[];

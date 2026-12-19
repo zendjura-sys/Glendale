@@ -2,6 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Clan;
+use App\Models\ClanMember;
+use App\Models\Community;
+use App\Models\CommunityChannel;
+use App\Models\CommunityMember;
+use App\Models\Family;
 use App\Models\FamilyMember;
 use App\Models\GtaServer;
 use App\Models\User;
@@ -14,6 +20,7 @@ use App\Services\Messenger;
 use App\Services\MessengerPresenter;
 use App\Services\Music\MusicCatalog;
 use App\Services\Quests\SeasonPass;
+use App\Services\Voice\VoiceRooms;
 use App\Support\Modules\ModuleManager;
 use App\Support\Plugins\Plugins;
 use App\Support\Profile\ProfileTrack;
@@ -46,7 +53,7 @@ class RailController extends Controller
             : [];
 
         return response()->json([
-            // Ліва колонка (Gamer Dock): картка гравця, голосові кімнати сімей, друзі в грі.
+            // Ліва колонка (Gamer Dock): картка гравця, голосові кімнати груп, друзі в грі.
             'me' => $this->me($user, $modules),
             'voice' => $this->voice($user, $modules),
             // Віджети в стрічці: сезонний пропуск і топ серверів за онлайном.
@@ -115,27 +122,81 @@ class RailController extends Controller
      *
      * @return list<array<string, mixed>>
      */
+    /**
+     * Голосові кімнати всіх груп людини (сім’ї, клани, спільноти), де зараз хтось є.
+     * Лише кімнати, куди людина може зайти (ранги сім’ї, приватні канали) — інакше не видно, хто всередині.
+     *
+     * @return list<array<string, mixed>>
+     */
     private function voice(User $user, ModuleManager $modules): array
     {
-        if (! $modules->enabled('families')) {
-            return [];
+        /** @var array<string, array<int, array{name: string, href: string, app: string, model: Family|Clan|Community}>> $owners */
+        $owners = [VoiceRoom::OWNER_FAMILY => [], VoiceRoom::OWNER_CLAN => [], VoiceRoom::OWNER_COMMUNITY => []];
+        if ($modules->enabled('families')) {
+            foreach (FamilyMember::query()->with('family')->where('user_id', $user->id)->where('status', FamilyMember::STATUS_ACTIVE)->get() as $m) {
+                if ($m->family instanceof Family) {
+                    $owners[VoiceRoom::OWNER_FAMILY][$m->family->id] = ['name' => $m->family->name, 'href' => '/f/'.$m->family->slug, 'app' => '/families/'.$m->family->slug, 'model' => $m->family];
+                }
+            }
         }
-        $families = FamilyMember::query()->with('family')->where('user_id', $user->id)
-            ->where('status', FamilyMember::STATUS_ACTIVE)->get()->pluck('family')->filter()->keyBy('id');
-        if ($families->isEmpty()) {
+        if ($modules->enabled('clans')) {
+            foreach (ClanMember::query()->with('clan')->where('user_id', $user->id)->where('status', ClanMember::STATUS_ACTIVE)->get() as $m) {
+                if ($m->clan instanceof Clan && $m->clan->hasFeature('voice')) {
+                    $owners[VoiceRoom::OWNER_CLAN][$m->clan->id] = ['name' => $m->clan->display_name, 'href' => '/clans/'.$m->clan->slug, 'app' => '/clans/'.$m->clan->slug, 'model' => $m->clan];
+                }
+            }
+        }
+        if ($modules->enabled('communities')) {
+            foreach (CommunityMember::query()->with('community')->where('user_id', $user->id)->where('status', CommunityMember::STATUS_ACTIVE)->get() as $m) {
+                if ($m->community instanceof Community) {
+                    $owners[VoiceRoom::OWNER_COMMUNITY][$m->community->id] = ['name' => $m->community->name, 'href' => '/c/'.$m->community->slug, 'app' => '/communities/'.$m->community->slug, 'model' => $m->community];
+                }
+            }
+        }
+        if (array_filter($owners) === []) {
             return [];
         }
 
-        return array_values(VoiceRoom::query()->where('owner_type', VoiceRoom::OWNER_FAMILY)->whereIn('owner_id', $families->keys())
-            ->whereHas('participants')->with(['participants.user'])->limit(4)->get()
-            ->map(fn (VoiceRoom $room) => [
+        $rooms = VoiceRoom::query()
+            ->where(function ($q) use ($owners) {
+                foreach ($owners as $type => $list) {
+                    if ($list !== []) {
+                        $q->orWhere(fn ($w) => $w->where('owner_type', $type)->whereIn('owner_id', array_keys($list)));
+                    }
+                }
+            })
+            ->whereHas('participants')->withCount('participants')->with(['participants.user'])
+            ->orderByDesc('participants_count')->limit(12)->get();
+
+        $voice = app(VoiceRooms::class);
+        $out = [];
+        foreach ($rooms as $room) {
+            $owner = $owners[$room->owner_type][$room->owner_id] ?? null;
+            if ($owner === null || ! $voice->canEnter($user, $room, $owner['model'])) {
+                continue;
+            }
+            $href = $owner['href'];
+            if ($room->owner_type === VoiceRoom::OWNER_COMMUNITY) {
+                $channel = CommunityChannel::query()->where('voice_room_id', $room->id)->value('id');
+                $href .= $channel ? '/channels/'.$channel : '';
+            }
+            $out[] = [
                 'id' => $room->id,
                 'name' => $room->name,
-                'owner' => $families[$room->owner_id]->name ?? '',
-                'href' => '/f/'.($families[$room->owner_id]->slug ?? ''),
+                'owner' => $owner['name'],
+                'owner_type' => $room->owner_type,
+                'href' => $href,
+                // Екран групи в застосунку (свої шляхи, не як на сайті).
+                'app_route' => $owner['app'],
                 'count' => $room->participants->count(),
                 'people' => $room->participants->pluck('user')->filter()->take(4)->map(fn (User $u) => $u->toCard())->values()->all(),
-            ])->all());
+            ];
+            if (count($out) === 4) {
+                break;
+            }
+        }
+
+        return $out;
     }
 
     /**

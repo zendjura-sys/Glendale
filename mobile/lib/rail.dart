@@ -73,9 +73,46 @@ class _RailPanelState extends State<RailPanel> {
   Widget build(BuildContext context) {
     final online = maps(data?['online']);
     final chats = maps(data?['chats']);
+    // Голосові кімнати сімей, кланів і спільнот, де зараз хтось є (лише ті, куди можна зайти).
+    final voice = maps(data?['voice']);
     return ListView(
       padding: const EdgeInsets.only(bottom: 16),
       children: [
+        if (voice.isNotEmpty) ...[
+          Glass(
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              CardTitle(tr('Зараз у голосі'), icon: LucideIcons.headphones),
+              const SizedBox(height: 6),
+              for (final room in voice)
+                InkWell(
+                  onTap: () => context.push(text(room['app_route']) ?? '/'),
+                  borderRadius: BorderRadius.circular(12),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+                    child: Row(children: [
+                      SizedBox(
+                        width: 32.0 + 14 * (maps(room['people']).take(3).length - 1).clamp(0, 2),
+                        height: 32,
+                        child: Stack(children: [
+                          for (final (i, p) in maps(room['people']).take(3).indexed)
+                            Positioned(left: i * 14.0, child: Avatar(name: text(p['name']) ?? '', url: text(p['avatar_url']), size: 32)),
+                        ]),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          FitText(text(room['name']) ?? '', style: body(14, weight: FontWeight.w600)),
+                          FitText('${text(room['owner']) ?? ''} · ${tr('{count} у кімнаті', {'count': '${intOf(room['count'])}'})}', style: body(12, color: muted)),
+                        ]),
+                      ),
+                    ]),
+                  ),
+                ),
+            ]),
+          ),
+          const SizedBox(height: 12),
+        ],
         Glass(
           padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

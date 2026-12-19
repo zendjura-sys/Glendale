@@ -661,7 +661,9 @@ export function useNowBlocks({
                     className="gc-now-tile gc-now-tile--voice"
                 >
                     <span className="gc-now-tile__kicker">
-                        {tr('Голосова')} · {room.name}
+                        {room.owner
+                            ? `${room.owner} · ${room.name}`
+                            : `${tr('Голосова')} · ${room.name}`}
                     </span>
                     <span className="gc-now-tile__title">
                         {room.people[0]
