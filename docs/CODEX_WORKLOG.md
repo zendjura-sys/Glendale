@@ -2,6 +2,19 @@
 
 Робоча гілка — `ccr-bdc730e6-usrla4`. Завдання та їхні позначки зберігаються в [backlog.md](backlog.md). Тут наведено рішення, перевірки та обмеження для наступного розробника. Перед продовженням звірте журнал із поточним кодом і `git log`.
 
+## 2026-12-19 — Шлюз реального часу для ботів і бібліотека gamecon.js
+
+- `bot_gateway_events` (події на 24 год з наскрізним номером) і `developer_apps.bot_gateway_at`.
+- `App\Services\Bots\BotGateway`: кадри `{op:0,t,s,d}` у приватний канал `private-bot.{id}` через Reverb
+  (`App\Events\BotGatewayDispatch`); завеликий кадр — `partial` без даних. `BotHub::emit` шле і у вебхук, і в шлюз.
+- API: `GET /api/bot/v10/gateway/bot`, `POST /gateway/auth` (підпис Pusher лише для власного каналу),
+  `GET /gateway/events?after=` (дочитування). Прибирання старих подій — у `bots:tick`.
+- `config/bots.php` → `BOT_GATEWAY_URL` (необов’язково, інакше адреса з налаштувань Reverb).
+- Шаблон Node.js: `gamecon.js` з `Client`/`Interaction` (серцебиття, перепідключення, RESUME), `src/gateway.js`,
+  `npm run gateway`, Node 22+. Документація `/developers/bots#gateway`, рядок стану шлюзу в панелі бота.
+- Перевірки: pint, phpstan, npm check/tsc/i18n, `GameconBotsTest` (14). Наживо: Reverb + `php artisan serve` + бот
+  на gamecon.js — події, великий кадр і дочитування після обриву дійшли.
+
 ## 2026-12-19 — Статистика бота; плавний перехід обкладинки сім’ї (Android)
 
 - Нова таблиця `bot_daily_stats` (лічильники по днях) і `App\Services\Bots\BotStats`: встановлення/видалення,

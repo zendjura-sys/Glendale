@@ -357,6 +357,7 @@ class DeveloperPortalController extends Controller
                 'interactions_url' => $app->interactions_url,
                 'public_key' => $app->bot_public_key,
                 'message_content' => $app->bot_message_content,
+                'gateway_at' => $app->bot_gateway_at?->toIso8601String(),
                 'installs' => $app->botInstalls()->count(),
                 'install_url' => url('/bots/'.$app->client_id.'/install?permissions='.BotPermissions::DEFAULT),
                 'builder' => $app->bot_builder ?? ['enabled' => false, 'commands' => [], 'keywords' => [], 'schedule' => [], 'welcome' => null],

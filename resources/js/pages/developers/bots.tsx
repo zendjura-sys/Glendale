@@ -37,6 +37,7 @@ const SECTIONS = [
     ['commands', 'Команди «/»'],
     ['interactions', 'Взаємодії'],
     ['messages', 'Повідомлення'],
+    ['gateway', 'Шлюз і gamecon.js'],
     ['events', 'Події'],
     ['node', 'Приклад: Node.js'],
     ['python', 'Приклад: Python'],
@@ -501,7 +502,7 @@ PUT ${api}/applications/$APP_ID/guilds/$GUILD_ID/commands`}</Code>
                 <Section id="interactions" title={tr('Взаємодії')}>
                     <p>
                         {tr(
-                            'Команда чи натиск кнопки — це Interaction. Якщо задано Interactions Endpoint URL, надсилаємо POST з підписом; ваш сервер має відповісти за 3 секунди. Без адреси — подія INTERACTION_CREATE на вебхук, а відповідь — через callback.',
+                            'Команда чи натиск кнопки — це Interaction. Якщо задано Interactions Endpoint URL, надсилаємо POST з підписом; ваш сервер має відповісти за 3 секунди. Без адреси — подія INTERACTION_CREATE у шлюз і на вебхук, а відповідь — через callback.',
                         )}
                     </p>
                     <p>
@@ -577,12 +578,73 @@ POST   ${api}/webhooks/{app_id}/{token}                   # ще одне пов
                 </Section>
 
                 <Section
-                    id="events"
-                    title={tr('Події (замість шлюзу Discord)')}
+                    id="gateway"
+                    title={tr('Шлюз реального часу і gamecon.js')}
                 >
                     <p>
                         {tr(
-                            'Замість WebSocket-шлюзу — вебхук застосунку: POST із JSON {id, event, created_at, data} і підписом X-GameCon-Signature = sha256 HMAC від «X-GameCon-Timestamp.тіло» секретом вебхука. Повтори — до 3 спроб. Увімкніть потрібні події в картці застосунку.',
+                            'Як Gateway у Discord: бот сам підключається до GameCon по WebSocket і отримує події одразу — без домену, https і відкритих портів. Підійде домашній ПК чи VDS без сайту.',
+                        )}
+                    </p>
+                    <Table
+                        head={[tr('Запит'), tr('Що робить')]}
+                        rows={[
+                            [
+                                mono('GET /gateway/bot'),
+                                tr(
+                                    'Адреса WebSocket (url), приватний канал бота (channel) і номер останньої події (seq).',
+                                ),
+                            ],
+                            [
+                                mono('POST /gateway/auth'),
+                                tr(
+                                    'Підпис підписки на канал: {socket_id, channel_name} → {auth}. Протокол Pusher 7.',
+                                ),
+                            ],
+                            [
+                                mono('GET /gateway/events?after=s'),
+                                tr(
+                                    'Події після номера s (до 100 за раз). Для дочитування після обриву; тримаємо 24 години.',
+                                ),
+                            ],
+                        ]}
+                    />
+                    <p>
+                        {tr(
+                            'Кожна подія — кадр {op: 0, t, s, d}: t — назва (MESSAGE_CREATE, INTERACTION_CREATE…), s — наскрізний номер, d — дані. Завеликий кадр приходить із partial: true без d — дочитайте його через /gateway/events. Через шлюз бот отримує всі події без підписки у вебхуку; MESSAGE_CONTENT діє так само.',
+                        )}
+                    </p>
+                    <p>
+                        {tr(
+                            'Найпростіше — бібліотека gamecon.js із шаблону Node.js (Node 22+, без залежностей): вона підключається, тримає серцебиття, перепідключається й дочитує пропущене.',
+                        )}
+                    </p>
+                    <Code>{`import { Client } from './gamecon.js';
+
+const client = new Client(); // токен gcb_… — з GAMECON_TOKEN
+
+client.on('ready', (me) => console.log('Увійшов як', me.username));
+
+client.on('messageCreate', async (message) => {
+  if (message.content === '!ping') await client.reply(message, 'Понг! 🏓');
+});
+
+// Команди й кнопки приходять сюди, якщо не задано Interactions Endpoint URL і вимкнено конструктор.
+client.on('interaction', async (interaction) => {
+  if (interaction.data.name === 'roll') {
+    const sides = interaction.option('sides') ?? 6;
+    await interaction.reply(\`🎲 \${1 + Math.floor(Math.random() * sides)}\`);
+  }
+});
+
+client.on('guildCreate', (guild) => console.log('Додали в', guild.name));
+client.login();`}</Code>
+                </Section>
+
+                <Section id="events" title={tr('Події через вебхук')}>
+                    <p>
+                        {tr(
+                            'Якщо у бота є власний сервер — події можна отримувати й вебхуком: POST із JSON {id, event, created_at, data} і підписом X-GameCon-Signature = sha256 HMAC від «X-GameCon-Timestamp.тіло» секретом вебхука. Повтори — до 3 спроб. Увімкніть потрібні події в картці застосунку.',
                         )}
                     </p>
                     <Table

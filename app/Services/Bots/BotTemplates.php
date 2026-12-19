@@ -15,7 +15,7 @@ class BotTemplates
 {
     public const CODE = [
         'node' => ['name' => 'Node.js', 'run' => 'npm run register && npm start', 'main' => 'src/commands.js',
-            'description' => 'Без залежностей, Node.js 20+. Підписи, команди /ping, /roll з кнопкою, /mute (тайм-аут), події з вебхука, Dockerfile і служба systemd.'],
+            'description' => 'Бібліотека gamecon.js без залежностей, Node.js 22+. Шлюз реального часу без сервера або HTTP-режим. Підписи, команди /ping, /roll з кнопкою, /mute (тайм-аут), події з вебхука, Dockerfile і служба systemd.'],
         'python' => ['name' => 'Python', 'run' => 'pip install -r requirements.txt && python register.py && python app.py', 'main' => 'commands.py',
             'description' => 'Flask + PyNaCl. Ті самі команди й події, gunicorn для сервера, Dockerfile.'],
         'php' => ['name' => 'PHP', 'run' => 'php register.php && php -S 127.0.0.1:3000 -t public', 'main' => 'src/Commands.php',

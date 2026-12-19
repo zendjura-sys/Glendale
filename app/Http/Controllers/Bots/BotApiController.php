@@ -12,6 +12,7 @@ use App\Models\DeveloperApp;
 use App\Models\Message;
 use App\Models\User;
 use App\Services\Bots\BotCommandRegistry;
+use App\Services\Bots\BotGateway;
 use App\Services\Bots\BotHub;
 use App\Services\Bots\BotInteractions;
 use App\Services\Bots\BotMessages;
@@ -45,6 +46,32 @@ class BotApiController extends Controller
         $app = $this->app($request);
 
         return response()->json([...BotObjects::botUser($app), 'application_id' => (string) $app->id, 'verified' => false]);
+    }
+
+    /** GET /gateway/bot — адреса WebSocket, канал і останній номер події. */
+    public function gateway(Request $request, BotGateway $gateway): JsonResponse
+    {
+        return response()->json($gateway->info($this->app($request)));
+    }
+
+    /** POST /gateway/auth — підпис підписки на приватний канал бота (socket_id, channel_name). */
+    public function gatewayAuth(Request $request, BotGateway $gateway): JsonResponse
+    {
+        $app = $this->app($request);
+        $data = $request->validate(['socket_id' => ['required', 'string', 'max:50'], 'channel_name' => ['required', 'string', 'max:100']]);
+        $auth = $gateway->authorize($app, $data['socket_id'], $data['channel_name']);
+        abort_if($auth === null, 403, 'Бот може слухати лише власний канал.');
+
+        return response()->json($auth);
+    }
+
+    /** GET /gateway/events?after=s — події після номера s (до 100 за раз, тримаємо добу). */
+    public function gatewayEvents(Request $request, BotGateway $gateway): JsonResponse
+    {
+        $app = $this->app($request);
+        $data = $request->validate(['after' => ['nullable', 'integer', 'min:0'], 'limit' => ['nullable', 'integer', 'min:1', 'max:100']]);
+
+        return response()->json($gateway->since($app, (int) ($data['after'] ?? 0), (int) ($data['limit'] ?? 100)));
     }
 
     public function application(Request $request): JsonResponse

@@ -271,6 +271,10 @@ Route::prefix('bot/v10')->group(function () {
     Route::delete('webhooks/{application}/{token}/messages/@original', [BotApiController::class, 'deleteOriginal'])->whereNumber('application')->middleware('throttle:300,1');
     Route::middleware('appkey:bot')->group(function () {
         Route::get('users/@me', [BotApiController::class, 'me']);
+        // Шлюз реального часу (WebSocket через Reverb) і дочитування пропущених подій.
+        Route::get('gateway/bot', [BotApiController::class, 'gateway'])->middleware('throttle:30,1');
+        Route::post('gateway/auth', [BotApiController::class, 'gatewayAuth'])->middleware('throttle:30,1');
+        Route::get('gateway/events', [BotApiController::class, 'gatewayEvents'])->middleware('throttle:120,1');
         Route::get('applications/@me', [BotApiController::class, 'application']);
         Route::get('users/@me/guilds', [BotApiController::class, 'guilds']);
         Route::post('users/@me/channels', [BotApiController::class, 'dm'])->middleware('throttle:60,1');

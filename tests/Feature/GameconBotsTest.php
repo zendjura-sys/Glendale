@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Services\Auth\ApiTokens;
 use App\Services\Bots\BotBuilder;
 use App\Services\Bots\BotCatalog;
+use App\Services\Bots\BotGateway;
 use App\Services\Bots\BotHub;
 use App\Services\Bots\BotObjects;
 use App\Services\Bots\BotPermissions;
@@ -25,6 +26,7 @@ use App\Services\Messenger;
 use App\Support\Settings\SiteSettings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as HttpRequest;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Tests\TestCase;
@@ -482,5 +484,62 @@ class GameconBotsTest extends TestCase
         $after = $this->actingAs($owner)->getJson("/developers/apps/{$app->id}/bot/stats")->json();
         $this->assertSame(1, $after['totals']['uninstalls']);
         $this->assertSame(0, $after['installs_now']);
+    }
+
+    public function test_gateway_streams_events_signs_channel_and_resumes(): void
+    {
+        config(['broadcasting.connections.reverb.key' => 'gc-key', 'broadcasting.connections.reverb.secret' => 'gc-secret',
+            'broadcasting.connections.reverb.options' => ['host' => 'ws.gamecon.test', 'port' => 443, 'scheme' => 'https']]);
+        [$family, $leader, $conversation] = $this->family();
+        $app = $this->app(User::factory()->create());
+        $headers = ['Authorization' => 'Bot '.$this->token($app)];
+
+        // Поки бот не підключався до шлюзу — подій для нього не зберігаємо.
+        $this->actingAs($leader)->postJson("/bots/{$app->client_id}/install", ['target_type' => 'family', 'target_id' => $family->id, 'permissions' => [BotPermissions::VIEW_CHANNEL, BotPermissions::SEND_MESSAGES, BotPermissions::USE_APPLICATION_COMMANDS]])->assertOk();
+        $this->assertSame(0, DB::table('bot_gateway_events')->count());
+
+        $info = $this->getJson('/api/bot/v10/gateway/bot', $headers)->assertOk()->json();
+        $this->assertSame('wss://ws.gamecon.test/app/gc-key?protocol=7&client=gamecon.js&version=1.0', $info['url']);
+        $this->assertSame("private-bot.{$app->id}", $info['channel']);
+        $this->assertSame(0, $info['seq']);
+        $this->assertNotNull($app->fresh()->bot_gateway_at);
+
+        // Підпис лише для власного каналу.
+        $auth = $this->postJson('/api/bot/v10/gateway/auth', ['socket_id' => '1234.5678', 'channel_name' => "private-bot.{$app->id}"], $headers)->assertOk()->json('auth');
+        $this->assertSame('gc-key:'.hash_hmac('sha256', "1234.5678:private-bot.{$app->id}", 'gc-secret'), $auth);
+        $this->postJson('/api/bot/v10/gateway/auth', ['socket_id' => '1234.5678', 'channel_name' => 'private-bot.999999'], $headers)->assertForbidden();
+        $this->postJson('/api/bot/v10/gateway/auth', ['socket_id' => '1234.5678', 'channel_name' => 'private-App.Models.User.1'], $headers)->assertForbidden();
+
+        // Без вебхука й підписки повідомлення все одно йдуть у шлюз; без MESSAGE_CONTENT текст прихований.
+        app(Messenger::class)->send($conversation, $leader, 'Секретний план');
+        $this->postJson("/api/bot/v10/applications/{$app->id}/commands", ['name' => 'ping', 'description' => 'Перевірка'], $headers)->assertSuccessful();
+        $command = $this->actingAs($leader)->getJson("/messages/{$conversation->id}/commands")->json('commands.0');
+        $this->actingAs($leader)->postJson("/messages/{$conversation->id}/commands/{$command['id']}", [])->assertOk()->assertJsonPath('pending', true);
+
+        $events = $this->getJson('/api/bot/v10/gateway/events?after=0', $headers)->assertOk()->json('events');
+        $types = array_column($events, 't');
+        $this->assertContains('MESSAGE_CREATE', $types);
+        $this->assertContains('INTERACTION_CREATE', $types);
+        $message = collect($events)->firstWhere('t', 'MESSAGE_CREATE');
+        $this->assertSame('', $message['d']['content']);
+        $interaction = collect($events)->firstWhere('t', 'INTERACTION_CREATE')['d'];
+        $this->assertSame('ping', $interaction['data']['name']);
+        $seqs = array_column($events, 's');
+        $this->assertSame($seqs, array_values(array_unique($seqs)));
+        $this->assertSame($seqs, collect($seqs)->sort()->values()->all());
+
+        // Відповідь на взаємодію зі шлюзу — через callback, як у Discord.
+        $this->postJson("/api/bot/v10/interactions/{$interaction['id']}/{$interaction['token']}/callback", ['type' => 4, 'data' => ['content' => 'Понг!']])->assertSuccessful();
+        $this->assertTrue(Message::query()->where('conversation_id', $conversation->id)->where('body', 'Понг!')->exists());
+
+        // Дочитування після останнього номера — порожньо; чужий бот подій цього не бачить.
+        $this->assertSame([], $this->getJson('/api/bot/v10/gateway/events?after='.max($seqs), $headers)->json('events'));
+        $other = $this->app(User::factory()->create());
+        $this->assertSame([], $this->getJson('/api/bot/v10/gateway/events?after=0', ['Authorization' => 'Bot '.$this->token($other)])->json('events'));
+
+        // Старі події (понад добу) прибираються.
+        DB::table('bot_gateway_events')->update(['created_at' => now()->subHours(25)]);
+        $this->assertSame([], $this->getJson('/api/bot/v10/gateway/events?after=0', $headers)->json('events'));
+        $this->assertSame(count($seqs), app(BotGateway::class)->prune());
     }
 }

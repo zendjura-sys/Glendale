@@ -75,7 +75,8 @@ class BotEvents
     private function emit(BotInstall $install, string $event, Message $message): void
     {
         $app = $install->app;
-        if ($app->webhook_url === null || ! in_array($event, $app->webhook_events ?? [], true)) {
+        $webhook = $app->webhook_url !== null && in_array($event, $app->webhook_events ?? [], true);
+        if (! $webhook && ! app(BotGateway::class)->active($app)) {
             return;
         }
         $object = BotObjects::message($message, $this->hub);

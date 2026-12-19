@@ -311,9 +311,14 @@ class BotHub
     public function emit(DeveloperApp $app, string $event, array $data): void
     {
         // Вимкнені на сайті боти, заблоковані чи вимкнені розробником — не отримують жодних подій.
-        if ($app->webhook_url !== null && $app->bot_enabled && ! $app->blocked() && app(Plugins::class)->onForSite('gc_bots')) {
+        if (! $app->bot_enabled || $app->blocked() || ! app(Plugins::class)->onForSite('gc_bots')) {
+            return;
+        }
+        if ($app->webhook_url !== null) {
             rescue(fn () => app(DeveloperWebhooks::class)->emit($app, $event, $data), report: true);
         }
+        // Шлюз реального часу: усі події бота без підписки (як інтенти Discord), якщо бот ним користується.
+        rescue(fn () => app(BotGateway::class)->dispatch($app, $event, $data), report: true);
     }
 
     public function forget(string $type, int $id): void

@@ -6,6 +6,7 @@ import {
     Copy,
     ImagePlus,
     Link2,
+    Radio,
     Users,
 } from 'lucide-react';
 import { useState } from 'react';
@@ -13,6 +14,7 @@ import { toast } from 'sonner';
 import { BotBuilderEditor } from '@/components/developers/bot-builder';
 import type { BuilderConfig } from '@/components/developers/bot-builder';
 import { BotStats } from '@/components/developers/bot-stats';
+import { timeAgo } from '@/lib/format';
 import { tr } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
@@ -24,6 +26,7 @@ export type BotInfo = {
     interactions_url: string | null;
     public_key: string | null;
     message_content: boolean;
+    gateway_at: string | null;
     installs: number;
     install_url: string;
     builder: BuilderConfig;
@@ -292,7 +295,7 @@ export function BotPanel({
                                 />
                                 <span className="text-white/40">
                                     {tr(
-                                        'Під час збереження надішлемо PING — адреса має відповісти {"type":1}. Порожньо — взаємодії йдуть подією INTERACTION_CREATE на вебхук.',
+                                        'Під час збереження надішлемо PING — адреса має відповісти {"type":1}. Порожньо — взаємодії йдуть подією INTERACTION_CREATE у шлюз реального часу і на вебхук.',
                                     )}
                                 </span>
                             </label>
@@ -313,6 +316,25 @@ export function BotPanel({
                                     </button>
                                 </div>
                             )}
+                            <p className="flex flex-wrap items-center gap-1.5 rounded-xl bg-white/[0.04] px-3 py-2 text-xs text-white/65">
+                                <Radio className="size-3.5" />
+                                <b className="text-white/85">
+                                    {tr('Шлюз реального часу')}
+                                </b>
+                                {bot.gateway_at
+                                    ? tr('бот підключався {when}', {
+                                          when: timeAgo(bot.gateway_at),
+                                      })
+                                    : tr(
+                                          'ще не підключався — запустіть npm run gateway із шаблону Node.js (gamecon.js).',
+                                      )}
+                                <a
+                                    href="/developers/bots#gateway"
+                                    className="text-sky-400 hover:underline"
+                                >
+                                    {tr('Як це працює')}
+                                </a>
+                            </p>
                             <label className="flex items-start gap-2 text-xs text-white/70">
                                 <input
                                     type="checkbox"
