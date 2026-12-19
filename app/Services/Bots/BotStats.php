@@ -8,7 +8,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Статистика бота для розробника (як Developer Portal → Analytics у Discord):
+ * Статистика бота для розробника (Developer Portal → Analytics):
  * лічильники по днях, найпопулярніші команди, де встановлено, надійність доставки подій.
  * Без Dev Pro — 7 днів, з Dev Pro — 30 і 90 днів та розбивка по командах.
  */

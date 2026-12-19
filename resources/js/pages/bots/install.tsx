@@ -22,7 +22,7 @@ type Props = {
     installed: string[];
 };
 
-/** Додати бота (як запрошення бота в Discord): куди — група чи ЛС, з якими правами. */
+/** Додати бота: куди — група чи ЛС, з якими правами. */
 export default function BotInstall({
     bot,
     permissions,

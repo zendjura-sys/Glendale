@@ -7,8 +7,8 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Повідомлення бота у форматі Discord: content, embeds (картки) і components (рядки кнопок і списки).
- * Усе, що приходить від бота, обрізаємо до лімітів Discord і зберігаємо в meta повідомлення.
+ * Повідомлення бота: content, embeds (картки) і components (рядки кнопок і списки).
+ * Усе, що приходить від бота, обрізаємо до лімітів і зберігаємо в meta повідомлення.
  */
 class BotMessages
 {

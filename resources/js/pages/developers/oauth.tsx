@@ -189,7 +189,7 @@ POST ${base}/api/oauth/server/quests/rewards/15/ack`}</Code>
 <iframe src="${base}/servers/{slug}/card" width="420" height="96" style="border:0"></iframe>`}</Code>
                     <p className="text-sm text-white/55">
                         {tr(
-                            'Без ключів і входу, оновлюється раз на хвилину. JSON — для Discord-бота чи сайту, iframe — готовий віджет (?theme=light — світлий). Аптайм рахується з опитувань і server/sync.',
+                            'Без ключів і входу, оновлюється раз на хвилину. JSON — для бота чи сайту, iframe — готовий віджет (?theme=light — світлий). Аптайм рахується з опитувань і server/sync.',
                         )}
                     </p>
                 </Step>

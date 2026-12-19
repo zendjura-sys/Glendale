@@ -27,7 +27,7 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Carbon;
 
 /**
- * REST API ботів GameCon — ті самі шляхи й об’єкти, що в Discord API v10 (/api/bot/v10/…).
+ * REST API ботів GameCon (/api/bot/v10/…).
  * Авторизація: «Authorization: Bot gcb_…». Відповіді на взаємодії — за токеном взаємодії, без токена бота.
  */
 class BotApiController extends Controller

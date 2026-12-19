@@ -21,7 +21,7 @@ use Illuminate\Validation\ValidationException;
 use Throwable;
 
 /**
- * Взаємодії (Interactions) за моделлю Discord: команда через «/» чи натиск кнопки → підписаний POST на
+ * Взаємодії (Interactions): команда через «/» чи натиск кнопки → підписаний POST на
  * Interactions Endpoint URL бота (Ed25519, X-Signature-Ed25519 / X-Signature-Timestamp) або подія
  * INTERACTION_CREATE на вебхук; бот без коду відповідає з конструктора. Відповіді — типи 1/4/5/6/7, приховані — flags 64.
  */
@@ -304,7 +304,7 @@ class BotInteractions
     }
 
     /**
-     * Об’єкт Interaction у форматі Discord.
+     * Об’єкт Interaction.
      *
      * @return array<string, mixed>
      */
@@ -321,7 +321,7 @@ class BotInteractions
             'guild_id' => $guild,
             'channel_id' => (string) $conversation->id,
             'channel' => BotObjects::channel($conversation, $this->hub),
-            // У групі — member (з user усередині), в особистих — user (як у Discord).
+            // У групі — member (з user усередині), в особистих — user.
             'member' => $guild !== null ? ['user' => $who, 'nick' => null, 'roles' => [], 'permissions' => '0'] : null,
             'user' => $guild === null ? $who : null,
             'token' => $token,
@@ -334,7 +334,7 @@ class BotInteractions
     }
 
     /**
-     * Підписаний POST на адресу бота. Відповідь — JSON або null (помилка, таймаут 3 с як у Discord).
+     * Підписаний POST на адресу бота. Відповідь — JSON або null (помилка, таймаут 3 с).
      *
      * @param  array<string, mixed>  $payload
      * @return array<string, mixed>|null

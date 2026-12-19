@@ -16,7 +16,7 @@ export type BotResult = {
 const hex = (color?: number | null) =>
     color != null ? `#${color.toString(16).padStart(6, '0')}` : undefined;
 
-/** Картки бота (embeds Discord): смужка кольору, автор, заголовок, поля, зображення, підвал. */
+/** Картки бота (embeds): смужка кольору, автор, заголовок, поля, зображення, підвал. */
 export function BotEmbeds({ embeds }: { embeds: BotEmbed[] }) {
     return (
         <div className="mt-1.5 grid gap-1.5">
@@ -128,7 +128,7 @@ const STYLES: Record<number, string> = {
     5: 'bg-white/10 text-white hover:bg-white/15',
 };
 
-/** Рядки кнопок і списки під повідомленням бота (components Discord). */
+/** Рядки кнопок і списки під повідомленням бота (components). */
 export function BotComponents({
     message,
     rows,

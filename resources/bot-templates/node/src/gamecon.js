@@ -1,5 +1,5 @@
 // gamecon.js — клієнт ботів GameCon без залежностей: шлюз реального часу (WebSocket), REST-запити,
-// підпис взаємодій і вебхуків. Аналог discord.js для GameCon.
+// підпис взаємодій і вебхуків.
 import { createHmac, createPublicKey, timingSafeEqual, verify } from 'node:crypto';
 import { EventEmitter } from 'node:events';
 
@@ -77,7 +77,7 @@ export class Interaction {
         return this.data?.options?.find((o) => o.name === name)?.value;
     }
 
-    /** Будь-яка відповідь у форматі Discord: { type, data }. */
+    /** Будь-яка відповідь: { type, data } (типи — у Reply). */
     respond(response) {
         return fetch(`${this.client.apiUrl}/interactions/${this.id}/${this.token}/callback`, {
             method: 'POST',

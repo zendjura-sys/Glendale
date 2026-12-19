@@ -31,7 +31,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
-/** Боти GameCon 1:1 як Discord: встановлення в групи й ЛС, REST API, взаємодії з підписом, конструктор без коду. */
+/** Боти GameCon: встановлення в групи й ЛС, REST API, взаємодії з підписом, конструктор без коду. */
 class GameconBotsTest extends TestCase
 {
     use RefreshDatabase;
@@ -528,7 +528,7 @@ class GameconBotsTest extends TestCase
         $this->assertSame($seqs, array_values(array_unique($seqs)));
         $this->assertSame($seqs, collect($seqs)->sort()->values()->all());
 
-        // Відповідь на взаємодію зі шлюзу — через callback, як у Discord.
+        // Відповідь на взаємодію зі шлюзу — через callback.
         $this->postJson("/api/bot/v10/interactions/{$interaction['id']}/{$interaction['token']}/callback", ['type' => 4, 'data' => ['content' => 'Понг!']])->assertSuccessful();
         $this->assertTrue(Message::query()->where('conversation_id', $conversation->id)->where('body', 'Понг!')->exists());
 

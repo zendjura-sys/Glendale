@@ -12,7 +12,7 @@ import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-/// Боти GameCon (як у Discord): картки, кнопки, «/команди» й панель ботів групи — як на сайті.
+/// Боти GameCon: картки, кнопки, «/команди» й панель ботів групи — як на сайті.
 
 /// Плагін ботів розробників увімкнено (сайт: usePlugin('gc_bots')).
 bool devBotsOn(BuildContext context) => AppScope.read(context).session.pluginOn('gc_bots');
@@ -141,7 +141,7 @@ class BotEmbeds extends StatelessWidget {
     );
   }
 
-  /// Markdown Discord у картках показуємо без зірочок і підкреслень.
+  /// Markdown у картках показуємо без зірочок і підкреслень.
   static String _plain(String value) => value.replaceAll('**', '').replaceAll('__', '').replaceAll('`', '');
 }
 

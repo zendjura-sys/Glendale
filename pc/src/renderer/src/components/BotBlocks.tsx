@@ -18,7 +18,7 @@ const plain = (value: string): string => value.replace(/\*\*|__|`/g, '');
 const hex = (color?: number | null): string | undefined => (color == null ? undefined : `#${color.toString(16).padStart(6, '0')}`);
 const styles: Record<number, string> = { 1: 'bg-indigo-500', 3: 'bg-emerald-600', 4: 'bg-rose-600' };
 
-/** Картки бота (як embeds у Discord). */
+/** Картки бота (embeds). */
 export function BotEmbeds({ embeds }: { embeds: BotEmbed[] }) {
     return (
         <>

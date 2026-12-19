@@ -26,7 +26,7 @@ type Props = {
     filters: { q: string; category: string | null; sort: 'popular' | 'new' };
 };
 
-/** Каталог ботів (як App Directory у Discord): пошук, категорії, «Додати» — на сторінку встановлення. */
+/** Каталог ботів: пошук, категорії, «Додати» — на сторінку встановлення. */
 export default function BotCatalog({ bots, categories, filters }: Props) {
     const [q, setQ] = useState(filters.q);
 

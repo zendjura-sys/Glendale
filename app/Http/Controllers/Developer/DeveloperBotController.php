@@ -90,7 +90,7 @@ class DeveloperBotController extends Controller
             if (! $urls->allowed($url, ['https'])) {
                 throw ValidationException::withMessages(['interactions_url' => 'Потрібна публічна адреса https:// вашого сервера.']);
             }
-            // Як у Discord: адресу зберігаємо, лише якщо вона відповіла на PING з правильним підписом.
+            // Адресу зберігаємо, лише якщо вона відповіла на PING з правильним підписом.
             if (! $interactions->verifyEndpoint($app, $url)) {
                 throw ValidationException::withMessages(['interactions_url' => 'Адреса не відповіла {"type":1} на перевірочний PING. Перевірте підпис і спробуйте ще раз.']);
             }

@@ -1142,7 +1142,7 @@ function BotDocs({ base, limits }: { base: string; limits: Props['limits'] }) {
                     </p>
                     <p className="mt-1 text-white/60">
                         {tr(
-                            'Ваш бот на своєму сервері чи VDS: REST API й взаємодії як у Discord, підпис Ed25519, події на вебхук.',
+                            'Ваш бот на своєму сервері чи VDS: REST API, команди й кнопки, підпис Ed25519, події на вебхук.',
                         )}{' '}
                         <Link
                             href="/developers/bots"

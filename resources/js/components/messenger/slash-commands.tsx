@@ -7,7 +7,7 @@ import type { BotCommandItem } from '@/types/messenger';
 
 export type SlashValues = Record<string, string | number | boolean>;
 
-/** Підходящі команди для тексту «/по…» (як меню команд Discord). */
+/** Підходящі команди для тексту «/по…». */
 export function slashMatches(
     body: string,
     commands: BotCommandItem[],

@@ -42,7 +42,6 @@ const SECTIONS = [
     ['node', 'Приклад: Node.js'],
     ['python', 'Приклад: Python'],
     ['vds', 'Розміщення на VDS'],
-    ['discord', 'Перенесення з Discord'],
     ['limits', 'Ліміти'],
 ] as const;
 
@@ -199,7 +198,7 @@ const mono = (text: string) => (
     <code className="font-mono text-sky-300">{text}</code>
 );
 
-/** Документація ботів для профі: власний код на своєму сервері чи VDS, API як у Discord. */
+/** Документація ботів для профі: власний код на своєму сервері чи VDS. */
 export default function BotDocs({
     base,
     permissions,
@@ -226,7 +225,7 @@ export default function BotDocs({
                     </h1>
                     <p className="text-white/60">
                         {tr(
-                            'Боти працюють у сім’ях, кланах, гільдіях, спільнотах і в особистих повідомленнях. Модель і API — як у Discord: ті самі шляхи, об’єкти, права й взаємодії, тож бібліотеки й досвід переносяться.',
+                            'Боти працюють у сім’ях, кланах, гільдіях, спільнотах і в особистих повідомленнях: команди «/», картки, кнопки, модерація й події в реальному часі. Пишіть будь-якою мовою або беріть готову бібліотеку gamecon.js.',
                         )}
                     </p>
                 </header>
@@ -329,7 +328,7 @@ export default function BotDocs({
                         {tr('Усі запити бота — з заголовком')}{' '}
                         {mono('Authorization: Bot gcb_…')}.{' '}
                         {tr(
-                            'Відповіді на взаємодії й followup — за токеном взаємодії в адресі, без токена бота (як у Discord).',
+                            'Відповіді на взаємодії й followup — за токеном взаємодії в адресі, без токена бота.',
                         )}
                     </p>
                     <Code>{`curl ${api}/users/@me -H "Authorization: Bot $GAMECON_TOKEN"
@@ -344,7 +343,7 @@ curl ${api}/users/@me/guilds -H "Authorization: Bot $GAMECON_TOKEN"`}</Code>
                 <Section id="objects" title={tr('Групи, канали, id')}>
                     <p>
                         {tr(
-                            'Група — аналог сервера (guild) Discord. Id — рядки-числа (snowflake): тип × 10^15 + id групи.',
+                            'Група (guild) — сім’я, клан, гільдія чи спільнота. Id — рядки-числа: тип × 10^15 + id групи.',
                         )}
                     </p>
                     <Table
@@ -466,7 +465,7 @@ curl ${api}/users/@me/guilds -H "Authorization: Bot $GAMECON_TOKEN"`}</Code>
                 <Section id="permissions" title={tr('Права')}>
                     <p>
                         {tr(
-                            'Ті самі біти, що в Discord. Невідомі біти ігноруються. Сума за замовчуванням',
+                            'Права — бітова маска. Невідомі біти ігноруються. Сума за замовчуванням',
                         )}
                         : {mono(default_permissions)}.
                     </p>
@@ -583,7 +582,7 @@ POST   ${api}/webhooks/{app_id}/{token}                   # ще одне пов
                 >
                     <p>
                         {tr(
-                            'Як Gateway у Discord: бот сам підключається до GameCon по WebSocket і отримує події одразу — без домену, https і відкритих портів. Підійде домашній ПК чи VDS без сайту.',
+                            'Бот сам підключається до GameCon по WebSocket і отримує події одразу — без домену, https і відкритих портів. Підійде домашній ПК чи VDS без сайту.',
                         )}
                     </p>
                     <Table
@@ -817,26 +816,6 @@ sudo ufw allow OpenSSH && sudo ufw allow 'Nginx Full' && sudo ufw enable`}</Code
                         <li>
                             {tr(
                                 'Адреса має бути публічною (не localhost чи приватна мережа); переспрямування не виконуються.',
-                            )}
-                        </li>
-                    </ul>
-                </Section>
-
-                <Section id="discord" title={tr('Перенесення бота з Discord')}>
-                    <ul className="list-disc space-y-1 pl-5">
-                        <li>
-                            {tr('Замініть базову адресу')}{' '}
-                            {mono('https://discord.com/api/v10')} {tr('на')}{' '}
-                            {mono(api)} {tr('і токен на gcb_….')}
-                        </li>
-                        <li>
-                            {tr(
-                                'Взаємодії, команди, embeds, кнопки й списки, flags 64, followup і @original працюють так само.',
-                            )}
-                        </li>
-                        <li>
-                            {tr(
-                                'Замість шлюзу (WebSocket) — події на вебхук. Ролі, голос, реакції бота й гілки поки недоступні.',
                             )}
                         </li>
                     </ul>

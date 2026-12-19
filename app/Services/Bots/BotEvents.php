@@ -10,7 +10,7 @@ use App\Models\Message;
 use App\Models\User;
 
 /**
- * Події месенджера для ботів (як шлюз Discord): MESSAGE_CREATE / UPDATE / DELETE на вебхук бота,
+ * Події месенджера для ботів: MESSAGE_CREATE / UPDATE / DELETE у шлюз і на вебхук бота,
  * автовідповіді конструктора і команди, набрані текстом («/roll 20»).
  */
 class BotEvents
@@ -70,7 +70,7 @@ class BotEvents
     }
 
     /**
-     * Текст повідомлення бот бачить лише з наміром MESSAGE_CONTENT, у ЛС або коли його згадали (як у Discord).
+     * Текст повідомлення бот бачить лише з наміром MESSAGE_CONTENT, у ЛС або коли його згадали.
      */
     private function emit(BotInstall $install, string $event, Message $message): void
     {

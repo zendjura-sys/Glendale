@@ -271,7 +271,7 @@ export function BotPanel({
                         <div className="space-y-3">
                             <p className="text-xs text-white/55">
                                 {tr(
-                                    'Ваш код на своєму сервері чи VDS: REST API як у Discord (/api/bot/v10), взаємодії з підписом Ed25519 і події на вебхук. Бібліотеки для Discord переносяться із заміною базової адреси.',
+                                    'Ваш код на своєму сервері чи VDS: REST API (/api/bot/v10), взаємодії з підписом Ed25519, шлюз реального часу і події на вебхук. Для Node.js — бібліотека gamecon.js.',
                                 )}{' '}
                                 <Link
                                     href="/developers/bots"

@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 /**
- * Шлюз реального часу (як Discord Gateway): бот підключається WebSocket до Reverb (протокол Pusher),
+ * Шлюз реального часу: бот підключається WebSocket до Reverb (протокол Pusher),
  * підписується на приватний канал «private-bot.{id}» з підписом від GET/POST /api/bot/v10/gateway/…
  * і отримує кадри {op: 0, t, s, d}. Пропущене після обриву — GET /gateway/events?after=s.
  */
@@ -73,7 +73,7 @@ class BotGateway
         $url = config('bots.gateway_url') ?: $scheme.'://'.$host.($default ? '' : ':'.$port);
 
         return [
-            // Поля як у Discord: url, shards, session_start_limit.
+            // Поля: url, shards, session_start_limit.
             'url' => rtrim((string) $url, '/').'/app/'.config('broadcasting.connections.reverb.key').'?protocol=7&client=gamecon.js&version=1.0',
             'shards' => 1,
             'session_start_limit' => ['total' => 1000, 'remaining' => 1000, 'reset_after' => 86_400_000, 'max_concurrency' => 1],

@@ -21,8 +21,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 /**
- * Боти GameCon за моделлю Discord: бот (застосунок розробника) встановлюють у сім’ю, клан чи гільдію,
- * спільноту («сервер» у Discord) або в особисті повідомлення людини. Канали встановлення — чати групи.
+ * Боти GameCon: бот (застосунок розробника) встановлюють у сім’ю, клан чи гільдію,
+ * спільноту або в особисті повідомлення людини. Канали встановлення — чати групи.
  */
 class BotHub
 {
@@ -59,7 +59,7 @@ class BotHub
         };
     }
 
-    /** Хто може ставити й знімати ботів: керівники групи (як «Керувати сервером» у Discord) або сама людина для ЛС. */
+    /** Хто може ставити й знімати ботів: керівники групи («Керувати сервером») або сама людина для ЛС. */
     public function canManage(?User $user, Family|Clan|Community|User $target): bool
     {
         if ($user === null) {
@@ -236,7 +236,7 @@ class BotHub
         $ids = match ($install->target_type) {
             'family' => array_filter([Family::query()->whereKey($install->target_id)->value('conversation_id')]),
             'clan' => array_filter([Clan::query()->whereKey($install->target_id)->value('conversation_id')]),
-            // Приватні канали спільноти бот не бачить (як без ролі в Discord).
+            // Приватні канали спільноти бот не бачить (без ролі).
             'community' => CommunityChannel::query()->where('community_id', $install->target_id)
                 ->whereIn('type', [CommunityChannel::TEXT, CommunityChannel::ANNOUNCEMENT])->where('is_private', false)
                 ->whereNotNull('conversation_id')->orderBy('position')->pluck('conversation_id')->all(),
@@ -304,7 +304,7 @@ class BotHub
     }
 
     /**
-     * Подія для бота на його вебхук (замість шлюзу Discord): підпис і повтори — у DeveloperWebhooks.
+     * Подія для бота на його вебхук (замість шлюзу): підпис і повтори — у DeveloperWebhooks.
      *
      * @param  array<string, mixed>  $data
      */
@@ -317,7 +317,7 @@ class BotHub
         if ($app->webhook_url !== null) {
             rescue(fn () => app(DeveloperWebhooks::class)->emit($app, $event, $data), report: true);
         }
-        // Шлюз реального часу: усі події бота без підписки (як інтенти Discord), якщо бот ним користується.
+        // Шлюз реального часу: усі події бота без підписки , якщо бот ним користується.
         rescue(fn () => app(BotGateway::class)->dispatch($app, $event, $data), report: true);
     }
 

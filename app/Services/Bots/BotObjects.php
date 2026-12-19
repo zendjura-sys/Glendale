@@ -13,7 +13,7 @@ use App\Models\Message;
 use App\Models\User;
 
 /**
- * Об’єкти API ботів у форматі Discord (User, Guild, Channel, Message). Ідентифікатори — рядки, як сніжинки (snowflake) Discord:
+ * Об’єкти API ботів (User, Guild, Channel, Message). Ідентифікатори — рядки:
  * група = код типу × 10^15 + id (1 — сім’я, 2 — клан чи гільдія, 3 — спільнота), бот = 9 × 10^15 + id застосунку.
  */
 class BotObjects
@@ -71,7 +71,7 @@ class BotObjects
     }
 
     /**
-     * Група («сервер» Discord) встановлення; для ЛС — канал без групи.
+     * Група («сервер») встановлення; для ЛС — канал без групи.
      *
      * @return array<string, mixed>
      */
@@ -105,7 +105,7 @@ class BotObjects
     }
 
     /**
-     * Канал: 0 — текстовий, 5 — оголошення, 1 — особисті повідомлення (як у Discord).
+     * Канал: 0 — текстовий, 5 — оголошення, 1 — особисті повідомлення.
      *
      * @return array<string, mixed>
      */

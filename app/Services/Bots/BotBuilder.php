@@ -20,7 +20,7 @@ use Throwable;
  * Конструктор ботів без коду (для початківців). Бот працює на серверах GameCon: команди через «/» з відповіддю
  * (текст, картка, кнопки), кнопки з власною відповіддю, автовідповіді на слова, привітання після встановлення.
  * Dev Pro: більше команд і автовідповідей, випадкові варіанти, розклад постів, ШІ-відповіді.
- * Відповіді — ті самі об’єкти Discord, що й у ботів з кодом (тип 4/7, embeds, components).
+ * Відповіді — ті самі об’єкти, що й у ботів з кодом (тип 4/7, embeds, components).
  */
 class BotBuilder
 {
@@ -247,7 +247,7 @@ class BotBuilder
     /**
      * Відповідь на взаємодію (замість коду розробника).
      *
-     * @param  array<string, mixed>  $payload  Interaction у форматі Discord
+     * @param  array<string, mixed>  $payload  Interaction
      * @return array<string, mixed>|null
      */
     public function respond(DeveloperApp $app, array $payload, User $user): ?array
@@ -408,7 +408,7 @@ class BotBuilder
     }
 
     /**
-     * Відповідь конструктора → дані повідомлення Discord (content, embeds, components, flags).
+     * Відповідь конструктора → дані повідомлення (content, embeds, components, flags).
      *
      * @param  array<string, mixed>  $reply
      * @param  array<string, string>  $vars

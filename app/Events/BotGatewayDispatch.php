@@ -5,7 +5,7 @@ namespace App\Events;
 use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
 
-/** Подія шлюзу бота (op 0, як DISPATCH у Discord) — у приватний канал бота через Reverb. */
+/** Подія шлюзу бота (op 0, DISPATCH) — у приватний канал бота через Reverb. */
 class BotGatewayDispatch implements ShouldBroadcastNow
 {
     /**

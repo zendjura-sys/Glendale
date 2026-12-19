@@ -3,7 +3,7 @@
 namespace App\Services\Bots;
 
 /**
- * Права бота — ті самі біти, що й у Discord, щоб розробники переносили ботів без змін.
+ * Права бота — бітова маска.
  * Встановлювач бачить список і може зняти будь-яке право.
  */
 final class BotPermissions
@@ -22,7 +22,7 @@ final class BotPermissions
 
     public const USE_APPLICATION_COMMANDS = 1 << 31;
 
-    /** Тайм-аут учасників (communication_disabled_until), як у Discord. */
+    /** Тайм-аут учасників (communication_disabled_until). */
     public const MODERATE_MEMBERS = 1 << 40;
 
     /** Назви для екрана встановлення. */

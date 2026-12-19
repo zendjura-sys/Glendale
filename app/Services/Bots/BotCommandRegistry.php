@@ -11,8 +11,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Команди через «/» (Application Commands Discord, тип CHAT_INPUT): глобальні або для одного встановлення.
- * Типи параметрів — як у Discord: 3 рядок, 4 ціле, 5 так/ні, 6 людина, 10 число.
+ * Команди через «/» (Application Commands, тип CHAT_INPUT): глобальні або для одного встановлення.
+ * Типи параметрів: 3 рядок, 4 ціле, 5 так/ні, 6 людина, 10 число.
  */
 class BotCommandRegistry
 {
@@ -23,7 +23,7 @@ class BotCommandRegistry
     public function __construct(private readonly BotHub $hub) {}
 
     /**
-     * Замінити всі команди (як PUT /applications/{id}/commands у Discord).
+     * Замінити всі команди (PUT /applications/{id}/commands).
      *
      * @param  list<mixed>  $commands
      * @return list<BotCommand>
@@ -116,7 +116,7 @@ class BotCommandRegistry
     }
 
     /**
-     * Значення параметрів від людини → список у форматі Discord ({name, type, value}).
+     * Значення параметрів від людини → список ({name, type, value}).
      *
      * @param  array<string, mixed>  $values
      * @return array{options: list<array{name: string, type: int, value: mixed}>, users: array<int, User>}
