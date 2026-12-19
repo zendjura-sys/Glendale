@@ -17,6 +17,7 @@ final class ApiCatalog
 
     private const DESCRIPTIONS = [
         'GET catalog' => 'Довідник API, пакетів та прав доступу',
+        'GET status' => 'Стан API й вебхуків просто зараз (без ключа)',
         'GET me/capabilities' => 'Доступні користувачу модулі й плагіни',
         'GET groups/families/forum' => 'Теми GameCon Family. Фільтри category, sort, q, page',
         'GET bell' => 'Лічильник сповіщень віджета за підписаним параметром t',

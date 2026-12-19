@@ -22,7 +22,7 @@ class HealthChecks
     public const FAILED_PER_HOUR = 20;
 
     /**
-     * @return list<array{key: string, status: string, latency_ms: int|null}>
+     * @return list<array{key: string, status: string, latency_ms: int|null, detail?: string|null}>
      */
     public function components(): array
     {
@@ -32,6 +32,8 @@ class HealthChecks
             $this->cache(),
             $this->queue(),
             $this->storage(),
+            app(ApiMetrics::class)->apiComponent(),
+            app(ApiMetrics::class)->webhooksComponent(),
         ]);
     }
 

@@ -2,6 +2,14 @@
 
 Робоча гілка — `ccr-bdc730e6-usrla4`. Завдання та їхні позначки зберігаються в [backlog.md](backlog.md). Тут наведено рішення, перевірки та обмеження для наступного розробника. Перед продовженням звірте журнал із поточним кодом і `git log`.
 
+## 2026-12-19 — Публічний статус API (#27)
+
+- `ApiMetrics`: хвилинні лічильники запитів, збоїв (5xx) і часу для `/api/developer/v1/*` (middleware `MeasureDeveloperApi`, лише числа).
+- `HealthChecks`: нові складники `api` (частка успішних за годину, середній час) і `webhooks` (частка доставлених за добу; чужі збої — максимум «із затримками»).
+- `GET /api/developer/v1/status` — публічний JSON для моніторингу (опис у `ApiCatalog`, пункт у пісочниці API).
+- Сайт `/status` і застосунок (`status.dart`) показують нові рядки з підписом. Застосунок 1.2612.8.1+251. Лобі: `messages.api_status`.
+- Тест: `ApiStatusTest` (2); `StatusBroadcastOgTest` — 7 складників. Перевірки: pint, phpstan 0, npm check/types/i18n, flutter analyze (без нових зауважень) і flutter test (302), php Status/Developer/Lobby/Parity/Modes (177) — зелені.
+
 ## 2026-12-19 — Тестова група для бота (#26)
 
 - `BotSandbox`: одна на застосунок закрита спільнота (`is_listed = false`, приватність closed) з ботом, встановленим з усіма правами (`BotSandbox::PERMISSIONS`).

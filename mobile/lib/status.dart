@@ -17,6 +17,8 @@ String _componentLabel(String key) => switch (key) {
   'cache' => tr('Кеш'),
   'queue' => tr('Фонові задачі й сповіщення'),
   'storage' => tr('Файли й медіа'),
+  'api' => tr('API для розробників'),
+  'webhooks' => tr('Вебхуки розробників'),
   _ => key,
 };
 
@@ -121,7 +123,12 @@ class StatusScreen extends StatelessWidget {
                     child: Row(children: [
                       Container(width: 8, height: 8, decoration: BoxDecoration(color: _healthColor(text(c['status']) ?? ''), shape: BoxShape.circle)),
                       const SizedBox(width: 12),
-                      Expanded(child: Text(_componentLabel(text(c['key']) ?? ''), style: body(14))),
+                      Expanded(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(_componentLabel(text(c['key']) ?? ''), style: body(14)),
+                          if (text(c['detail']) case final detail?) Text(detail, style: body(12, color: muted)),
+                        ]),
+                      ),
                       const SizedBox(width: 10),
                       Text(_healthLabel(text(c['status']) ?? ''), style: body(12.5, color: muted)),
                     ]),

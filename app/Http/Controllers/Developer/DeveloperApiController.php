@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Developer;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\DiscussionController;
 use App\Http\Controllers\PostController;
+use App\Http\Controllers\StatusPageController;
 use App\Models\DeveloperApp;
 use App\Models\DeveloperToken;
 use App\Models\Discussion;
@@ -15,6 +16,8 @@ use App\Services\FriendshipService;
 use App\Services\Presence\PlayingStatus;
 use App\Services\Protect\GcIdProtect;
 use App\Services\Protect\Jwe;
+use App\Services\Status\ApiMetrics;
+use App\Services\Status\HealthChecks;
 use App\Support\Developer\ApiCatalog;
 use App\Support\Modules\ModuleManager;
 use App\Support\Plugins\Plugins;
@@ -29,6 +32,22 @@ use Illuminate\Validation\Rule;
  */
 class DeveloperApiController extends Controller
 {
+    /** Публічний стан API для моніторингу розробників: загальний стан, API, вебхуки, активний інцидент. */
+    public function health(HealthChecks $health, ApiMetrics $metrics): JsonResponse
+    {
+        $components = collect($health->components())->keyBy('key');
+        $hour = $metrics->lastHour();
+
+        return response()->json([
+            'status' => $health->overall(),
+            'api' => ['status' => $components['api']['status'], 'requests_last_hour' => $hour['requests'], 'error_rate' => $hour['error_rate'], 'avg_ms' => $hour['avg_ms']],
+            'webhooks' => ['status' => $components['webhooks']['status'], 'detail' => $components['webhooks']['detail'] ?? null],
+            'incident' => StatusPageController::banner(),
+            'page' => url('/status'),
+            'checked_at' => now()->toIso8601String(),
+        ])->header('Cache-Control', 'public, max-age=30');
+    }
+
     public function catalog(Plugins $plugins): JsonResponse
     {
         $plugins->ensure('developers');

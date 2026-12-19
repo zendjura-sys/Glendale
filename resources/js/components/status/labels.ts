@@ -16,6 +16,7 @@ export type Component = {
     key: string;
     status: HealthStatus;
     latency_ms: number | null;
+    detail?: string | null;
 };
 
 /** Назви складників і станів сторінки статусу (функції — щоб підписи йшли за мовою). */
@@ -27,6 +28,8 @@ export function componentLabel(key: string): string {
             cache: tr('Кеш'),
             queue: tr('Фонові задачі й сповіщення'),
             storage: tr('Файли й медіа'),
+            api: tr('API для розробників'),
+            webhooks: tr('Вебхуки розробників'),
         }[key] ?? key
     );
 }

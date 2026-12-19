@@ -21,6 +21,12 @@ const ENDPOINTS: Endpoint[] = [
         hint: 'Довідник API: версія, методи й дозволи. Без ключа.',
     },
     {
+        id: 'status',
+        path: '/api/developer/v1/status',
+        auth: 'none',
+        hint: 'Стан API й вебхуків просто зараз — для вашого моніторингу. Без ключа.',
+    },
+    {
         id: 'public-app',
         path: '/api/developer/v1/public/app',
         auth: 'key',

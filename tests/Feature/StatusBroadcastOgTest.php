@@ -27,7 +27,7 @@ class StatusBroadcastOgTest extends TestCase
         $this->get('/status')->assertOk()->assertInertia(fn (Assert $page) => $page
             ->component('status')
             ->where('overall', 'operational')
-            ->has('components', 5)
+            ->has('components', 7)
             ->has('active', 0));
 
         $admin = User::factory()->create(['role' => 'admin']);

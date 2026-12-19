@@ -99,6 +99,11 @@ export default function StatusPage({
                             />
                             <span className="min-w-0 flex-1 text-sm text-white/85">
                                 {componentLabel(c.key)}
+                                {c.detail && (
+                                    <span className="block text-xs text-white/45">
+                                        {c.detail}
+                                    </span>
+                                )}
                             </span>
                             <span className="text-xs text-white/45">
                                 {healthLabel(c.status)}

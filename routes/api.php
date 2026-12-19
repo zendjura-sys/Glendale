@@ -195,6 +195,7 @@ use App\Http\Controllers\WaitingController;
 use App\Http\Controllers\WatchPartyController;
 use App\Http\Controllers\WrappedController;
 use App\Http\Middleware\BridgeSiteAction;
+use App\Http\Middleware\MeasureDeveloperApi;
 use App\Models\VoiceRoom;
 use App\Services\Chat\GroupStickers;
 use App\Services\Voice\RoomLive;
@@ -206,7 +207,9 @@ Route::post('livekit/webhook', [VoiceController::class, 'webhook'])->middleware(
 
 // Вебхук UkraineAlarm v3 (миттєві тривоги й відбої): лише сигнал перевірити API.
 // Публічний API для сторонніх застосунків (OAuth-токен людини або ключ застосунку).
-Route::prefix('developer/v1')->group(function () {
+Route::prefix('developer/v1')->middleware(MeasureDeveloperApi::class)->group(function () {
+    // Публічний стан API (без ключа): для моніторингу у розробників.
+    Route::get('status', [DeveloperApiController::class, 'health'])->middleware('throttle:60,1');
     Route::get('catalog', [DeveloperApiController::class, 'catalog'])->middleware('throttle:60,1');
 
     // Дзвіночок сповіщень на сайтах розробників (токен з userinfo, лише кількість).
