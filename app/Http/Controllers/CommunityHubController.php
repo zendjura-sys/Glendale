@@ -24,6 +24,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /** Календар і події спільноти зі спільними історіями, вікі з історією правок, бали учасників. */
 class CommunityHubController extends Controller
@@ -118,6 +119,10 @@ class CommunityHubController extends Controller
         abort_unless($event->community_id === $community->id, 404);
         $user = $request->user();
         abort_unless($this->isMember($user, $community), 403, 'Відмітитися можуть учасники спільноти.');
+        // Календар (/events) і старі застосунки шлють перемикач {going}.
+        if (! $request->has('status') && $request->has('going')) {
+            $request->merge(['status' => $request->boolean('going') ? 'going' : 'none']);
+        }
         $data = $request->validate(['status' => ['required', Rule::in(['going', 'maybe', 'none'])]]);
         // Офлайн-зустріч: «Піду» = реєстрація з QR-квитком у межах місткості.
         if ($event->kind === CommunityEvent::MEETUP && $data['status'] !== 'maybe' && app(Plugins::class)->on('community_meetups')) {
@@ -138,6 +143,37 @@ class CommunityHubController extends Controller
         }
 
         return back();
+    }
+
+    /** Звіт явки для керівників: хто «Буду» і «Можливо»; ?format=csv — файлом. */
+    public function attendees(Request $request, Community $community, CommunityEvent $event): JsonResponse|StreamedResponse
+    {
+        abort_unless($event->community_id === $community->id, 404);
+        abort_unless($this->manages($request->user(), $community), 403);
+        $rows = DB::table('community_event_rsvps')->where('event_id', $event->id)->whereIn('status', ['going', 'maybe'])
+            ->orderBy('created_at')->get(['user_id', 'status', 'created_at']);
+        $users = User::query()->whereIn('id', $rows->pluck('user_id')->all() ?: [0])->get()->keyBy('id');
+        $list = $rows->map(fn ($r) => ($u = $users->get($r->user_id)) instanceof User
+            ? ['user' => $u->toCard(), 'status' => (string) $r->status, 'at' => (string) $r->created_at] : null)->filter()->values();
+        Log::info('community: attendance report', ['community' => $community->id, 'event' => $event->id, 'by' => $request->user()->id]);
+        if ($request->query('format') === 'csv') {
+            return response()->streamDownload(function () use ($list) {
+                $out = fopen('php://output', 'w');
+                if ($out === false) {
+                    return;
+                }
+                fputcsv($out, ['Ім’я', 'Нікнейм', 'Відповідь', 'Коли']);
+                foreach ($list as $row) {
+                    fputcsv($out, [$row['user']['name'] ?? '', $row['user']['username'] ?? '', $row['status'] === 'going' ? 'Буду' : 'Можливо', $row['at']]);
+                }
+                fclose($out);
+            }, 'event-'.$event->id.'-attendees.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+        }
+
+        return response()->json([
+            'going' => $list->where('status', 'going')->values()->all(),
+            'maybe' => $list->where('status', 'maybe')->values()->all(),
+        ]);
     }
 
     /** Спільні історії події: усі активні історії учасників, привʼязані до неї. */

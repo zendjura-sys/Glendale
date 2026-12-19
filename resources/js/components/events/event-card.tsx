@@ -18,7 +18,7 @@ import { cn } from '@/lib/utils';
 
 export type CalendarEvent = {
     key: string;
-    kind: 'family' | 'clan' | 'server' | 'game';
+    kind: 'family' | 'clan' | 'community' | 'server' | 'game';
     id: number;
     title: string;
     type_label: string;
@@ -48,6 +48,7 @@ export type CalendarEvent = {
 const KIND_ICON = {
     family: Crown,
     clan: Swords,
+    community: UsersRound,
     server: Server,
     game: Gamepad2,
 } as const;
@@ -60,7 +61,7 @@ const linkLabel = (url: string) =>
           ? tr('Дивитися трансляцію')
           : tr('Детальніше');
 
-/** Подія з календаря: де, коли, хто йде, «піду / не піду». Дії йдуть у розділи сім’ї, клану чи сервера. */
+/** Подія з календаря: де, коли, хто йде, «піду / не піду». Дії йдуть у розділи сім’ї, клану, спільноти чи сервера. */
 export function EventCard({ event }: { event: CalendarEvent }) {
     const Icon = KIND_ICON[event.kind];
     const game = event.kind === 'game';
@@ -156,7 +157,7 @@ export function EventCard({ event }: { event: CalendarEvent }) {
                     type="button"
                     onClick={() =>
                         rsvp(
-                            event.remind || event.kind === 'clan'
+                            event.remind || !event.can_decline
                                 ? event.status !== 'going'
                                 : true,
                         )

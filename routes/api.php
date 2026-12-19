@@ -1357,6 +1357,7 @@ Route::prefix('v1')->group(function () {
                 Route::get('calendar', [CommunityHubController::class, 'calendar']);
                 Route::post('events', [CommunityHubController::class, 'storeEvent'])->middleware('throttle:20,1');
                 Route::post('events/{event}/rsvp', [CommunityHubController::class, 'rsvp'])->whereNumber('event')->withoutScopedBindings();
+                Route::get('events/{event}/attendees', [CommunityHubController::class, 'attendees'])->whereNumber('event')->withoutScopedBindings();
                 Route::get('events/{event}/stories', [CommunityHubController::class, 'eventStories'])->whereNumber('event')->withoutScopedBindings();
                 Route::post('events/{event}/stories', [CommunityHubController::class, 'storeEventStory'])->whereNumber('event')->withoutScopedBindings()->middleware('throttle:20,1');
                 Route::get('wiki', [CommunityHubController::class, 'wikiIndex']);

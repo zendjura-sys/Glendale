@@ -14,12 +14,12 @@ import 'widgets.dart';
 import 'i18n.dart';
 import 'skeletons.dart';
 
-final _kindIcons = {'family': LucideIcons.crown, 'clan': LucideIcons.swords, 'server': LucideIcons.server, 'game': LucideIcons.gamepad2};
+final _kindIcons = {'family': LucideIcons.crown, 'clan': LucideIcons.swords, 'community': LucideIcons.users, 'server': LucideIcons.server, 'game': LucideIcons.gamepad2};
 
 final _months = [tr('січня'), tr('лютого'), tr('березня'), tr('квітня'), tr('травня'), tr('червня'), tr('липня'), tr('серпня'), tr('вересня'), tr('жовтня'), tr('листопада'), tr('грудня')];
 final _weekdays = [tr('понеділок'), tr('вівторок'), tr('середа'), tr('четвер'), tr('пʼятниця'), tr('субота'), tr('неділя')];
 
-/// Календар: події сімей, кланів, серверів та ігор (Discord і IGDB підтягуються самі); «піду / не піду» — через ті самі дії сайту.
+/// Календар: події сімей, кланів, спільнот, серверів та ігор (Discord і IGDB підтягуються самі); «піду / не піду» — через ті самі дії сайту.
 class EventsScreen extends StatefulWidget {
   const EventsScreen({super.key});
 
@@ -72,7 +72,7 @@ class _EventsScreenState extends State<EventsScreen> {
     return ScreenScroll(
       onRefresh: _load,
       children: [
-        PageTitle(tr('Календар подій'), trailing: RoundIcon(icon: LucideIcons.calendarClock, tooltip: tr('Релізи і сезони'), onTap: () => context.push('/events/releases')), subtitle: tr('Події ваших сімей, кланів, серверів та ігор. Події з Discord серверів та ігор з IGDB підтягуються самі. За пів години до початку прийде нагадування.')),
+        PageTitle(tr('Календар подій'), trailing: RoundIcon(icon: LucideIcons.calendarClock, tooltip: tr('Релізи і сезони'), onTap: () => context.push('/events/releases')), subtitle: tr('Події ваших сімей, кланів, спільнот, серверів та ігор. Події ігор з IGDB підтягуються самі. Перед початком прийде нагадування.')),
         ChipRow(
           options: [('', tr('Усі')), for (final e in kinds.entries) (e.key, '${e.value}')],
           selected: kind,
@@ -86,7 +86,7 @@ class _EventsScreenState extends State<EventsScreen> {
           EmptyState(
             icon: LucideIcons.calendarDays,
             title: tr('Найближчих подій немає'),
-            text: kind == 'game' ? tr('Шоукейси, трансляції й виходи ігор з’являються тут автоматично.') : tr('Події з’являються, коли їх створюють у сім’ї, клані, на сторінці сервера або в Discord проєкту.'),
+            text: kind == 'game' ? tr('Шоукейси, трансляції й виходи ігор з’являються тут автоматично.') : tr('Події з’являються, коли їх створюють у сім’ї, клані, спільноті або на сторінці сервера.'),
           ),
         for (final day in days.entries) ...[
           Padding(
@@ -111,7 +111,8 @@ class EventTile extends StatelessWidget {
     final at = DateTime.tryParse(text(event['starts_at']) ?? '')?.toLocal();
     final where = mapOf(event['where']);
     final status = text(event['status']);
-    final isClan = event['kind'] == 'clan';
+    // Клани й спільноти — перемикач «Піду» (повторне натискання знімає відмітку).
+    final isToggle = event['can_decline'] != true;
     final isGame = event['kind'] == 'game';
     final link = text(event['url']);
     // Подія — цільна картка: тип події в мітці, час і назва — на її рівні.
@@ -167,7 +168,7 @@ class EventTile extends StatelessWidget {
       child: Row(children: [
           Expanded(
             child: status == 'going'
-                ? PrimaryButton(label: isGame ? tr('Цікаво') : tr('Піду'), icon: LucideIcons.check, compact: true, onPressed: isClan ? () => onRsvp(false) : null)
+                ? PrimaryButton(label: isGame ? tr('Цікаво') : tr('Піду'), icon: LucideIcons.check, compact: true, onPressed: isToggle ? () => onRsvp(false) : null)
                 : GhostButton(label: isGame ? tr('Цікаво') : tr('Піду'), icon: LucideIcons.check, compact: true, onPressed: () => onRsvp(true)),
           ),
           if (event['can_decline'] == true) ...[

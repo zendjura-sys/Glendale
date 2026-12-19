@@ -223,6 +223,15 @@ class AppSiteParityTest extends TestCase
         $this->withToken($token)->putJson("/api/v1/site/c/{$community->slug}/roles/{$role}", ['permissions' => ['announce']])->assertOk()->assertJsonPath('role.permissions', ['announce']);
     }
 
+    public function test_app_and_site_get_community_event_attendees(): void
+    {
+        $owner = User::factory()->create();
+        $community = app(CommunityService::class)->create($owner, ['name' => 'Явка', 'type' => 'group', 'privacy' => 'open', 'wall' => 'open', 'category' => 'games']);
+        $event = CommunityEvent::query()->create(['community_id' => $community->id, 'title' => 'Збір', 'kind' => 'online', 'starts_at' => now()->addDay()]);
+        $this->actingAs($owner)->getJson("/c/{$community->slug}/events/{$event->id}/attendees")->assertOk()->assertJsonStructure(['going', 'maybe']);
+        $this->withToken($this->app_token($owner))->getJson("/api/v1/site/c/{$community->slug}/events/{$event->id}/attendees")->assertOk()->assertJsonStructure(['going', 'maybe']);
+    }
+
     public function test_app_and_site_get_hub(): void
     {
         $user = User::factory()->create();

@@ -25,7 +25,7 @@ use Inertia\Response;
  */
 class EventController extends Controller
 {
-    public const KINDS = ['family' => 'Сім’ї', 'clan' => 'Клани', 'server' => 'Сервери', 'game' => 'Ігри'];
+    public const KINDS = ['family' => 'Сім’ї', 'clan' => 'Клани', 'community' => 'Спільноти', 'server' => 'Сервери', 'game' => 'Ігри'];
 
     public function __construct(private readonly EventCalendar $calendar) {}
 

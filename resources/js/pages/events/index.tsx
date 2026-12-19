@@ -25,7 +25,7 @@ const leadLabel = (minutes: number) =>
           ? tr('за годину')
           : tr('за {minutes} хв', { minutes });
 
-/** Календар: найближчі події моїх сімей, кланів, серверів та ігор, з нагадуванням у вибраний час. */
+/** Календар: найближчі події моїх сімей, кланів, спільнот, серверів та ігор, з нагадуванням у вибраний час. */
 export default function EventsIndex({
     events,
     kind,
@@ -54,6 +54,7 @@ export default function EventsIndex({
                         what: listWords([
                             modules.includes('families') && tr('сімей'),
                             modules.includes('clans') && tr('кланів'),
+                            modules.includes('communities') && tr('спільнот'),
                             modules.includes('servers') && tr('серверів'),
                             modules.includes('games') && tr('ігор'),
                         ]),

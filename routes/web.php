@@ -821,6 +821,7 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
             Route::post('events', [CommunityHubController::class, 'storeEvent'])->middleware('throttle:20,1')->name('events.store');
             Route::delete('events/{event}', [CommunityHubController::class, 'destroyEvent'])->whereNumber('event')->withoutScopedBindings()->name('events.destroy');
             Route::post('events/{event}/rsvp', [CommunityHubController::class, 'rsvp'])->whereNumber('event')->withoutScopedBindings()->name('events.rsvp');
+            Route::get('events/{event}/attendees', [CommunityHubController::class, 'attendees'])->whereNumber('event')->withoutScopedBindings()->name('events.attendees');
             // Офлайн-зустрічі (група 15): QR-квиток, відмітка на вході, гості, альбом.
             Route::get('events/{event}/meetup', [CommunityMeetupController::class, 'show'])->whereNumber('event')->withoutScopedBindings()->name('meetup.show');
             Route::post('events/{event}/meetup/register', [CommunityMeetupController::class, 'register'])->whereNumber('event')->withoutScopedBindings()->middleware('throttle:20,1')->name('meetup.register');
@@ -1243,7 +1244,7 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
         Route::get('releases', [EventController::class, 'releases'])->middleware('module:games')->name('releases');
         Route::put('reminder', [EventController::class, 'reminder'])->name('reminder');
         Route::post('feed/reset', [EventController::class, 'resetFeed'])->name('feed.reset');
-        Route::get('{kind}/{id}.ics', [EventController::class, 'calendarFile'])->whereIn('kind', ['family', 'clan', 'server', 'game'])->whereNumber('id')->name('ics');
+        Route::get('{kind}/{id}.ics', [EventController::class, 'calendarFile'])->whereIn('kind', ['family', 'clan', 'community', 'server', 'game'])->whereNumber('id')->name('ics');
         Route::post('server/{server}', [EventController::class, 'storeServer'])->middleware('throttle:20,1')->name('server.store');
         Route::post('server/{event}/rsvp', [EventController::class, 'rsvpServer'])->whereNumber('event')->name('server.rsvp');
         Route::delete('server/{event}', [EventController::class, 'destroyServer'])->whereNumber('event')->name('server.destroy');

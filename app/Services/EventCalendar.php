@@ -5,6 +5,9 @@ namespace App\Services;
 use App\Models\Clan;
 use App\Models\ClanEvent;
 use App\Models\ClanMember;
+use App\Models\Community;
+use App\Models\CommunityEvent;
+use App\Models\CommunityMember;
 use App\Models\Family;
 use App\Models\FamilyEvent;
 use App\Models\FamilyEventAttendance;
@@ -19,6 +22,7 @@ use App\Models\User;
 use App\Notifications\EventReminder;
 use App\Services\Families\FamilyGate;
 use App\Support\NetworkModes;
+use App\Support\Plugins\Plugins;
 use App\Support\Settings\SiteSettings;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
@@ -35,7 +39,7 @@ use Illuminate\Support\Facades\Storage;
 class EventCalendar
 {
     /** Розділ кожного джерела подій. */
-    public const SOURCES = ['family' => 'families', 'clan' => 'clans', 'server' => 'servers', 'game' => 'games'];
+    public const SOURCES = ['family' => 'families', 'clan' => 'clans', 'community' => 'communities', 'server' => 'servers', 'game' => 'games'];
 
     /** За скільки хвилин до початку нагадуємо. */
     public const REMIND_MINUTES = 30;
@@ -107,6 +111,24 @@ class EventCalendar
                         'name' => $clan->display_name,
                         'url' => '/clans/'.$clan->slug,
                     ], $e->going->isNotEmpty() ? 'going' : null, (int) $e->getAttribute('going_count'), '/clans/'.$clan->slug.'/events/'.$e->id.'/rsvp'), 'image' => $this->cover($e->cover_path)]);
+                });
+        }
+
+        if (($kind === null || $kind === 'community') && $has('community') && app(Plugins::class)->on('community_calendar')) {
+            $communities = Community::query()->whereIn('id', CommunityMember::query()->where('user_id', $user->id)->where('status', CommunityMember::STATUS_ACTIVE)->select('community_id'))->get()->keyBy('id');
+            $mine = DB::table('community_event_rsvps')->where('user_id', $user->id)->pluck('status', 'event_id');
+            CommunityEvent::query()->whereIn('community_id', $communities->keys()->all() ?: [0])
+                ->whereBetween('starts_at', [$from, $to])
+                ->get()
+                ->each(function (CommunityEvent $e) use ($items, $communities, $mine) {
+                    $community = $communities->get($e->community_id);
+                    if (! $community instanceof Community) {
+                        return;
+                    }
+                    $items->push([...$this->item('community', $e->id, $e->title, $e->kind === CommunityEvent::MEETUP ? 'Зустріч' : 'Спільнота', $e->description, $e->starts_at, [
+                        'name' => $community->name,
+                        'url' => '/c/'.$community->slug,
+                    ], ($mine[$e->id] ?? null) === 'going' ? 'going' : null, $e->going_count, '/c/'.$community->slug.'/events/'.$e->id.'/rsvp'), 'ends_at' => $e->ends_at?->toIso8601String(), 'capacity' => $e->capacity]);
                 });
         }
 
@@ -311,6 +333,20 @@ class EventCalendar
                 }
             });
 
+        // Спільноти — тим, хто відмітив «Буду» чи «Можливо».
+        if (app(Plugins::class)->on('community_calendar')) {
+            CommunityEvent::query()->whereBetween('starts_at', $horizon)->get()
+                ->each(function (CommunityEvent $e) use (&$count) {
+                    $community = Community::query()->find($e->community_id);
+                    if ($community instanceof Community) {
+                        $count += $this->remindEach($e, 'community',
+                            fn () => User::query()->whereIn('id', DB::table('community_event_rsvps')->where('event_id', $e->id)->whereIn('status', ['going', 'maybe'])->select('user_id'))
+                                ->whereIn('id', CommunityMember::query()->where('community_id', $community->id)->where('status', CommunityMember::STATUS_ACTIVE)->select('user_id'))->get(),
+                            fn (string $left) => "⏰ {$community->name}: {$left} «{$e->title}»", '/c/'.$community->slug);
+                    }
+                });
+        }
+
         ServerEvent::query()->with('server')->whereBetween('starts_at', $horizon)->get()
             ->each(function (ServerEvent $e) use (&$count) {
                 $count += $this->remindEach($e, 'server',
@@ -467,8 +503,8 @@ class EventCalendar
             'where' => $where,
             'status' => $status,
             'going_count' => $goingCount,
-            // Клани приймають лише перемикач «піду», сім’ї й сервери — «піду / не піду».
-            'can_decline' => $kind !== 'clan',
+            // Клани й спільноти приймають лише перемикач «піду», сім’ї й сервери — «піду / не піду».
+            'can_decline' => ! in_array($kind, ['clan', 'community'], true),
             'rsvp_url' => $rsvpUrl,
             'ics_url' => '/events/'.$kind.'/'.$id.'.ics',
             'all_day' => false,
@@ -504,6 +540,14 @@ class EventCalendar
                 }
 
                 return ['uid' => "clan-{$e->id}", 'title' => "{$clan->display_name}: {$e->title}", 'description' => $e->description, 'starts_at' => $e->starts_at, 'ends_at' => null, 'all_day' => false, 'url' => $base.'/clans/'.$clan->slug];
+            case 'community':
+                $e = CommunityEvent::query()->find($id);
+                $community = $e ? Community::query()->find($e->community_id) : null;
+                if (! $e || ! $community || ! CommunityMember::query()->where('community_id', $community->id)->where('user_id', $user->id)->where('status', CommunityMember::STATUS_ACTIVE)->exists()) {
+                    return null;
+                }
+
+                return ['uid' => "community-{$e->id}", 'title' => "{$community->name}: {$e->title}", 'description' => $e->description, 'starts_at' => $e->starts_at, 'ends_at' => $e->ends_at, 'all_day' => false, 'url' => $base.'/c/'.$community->slug];
             case 'server':
                 $e = ServerEvent::query()->with('server')->find($id);
 
@@ -597,7 +641,7 @@ class EventCalendar
      * @param  callable(): Collection<int, User>  $recipients
      * @param  callable(string): string  $text
      */
-    private function remindEach(FamilyEvent|ClanEvent|ServerEvent|GameEvent $event, string $kind, callable $recipients, callable $text, string $url, ?int $familyId = null, ?string $rsvp = null): int
+    private function remindEach(FamilyEvent|ClanEvent|CommunityEvent|ServerEvent|GameEvent $event, string $kind, callable $recipients, callable $text, string $url, ?int $familyId = null, ?string $rsvp = null): int
     {
         $minutes = now()->diffInMinutes($event->starts_at, false);
         $due = array_values(array_filter(self::REMIND_LEADS, fn (int $lead) => $minutes <= $lead));
@@ -620,7 +664,7 @@ class EventCalendar
             return 0;
         }
         $this->send($users, $text($this->leftLabel($event->starts_at)), $url, $familyId, $rsvp);
-        if ($event->reminded_at === null) {
+        if (! $event instanceof CommunityEvent && $event->reminded_at === null) {
             $event->update(['reminded_at' => now()]);
         }
 

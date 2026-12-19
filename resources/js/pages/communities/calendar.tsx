@@ -4,21 +4,23 @@ import {
     CalendarDays,
     ChevronLeft,
     ChevronRight,
+    Download,
     MapPin,
     Plus,
     Trash2,
     Users,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { eventWhen } from '@/components/communities/community-hub';
 import type { CommunityEventItem } from '@/components/communities/community-hub';
 import { EventStories } from '@/components/communities/event-stories';
 import { MeetupPanel } from '@/components/communities/meetup-panel';
 import { CommunityAvatar } from '@/components/gc/community-avatar';
+import { UserAvatar } from '@/components/gc/user-avatar';
 import { LOCALE, tr } from '@/lib/i18n';
 import { usePlugin } from '@/lib/plugins';
 import { cn } from '@/lib/utils';
-import type { CommunityCard } from '@/types';
+import type { CommunityCard, UserCard } from '@/types';
 
 type Props = {
     community: CommunityCard;
@@ -36,6 +38,72 @@ function shift(month: string, by: number): string {
     const d = new Date(y, m - 1 + by, 1);
 
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+
+type Attendee = { user: UserCard; status: 'going' | 'maybe'; at: string };
+
+/** Звіт явки для керівників: хто «Буду» і «Можливо», вивантаження в CSV. */
+function Attendees({ url }: { url: string }) {
+    const [data, setData] = useState<{
+        going: Attendee[];
+        maybe: Attendee[];
+    } | null>(null);
+    useEffect(() => {
+        let alive = true;
+        fetch(url, { headers: { Accept: 'application/json' } })
+            .then((r) => (r.ok ? r.json() : null))
+            .then((d) => alive && setData(d))
+            .catch(() => alive && setData(null));
+        return () => {
+            alive = false;
+        };
+    }, [url]);
+    if (!data) return null;
+    const group = (title: string, list: Attendee[]) => (
+        <div>
+            <p className="text-xs font-semibold tracking-wide text-white/45 uppercase">
+                {title} · {list.length}
+            </p>
+            {list.length === 0 ? (
+                <p className="mt-1 text-sm text-white/40">
+                    {tr('Поки нікого')}
+                </p>
+            ) : (
+                <ul className="mt-2 flex flex-wrap gap-2">
+                    {list.map((a) => (
+                        <li key={a.user.id}>
+                            <Link
+                                href={`/u/${a.user.username}`}
+                                className="flex items-center gap-2 rounded-xl bg-white/[0.05] py-1 pr-3 pl-1 text-sm text-white/85 hover:bg-white/[0.09]"
+                            >
+                                <UserAvatar user={a.user} size="xs" />
+                                {a.user.name}
+                            </Link>
+                        </li>
+                    ))}
+                </ul>
+            )}
+        </div>
+    );
+
+    return (
+        <div className="mt-4 space-y-3 rounded-xl border border-white/[0.06] p-3">
+            <div className="flex items-center justify-between gap-2">
+                <p className="text-sm font-semibold text-white">
+                    {tr('Звіт явки')}
+                </p>
+                <a
+                    href={`${url}?format=csv`}
+                    className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-white/[0.07] px-3 text-xs font-medium text-white hover:bg-white/[0.11]"
+                >
+                    <Download className="size-3.5" />
+                    CSV
+                </a>
+            </div>
+            {group(tr('Буду'), data.going)}
+            {group(tr('Можливо'), data.maybe)}
+        </div>
+    );
 }
 
 /** Календар спільноти: місяць сіткою, найближчі події, «Буду / Можливо», спільні історії. */
@@ -457,6 +525,21 @@ export default function CommunityCalendar({
                                     </button>
                                 ))}
                         </div>
+                        {can.member && (
+                            <a
+                                href={`/events/community/${active.id}.ics`}
+                                className="mt-3 inline-flex items-center gap-1.5 text-sm text-sky-300 hover:text-sky-200"
+                            >
+                                <CalendarDays className="size-4" />
+                                {tr('Додати в мій календар')}
+                            </a>
+                        )}
+                        {can.manage && (
+                            <Attendees
+                                key={`att-${active.id}-${active.going}`}
+                                url={`${base}/events/${active.id}/attendees`}
+                            />
+                        )}
                         {meetupsOn && active.kind === 'meetup' && (
                             <MeetupPanel
                                 key={`meetup-${active.id}`}
