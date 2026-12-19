@@ -7435,6 +7435,41 @@ html:root.gc-vk[data-theme] body {
 }
 
 /* ---------- Живий док ---------- */
+/* Ряд дока: панель розмови ліворуч, меню праворуч, на одній лінії; на телефоні панель над меню. */
+.gc-dock-row {
+    display: flex;
+    align-items: stretch;
+    justify-content: center;
+    gap: 8px;
+}
+.gc-dock-call {
+    display: flex;
+    min-width: 0;
+    width: min(380px, calc(100vw - 24px));
+}
+.gc-dock-call .text-white {
+    color: var(--gc-text);
+}
+.gc-dock-call .text-white\/45 {
+    color: var(--gc-text-2);
+}
+html:root[data-theme='light'] .gc-dock-call .bg-white\/\[0\.06\] {
+    background: rgb(15 23 42 / 0.06);
+}
+html:root[data-theme='light'] .gc-dock-call .text-rose-200 {
+    color: var(--gc-alert, #e11d48);
+}
+@media (max-width: 767px) {
+    .gc-dock-row {
+        flex-direction: column;
+        align-items: center;
+        max-width: 100%;
+    }
+    .gc-dock-row > .gc-dock-bar {
+        max-width: 100%;
+        min-width: 0;
+    }
+}
 .gc-live-dock {
     position: fixed;
     left: 50%;

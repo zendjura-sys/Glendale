@@ -42,14 +42,37 @@ function useElapsed(since: number | null) {
     return `${m}:${String(seconds % 60).padStart(2, '0')}`;
 }
 
-export function VoiceBar() {
+/**
+ * Панель розмови (дзвінок, голосова кімната, GameCast, ефір).
+ * `docked` — у ряду з нижнім меню: меню зсувається вправо, панель стоїть ліворуч на тій самій лінії.
+ * Без `docked` — окремо під шапкою (екрани без нижнього меню, напр. повноекранний чат).
+ */
+export function VoiceBar({ docked = false }: { docked?: boolean }) {
     const voice = useVoice();
     const elapsed = useElapsed(voice.connectedAt);
     if (voice.status === 'idle') return null;
 
     return (
-        <div className="fixed top-[72px] right-4 left-4 z-40 sm:left-auto sm:w-[380px]">
-            <div className="glass flex items-center gap-2 rounded-2xl p-2 pl-3 shadow-lg">
+        <div
+            className={
+                docked
+                    ? 'gc-dock-call'
+                    : 'fixed top-[72px] right-4 left-4 z-40 sm:left-auto sm:w-[380px]'
+            }
+            role="region"
+            aria-label={tr('Поточна розмова')}
+            // У ряду з меню: довге натискання/правий клік по панелі не відкриває перемикач режиму.
+            onContextMenu={docked ? (e) => e.stopPropagation() : undefined}
+            onPointerDown={docked ? (e) => e.stopPropagation() : undefined}
+        >
+            <div
+                className={cn(
+                    'flex items-center gap-2 p-2 pl-3',
+                    docked
+                        ? 'gc-dock-bar h-full'
+                        : 'glass rounded-2xl shadow-lg',
+                )}
+            >
                 {voice.status === 'connecting' ? (
                     <Loader2 className="size-4 shrink-0 animate-spin text-white/60" />
                 ) : (

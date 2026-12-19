@@ -8,6 +8,7 @@ import { ModeSwitchPanel } from '@/components/gc/mode-switch';
 import { PostComposer } from '@/components/gc/post-composer';
 import { ModuleIcon } from '@/components/gc/module-icon';
 import { useRail } from '@/components/gc/rail-widgets';
+import { VoiceBar } from '@/components/gc/voice-bar';
 import { api } from '@/lib/api';
 import { tr } from '@/lib/i18n';
 import { motionOr, SNAP } from '@/lib/motion';
@@ -470,108 +471,115 @@ export function LiveDock({
                         </m.div>
                     )}
                 </AnimatePresence>
-                <div
-                    ref={barRef}
-                    data-tour={header ? 'header-nav' : 'dock'}
-                    className={
-                        header
-                            ? 'gc-header-bar'
-                            : // Ім’я переходу — на самій панелі: на обгортці воно відрізало б розмиття від сторінки.
-                              'gc-dock-bar [view-transition-name:gc-tabbar]'
-                    }
-                >
-                    {primary.map((item, index) => {
-                        const active = !open && isActive(item.href, item.key);
-                        const link = (
-                            <Link
-                                key={item.key}
-                                href={item.href}
-                                {...({
-                                    prefetch: navPrefetch(),
-                                    cacheFor: NAV_CACHE,
-                                } as object)}
-                                onClick={() => playNavTick()}
-                                aria-current={active ? 'page' : undefined}
-                                title={item.label}
-                                aria-label={
-                                    item.badge > 0
-                                        ? `${item.label}: ${item.badge}`
-                                        : item.label
-                                }
-                                className={cn(
-                                    'gc-dock-item',
-                                    active && 'is-active',
-                                )}
-                            >
-                                {/* Шапка: підкладка-пігулка «переїжджає» між пунктами (як Tubelight, без лампи й світіння). */}
-                                {header && active && (
-                                    <m.span
-                                        layoutId="gc-tube"
-                                        aria-hidden
-                                        className="gc-tube"
-                                        transition={
-                                            reduce
-                                                ? { duration: 0 }
-                                                : {
-                                                      type: 'spring',
-                                                      stiffness: 420,
-                                                      damping: 34,
-                                                  }
-                                        }
-                                    />
-                                )}
-                                <span className="relative">
-                                    <ModuleIcon
-                                        name={item.icon}
-                                        active={active}
-                                        animated
-                                        size={header ? 20 : 22}
-                                    />
-                                    <Badge n={item.badge} />
-                                </span>
-                                <span className="gc-dock-label">
-                                    {header
-                                        ? item.label
-                                        : (MOBILE_LABEL[item.key] ??
-                                          item.label)}
-                                </span>
-                            </Link>
-                        );
-                        return !header &&
-                            index === Math.min(2, primary.length) - 1 ? (
-                            <Fragment key={item.key}>
-                                {link}
-                                <CreateButton />
-                            </Fragment>
-                        ) : (
-                            link
-                        );
-                    })}
-                    <button
-                        type="button"
-                        data-test={header ? 'header-menu' : 'mobile-menu'}
-                        data-tour="menu"
-                        aria-expanded={open}
-                        aria-label={header ? tr('Меню') : undefined}
-                        title={header ? tr('Меню') : undefined}
-                        onClick={() => setOpen((v) => !v)}
-                        className={cn(
-                            'gc-dock-item',
-                            // На ПК і планшеті меню — лише в шапці; у капсулі — розділи й «+».
-                            !header && 'gc-dock-menu',
-                            (open || restActive) && 'is-active',
-                        )}
+                <div className={header ? 'contents' : 'gc-dock-row'}>
+                    {/* Іде розмова — панель із «Завершити» стоїть ліворуч від меню на тій самій лінії. */}
+                    {!header && <VoiceBar docked />}
+                    <div
+                        ref={barRef}
+                        data-tour={header ? 'header-nav' : 'dock'}
+                        className={
+                            header
+                                ? 'gc-header-bar'
+                                : // Ім’я переходу — на самій панелі: на обгортці воно відрізало б розмиття від сторінки.
+                                  'gc-dock-bar [view-transition-name:gc-tabbar]'
+                        }
                     >
-                        <span className="relative">
-                            <Menu className="size-[22px]" />
-                            {restBadge > 0 && !open && (
-                                <span className="gc-dock-dot" aria-hidden />
+                        {primary.map((item, index) => {
+                            const active =
+                                !open && isActive(item.href, item.key);
+                            const link = (
+                                <Link
+                                    key={item.key}
+                                    href={item.href}
+                                    {...({
+                                        prefetch: navPrefetch(),
+                                        cacheFor: NAV_CACHE,
+                                    } as object)}
+                                    onClick={() => playNavTick()}
+                                    aria-current={active ? 'page' : undefined}
+                                    title={item.label}
+                                    aria-label={
+                                        item.badge > 0
+                                            ? `${item.label}: ${item.badge}`
+                                            : item.label
+                                    }
+                                    className={cn(
+                                        'gc-dock-item',
+                                        active && 'is-active',
+                                    )}
+                                >
+                                    {/* Шапка: підкладка-пігулка «переїжджає» між пунктами (як Tubelight, без лампи й світіння). */}
+                                    {header && active && (
+                                        <m.span
+                                            layoutId="gc-tube"
+                                            aria-hidden
+                                            className="gc-tube"
+                                            transition={
+                                                reduce
+                                                    ? { duration: 0 }
+                                                    : {
+                                                          type: 'spring',
+                                                          stiffness: 420,
+                                                          damping: 34,
+                                                      }
+                                            }
+                                        />
+                                    )}
+                                    <span className="relative">
+                                        <ModuleIcon
+                                            name={item.icon}
+                                            active={active}
+                                            animated
+                                            size={header ? 20 : 22}
+                                        />
+                                        <Badge n={item.badge} />
+                                    </span>
+                                    <span className="gc-dock-label">
+                                        {header
+                                            ? item.label
+                                            : (MOBILE_LABEL[item.key] ??
+                                              item.label)}
+                                    </span>
+                                </Link>
+                            );
+                            return !header &&
+                                index === Math.min(2, primary.length) - 1 ? (
+                                <Fragment key={item.key}>
+                                    {link}
+                                    <CreateButton />
+                                </Fragment>
+                            ) : (
+                                link
+                            );
+                        })}
+                        <button
+                            type="button"
+                            data-test={header ? 'header-menu' : 'mobile-menu'}
+                            data-tour="menu"
+                            aria-expanded={open}
+                            aria-label={header ? tr('Меню') : undefined}
+                            title={header ? tr('Меню') : undefined}
+                            onClick={() => setOpen((v) => !v)}
+                            className={cn(
+                                'gc-dock-item',
+                                // На ПК і планшеті меню — лише в шапці; у капсулі — розділи й «+».
+                                !header && 'gc-dock-menu',
+                                (open || restActive) && 'is-active',
                             )}
-                        </span>
-                        {!header && (
-                            <span className="gc-dock-label">{tr('Меню')}</span>
-                        )}
-                    </button>
+                        >
+                            <span className="relative">
+                                <Menu className="size-[22px]" />
+                                {restBadge > 0 && !open && (
+                                    <span className="gc-dock-dot" aria-hidden />
+                                )}
+                            </span>
+                            {!header && (
+                                <span className="gc-dock-label">
+                                    {tr('Меню')}
+                                </span>
+                            )}
+                        </button>
+                    </div>
                 </div>
             </nav>
         </>

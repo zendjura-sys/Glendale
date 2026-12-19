@@ -468,7 +468,8 @@ export default function SocialLayout({ children }: PropsWithChildren) {
                         )}
                     </main>
                 </div>
-                <VoiceBar />
+                {/* Є нижнє меню — панель розмови живе в його ряду (LiveDock). */}
+                {chatImmersive && <VoiceBar />}
                 <CallStage />
                 {modules.includes('music') && (
                     <>
