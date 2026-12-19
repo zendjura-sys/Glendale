@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Services\Ai\AiAssistant;
+use App\Services\Ai\AiException;
+use App\Services\Ai\SiteAssistant;
 use App\Services\Search\SiteSearch;
 use App\Support\Plugins\Plugins;
 use Illuminate\Http\JsonResponse;
@@ -22,6 +24,20 @@ class SearchController extends Controller
     private const PER_ALL = 4;
 
     private const PER_KIND = 30;
+
+    public function assisted(Request $request, SiteAssistant $assistant, SiteSearch $search): JsonResponse
+    {
+        $data = $request->validate(['q' => ['required', 'string', 'min:2', 'max:80']]);
+        $query = $data['q'];
+        try {
+            $term = $assistant->searchTerm($request->user(), $query);
+        } catch (AiException $e) {
+            return response()->json(['message' => $e->getMessage()], 429);
+        }
+        $result = $search->search($term, $request->user(), self::PER_ALL);
+
+        return response()->json(['term' => $term, 'hits' => $result['hits']]);
+    }
 
     public function index(Request $request, SiteSearch $search): Response|JsonResponse
     {

@@ -672,23 +672,7 @@ class _LobbyShortcutsState extends State<LobbyShortcuts> {
                       padding: const EdgeInsets.only(top: 7),
                       child: _Directory(actions: extra, close: () => setState(() => open = false)),
                     )
-                  : Padding(
-                      padding: const EdgeInsets.only(top: 10),
-                      child: Glass(
-                        radius: 24,
-                        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 13),
-                        onTap: () => context.push('/search'),
-                        child: Row(
-                          children: [
-                            Icon(LucideIcons.search, size: 19, color: muted),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Text(tr('Пошук у GameCon'), style: body(14, color: muted)),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
+                  : const SizedBox.shrink(),
             ),
           ],
         );
@@ -721,7 +705,7 @@ enum _Category {
   static _Category forPath(String path) => switch (path) {
     '/configs' || '/tools/nicknames' || '/map' || '/ideas' => tools,
     '/music' || '/photos' || '/shows' || '/livecast' || '/podcasts' || '/articles' || '/moments' || '/games/trailers' || '/music/quiz' => media,
-    '/messages' || '/friends' || '/people' || '/phone' || '/communities' || '/discussions' || '/invite' || '/events' || '/feed' => social,
+    '/messages' || '/friends' || '/phone' || '/communities' || '/discussions' || '/invite' || '/events' || '/feed' => social,
     '/today' ||
     '/saved' ||
     '/later' ||
@@ -736,6 +720,13 @@ enum _Category {
   };
 }
 
+Iterable<NavItem> matchingSections(HomeNavigation layout, String input) {
+  final q = input.trim().toLowerCase();
+  if (q.length < 2) return const [];
+  return layout.items.values.where((item) => !HomeNavigation.carouselOnly.contains(item.path) &&
+      [item.title, item.label, _Category.forPath(item.path).label].any((label) => label.toLowerCase().contains(q)));
+}
+
 class _Directory extends StatefulWidget {
   const _Directory({required this.actions, required this.close});
   final VoidCallback close;
@@ -746,7 +737,6 @@ class _Directory extends StatefulWidget {
 }
 
 class _DirectoryState extends State<_Directory> {
-  final search = TextEditingController();
   _Category? selected;
   final pulses = <String, String>{};
 
@@ -765,12 +755,6 @@ class _DirectoryState extends State<_Directory> {
     } catch (_) {
       // Статус може бути недоступним, але розділ усе одно відкривається.
     }
-  }
-
-  @override
-  void dispose() {
-    search.dispose();
-    super.dispose();
   }
 
   void select(_Category? category) {
@@ -876,17 +860,6 @@ class _DirectoryState extends State<_Directory> {
       (groups[_Category.forPath(entry.key)] ??= {})[entry.key] = entry.value;
     }
     final category = groups.containsKey(selected) ? selected : null;
-    final query = search.text.trim().toLowerCase();
-    final matches = <_Category, List<HomeAction>>{};
-    if (query.isNotEmpty) {
-      for (final group in _Category.values) {
-        final items = groups[group]?.values;
-        if (items == null) continue;
-        final includeAll = group.label.toLowerCase().contains(query);
-        final found = items.where((item) => includeAll || item.label.toLowerCase().contains(query)).toList();
-        if (found.isNotEmpty) matches[group] = found;
-      }
-    }
     final entries = groups[category];
     final hero = entries == null ? null : entries['/game-nights'] ?? entries.values.first;
     return PopScope(
@@ -895,8 +868,6 @@ class _DirectoryState extends State<_Directory> {
         if (didPop) return;
         if (category != null) {
           select(null);
-        } else if (search.text.isNotEmpty) {
-          setState(search.clear);
         } else {
           widget.close();
         }
@@ -927,41 +898,9 @@ class _DirectoryState extends State<_Directory> {
                     ],
                   ),
                   if (category == null) ...[
-                    GcField(
-                      controller: search,
-                      label: tr('Знайти розділ або категорію'),
-                      suffixIcon: search.text.isEmpty
-                          ? null
-                          : IconButton(
-                              tooltip: tr('Очистити пошук'),
-                              onPressed: () => setState(search.clear),
-                              icon: Icon(LucideIcons.x, size: 18, color: muted),
-                            ),
-                      icon: LucideIcons.search,
-                      dense: true,
-                      pill: true,
-                      onSubmit: () => FocusScope.of(context).unfocus(),
-                      onChanged: (_) => setState(() {}),
-                    ),
-                    const SizedBox(height: 4),
-                    if (query.isEmpty) ...[
-                      for (final group in _Category.values)
-                        if (groups[group] case final entries?)
-                          row(group.icon, group.label, () => select(group), hint: entries.values.take(2).map((e) => e.label).join(' · ')),
-                    ] else ...[
-                      if (matches.isEmpty)
-                        Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Text(tr('Нічого не знайдено'), style: body(14, color: muted)),
-                        ),
-                      for (final match in matches.entries) ...[
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(7, 10, 7, 2),
-                          child: Semantics(header: true, child: Text(match.key.label, style: body(13, color: muted, weight: FontWeight.w600))),
-                        ),
-                        for (final item in match.value) row(item.icon, item.label, item.onTap),
-                      ],
-                    ],
+                    for (final group in _Category.values)
+                      if (groups[group] case final entries?)
+                        row(group.icon, group.label, () => select(group), hint: entries.values.take(2).map((e) => e.label).join(' · ')),
                   ] else if (entries != null && hero != null) ...[
                     feature(category, hero),
                     for (final entry in entries.entries)
@@ -970,8 +909,8 @@ class _DirectoryState extends State<_Directory> {
                 ],
               ),
             ),
-            // Пошук і зміна категорії не мають повторно завантажувати каталог.
-            Offstage(offstage: category != null || query.isNotEmpty, child: const MoreInGameCon()),
+            // Зміна категорії не має повторно завантажувати каталог.
+            Offstage(offstage: category != null, child: const MoreInGameCon()),
           ],
         ),
       ),

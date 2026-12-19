@@ -657,6 +657,7 @@ Route::prefix('v1')->group(function () {
             Route::post('help-assistant', [AiToolsController::class, 'assistant'])->middleware('throttle:20,1');
             // Один пошук на весь сайт: люди, кіно, музика, ігри, сервери, спільноти, клани, сім'ї.
             Route::get('search', [SearchController::class, 'index'])->middleware('throttle:120,1');
+            Route::post('search/assisted', [SearchController::class, 'assisted'])->middleware('throttle:10,1');
             Route::post('search/screenshot', [SearchController::class, 'screenshot'])->middleware('throttle:10,1');
             Route::get('search/quick', [PeopleController::class, 'quick'])->middleware('throttle:120,1');
             // Імпорт друзів зі Steam (№279).

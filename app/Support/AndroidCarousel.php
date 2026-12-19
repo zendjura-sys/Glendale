@@ -27,7 +27,6 @@ final class AndroidCarousel
         'messages' => 'Чати',
         'phone' => 'Телефон',
         'friends' => 'Друзі',
-        'people' => 'Пошук людей',
         'photos' => 'Фото',
         'moments' => 'Моменти',
         'quests' => 'Завдання',

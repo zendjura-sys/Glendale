@@ -233,28 +233,14 @@ void main() {
             await tester.binding.handlePopRoute();
           }
           await tester.pumpAndSettle();
-          final field = find.descendant(of: find.byType(LobbyShortcuts), matching: find.byType(EditableText));
-          await tester.enterText(field, ' МЕДІА ');
-          await tester.pumpAndSettle();
-          expect(find.text('Подкасти'), findsOneWidget);
-          expect(find.text('Фото'), findsOneWidget);
-          expect(find.text('Музика'), findsOneWidget); // Лише швидка кнопка.
-          expect(find.text('Дуелі'), findsNothing);
-          await capture('$label-search');
-          await tester.tap(find.byTooltip('Очистити пошук'));
-          await tester.pumpAndSettle();
-          expect(find.text('Ігровий простір'), findsOneWidget);
+          expect(find.descendant(of: find.byType(LobbyShortcuts), matching: find.byType(EditableText)), findsNothing);
+          expect(matchingSections(session.navigation, ' МЕДІА ').map((i) => i.path), contains('/music'));
+          expect(matchingSections(session.navigation, 'ЗБЕРЕ').map((i) => i.path), contains('/saved'));
+          expect(session.navigation.items, isNot(contains('/people')));
           expect(session._hub.catalogRequests, 1);
-          await tester.enterText(field, 'ЗБЕРЕ');
-          await tester.pumpAndSettle();
-          expect(find.text('Збережене'), findsOneWidget);
-          expect(find.text('Дуелі'), findsNothing);
-          await tester.enterText(field, 'Клани');
-          await tester.pumpAndSettle();
-          expect(find.text('Нічого не знайдено'), findsOneWidget);
           await tester.tap(find.text('Згорнути'));
           await tester.pumpAndSettle();
-          expect(find.text('Пошук у GameCon'), findsOneWidget);
+          expect(find.text('Пошук у GameCon'), findsNothing);
           await tester.tap(find.text('Більше'));
           await tester.pumpAndSettle();
           expect(find.text('Усі розділи'), findsOneWidget);
@@ -410,7 +396,7 @@ void main() {
           routes: [
             GoRoute(
               path: '/settings',
-              builder: (_, _) => const SettingsScreen(initialTab: 'app'),
+              builder: (_, _) => const SettingsScreen(initialTab: 'appearance'),
             ),
           ],
         ),

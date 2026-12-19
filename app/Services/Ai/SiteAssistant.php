@@ -28,6 +28,25 @@ class SiteAssistant
         private readonly HelpCatalog $help,
     ) {}
 
+    /** Передаємо моделі лише запит, доступ до результатів перевіряє SiteSearch. */
+    public function searchTerm(User $user, string $query): string
+    {
+        if (! app(Plugins::class)->on('ai_site_assistant')) {
+            return $query;
+        }
+        $this->limit($user);
+        try {
+            $term = trim($this->ai->complete(
+                'Виділи один короткий пошуковий запит для GameCon. Для навігації поверни назву розділу українською (наприклад, «де слухати пісні» → Музика). Для матеріалів поверни ключове слово чи назву з оригіналу. Лише текст, без лапок, посилань та пояснень.',
+                [['role' => 'user', 'content' => $query]], 64, task: 'assistant',
+            ));
+        } catch (AiException) {
+            return $query;
+        }
+
+        return preg_match('/^[\p{L}\p{N} .+&#’\'_-]{2,80}$/uD', $term) ? $term : $query;
+    }
+
     /**
      * @param  list<array{role: 'user'|'assistant', content: string}>  $history
      * @return array{answer: string, sources: list<array{title: string, url: string}>, ai: bool, actions: list<array{label: string, href: string}>}

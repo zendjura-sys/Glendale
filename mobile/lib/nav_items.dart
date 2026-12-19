@@ -23,7 +23,6 @@ final navCatalog = [
   NavItem('/messages', tr('Чати'), tr('Повідомлення'), LucideIcons.messageCircle, LucideIcons.messageCircle500),
   NavItem('/phone', tr('Телефон'), tr('Телефон'), LucideIcons.phone, LucideIcons.phone500),
   NavItem('/friends', tr('Друзі'), tr('Друзі'), LucideIcons.usersRound, LucideIcons.usersRound500),
-  NavItem('/people', tr('Пошук'), tr('Пошук людей'), LucideIcons.search, LucideIcons.search500),
   NavItem('/communities', tr('Спільноти'), tr('Спільноти'), LucideIcons.shield, LucideIcons.shield500),
   NavItem('/photos', tr('Фото'), tr('Фотографії'), LucideIcons.image, LucideIcons.image500),
   NavItem('/servers', tr('Сервери'), tr('Сервери GTA'), LucideIcons.server, LucideIcons.server500),
@@ -45,7 +44,6 @@ const _moduleKeys = {
   'profile',
   'feed',
   'friends',
-  'people',
   'messages',
   'phone',
   'communities',
@@ -177,7 +175,7 @@ class HomeNavigation {
       add(NavZone.carousel, path);
     }
     for (final path in ['/games', '/communities', '/music', '/families', '/tournaments', '/party',
-      '/photos', '/events', '/clans', '/moments', '/discussions', '/quests', '/servers', '/articles', '/phone', '/people',
+      '/photos', '/events', '/clans', '/moments', '/discussions', '/quests', '/servers', '/articles', '/phone',
     ]) {
       add(NavZone.quick, path);
     }

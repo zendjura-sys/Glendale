@@ -8,7 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import 'ai_helpers.dart';
+import 'nav_items.dart';
 import 'api.dart';
 import 'data_saver.dart';
 import 'home_carousels.dart';
@@ -422,8 +422,8 @@ class _SearchScreenState extends State<SearchScreen> {
   List<String> popular = [];
   // Дії режиму («Почати ефір», «Знайти паті»…) — той самий список, що в Ctrl+K на сайті й ПК.
   List<Map<String, dynamic>> actions = [];
-  // Питання ШІ-помічнику з поля пошуку («що нового в друзів?», «знайди паті в CS2 на вечір»).
-  String? aiQuestion;
+  String? assistedTerm;
+  int requestId = 0;
 
   @override
   void initState() {
@@ -508,26 +508,41 @@ class _SearchScreenState extends State<SearchScreen> {
     super.dispose();
   }
 
-  Future<void> _search() async {
+  Future<void> _search({bool assisted = false}) async {
+    debounce?.cancel();
+    final id = ++requestId;
+    assistedTerm = null;
     final q = query.text.trim();
     if (q.length < 2) {
       setState(() {
         users = [];
         communities = [];
         hits = [];
+        loading = false;
       });
       return;
     }
     final api = AppScope.read(context).session.api;
     setState(() => loading = true);
     try {
+      if (assisted) {
+        final response = await api.post(Api.site('/search/assisted'), {'q': q});
+        if (!mounted || id != requestId) return;
+        setState(() {
+          assistedTerm = text(response['term']);
+          final seen = <Object?>{};
+          hits = [...maps(response['hits']), ...hits].where((h) =>
+              !_filmResult(h) && h['kind'] != 'user' && h['kind'] != 'community' && seen.add(h['href'])).toList();
+        });
+        return;
+      }
       final encoded = Uri.encodeQueryComponent(q);
       final results = await Future.wait([
         api.get('/api/v1/search?q=$encoded'),
         api.get('/api/v1/communities?tab=all&q=$encoded').catchError((_) => <String, dynamic>{}),
         api.get(Api.site('/search/quick?q=$encoded')).catchError((_) => <String, dynamic>{}),
       ]);
-      if (!mounted || query.text.trim() != q) return;
+      if (!mounted || id != requestId || query.text.trim() != q) return;
       setState(() {
         users = maps(results[0]['users']);
         communities = Listing.parse(results[1]['communities']).items.take(6).toList();
@@ -536,15 +551,20 @@ class _SearchScreenState extends State<SearchScreen> {
         actions = maps(results[2]['actions']).where((a) => !_filmResult(a)).toList();
       });
     } catch (e) {
-      if (mounted) toast(context, e);
+      if (mounted && id == requestId) toast(context, e);
     } finally {
-      if (mounted) setState(() => loading = false);
+      if (mounted && id == requestId) setState(() => loading = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final q = query.text.trim();
+    final layout = AppScope.of(context).session.navigation;
+    final sections = <String, NavItem>{
+      for (final term in [q, ?assistedTerm])
+        for (final item in matchingSections(layout, term)) item.path: item,
+    };
     return ScreenScroll(
       children: [
         Row(
@@ -558,10 +578,17 @@ class _SearchScreenState extends State<SearchScreen> {
                 icon: LucideIcons.search,
                 autofocus: widget.initial.isEmpty,
                 dense: true,
-                onChanged: (_) {
+                onChanged: (value) {
                   debounce?.cancel();
                   debounce = Timer(const Duration(milliseconds: 300), _search);
-                  setState(() => aiQuestion = null);
+                  setState(() {
+                    requestId++;
+                    assistedTerm = null;
+                    hits = [];
+                    users = [];
+                    communities = [];
+                    loading = value.trim().length >= 2;
+                  });
                 },
                 onSubmit: () {
                   _search();
@@ -577,15 +604,22 @@ class _SearchScreenState extends State<SearchScreen> {
         ),
         const SizedBox(height: 14),
         if (actions.isNotEmpty) ...[SearchActions(actions: actions), const SizedBox(height: 12)],
-        if (aiQuestion != null) ...[SiteAssistantCard(key: ValueKey(aiQuestion), initial: aiQuestion), const SizedBox(height: 12)]
-        else if (q.length >= 2) ...[
+        if (sections.isNotEmpty) ...[
+          CardTitle(tr('Розділи'), icon: LucideIcons.layoutGrid),
+          Wrap(spacing: 8, children: [
+            for (final item in sections.values)
+              ActionChip(avatar: Icon(item.icon, size: 16), label: Text(item.title), onPressed: () => context.push(item.path)),
+          ]),
+          const SizedBox(height: 12),
+        ],
+        if (q.length >= 2 && q.length <= 80) ...[
           Glass(
             padding: EdgeInsets.zero,
             child: ListTile(
               leading: Icon(LucideIcons.bot, color: primary),
-              title: Text(tr('Спитати ШІ-помічника'), style: body(14, weight: FontWeight.w600)),
-              subtitle: Text(q, maxLines: 1, overflow: TextOverflow.ellipsis, style: body(12.5, color: muted)),
-              onTap: () => setState(() => aiQuestion = q),
+              title: Text(tr('Знайти за допомогою ШІ'), style: body(14, weight: FontWeight.w600)),
+              subtitle: Text(assistedTerm ?? q, maxLines: 1, overflow: TextOverflow.ellipsis, style: body(12.5, color: muted)),
+              onTap: loading ? null : () => _search(assisted: true),
             ),
           ),
           const SizedBox(height: 12),
@@ -610,7 +644,7 @@ class _SearchScreenState extends State<SearchScreen> {
           )
         else if (q.length < 2)
           QuietEmpty(icon: LucideIcons.search, text: tr('Введіть щонайменше 2 символи'))
-        else if (users.isEmpty && communities.isEmpty && hits.isEmpty)
+        else if (sections.isEmpty && users.isEmpty && communities.isEmpty && hits.isEmpty)
           QuietEmpty(icon: LucideIcons.userRoundSearch, text: tr('За запитом «{q}» нічого не знайдено', {'q': q}))
         else ...[
           if (users.isNotEmpty)

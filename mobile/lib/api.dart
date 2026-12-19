@@ -201,7 +201,7 @@ class Api {
     final json = decoded is Map<String, dynamic> ? decoded : (decoded is Map ? Map<String, dynamic>.from(decoded) : <String, dynamic>{});
     if (method == 'GET' && OfflineCache.cacheable(path)) {
       OfflineCache.setOwner(token());
-      unawaited(OfflineCache.save(path, json));
+      await OfflineCache.save(path, json);
     }
     return json;
   }
