@@ -492,43 +492,36 @@ class _LobbyShortcutsState extends State<LobbyShortcuts> {
           onTap: () => setState(() => open = !open),
         ),
     ];
+    final scale = MediaQuery.textScalerOf(context).scale(12) / 12;
     Widget tile(HomeAction item, {bool small = false}) => Glass(
       radius: 17,
       padding: const EdgeInsets.symmetric(horizontal: 3),
       onTap: item.onTap,
-      child: SizedBox(
-        height: small ? 66 : 72,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: small ? 66 : 42 + 32 * scale),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            AnimatedLucideIcon(
-              child: Icon(item.icon, size: small ? 21 : 19, color: ink),
-            ),
+            AnimatedLucideIcon(child: Icon(item.icon, size: small ? 21 : 19, color: ink)),
             const SizedBox(height: 6),
-            SizedBox(
-              height: small ? 16 : 30,
-              child: Center(
-                child: item.label.length <= 12 && MediaQuery.textScalerOf(context).scale(10) <= 11
-                    ? FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(item.label, style: body(small ? 10 : 12, weight: FontWeight.w600)),
-                      )
-                    : Text(
-                        item.label,
-                        textAlign: TextAlign.center,
-                        maxLines: small ? 1 : 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: body(small ? 10 : 12, weight: FontWeight.w600),
-                      ),
-              ),
-            ),
+            if (small)
+              SizedBox(
+                height: 16,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(item.label, style: body(10, weight: FontWeight.w600)),
+                ),
+              )
+            else
+              Text(item.label, textAlign: TextAlign.center, style: body(12, weight: FontWeight.w600)),
           ],
         ),
       ),
     );
     return LayoutBuilder(
       builder: (context, box) {
-        final wideLabels = MediaQuery.textScalerOf(context).scale(10) > 11 || box.maxWidth < 320;
+        final wideLabels = scale > 1.1 || box.maxWidth < 320;
+        final columns = (box.maxWidth / (88 * scale)).floor().clamp(1, 3);
         Widget grid(List<HomeAction> list, int columns, {bool small = false}) => Wrap(
           spacing: 6,
           runSpacing: 7,
@@ -543,7 +536,7 @@ class _LobbyShortcutsState extends State<LobbyShortcuts> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (top.isNotEmpty) grid(top, wideLabels ? 3 : top.length, small: !wideLabels),
+            if (top.isNotEmpty) grid(top, wideLabels ? columns : top.length, small: !wideLabels),
             AnimatedSize(
               duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 270),
               alignment: Alignment.topCenter,
@@ -758,7 +751,16 @@ class _DirectoryState extends State<_Directory> {
     }
     final category = groups.containsKey(selected) ? selected : null;
     final query = search.text.trim().toLowerCase();
-    final matches = widget.actions.values.where((a) => a.label.toLowerCase().contains(query));
+    final matches = <_Category, List<HomeAction>>{};
+    if (query.isNotEmpty) {
+      for (final group in _Category.values) {
+        final items = groups[group]?.values;
+        if (items == null) continue;
+        final includeAll = group.label.toLowerCase().contains(query);
+        final found = items.where((item) => includeAll || item.label.toLowerCase().contains(query)).toList();
+        if (found.isNotEmpty) matches[group] = found;
+      }
+    }
     final entries = groups[category];
     final hero = entries == null ? null : entries['/game-nights'] ?? entries.values.first;
     return PopScope(
@@ -775,57 +777,76 @@ class _DirectoryState extends State<_Directory> {
       },
       child: Glass(
         padding: const EdgeInsets.fromLTRB(10, 5, 10, 10),
-        child: AnimatedSwitcher(
-          duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 180),
-          child: Column(
-            key: ValueKey(category),
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            AnimatedSwitcher(
+              duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 180),
+              child: Column(
+                key: ValueKey(category),
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  if (category != null)
-                    IconButton(tooltip: tr('Усі розділи'), icon: const Icon(LucideIcons.chevronLeft), onPressed: () => select(null))
-                  else
-                    const SizedBox(width: 6),
-                  Expanded(child: Text(category?.label ?? tr('Усі розділи'), style: display(18))),
-                  IconButton(
-                    tooltip: tr('Розташування розділів'),
-                    onPressed: edit,
-                    icon: Icon(category == null ? LucideIcons.slidersHorizontal : LucideIcons.pencil, size: 19),
+                  Row(
+                    children: [
+                      if (category != null)
+                        IconButton(tooltip: tr('Усі розділи'), icon: const Icon(LucideIcons.chevronLeft), onPressed: () => select(null))
+                      else
+                        const SizedBox(width: 6),
+                      Expanded(child: Text(category?.label ?? tr('Усі розділи'), style: display(18))),
+                      IconButton(
+                        tooltip: tr('Розташування розділів'),
+                        onPressed: edit,
+                        icon: Icon(category == null ? LucideIcons.slidersHorizontal : LucideIcons.pencil, size: 19),
+                      ),
+                    ],
                   ),
+                  if (category == null) ...[
+                    GcField(
+                      controller: search,
+                      label: tr('Знайти розділ або категорію'),
+                      suffixIcon: search.text.isEmpty
+                          ? null
+                          : IconButton(
+                              tooltip: tr('Очистити пошук'),
+                              onPressed: () => setState(search.clear),
+                              icon: Icon(LucideIcons.x, size: 18, color: muted),
+                            ),
+                      icon: LucideIcons.search,
+                      dense: true,
+                      pill: true,
+                      onSubmit: () => FocusScope.of(context).unfocus(),
+                      onChanged: (_) => setState(() {}),
+                    ),
+                    const SizedBox(height: 4),
+                    if (query.isEmpty) ...[
+                      for (final group in _Category.values)
+                        if (groups[group] case final entries?)
+                          row(group.icon, group.label, () => select(group), hint: entries.values.take(2).map((e) => e.label).join(' · ')),
+                    ] else ...[
+                      if (matches.isEmpty)
+                        Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Text(tr('Нічого не знайдено'), style: body(14, color: muted)),
+                        ),
+                      for (final match in matches.entries) ...[
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(7, 10, 7, 2),
+                          child: Semantics(header: true, child: Text(match.key.label, style: body(13, color: muted, weight: FontWeight.w600))),
+                        ),
+                        for (final item in match.value) row(item.icon, item.label, item.onTap),
+                      ],
+                    ],
+                  ] else if (entries != null && hero != null) ...[
+                    feature(category, hero),
+                    for (final entry in entries.entries)
+                      if (entry.value != hero) row(entry.value.icon, entry.value.label, entry.value.onTap, hint: pulses[entry.key]),
+                  ],
                 ],
               ),
-              if (category == null) ...[
-                GcField(
-                  controller: search,
-                  label: tr('Знайти розділ'),
-                  icon: LucideIcons.search,
-                  dense: true,
-                  pill: true,
-                  onSubmit: () => FocusScope.of(context).unfocus(),
-                  onChanged: (_) => setState(() {}),
-                ),
-                const SizedBox(height: 4),
-                if (query.isEmpty) ...[
-                  for (final group in _Category.values)
-                    if (groups[group] case final entries?)
-                      row(group.icon, group.label, () => select(group), hint: entries.values.take(2).map((e) => e.label).join(' · ')),
-                  const MoreInGameCon(),
-                ] else ...[
-                  if (matches.isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Text(tr('Нічого не знайдено'), style: body(14, color: muted)),
-                    ),
-                  for (final item in matches) row(item.icon, item.label, item.onTap),
-                ],
-              ] else if (entries != null && hero != null) ...[
-                feature(category, hero),
-                for (final entry in entries.entries)
-                  if (entry.value != hero) row(entry.value.icon, entry.value.label, entry.value.onTap, hint: pulses[entry.key]),
-              ],
-            ],
-          ),
+            ),
+            // Пошук і зміна категорії не мають повторно завантажувати каталог.
+            Offstage(offstage: category != null || query.isNotEmpty, child: const MoreInGameCon()),
+          ],
         ),
       ),
     );

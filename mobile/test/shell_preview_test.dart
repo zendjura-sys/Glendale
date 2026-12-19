@@ -26,9 +26,12 @@ import 'support/fonts.dart';
 
 class _HubApi extends Api {
   _HubApi() : super(() => null);
+  int catalogRequests = 0;
 
   @override
-  Future<Map<String, dynamic>> get(String path, {Map<String, String>? headers}) async => path == Api.site('/me/hub')
+  Future<Map<String, dynamic>> get(String path, {Map<String, String>? headers}) async {
+    if (path == Api.site('/settings/sections')) catalogRequests++;
+    return path == Api.site('/me/hub')
       ? {
           'family': {
             'name': 'APEX',
@@ -47,6 +50,7 @@ class _HubApi extends Api {
           },
         }
       : {};
+  }
 }
 
 class _PreviewSession extends Session {
@@ -98,6 +102,34 @@ void main() {
   setUpAll(() async {
     if (out == null) return;
     await loadTestFonts();
+  });
+
+  testWidgets('Швидкі кнопки на вузькому екрані з подвійним шрифтом', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final session = _PreviewSession(await SharedPreferences.getInstance());
+    tester.view.physicalSize = const Size(320, 720);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(
+      theme: gameConTheme(),
+      home: Scaffold(body: MediaQuery(
+        data: const MediaQueryData(size: Size(320, 720), textScaler: TextScaler.linear(2)),
+        child: AppScope(
+          session: session,
+          player: TrackPlayer(),
+          child: SingleChildScrollView(child: LobbyShortcuts(layout: session.navigation)),
+        ),
+      )),
+    ));
+    await tester.pumpAndSettle();
+    final label = find.text('Спільноти');
+    expect(tester.widget<Text>(label).maxLines, isNull);
+    expect(tester.getSize(label).height, greaterThan(16));
+    await tester.ensureVisible(find.text('Більше'));
+    await tester.tap(find.text('Більше'));
+    await tester.pumpAndSettle();
+    expect(find.text('Усі розділи'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   // Сезонні прикраси (Хелловін, Новий рік) у стрічці телефона — темна й світла теми.
@@ -202,6 +234,17 @@ void main() {
           }
           await tester.pumpAndSettle();
           final field = find.descendant(of: find.byType(LobbyShortcuts), matching: find.byType(EditableText));
+          await tester.enterText(field, ' МЕДІА ');
+          await tester.pumpAndSettle();
+          expect(find.text('Подкасти'), findsOneWidget);
+          expect(find.text('Фото'), findsOneWidget);
+          expect(find.text('Музика'), findsOneWidget); // Лише швидка кнопка.
+          expect(find.text('Дуелі'), findsNothing);
+          await capture('$label-search');
+          await tester.tap(find.byTooltip('Очистити пошук'));
+          await tester.pumpAndSettle();
+          expect(find.text('Ігровий простір'), findsOneWidget);
+          expect(session._hub.catalogRequests, 1);
           await tester.enterText(field, 'ЗБЕРЕ');
           await tester.pumpAndSettle();
           expect(find.text('Збережене'), findsOneWidget);

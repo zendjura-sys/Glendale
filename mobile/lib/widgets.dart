@@ -336,11 +336,13 @@ class GcField extends StatelessWidget {
     this.autofocus = false,
     this.dense = false,
     this.pill = false,
+    this.suffixIcon,
     super.key,
   });
 
   /// Капсула (пошук); інакше — заокруглення 22.
   final bool pill;
+  final Widget? suffixIcon;
   final TextEditingController controller;
   final String label;
   final bool obscure;
@@ -377,6 +379,7 @@ class GcField extends StatelessWidget {
         hintText: label,
         hintStyle: body(15, color: muted),
         prefixIcon: icon == null ? null : Icon(icon, color: muted, size: 18),
+        suffixIcon: suffixIcon,
         prefixText: prefixText,
         prefixStyle: body(15, color: muted),
         filled: false,
