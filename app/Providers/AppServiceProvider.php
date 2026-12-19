@@ -20,6 +20,7 @@ use App\Models\PostAttachment;
 use App\Models\User;
 use App\Services\Accounts\AccountSwitcher;
 use App\Services\Auth\AccountSecurity;
+use App\Services\Communities\CommunityPermissions;
 use App\Services\Communities\CommunityPoints;
 use App\Services\CommunityService;
 use App\Services\Edge\EdgeNode;
@@ -96,6 +97,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(Affiliations::class);
         $this->app->scoped(UserRoles::class);
         $this->app->scoped(Experiments::class);
+        $this->app->scoped(CommunityPermissions::class);
         $this->app->singleton(ModuleManager::class, fn () => new ModuleManager(config('modules')));
         $this->app->singleton(SiteSettings::class);
         $this->app->scoped(Translations::class);

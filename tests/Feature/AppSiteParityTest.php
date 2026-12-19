@@ -218,6 +218,9 @@ class AppSiteParityTest extends TestCase
             $this->withToken($token)->getJson("/api/v1/site/c/{$community->slug}/{$path}")->assertOk()->assertJsonStructure([explode('.', $key)[0]]);
         }
         $this->withToken($token)->getJson('/api/v1/site/community-season')->assertOk()->assertJsonStructure(['board', 'winners']);
+        // Права ролі змінюються і з застосунку.
+        $role = $this->withToken($token)->postJson("/api/v1/site/c/{$community->slug}/roles", ['name' => 'Модератор'])->assertOk()->json('role.id');
+        $this->withToken($token)->putJson("/api/v1/site/c/{$community->slug}/roles/{$role}", ['permissions' => ['announce']])->assertOk()->assertJsonPath('role.permissions', ['announce']);
     }
 
     public function test_app_and_site_get_hub(): void

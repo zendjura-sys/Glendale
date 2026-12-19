@@ -32,9 +32,10 @@ class CommunityChannels
         private readonly Messenger $messenger,
     ) {}
 
+    /** Канали й категорії: керівники або роль із правом «Керує каналами». */
     public function canManage(Community $community, ?User $user): bool
     {
-        return $user !== null && ((bool) $community->membershipFor($user)?->isManager() || $user->isStaff());
+        return app(CommunityPermissions::class)->has($community, $user, CommunityPermissions::MANAGE_CHANNELS);
     }
 
     /**
@@ -60,21 +61,21 @@ class CommunityChannels
                 return false;
             }
         }
-        if (! $channel->is_private || $membership?->isManager() || $user->isStaff()) {
+        if (! $channel->is_private || app(CommunityPermissions::class)->has($channel->community, $user, CommunityPermissions::PRIVATE_CHANNELS, $membership)) {
             return true;
         }
 
         return $channel->members()->where('users.id', $user->id)->exists();
     }
 
-    /** Писати в «Оголошення» можуть лише адміністратори; в текстовий — усі, хто бачить канал. */
+    /** Писати в «Оголошення» — керівники й роль із правом «Оголошення»; в текстовий — усі, хто бачить канал. */
     public function canPost(CommunityChannel $channel, User $user): bool
     {
         if ($channel->isVoice() || ! $this->canView($channel, $user)) {
             return false;
         }
 
-        return $channel->type === CommunityChannel::TEXT || $this->canManage($channel->community, $user);
+        return $channel->type === CommunityChannel::TEXT || app(CommunityPermissions::class)->has($channel->community, $user, CommunityPermissions::ANNOUNCE);
     }
 
     /**

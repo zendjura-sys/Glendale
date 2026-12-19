@@ -1186,6 +1186,8 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
   Widget build(BuildContext context) {
     final counts = mapOf(page['counts']);
     final admin = page['isAdmin'] == true;
+    // Заявки бачить адмін або той, кому роль дає право їх розглядати.
+    final review = page['canReview'] == true || admin;
     final community = mapOf(page['community']);
     return ScreenScroll(
       onRefresh: () => _load(reset: true),
@@ -1205,7 +1207,7 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
                 SegmentOption('all', tr('Усі'), count: counts['all']),
                 SegmentOption('managers', tr('Керівники'), count: counts['managers']),
                 SegmentOption('friends', tr('Друзі'), count: counts['friends']),
-                if (admin) SegmentOption('requests', tr('Заявки'), count: intOf(counts['requests']) > 0 ? counts['requests'] : null),
+                if (review) SegmentOption('requests', tr('Заявки'), count: intOf(counts['requests']) > 0 ? counts['requests'] : null),
               ],
               selected: tab,
               onSelect: (value) {

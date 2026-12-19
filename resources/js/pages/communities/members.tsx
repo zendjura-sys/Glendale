@@ -50,6 +50,8 @@ type Props = {
     q: string;
     my: { role: CommunityRole; status: MembershipStatus } | null;
     isAdmin: boolean;
+    /** Може розглядати заявки (адмін або роль із цим правом). */
+    canReview: boolean;
     counts: Record<Tab, number>;
     members: ScrollData<CommunityMemberItem>;
 };
@@ -67,6 +69,7 @@ export default function CommunityMembers({
     q,
     my,
     isAdmin,
+    canReview,
     counts,
     members,
 }: Props) {
@@ -100,7 +103,9 @@ export default function CommunityMembers({
         },
         { value: 'managers', label: tr('Керівники') },
         { value: 'friends', label: tr('Друзі') },
-        ...(isAdmin ? [{ value: 'requests' as Tab, label: tr('Заявки') }] : []),
+        ...(canReview
+            ? [{ value: 'requests' as Tab, label: tr('Заявки') }]
+            : []),
     ];
 
     const setRole = (member: CommunityMemberItem, role: CommunityRole) => {

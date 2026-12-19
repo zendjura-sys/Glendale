@@ -16,15 +16,16 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
  * @property string|null $discord_role_id
  * @property bool $self_assign
  * @property int $position
+ * @property int $permissions Права ролі (бітова маска CommunityPermissions)
  */
-#[Fillable(['community_id', 'name', 'color', 'discord_role_id', 'self_assign', 'position'])]
+#[Fillable(['community_id', 'name', 'color', 'discord_role_id', 'self_assign', 'permissions', 'position'])]
 class CommunityRole extends Model
 {
     public const MAX = 30;
 
     protected function casts(): array
     {
-        return ['self_assign' => 'boolean'];
+        return ['self_assign' => 'boolean', 'permissions' => 'integer'];
     }
 
     /** @return BelongsToMany<User, $this> */

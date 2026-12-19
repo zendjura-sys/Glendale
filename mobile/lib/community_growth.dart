@@ -105,6 +105,43 @@ class _CommunityGrowthScreenState extends State<CommunityGrowthScreen> {
         label: Text(text(role['name']) ?? ''),
       );
 
+  List<String> _rights(Map<String, dynamic> role) => [for (final k in (role['permissions'] as List? ?? const [])) '$k'];
+
+  /// Права ролі: керівник вмикає лише ті, що має сам (`grantable`).
+  Future<void> _editRights(Map<String, dynamic> role) async {
+    final catalog = maps(roles?['permissions']);
+    final on = _rights(role).toSet();
+    final save = await showModalBottomSheet<bool>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setSheet) => SafeArea(
+          child: ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(8, 0, 8, 16), children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              child: Text(tr('Права ролі «{name}»', {'name': text(role['name']) ?? ''}), style: Theme.of(context).textTheme.titleMedium),
+            ),
+            for (final p in catalog)
+              CheckboxListTile(
+                value: on.contains(p['key']),
+                title: Text(tr(text(p['label']) ?? '')),
+                onChanged: p['grantable'] == true ? (v) => setSheet(() => v == true ? on.add('${p['key']}') : on.remove(p['key'])) : null,
+              ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              child: Text(tr('Роль із правами видає лише керівник.'), style: Theme.of(context).textTheme.bodySmall),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: PrimaryButton(label: tr('Зберегти'), onPressed: () => Navigator.pop(context, true)),
+            ),
+          ]),
+        ),
+      ),
+    );
+    if (save == true) await _act(() => api.put(_url('/roles/${role['id']}'), {'permissions': on.toList()}));
+  }
+
   Widget _roles() {
     final r = roles!;
     final all = maps(r['roles']);
@@ -161,12 +198,22 @@ class _CommunityGrowthScreenState extends State<CommunityGrowthScreen> {
               contentPadding: EdgeInsets.zero,
               leading: CircleAvatar(radius: 6, backgroundColor: _hex(text(role['color']))),
               title: Text(text(role['name']) ?? ''),
-              subtitle: Text('${role['members']} · ${role['self_assign'] == true ? tr('на вибір') : tr('видає керівник')}${role['from_discord'] == true ? ' · Discord' : ''}'),
-              trailing: IconButton(
-                tooltip: tr('Видалити роль'),
-                icon: const Icon(LucideIcons.trash2, size: 18),
-                onPressed: busy ? null : () => _act(() => api.delete(_url('/roles/${role['id']}'))),
+              subtitle: Text(
+                '${role['members']} · ${role['self_assign'] == true ? tr('на вибір') : tr('видає керівник')}'
+                '${_rights(role).isNotEmpty ? ' · ${tr('прав')}: ${_rights(role).length}' : ''}',
               ),
+              trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                IconButton(
+                  tooltip: tr('Права ролі'),
+                  icon: const Icon(LucideIcons.keyRound, size: 18),
+                  onPressed: busy ? null : () => _editRights(role),
+                ),
+                IconButton(
+                  tooltip: tr('Видалити роль'),
+                  icon: const Icon(LucideIcons.trash2, size: 18),
+                  onPressed: busy ? null : () => _act(() => api.delete(_url('/roles/${role['id']}'))),
+                ),
+              ]),
             ),
           Row(children: [
             Expanded(child: GcField(controller: roleName, label: tr('Нова роль'), dense: true)),

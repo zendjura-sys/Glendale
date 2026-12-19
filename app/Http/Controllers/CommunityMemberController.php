@@ -6,6 +6,7 @@ use App\Models\Community;
 use App\Models\CommunityLog;
 use App\Models\CommunityMember;
 use App\Models\User;
+use App\Services\Communities\CommunityPermissions;
 use App\Services\CommunityService;
 use App\Services\FriendshipService;
 use Illuminate\Database\Eloquent\Builder;
@@ -29,8 +30,9 @@ class CommunityMemberController extends Controller
         abort_unless($this->communities->canView($community, $viewer, $membership), 403, 'Учасників закритої спільноти бачать лише її учасники.');
 
         $isAdmin = (bool) $membership?->isAdmin() || $viewer->isStaff();
+        $canReview = app(CommunityPermissions::class)->has($community, $viewer, CommunityPermissions::REVIEW_REQUESTS, $membership);
         $friendIds = $this->friendships->friendIds($viewer);
-        $tabs = ['all', 'managers', 'friends', ...($isAdmin ? ['requests'] : [])];
+        $tabs = ['all', 'managers', 'friends', ...($canReview ? ['requests'] : [])];
         $tab = in_array($request->query('tab'), $tabs, true) ? $request->query('tab') : 'all';
         $term = trim((string) $request->query('q', ''));
 
@@ -65,11 +67,12 @@ class CommunityMemberController extends Controller
             'q' => $term,
             'my' => $membership ? ['role' => $membership->role, 'status' => $membership->status] : null,
             'isAdmin' => $isAdmin,
+            'canReview' => $canReview,
             'counts' => [
                 'all' => $community->members_count,
                 'managers' => $community->activeMembers()->whereIn('role', CommunityMember::MANAGER_ROLES)->count(),
                 'friends' => $community->activeMembers()->whereIn('user_id', $friendIds)->count(),
-                'requests' => $isAdmin ? $community->memberships()->where('status', CommunityMember::STATUS_PENDING)->count() : 0,
+                'requests' => $canReview ? $community->memberships()->where('status', CommunityMember::STATUS_PENDING)->count() : 0,
             ],
             'members' => Inertia::scroll(fn () => $members),
         ]);
@@ -77,7 +80,7 @@ class CommunityMemberController extends Controller
 
     public function approve(Request $request, Community $community, User $user): RedirectResponse
     {
-        $this->authorizeAdmin($request, $community);
+        $this->authorizeReview($request, $community);
         $this->communities->approve($community, $user);
         CommunityLog::record($community, $request->user(), 'member.approve', $user);
 
@@ -86,7 +89,7 @@ class CommunityMemberController extends Controller
 
     public function decline(Request $request, Community $community, User $user): RedirectResponse
     {
-        $this->authorizeAdmin($request, $community);
+        $this->authorizeReview($request, $community);
         $community->memberships()->where('user_id', $user->id)->where('status', CommunityMember::STATUS_PENDING)->delete();
         CommunityLog::record($community, $request->user(), 'member.decline', $user);
 
@@ -139,6 +142,12 @@ class CommunityMemberController extends Controller
         }
 
         return back();
+    }
+
+    /** Заявки на вступ: адміністратори або роль із правом «Розглядає заявки». */
+    private function authorizeReview(Request $request, Community $community): void
+    {
+        abort_unless(app(CommunityPermissions::class)->has($community, $request->user(), CommunityPermissions::REVIEW_REQUESTS), 403);
     }
 
     private function authorizeAdmin(Request $request, Community $community): void

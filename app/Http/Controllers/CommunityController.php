@@ -12,6 +12,7 @@ use App\Services\Analytics\PageAnalytics;
 use App\Services\Billing\CommunityPromotion;
 use App\Services\Communities\CommunityExplore;
 use App\Services\Communities\CommunityGuests;
+use App\Services\Communities\CommunityPermissions;
 use App\Services\Communities\InviteSeasons;
 use App\Services\CommunityService;
 use App\Services\CommunityWall;
@@ -255,7 +256,7 @@ class CommunityController extends Controller
                 'posts' => $community->posts()->where('is_draft', false)->where('is_pending', false)->count(),
                 'friends' => (clone $friendsInside)->count(),
                 'online' => $this->onlineCounts([$community->id])[$community->id] ?? 0,
-                'requests' => $membership?->isAdmin() ? $community->memberships()->where('status', CommunityMember::STATUS_PENDING)->count() : 0,
+                'requests' => app(CommunityPermissions::class)->has($community, $viewer, CommunityPermissions::REVIEW_REQUESTS, $membership) ? $community->memberships()->where('status', CommunityMember::STATUS_PENDING)->count() : 0,
             ],
             'members' => $canView ? $preview->map->toCard()->all() : [],
             'managers' => $managers->map(fn (CommunityMember $m) => [...$m->user->toCard(), 'role' => $m->role])->all(),

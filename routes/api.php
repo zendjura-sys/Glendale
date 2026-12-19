@@ -714,6 +714,7 @@ Route::prefix('v1')->group(function () {
                 Route::put('c/{community}/roles/mine', [CommunityGrowthController::class, 'saveMine'])->middleware('throttle:30,1');
                 Route::post('c/{community}/roles', [CommunityGrowthController::class, 'storeRole'])->middleware('throttle:30,1');
                 Route::post('c/{community}/roles/{role}/assign', [CommunityGrowthController::class, 'assign'])->whereNumber('role')->withoutScopedBindings()->middleware('throttle:120,1');
+                Route::put('c/{community}/roles/{role}', [CommunityGrowthController::class, 'updateRole'])->whereNumber('role')->withoutScopedBindings()->middleware('throttle:30,1');
                 Route::delete('c/{community}/roles/{role}', [CommunityGrowthController::class, 'destroyRole'])->whereNumber('role')->withoutScopedBindings();
                 Route::get('c/{community}/insights', [CommunityGrowthController::class, 'insights']);
                 Route::get('c/{community}/partners', [CommunityGrowthController::class, 'partners']);

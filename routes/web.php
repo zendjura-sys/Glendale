@@ -839,6 +839,7 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
             Route::put('roles/mine', [CommunityGrowthController::class, 'saveMine'])->middleware('throttle:30,1')->name('roles.mine');
             Route::post('roles', [CommunityGrowthController::class, 'storeRole'])->middleware('throttle:30,1')->name('roles.store');
             Route::post('roles/{role}/assign', [CommunityGrowthController::class, 'assign'])->whereNumber('role')->withoutScopedBindings()->middleware('throttle:120,1')->name('roles.assign');
+            Route::put('roles/{role}', [CommunityGrowthController::class, 'updateRole'])->whereNumber('role')->withoutScopedBindings()->middleware('throttle:30,1')->name('roles.update');
             Route::delete('roles/{role}', [CommunityGrowthController::class, 'destroyRole'])->whereNumber('role')->withoutScopedBindings()->name('roles.destroy');
             Route::get('insights', [CommunityGrowthController::class, 'insights'])->name('insights');
             Route::get('partners', [CommunityGrowthController::class, 'partners'])->name('partners.index');
