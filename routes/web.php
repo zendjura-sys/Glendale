@@ -1648,6 +1648,7 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
         Route::post('apps/{app}/bot/avatar', [Developer\DeveloperBotController::class, 'avatar'])->whereNumber('app')->middleware('throttle:10,1')->name('apps.bot.avatar');
         Route::put('apps/{app}/bot/builder', [Developer\DeveloperBotController::class, 'builder'])->whereNumber('app')->middleware('throttle:30,1')->name('apps.bot.builder');
         Route::get('apps/{app}/bot/stats', [Developer\DeveloperBotController::class, 'stats'])->whereNumber('app')->middleware('throttle:60,1')->name('apps.bot.stats');
+        Route::post('apps/{app}/bot/sandbox', [Developer\DeveloperBotController::class, 'sandbox'])->whereNumber('app')->middleware('throttle:10,1')->name('apps.bot.sandbox');
         Route::get('bots/templates', [Developer\DeveloperBotController::class, 'builderTemplates'])->name('bots.templates');
         // GC ID Protect Certification: сертифікати застосунку (CSR → сертифікат), шифрування вебхуків.
         Route::post('apps/{app}/protect', [Developer\ProtectCertificatesController::class, 'store'])->whereNumber('app')->middleware('throttle:10,1')->name('apps.protect.store');

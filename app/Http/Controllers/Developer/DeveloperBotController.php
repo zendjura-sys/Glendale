@@ -7,8 +7,10 @@ use App\Http\Middleware\AuthenticateAppKey;
 use App\Models\DeveloperApp;
 use App\Services\Bots\BotBuilder;
 use App\Services\Bots\BotCatalog;
+use App\Services\Bots\BotHub;
 use App\Services\Bots\BotInteractions;
 use App\Services\Bots\BotPermissions;
+use App\Services\Bots\BotSandbox;
 use App\Services\Bots\BotStats;
 use App\Services\Bots\BotTemplates;
 use App\Services\Developer\DeveloperWebhooks;
@@ -157,6 +159,19 @@ class DeveloperBotController extends Controller
         $this->mine($request, $app);
 
         return response()->json($stats->report($app, (int) $request->integer('days', BotStats::FREE_DAYS)));
+    }
+
+    /** Тестова група: закрита спільнота з уже встановленим ботом — одразу туди. */
+    public function sandbox(Request $request, DeveloperApp $app, BotSandbox $sandbox, BotHub $hub): RedirectResponse
+    {
+        $this->mine($request, $app);
+        if (! $hub->usable($app, $request->user())) {
+            return back()->with('error', 'Спершу увімкніть бота й дайте йому команди або токен.');
+        }
+        $community = $sandbox->open($app, $request->user());
+        Log::info('developer.bot.sandbox', ['by' => $request->user()->id, 'app' => $app->id, 'community' => $community->id]);
+
+        return redirect('/c/'.$community->slug.'/channels')->with('success', 'Тестова група готова — бот уже тут.');
     }
 
     private function mine(Request $request, DeveloperApp $app): void

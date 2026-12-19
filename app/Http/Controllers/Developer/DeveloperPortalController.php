@@ -14,6 +14,7 @@ use App\Services\Billing\Checkout;
 use App\Services\Bots\BotBuilder;
 use App\Services\Bots\BotCatalog;
 use App\Services\Bots\BotPermissions;
+use App\Services\Bots\BotSandbox;
 use App\Services\Developer\DeveloperPro;
 use App\Services\Developer\DeveloperWebhooks;
 use App\Services\Developer\OAuthServer;
@@ -372,6 +373,7 @@ class DeveloperPortalController extends Controller
                 'message_content' => $app->bot_message_content,
                 'gateway_at' => $app->bot_gateway_at?->toIso8601String(),
                 'installs' => $app->botInstalls()->count(),
+                'sandbox' => ($c = app(BotSandbox::class)->find($app)) ? ['name' => $c->name, 'url' => '/c/'.$c->slug.'/channels'] : null,
                 'install_url' => url('/bots/'.$app->client_id.'/install?permissions='.BotPermissions::DEFAULT),
                 'builder' => $app->bot_builder ?? ['enabled' => false, 'commands' => [], 'keywords' => [], 'schedule' => [], 'welcome' => null],
                 'limits' => app(BotBuilder::class)->limits($app),

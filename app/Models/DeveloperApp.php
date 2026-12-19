@@ -33,6 +33,7 @@ use Illuminate\Support\Facades\Storage;
  * @property array<string, mixed>|null $bot_builder конструктор ботів без коду
  * @property Carbon|null $bot_gateway_at коли бот востаннє підключався до шлюзу
  * @property bool $bot_listed показувати в каталозі ботів
+ * @property int|null $sandbox_community_id тестова група бота (BotSandbox)
  * @property string|null $bot_description опис для каталогу
  * @property string|null $bot_category категорія каталогу (BotCatalog::CATEGORIES)
  * @property Carbon|null $bot_unlisted_at адміністрація прибрала з каталогу

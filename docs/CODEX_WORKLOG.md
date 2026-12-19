@@ -2,6 +2,13 @@
 
 Робоча гілка — `ccr-bdc730e6-usrla4`. Завдання та їхні позначки зберігаються в [backlog.md](backlog.md). Тут наведено рішення, перевірки та обмеження для наступного розробника. Перед продовженням звірте журнал із поточним кодом і `git log`.
 
+## 2026-12-19 — Тестова група для бота (#26)
+
+- `BotSandbox`: одна на застосунок закрита спільнота (`is_listed = false`, приватність closed) з ботом, встановленим з усіма правами (`BotSandbox::PERMISSIONS`).
+- Нове поле `developer_apps.sandbox_community_id` (нова міграція); маршрут `POST /developers/apps/{app}/bot/sandbox` (лише власник, throttle 10/хв, лог `developer.bot.sandbox`) → переходить у канали групи.
+- `bot-panel.tsx`: блок «Тестова група» — «Створити» / «Відкрити». Лобі: `messages.bot_sandbox`. Застосунок керування ботами не має — міст не потрібен.
+- Тест: `BotSandboxTest` (2). Перевірки: pint, phpstan 0, npm check/types/i18n, Lobby/Developer/Bot тести (55) — зелені.
+
 ## 2026-12-19 — Журнал вебхуків (#25)
 
 - `developer_webhook_deliveries`: нові поля `response_body` (до 1000 символів) і `duration_ms` (нова міграція).

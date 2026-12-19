@@ -4,6 +4,7 @@ import {
     Bot,
     Code2,
     Copy,
+    FlaskConical,
     ImagePlus,
     Link2,
     Radio,
@@ -28,6 +29,7 @@ export type BotInfo = {
     message_content: boolean;
     gateway_at: string | null;
     installs: number;
+    sandbox: { name: string; url: string } | null;
     install_url: string;
     builder: BuilderConfig;
     limits: {
@@ -161,6 +163,41 @@ export function BotPanel({
 
             {form.enabled && (
                 <>
+                    <div className="flex flex-wrap items-center gap-3 rounded-xl bg-white/[0.04] p-3 ring-1 ring-white/10">
+                        <FlaskConical className="size-5 shrink-0 text-primary" />
+                        <div className="min-w-0 flex-1">
+                            <p className="text-sm font-semibold text-white">
+                                {tr('Тестова група')}
+                            </p>
+                            <p className="text-xs text-white/50">
+                                {bot.sandbox
+                                    ? bot.sandbox.name
+                                    : tr(
+                                          'Закрита спільнота, де бот уже стоїть з усіма правами. Пробуйте команди без справжніх людей.',
+                                      )}
+                            </p>
+                        </div>
+                        {bot.sandbox ? (
+                            <Link
+                                href={bot.sandbox.url}
+                                className="rounded-xl bg-primary px-3 py-1.5 text-sm font-semibold text-white"
+                            >
+                                {tr('Відкрити')}
+                            </Link>
+                        ) : (
+                            <button
+                                type="button"
+                                onClick={() =>
+                                    router.post(
+                                        `/developers/apps/${appId}/bot/sandbox`,
+                                    )
+                                }
+                                className="rounded-xl bg-primary px-3 py-1.5 text-sm font-semibold text-white"
+                            >
+                                {tr('Створити')}
+                            </button>
+                        )}
+                    </div>
                     <div className="grid gap-2 sm:grid-cols-2">
                         <label className="grid gap-1 text-xs text-white/60">
                             {tr('Ім’я в чатах')}
