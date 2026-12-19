@@ -214,7 +214,10 @@ class EventExtrasTest extends TestCase
         $this->actingAs($this->leader)->post($base.$away->id.'/nudge')->assertSessionHasErrors('member');
         $this->actingAs($this->leader)->post($base.$here->id.'/nudge')->assertSessionHasErrors('member');
 
-        // Передача лідерства в сім’ї.
+        // Передача лідерства в сім’ї — лише з другим фактором (GC ID Guard, плагін leader_2fa).
+        $this->actingAs($this->leader)->post($base.$here->id.'/transfer')->assertSessionHasErrors('two_factor');
+        $this->assertSame($this->leader->id, $this->family->fresh()?->owner_id);
+        $this->leader->forceFill(['two_factor_confirmed_at' => now()])->save();
         $this->actingAs($this->leader)->post($base.$here->id.'/transfer')->assertRedirect();
         $this->assertSame($here->user_id, $this->family->fresh()?->owner_id);
 

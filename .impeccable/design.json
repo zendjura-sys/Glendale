@@ -1,0 +1,187 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-29T22:15:09Z",
+  "title": "Design System: GameCon",
+  "extensions": {
+    "colorMeta": {
+      "indigo": {
+        "role": "primary",
+        "displayName": "Нічне індиго"
+      },
+      "indigo-text": {
+        "role": "primary",
+        "displayName": "Світле індиго"
+      },
+      "violet": {
+        "role": "primary",
+        "displayName": "Фіалка (світла тема)"
+      },
+      "ember": {
+        "role": "secondary",
+        "displayName": "Жар"
+      },
+      "live": {
+        "role": "secondary",
+        "displayName": "Онлайн-зелений"
+      },
+      "page": {
+        "role": "neutral",
+        "displayName": "Полотно"
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Картка"
+      },
+      "slot": {
+        "role": "neutral",
+        "displayName": "Слот"
+      },
+      "raised": {
+        "role": "neutral",
+        "displayName": "Підйом"
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Заголовки лобі й сторінок."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Назви карток поруч із міткою."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Дописи, повідомлення."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Мітки у вирізі, лічильники."
+      }
+    },
+    "shadows": [
+      {
+        "name": "dock-glow",
+        "value": "drop-shadow(0 0 3px #6b8afd) drop-shadow(0 0 10px rgba(107,138,253,.6))",
+        "purpose": "Неонове світіння значка обраного пункту дока."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-standard",
+        "value": "cubic-bezier(0.2, 0.8, 0.2, 1)",
+        "purpose": "Зміни стану 160–240 мс."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "content",
+        "value": "1180px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Головна дія.",
+      "html": "<button class=\"ds-btn-primary\">Готовий грати</button>",
+      "css": ".ds-btn-primary{display:inline-flex;align-items:center;height:38px;padding:0 14px;border:none;border-radius:9999px;background:color-mix(in oklab,#6b8afd 74%,black);color:#fff;font:600 14px 'Onest Variable',system-ui,sans-serif;transition:background-color .18s}.ds-btn-primary:hover{background:#6b8afd}.ds-btn-primary:focus-visible{outline:2px solid #8fa5ff;outline-offset:2px}"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Другорядна дія.",
+      "html": "<button class=\"ds-btn-ghost\">Усі</button>",
+      "css": ".ds-btn-ghost{height:38px;padding:0 14px;border:none;border-radius:9999px;background:transparent;color:#9aa1ad;font:600 14px 'Onest Variable',system-ui,sans-serif}.ds-btn-ghost:hover{background:#393f4b;color:#fff}.ds-btn-ghost:focus-visible{outline:2px solid #8fa5ff;outline-offset:2px}"
+    },
+    {
+      "name": "Field",
+      "kind": "input",
+      "refersTo": "field",
+      "description": "Пошук-пігулка й поля.",
+      "html": "<label class=\"ds-field\"><input placeholder=\"Пошук\"></label>",
+      "css": ".ds-field{display:flex;height:40px;padding:0 14px;border-radius:9999px;background:#2e333d}.ds-field:focus-within{box-shadow:0 0 0 2px #6b8afd}.ds-field input{flex:1;border:none;background:transparent;color:#fff;font:400 14px 'Onest Variable',system-ui,sans-serif;outline:none}.ds-field input::placeholder{color:#9aa1ad}"
+    },
+    {
+      "name": "Chip",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "Фільтри й вкладки.",
+      "html": "<button class=\"ds-chip ds-chip-on\">Друзі</button> <button class=\"ds-chip\">Чати</button>",
+      "css": ".ds-chip{padding:7px 12px;border-radius:9999px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.05);color:#9aa1ad;font:600 12.5px 'Onest Variable',system-ui,sans-serif}.ds-chip:hover{color:#fff}.ds-chip-on{background:rgba(107,138,253,.22);border-color:rgba(107,138,253,.6);color:#fff}"
+    },
+    {
+      "name": "Notched Card",
+      "kind": "card",
+      "refersTo": "card-notched",
+      "description": "Фірмова картка з міткою у вирізі.",
+      "html": "<div class=\"ds-notch\"><span class=\"ds-notch-badge\">Сезон</span><div class=\"ds-notch-title\">Сезонний пропуск <b>рівень 0 з 30</b></div></div>",
+      "css": ".ds-notch{position:relative;min-height:62px;display:flex;align-items:center;padding:14px;border-radius:16px;background:#22252c;color:#fff;font:700 14px 'Onest Variable',system-ui,sans-serif}.ds-notch-badge{position:absolute;top:0;right:0;padding:4px 9px;margin:0;border:6px solid #131313;border-radius:9999px;background:#2e333d;color:#9aa1ad;font:700 11px 'Onest Variable',system-ui,sans-serif;background-clip:padding-box}.ds-notch-title{display:flex;gap:8px;padding-right:90px}.ds-notch-title b{color:#8fa5ff}"
+    },
+    {
+      "name": "Live Dock",
+      "kind": "nav",
+      "refersTo": "dock",
+      "description": "Плаваючий острів знизу; обраний пункт — неонове світіння значка.",
+      "html": "<nav class=\"ds-dock\"><a class=\"ds-dock-item ds-on\">●</a><a class=\"ds-dock-item\">●</a><a class=\"ds-dock-item\">●</a></nav>",
+      "css": ".ds-dock{display:inline-flex;gap:4px;padding:6px;border-radius:9999px;background:rgba(34,37,44,.8);backdrop-filter:blur(20px)}.ds-dock-item{display:grid;place-items:center;width:56px;height:46px;color:#9aa1ad;font-size:18px}.ds-dock-item:hover{color:#fff}.ds-on{color:#8fa5ff;filter:drop-shadow(0 0 3px #6b8afd) drop-shadow(0 0 10px rgba(107,138,253,.6))}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Лобі перед матчем",
+    "overview": "Соцмережа для гравців — це лобі перед матчем: видно, хто поруч, що відбувається зараз і куди зайти. Інтерфейс — тихий графіт, на якому світяться люди, кімнати й події. Власний формат, а не структура ВК; навігація — живий док, головна — лобі з віджетів.",
+    "keyCharacteristics": [
+      "Тихий графіт або папір — один акцент індиго.",
+      "Картки з вирізом під мітку — фірмова форма.",
+      "Живий док знизу по центру.",
+      "Скло — тільки док і шапка.",
+      "Один шрифт Onest; цифри табличні."
+    ],
+    "rules": [
+      {
+        "name": "The One Voice Rule",
+        "body": "На екрані — один акцентний колір. Жар і онлайн-зелений — статуси, не декор.",
+        "section": "colors"
+      },
+      {
+        "name": "The Contrast Fill Rule",
+        "body": "Білий текст стоїть лише на затемненій заливці акценту; світлий акцент — лише для тексту на графіті.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tabular Numbers Rule",
+        "body": "Цифри — tabular-nums, щоб не стрибали.",
+        "section": "typography"
+      },
+      {
+        "name": "The Glass-Only-Where-Scrolled Rule",
+        "body": "Розмиття — тільки там, де під ним рухається вміст (док, шапка).",
+        "section": "elevation"
+      },
+      {
+        "name": "The Unsquashed Notch Rule",
+        "body": "Картка з міткою не нижча за глибину вирізу + радіус кута + запас (≈62px); виріз не стискається.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do рух через бібліотеку motion для React з useReducedMotion: 160–240 мс, ease-out cubic-bezier(.2,.8,.2,1); пружина — лише для дока.",
+      "Do один авторський момент руху: живі кнопки «виростають» з дока.",
+      "Do значки — лише Lucide."
+    ],
+    "donts": [
+      "Don't структура ВК: ліве меню з іконками, три колонки, таббар VKUI, сірі «блоки-стіни».",
+      "Don't градієнтний текст, «веселковий» глоу, декоративне скло на картках.",
+      "Don't кикери-надписи капслоком над заголовками, емодзі як іконки.",
+      "Don't більше одного акцентного кольору на екрані.",
+      "Don't паралакс, «плаваючі» фони, анімації на скрол."
+    ]
+  }
+}

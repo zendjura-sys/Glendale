@@ -3,11 +3,13 @@
 namespace App\Services;
 
 use App\Models\Community;
+use App\Models\Game;
 use App\Models\Like;
 use App\Models\Photo;
 use App\Models\PhotoAlbum;
 use App\Models\User;
 use App\Models\UserBlock;
+use App\Services\Photos\PhotoInsights;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\UploadedFile;
@@ -189,15 +191,25 @@ class PhotoService
     {
         $photos = DB::transaction(function () use ($album, $user, $files) {
             $created = [];
+            $insights = app(PhotoInsights::class);
             foreach ($files as $file) {
+                // EXIF (дата, місце) — з оригіналу, до перекодування у WebP.
+                $meta = $insights->exif($file);
                 $stored = $this->images->store($file, 'photos');
-                $created[] = $album->photos()->create([
+                $photo = $album->photos()->create([
                     'user_id' => $user->id,
                     'path' => $stored['path'],
                     'width' => $stored['width'],
                     'height' => $stored['height'],
                     'size' => $stored['size'],
                 ]);
+                $photo->forceFill([
+                    'taken_at' => $meta['taken_at'],
+                    'lat' => $meta['lat'],
+                    'lng' => $meta['lng'],
+                    'phash' => $insights->hash($stored['path']),
+                ])->saveQuietly();
+                $created[] = $photo;
             }
 
             return $created;
@@ -266,6 +278,8 @@ class PhotoService
             'comments_enabled' => $album->comments_enabled,
             'photos_count' => $album->photos_count,
             'cover_url' => $album->cover?->url,
+            'kind' => $album->kind,
+            'game' => $album->game_id ? Game::query()->whereKey($album->game_id)->first(['id', 'slug', 'name'])?->only(['id', 'slug', 'name']) : null,
             'updated_at' => $album->updated_at->toIso8601String(),
         ];
     }

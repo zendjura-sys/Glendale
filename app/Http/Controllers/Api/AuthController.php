@@ -3,13 +3,18 @@
 namespace App\Http\Controllers\Api;
 
 use App\Actions\Fortify\CreateNewUser;
+use App\Models\AppLoginRequest;
 use App\Models\User;
 use App\Services\Auth\AccountSecurity;
 use App\Services\Auth\ApiTokens;
+use App\Services\Auth\AppLogin;
 use App\Services\Auth\DiscordOAuth;
 use App\Services\Auth\FirebaseAuth;
+use App\Services\Auth\GcId;
+use App\Services\Auth\RegistrationRequired;
 use App\Services\Auth\SocialAuthException;
 use App\Services\Auth\SocialLogin;
+use Illuminate\Auth\Events\Registered;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -53,6 +58,8 @@ class AuthController extends ApiController
     public function register(Request $request, CreateNewUser $users): JsonResponse
     {
         $user = $users->create($request->all());
+        // Як на сайті: лист «Підтвердіть пошту» (без нього з увімкненим підтвердженням людина застрягала).
+        event(new Registered($user));
 
         return $this->issue($request, $user, created: true);
     }
@@ -73,11 +80,35 @@ class AuthController extends ApiController
                 ? $this->firebase->verifyGoogleToken((string) $data['google_token'])
                 : $this->firebase->verify((string) ($data['id_token'] ?? ''));
             $user = $this->social->resolve($profile);
+        } catch (RegistrationRequired $pending) {
+            // GC ID: нова людина — застосунок показує «Завершіть реєстрацію».
+            return response()->json(['registration_required' => true, 'token' => $pending->token, 'profile' => app(GcId::class)->preview($pending->token)]);
         } catch (SocialAuthException $e) {
             throw ValidationException::withMessages(['google' => $e->getMessage()]);
         }
 
         return $this->issue($request, $user);
+    }
+
+    /** GC ID: що показати на кроці «Завершіть реєстрацію» (застосунок, ПК, годинник). */
+    public function pending(string $token, GcId $gcid): JsonResponse
+    {
+        $preview = $gcid->preview($token);
+        abort_if($preview === null, 404, 'Час на реєстрацію минув. Увійдіть через Google чи Discord ще раз.');
+
+        return response()->json(['profile' => $preview]);
+    }
+
+    public function completeSocial(Request $request, GcId $gcid): JsonResponse
+    {
+        $request->validate(['token' => ['required', 'string', 'max:64']]);
+        try {
+            $user = $gcid->complete((string) $request->input('token'), $request->except('token'));
+        } catch (SocialAuthException $e) {
+            throw ValidationException::withMessages(['token' => $e->getMessage()]);
+        }
+
+        return $this->issue($request, $user, created: true);
     }
 
     public function discordStart(): JsonResponse
@@ -141,9 +172,56 @@ class AuthController extends ApiController
         return response()->json(['ok' => true]);
     }
 
+    /**
+     * Вхід у програму для ПК через смартфон: той самий запит, що «Увійти через застосунок» на сайті
+     * (QR + код із двох цифр, підтвердження в застосунку, де людина вже увійшла). Секрет — лише програмі.
+     */
+    public function phoneStart(Request $request, AppLogin $logins): JsonResponse
+    {
+        $data = $request->validate(['login' => ['nullable', 'string', 'max:255']]);
+        [$entry, $secret] = $logins->create($request, $data['login'] ?? null);
+
+        return response()->json([
+            'id' => $entry->id,
+            'secret' => $secret,
+            'code' => $entry->code,
+            'qr' => rtrim((string) config('app.url'), '/').'/app-login/'.$entry->id,
+            'expires_at' => $entry->expires_at->toIso8601String(),
+        ], 201);
+    }
+
+    /** Опитування з ПК: підтверджено в застосунку — один раз видаємо токен (2FA вже пройдено на телефоні). */
+    public function phoneStatus(Request $request, string $id, AppLogin $logins): JsonResponse
+    {
+        $entry = AppLoginRequest::query()->with('user')->find($id);
+        abort_unless($entry instanceof AppLoginRequest && $logins->owns($entry, (string) $request->query('secret', '')), 404);
+        $status = $logins->status($entry);
+        if ($status !== 'approved') {
+            return response()->json(['status' => $status]);
+        }
+        $user = $logins->claim($request, $entry);
+        if ($user === null) {
+            return response()->json(['status' => $logins->status($entry->refresh())]);
+        }
+
+        return $this->issue($request, $user, challenge: false);
+    }
+
     public function me(Request $request): JsonResponse
     {
         return response()->json(['user' => AccountPresenter::make($this->user($request))]);
+    }
+
+    /** Ще раз надіслати лист «Підтвердіть пошту» (екран підтвердження в застосунку). */
+    public function resendVerification(Request $request): JsonResponse
+    {
+        $user = $this->user($request);
+        if ($user->hasVerifiedEmail()) {
+            return response()->json(['verified' => true]);
+        }
+        $user->sendEmailVerificationNotification();
+
+        return response()->json(['verified' => false, 'sent' => true]);
     }
 
     private function issue(Request $request, User $user, bool $created = false, bool $challenge = true): JsonResponse

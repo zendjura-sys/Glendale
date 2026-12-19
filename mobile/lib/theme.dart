@@ -1,110 +1,230 @@
+import 'dart:math' as math;
+import 'color_vision.dart';
 import 'package:flutter/material.dart';
 
-// Палітра та сама, що в resources/css/app.css сайту.
-const voidColor = Color(0xFF05070F);
-const abyss = Color(0xFF0A0E1C);
-const deep = Color(0xFF0F1426);
-const popover = Color(0xFF0D1222);
-const ink = Color(0xFFEEF1FF);
-const soft = Color(0xFFDFE3F7);
-const muted = Color(0xFF8B93B3);
-const faint = Color(0xFF5C6385);
-const neonBlue = Color(0xFF4F8BFF);
-const indigo = Color(0xFF6D5DFC);
-const violet = Color(0xFFA855F7);
-const primary = Color(0xFF6D7DFF);
-const pink = Color(0xFFF04FD8);
-const cyan = Color(0xFF38E1FF);
-const gold = Color(0xFFF5C451);
-const green = Color(0xFF34D399);
-const danger = Color(0xFFFF4D6D);
+import 'core/theme/arctic_glass_theme.dart';
+import 'core/theme/glass_theme.dart';
+import 'core/theme/motion_tokens.dart';
+
+// Палітра та сама, що в resources/css/app.css сайту (стиль «GameCon»): дві теми —
+// темна «Неоновий синій» і світла «Крижана Арктика». Кольори нижче — геттери поточної палітри,
+// тож після перемикання теми застосунок перебудовується й бере нові значення (див. ThemeController).
+
+class GcPalette {
+  const GcPalette({
+    required this.brightness,
+    required this.voidColor,
+    required this.abyss,
+    required this.deep,
+    required this.popover,
+    required this.ink,
+    required this.soft,
+    required this.muted,
+    required this.faint,
+    required this.primary,
+    required this.card,
+    required this.cardTop,
+    required this.raised,
+    required this.field,
+    required this.bar,
+    required this.line,
+    required this.lineStrong,
+    required this.fg,
+    required this.brand,
+  });
+
+  final Brightness brightness;
+  final Color voidColor, abyss, deep, popover, ink, soft, muted, faint, primary;
+  final Color card, cardTop, raised, field, bar, line, lineStrong;
+
+  /// «Білий» інтерфейсу (як --color-white на сайті): білий у темній темі, чорнило — у світлій.
+  /// Напівпрозорі заливки й підкладки беруть його з альфою.
+  final Color fg;
+  final List<Color> brand;
+
+  bool get isLight => brightness == Brightness.light;
+}
+
+/// «Лобі» — темна й світла палітри (як на сайті, DESIGN.md): графіт і один акцент індиго.
+const neonPalette = GcPalette(
+  brightness: Brightness.dark,
+  // Темна — нічний синій фон і напівпрозоре індиго.
+  voidColor: Color(0xFF070D20),
+  abyss: Color(0xFF0D1631),
+  deep: Color(0xFF16181D),
+  popover: Color(0xFF242424),
+  ink: AppColors.textPrimary,
+  soft: Color(0xFFE3E4E6),
+  muted: Color(0xFFE0E0E0),
+  faint: Color(0xFFB9B9B9),
+  primary: Color(0xFFFFFFFF),
+  card: Color(0x1FFFFFFF),
+  cardTop: Color(0xFF242424),
+  raised: Color(0xFF343434),
+  field: Color(0x14FFFFFF),
+  bar: Color.fromRGBO(22, 22, 22, 0.80),
+  line: Color.fromRGBO(255, 255, 255, 0.08),
+  lineStrong: Color.fromRGBO(255, 255, 255, 0.12),
+  fg: Color(0xFFF3F4F6),
+  brand: [AppColors.accentPrimary, Color(0xFF818CF8), AppColors.accentCyan],
+);
+
+const arcticPalette = GcPalette(
+  brightness: Brightness.light,
+  // «Лобі v2» (світла): полотно #F4F5F8, картки білі, підняте #ECEEF3, індиго #6366F1.
+  voidColor: Color(0xFFECEEF2),
+  abyss: Color(0xFFF1F2F5),
+  deep: Color(0xFFFFFFFF),
+  popover: Color(0xFFFFFFFF),
+  ink: AppColors.lightTitle,
+  soft: AppColors.lightBody,
+  muted: AppColors.lightMuted,
+  faint: Color(0xFF6B7280),
+  primary: Color(0xFF111827),
+  card: Color(0xFFFFFFFF),
+  cardTop: Color(0xFFFFFFFF),
+  raised: Color(0xFFEEEEEE),
+  field: Color(0x73FFFFFF),
+  bar: Color.fromRGBO(255, 255, 255, 0.85),
+  line: Color(0x140F172A),
+  lineStrong: Color(0x1F0F172A),
+  fg: AppColors.lightTitle,
+  brand: [Color(0xFF6366F1), Color(0xFF4F46E5), Color(0xFF818CF8)],
+);
+
+GcPalette palette = neonPalette;
+
+Color get voidColor => palette.voidColor;
+Color get abyss => palette.abyss;
+Color get deep => palette.deep;
+Color get popover => palette.popover;
+Color get ink => palette.ink;
+Color get soft => palette.soft;
+Color get muted => palette.muted;
+Color get faint => palette.faint;
+
+/// Акцентний текст та іконки (`text-gc-lilac-400` на сайті): у світлій темі темніший, щоб читався на білому.
+Color get accent => ink;
+Color get primary => palette.primary;
+Color get fg => palette.fg;
+Color get fgSoft => palette.fg.withValues(alpha: 0.7);
+
+// Акценти однакові в обох темах. Лише сапфір і крижаний ціан — без фіолетового й рожевого:
+// старі імена (violet, pink) лишилися для сумісності, але ведуть у ту саму холодну гаму.
+const neonBlue = AppColors.accentPrimary;
+const indigo = Color(0xFF6366F1);
+const violet = Color(0xFF818CF8);
+const pink = Color(0xFFF43F5E);
+const cyan = AppColors.accentCyan;
+const gold = Color(0xFFF59E0B);
+// «Добре» й «погано» залежать від режиму для дальтоників (color_vision.dart).
+Color get green => cvdGood(const Color(0xFF10B981));
+Color get danger => cvdBad(const Color(0xFFF43F5E));
 const dangerSoft = Color(0xFFFF8FA3);
 
-/// Скляна поверхня на темному тлі (`.glass`): rgb(10 14 30 / .55) + біла поволока.
-const card = Color(0xFF10142A);
-const cardTop = Color(0xFF151A30);
-const raised = Color(0xFF181D35);
-const field = Color(0xFF0C1022);
-const bar = Color(0xFF080B18);
-const line = Color(0x13FFFFFF); // white 7.5%
-const lineStrong = Color(0x1AFFFFFF); // white 10%
+/// Скляна поверхня (`.glass` стилю «GameCon»): матове скло без рамки.
+Color get card => palette.card;
+Color get cardTop => palette.cardTop;
+Color get raised => (palette.isLight ? GlassThemeExtension.light : GlassThemeExtension.dark).nestedFill;
+Color get field => palette.field;
+Color get bar => palette.bar;
+Color get line => palette.line;
+Color get lineStrong => palette.lineStrong;
 
-/// `--gc-gradient`
-const brand = LinearGradient(
-  colors: [neonBlue, indigo, violet, pink],
-  stops: [0, 0.45, 0.8, 1],
-  begin: Alignment.centerLeft,
-  end: Alignment.centerRight,
+/// `--gc-gradient` стилю «GameCon»: неоновий синій → блакить.
+LinearGradient get brand => LinearGradient(
+  colors: [ink, ink],
+  begin: Alignment.topLeft,
+  end: Alignment.bottomRight,
 );
 
-/// Кнопки на сайті показують ліву частину градієнта (background-size: 180%).
-const buttonGradient = LinearGradient(
-  colors: [Color(0xFF5A86FF), Color(0xFF7062FB), Color(0xFF9257F6)],
-  begin: Alignment.centerLeft,
-  end: Alignment.centerRight,
-);
+/// Кнопки — сапфіровий градієнт accentGradient.
+/// Кнопки — чистий електричний сапфір, без діагональних переливів.
+LinearGradient get buttonGradient => const LinearGradient(colors: [Color(0xff343434), Color(0xff343434)]);
 
-const glassGradient = LinearGradient(
-  colors: [cardTop, card],
-  begin: Alignment.topCenter,
-  end: Alignment.bottomCenter,
-);
+/// Скло карток — з токенів теми (ArcticGlassThemeExtension).
+Gradient get glassGradient => (palette.isLight ? ArcticGlassThemeExtension.daylight : ArcticGlassThemeExtension.dark).glassFill;
 
-/// Montserrat — той самий шрифт, що й на сайті, вбудований у застосунок.
-const onest = TextStyle(fontFamily: 'Montserrat', color: ink);
-const unbounded = TextStyle(fontFamily: 'Montserrat', color: ink, fontWeight: FontWeight.w700);
+/// Onest — той самий шрифт, що й на сайті («Лобі»), вбудований у застосунок. Цифри всюди моноширинні
+/// (tabular-nums): таймери, онлайн, FPS і лічильники не «стрибають» при зміні значення.
+const _tabular = [FontFeature.tabularFigures()];
+TextStyle get onest => TextStyle(fontFamily: 'Onest', color: ink, fontFeatures: _tabular);
+TextStyle get unbounded => TextStyle(fontFamily: 'Onest', color: ink, fontWeight: FontWeight.w700, fontFeatures: _tabular);
 
-TextStyle display(double size, {Color color = ink}) => unbounded.copyWith(fontSize: size, color: color, height: 1.15, letterSpacing: -0.3);
-TextStyle body(double size, {Color color = ink, FontWeight weight = FontWeight.w400}) => onest.copyWith(fontSize: size, color: color, fontWeight: weight);
+/// Заголовки — щільний трекінг (tracking-tight), що росте з розміром.
+TextStyle display(double size, {Color? color}) => unbounded.copyWith(fontSize: size, color: color ?? ink, height: 1.15, letterSpacing: -0.022 * size);
+TextStyle body(double size, {Color? color, FontWeight weight = FontWeight.w400}) => onest.copyWith(fontSize: size, color: color ?? ink, fontWeight: weight);
 
 ThemeData gameConTheme() {
   final base = ThemeData(
-    brightness: Brightness.dark,
+    brightness: palette.brightness,
     useMaterial3: true,
     scaffoldBackgroundColor: Colors.transparent,
-    colorScheme: const ColorScheme.dark(
-      primary: primary,
-      onPrimary: Colors.white,
-      secondary: violet,
-      surface: popover,
-      onSurface: ink,
-      error: danger,
-    ),
-    fontFamily: 'Montserrat',
+    colorScheme: palette.isLight
+        ? ColorScheme.light(primary: primary, onPrimary: Colors.white, secondary: primary, surface: popover, onSurface: ink, error: danger, surfaceContainer: palette.card, surfaceContainerHigh: palette.raised, outlineVariant: palette.line)
+        : ColorScheme.dark(primary: primary, onPrimary: const Color(0xff0b0d11), secondary: primary, surface: popover, onSurface: ink, error: danger, surfaceContainer: palette.card, surfaceContainerHigh: palette.raised, outlineVariant: palette.line),
+    fontFamily: 'Onest',
   );
   return base.copyWith(
-    textTheme: base.textTheme.apply(fontFamily: 'Montserrat', bodyColor: ink, displayColor: ink),
-    splashColor: indigo.withValues(alpha: 0.16),
+    extensions: [
+      palette.isLight ? ArcticGlassThemeExtension.daylight : ArcticGlassThemeExtension.dark,
+      palette.isLight ? GlassThemeExtension.light : GlassThemeExtension.dark,
+    ],
+    textTheme: base.textTheme
+        .apply(fontFamily: 'Onest', bodyColor: ink, displayColor: ink)
+        .copyWith(
+          bodyLarge: base.textTheme.bodyLarge?.copyWith(fontSize: 14, height: 1.35),
+          bodyMedium: base.textTheme.bodyMedium?.copyWith(fontSize: 13, height: 1.35),
+          bodySmall: base.textTheme.bodySmall?.copyWith(fontSize: 11.5, height: 1.3),
+          titleLarge: base.textTheme.titleLarge?.copyWith(fontSize: 17, height: 1.2, letterSpacing: -0.3),
+          titleMedium: base.textTheme.titleMedium?.copyWith(fontSize: 14.5, height: 1.25, letterSpacing: -0.2),
+          titleSmall: base.textTheme.titleSmall?.copyWith(fontSize: 13, height: 1.25, fontWeight: FontWeight.w600),
+          labelLarge: base.textTheme.labelLarge?.copyWith(fontSize: 12.5, fontWeight: FontWeight.w600),
+        ),
+    splashColor: ink.withValues(alpha: 0.10),
     highlightColor: Colors.white.withValues(alpha: 0.03),
     dividerColor: line,
-    textSelectionTheme: TextSelectionThemeData(cursorColor: primary, selectionColor: indigo.withValues(alpha: 0.45), selectionHandleColor: primary),
+    textSelectionTheme: TextSelectionThemeData(cursorColor: primary, selectionColor: primary.withValues(alpha: 0.40), selectionHandleColor: primary),
     snackBarTheme: SnackBarThemeData(
       backgroundColor: popover,
       contentTextStyle: onest.copyWith(color: ink),
       behavior: SnackBarBehavior.floating,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: lineStrong)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
     ),
-    bottomSheetTheme: const BottomSheetThemeData(backgroundColor: popover, surfaceTintColor: Colors.transparent, showDragHandle: false),
+    bottomSheetTheme: BottomSheetThemeData(backgroundColor: popover, surfaceTintColor: Colors.transparent, showDragHandle: false, elevation: 0),
+    appBarTheme: AppBarTheme(backgroundColor: Colors.transparent, surfaceTintColor: Colors.transparent, elevation: 0, scrolledUnderElevation: 0, foregroundColor: ink),
+    inputDecorationTheme: InputDecorationTheme(
+      border: InputBorder.none, enabledBorder: InputBorder.none, focusedBorder: InputBorder.none,
+      hintStyle: body(15, color: ink.withValues(alpha: .45)),
+      labelStyle: body(14, color: ink.withValues(alpha: .70)),
+    ),
+    filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(elevation: 0, shape: const StadiumBorder())),
+    elevatedButtonTheme: ElevatedButtonThemeData(style: ElevatedButton.styleFrom(elevation: 0, shadowColor: Colors.transparent, shape: const StadiumBorder())),
+    outlinedButtonTheme: OutlinedButtonThemeData(style: OutlinedButton.styleFrom(side: BorderSide.none, backgroundColor: field)),
     dialogTheme: DialogThemeData(
+      elevation: 0,
       backgroundColor: popover,
       surfaceTintColor: Colors.transparent,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: const BorderSide(color: lineStrong)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadii.dock)),
       titleTextStyle: display(18),
       contentTextStyle: body(14, color: soft),
     ),
+    // Меню без тіні й обводки — лише скляна заливка.
     popupMenuTheme: PopupMenuThemeData(
+      elevation: 0,
+      shadowColor: Colors.transparent,
       color: popover,
       surfaceTintColor: Colors.transparent,
       textStyle: body(14),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: lineStrong)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
     ),
     switchTheme: SwitchThemeData(
-      thumbColor: WidgetStateProperty.resolveWith((s) => Colors.white),
-      trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? primary : const Color(0xFF2A3050)),
+      thumbColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? base.colorScheme.onPrimary : ink),
+      trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? primary : const Color(0x1FFFFFFF)),
       trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
     ),
-    sliderTheme: const SliderThemeData(activeTrackColor: primary, thumbColor: Colors.white, inactiveTrackColor: Color(0xFF2A3050), overlayColor: Color(0x226D7DFF)),
-    progressIndicatorTheme: const ProgressIndicatorThemeData(color: primary),
+    sliderTheme: SliderThemeData(activeTrackColor: primary, thumbColor: Colors.white, inactiveTrackColor: Color(0x1FFFFFFF), overlayColor: ink.withValues(alpha: .12)),
+    progressIndicatorTheme: ProgressIndicatorThemeData(color: primary),
     pageTransitionsTheme: const PageTransitionsTheme(builders: {
       TargetPlatform.android: _FadeThrough(),
       TargetPlatform.iOS: _FadeThrough(),
@@ -112,26 +232,61 @@ ThemeData gameConTheme() {
   );
 }
 
-/// Сторінки прозорі (фон — спільна «аврора»), тож замість зуму — м’який перехресний фейд зі зсувом.
+/// Сторінки прозорі (фон — спільне тло), тож замість зуму — м’який перехресний фейд зі зсувом
+/// (MotionDurations.screen, крива emphasized decelerate; зникнення — коротше, accelerate).
 class _FadeThrough extends PageTransitionsBuilder {
   const _FadeThrough();
 
   @override
-  Duration get transitionDuration => const Duration(milliseconds: 280);
+  Duration get transitionDuration => MotionDurations.screen;
+
+  @override
+  Duration get reverseTransitionDuration => MotionDurations.exit;
 
   @override
   Widget buildTransitions<T>(PageRoute<T> route, BuildContext context, Animation<double> animation, Animation<double> secondaryAnimation, Widget child) {
-    final enter = CurvedAnimation(parent: animation, curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic);
-    final leave = CurvedAnimation(parent: secondaryAnimation, curve: Curves.easeOutCubic);
-    return FadeTransition(
-      opacity: ReverseAnimation(leave),
-      child: FadeTransition(
-        opacity: enter,
-        child: SlideTransition(
-          position: Tween(begin: const Offset(0, 0.025), end: Offset.zero).animate(enter),
-          child: child,
+    final enter = CurvedAnimation(parent: animation, curve: MotionCurves.emphasizedDecelerate, reverseCurve: MotionCurves.emphasizedAccelerate);
+    final leave = CurvedAnimation(parent: secondaryAnimation, curve: MotionCurves.easeOutCubic);
+    // Opacity замість FadeTransition: у спокої (повна видимість) сторінка без шару прозорості,
+    // тож скло на ній розмиває спільне тло й сезонні прикраси під нею.
+    return AnimatedBuilder(
+      animation: Listenable.merge([enter, leave]),
+      child: child,
+      // Нова сторінка: прозорість 0 → 1, масштаб 0.985 → 1 і підйом на 6 px.
+      builder: (context, child) => Opacity(
+        opacity: (enter.value * (1 - leave.value)).clamp(0, 1),
+        child: Transform.translate(
+          offset: Offset(0, 6 * (1 - enter.value)),
+          child: Transform.scale(scale: 0.985 + 0.015 * enter.value, child: child),
         ),
       ),
     );
+  }
+}
+
+/// «Яблучна» прокрутка всюди: пружний відскок на краях, і список тягнеться навіть короткий.
+class ArcticScrollBehavior extends MaterialScrollBehavior {
+  const ArcticScrollBehavior();
+
+  @override
+  ScrollPhysics getScrollPhysics(BuildContext context) => const TapThroughScrollPhysics(parent: BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()));
+}
+
+/// Інерція прокрутки зупиняється, щойно рух стає непомітним (< 60 px/с). Поки список «доїжджає»,
+/// Flutter ігнорує дотики до вмісту — через довгий хвіст інерції перший дотик по розділу губився,
+/// і відкривати доводилося двічі.
+class TapThroughScrollPhysics extends ScrollPhysics {
+  const TapThroughScrollPhysics({super.parent});
+
+  /// Швидкість, нижче якої інерцію вважаємо завершеною (логічні пікселі за секунду).
+  static const settleVelocity = 60.0;
+
+  @override
+  TapThroughScrollPhysics applyTo(ScrollPhysics? ancestor) => TapThroughScrollPhysics(parent: buildParent(ancestor));
+
+  @override
+  Tolerance toleranceFor(ScrollMetrics metrics) {
+    final base = super.toleranceFor(metrics);
+    return Tolerance(velocity: math.max(base.velocity, settleVelocity), distance: math.max(base.distance, 0.5));
   }
 }

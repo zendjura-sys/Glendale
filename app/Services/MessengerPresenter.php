@@ -2,15 +2,24 @@
 
 namespace App\Services;
 
+use App\Models\BotInstall;
+use App\Models\CommunityChannel;
 use App\Models\Conversation;
 use App\Models\ConversationParticipant;
+use App\Models\DeveloperApp;
 use App\Models\Family;
 use App\Models\FamilyMember;
 use App\Models\Message;
 use App\Models\MessageAttachment;
 use App\Models\MessageFavorite;
+use App\Models\MessagePin;
 use App\Models\User;
+use App\Services\Chat\ChatBackgrounds;
+use App\Services\Chat\ChatGames;
+use App\Services\Chat\LinkCards;
+use App\Services\Communities\CommunityChannels;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -26,7 +35,7 @@ class MessengerPresenter
 
     public function load(Message $message): Message
     {
-        return $message->loadMissing(['user', 'attachments', 'replyTo.user', 'replyTo.attachments']);
+        return $message->loadMissing(['user', 'attachments', 'reactions', 'replyTo.user', 'replyTo.attachments']);
     }
 
     /**
@@ -42,8 +51,24 @@ class MessengerPresenter
             'id' => $message->id,
             'conversation_id' => $message->conversation_id,
             'type' => $message->type,
-            'body' => $message->body,
+            'body' => LinkCards::withoutLink($message->body, is_array($meta['card'] ?? null) ? $meta['card'] : null),
             'user' => $this->author($message->conversation_id, $message->user),
+            'guest' => is_array($meta['guest'] ?? null) ? ['name' => (string) ($meta['guest']['name'] ?? 'Гість')] : null,
+            'bot' => is_array($meta['bot'] ?? null) ? [
+                'name' => (string) ($meta['bot']['name'] ?? 'Бот'),
+                'app_id' => isset($meta['bot']['app_id']) ? (int) $meta['bot']['app_id'] : null,
+                'avatar' => is_string($meta['bot']['avatar'] ?? null) ? $meta['bot']['avatar'] : null,
+            ] : null,
+            // Боти розробників (як у Discord): картки, рядки кнопок і списки, хто викликав команду, «бот думає…».
+            'embeds' => is_array($meta['embeds'] ?? null) ? $meta['embeds'] : null,
+            'components' => is_array($meta['components'] ?? null) ? $meta['components'] : null,
+            'interaction' => is_array($meta['interaction'] ?? null) ? [
+                'name' => (string) ($meta['interaction']['name'] ?? ''),
+                'user' => (string) ($meta['interaction']['user']['global_name'] ?? ''),
+            ] : null,
+            'loading' => (bool) ($meta['loading'] ?? false),
+            'ephemeral' => (bool) ($meta['ephemeral'] ?? false),
+            'scam' => is_string($meta['scam'] ?? null) ? $meta['scam'] : null,
             'reply_to' => $reply ? [
                 'id' => $reply->id,
                 'body' => $reply->trashed() ? null : Str::limit((string) $reply->body, 120),
@@ -53,10 +78,15 @@ class MessengerPresenter
                 'deleted' => $reply->trashed(),
             ] : null,
             'preview' => $this->preview($message),
+            'thread_root_id' => $message->thread_root_id,
+            'thread' => $message->thread_count > 0 ? ['count' => $message->thread_count, 'last_at' => $message->thread_last_at?->toIso8601String()] : null,
             'attachments' => $message->attachments->map(fn (MessageAttachment $a) => [
                 'id' => $a->id,
                 'type' => $a->type,
-                'url' => $a->url,
+                // «На один перегляд»: посилання немає — фото відкривається лише через /once і лише раз.
+                'url' => ($a->meta['view_once'] ?? false) ? null : $a->url,
+                'view_once' => (bool) ($a->meta['view_once'] ?? false),
+                'viewed_by' => ($a->meta['view_once'] ?? false) ? array_map('intval', DB::table('message_attachment_views')->where('message_attachment_id', $a->id)->pluck('user_id')->all()) : [],
                 'width' => $a->width,
                 'height' => $a->height,
                 'name' => $a->name,
@@ -64,18 +94,26 @@ class MessengerPresenter
                 'size' => $a->size,
                 'duration' => $a->duration,
                 'waveform' => $a->meta['waveform'] ?? null,
+                'transcript' => $a->type === MessageAttachment::TYPE_VOICE && is_string($a->meta['transcript'] ?? null) ? $a->meta['transcript'] : null,
+                'preview' => $a->type === MessageAttachment::TYPE_FILE ? MessageAttachment::previewKind($a->mime, $a->name) : null,
             ])->all(),
             'sticker' => $message->type === Message::TYPE_STICKER && isset($message->meta['sticker']['path']) ? [
                 'id' => $message->meta['sticker']['id'] ?? null,
                 'url' => Storage::disk('public')->url($message->meta['sticker']['path']),
                 'emoji' => $message->meta['sticker']['emoji'] ?? null,
+                // Набір сім'ї/клану/сервера — бейдж «учасник …» видно всім.
+                'group' => is_array($message->meta['sticker']['group'] ?? null) ? $message->meta['sticker']['group'] : null,
             ] : null,
+            'emoji' => is_array($meta['emoji'] ?? null) ? $meta['emoji'] : null,
+            'game' => $message->type === Message::TYPE_GAME && is_array($meta['game'] ?? null) ? ChatGames::present($meta['game']) : null,
             'contact' => $message->type === Message::TYPE_CONTACT ? $this->contact($message)?->toCard() : null,
+            'poll' => $message->type === Message::TYPE_POLL ? $this->poll($message) : null,
             'edited_at' => $message->edited_at?->toIso8601String(),
             'publish_at' => $message->publish_at?->isFuture() ? $message->publish_at->toIso8601String() : null,
             'expires_at' => $message->expires_at?->isFuture() ? $message->expires_at->toIso8601String() : null,
             'created_at' => $message->created_at->toIso8601String(),
             'starred' => $starred,
+            'reactions' => $this->reactions($message),
             'card' => is_array($meta['card'] ?? null) && is_string($meta['card']['title'] ?? null) && is_string($meta['card']['href'] ?? null) ? [
                 'kind' => (string) ($meta['card']['kind'] ?? ''),
                 'id' => (int) ($meta['card']['id'] ?? 0),
@@ -83,12 +121,35 @@ class MessengerPresenter
                 'hint' => (string) ($meta['card']['hint'] ?? ''),
                 'href' => $meta['card']['href'],
                 'image' => is_string($meta['card']['image'] ?? null) ? $meta['card']['image'] : null,
+                'tags' => array_values(array_filter((array) ($meta['card']['tags'] ?? []), 'is_string')),
             ] : null,
             'forward' => is_array($forward) && is_string($forward['name'] ?? null) ? [
                 'name' => $forward['name'],
                 'username' => is_string($forward['username'] ?? null) ? $forward['username'] : null,
             ] : null,
         ];
+    }
+
+    /**
+     * Реакції під повідомленням: емодзі, скільки й хто (id — щоб клієнт знав свою; до 30 на емодзі).
+     *
+     * @return list<array{emoji: string, count: int, user_ids: list<int>}>
+     */
+    private function reactions(Message $message): array
+    {
+        if (! $message->relationLoaded('reactions')) {
+            return [];
+        }
+        $groups = [];
+        foreach ($message->reactions->sortBy('created_at') as $reaction) {
+            $groups[$reaction->emoji] ??= ['emoji' => $reaction->emoji, 'count' => 0, 'user_ids' => []];
+            $groups[$reaction->emoji]['count']++;
+            if (count($groups[$reaction->emoji]['user_ids']) < 30) {
+                $groups[$reaction->emoji]['user_ids'][] = $reaction->user_id;
+            }
+        }
+
+        return array_values($groups);
     }
 
     /**
@@ -143,9 +204,40 @@ class MessengerPresenter
         return match ($message->type) {
             Message::TYPE_STICKER => trim(($message->meta['sticker']['emoji'] ?? '').' Стікер'),
             Message::TYPE_VOICE => 'Голосове повідомлення',
+            Message::TYPE_VIDEO_NOTE => 'Відеоповідомлення',
+            Message::TYPE_POLL => 'Опитування: '.Str::limit((string) $message->body, 80),
             Message::TYPE_CONTACT => 'Контакт: '.(($contact = $this->contact($message)) instanceof User ? $contact->name : 'видалений акаунт'),
             default => $this->textPreview($message),
         };
+    }
+
+    /**
+     * Стан опитування: варіанти з кількістю голосів, мій вибір і (якщо не анонімне) хто за що.
+     * «Мій вибір» — для того, хто відкрив чат; у трансляції іншим він не потрібен (клієнт тримає свій).
+     *
+     * @return array<string, mixed>
+     */
+    private function poll(Message $message): array
+    {
+        $poll = $message->meta['poll'] ?? [];
+        $votes = DB::table('message_poll_votes')->where('message_id', $message->id)->get(['user_id', 'option']);
+        $anonymous = (bool) ($poll['anonymous'] ?? false);
+        $viewer = auth()->id();
+        $voters = $anonymous ? collect() : User::query()->whereIn('id', $votes->pluck('user_id')->unique()->take(60))->get()->keyBy('id');
+
+        return [
+            'options' => array_values(array_map(fn (mixed $text, int|string $i) => [
+                'text' => (string) $text,
+                'count' => $votes->where('option', $i)->count(),
+                'voters' => $anonymous ? [] : $votes->where('option', $i)->take(5)
+                    ->map(fn ($v) => $voters->get((int) $v->user_id)?->toCard())->filter()->values()->all(),
+            ], $poll['options'] ?? [], array_keys($poll['options'] ?? []))),
+            'total' => $votes->pluck('user_id')->unique()->count(),
+            'multiple' => (bool) ($poll['multiple'] ?? false),
+            'anonymous' => $anonymous,
+            'closed' => (bool) ($poll['closed'] ?? false),
+            'mine' => $viewer ? $votes->where('user_id', $viewer)->pluck('option')->map(fn ($o) => (int) $o)->values()->all() : [],
+        ];
     }
 
     private function textPreview(Message $message): string
@@ -211,7 +303,9 @@ class MessengerPresenter
     public function history(Conversation $conversation, ?int $beforeId = null, ?User $viewer = null): array
     {
         $messages = $conversation->messages()
-            ->with(['user', 'attachments', 'replyTo.user', 'replyTo.attachments'])
+            ->with(['user', 'attachments', 'reactions', 'replyTo.user', 'replyTo.attachments'])
+            // Відповіді в гілках — лише у вікні гілки.
+            ->whereNull('thread_root_id')
             ->where(function ($query) use ($viewer) {
                 $query->where(fn ($visible) => $visible
                     ->where(fn ($q) => $q->whereNull('publish_at')->orWhere('publish_at', '<=', now()))
@@ -258,6 +352,8 @@ class MessengerPresenter
             ->withCount('activeParticipants as members_count')
             ->with(['lastMessage' => fn ($q) => $q->with(['user', 'attachments'])])
             ->where(fn ($q) => $q->whereNotNull('conversations.last_message_id')->when($includeId, fn ($q, int $id) => $q->orWhere('conversations.id', $id)))
+            // Канали спільнот живуть на сторінці спільноти, не в «Повідомленнях».
+            ->whereNull('conversations.community_channel_id')
             ->orderByRaw('case when me.pinned_at is null then 1 else 0 end')
             ->orderByDesc('me.pinned_at')
             ->orderByDesc('conversations.last_message_at')
@@ -315,6 +411,15 @@ class MessengerPresenter
         $peer = $conversation->isGroup() ? null : $participants->firstWhere('user_id', '!=', $viewer->id)?->user;
 
         $others = $participants->where('user_id', '!=', $viewer->id);
+        $channel = $conversation->community_channel_id === null
+            ? null
+            : CommunityChannel::query()->with('community')->find($conversation->community_channel_id);
+        // Гостьовий чат спільноти — єдиний канал, де пишуть гості без акаунта.
+        $guestChat = $channel !== null && $channel->community !== null
+            && (int) $channel->community->guest_chat_channel_id === (int) $channel->id;
+        $canBanGuest = $viewer->isStaff()
+            || $me->canManage()
+            || ($channel?->community !== null && app(CommunityChannels::class)->canManage($channel->community, $viewer));
 
         return [
             'id' => $conversation->id,
@@ -325,20 +430,74 @@ class MessengerPresenter
             'can_write' => $conversation->isGroup() || ($peer !== null && $messenger->canMessage($viewer, $peer)),
             'is_muted' => $me->is_muted,
             'slow_seconds' => (int) $conversation->slow_seconds,
+            'automod' => is_array($conversation->automod) ? $conversation->automod : null,
             'share_receipts' => $me->share_receipts,
             'pinned' => $me->pinned_at !== null,
             'folder' => $me->folder,
             'my_role' => $me->role,
+            // Гостьовий чат спільноти й право банити гостя (адміни каналу — у спільноті, персонал сайту — всюди).
+            'community_channel_id' => $conversation->community_channel_id,
+            'guest_chat' => $guestChat,
+            'can_ban_guest' => ($guestChat || $viewer->isStaff()) && $canBanGuest,
+            'note' => $me->note,
+            'pins' => $this->pins($conversation),
+            'can_pin' => ! $conversation->isGroup() || $me->canManage(),
+            // Тайм-аут: до коли не можна писати; фон чату — особистий, інакше спільний від адміністраторів.
+            'timeout_until' => $me->timedOut() ? $me->timeout_until?->toIso8601String() : null,
+            'background' => app(ChatBackgrounds::class)->resolve($me->background ?? $conversation->background),
+            'my_background' => $me->background,
+            'shared_background' => $conversation->background,
             'read_up_to' => (int) $others->filter(fn (ConversationParticipant $participant) => $participant->share_receipts)->max('last_read_message_id'),
             'members' => $conversation->isGroup()
                 ? $participants
                     ->sortBy(fn (ConversationParticipant $p) => [$p->role === ConversationParticipant::ROLE_OWNER ? 0 : ($p->role === ConversationParticipant::ROLE_ADMIN ? 1 : 2), $p->user->name])
-                    ->map(fn (ConversationParticipant $p) => [...($this->author($conversation->id, $p->user) ?? []), 'role' => $p->role])
+                    ->map(fn (ConversationParticipant $p) => [
+                        ...($this->author($conversation->id, $p->user) ?? []),
+                        'role' => $p->role,
+                        'timeout_until' => $p->timedOut() ? $p->timeout_until?->toIso8601String() : null,
+                    ])
                     ->values()
                     ->all()
                 : [],
             'members_count' => $participants->count(),
+            // Особиста бесіда з ботом: хто це і чи не вимкнула його людина.
+            'bot' => $conversation->bot_app_id !== null ? $this->directBot($conversation, $viewer) : null,
         ];
+    }
+
+    /**
+     * @return array{app_id: int, name: string, avatar: string|null, enabled: bool}|null
+     */
+    private function directBot(Conversation $conversation, User $viewer): ?array
+    {
+        $app = DeveloperApp::query()->find($conversation->bot_app_id);
+        if ($app === null) {
+            return null;
+        }
+
+        return [
+            'app_id' => $app->id,
+            'name' => $app->botName(),
+            'avatar' => $app->bot_avatar_url,
+            'enabled' => BotInstall::query()->where('developer_app_id', $app->id)->where('target_type', 'user')->where('target_id', $viewer->id)->exists(),
+        ];
+    }
+
+    /**
+     * Закріплені повідомлення: новіші — першими.
+     *
+     * @return list<array{id: int, preview: string, author: string|null}>
+     */
+    public function pins(Conversation $conversation): array
+    {
+        return array_values(MessagePin::query()->where('conversation_id', $conversation->id)
+            ->with(['message.user', 'message.attachments'])->latest('id')->limit(MessagePin::MAX)->get()
+            ->filter(fn (MessagePin $pin) => $pin->message !== null)
+            ->map(fn (MessagePin $pin) => [
+                'id' => (int) $pin->message_id,
+                'preview' => $this->preview($pin->message),
+                'author' => $pin->message->user?->first_name,
+            ])->all());
     }
 
     /**

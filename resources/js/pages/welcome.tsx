@@ -1,28 +1,36 @@
 import { Head, Link } from '@inertiajs/react';
 import {
     ArrowRight,
+    BadgeCheck,
     CalendarDays,
-    Clapperboard,
-    Gamepad2,
-    Heart,
-    ImageIcon,
-    MessageCircle,
-    Music2,
+    ChevronRight,
+    Crown,
+    Layers,
+    Lock,
+    Mic,
     Newspaper,
+    Phone,
+    Podcast,
     ShieldCheck,
-    Sparkles,
+    Smartphone,
     UsersRound,
+    Wallet,
 } from 'lucide-react';
+import { m, useReducedMotion } from 'motion/react';
+import type { LucideIcon } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { HeroAurora } from '@/components/backgrounds/hero-aurora';
 import { SiteBackground } from '@/components/backgrounds/site-background';
 import { Seasonal } from '@/components/gc/seasonal';
-import { Logo } from '@/components/gc/logo';
-import { PlayStoreLink } from '@/components/gc/play-store';
+import { SiteFooter } from '@/components/gc/site-footer';
 import { UserAvatar } from '@/components/gc/user-avatar';
+import { GuestHeader } from '@/components/guest/guest-header';
 import { compactNumber, plural } from '@/lib/format';
+import { tr } from '@/lib/i18n';
+import { motionOr, RISE } from '@/lib/motion';
+import { cn } from '@/lib/utils';
 import { login, register } from '@/routes';
 import type { UserCard } from '@/types';
-import { tr } from '@/lib/i18n';
-import { SiteFooter } from '@/components/gc/site-footer';
 
 type Props = {
     stats: { users: number; online: number; posts: number };
@@ -31,149 +39,155 @@ type Props = {
     tagline?: string;
 };
 
-const FEATURES = [
-    {
-        icon: Newspaper,
-        title: tr('Розумна стрічка'),
-        text: tr(
-            'Пости друзів і цікаве від спільноти — з фото, реакціями й обговореннями.',
-        ),
-        tone: 'from-gc-blue to-gc-indigo',
-    },
-    {
-        icon: UsersRound,
-        title: tr('Друзі та підписники'),
-        text: tr(
-            'Заявки, спільні друзі, рекомендації — як ти звик, тільки красивіше.',
-        ),
-        tone: 'from-gc-indigo to-gc-purple',
-    },
-    {
-        icon: MessageCircle,
-        title: tr('Повідомлення'),
-        text: tr('Миттєві чати, голосові та групові розмови.'),
-        tone: 'from-gc-cyan to-gc-blue',
-    },
-    {
-        icon: Gamepad2,
-        title: tr('Ігри та клани'),
-        text: tr('Збирай команду, турніри, рейтинги та ігрові профілі.'),
-        tone: 'from-gc-purple to-gc-pink',
-    },
-    {
-        icon: Clapperboard,
-        title: tr('Кінопортал'),
-        text: tr('Тисячі фільмів і серіалів — дивись і обговорюй з друзями.'),
-        tone: 'from-gc-pink to-gc-coral',
-    },
-    {
-        icon: ShieldCheck,
-        title: tr('Приватність'),
-        text: tr('Закритий профіль, видимість постів, 2FA та ключі доступу.'),
-        tone: 'from-gc-mint to-gc-cyan',
-    },
-];
+/** Скільки учасників має бути, щоб показувати лічильник (менше виглядає порожньо). */
+const PROOF_FROM = 50;
 
-function MockPost() {
+function Reveal({
+    children,
+    delay = 0,
+    className,
+}: {
+    children: ReactNode;
+    delay?: number;
+    className?: string;
+}) {
+    const reduce = useReducedMotion();
+
     return (
-        <div className="glass-strong w-[340px] animate-float rounded-3xl p-4 shadow-[0_30px_80px_-30px_rgb(79_70_229/0.7)]">
-            <div className="flex items-center gap-3">
-                {/* Макет без сторонніх картинок: перша сторінка не ходить на чужі сервери. */}
-                <span
-                    aria-hidden
-                    className="flex size-10 items-center justify-center rounded-full bg-gradient-to-br from-gc-pink to-gc-purple text-sm font-bold text-white ring-2 ring-gc-indigo/60"
-                >
-                    СМ
-                </span>
-                <div className="leading-tight">
-                    <div className="text-sm font-semibold text-white">
-                        {tr('Софія Мельник')}
-                    </div>
-                    <div className="text-xs text-white/40">
-                        {tr('2 хв тому')}
-                    </div>
-                </div>
-            </div>
-            <p className="mt-3 text-[13px] leading-relaxed text-white/75">
-                {tr(
-                    "Нарешті пройшли рейд усією командою! Хто з нами в п'ятницю? 🔥",
-                )}
-            </p>
-            <div
-                aria-hidden
-                className="relative mt-3 aspect-[17/10] w-full overflow-hidden rounded-2xl bg-[radial-gradient(circle_at_70%_30%,#ff9d5c_0,#c2417a_32%,#3b1d6e_62%,#0d1030_100%)]"
-            >
-                <div className="absolute inset-x-0 bottom-0 h-1/2 bg-[linear-gradient(170deg,transparent_40%,#0b0d24_41%)] opacity-90" />
-                <div className="absolute bottom-[38%] left-[18%] size-10 rounded-full bg-[#ffd9a8] shadow-[0_0_40px_#ffb36b]" />
-            </div>
-            <div className="mt-3 flex items-center gap-4 text-xs text-white/50">
-                <span className="flex items-center gap-1.5 text-[#ff7ad9]">
-                    <Heart className="size-4 fill-current" /> 248
-                </span>
-                <span className="flex items-center gap-1.5">
-                    <MessageCircle className="size-4" /> 36
-                </span>
-            </div>
-        </div>
+        <m.div
+            initial={reduce ? false : { opacity: 0, y: 18 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: '-60px' }}
+            transition={motionOr(reduce, { ...RISE, delay })}
+            className={className}
+        >
+            {children}
+        </m.div>
     );
 }
 
-function MockChat() {
+/** Основна кнопка: суцільний індиго, без анімованих ефектів. */
+function PrimaryCta({
+    href,
+    children,
+    className,
+}: {
+    href: string;
+    children: ReactNode;
+    className?: string;
+}) {
     return (
-        <div className="glass-strong w-[260px] animate-float rounded-3xl p-4 [animation-delay:-2.5s]">
-            <div className="mb-3 flex items-center gap-2 text-xs font-semibold text-white/80">
-                <span className="size-2 rounded-full bg-emerald-400 shadow-[0_0_10px] shadow-emerald-400" />{' '}
-                {tr('Команда «Нова Хвиля»')}
-            </div>
-            <div className="space-y-2 text-[12px]">
-                <div className="w-fit max-w-[85%] rounded-2xl rounded-bl-md bg-white/[0.07] px-3 py-2 text-white/80">
-                    {tr('Збираємось о 20:00?')}
-                </div>
-                <div className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md bg-gradient-brand px-3 py-2 text-white">
-                    {tr('Так! Я вже в лобі 🎮')}
-                </div>
-                <div className="w-fit max-w-[85%] rounded-2xl rounded-bl-md bg-white/[0.07] px-3 py-2 text-white/80">
-                    {tr('Беру мікрофон 🎧')}
-                </div>
-            </div>
-        </div>
+        <Link href={href} className={cn('gc-home-cta', className)}>
+            {children}
+        </Link>
     );
 }
 
-function MockMovie() {
+function SecondaryCta({
+    href,
+    children,
+}: {
+    href: string;
+    children: ReactNode;
+}) {
     return (
-        <div className="glass-strong flex w-[250px] animate-float items-center gap-3 rounded-2xl p-3 [animation-delay:-5s]">
-            <span
-                aria-hidden
-                className="h-[72px] w-[52px] shrink-0 rounded-lg bg-[linear-gradient(160deg,#1d2b64_0%,#7a1fa2_55%,#ff6b3d_100%)]"
-            />
-            <div className="min-w-0">
-                <div className="text-xs font-medium text-[#ff9de6]">
-                    {tr('Дивляться зараз')}
-                </div>
-                <div className="truncate text-sm font-semibold text-white">
-                    {tr('Нічне місто')}
-                </div>
-                <div className="mt-1 flex -space-x-1.5">
-                    {[
-                        'from-gc-blue to-gc-cyan',
-                        'from-gc-mint to-gc-blue',
-                        'from-gc-purple to-gc-pink',
-                    ].map((tone) => (
-                        <span
-                            key={tone}
-                            aria-hidden
-                            className={`size-5 rounded-full border border-[#0c1024] bg-gradient-to-br ${tone}`}
-                        />
-                    ))}
-                    <span className="pl-3 text-xs text-white/45">
-                        {tr('+12 друзів')}
+        <Link href={href} className="gc-home-cta gc-home-cta--ghost">
+            {children}
+        </Link>
+    );
+}
+
+/** Прев’ю продукту: чат, голосова кімната й подія — як у справжньому лобі. */
+function Preview() {
+    const people = [
+        { n: 'СМ', c: '#6366f1' },
+        { n: 'АК', c: '#0ea5e9' },
+        { n: 'ОП', c: '#10b981' },
+        { n: 'ДЛ', c: '#f59e0b' },
+    ];
+
+    return (
+        <div className="relative mx-auto w-full max-w-[460px]" aria-hidden>
+            <div className="gc-home-card rounded-3xl p-5 sm:pb-14">
+                <div className="flex items-center gap-3">
+                    <span className="flex size-10 items-center justify-center rounded-full bg-[#6366f1] text-sm font-semibold text-white">
+                        #
                     </span>
+                    <div className="min-w-0 flex-1">
+                        <p className="gc-home-title truncate text-[15px] font-semibold">
+                            {tr('Вечірні розмови')}
+                        </p>
+                        <p className="gc-home-muted text-xs">
+                            {tr('128 учасників · 12 онлайн')}
+                        </p>
+                    </div>
+                </div>
+                <div className="mt-5 space-y-3 text-[14px]">
+                    <div className="flex items-end gap-2">
+                        <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-[#0ea5e9] text-[10px] font-semibold text-white">
+                            АК
+                        </span>
+                        <p className="gc-home-bubble rounded-2xl rounded-bl-md px-3.5 py-2">
+                            {tr('Хто сьогодні на вечірню зустріч? 🔥')}
+                        </p>
+                    </div>
+                    <div className="flex justify-end">
+                        <p className="rounded-2xl rounded-br-md bg-[#6366f1] px-3.5 py-2 text-white">
+                            {tr('Я! Буду о 20:00')}
+                        </p>
+                    </div>
+                    <div className="flex items-end gap-2">
+                        <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-[#10b981] text-[10px] font-semibold text-white">
+                            ОП
+                        </span>
+                        <p className="gc-home-bubble rounded-2xl rounded-bl-md px-3.5 py-2">
+                            {tr('Заходьте в голосову кімнату 🎧')}
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <div className="gc-home-card mt-3 flex items-center gap-3 rounded-2xl p-4 sm:absolute sm:-right-8 sm:-bottom-10 sm:mt-0 sm:w-[260px]">
+                <span className="flex size-9 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-500">
+                    <Mic className="size-4" />
+                </span>
+                <div className="min-w-0 flex-1">
+                    <p className="gc-home-title truncate text-sm font-semibold">
+                        {tr('Голосова кімната')}
+                    </p>
+                    <div className="mt-1.5 flex -space-x-1.5">
+                        {people.map((p) => (
+                            <span
+                                key={p.n}
+                                className="gc-home-ring flex size-7 items-center justify-center rounded-full text-[9px] font-semibold text-white"
+                                style={{ background: p.c }}
+                            >
+                                {p.n}
+                            </span>
+                        ))}
+                    </div>
+                </div>
+                <span className="size-2 rounded-full bg-emerald-500" />
+            </div>
+
+            <div className="gc-home-card mt-3 hidden items-center gap-3 rounded-2xl p-4 sm:absolute sm:-top-9 sm:-right-8 sm:mt-0 sm:flex sm:w-[220px]">
+                <span className="flex size-9 items-center justify-center rounded-xl bg-[#6366f1]/15 text-[#6366f1]">
+                    <CalendarDays className="size-4" />
+                </span>
+                <div className="min-w-0">
+                    <p className="gc-home-title truncate text-sm font-semibold">
+                        {tr('Турнір у суботу')}
+                    </p>
+                    <p className="gc-home-muted text-xs">
+                        {tr('19:00 · 24 підуть')}
+                    </p>
                 </div>
             </div>
         </div>
     );
 }
+
+type Feature = { icon: LucideIcon; title: string; text: string };
 
 export default function Welcome({
     stats,
@@ -181,227 +195,303 @@ export default function Welcome({
     canRegister,
     tagline,
 }: Props) {
+    const reduce = useReducedMotion();
+    const showProof = stats.users >= PROOF_FROM;
+    const features: Feature[] = [
+        {
+            icon: Newspaper,
+            title: tr('Стрічка й друзі'),
+            text: tr(
+                'Пости, фото й відео, реакції й живі обговорення. Хто з друзів поруч — видно одразу.',
+            ),
+        },
+        {
+            icon: Mic,
+            title: tr('Чати й голос'),
+            text: tr(
+                'Особисті й групові чати, голосові кімнати й дзвінки — для двох або для всієї компанії.',
+            ),
+        },
+        {
+            icon: UsersRound,
+            title: tr('Спільноти'),
+            text: tr(
+                'Свої сторінки з правилами, адмінами й подіями. Знайди однодумців або збери власне коло.',
+            ),
+        },
+        {
+            icon: Crown,
+            title: tr('Сім’ї та команди'),
+            text: tr(
+                'Спільний банк, звіти, чергування й події — штаб для тих, хто тримається разом.',
+            ),
+        },
+        {
+            icon: Layers,
+            title: tr('Твоє лобі'),
+            text: tr(
+                'Головна збирається з віджетів, які ти розставляєш сам, а живі кнопки підказують, що відбувається просто зараз.',
+            ),
+        },
+        {
+            icon: CalendarDays,
+            title: tr('Події'),
+            text: tr(
+                'Зустрічі, ефіри й сезонні події з нагородами для профілю — нагадаємо вчасно.',
+            ),
+        },
+        {
+            icon: Podcast,
+            title: 'GameCast',
+            text: tr(
+                'Живі розмовні ефіри: ведучі, гості й слухачі. Формати 1 на 1, 2 на 2 або свій, #теми й питання з залу.',
+            ),
+        },
+        {
+            icon: Phone,
+            title: tr('Свій номер'),
+            text: tr(
+                'Внутрішній номер для дзвінків і повідомлень: випадковий — безкоштовно, красивий — на вибір.',
+            ),
+        },
+    ];
+    const promises: { icon: LucideIcon; text: string }[] = [
+        { icon: Wallet, text: tr('Безкоштовно') },
+        { icon: ShieldCheck, text: tr('Захищено GC ID Protect') },
+        { icon: Lock, text: tr('Без реклами в стрічці друзів') },
+        { icon: Smartphone, text: tr('Android, iPhone, ПК') },
+    ];
+
     return (
         <>
-            <Head title={tr('Соціальна мережа для геймерів і кіноманів')} />
+            <Head title={tr('Соцмережа, де свої поруч')} />
             <SiteBackground />
             <Seasonal />
+            <GuestHeader />
 
-            <header className="fixed inset-x-0 top-0 z-40 pt-[env(safe-area-inset-top)]">
-                <div className="liquid-glass liquid-glass--dense mx-2 mt-2 flex h-14 items-center gap-3 rounded-[22px] px-3 sm:mx-3 sm:px-4 xl:mx-auto xl:max-w-[1240px]">
-                    {/* На вузьких екранах (чи з великим системним шрифтом) — лише знак, щоб кнопки не вилазили за край. */}
-                    <Logo compact className="min-[400px]:hidden" />
-                    <Logo className="max-[399px]:hidden" />
-                    <nav className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
-                        <Link
-                            href={login()}
-                            className="rounded-xl px-3 py-2 text-sm font-medium whitespace-nowrap text-white/75 transition hover:bg-white/[0.06] hover:text-white sm:px-4"
+            <main id="main-content" className="gc-home relative">
+                <section className="relative overflow-hidden px-5 pt-28 pb-20 sm:pt-36 lg:pb-28">
+                    <HeroAurora focus={{ x: 0.68, y: 0.45, mobileX: 0.7 }} />
+                    <div
+                        aria-hidden
+                        className="gc-hero-veil pointer-events-none absolute inset-0 z-0"
+                    />
+                    <div className="relative z-10 mx-auto grid max-w-[1200px] grid-cols-1 items-center gap-16 lg:grid-cols-[1.1fr_1fr]">
+                        <m.div
+                            initial={reduce ? false : { y: 16 }}
+                            animate={{ y: 0 }}
+                            transition={motionOr(reduce, RISE)}
                         >
-                            {tr('Увійти')}
-                        </Link>
-                        {canRegister && (
-                            <Link
-                                href={register()}
-                                className="btn-glow rounded-xl px-3.5 py-2 text-sm font-semibold whitespace-nowrap sm:px-4"
-                            >
-                                {tr('Реєстрація')}
-                            </Link>
-                        )}
-                    </nav>
-                </div>
-            </header>
-
-            <main id="main-content" className="relative">
-                <section className="mx-auto grid max-w-[1240px] grid-cols-1 items-center gap-14 px-5 pt-32 pb-20 lg:grid-cols-[1.05fr_1fr] lg:pt-40">
-                    <div className="animate-rise">
-                        <span className="glass inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-medium text-white/75">
-                            <Sparkles className="size-3.5 text-gc-violet-300" />
-                            {tagline || tr('Соціальна мережа нового покоління')}
-                        </span>
-                        <h1 className="mt-6 font-display text-[clamp(2.6rem,6vw,5rem)] leading-[1.02] font-extrabold tracking-tight text-white">
-                            {tr('Грай. Дивись.')}
-                            <br />
-                            <span className="text-gradient">
-                                {tr('Спілкуйся.')}
+                            <span className="gc-home-chip inline-flex items-center gap-2 rounded-full px-3 py-1 text-[13px] font-medium">
+                                <span className="size-1.5 rounded-full bg-emerald-500" />
+                                {tr('Соцмережа для своїх')}
                             </span>
-                        </h1>
-                        <p className="mt-6 max-w-lg text-[17px] leading-relaxed text-white/55">
-                            {tr(
-                                'GameCon — місце, де живуть твої друзі, команди, улюблені ігри та кіно. Знайоме з першого кліку, неймовірне з першого погляду.',
-                            )}
-                        </p>
-
-                        {/* Телефон: кнопки однакової ширини одна під одною, значок Google Play по центру. */}
-                        <div className="mt-9 grid gap-3 sm:flex sm:flex-wrap sm:items-center">
-                            {canRegister && (
-                                <Link
-                                    href={register()}
-                                    className="btn-glow group inline-flex h-13 items-center justify-center gap-2 rounded-2xl px-7 text-[15px] font-semibold"
-                                >
-                                    {tr('Створити акаунт')}
-                                    <ArrowRight className="size-4 transition group-hover:translate-x-1" />
-                                </Link>
-                            )}
-                            <Link
-                                href={login()}
-                                className="glass inline-flex h-13 items-center justify-center rounded-2xl px-7 text-[15px] font-semibold text-white/85 transition hover:border-white/20 hover:text-white"
-                            >
-                                {tr('У мене вже є акаунт')}
-                            </Link>
-                            <PlayStoreLink className="mt-1 justify-self-center sm:mt-0" />
-                        </div>
-
-                        <div className="mt-10 flex items-center gap-4">
-                            <div className="flex -space-x-2.5">
-                                {members.slice(0, 6).map((m) => (
-                                    <UserAvatar
-                                        key={m.id}
-                                        user={m}
-                                        size="sm"
-                                        showOnline={false}
-                                        className="rounded-full border-2 border-background"
-                                    />
-                                ))}
-                            </div>
-                            <div className="text-sm leading-tight">
-                                <div className="font-semibold text-white">
-                                    {compactNumber(stats.users)}{' '}
-                                    {plural(stats.users, [
-                                        'учасник',
-                                        'учасники',
-                                        'учасників',
-                                    ])}
-                                </div>
-                                <div className="flex items-center gap-1.5 text-white/45">
-                                    <span className="size-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px] shadow-emerald-400" />
-                                    {stats.online} {tr('зараз онлайн')}
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div className="relative hidden h-[560px] lg:block">
-                        <div className="absolute inset-0 m-auto size-[460px] rounded-full bg-gradient-brand opacity-25 blur-[90px]" />
-                        <div className="absolute top-6 left-8 z-10">
-                            <MockPost />
-                        </div>
-                        <div className="absolute top-0 right-0 z-20">
-                            <MockChat />
-                        </div>
-                        <div className="absolute right-6 bottom-10 z-20">
-                            <MockMovie />
-                        </div>
-                    </div>
-                </section>
-
-                <section className="mx-auto max-w-[1240px] px-5 pb-10">
-                    <div className="glass grid grid-cols-3 divide-x divide-white/[0.06] rounded-3xl py-6">
-                        {[
-                            {
-                                value: compactNumber(stats.users),
-                                label: tr('учасників'),
-                            },
-                            {
-                                value: compactNumber(stats.posts),
-                                label: tr('публікацій'),
-                            },
-                            {
-                                value: compactNumber(stats.online),
-                                label: tr('онлайн зараз'),
-                            },
-                        ].map((s) => (
-                            <div key={s.label} className="text-center">
-                                <div className="text-gradient font-display text-3xl font-bold sm:text-4xl">
-                                    {s.value}
-                                </div>
-                                <div className="mt-1 text-xs text-white/40">
-                                    {s.label}
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-                </section>
-
-                <section className="mx-auto max-w-[1240px] px-5 py-20">
-                    <div className="mx-auto max-w-2xl text-center">
-                        <h2 className="font-display text-[clamp(1.9rem,3.6vw,2.8rem)] leading-tight font-bold text-white">
-                            {tr('Усе, що ти любиш,')}{' '}
-                            <span className="text-gradient">
-                                {tr('в одному місці')}
-                            </span>
-                        </h2>
-                        <p className="mt-4 text-white/50">
-                            {tr(
-                                'Модульна платформа: нові розділи вмикаються без зупинки сайту.',
-                            )}
-                        </p>
-                    </div>
-
-                    <div className="mt-14 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                        {FEATURES.map(({ icon: Icon, title, text, tone }) => (
-                            <div
-                                key={title}
-                                className="glass group relative overflow-hidden rounded-3xl p-6 transition duration-300 hover:-translate-y-1 hover:border-white/15"
-                            >
-                                <div
-                                    className={`absolute -top-16 -right-16 size-40 rounded-full bg-gradient-to-br ${tone} opacity-0 blur-3xl transition duration-500 group-hover:opacity-40`}
-                                />
-                                <span
-                                    className={`relative flex size-12 items-center justify-center rounded-2xl bg-gradient-to-br ${tone} shadow-[0_10px_30px_-10px_rgb(109_93_252/0.9)]`}
-                                >
-                                    <Icon
-                                        aria-hidden
-                                        className="size-[22px] text-white"
-                                    />
+                            <h1 className="gc-hero-title mt-6 font-display text-[clamp(2.8rem,7vw,5.2rem)] leading-[0.98] font-semibold tracking-[-0.045em]">
+                                {tr('Твої люди.')}
+                                <br />
+                                <span className="gc-hero-accent">
+                                    {tr('Твоє місце.')}
                                 </span>
-                                <h3 className="relative mt-5 flex items-center gap-2 text-lg font-semibold text-white">
-                                    {title}
-                                </h3>
-                                <p className="relative mt-2 text-sm leading-relaxed text-white/50">
-                                    {text}
-                                </p>
+                            </h1>
+                            <p className="gc-hero-sub mt-6 max-w-[34rem] text-[17px] leading-relaxed">
+                                {tagline ||
+                                    tr(
+                                        'Друзі, спільноти й сім’ї, живі чати й голосові кімнати, події та ефіри — усе, щоб завжди бути поруч зі своїми.',
+                                    )}
+                            </p>
+
+                            <div className="mt-9 flex flex-col gap-3 sm:flex-row sm:items-center">
+                                {canRegister && (
+                                    <PrimaryCta href={register.url()}>
+                                        {tr('Створити акаунт')}
+                                        <ArrowRight className="size-4" />
+                                    </PrimaryCta>
+                                )}
+                                <SecondaryCta href={login.url()}>
+                                    {tr('У мене вже є акаунт')}
+                                </SecondaryCta>
+                            </div>
+
+                            <Link
+                                href="/app"
+                                className="gc-home-link group mt-6 inline-flex items-center gap-2.5 text-sm font-medium"
+                            >
+                                <img
+                                    src="/images/app/logo.webp"
+                                    alt=""
+                                    width={24}
+                                    height={24}
+                                    className="size-6 rounded-[7px]"
+                                />
+                                {tr('Офіційний застосунок')}
+                                <span className="gc-home-muted hidden sm:inline">
+                                    · {tr('Android, iPhone, ПК')}
+                                </span>
+                                <ChevronRight className="size-4 transition-transform group-hover:translate-x-0.5" />
+                            </Link>
+
+                            {showProof && (
+                                <div className="mt-10 flex items-center gap-3">
+                                    <div className="flex -space-x-2">
+                                        {members.slice(0, 5).map((mb) => (
+                                            <UserAvatar
+                                                key={mb.id}
+                                                user={mb}
+                                                size="sm"
+                                                showOnline={false}
+                                                className="gc-home-ring rounded-full"
+                                            />
+                                        ))}
+                                    </div>
+                                    <p className="gc-home-muted text-sm">
+                                        <span className="gc-home-title font-semibold">
+                                            {compactNumber(stats.users)}{' '}
+                                            {plural(stats.users, [
+                                                'учасник',
+                                                'учасники',
+                                                'учасників',
+                                            ])}
+                                        </span>
+                                        {stats.online > 0 && (
+                                            <>
+                                                {' · '}
+                                                {stats.online}{' '}
+                                                {tr('зараз онлайн')}
+                                            </>
+                                        )}
+                                    </p>
+                                </div>
+                            )}
+                        </m.div>
+
+                        <m.div
+                            initial={reduce ? false : { opacity: 0, y: 20 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={motionOr(reduce, {
+                                ...RISE,
+                                delay: 0.12,
+                            })}
+                            className="lg:pl-10"
+                        >
+                            <Preview />
+                        </m.div>
+                    </div>
+                </section>
+
+                <section className="mx-auto max-w-[1200px] px-5">
+                    <Reveal className="gc-home-card grid grid-cols-2 gap-px overflow-hidden rounded-3xl lg:grid-cols-4">
+                        {promises.map((p) => (
+                            <div
+                                key={p.text}
+                                className="flex items-center gap-3 px-5 py-5"
+                            >
+                                <p.icon className="size-5 shrink-0 text-[#6366f1]" />
+                                <span className="gc-home-title text-sm font-medium">
+                                    {p.text}
+                                </span>
                             </div>
                         ))}
-                    </div>
+                    </Reveal>
+                </section>
 
-                    <div className="mt-6 flex flex-wrap justify-center gap-2 text-xs text-white/40">
-                        {[
-                            { icon: ImageIcon, label: tr('Фотоальбоми') },
-                            { icon: Music2, label: tr('Музика') },
-                            { icon: CalendarDays, label: tr('Події') },
-                            { icon: UsersRound, label: tr('Спільноти') },
-                        ].map(({ icon: Icon, label }) => (
-                            <span
-                                key={label}
-                                className="glass inline-flex items-center gap-1.5 rounded-full px-3 py-1.5"
+                <section className="mx-auto max-w-[1200px] px-5 py-24">
+                    <Reveal className="mx-auto max-w-2xl text-center">
+                        <h2 className="gc-home-title font-display text-[clamp(2rem,4vw,3rem)] leading-[1.05] font-semibold tracking-[-0.04em]">
+                            {tr('Усе для спілкування — в одному місці')}
+                        </h2>
+                        <p className="gc-home-muted mt-4 text-[17px]">
+                            {tr(
+                                'Від першого «привіт» до вечора з усією компанією: чати, голос, спільноти й події.',
+                            )}
+                        </p>
+                    </Reveal>
+
+                    <div className="mt-14 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                        {features.map((f, i) => (
+                            <Reveal
+                                key={f.title}
+                                delay={Math.min(i, 6) * 0.04}
+                                className="gc-home-card gc-home-card--hover rounded-3xl p-6"
                             >
-                                <Icon className="size-3.5" /> {label}
-                            </span>
+                                <span className="flex size-11 items-center justify-center rounded-2xl bg-[#6366f1]/12 text-[#6366f1]">
+                                    <f.icon className="size-5" aria-hidden />
+                                </span>
+                                <h3 className="gc-home-title mt-5 font-display text-lg font-semibold tracking-[-0.02em]">
+                                    {f.title}
+                                </h3>
+                                <p className="gc-home-muted mt-2 text-sm leading-relaxed">
+                                    {f.text}
+                                </p>
+                            </Reveal>
                         ))}
                     </div>
                 </section>
 
-                <section className="mx-auto max-w-[1240px] px-5 pb-24">
-                    <div className="gradient-border glass-strong relative overflow-hidden rounded-[32px] px-8 py-14 text-center sm:px-16">
-                        <div className="absolute inset-0 bg-gradient-brand opacity-[0.12]" />
-                        <h2 className="relative font-display text-[clamp(1.8rem,3.4vw,2.6rem)] font-bold text-white">
-                            {tr('Твоя команда вже тут')}
+                <section className="mx-auto max-w-[1200px] px-5 pb-20">
+                    <Reveal className="gc-home-card grid items-center gap-10 rounded-[32px] p-8 sm:p-12 lg:grid-cols-[1.3fr_1fr]">
+                        <div>
+                            <h2 className="gc-home-title font-display text-[clamp(1.7rem,3vw,2.4rem)] font-semibold tracking-[-0.035em]">
+                                {tr('Для лідерів спільнот і сімей')}
+                            </h2>
+                            <ul className="mt-6 space-y-3.5">
+                                {[
+                                    tr(
+                                        'Сторінка спільноти з правилами, адмінами, подіями й власною стіною.',
+                                    ),
+                                    tr(
+                                        'Значок перевіреної спільноти й публічний рейтинг сімей.',
+                                    ),
+                                    tr(
+                                        'Штаб сім’ї: анкета новачка, чергування, спільний банк і підсумки сезону однією картинкою.',
+                                    ),
+                                ].map((line) => (
+                                    <li
+                                        key={line}
+                                        className="gc-home-muted flex gap-3 text-[15px]"
+                                    >
+                                        <BadgeCheck className="mt-0.5 size-5 shrink-0 text-[#6366f1]" />
+                                        {line}
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
+                        <div className="flex flex-col items-start gap-3 lg:items-end">
+                            <span className="gc-home-muted text-sm">
+                                {tr('Безкоштовно для спільнот і сімей')}
+                            </span>
+                            {canRegister && (
+                                <PrimaryCta href={register.url()}>
+                                    {tr('Створити спільноту')}
+                                    <ArrowRight className="size-4" />
+                                </PrimaryCta>
+                            )}
+                        </div>
+                    </Reveal>
+                </section>
+
+                <section className="mx-auto max-w-[1200px] px-5 pb-24">
+                    <Reveal className="gc-home-final relative overflow-hidden rounded-[32px] px-8 py-16 text-center sm:px-16 sm:py-20">
+                        <h2 className="gc-home-title font-display text-[clamp(2rem,4vw,3rem)] font-semibold tracking-[-0.04em]">
+                            {tr('Твої вже тут')}
                         </h2>
-                        <p className="relative mx-auto mt-3 max-w-md text-white/55">
+                        <p className="gc-home-muted mx-auto mt-4 max-w-md text-[17px]">
                             {tr(
                                 'Реєстрація займає хвилину. Без реклами в стрічці друзів.',
                             )}
                         </p>
-                        {canRegister && (
-                            <Link
-                                href={register()}
-                                className="btn-glow relative mt-8 inline-flex h-13 items-center gap-2 rounded-2xl px-8 text-[15px] font-semibold text-white"
-                            >
-                                {tr('Приєднатися безкоштовно')}{' '}
-                                <ArrowRight className="size-4" />
-                            </Link>
-                        )}
-                    </div>
+                        <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
+                            {canRegister && (
+                                <PrimaryCta href={register.url()}>
+                                    {tr('Приєднатися безкоштовно')}
+                                    <ArrowRight className="size-4" />
+                                </PrimaryCta>
+                            )}
+                            <SecondaryCta href="/app">
+                                <Smartphone className="size-4" />
+                                {tr('Офіційний застосунок')}
+                            </SecondaryCta>
+                        </div>
+                    </Reveal>
                 </section>
             </main>
 

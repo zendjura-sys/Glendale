@@ -30,6 +30,22 @@ android {
         versionName = flutter.versionName
     }
 
+    // Дві збірки з одного коду: phone (телефони й планшети) і wear (годинники Wear OS у Google Play).
+    // Wear — той самий applicationId, свій маніфест (src/wear) і свій versionCode (+100000), щоб у Play
+    // обидві лежали в одному застосунку, не перетинаючись номерами. Збірка: --flavor wear --dart-define=GC_WEAR=true.
+    flavorDimensions += "form"
+    productFlavors {
+        create("phone") {
+            dimension = "form"
+            isDefault = true
+        }
+        create("wear") {
+            dimension = "form"
+            versionCode = 100000 + flutter.versionCode
+            minSdk = 30
+        }
+    }
+
     signingConfigs {
         create("release") {
             val store = System.getenv("GAMECON_STORE_FILE")
@@ -64,6 +80,9 @@ flutter {
 }
 
 dependencies {
+    add("wearImplementation", "androidx.wear.tiles:tiles:1.4.1")
+    add("wearImplementation", "androidx.wear.protolayout:protolayout:1.2.1")
+    add("wearImplementation", "com.google.guava:guava:33.4.8-android")
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
     // «Граю в…» з телефона: фонова перевірка гри на екрані раз на 15 хвилин.
     implementation("androidx.work:work-runtime-ktx:2.10.0")

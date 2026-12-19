@@ -10,13 +10,18 @@ use App\Models\User;
 use App\Services\CommunityService;
 use App\Services\FeedSignals;
 use App\Services\FriendshipService;
+use App\Services\NightFeed;
+use App\Services\Onboarding\NewcomerWeek;
 use App\Services\PostPresenter;
+use App\Support\AndroidCarousel;
 use App\Support\I18n\LanguageGuess;
 use App\Support\MutedWords;
+use App\Support\NetworkModes;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 
 class FeedApiController extends ApiController
 {
@@ -46,7 +51,11 @@ class FeedApiController extends ApiController
             ->visibleTo($user, $friendIds)
             ->whereHas('author', fn (Builder $q) => $q->whereNull('banned_at')->whereNull('frozen_at'));
 
-        if ($tab === 'friends') {
+        // Нічний режим (23:00–06:00 за ?hour= з пристрою): лише друзі й сім’я, без спільнот.
+        $night = $tab === 'friends' && app(NightFeed::class)->active($request, $user);
+        if ($night) {
+            $query->where('wall_type', '!=', 'community')->whereIn('author_id', app(NightFeed::class)->authors($user, $friendIds));
+        } elseif ($tab === 'friends') {
             $query->where(fn (Builder $q) => $q
                 ->where(fn (Builder $w) => $w->where('wall_type', '!=', 'community')->whereIn('author_id', [...$friendIds, $user->id]))
                 ->orWhere(fn (Builder $w) => $w->where('wall_type', 'community')->whereIn('wall_id', $communityIds ?: [0])));
@@ -73,11 +82,39 @@ class FeedApiController extends ApiController
         $posts = $query->orderByDesc('id')->paginate(10);
         $items = $this->presenter->many(new Collection($posts->items()), $user);
 
+        $firstPage = $request->integer('page', 1) <= 1;
+
+        $highlights = [];
+        if ($firstPage && ! $night) {
+            $modes = app(NetworkModes::class);
+            $cards = AndroidCarousel::visible($modes->modulesFor($user), $modes->pluginsFor($user));
+            $highlights = AndroidCarousel::articles($cards);
+            if (in_array('posts', $cards, true)) {
+                // Only promote a card that survived the current feed's filters and visibility checks.
+                $presented = array_column($items, null, 'id');
+                foreach ($posts->items() as $post) {
+                    $card = $presented[$post->id] ?? null;
+                    if ($card && $post->carousel_poster_path && ! $post->spoiler && ! $card['locked']) {
+                        $highlights['posts'] = [
+                            'id' => $post->id,
+                            'title' => str((string) $card['body'])->squish()->limit(90)->toString(),
+                            'poster' => Storage::disk('public')->url($post->carousel_poster_path),
+                        ];
+                        break;
+                    }
+                }
+            }
+        }
+
         return response()->json([
+            'android_highlights' => (object) $highlights,
             'tab' => $tab,
+            'night' => $night,
             'lang' => $lang,
             'languages' => LanguageGuess::LANGS,
-            'tomorrow' => $request->integer('page', 1) > 1 ? [] : app(FeedController::class)->tomorrowFor($user),
+            'tomorrow' => $firstPage ? app(FeedController::class)->tomorrowFor($user) : [],
+            // «Тиждень новачка» — той самий блок, що на сайті (перша сторінка).
+            'newcomer' => $firstPage ? app(NewcomerWeek::class)->forUser($user) : null,
             'has_sources' => $hasSources,
             'posts' => $this->page($posts, $items),
             'suggestions' => collect($this->friendships->suggestions($user, 5))

@@ -3,6 +3,8 @@
 namespace App\Services\Auth;
 
 use App\Models\User;
+use App\Services\Antispam\FraudGuard;
+use App\Services\CommunityService;
 use App\Services\ImageStorage;
 use App\Support\Settings\SiteSettings;
 use Illuminate\Http\UploadedFile;
@@ -49,14 +51,15 @@ class SocialLogin
         }
 
         if (! $profile->email || ! $profile->emailVerified) {
-            throw new SocialAuthException("Підтвердіть електронну пошту в {$profile->label()}, щоб зареєструватися через нього.");
+            throw new SocialAuthException("Підтвердьте електронну пошту в {$profile->label()}, щоб зареєструватися через нього.");
         }
 
         if (! $this->settings->get('registration_open')) {
             throw new SocialAuthException('Реєстрацію тимчасово закрито.');
         }
 
-        return $this->register($profile);
+        // GC ID: нова людина не отримує акаунт мовчки — спершу «Завершіть реєстрацію».
+        throw new RegistrationRequired(app(GcId::class)->hold($profile));
     }
 
     public function link(User $user, SocialProfile $profile): void
@@ -98,32 +101,43 @@ class SocialLogin
         })->all());
     }
 
-    private function register(SocialProfile $profile): User
+    /**
+     * Створює акаунт GC ID із соцмережі за вибором людини (нік, ім’я, дата народження, пароль за бажанням).
+     *
+     * @param  array{username: string, first_name: string, last_name: string, birthday: string, password: string|null}  $chosen
+     */
+    public function register(SocialProfile $profile, array $chosen): User
     {
-        [$first, $last] = $this->splitName($profile);
+        if (! $this->settings->get('registration_open')) {
+            throw new SocialAuthException('Реєстрацію тимчасово закрито.');
+        }
 
-        $user = DB::transaction(function () use ($profile, $first, $last) {
+        $user = DB::transaction(function () use ($profile, $chosen) {
             $isFirstUser = ! User::query()->exists();
 
             $user = User::create([
-                'username' => $this->uniqueUsername($profile->handle ?: Str::before((string) $profile->email, '@'), $first, $last),
-                'first_name' => $first,
-                'last_name' => $last,
+                'username' => $chosen['username'],
+                'first_name' => $chosen['first_name'],
+                'last_name' => $chosen['last_name'],
                 'email' => $profile->email,
-                'password' => Str::password(40),
+                'password' => $chosen['password'] ?? Str::password(40),
             ]);
             $user->forceFill([
+                'birthday' => $chosen['birthday'],
                 'email_verified_at' => now(),
                 'role' => $isFirstUser ? User::ROLE_ADMIN : User::ROLE_USER,
             ])->save();
             $this->link($user, $profile);
             // Як і при реєстрації поштою: спершу вибір режиму й знайомство з сайтом.
             $user->mergePref(['onboarded' => false]);
+            app(CommunityService::class)->autoJoin($user);
 
             return $user;
         });
 
         $this->importAvatar($user, $profile->avatarUrl);
+        // Антифрод (№229): позначка, якщо з цієї адреси нещодавно входив заблокований.
+        app(FraudGuard::class)->flagEvasion($user, request()->ip());
 
         return $user;
     }
@@ -131,7 +145,7 @@ class SocialLogin
     /**
      * @return array{0: string, 1: string}
      */
-    private function splitName(SocialProfile $profile): array
+    public function splitName(SocialProfile $profile): array
     {
         $name = trim(preg_replace('/\s+/u', ' ', $profile->name) ?? '');
         if ($name === '') {
@@ -143,7 +157,7 @@ class SocialLogin
         return [Str::limit($parts[0], 64, ''), Str::limit($parts[1] ?? '', 64, '')];
     }
 
-    private function uniqueUsername(string $preferred, string $first, string $last): string
+    public function uniqueUsername(string $preferred, string $first, string $last): string
     {
         $clean = fn (string $value) => Str::of(Str::transliterate($value))
             ->lower()

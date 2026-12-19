@@ -1,10 +1,16 @@
+import 'ui/flat_glass.dart';
+import 'ui/gc_id_auth_shell.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'account_store.dart';
+import 'accounts.dart';
 import 'api.dart';
+import 'gcid.dart';
 import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -14,8 +20,14 @@ import 'language_picker.dart';
 const googleWebClientId = '142512043248-9aa67rq1ki4lucintlei0fena6hm98iq.apps.googleusercontent.com';
 
 class AuthScreen extends StatefulWidget {
-  const AuthScreen({required this.session, super.key});
+  const AuthScreen({required this.session, this.previewBackground, this.previewRegistration, super.key});
   final Session session;
+
+  /// Лише для знімків екрана в тестах: одразу крок «Завершіть реєстрацію» з цим профілем.
+  final Map<String, dynamic>? previewRegistration;
+
+  /// Лише для знімків екрана в тестах: фон без мережі.
+  final ImageProvider? previewBackground;
 
   @override
   State<AuthScreen> createState() => _AuthScreenState();
@@ -23,11 +35,21 @@ class AuthScreen extends StatefulWidget {
 
 class _AuthScreenState extends State<AuthScreen> {
   final email = TextEditingController();
+  bool remember = true;
+  bool backup = false;
+  final confirmation = TextEditingController();
   final password = TextEditingController();
   final first = TextEditingController();
   final last = TextEditingController();
   final code = TextEditingController();
+  final username = TextEditingController();
   bool register = false;
+
+  /// GC ID: дата народження, згода з правилами і незавершена реєстрація через Google чи Discord.
+  DateTime? birthday;
+  bool terms = false;
+  String? regToken;
+  Map<String, dynamic>? regProfile;
   bool busy = false;
   String? error;
   String? ticket;
@@ -36,6 +58,8 @@ class _AuthScreenState extends State<AuthScreen> {
   void initState() {
     super.initState();
     widget.session.addListener(_onLink);
+    final preview = widget.previewRegistration;
+    if (preview != null) WidgetsBinding.instance.addPostFrameCallback((_) => _startRegistration('preview', preview));
   }
 
   @override
@@ -43,9 +67,11 @@ class _AuthScreenState extends State<AuthScreen> {
     widget.session.removeListener(_onLink);
     email.dispose();
     password.dispose();
+    confirmation.dispose();
     first.dispose();
     last.dispose();
     code.dispose();
+    username.dispose();
     super.dispose();
   }
 
@@ -56,13 +82,47 @@ class _AuthScreenState extends State<AuthScreen> {
     final failure = uri.queryParameters['error'];
     final exchange = uri.queryParameters['code'];
     final pending = uri.queryParameters['ticket'];
+    final registration = uri.queryParameters['register'];
     if (failure != null && failure.isNotEmpty) {
       setState(() => error = Uri.decodeComponent(failure));
     } else if (exchange != null) {
       _run(() => widget.session.api.post('/api/v1/auth/exchange', {'code': exchange, 'device': 'GameCon Flutter'}));
     } else if (pending != null) {
       setState(() => ticket = pending);
+    } else if (registration != null) {
+      _loadRegistration(registration);
     }
+  }
+
+  /// Discord повернув нову людину: показуємо крок «Завершіть реєстрацію» з даними провайдера.
+  Future<void> _loadRegistration(String token) async {
+    try {
+      final d = await widget.session.api.get('/api/v1/auth/social/$token');
+      _startRegistration(token, d['profile'] is Map ? Map<String, dynamic>.from(d['profile'] as Map) : const {});
+    } catch (e) {
+      if (mounted) setState(() => error = '$e');
+    }
+  }
+
+  void _startRegistration(String token, Map<String, dynamic> profile) {
+    if (!mounted) return;
+    setState(() {
+      regToken = token;
+      regProfile = profile;
+      first.text = text(profile['first_name']) ?? '';
+      last.text = text(profile['last_name']) ?? '';
+      username.text = text(profile['username']) ?? '';
+      birthday = null;
+      terms = false;
+      error = null;
+    });
+  }
+
+  /// Дата народження й згода — перевіряємо ще до запиту, щоб не ганяти форму на сервер.
+  String? _consentError() {
+    if (birthday == null) return tr('Вкажіть дату народження.');
+    if (!terms) return tr('Прийміть правила й політику приватності.');
+    return null;
   }
 
   Future<void> _run(Future<Map<String, dynamic>> Function() call) async {
@@ -72,16 +132,21 @@ class _AuthScreenState extends State<AuthScreen> {
     });
     try {
       final json = await call();
+      if (!mounted) return;
       if (json['two_factor'] == true && text(json['ticket']) != null) {
         setState(() => ticket = text(json['ticket']));
+        return;
+      }
+      if (json['registration_required'] == true && text(json['token']) != null) {
+        _startRegistration(text(json['token'])!, json['profile'] is Map ? Map<String, dynamic>.from(json['profile'] as Map) : const {});
         return;
       }
       final token = text(json['token']);
       if (token == null) throw ApiException(tr('Сервер не повернув сесію.'));
       final user = json['user'] is Map ? Map<String, dynamic>.from(json['user'] as Map) : null;
-      await widget.session.saveToken(token, user);
+      await widget.session.saveToken(token, user, remember: remember);
     } catch (e) {
-      setState(() => error = '$e');
+      if (mounted) setState(() => error = '$e');
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -90,17 +155,46 @@ class _AuthScreenState extends State<AuthScreen> {
   void _submit() {
     if (busy) return;
     if (ticket != null) {
+      if (code.text.trim().isEmpty || (!backup && code.text.length != 6)) {
+        setState(() => error = tr('Введіть 6 цифр із застосунку-автентифікатора або резервний код.'));
+        return;
+      }
       _run(() => widget.session.api.post('/api/v1/auth/two-factor', {'ticket': ticket, 'code': code.text.trim()}));
+      return;
+    }
+    if (regToken != null || register) {
+      final problem = _consentError();
+      if (problem != null) {
+        setState(() => error = problem);
+        return;
+      }
+    }
+    if (register && regToken == null && confirmation.text != password.text) {
+      setState(() => error = tr('Паролі не збігаються.'));
+      return;
+    }
+    final consent = {'birthday': isoDate(birthday ?? DateTime(1900)), 'terms': true};
+    if (regToken != null) {
+      _run(() => widget.session.api.post('/api/v1/auth/social/complete', {
+            'token': regToken,
+            'username': username.text.trim(),
+            'first_name': first.text.trim(),
+            'last_name': last.text.trim(),
+            ...consent,
+            'device': 'GameCon Flutter',
+          }));
       return;
     }
     _run(() {
       if (register) {
         return widget.session.api.post('/api/v1/auth/register', {
+          if (username.text.trim().isNotEmpty) 'username': username.text.trim(),
+          ...consent,
           'first_name': first.text.trim(),
           'last_name': last.text.trim(),
           'email': email.text.trim(),
           'password': password.text,
-          'password_confirmation': password.text,
+          'password_confirmation': confirmation.text,
           'device': 'GameCon Flutter',
         });
       }
@@ -112,93 +206,289 @@ class _AuthScreenState extends State<AuthScreen> {
     });
   }
 
+  /// Фон входу з адмінки (телефон / планшет); останній збережений показуємо одразу.
+  String? background;
+
+  Future<void> _loadBackground(bool tablet) async {
+    final key = tablet ? 'auth_bg_tablet' : 'auth_bg_phone';
+    final cached = widget.session.prefs.getString(key);
+    if (cached != null && background == null) setState(() => background = cached.isEmpty ? null : cached);
+    try {
+      final d = await widget.session.api.get('/api/v1/auth-images');
+      final url = text(d[tablet ? 'app_tablet' : 'app_phone']) ?? text(d[tablet ? 'app_phone' : 'app_tablet']);
+      await widget.session.prefs.setString(key, url ?? '');
+      if (mounted && url != background) setState(() => background = url);
+    } catch (_) {}
+  }
+
+  bool? _tablet;
+
   @override
   Widget build(BuildContext context) {
-    final top = MediaQuery.viewPaddingOf(context).top;
-    return Stage(
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        body: ListView(
-          padding: EdgeInsets.fromLTRB(18, top + 40, 18, 32),
-          children: [
-            const Center(child: LogoMark(size: 64)),
-            const SizedBox(height: 14),
-            const Center(child: Wordmark(size: 26)),
-            const SizedBox(height: 8),
-            Text(tr('Соцмережа українського гейм-ком’юніті'), textAlign: TextAlign.center, style: body(13.5, color: muted)),
-            const SizedBox(height: 26),
-            Glass(
-              padding: EdgeInsets.fromLTRB(18, 20, 18, 18),
-              radius: 26,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (ticket == null) ...[
-                    Segmented(
-                      options: [SegmentOption('login', tr('Вхід'), icon: LucideIcons.logIn), SegmentOption('register', tr('Реєстрація'), icon: LucideIcons.userRoundPlus)],
-                      selected: register ? 'register' : 'login',
-                      onSelect: (value) => setState(() {
-                        register = value == 'register';
-                        error = null;
-                      }),
-                    ),
-                    const SizedBox(height: 18),
-                  ],
-                  Text(ticket != null ? tr('Код підтвердження') : (register ? tr('Створіть акаунт') : tr('З поверненням')), style: display(22)),
-                  const SizedBox(height: 4),
-                  Text(
-                    ticket != null ? tr('Введіть 6 цифр із застосунку-автентифікатора або резервний код.') : (register ? tr('Кілька секунд — і ви в GameCon.') : tr('Увійдіть, щоб продовжити.')),
-                    style: body(13, color: muted),
-                  ),
-                  const SizedBox(height: 16),
-                  if (error != null) ...[
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(color: danger.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(14), border: Border.all(color: danger.withValues(alpha: 0.35))),
-                      child: Text(error!, style: body(13, color: dangerSoft)),
-                    ),
-                    const SizedBox(height: 12),
-                  ],
-                  if (ticket != null) ...[
-                    GcField(controller: code, label: tr('Код'), icon: LucideIcons.rectangleEllipsis, keyboard: TextInputType.number, autofocus: true, onSubmit: _submit),
-                    const SizedBox(height: 14),
-                    PrimaryButton(label: tr('Підтвердити'), busy: busy, onPressed: _submit),
-                    TextButton(onPressed: () => setState(() => ticket = null), child: Text(tr('Назад'), style: body(13, color: muted))),
-                  ] else ...[
-                    if (register) ...[
-                      Row(children: [
-                        Expanded(child: GcField(controller: first, label: tr('Ім’я'), icon: LucideIcons.userRound)),
-                        const SizedBox(width: 10),
-                        Expanded(child: GcField(controller: last, label: tr('Прізвище'))),
-                      ]),
-                      const SizedBox(height: 10),
-                    ],
-                    GcField(controller: email, label: tr('Пошта'), icon: LucideIcons.atSign, keyboard: TextInputType.emailAddress),
-                    const SizedBox(height: 10),
-                    GcField(controller: password, label: tr('Пароль'), icon: LucideIcons.lock, obscure: true, onSubmit: _submit),
-                    const SizedBox(height: 16),
-                    PrimaryButton(label: register ? tr('Створити акаунт') : tr('Увійти'), busy: busy, onPressed: _submit),
-                    const SizedBox(height: 18),
-                    Row(children: [
-                      const Expanded(child: Divider(color: lineStrong)),
-                      Padding(padding: const EdgeInsets.symmetric(horizontal: 10), child: Text(tr('або'), style: body(12, color: muted))),
-                      const Expanded(child: Divider(color: lineStrong)),
-                    ]),
-                    const SizedBox(height: 14),
-                    GhostButton(label: tr('Продовжити з Google'), icon: Icons.g_mobiledata_rounded, onPressed: busy ? null : _google),
-                    const SizedBox(height: 8),
-                    GhostButton(label: tr('Продовжити з Discord'), icon: LucideIcons.messagesSquare, iconColor: const Color(0xFF8B9AFF), onPressed: busy ? null : _discord),
-                    const SizedBox(height: 16),
-                    LanguagePicker(api: widget.session.api, signedIn: false),
-                  ],
-                ],
+    final size = MediaQuery.sizeOf(context);
+    // Телефон (< 600) — вертикальний фон, планшет і ширше — широкий.
+    final tablet = size.width >= 600;
+    if (_tablet != tablet) {
+      _tablet = tablet;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _loadBackground(tablet));
+    }
+    final bg = background;
+    return GcIdAuthShell(
+      background: widget.previewBackground ?? (bg == null ? null : NetworkImage(bg)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: _form()),
+    );
+  }
+
+  Future<void> _continueAs(StoredAccount account) async {
+    setState(() {
+      busy = true;
+      error = null;
+    });
+    final ok = await widget.session.switchTo(account.id);
+    if (ok) {
+      refreshHomeWidgets(widget.session);
+      return;
+    }
+    if (!mounted) return;
+    setState(() {
+      busy = false;
+      error = tr('Цей акаунт більше не збережено на пристрої — увійдіть ще раз.');
+    });
+  }
+
+  Future<void> _cancelAdd() async {
+    setState(() {
+      busy = true;
+      error = null;
+    });
+    final ok = await widget.session.cancelAdd();
+    if (ok) refreshHomeWidgets(widget.session);
+    if (mounted) setState(() => busy = false);
+  }
+
+  Widget _savedAccount(StoredAccount account) {
+    final username = account.username;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Material(
+        color: Colors.white.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(999),
+        child: InkWell(
+          onTap: busy ? null : () => _continueAs(account),
+          borderRadius: BorderRadius.circular(999),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            child: Row(children: [
+              Avatar(url: account.avatarUrl, name: account.name, size: 32),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(account.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: body(14, color: ink, weight: FontWeight.w600)),
+                  if (username != null) Text('@$username', maxLines: 1, overflow: TextOverflow.ellipsis, style: body(12, color: soft)),
+                ]),
               ),
-            ),
-          ],
+            ]),
+          ),
         ),
       ),
     );
   }
+
+  List<Widget> _form() {
+    const gap = SizedBox(height: 16);
+    final session = widget.session;
+    final saved = session.accounts;
+    return [
+      if (session.addingAccount) ...[
+        Text(tr('Додати акаунт'), textAlign: TextAlign.center, style: display(22, color: ink)),
+        const SizedBox(height: 8),
+        GestureDetector(
+          onTap: busy ? null : _cancelAdd,
+          child: Text(tr('Скасувати'), textAlign: TextAlign.center, style: body(14, color: soft, weight: FontWeight.w600)),
+        ),
+        const SizedBox(height: 20),
+      ],
+      if (ticket == null && regToken == null && saved.isNotEmpty) ...[
+        Text(tr('Продовжити як'), textAlign: TextAlign.center, style: body(13, color: soft, weight: FontWeight.w600)),
+        const SizedBox(height: 10),
+        for (final account in saved) _savedAccount(account),
+        const SizedBox(height: 8),
+      ],
+      if (regToken != null) ...[
+        Text(tr('Завершіть реєстрацію'), textAlign: TextAlign.center, style: display(22, color: ink)),
+        const SizedBox(height: 6),
+        Text(
+          tr('Вхід через {provider} підтверджено. Ще кілька даних — і GC ID готовий.', {'provider': text(regProfile?['label']) ?? text(regProfile?['provider']) ?? ''}),
+          textAlign: TextAlign.center,
+          style: body(13.5, color: soft),
+        ),
+        if (text(regProfile?['email']) != null) ...[
+          const SizedBox(height: 4),
+          Text(text(regProfile?['email'])!, textAlign: TextAlign.center, style: body(13, color: ink, weight: FontWeight.w600)),
+        ],
+      ] else if (ticket == null) ...[
+        Text(
+          register ? tr('Реєстрація GC ID') : tr('Твоє лобі чекає'),
+          textAlign: TextAlign.center,
+          style: display(25, color: ink),
+        ),
+      ] else ...[
+        Text(tr('Код підтвердження'), textAlign: TextAlign.center, style: display(22, color: ink)),
+        const SizedBox(height: 6),
+        Text(tr('Введіть 6 цифр із застосунку-автентифікатора або резервний код.'), textAlign: TextAlign.center, style: body(13.5, color: soft)),
+      ],
+      const SizedBox(height: 24),
+      if (error != null) ...[
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(color: field, borderRadius: BorderRadius.circular(16)),
+          child: Text(error!, style: body(13, color: ink)),
+        ),
+        gap,
+      ],
+      // Набір полів міняється плавно на тому самому екрані.
+      AnimatedSize(
+        duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 260),
+        curve: Curves.easeOutCubic,
+        alignment: Alignment.topCenter,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          if (ticket != null) ...[
+            if (backup)
+              _PillField(controller: code, hint: tr('Резервний код'), icon: LucideIcons.keyRound, autofocus: true, onSubmit: _submit)
+            else
+              GcOtp(controller: code, onSubmit: _submit),
+            TextButton(onPressed: busy ? null : () => setState(() {
+              backup = !backup;
+              code.clear();
+              error = null;
+            }), child: Text(backup ? tr('Код підтвердження') : tr('Резервний код'))),
+          ] else if (regToken != null) ...[
+            _PillField(controller: username, hint: tr('Нікнейм'), icon: LucideIcons.atSign),
+            gap,
+            _PillField(controller: first, hint: tr('Ім’я'), icon: LucideIcons.userRound),
+            gap,
+            _PillField(controller: last, hint: tr('Прізвище (необов’язково)'), icon: LucideIcons.userRound),
+            gap,
+            _consent(),
+          ] else ...[
+            if (register) ...[
+              _PillField(controller: first, hint: tr('Ім’я'), icon: LucideIcons.userRound),
+              gap,
+              _PillField(controller: last, hint: tr('Прізвище (необов’язково)'), icon: LucideIcons.userRound),
+              gap,
+              _PillField(controller: username, hint: tr('Нікнейм (можна пізніше)'), icon: LucideIcons.atSign),
+              gap,
+            ],
+            _PillField(controller: email, hint: tr('Пошта'), icon: LucideIcons.mail, keyboard: TextInputType.emailAddress),
+            gap,
+            _PillField(controller: password, hint: tr('Пароль'), icon: LucideIcons.lockKeyhole, obscure: true, onSubmit: _submit),
+            if (register) ...[
+              const SizedBox(height: 8),
+              ValueListenableBuilder(valueListenable: password, builder: (_, value, _) {
+                final pw = value.text;
+                final strength = [pw.length >= 8, pw.length >= 12, RegExp(r'[0-9]').hasMatch(pw), RegExp(r'[^\w]').hasMatch(pw)].where((v) => v).length;
+                return LinearProgressIndicator(value: strength / 4, color: ink, backgroundColor: line, semanticsLabel: tr('Надійність пароля'));
+              }),
+              gap,
+              _PillField(controller: confirmation, hint: tr('Підтвердження пароля'), icon: LucideIcons.lockKeyhole, obscure: true, onSubmit: _submit),
+              gap, _consent(),
+            ] else if (saved.isEmpty && !session.addingAccount)
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero, dense: true, controlAffinity: ListTileControlAffinity.leading,
+                value: remember, title: Text(tr('Запам’ятати мене'), style: body(14)),
+                onChanged: busy ? null : (v) => setState(() => remember = v ?? false),
+              ),
+          ],
+        ]),
+      ),
+      const SizedBox(height: 24),
+      PrimaryButton(
+        label: ticket != null ? tr('Підтвердити') : (register || regToken != null ? tr('Створити GC ID') : tr('Увійти')),
+        busy: busy,
+        onPressed: busy ? null : _submit,
+      ),
+      if (!register && ticket == null && regToken == null)
+        Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Row(children: [
+            _recoveryLink(tr('Забули пароль?'), '/forgot-password', 41),
+            Container(width: 1, height: 14, color: ink.withValues(alpha: .32)),
+            _recoveryLink(tr('Відновити через друзів'), '/account-recovery', 59),
+          ]),
+        )
+      else
+        Align(
+          alignment: Alignment.centerRight,
+          child: TextButton(
+            onPressed: () {
+              if (ticket != null || regToken != null) {
+                setState(() {
+                  ticket = null;
+                  code.clear();
+                  backup = false;
+                  regToken = null;
+                  regProfile = null;
+                  error = null;
+                });
+                return;
+              }
+              launchUrl(Uri.parse('${Api.root}/help/start'), mode: LaunchMode.externalApplication);
+            },
+            child: Text(
+              ticket != null || regToken != null ? tr('Назад') : tr('Потрібна допомога?'),
+              style: body(14, color: soft, weight: FontWeight.w500),
+            ),
+          ),
+        ),
+      if (ticket == null && regToken == null) ...[
+        const SizedBox(height: 8),
+        Row(children: [
+          Expanded(child: Divider(color: line)),
+          Padding(padding: const EdgeInsets.symmetric(horizontal: 14), child: Text(tr('або'), style: body(13, color: soft))),
+          Expanded(child: Divider(color: line)),
+        ]),
+        const SizedBox(height: 10),
+        Row(children: [
+          Expanded(child: GhostButton(label: 'Google', leading: const ProviderMark('google', size: 20), onPressed: busy ? null : _google)),
+          const SizedBox(width: 12),
+          Expanded(child: GhostButton(label: 'Discord', leading: const ProviderMark('discord', size: 20), onPressed: busy ? null : _discord)),
+        ]),
+        const SizedBox(height: 12),
+        TextButton(
+          onPressed: busy ? null : () => setState(() {
+            register = !register;
+            remember = true;
+            password.clear();
+            confirmation.clear();
+            error = null;
+          }),
+          child: Text(register ? tr('Вхід') : tr('Реєстрація'), style: body(15, weight: FontWeight.w700)),
+        ),
+        LanguagePicker(api: widget.session.api, signedIn: false),
+      ],
+    ];
+  }
+
+  Widget _recoveryLink(String label, String path, int flex) => Expanded(
+    flex: flex,
+    child: TextButton(
+      style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 5), minimumSize: const Size(0, 48)),
+      onPressed: () => launchUrl(Uri.parse('${Api.root}$path'), mode: LaunchMode.externalApplication),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(label, maxLines: 1, style: body(13, color: ink, weight: FontWeight.w500)),
+      ),
+    ),
+  );
+
+  Widget _consent() => GcIdConsent(
+        color: ink,
+        birthday: birthday,
+        onBirthday: (d) => setState(() => birthday = d),
+        terms: terms,
+        onTerms: (v) => setState(() => terms = v),
+        minAge: (regProfile?['min_age'] as num?)?.toInt() ?? 13,
+      );
 
   Future<void> _google() async {
     setState(() {
@@ -264,4 +554,46 @@ class _AuthScreenState extends State<AuthScreen> {
       if (mounted) setState(() => busy = false);
     }
   }
+}
+
+class _PillField extends StatefulWidget {
+  const _PillField({required this.controller, required this.hint, required this.icon, this.obscure = false, this.keyboard, this.autofocus = false, this.onSubmit});
+  final TextEditingController controller;
+  final String hint;
+  final IconData icon;
+  final bool obscure;
+  final TextInputType? keyboard;
+  final bool autofocus;
+  final VoidCallback? onSubmit;
+
+  @override
+  State<_PillField> createState() => _PillFieldState();
+}
+
+class _PillFieldState extends State<_PillField> {
+  bool visible = false;
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    Text(widget.hint, style: body(13, color: ink.withValues(alpha: .7))),
+    const SizedBox(height: 5),
+    GlassTextField(child: TextField(
+      controller: widget.controller,
+      textAlignVertical: TextAlignVertical.center,
+      keyboardType: widget.keyboard, autofocus: widget.autofocus,
+      obscureText: widget.obscure && !visible,
+      autocorrect: false, enableSuggestions: !widget.obscure,
+      style: body(16),
+      textInputAction: widget.onSubmit == null ? TextInputAction.next : TextInputAction.done,
+      onSubmitted: (_) => widget.onSubmit?.call(),
+      decoration: InputDecoration(
+        border: InputBorder.none, filled: false,
+        prefixIcon: Icon(widget.icon, size: 18, color: soft),
+        suffixIcon: widget.obscure ? IconButton(
+          tooltip: visible ? tr('Приховати пароль') : tr('Показати пароль'),
+          onPressed: () => setState(() => visible = !visible),
+          icon: Icon(visible ? LucideIcons.eyeOff : LucideIcons.eye, color: soft, size: 18),
+        ) : null,
+      ),
+    )),
+  ]);
 }

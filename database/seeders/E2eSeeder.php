@@ -1,0 +1,51 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Models\Friendship;
+use App\Models\User;
+use App\Services\Messenger;
+use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Hash;
+
+/**
+ * Мінімальні дані для e2e-тестів сайту (tests/e2e, CI): дві людини-друзі й розмова між ними.
+ * Без мережі (на відміну від DemoSeeder, що качає фото). Пароль — лише для тестової бази CI.
+ */
+class E2eSeeder extends Seeder
+{
+    public const EMAIL = 'e2e@gamecon.test';
+
+    public const PASSWORD = 'e2e-password';
+
+    public function run(Messenger $messenger): void
+    {
+        $this->call(DatabaseSeeder::class);
+
+        $make = fn (string $username, string $first, string $last) => User::query()->updateOrCreate(['username' => $username], [
+            'first_name' => $first,
+            'last_name' => $last,
+            'name' => $first.' '.$last,
+            'email' => $username === 'e2e' ? self::EMAIL : $username.'@gamecon.test',
+            'password' => Hash::make(self::PASSWORD),
+            'email_verified_at' => now(),
+            'last_seen_at' => now(),
+        ]);
+
+        $me = $make('e2e', 'Тест', 'Гравець');
+        $friend = $make('olena.e2e', 'Олена', 'Коваленко');
+        // Вікно «Отримайте свій номер» уже закрите («Пізніше») — не перекриває сторінки в тестах.
+        $me->mergePref(['phone_prompt' => false]);
+        $friend->mergePref(['phone_prompt' => false]);
+
+        Friendship::query()->firstOrCreate(
+            ['requester_id' => $me->id, 'addressee_id' => $friend->id],
+            ['status' => Friendship::ACCEPTED, 'accepted_at' => now()],
+        );
+
+        $chat = $messenger->direct($me, $friend);
+        if (! $chat->messages()->exists()) {
+            $messenger->send($chat, $friend, 'Привіт! Зайдеш сьогодні на катку?');
+        }
+    }
+}

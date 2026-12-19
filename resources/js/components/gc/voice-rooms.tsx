@@ -1,4 +1,7 @@
 import {
+    Hand,
+    Headphones,
+    Link2,
     Loader2,
     Lock,
     Mic,
@@ -6,11 +9,13 @@ import {
     MoreHorizontal,
     Pencil,
     Plus,
+    Presentation,
     Trash2,
     UserX,
     Volume2,
 } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { ListSkeleton, Sk } from '@/components/gc/skeletons';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { UserAvatar } from '@/components/gc/user-avatar';
 import {
@@ -22,18 +27,35 @@ import {
 import { useRealtime } from '@/hooks/use-realtime';
 import { api, ApiError } from '@/lib/api';
 import { cn } from '@/lib/utils';
-import { joinVoice, useVoice } from '@/lib/voice';
+import {
+    joinVoice,
+    participantVolume,
+    setParticipantVolume,
+    useVoice,
+    useVoiceSettings,
+} from '@/lib/voice';
 import type { VoiceOwner } from '@/lib/voice';
 import type { UserCard } from '@/types';
 import { tr } from '@/lib/i18n';
+import { usePlugin } from '@/lib/plugins';
+import { usePage } from '@inertiajs/react';
 
-type Participant = UserCard & { muted: boolean; joined_at: string };
+type Participant = UserCard & {
+    muted: boolean;
+    joined_at: string;
+    speaker?: boolean;
+    /** Керівник кімнати: і так говорить, його не повертають у слухачі. */
+    manager?: boolean;
+    hand?: boolean;
+};
 
 type VoiceRoom = {
     id: number;
     name: string;
     locked: boolean;
     system: boolean;
+    stage?: boolean;
+    quiet?: boolean;
     count: number;
     participants: Participant[];
 };
@@ -65,6 +87,12 @@ export function VoiceRooms({
     className?: string;
 }) {
     const voice = useVoice();
+    const { auth } = usePage().props;
+    const stageOn = usePlugin('voice_stage');
+    const quietOn = usePlugin('voice_quiet');
+    const groupStickersOn =
+        usePlugin('group_stickers') &&
+        ['family', 'clan', 'server'].includes(owner.type);
     const [busy, setBusy] = useState(false);
     const [data, setData] = useState<VoiceState | null>(null);
     const [error, setError] = useState<string | null>(null);
@@ -99,16 +127,42 @@ export function VoiceRooms({
         if (voice.status !== 'connecting') void load();
     }, [voice.status, voice.roomId, load]);
 
+    // Посилання-запрошення: ?voice=ID на сторінці групи — одразу заходимо в цю кімнату.
+    const autoJoined = useRef(false);
+    useEffect(() => {
+        if (!data || autoJoined.current) return;
+        const wanted = Number(
+            new URLSearchParams(window.location.search).get('voice'),
+        );
+        const room = data.rooms.find((r) => r.id === wanted);
+        if (!room) return;
+        autoJoined.current = true;
+        const url = new URL(window.location.href);
+        url.searchParams.delete('voice');
+        window.history.replaceState(window.history.state, '', url.toString());
+        if (data.enabled && !room.locked)
+            void joinVoice(room, owner, label, href);
+    }, [data, owner, label, href]);
+
     if (!data) {
         // Помилку показуємо, а не ховаємо панель, — інакше незрозуміло, куди вона поділась.
         return error ? (
-            <section className={cn('glass rounded-3xl p-4', className)}>
+            <section
+                className={cn('gc-solid rounded-2xl p-3 sm:p-3.5', className)}
+            >
                 <div className="flex items-center gap-2 text-sm text-white/55">
                     <Volume2 className="size-4 text-white/35" />
                     {error}
                 </div>
             </section>
-        ) : null;
+        ) : (
+            <section
+                className={cn('gc-solid rounded-2xl p-3 sm:p-3.5', className)}
+            >
+                <Sk className="mb-4 h-4 w-40" />
+                <ListSkeleton rows={2} avatar="square" card={false} />
+            </section>
+        );
     }
 
     const run = async (fn: () => Promise<VoiceState>) => {
@@ -138,10 +192,23 @@ export function VoiceRooms({
         if (confirm(tr('Видалити кімнату «{name}»?', { name: room.name })))
             void run(() => api('DELETE', `/voice/rooms/${room.id}`));
     };
+    // Посилання на 14 днів: хто відкриє — одразу опиниться в цій кімнаті (якщо має доступ).
+    const copyInvite = async (room: VoiceRoom) => {
+        try {
+            const { url } = await api<{ url: string }>(
+                'POST',
+                `/voice/rooms/${room.id}/invite-link`,
+            );
+            await navigator.clipboard.writeText(url);
+            toast(tr('Запрошення скопійовано'));
+        } catch (e) {
+            failed(e);
+        }
+    };
     const moderate = (
         room: VoiceRoom,
         user: Participant,
-        action: 'mute' | 'unmute' | 'kick',
+        action: 'mute' | 'unmute' | 'kick' | 'speaker' | 'listener',
     ) =>
         void run(() =>
             api('POST', `/voice/rooms/${room.id}/members/${user.id}`, {
@@ -149,13 +216,30 @@ export function VoiceRooms({
             }),
         );
 
+    const setStage = (room: VoiceRoom, stage: boolean) =>
+        void run(() => api('PATCH', `/voice/rooms/${room.id}`, { stage }));
+    const setQuiet = (room: VoiceRoom, quiet: boolean) =>
+        void run(() => api('PATCH', `/voice/rooms/${room.id}`, { quiet }));
+    const toggleHand = (room: VoiceRoom, raised: boolean) =>
+        void run(() => api('POST', `/voice/rooms/${room.id}/hand`, { raised }));
+    const meId = auth.user?.id;
+
     return (
-        <section className={cn('glass rounded-3xl p-4', className)}>
+        <section className={cn('gc-solid rounded-2xl p-3 sm:p-3.5', className)}>
             <div className="mb-3 flex items-center gap-2">
-                <Volume2 className="size-4 text-gc-lilac-200" />
+                <Volume2 className="size-4 text-sky-400" />
                 <h2 className="flex-1 font-display text-base font-semibold text-white">
                     {tr('Голосові кімнати')}
                 </h2>
+                {groupStickersOn && (
+                    <a
+                        href={`/stickers/group/${owner.type}/${owner.id}`}
+                        className="rounded-lg px-2 py-1 text-xs text-white/55 transition hover:bg-white/10 hover:text-white"
+                        title={tr('Стікери й емодзі групи')}
+                    >
+                        {tr('Стікери')}
+                    </a>
+                )}
                 {data.can_manage && (
                     <button
                         type="button"
@@ -170,7 +254,7 @@ export function VoiceRooms({
             </div>
 
             {!data.enabled && (
-                <p className="mb-3 rounded-xl bg-white/[0.04] px-3 py-2 text-xs text-white/45">
+                <p className="gc-solid-2 mb-3 rounded-xl px-3 py-2 text-xs text-white/45">
                     {tr(
                         'Голосовий сервер ще не підключено адміністрацією сайту.',
                     )}
@@ -191,7 +275,7 @@ export function VoiceRooms({
                                     'group flex items-center gap-2 rounded-xl px-2.5 py-2 transition',
                                     here
                                         ? 'bg-[var(--accent)]/15'
-                                        : 'hover:bg-white/[0.05]',
+                                        : 'hover:bg-[var(--gc-l3)]',
                                 )}
                             >
                                 <button
@@ -228,12 +312,36 @@ export function VoiceRooms({
                                     >
                                         {room.name}
                                     </span>
+                                    {room.stage && (
+                                        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-amber-200">
+                                            <Presentation className="size-3" />
+                                            {tr('Сцена')}
+                                        </span>
+                                    )}
+                                    {room.quiet && (
+                                        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-sky-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-sky-200">
+                                            {tr('Тиха')}
+                                        </span>
+                                    )}
                                     {room.count > 0 && (
                                         <span className="ml-auto text-xs text-white/40">
                                             {room.count}
                                         </span>
                                     )}
                                 </button>
+                                {!room.locked && data.enabled && (
+                                    <button
+                                        type="button"
+                                        onClick={() => void copyInvite(room)}
+                                        aria-label={tr(
+                                            'Скопіювати запрошення в кімнату',
+                                        )}
+                                        title={tr('Запрошення в кімнату')}
+                                        className="inline-flex size-7 items-center justify-center rounded-lg text-white/40 opacity-0 transition group-hover:opacity-100 hover:bg-white/10 hover:text-white focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
+                                    >
+                                        <Link2 className="size-4" />
+                                    </button>
+                                )}
                                 {data.can_manage && (
                                     <DropdownMenu>
                                         <DropdownMenuTrigger
@@ -248,10 +356,42 @@ export function VoiceRooms({
                                             >
                                                 <Pencil /> {tr('Перейменувати')}
                                             </DropdownMenuItem>
+                                            {stageOn && (
+                                                <DropdownMenuItem
+                                                    onClick={() =>
+                                                        setStage(
+                                                            room,
+                                                            !room.stage,
+                                                        )
+                                                    }
+                                                >
+                                                    <Presentation />{' '}
+                                                    {room.stage
+                                                        ? tr('Вимкнути сцену')
+                                                        : tr('Зробити сценою')}
+                                                </DropdownMenuItem>
+                                            )}
+                                            {quietOn && (
+                                                <DropdownMenuItem
+                                                    onClick={() =>
+                                                        setQuiet(
+                                                            room,
+                                                            !room.quiet,
+                                                        )
+                                                    }
+                                                >
+                                                    <MicOff />{' '}
+                                                    {room.quiet
+                                                        ? tr('Звичайна кімната')
+                                                        : tr(
+                                                              'Тиха кімната (лише рація)',
+                                                          )}
+                                                </DropdownMenuItem>
+                                            )}
                                             {!room.system && (
                                                 <DropdownMenuItem
                                                     onClick={() => remove(room)}
-                                                    className="text-rose-300"
+                                                    className="text-red-400"
                                                 >
                                                     <Trash2 /> {tr('Видалити')}
                                                 </DropdownMenuItem>
@@ -261,6 +401,45 @@ export function VoiceRooms({
                                 )}
                             </div>
 
+                            {room.stage &&
+                                here &&
+                                !data.can_manage &&
+                                (() => {
+                                    const me = room.participants.find(
+                                        (p) => p.id === meId,
+                                    );
+                                    if (!me) return null;
+                                    if (me.speaker) {
+                                        return (
+                                            <p className="mt-1 mb-1.5 pl-8 text-xs text-emerald-200/80">
+                                                {tr('Ви на сцені.')}
+                                            </p>
+                                        );
+                                    }
+
+                                    return (
+                                        <div className="mt-1 mb-1.5 flex items-center gap-2 pl-8 text-xs text-white/55">
+                                            {tr('Ви слухач.')}
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    toggleHand(room, !me.hand)
+                                                }
+                                                className={cn(
+                                                    'inline-flex h-7 items-center gap-1.5 rounded-lg px-2.5 font-medium transition',
+                                                    me.hand
+                                                        ? 'bg-amber-500/20 text-amber-100'
+                                                        : 'bg-white/[0.07] text-white hover:bg-white/[0.11]',
+                                                )}
+                                            >
+                                                <Hand className="size-3.5" />
+                                                {me.hand
+                                                    ? tr('Опустити руку')
+                                                    : tr('Підняти руку')}
+                                            </button>
+                                        </div>
+                                    );
+                                })()}
                             {room.participants.length > 0 && (
                                 <ul className="mt-0.5 mb-1 space-y-0.5 pl-8">
                                     {room.participants.map((p) => {
@@ -276,7 +455,7 @@ export function VoiceRooms({
                                                     className={cn(
                                                         'rounded-full ring-2 transition',
                                                         speaking
-                                                            ? 'ring-emerald-400'
+                                                            ? ''
                                                             : 'ring-transparent',
                                                     )}
                                                 >
@@ -288,9 +467,45 @@ export function VoiceRooms({
                                                 <span className="min-w-0 flex-1 truncate text-xs text-white/70">
                                                     {p.name}
                                                 </span>
+                                                {voice.kind === 'room' &&
+                                                    voice.roomId === room.id &&
+                                                    voice.identity !==
+                                                        `u${p.id}` && (
+                                                        <ParticipantVolume
+                                                            userId={p.id}
+                                                        />
+                                                    )}
+                                                {room.stage && p.hand && (
+                                                    <Hand
+                                                        className="size-3.5 text-amber-300"
+                                                        aria-label={tr(
+                                                            'Підняв руку',
+                                                        )}
+                                                    />
+                                                )}
+                                                {room.stage &&
+                                                    p.speaker &&
+                                                    !p.muted && (
+                                                        <Mic
+                                                            className="size-3.5 text-emerald-300"
+                                                            aria-label={tr(
+                                                                'На сцені',
+                                                            )}
+                                                        />
+                                                    )}
+                                                {room.stage &&
+                                                    !p.speaker &&
+                                                    !p.hand && (
+                                                        <Headphones
+                                                            className="size-3.5 text-white/30"
+                                                            aria-label={tr(
+                                                                'Слухач',
+                                                            )}
+                                                        />
+                                                    )}
                                                 {p.muted && (
                                                     <MicOff
-                                                        className="size-3.5 text-rose-300"
+                                                        className="size-3.5 text-red-400"
                                                         aria-label={tr(
                                                             'Мікрофон вимкнено модератором',
                                                         )}
@@ -307,6 +522,29 @@ export function VoiceRooms({
                                                             <MoreHorizontal className="size-3.5" />
                                                         </DropdownMenuTrigger>
                                                         <DropdownMenuContent align="end">
+                                                            {room.stage &&
+                                                                !p.manager && (
+                                                                    <DropdownMenuItem
+                                                                        onClick={() =>
+                                                                            moderate(
+                                                                                room,
+                                                                                p,
+                                                                                p.speaker
+                                                                                    ? 'listener'
+                                                                                    : 'speaker',
+                                                                            )
+                                                                        }
+                                                                    >
+                                                                        <Presentation />{' '}
+                                                                        {p.speaker
+                                                                            ? tr(
+                                                                                  'Повернути в слухачі',
+                                                                              )
+                                                                            : tr(
+                                                                                  'Запросити на сцену',
+                                                                              )}
+                                                                    </DropdownMenuItem>
+                                                                )}
                                                             <DropdownMenuItem
                                                                 onClick={() =>
                                                                     moderate(
@@ -342,7 +580,7 @@ export function VoiceRooms({
                                                                         'kick',
                                                                     )
                                                                 }
-                                                                className="text-rose-300"
+                                                                className="text-red-400"
                                                             >
                                                                 <UserX />{' '}
                                                                 {tr(
@@ -362,5 +600,27 @@ export function VoiceRooms({
                 })}
             </ul>
         </section>
+    );
+}
+
+/** Гучність людини лише для себе (0–200 %, але браузер грає максимум 100 %); запам’ятовується. */
+function ParticipantVolume({ userId }: { userId: number }) {
+    useVoiceSettings();
+    const value = participantVolume(userId);
+
+    return (
+        <input
+            type="range"
+            min={0}
+            max={100}
+            step={5}
+            value={Math.min(100, value)}
+            onChange={(e) =>
+                setParticipantVolume(userId, Number(e.target.value))
+            }
+            aria-label={tr('Гучність учасника')}
+            title={`${Math.min(100, value)}%`}
+            className="h-1 w-14 cursor-pointer accent-[#6b8afd] opacity-0 transition group-hover/p:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
+        />
     );
 }

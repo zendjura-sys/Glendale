@@ -1,0 +1,97 @@
+import { Link } from '@inertiajs/react';
+import {
+    ArrowUpRight,
+    Clapperboard,
+    Compass,
+    Gamepad2,
+    Music2,
+    Server,
+    Shield,
+    User,
+    Users,
+} from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
+import { tr } from '@/lib/i18n';
+import { cn } from '@/lib/utils';
+import type { ChatMessage } from '@/types';
+
+type Card = NonNullable<ChatMessage['card']>;
+
+const ICONS: Record<string, LucideIcon> = {
+    movie: Clapperboard,
+    game: Gamepad2,
+    track: Music2,
+    server: Server,
+    community: Users,
+    family: Users,
+    clan: Shield,
+    profile: User,
+};
+
+/** Внутрішнє посилання в чаті: постер, назва, підпис (жанри) і кнопка на джерело. */
+export function LinkCard({ card, own }: { card: Card; own: boolean }) {
+    const Icon = ICONS[card.kind] ?? Compass;
+    // Тайтл і гра — вертикальний постер, трек — квадратна обкладинка, решта — значок.
+    const poster = card.kind === 'movie' || card.kind === 'game';
+
+    return (
+        <div
+            className={cn(
+                'mb-1.5 flex w-[min(300px,100%)] gap-3 rounded-2xl border p-2.5',
+                own
+                    ? 'border-white/15 bg-white/10'
+                    : 'border-[var(--gc-hairline)] bg-black/20',
+            )}
+        >
+            {card.image ? (
+                <img
+                    loading="lazy"
+                    decoding="async"
+                    src={card.image}
+                    alt=""
+                    className={cn(
+                        'shrink-0 rounded-xl object-cover',
+                        poster ? 'h-[88px] w-[62px]' : 'size-[62px]',
+                        card.kind === 'profile' && 'rounded-full',
+                    )}
+                />
+            ) : (
+                <span
+                    className={cn(
+                        'flex shrink-0 items-center justify-center rounded-xl bg-[var(--gc-accent)]/15 text-[var(--gc-accent)]',
+                        poster ? 'h-[88px] w-[62px]' : 'size-[62px]',
+                    )}
+                >
+                    <Icon className="size-6" />
+                </span>
+            )}
+            <span className="flex min-w-0 flex-1 flex-col">
+                <span className="truncate text-[11px] tracking-wide opacity-60">
+                    {tr(card.hint)}
+                </span>
+                <span className="line-clamp-2 text-[14px] leading-snug font-semibold">
+                    {card.title}
+                </span>
+                {card.tags && card.tags.length > 0 && (
+                    <span className="mt-1 flex flex-wrap gap-1">
+                        {card.tags.map((tag) => (
+                            <span
+                                key={tag}
+                                className="rounded-full bg-white/10 px-2 py-px text-[10.5px] opacity-80"
+                            >
+                                {tag}
+                            </span>
+                        ))}
+                    </span>
+                )}
+                <Link
+                    href={card.href}
+                    className="mt-auto inline-flex w-fit items-center gap-1 self-start rounded-full bg-[var(--gc-accent)] px-3 py-1 text-[12px] font-semibold text-white transition hover:brightness-110"
+                >
+                    {tr('Відкрити')}
+                    <ArrowUpRight className="size-3.5" />
+                </Link>
+            </span>
+        </div>
+    );
+}

@@ -1,20 +1,29 @@
+import 'core/theme/motion_tokens.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
-import 'package:image_picker/image_picker.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'api.dart';
+import 'chat_bots.dart';
+import 'community_shell.dart';
+import 'parity.dart';
+import 'family_cards.dart';
+import 'discussions.dart';
+import 'core/widgets/arctic_glass/arctic_glass.dart';
 import 'feed.dart';
 import 'posts.dart';
 import 'state.dart';
 import 'theme.dart';
 import 'voice_room.dart';
+import 'listen_rooms.dart';
 import 'widgets.dart';
 import 'i18n.dart';
+import 'skeletons.dart';
+import 'media_pick.dart';
 
 final communityRoles = {'owner': tr('Власник'), 'admin': tr('Адміністратор'), 'editor': tr('Редактор'), 'member': tr('Учасник')};
 
@@ -22,6 +31,17 @@ String communityKind(Map<String, dynamic> c) => c['type'] == 'public' ? tr('Пу
 
 String membersLabel(Map<String, dynamic> c, int n) =>
     c['type'] == 'public' ? plural(n, 'підписник', 'підписники', 'підписників') : plural(n, 'учасник', 'учасники', 'учасників');
+
+/// Питання анкети вступу. Картка спільноти віддає список, форма налаштувань — текст по рядках.
+List<String> communityJoinQuestions(Map<String, dynamic> c) {
+  final raw = c['join_questions'];
+  if (raw is List) {
+    return [for (final item in raw) ?text(item)];
+  }
+  final block = text(raw);
+  if (block == null) return const [];
+  return [for (final line in block.split('\n')) if (line.trim().isNotEmpty) line.trim()];
+}
 
 // ───────────────────────── Каталог ─────────────────────────
 
@@ -96,6 +116,7 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
   Widget build(BuildContext context) {
     final categories = mapOf(page['categories']);
     final counts = mapOf(page['counts']);
+    final stats = mapOf(page['stats']);
     final empty = switch (tab) {
       'mine' => (tr('Ви ще не вступили до жодної спільноти'), tr('Знайдіть цікаві спільноти в огляді або створіть свою.'), true),
       'managed' => (tr('Ви поки нічим не керуєте'), tr('Знайдіть цікаві спільноти в огляді або створіть свою.'), true),
@@ -104,14 +125,28 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
     return ScreenScroll(
       onRefresh: () => _load(reset: true),
       children: [
-        HeroCard(
-          title: '',
-          accent: tr('Спільноти'),
-          after: tr('за інтересами'),
-          text: tr('Клани, фандоми, команди та сторінки улюблених ігор — усе в одному місці.'),
-          children: [
-            PrimaryButton(label: tr('Створити спільноту'), icon: LucideIcons.plus, expand: false, onPressed: _create),
-            const SizedBox(height: 14),
+        PageTitle(
+          tr('Спільноти'),
+          trailing: PrimaryButton(label: tr('Створити'), icon: LucideIcons.plus, expand: false, onPressed: _create),
+        ),
+        CatalogStatsCard(
+          title: tr('Спільноти за інтересами'),
+          text: tr('Фандоми, команди й сторінки улюблених ігор: стіна з новинами, як у групі, і канали з голосом, як на сервері.'),
+          tiles: [
+            (compact(stats['communities'] ?? 0), tr('Спільнот')),
+            (compact(stats['online'] ?? 0), tr('Зараз онлайн')),
+            (CatalogStatsCard.players(stats['members']), tr('Учасників')),
+          ],
+        ),
+        if (AppScope.read(context).session.pluginOn('community_invite_seasons')) ...[
+          const SizedBox(height: 10),
+          GhostButton(label: tr('Сезон запрошень'), icon: LucideIcons.trophy, iconColor: gold, onPressed: () => context.push('/community-season')),
+        ],
+        const SizedBox(height: 6),
+        SectionLabel(tr('Каталог')),
+        Glass(
+          padding: const EdgeInsets.all(12),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Segmented(
               options: [
                 SegmentOption('mine', tr('Мої спільноти'), icon: LucideIcons.userRoundCheck, count: intOf(counts['mine']) > 0 ? counts['mine'] : null),
@@ -156,11 +191,11 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
                 ],
               ),
             ),
-          ],
+          ]),
         ),
         const SizedBox(height: 12),
         if (loading && items.isEmpty)
-          const Padding(padding: EdgeInsets.all(30), child: Center(child: CircularProgressIndicator(strokeWidth: 2.4)))
+          const ListSkeleton(rows: 5)
         else if (items.isEmpty)
           EmptyState(
             icon: LucideIcons.searchX,
@@ -183,6 +218,7 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
   }
 }
 
+/// Картка спільноти в каталозі — як сервер у Discord: банер, іконка, опис, «● онлайн · учасники» і вступ.
 class CommunityCard extends StatelessWidget {
   const CommunityCard({required this.community, this.onChanged, super.key});
   final Map<String, dynamic> community;
@@ -191,32 +227,35 @@ class CommunityCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final members = intOf(community['members_count']);
-    return Glass(
-      padding: const EdgeInsets.all(14),
+    final online = intOf(community['online_count']);
+    return CoverCard(
+      cover: text(community['cover_url']),
+      logo: Avatar(url: text(community['avatar_url']), name: text(community['name']) ?? '?', size: 60, square: true, ring: true),
+      title: TextSpan(text: text(community['name']) ?? '', style: body(15, weight: FontWeight.w700)),
+      trailing: community['is_verified'] == true ? Icon(LucideIcons.badgeCheck, size: 18, color: primary) : null,
+      description: text(community['status']),
       onTap: () => context.push('/communities/${community['slug']}'),
-      child: Row(
-        children: [
-          Avatar(url: text(community['avatar_url']), name: text(community['name']) ?? '?', size: 58, square: true),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(children: [
-                  Flexible(child: Text(text(community['name']) ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: body(15, weight: FontWeight.w700))),
-                  if (community['is_verified'] == true) ...[const SizedBox(width: 4), const Icon(LucideIcons.badgeCheck, size: 15, color: primary)],
-                ]),
-                const SizedBox(height: 2),
-                Text([text(community['category_label']), communityKind(community)].whereType<String>().join(' · '), maxLines: 1, overflow: TextOverflow.ellipsis, style: body(12, color: muted)),
-                const SizedBox(height: 2),
-                Text('${compact(members)} ${membersLabel(community, members)}', style: body(12, color: faint)),
+      footer: [
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              if (online > 0) ...[
+                Container(width: 8, height: 8, decoration: BoxDecoration(color: green, shape: BoxShape.circle)),
+                const SizedBox(width: 5),
+                Text(tr('{n} онлайн', {'n': compact(online)}), style: body(12, color: soft)),
+                const SizedBox(width: 10),
               ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          JoinButton(community: community, compact: true, onChanged: (_) => onChanged?.call()),
-        ],
-      ),
+              Container(width: 8, height: 8, decoration: BoxDecoration(color: muted, shape: BoxShape.circle)),
+              const SizedBox(width: 5),
+              Flexible(child: Text('${compact(members)} ${membersLabel(community, members)}', style: body(12, color: muted), maxLines: 1, overflow: TextOverflow.ellipsis)),
+            ]),
+            const SizedBox(height: 4),
+            FitText([text(community['category_label']), communityKind(community)].whereType<String>().join(' · '), style: body(12, color: faint), maxLines: 1),
+          ]),
+        ),
+        const SizedBox(width: 8),
+        JoinButton(community: community, compact: true, onChanged: (_) => onChanged?.call()),
+      ],
     );
   }
 }
@@ -253,17 +292,220 @@ class _JoinButtonState extends State<JoinButton> {
     final slug = widget.community['slug'];
     final public = widget.community['type'] == 'public';
     if (status == 'active' && !await confirm(context, public ? tr('Відписатися?') : tr('Вийти зі спільноти?'), action: public ? tr('Відписатися') : tr('Вийти'), danger: true)) return;
-    setState(() => busy = true);
+    if (!mounted) return;
+    // Правила при вступі: спершу прочитати й погодитися — як на сайті.
+    if (status == null && widget.community['rules_accept'] == true) {
+      if (!await _acceptRules(api, slug)) return;
+    }
+    if (!mounted) return;
+    // Спільнота з паролем: пароль у тілі join, як router.post(url, { password }) на сайті.
+    if (status == null && widget.community['has_password'] == true) {
+      final next = await _joinWithPassword(api, slug);
+      if (next == null || !mounted) return;
+      setState(() => status = next);
+      widget.onChanged?.call(next);
+      return;
+    }
+    // Анкета вступу (join_forms): відповіді в тілі join, як на сайті.
+    final questions = communityJoinQuestions(widget.community);
+    if (status == null && questions.isNotEmpty && AppScope.read(context).session.pluginOn('join_forms')) {
+      final next = await _joinWithAnswers(api, slug, questions);
+      if (next == null || !mounted) return;
+      setState(() => status = next);
+      widget.onChanged?.call(next);
+      return;
+    }
+    // Оптимістично: відкрита спільнота — одразу «учасник», закрита — «заявка»;
+    // сервер підтверджує, при помилці стан повертається.
+    final before = status;
+    Haptics.select();
+    setState(() {
+      busy = true;
+      status = before == null ? (public ? 'active' : 'pending') : null;
+    });
     try {
-      final data = status == null ? await api.post('/api/v1/communities/$slug/join') : await api.delete('/api/v1/communities/$slug/join');
+      final data = before == null ? await api.post('/api/v1/communities/$slug/join') : await api.delete('/api/v1/communities/$slug/join');
       final next = text(data['membership']);
       if (mounted) setState(() => status = next);
       widget.onChanged?.call(next);
     } catch (e) {
-      if (mounted) toast(context, e);
+      if (mounted) {
+        setState(() => status = before);
+        toast(context, e);
+      }
     } finally {
       if (mounted) setState(() => busy = false);
     }
+  }
+
+  Future<String?> _joinWithAnswers(Api api, Object? slug, List<String> questions) async {
+    final answers = [for (final _ in questions) TextEditingController()];
+    var error = '';
+    var busy = false;
+    final next = await showGcSheet<String>(
+      context,
+      title: tr('Анкета вступу'),
+      subtitle: tr('Адміністрація прочитає відповіді й вирішить щодо заявки.'),
+      builder: (sheet) => StatefulBuilder(
+        builder: (sheet, setSheet) {
+          void clip(TextEditingController field, String value) {
+            if (value.length <= 1000) return;
+            field.value = TextEditingValue(text: value.substring(0, 1000), selection: const TextSelection.collapsed(offset: 1000));
+          }
+
+          Future<void> submit() async {
+            final filled = [for (final a in answers) a.text.trim()];
+            if (busy || filled.any((a) => a.isEmpty)) return;
+            setSheet(() {
+              busy = true;
+              error = '';
+            });
+            try {
+              final data = await api.post('/api/v1/communities/$slug/join', {'answers': filled});
+              if (sheet.mounted) Navigator.pop(sheet, text(data['membership']) ?? 'pending');
+            } catch (e) {
+              if (sheet.mounted) {
+                setSheet(() {
+                  busy = false;
+                  error = '$e';
+                });
+              }
+            }
+          }
+
+          final ready = answers.every((field) => field.text.trim().isNotEmpty);
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var i = 0; i < questions.length; i++) ...[
+                  if (i > 0) const SizedBox(height: 10),
+                  Text(questions[i], style: body(13.5, weight: FontWeight.w600)),
+                  const SizedBox(height: 6),
+                  GcField(
+                    controller: answers[i],
+                    label: tr('Ваша відповідь'),
+                    maxLines: 3,
+                    minLines: 2,
+                    autofocus: i == 0,
+                    onChanged: (value) {
+                      clip(answers[i], value);
+                      setSheet(() => error = '');
+                    },
+                  ),
+                ],
+                if (error.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Text(error, style: body(12.5, color: dangerSoft)),
+                ],
+                const SizedBox(height: 14),
+                PrimaryButton(label: tr('Надіслати заявку'), icon: LucideIcons.userPlus, busy: busy, onPressed: ready && !busy ? () => unawaited(submit()) : null),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      for (final a in answers) {
+        a.dispose();
+      }
+    });
+    return next;
+  }
+
+  /// Вступ у спільноту з паролем. Помилка лишається в шторці, щоб можна було спробувати ще раз.
+  Future<String?> _joinWithPassword(Api api, Object? slug) async {
+    final password = TextEditingController();
+    var error = '';
+    var busy = false;
+    final next = await showGcSheet<String>(
+      context,
+      title: tr('Спільнота з паролем'),
+      subtitle: tr('Введіть пароль, який дала адміністрація, — і одразу станете учасником.'),
+      builder: (sheet) => StatefulBuilder(
+        builder: (sheet, setSheet) {
+          Future<void> submit() async {
+            if (busy || password.text.isEmpty) return;
+            setSheet(() {
+              busy = true;
+              error = '';
+            });
+            try {
+              final data = await api.post('/api/v1/communities/$slug/join', {'password': password.text});
+              if (sheet.mounted) Navigator.pop(sheet, text(data['membership']) ?? 'active');
+            } catch (e) {
+              if (sheet.mounted) {
+                setSheet(() {
+                  busy = false;
+                  error = '$e';
+                });
+              }
+            }
+          }
+
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                GcField(
+                  controller: password,
+                  label: tr('Пароль'),
+                  obscure: true,
+                  autofocus: true,
+                  icon: LucideIcons.keyRound,
+                  onChanged: (_) => setSheet(() => error = ''),
+                  onSubmit: () => unawaited(submit()),
+                ),
+                if (error.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Text(error, style: body(12.5, color: dangerSoft)),
+                ],
+                const SizedBox(height: 14),
+                PrimaryButton(label: tr('Вступити'), icon: LucideIcons.keyRound, busy: busy, onPressed: password.text.isEmpty || busy ? null : () => unawaited(submit())),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+    // Поле ще може бути в дереві, поки шторка дограє закриття.
+    WidgetsBinding.instance.addPostFrameCallback((_) => password.dispose());
+    return next;
+  }
+
+  Future<bool> _acceptRules(Api api, Object? slug) async {
+    var agree = false;
+    final ok = await showGcSheet<bool>(
+      context,
+      title: tr('Правила спільноти'),
+      subtitle: tr('Щоб вступити, прочитайте правила й погодьтеся з ними.'),
+      builder: (sheet) => StatefulBuilder(
+        builder: (sheet, setSheet) => Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(text(widget.community['rules_text']) ?? '', style: body(14, color: fg.withValues(alpha: 0.85)).copyWith(height: 1.5)),
+              const SizedBox(height: 12),
+              CheckboxListTile(
+                value: agree,
+                contentPadding: EdgeInsets.zero,
+                controlAffinity: ListTileControlAffinity.leading,
+                onChanged: (v) => setSheet(() => agree = v == true),
+                title: Text(tr('Я прочитав(-ла) правила й погоджуюся з ними'), style: body(14)),
+              ),
+              const SizedBox(height: 8),
+              PrimaryButton(label: tr('Погоджуюся і вступаю'), icon: LucideIcons.check, onPressed: agree ? () => Navigator.pop(sheet, true) : null),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (ok != true || !mounted) return false;
+    return attempt(context, () => api.post(Api.site('/c/$slug/rules/accept')));
   }
 
   @override
@@ -274,10 +516,25 @@ class _JoinButtonState extends State<JoinButton> {
     if (role == 'owner' || c['managed'] == true && status == 'active') {
       return Pill(label: role == 'owner' ? tr('Власник') : tr('Керуєте'), icon: LucideIcons.crown, color: gold);
     }
+    // Пароль / анкета (і ще немає правил на цей крок) — як на сайті.
+    final passwordGate = status == null && c['has_password'] == true && c['rules_accept'] != true;
+    final formGate = status == null && !passwordGate && communityJoinQuestions(c).isNotEmpty && AppScope.read(context).session.pluginOn('join_forms');
+    final joinLabel = passwordGate
+        ? tr('Вступити')
+        : (formGate || c['privacy'] == 'closed'
+            ? tr('Подати заявку')
+            : (public ? tr('Підписатися') : tr('Вступити')));
     return switch (status) {
       'active' => GhostButton(label: public ? tr('Ви підписані') : tr('Ви учасник'), icon: LucideIcons.check, compact: true, expand: false, onPressed: busy ? null : _toggle),
       'pending' => GhostButton(label: tr('Заявку надіслано'), icon: LucideIcons.clock, compact: true, expand: false, color: muted, onPressed: busy ? null : _toggle),
-      _ => PrimaryButton(label: public ? tr('Підписатися') : (c['privacy'] == 'closed' ? tr('Подати заявку') : tr('Вступити')), compact: true, expand: false, busy: busy, onPressed: _toggle),
+      _ => PrimaryButton(
+          label: joinLabel,
+          icon: passwordGate ? LucideIcons.keyRound : (formGate ? LucideIcons.clipboardList : null),
+          compact: true,
+          expand: false,
+          busy: busy,
+          onPressed: _toggle,
+        ),
     };
   }
 }
@@ -376,7 +633,7 @@ class _TypeOption extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: selected ? primary.withValues(alpha: 0.12) : Colors.white.withValues(alpha: 0.04),
+      color: selected ? primary.withValues(alpha: 0.12) : fg.withValues(alpha: 0.04),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: selected ? primary.withValues(alpha: 0.6) : line)),
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
@@ -384,7 +641,7 @@ class _TypeOption extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.all(14),
           child: Row(children: [
-            Icon(icon, color: selected ? const Color(0xFF9AA6FF) : muted),
+            Icon(icon, color: selected ? accent : muted),
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -412,6 +669,8 @@ class CommunityScreen extends StatefulWidget {
 class _CommunityScreenState extends State<CommunityScreen> {
   Map<String, dynamic>? page;
   Object? error;
+  // «Стіна» — як група ВК, «Канали» — як сервер Discord, «Розділи» — решта інструментів.
+  String view = 'wall';
   late final pager = PostPager((p) => AppScope.read(context).session.api.get('/api/v1/communities/${widget.slug}?page=$p'));
 
   @override
@@ -420,20 +679,70 @@ class _CommunityScreenState extends State<CommunityScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _load());
   }
 
+  /// Розділи спільноти — ті самі картки-картинки, що в сім’ї й клані (відкривають свій екран).
+  Widget _sections(BuildContext context, Map<String, dynamic> c, Map<String, dynamic> can, Map<String, dynamic> stats, Map<String, dynamic>? membership, Map<String, dynamic>? photos) {
+    final session = AppScope.read(context).session;
+    final rules = mapOf(page?['rules']);
+    final active = membership?['status'] == 'active';
+    final manage = can['manage'] == true;
+    final requests = intOf(stats['requests']);
+    final isPublic = c['type'] == 'public';
+    final sections = <(String, String, IconData)>[
+      if (session.pluginOn('community_channels') && active) ('channels', tr('Канали'), LucideIcons.hash),
+      ('members', isPublic ? tr('Підписники') : tr('Учасники'), LucideIcons.usersRound),
+      if (session.pluginOn('community_calendar')) ('calendar', tr('Календар'), LucideIcons.calendarDays),
+      ('photos', tr('Фото'), LucideIcons.camera),
+      if (session.pluginOn('community_wiki')) ('wiki', tr('Вікі'), LucideIcons.bookOpen),
+      if (rules['rules'] == true) ('rules', tr('Правила'), LucideIcons.scale),
+      if (rules['handbook'] == true) ('handbook', tr('Довідник'), LucideIcons.bookMarked),
+      if (manage) ('log', tr('Журнал'), LucideIcons.scrollText),
+      if (manage) ('settings', tr('Керування'), LucideIcons.settings),
+    ];
+    final live = <String, SectionLive>{
+      'channels': SectionLive('#', tr('Текстові канали спільноти')),
+      'members': manage && requests > 0
+          ? SectionLive('$requests', tr('заявок на вступ'), hot: true)
+          : SectionLive(compact(stats['members']), isPublic ? tr('підписників') : tr('учасників')),
+      'calendar': SectionLive(tr('Події'), tr('Зустрічі й турніри')),
+      'photos': SectionLive(compact(photos?['count'] ?? 0), tr('фото')),
+      'wiki': SectionLive(tr('Статті'), tr('Довідник спільноти')),
+      'rules': SectionLive(tr('Прочитати'), tr('Правила спільноти')),
+      'handbook': SectionLive(tr('Прочитати'), tr('Довідник спільноти')),
+      'log': SectionLive(tr('Дії'), tr('Хто що змінив')),
+      'settings': SectionLive(tr('Налаштування'), tr('Профіль, ролі, модерація')),
+    };
+    return SectionTilesGrid(
+      sections: sections,
+      live: live,
+      art: const {'channels': 'chat', 'calendar': 'events', 'rules': 'charter', 'handbook': 'wiki', 'log': 'audit'},
+      wide: const {'channels'},
+      columns: MediaQuery.sizeOf(context).width >= 600 ? 4 : 3,
+      onOpen: (key) async {
+        if (key == 'rules' || key == 'handbook') return _showPage(context, key);
+        final path = '/communities/${widget.slug}/$key${key == 'members' && manage && requests > 0 ? '?tab=requests' : ''}';
+        await context.push(path);
+        if (mounted && (key == 'settings' || key == 'members')) _load();
+      },
+    );
+  }
+
   /// Правила чи довідник спільноти: розділи за рядками «# Заголовок».
   Future<void> _showPage(BuildContext context, String kind) async {
     final api = AppScope.read(context).session.api;
     await showModalBottomSheet<void>(
       context: context,
+      backgroundColor: Colors.transparent,
+      elevation: 0,
       isScrollControlled: true,
-      builder: (sheet) => DraggableScrollableSheet(
+      builder: (sheet) => ArcticGlassSheetSurface(child: DraggableScrollableSheet(
         expand: false,
         initialChildSize: 0.85,
         maxChildSize: 0.95,
         builder: (sheet, controller) => FutureBuilder<Map<String, dynamic>>(
           future: api.get(Api.site('/c/${widget.slug}/$kind')),
           builder: (sheet, snap) {
-            if (!snap.hasData) return const Center(child: CircularProgressIndicator(strokeWidth: 2.4));
+            if (snap.hasError) return Padding(padding: const EdgeInsets.all(24), child: Text(tr('Не вдалося завантажити. Спробуйте ще раз.'), style: body(14.5, color: muted)));
+            if (!snap.hasData) return const ScreenSkeleton();
             final lines = (text(snap.data!['text']) ?? '').split(RegExp(r'\r?\n'));
             return ListView(controller: controller, padding: const EdgeInsets.fromLTRB(20, 20, 20, 32), children: [
               Text(kind == 'rules' ? tr('Правила') : tr('Довідник'), style: display(20)),
@@ -446,7 +755,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
             ]);
           },
         ),
-      ),
+      )),
     );
   }
 
@@ -482,7 +791,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
     final data = page;
     if (data == null) {
       return error == null
-          ? const Center(child: CircularProgressIndicator(strokeWidth: 2.4))
+          ? const ListSkeleton(rows: 6)
           : Center(child: Padding(padding: const EdgeInsets.all(20), child: EmptyState(icon: LucideIcons.usersRound, title: tr('Спільнота недоступна'), text: '$error', action: tr('Спробувати знову'), onAction: _load)));
     }
     final c = mapOf(data['community']);
@@ -526,8 +835,9 @@ class _CommunityScreenState extends State<CommunityScreen> {
                   children: [
                     Row(children: [
                       Flexible(child: Text(text(c['name']) ?? '', style: display(22))),
-                      if (c['is_verified'] == true) ...[const SizedBox(width: 6), const Icon(LucideIcons.badgeCheck, color: primary, size: 20)],
+                      if (c['is_verified'] == true) ...[const SizedBox(width: 6), Icon(LucideIcons.badgeCheck, color: primary, size: 20)],
                     ]),
+                    if (text(c['invite_badge']) != null) Padding(padding: const EdgeInsets.only(top: 6), child: Pill(label: '🏆 ${text(c['invite_badge'])}', color: gold)),
                     if (text(c['status']) != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text(text(c['status'])!, style: body(14, color: soft))),
                     const SizedBox(height: 8),
                     Wrap(spacing: 8, runSpacing: 6, children: [
@@ -539,22 +849,12 @@ class _CommunityScreenState extends State<CommunityScreen> {
                     Row(children: [
                       Expanded(child: StatColumn(compact(count), membersLabel(c, count), onTap: can['view'] != false ? () => context.push('/communities/${widget.slug}/members') : null)),
                       Expanded(child: StatColumn(compact(stats['posts']), plural(intOf(stats['posts']), 'запис', 'записи', 'записів'))),
+                      if (intOf(stats['online']) > 0) Expanded(child: StatColumn(compact(stats['online']), tr('онлайн'))),
                       if (friends > 0) Expanded(child: StatColumn('$friends', plural(friends, 'ваш друг', 'ваші друзі', 'ваших друзів'))),
                     ]),
                     const SizedBox(height: 14),
                     Wrap(spacing: 10, runSpacing: 10, children: [
                       JoinButton(community: {...c, 'membership': membership}, onChanged: (_) => _load()),
-                      if (can['manage'] == true)
-                        GhostButton(
-                          label: intOf(stats['requests']) > 0 ? tr('Керування · {v}', {'v': stats['requests']}) : tr('Керування'),
-                          icon: LucideIcons.settings,
-                          compact: true,
-                          expand: false,
-                          onPressed: () async {
-                            await context.push('/communities/${widget.slug}/settings');
-                            _load();
-                          },
-                        ),
                     ]),
                   ],
                 ),
@@ -562,30 +862,59 @@ class _CommunityScreenState extends State<CommunityScreen> {
             ],
           ),
         ),
+        const SizedBox(height: 10),
         if (can['view'] == false) ...[
+          DiscussionsButton(type: 'community', id: intOf(c['id']), title: text(c['name'])),
           const SizedBox(height: 12),
           EmptyState(icon: LucideIcons.lock, title: tr('Це закрита група'), text: tr('Записи та учасників бачать лише учасники. Подайте заявку — адміністратори розглянуть її найближчим часом.')),
         ] else ...[
-          if (membership?['status'] == 'active') ...[
-            const SizedBox(height: 12),
-            VoiceRoomsPanel(
-              key: ValueKey('voice-community-${c['id']}'),
-              type: 'community',
-              id: intOf(c['id']),
-              label: text(c['name']) ?? '',
-              route: '/communities/${widget.slug}',
-            ),
+          Segmented(
+            options: [
+              SegmentOption('wall', tr('Стіна'), icon: LucideIcons.newspaper),
+              SegmentOption('channels', tr('Канали'), icon: LucideIcons.hash),
+              SegmentOption('sections', tr('Розділи'), icon: LucideIcons.layoutGrid),
+            ],
+            selected: view,
+            onSelect: (v) => setState(() => view = v),
+          ),
+          const SizedBox(height: 12),
+          if (view == 'channels') ...[
+            if (membership?['status'] != 'active')
+              EmptyState(icon: LucideIcons.hash, title: tr('Канали — для учасників'), text: tr('Вступіть у спільноту, щоб писати в канали й заходити в голосові кімнати.'))
+            else ...[
+              if (AppScope.read(context).session.pluginOn('community_channels')) ...[
+                CommunityChannelsCard(key: ValueKey('channels-${c['id']}'), slug: widget.slug),
+                const SizedBox(height: 12),
+              ],
+              VoiceRoomsPanel(
+                key: ValueKey('voice-community-${c['id']}'),
+                type: 'community',
+                id: intOf(c['id']),
+                label: text(c['name']) ?? '',
+                route: '/communities/${widget.slug}',
+              ),
+              ListenRoomPanel(key: ValueKey('listen-community-${c['id']}'), type: 'community', id: intOf(c['id'])),
+],
+          ] else if (view == 'sections') ...[
+            _sections(context, c, can, stats, membership, photos),
+            const SizedBox(height: 10),
+            DiscussionsButton(type: 'community', id: intOf(c['id']), title: text(c['name'])),
+          // Жива вікторина — лише для учасників (як на сайті).
+          if (membership?['status'] == 'active' && AppScope.read(context).session.pluginOn('community_quiz')) ...[
+            const SizedBox(height: 8),
+            GhostButton(label: tr('Вікторина'), icon: LucideIcons.circleHelp, compact: true, onPressed: () => context.push('/communities/${widget.slug}/quiz')),
           ],
-          if (mapOf(page?['rules'])['rules'] == true || mapOf(page?['rules'])['handbook'] == true) ...[
-            const SizedBox(height: 12),
-            Row(children: [
-              if (mapOf(page?['rules'])['rules'] == true)
-                Expanded(child: GhostButton(label: tr('Правила'), icon: LucideIcons.scrollText, compact: true, onPressed: () => _showPage(context, 'rules'))),
-              if (mapOf(page?['rules'])['rules'] == true && mapOf(page?['rules'])['handbook'] == true) const SizedBox(width: 10),
-              if (mapOf(page?['rules'])['handbook'] == true)
-                Expanded(child: GhostButton(label: tr('Довідник'), icon: LucideIcons.bookOpen, compact: true, onPressed: () => _showPage(context, 'handbook'))),
-            ]),
+          // AMA: питання заздалегідь, голоси, закріплені відповіді (група 15).
+          if (membership?['status'] == 'active' && AppScope.read(context).session.pluginOn('community_ama')) ...[
+            const SizedBox(height: 8),
+            GhostButton(label: tr('AMA: питайте що завгодно'), icon: LucideIcons.messageCircleQuestion, compact: true, onPressed: () => context.push('/communities/${widget.slug}/ama')),
           ],
+          // Ролі при вступі, партнери, статистика й перенесення з Discord (група 15C).
+          if (membership?['status'] == 'active' && (AppScope.read(context).session.pluginOn('community_roles') || AppScope.read(context).session.pluginOn('community_partners'))) ...[
+            const SizedBox(height: 8),
+            GhostButton(label: tr('Ролі й партнери'), icon: LucideIcons.tags, compact: true, onPressed: () => context.push('/communities/${widget.slug}/growth')),
+          ],
+          ] else ...[
           if (intOf(page?['my_pending']) > 0) ...[
             const SizedBox(height: 10),
             Text(tr('Ваших записів на перевірці: {count}', {'count': page?['my_pending']}), style: body(12.5, color: gold)),
@@ -597,13 +926,13 @@ class _CommunityScreenState extends State<CommunityScreen> {
                 CardTitle(tr('Інформація'), icon: LucideIcons.info),
                 const SizedBox(height: 10),
                 if (text(c['description']) != null) Text(text(c['description'])!, style: body(14, color: soft).copyWith(height: 1.5)),
-                if (text(c['city']) != null) Padding(padding: const EdgeInsets.only(top: 8), child: Row(children: [const Icon(LucideIcons.mapPin, size: 16, color: muted), const SizedBox(width: 8), Text(text(c['city'])!, style: body(13.5, color: soft))])),
+                if (text(c['city']) != null) Padding(padding: const EdgeInsets.only(top: 8), child: Row(children: [Icon(LucideIcons.mapPin, size: 16, color: muted), const SizedBox(width: 8), Text(text(c['city'])!, style: body(13.5, color: soft))])),
                 if (text(c['website']) != null)
                   Padding(
                     padding: const EdgeInsets.only(top: 8),
                     child: GestureDetector(
                       onTap: () => launchUrl(Uri.parse(text(c['website'])!), mode: LaunchMode.externalApplication),
-                      child: Row(children: [const Icon(LucideIcons.link, size: 16, color: muted), const SizedBox(width: 8), Flexible(child: Text(text(c['website'])!.replaceFirst(RegExp(r'^https?://'), ''), style: body(13.5, color: const Color(0xFF9AA8FF))))]),
+                      child: Row(children: [Icon(LucideIcons.link, size: 16, color: muted), const SizedBox(width: 8), Flexible(child: Text(text(c['website'])!.replaceFirst(RegExp(r'^https?://'), ''), style: body(13.5, color: const Color(0xFF9AA8FF))))]),
                     ),
                   ),
               ]),
@@ -624,7 +953,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
                         child: Column(children: [
                           Avatar(url: text(user['avatar_url']), name: text(user['name']) ?? '?', size: 50, online: user['is_online'] == true),
                           const SizedBox(height: 6),
-                          Text(text(user['first_name']) ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: body(11.5, color: soft)),
+                          FitText(text(user['first_name']) ?? '', style: body(11.5, color: soft)),
                         ]),
                       ),
                     ),
@@ -686,8 +1015,64 @@ class _CommunityScreenState extends State<CommunityScreen> {
             for (final post in pager.posts) PostCard(key: ValueKey('c-${post['id']}'), post: post, onDeleted: () => pager.posts.remove(post)),
             LoadMore(more: pager.more, onMore: _more),
           ],
+          ],
         ],
       ],
+    );
+  }
+}
+
+/// Канали спільноти просто на її сторінці — як бічна панель сервера Discord: категорії, # текстові,
+/// 📣 оголошення, 🔊 голосові з тими, хто зараз у каналі, і лічильник непрочитаних.
+class CommunityChannelsCard extends StatefulWidget {
+  const CommunityChannelsCard({required this.slug, super.key});
+  final String slug;
+
+  @override
+  State<CommunityChannelsCard> createState() => _CommunityChannelsCardState();
+}
+
+class _CommunityChannelsCardState extends State<CommunityChannelsCard> {
+  Map<String, dynamic>? data;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _load());
+  }
+
+  Future<void> _load() async {
+    try {
+      final d = await loadCommunityChannels(AppScope.read(context).session.api, widget.slug);
+      if (mounted) setState(() => data = d);
+    } catch (_) {
+      if (mounted) setState(() => data = const {});
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final d = data;
+    if (d == null) return const ListSkeleton(rows: 3);
+    final groups = communityChannelGroups(d);
+    final api = AppScope.read(context).session.api;
+    return Glass(
+      padding: const EdgeInsets.fromLTRB(6, 10, 6, 8),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          child: CardTitle(tr('Канали'), icon: LucideIcons.hash, trailing: tr('Усі'), onTrailing: () => context.push('/communities/${widget.slug}/channels')),
+        ),
+        if (groups.isEmpty)
+          Padding(padding: const EdgeInsets.all(10), child: Text(tr('Каналів поки немає.'), style: body(13, color: muted))),
+        for (final (i, (title, channels)) in groups.indexed)
+          ChannelCategory(
+            key: ValueKey((widget.slug, i, title)),
+            title: title,
+            channels: channels,
+            onOpen: (ch) => openCommunityChannel(context, api, widget.slug, ch),
+          ),
+      ]),
     );
   }
 }
@@ -801,6 +1186,8 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
   Widget build(BuildContext context) {
     final counts = mapOf(page['counts']);
     final admin = page['isAdmin'] == true;
+    // Заявки бачить адмін або той, кому роль дає право їх розглядати.
+    final review = page['canReview'] == true || admin;
     final community = mapOf(page['community']);
     return ScreenScroll(
       onRefresh: () => _load(reset: true),
@@ -808,7 +1195,7 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
         Row(children: [
           RoundIcon(icon: LucideIcons.arrowLeft, onTap: () => context.pop()),
           const SizedBox(width: 8),
-          Expanded(child: Text(text(community['name']) ?? tr('Учасники'), maxLines: 1, overflow: TextOverflow.ellipsis, style: display(18))),
+          Expanded(child: FitText(text(community['name']) ?? tr('Учасники'), style: display(18))),
         ]),
         const SizedBox(height: 12),
         Glass(
@@ -820,7 +1207,7 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
                 SegmentOption('all', tr('Усі'), count: counts['all']),
                 SegmentOption('managers', tr('Керівники'), count: counts['managers']),
                 SegmentOption('friends', tr('Друзі'), count: counts['friends']),
-                if (admin) SegmentOption('requests', tr('Заявки'), count: intOf(counts['requests']) > 0 ? counts['requests'] : null),
+                if (review) SegmentOption('requests', tr('Заявки'), count: intOf(counts['requests']) > 0 ? counts['requests'] : null),
               ],
               selected: tab,
               onSelect: (value) {
@@ -843,30 +1230,54 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
         ),
         const SizedBox(height: 12),
         if (loading && items.isEmpty)
-          const Padding(padding: EdgeInsets.all(30), child: Center(child: CircularProgressIndicator(strokeWidth: 2.4)))
+          const ListSkeleton(rows: 5)
         else if (items.isEmpty)
           QuietEmpty(icon: LucideIcons.usersRound, text: tab == 'requests' ? tr('Нових заявок немає') : tr('Нікого не знайдено'))
         else
           Glass(
             padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
             child: Column(children: [
-              for (final member in items)
+              for (final member in items) ...[
                 UserTile(
                   user: member,
                   subtitle: tab == 'requests' ? tr('Заявка {v}', {'v': ago(member['joined_at'])}) : (communityRoles[member['role']] ?? '') + (member['is_friend'] == true ? tr(' · ваш друг') : ''),
                   trailing: tab == 'requests'
                       ? Row(mainAxisSize: MainAxisSize.min, children: [
-                          IconButton(tooltip: tr('Прийняти'), onPressed: () => _act(() => api.post(Api.site('/c/${widget.slug}/members/${member['username']}/approve'))), icon: const Icon(LucideIcons.circleCheck, color: green)),
+                          IconButton(tooltip: tr('Прийняти'), onPressed: () => _act(() => api.post(Api.site('/c/${widget.slug}/members/${member['username']}/approve'))), icon: Icon(LucideIcons.circleCheck, color: green)),
                           IconButton(tooltip: tr('Відхилити'), onPressed: () => _act(() => api.delete(Api.site('/c/${widget.slug}/members/${member['username']}/request'))), icon: const Icon(LucideIcons.circleX, color: dangerSoft)),
                         ])
                       : admin && member['role'] != 'owner' && intOf(member['id']) != AppScope.of(context).session.myId
-                          ? IconButton(onPressed: () => _memberMenu(member), icon: const Icon(LucideIcons.ellipsis, color: muted))
+                          ? IconButton(onPressed: () => _memberMenu(member), icon: Icon(LucideIcons.ellipsis, color: muted))
                           : null,
                 ),
+                if (tab == 'requests') _RequestAnswers(answers: maps(member['answers'])),
+              ],
             ]),
           ),
         LoadMore(more: more && !loading, onMore: _load),
       ],
+    );
+  }
+}
+
+/// Відповіді анкети під заявкою — щоб адмін бачив, що людина написала.
+class _RequestAnswers extends StatelessWidget {
+  const _RequestAnswers({required this.answers});
+  final List<Map<String, dynamic>> answers;
+
+  @override
+  Widget build(BuildContext context) {
+    if (answers.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(56, 0, 12, 10),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        for (final a in answers) ...[
+          Text(text(a['q']) ?? text(a['question']) ?? '', style: body(12, color: muted, weight: FontWeight.w600)),
+          const SizedBox(height: 2),
+          Text(text(a['a']) ?? text(a['answer']) ?? '', style: body(13, color: soft)),
+          const SizedBox(height: 6),
+        ],
+      ]),
     );
   }
 }
@@ -889,6 +1300,7 @@ class _CommunitySettingsScreenState extends State<CommunitySettingsScreen> {
   final description = TextEditingController();
   final website = TextEditingController();
   final city = TextEditingController();
+  final joinQuestions = TextEditingController();
   String type = 'group';
   String privacy = 'open';
   String wall = 'open';
@@ -903,7 +1315,7 @@ class _CommunitySettingsScreenState extends State<CommunitySettingsScreen> {
 
   @override
   void dispose() {
-    for (final c in [name, slug, status, description, website, city]) {
+    for (final c in [name, slug, status, description, website, city, joinQuestions]) {
       c.dispose();
     }
     super.dispose();
@@ -924,6 +1336,7 @@ class _CommunitySettingsScreenState extends State<CommunitySettingsScreen> {
         description.text = text(c['description']) ?? '';
         website.text = text(c['website']) ?? '';
         city.text = text(c['city']) ?? '';
+        joinQuestions.text = text(mapOf(data['extras'])['join_questions']) ?? communityJoinQuestions(c).join('\n');
         type = text(c['type']) ?? 'group';
         privacy = text(c['privacy']) ?? 'open';
         wall = text(c['wall']) ?? 'open';
@@ -934,9 +1347,32 @@ class _CommunitySettingsScreenState extends State<CommunitySettingsScreen> {
     }
   }
 
+  /// Анкета живе в правилах спільноти (PATCH settings/rules), не в основній картці.
+  Future<void> _saveQuestions() async {
+    final extras = mapOf(page?['extras']);
+    // Без уже збережених правил не шлемо патч: порожній набір затер би їх.
+    if (!extras.containsKey('slow_mode')) return;
+    await api.patch(Api.site('/c/${widget.slug}/settings/rules'), {
+      'rules': extras['rules'] ?? '',
+      'handbook': extras['handbook'] ?? '',
+      'welcome': extras['welcome'] ?? '',
+      'banned_words': extras['banned_words'] ?? '',
+      'post_tags': extras['post_tags'] ?? '',
+      'slow_mode': intOf(extras['slow_mode']),
+      'premoderation': extras['premoderation'] == true,
+      'weekly_digest': extras['weekly_digest'] == true,
+      'join_questions': joinQuestions.text.trim(),
+      'wiki_open': extras['wiki_open'] == true,
+      'rules_accept': extras['rules_accept'] == true,
+    });
+  }
+
   Future<void> _save() async {
     setState(() => busy = true);
     try {
+      final editQuestions = page?['isOwner'] == true && AppScope.read(context).session.pluginOn('join_forms');
+      if (editQuestions) await _saveQuestions();
+      if (!mounted) return;
       final result = await api.patch(Api.site('/c/${widget.slug}/settings'), {
         'name': name.text.trim(),
         'slug': slug.text.trim(),
@@ -953,7 +1389,11 @@ class _CommunitySettingsScreenState extends State<CommunitySettingsScreen> {
       toast(context, text(result['message']) ?? tr('Збережено.'));
       final redirect = text(result['redirect']);
       final nextSlug = redirect != null && redirect.startsWith('/c/') ? redirect.split('/')[2] : slug.text.trim();
-      if (nextSlug != widget.slug) context.go('/communities/$nextSlug');
+      if (nextSlug != widget.slug) {
+        context.go('/communities/$nextSlug');
+      } else if (editQuestions) {
+        await _load();
+      }
     } catch (e) {
       if (mounted) toast(context, e);
     } finally {
@@ -962,7 +1402,7 @@ class _CommunitySettingsScreenState extends State<CommunitySettingsScreen> {
   }
 
   Future<void> _image(String field) async {
-    final picked = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 90, maxWidth: field == 'cover' ? 2400 : 1000);
+    final picked = await MediaPick.image(imageQuality: 90, maxWidth: field == 'cover' ? 2400 : 1000);
     if (picked == null || !mounted) return;
     final file = await http.MultipartFile.fromPath(field, picked.path, filename: picked.name);
     if (!mounted) return;
@@ -970,9 +1410,14 @@ class _CommunitySettingsScreenState extends State<CommunitySettingsScreen> {
   }
 
   Future<void> _delete() async {
-    if (!await confirm(context, tr('Видалити спільноту?'), text: tr('Записи, учасники й фото зникнуть назавжди.'), action: tr('Видалити'), danger: true)) return;
-    if (!mounted) return;
-    if (await attempt(context, () => api.delete(Api.site('/c/${widget.slug}')))) {
+    final slug = widget.slug;
+    final typed = await askText(context, tr('Підтвердження видалення'), hint: tr('Введіть «{slug}»', {'slug': slug}), action: tr('Видалити'));
+    if (typed == null || !mounted) return;
+    if (typed.trim() != slug) {
+      toast(context, tr('Введіть адресу спільноти, щоб підтвердити видалення.'));
+      return;
+    }
+    if (await attempt(context, () => api.delete(Api.site('/c/$slug'), {'confirm': slug}))) {
       if (mounted) context.go('/communities');
     }
   }
@@ -980,7 +1425,7 @@ class _CommunitySettingsScreenState extends State<CommunitySettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final data = page;
-    if (data == null) return const Center(child: CircularProgressIndicator(strokeWidth: 2.4));
+    if (data == null) return const ScreenSkeleton();
     final c = mapOf(data['community']);
     final categories = mapOf(data['categories']);
     return ScreenScroll(
@@ -989,6 +1434,7 @@ class _CommunitySettingsScreenState extends State<CommunitySettingsScreen> {
           RoundIcon(icon: LucideIcons.arrowLeft, onTap: () => context.pop()),
           const SizedBox(width: 8),
           Expanded(child: Text(tr('Керування спільнотою'), style: display(18))),
+          RoundIcon(icon: LucideIcons.history, onTap: () => context.push('/communities/${widget.slug}/log')),
         ]),
         const SizedBox(height: 12),
         Glass(
@@ -1029,6 +1475,23 @@ class _CommunitySettingsScreenState extends State<CommunitySettingsScreen> {
             LabeledField(label: tr('Сайт'), child: GcField(controller: website, label: 'https://', keyboard: TextInputType.url)),
             const SizedBox(height: 10),
             LabeledField(label: tr('Місто'), child: GcField(controller: city, label: tr('Місто'))),
+            if (data['isOwner'] == true && AppScope.read(context).session.pluginOn('join_forms')) ...[
+              const SizedBox(height: 10),
+              LabeledField(
+                label: tr('Анкета вступу'),
+                hint: tr('Для закритої спільноти: до 5 питань, по одному в рядку. Відповіді — у заявці.'),
+                child: GcField(
+                  controller: joinQuestions,
+                  label: tr('Питання для заявки'),
+                  maxLines: 6,
+                  minLines: 3,
+                  onChanged: (value) {
+                    if (value.length <= 1500) return;
+                    joinQuestions.value = TextEditingValue(text: value.substring(0, 1500), selection: const TextSelection.collapsed(offset: 1500));
+                  },
+                ),
+              ),
+            ],
           ]),
         ),
         const SizedBox(height: 12),
@@ -1063,11 +1526,69 @@ class _CommunitySettingsScreenState extends State<CommunitySettingsScreen> {
         PrimaryButton(label: tr('Зберегти'), icon: LucideIcons.check, busy: busy, onPressed: _save),
         const SizedBox(height: 10),
         GhostButton(label: tr('Учасники й заявки'), icon: LucideIcons.usersRound, onPressed: () => context.push('/communities/${widget.slug}/members')),
+        if (intOf(mapOf(data['community'])['id']) > 0) ...[const SizedBox(height: 14), GroupBotsCard(type: 'community', id: intOf(mapOf(data['community'])['id']))],
         if (data['isOwner'] == true) ...[
           const SizedBox(height: 22),
           DangerButton(label: tr('Видалити спільноту'), icon: LucideIcons.trash2, expand: true, onPressed: _delete),
         ],
       ],
+    );
+  }
+}
+
+/// Журнал дій керівників спільноти — як «Журнал дій» на сайті (/c/{slug}/log).
+class CommunityLogScreen extends StatefulWidget {
+  const CommunityLogScreen({required this.slug, super.key});
+  final String slug;
+
+  @override
+  State<CommunityLogScreen> createState() => _CommunityLogScreenState();
+}
+
+class _CommunityLogScreenState extends State<CommunityLogScreen> {
+  String group = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final api = AppScope.read(context).session.api;
+    final slug = widget.slug;
+    return Remote(
+      watch: group,
+      load: () => api.get(Api.site('/c/$slug/log${group.isEmpty ? '' : '?group=$group'}')),
+      builder: (d, reload) {
+        final entries = maps(d['entries']);
+        final groups = mapOf(d['groups']);
+        return ScreenScroll(
+          onRefresh: reload,
+          children: [
+            PageTitle(tr('Журнал дій'), subtitle: tr('Хто з керівників кого прийняв чи вигнав, змінив ролі, видалив повідомлення, додав ботів і що змінив у налаштуваннях.')),
+            if (groups.isNotEmpty)
+              ChipRow(
+                options: [('', tr('Усі')), for (final g in groups.entries) (g.key, tr('${g.value}'))],
+                selected: group,
+                onSelect: (v) => setState(() => group = v),
+              ),
+            if (entries.isEmpty) EmptyState(icon: LucideIcons.history, title: tr('Поки порожньо'), text: tr('Тут з’являтимуться дії адміністраторів і редакторів.')),
+            for (final e in entries)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Glass(
+                  child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Avatar(url: text(mapOf(e['actor'])['avatar_url']), name: text(mapOf(e['actor'])['name']) ?? '?', size: 36),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text('${text(mapOf(e['actor'])['name']) ?? tr('Система')} · ${tr(text(e['label']) ?? '')}${e['target'] is Map ? ' · ${text(mapOf(e['target'])['name'])}' : ''}', style: body(14)),
+                        if (text(e['note']) != null) Text(text(e['note'])!, style: body(12, color: muted), maxLines: 2, overflow: TextOverflow.ellipsis),
+                        Text(ago(e['at']), style: body(11, color: muted)),
+                      ]),
+                    ),
+                  ]),
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
 }

@@ -17,7 +17,7 @@ class NetworkModesTest extends TestCase
         $modes = app(NetworkModes::class);
         $user = User::factory()->create();
 
-        // За замовчуванням — «Все включено»: нічого не сховано.
+        // За замовчуванням — «Усе включено»: нічого не сховано.
         $this->assertSame('all', $modes->for($user)['id']);
 
         $user->mergePref(['network_mode' => 'adventure']);
@@ -60,7 +60,7 @@ class NetworkModesTest extends TestCase
             'last_name' => 'Коваль',
             'email' => 'olena@example.com',
             'password' => 'Str0ng-pass-123!',
-            'password_confirmation' => 'Str0ng-pass-123!',
+            'password_confirmation' => 'Str0ng-pass-123!', 'birthday' => '2000-01-01', 'terms' => '1',
         ]);
         $user = User::query()->where('email', 'olena@example.com')->firstOrFail();
 

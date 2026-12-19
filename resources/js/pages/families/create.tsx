@@ -9,9 +9,20 @@ import { cn } from '@/lib/utils';
 import type { ServerOption } from '@/types';
 import { tr } from '@/lib/i18n';
 
-type Props = { servers: ServerOption[]; server: string | null };
+type Template = {
+    key: string;
+    name: string;
+    note: string;
+    source: 'builtin' | 'server';
+    ranks: string[];
+};
+type Props = {
+    servers: ServerOption[];
+    server: string | null;
+    templates: { builtin: Template[]; servers: Record<number, Template[]> };
+};
 
-export default function CreateFamily({ servers, server }: Props) {
+export default function CreateFamily({ servers, server, templates }: Props) {
     const preset = servers.find((s) => s.slug === server);
     const form = useForm({
         server_id: preset?.id ?? servers[0]?.id ?? 0,
@@ -21,11 +32,17 @@ export default function CreateFamily({ servers, server }: Props) {
         rp_nickname: '',
         static_id: '',
         logo: null as File | null,
+        template: '',
     });
     const { data, setData, errors } = form;
     const fileRef = useRef<HTMLInputElement>(null);
     const [logo, setLogo] = useState<string | null>(null);
 
+    // Крок 2: готовий шаблон (ранги, ставки, статут) — вбудований або сім’ї вашого сервера.
+    const choices = [
+        ...templates.builtin,
+        ...(templates.servers[data.server_id] ?? []),
+    ];
     const submit = () => form.post('/families', { forceFormData: true });
 
     return (
@@ -38,18 +55,18 @@ export default function CreateFamily({ servers, server }: Props) {
                 >
                     <ArrowLeft className="size-4" /> {tr('До сімей')}
                 </Link>
-                <section className="glass rounded-3xl p-5 sm:p-7">
+                <section className="gc-solid rounded-2xl p-3.5 sm:p-7">
                     <div className="flex items-center gap-3">
-                        <span className="flex size-12 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-300 to-rose-500">
-                            <Crown className="size-6 text-white" />
+                        <span className="flex size-12 items-center justify-center rounded-2xl bg-amber-400/15 text-amber-400">
+                            <Crown className="size-6" />
                         </span>
                         <div>
-                            <h1 className="font-display text-2xl font-bold text-white">
+                            <h1 className="font-display text-xl font-bold text-white sm:text-2xl">
                                 {tr('Створення сім’ї')}
                             </h1>
                             <p className="text-sm text-white/50">
                                 {tr(
-                                    'Ви станете лідером (ранг 10). Після верифікації адміністрацією відкриються набір і чат.',
+                                    'Ви станете лідером (ранг 10). Одразу після створення отримаєте посилання-запрошення для складу.',
                                 )}
                             </p>
                         </div>
@@ -66,10 +83,10 @@ export default function CreateFamily({ servers, server }: Props) {
                                     type="button"
                                     onClick={() => setData('server_id', s.id)}
                                     className={cn(
-                                        'flex items-center gap-3 rounded-2xl border p-2.5 text-left transition',
+                                        'flex items-center gap-3 rounded-2xl p-2.5 text-left transition',
                                         data.server_id === s.id
-                                            ? 'border-amber-300/50 bg-amber-300/10'
-                                            : 'border-white/[0.07] bg-white/[0.03] hover:bg-white/[0.06]',
+                                            ? 'bg-amber-300/10'
+                                            : 'gc-solid-2 hover:bg-[var(--gc-l3)]',
                                     )}
                                 >
                                     <ServerIcon
@@ -91,7 +108,7 @@ export default function CreateFamily({ servers, server }: Props) {
                             ))}
                         </div>
                         {errors.server_id && (
-                            <p className="mt-1 text-xs text-rose-300">
+                            <p className="mt-1 text-xs text-red-400">
                                 {errors.server_id}
                             </p>
                         )}
@@ -99,7 +116,7 @@ export default function CreateFamily({ servers, server }: Props) {
                             {tr('Немає вашого сервера?')}{' '}
                             <Link
                                 href="/servers"
-                                className="text-gc-lilac-200 hover:underline"
+                                className="text-[var(--gc-accent)] hover:underline"
                             >
                                 {tr('Запропонуйте його в каталозі')}
                             </Link>
@@ -107,7 +124,7 @@ export default function CreateFamily({ servers, server }: Props) {
                         </p>
                     </div>
 
-                    <div className="mt-5 flex flex-wrap items-start gap-5">
+                    <div className="mt-3.5 flex flex-wrap items-start gap-3.5">
                         <button
                             type="button"
                             onClick={() => fileRef.current?.click()}
@@ -120,7 +137,7 @@ export default function CreateFamily({ servers, server }: Props) {
                                 }}
                                 size="xl"
                             />
-                            <span className="absolute inset-0 flex items-center justify-center rounded-[26px] bg-black/50 opacity-0 transition group-hover:opacity-100">
+                            <span className="absolute inset-0 flex items-center justify-center rounded-2xl bg-black/50 opacity-0 transition group-hover:opacity-100">
                                 <ImagePlus className="size-6 text-white" />
                             </span>
                         </button>
@@ -188,7 +205,7 @@ export default function CreateFamily({ servers, server }: Props) {
                         </div>
                     </div>
 
-                    <div className="mt-5 rounded-2xl bg-white/[0.03] p-4 ring-1 ring-white/[0.06]">
+                    <div className="gc-solid-2 mt-3.5 rounded-2xl p-4">
                         <div className="mb-3 text-sm font-semibold text-white">
                             {tr('Ваш персонаж')}
                         </div>
@@ -229,6 +246,55 @@ export default function CreateFamily({ servers, server }: Props) {
                                     {data.rp_nickname} [{data.static_id}]
                                 </span>
                             </div>
+                        )}
+                    </div>
+
+                    <div className="mt-3.5">
+                        <div className="mb-1.5 text-xs font-medium text-white/60">
+                            {tr('Шаблон рангів і правил')}
+                        </div>
+                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                            {[
+                                {
+                                    key: '',
+                                    name: tr('Без шаблону'),
+                                    note: tr('Налаштую ранги й правила сам'),
+                                    source: 'builtin' as const,
+                                    ranks: [],
+                                },
+                                ...choices,
+                            ].map((t) => (
+                                <button
+                                    key={t.key || 'none'}
+                                    type="button"
+                                    onClick={() => setData('template', t.key)}
+                                    aria-pressed={data.template === t.key}
+                                    className={cn(
+                                        'rounded-2xl p-3 text-left transition',
+                                        data.template === t.key
+                                            ? 'bg-amber-300/10'
+                                            : 'gc-solid-2 hover:bg-[var(--gc-l3)]',
+                                    )}
+                                >
+                                    <div className="truncate text-sm font-medium text-white">
+                                        {t.name}
+                                    </div>
+                                    <div className="text-xs text-white/40">
+                                        {t.note}
+                                    </div>
+                                    {t.ranks.length > 0 && (
+                                        <div className="mt-1 truncate text-xs text-white/55">
+                                            {t.ranks.slice(0, 4).join(' · ')}
+                                            {t.ranks.length > 4 ? ' …' : ''}
+                                        </div>
+                                    )}
+                                </button>
+                            ))}
+                        </div>
+                        {errors.template && (
+                            <p className="mt-1 text-xs text-red-400">
+                                {errors.template}
+                            </p>
                         )}
                     </div>
 

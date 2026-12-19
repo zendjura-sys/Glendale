@@ -1,8 +1,12 @@
-import { Deferred, Head, Link } from '@inertiajs/react';
+import { visibleGroups } from '@/layouts/admin-layout';
+import { Deferred, Head, Link, usePage } from '@inertiajs/react';
+import { ActivityHeatmap } from '@/components/admin/activity-heatmap';
+import type { HeatmapData } from '@/components/admin/activity-heatmap';
 import {
     Activity,
     Ban,
     Blocks,
+    CalendarClock,
     FileText,
     Heart,
     MessageSquare,
@@ -38,6 +42,7 @@ type ChartPoint = { date: string; users: number; posts: number };
 type Props = {
     stats: Stats;
     chart?: ChartPoint[];
+    heatmap?: HeatmapData;
     latestUsers: (UserCard & { created_at: string })[];
     latestPosts: {
         id: number;
@@ -51,8 +56,8 @@ type Props = {
 };
 
 const SERIES = {
-    posts: { label: tr('Записи'), color: '#a855f7' },
-    users: { label: tr('Реєстрації'), color: '#4f8bff' },
+    posts: { label: tr('Записи'), color: '#22d3ee' },
+    users: { label: tr('Реєстрації'), color: '#2f7bff' },
 } as const;
 
 function path(points: [number, number][]) {
@@ -104,7 +109,7 @@ function ActivityChart({ data }: { data: ChartPoint[] }) {
 
     return (
         <div>
-            <div className="mb-4 flex flex-wrap gap-5">
+            <div className="mb-4 flex flex-wrap gap-3.5">
                 {(Object.keys(SERIES) as (keyof typeof SERIES)[]).map((key) => (
                     <div key={key} className="flex items-center gap-2.5">
                         <span
@@ -221,7 +226,8 @@ function ActivityChart({ data }: { data: ChartPoint[] }) {
                     />
                 ))}
                 {data.map((d, i) =>
-                    i % 5 === 0 || i === data.length - 1 ? (
+                    (i % 5 === 0 && data.length - 1 - i >= 5) ||
+                    i === data.length - 1 ? (
                         <text
                             key={d.date}
                             x={x(i)}
@@ -247,6 +253,7 @@ function ActivityChart({ data }: { data: ChartPoint[] }) {
 export default function AdminDashboard({
     stats,
     chart,
+    heatmap,
     latestUsers,
     latestPosts,
     system,
@@ -255,10 +262,26 @@ export default function AdminDashboard({
         <>
             <Head title={tr('Адмін-панель')} />
             <PageHeader
-                title={tr('Огляд')}
-                description={tr('Пульс спільноти GameCon у реальному часі')}
+                title={tr('Центр керування GameCon')}
+                description={tr(
+                    'Тут команда керує сайтом і застосунком Android. Виберіть категорію, щоб перейти до її розділів. Доступ залежить від вашої ролі.',
+                )}
+                actions={
+                    <a
+                        className="rounded-xl bg-sky-500/15 px-4 py-3 text-sm font-medium text-sky-400"
+                        href="#overview"
+                    >
+                        {tr('До показників')} ↓
+                    </a>
+                }
             />
-
+            <AdminDirectory />
+            <h2
+                id="overview"
+                className="mb-4 scroll-mt-24 font-display text-xl font-bold"
+            >
+                {tr('Показники системи')}
+            </h2>
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 <StatCard
                     label={tr('Користувачі')}
@@ -311,9 +334,9 @@ export default function AdminDashboard({
             </div>
 
             <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-[1fr_340px]">
-                <section className="glass rounded-3xl p-5 sm:p-6">
+                <section className="gc-solid rounded-2xl p-3.5 sm:p-4">
                     <div className="mb-4 flex items-center gap-2">
-                        <Activity className="size-4 text-gc-lilac-400" />
+                        <Activity className="size-4 text-sky-400" />
                         <h2 className="font-display text-sm font-semibold text-white/90">
                             {tr('Активність за 30 днів')}
                         </h2>
@@ -326,22 +349,39 @@ export default function AdminDashboard({
                     >
                         <ActivityChart data={chart ?? []} />
                     </Deferred>
+                    <div className="mt-6 mb-3 flex items-center gap-2">
+                        <CalendarClock className="size-4 text-sky-400" />
+                        <h2 className="font-display text-sm font-semibold text-white/90">
+                            {tr('Коли люди активні')}
+                        </h2>
+                        <span className="text-xs text-white/40">
+                            {tr('4 тижні, час київський')}
+                        </span>
+                    </div>
+                    <Deferred
+                        data="heatmap"
+                        fallback={
+                            <div className="skeleton h-[170px] rounded-2xl" />
+                        }
+                    >
+                        {heatmap ? <ActivityHeatmap data={heatmap} /> : <></>}
+                    </Deferred>
                 </section>
 
                 <div className="grid gap-4">
                     <div className="grid grid-cols-2 gap-4">
-                        <div className="glass rounded-3xl p-4">
+                        <div className="gc-solid rounded-2xl p-4">
                             <UserPlus className="size-4 text-gc-sky" />
-                            <div className="mt-3 font-display text-2xl font-bold text-white">
+                            <div className="mt-3 font-display text-xl font-bold text-white sm:text-2xl">
                                 {compactNumber(stats.friendships)}
                             </div>
                             <div className="text-xs text-white/45">
                                 {tr('дружб')}
                             </div>
                         </div>
-                        <div className="glass rounded-3xl p-4">
-                            <Ban className="size-4 text-rose-300" />
-                            <div className="mt-3 font-display text-2xl font-bold text-white">
+                        <div className="gc-solid rounded-2xl p-4">
+                            <Ban className="size-4 text-red-400" />
+                            <div className="mt-3 font-display text-xl font-bold text-white sm:text-2xl">
                                 {stats.banned}
                             </div>
                             <div className="text-xs text-white/45">
@@ -351,7 +391,7 @@ export default function AdminDashboard({
                     </div>
                     <Link
                         href="/admin/modules"
-                        className="glass group rounded-3xl p-5 transition hover:border-white/15"
+                        className="gc-solid group rounded-2xl p-3.5 transition hover:border-white/15"
                     >
                         <div className="flex items-center justify-between">
                             <Blocks className="size-5 text-[#d3b0ff]" />
@@ -359,7 +399,7 @@ export default function AdminDashboard({
                                 {tr('Керувати →')}
                             </span>
                         </div>
-                        <div className="mt-3 font-display text-2xl font-bold text-white">
+                        <div className="mt-3 font-display text-xl font-bold text-white sm:text-2xl">
                             {stats.modules_enabled}
                             <span className="text-base text-white/35">
                                 {' '}
@@ -369,18 +409,18 @@ export default function AdminDashboard({
                         <div className="text-xs text-white/45">
                             {tr('модулів увімкнено')}
                         </div>
-                        <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/[0.06]">
+                        <div className="gc-solid-2 mt-3 h-1.5 overflow-hidden rounded-full">
                             <div
-                                className="h-full rounded-full bg-gradient-brand"
+                                className="h-full rounded-full bg-sky-500"
                                 style={{
                                     width: `${(stats.modules_enabled / Math.max(1, stats.modules_total)) * 100}%`,
                                 }}
                             />
                         </div>
                     </Link>
-                    <section className="glass rounded-3xl p-5">
+                    <section className="gc-solid rounded-2xl p-3.5">
                         <div className="mb-3 flex items-center gap-2">
-                            <Server className="size-4 text-gc-lilac-400" />
+                            <Server className="size-4 text-sky-400" />
                             <h2 className="font-display text-xs font-semibold text-white/80">
                                 {tr('Система')}
                             </h2>
@@ -410,7 +450,7 @@ export default function AdminDashboard({
             </div>
 
             <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
-                <section className="glass rounded-3xl p-5">
+                <section className="gc-solid rounded-2xl p-3.5">
                     <div className="mb-3 flex items-center justify-between">
                         <h2 className="font-display text-sm font-semibold text-white/90">
                             {tr('Нові користувачі')}
@@ -433,7 +473,7 @@ export default function AdminDashboard({
                                     href={`/${u.username}`}
                                     className="min-w-0 flex-1"
                                 >
-                                    <span className="block truncate text-sm font-medium text-white">
+                                    <span className="block text-sm font-medium break-words text-white">
                                         {u.name}
                                     </span>
                                     <span className="block text-xs text-white/40">
@@ -450,7 +490,7 @@ export default function AdminDashboard({
                         ))}
                     </ul>
                 </section>
-                <section className="glass rounded-3xl p-5">
+                <section className="gc-solid rounded-2xl p-3.5">
                     <div className="mb-3 flex items-center justify-between">
                         <h2 className="font-display text-sm font-semibold text-white/90">
                             {tr('Останні записи')}
@@ -500,5 +540,101 @@ export default function AdminDashboard({
                 </section>
             </div>
         </>
+    );
+}
+
+function AdminDirectory() {
+    const { auth, staffSections } = usePage().props;
+    const [query, setQuery] = useState('');
+    const [selected, setSelected] = useState('');
+    const groups = visibleGroups(
+        auth.user?.is_admin,
+        staffSections,
+        query.trim(),
+    );
+    const current =
+        groups.find((group) => group.title === selected) ?? groups[0];
+    return (
+        <section className="mb-8 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="font-display text-xl font-bold">
+                    {tr('Категорії')}
+                </h2>
+                <input
+                    type="search"
+                    value={query}
+                    onChange={(e) => {
+                        setQuery(e.target.value);
+                        setSelected('');
+                    }}
+                    aria-label={tr('Знайти розділ або категорію')}
+                    placeholder={tr('Знайти розділ або категорію')}
+                    className="h-11 w-full rounded-xl bg-[var(--vkui--color_field_background)] px-4 text-sm sm:w-80"
+                />
+            </div>
+            <div className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-5">
+                {groups.map((group) => {
+                    const Icon = group.items[0].icon;
+                    const chosen = group === current;
+                    return (
+                        <button
+                            key={group.title}
+                            type="button"
+                            aria-pressed={chosen}
+                            aria-controls="admin-sections"
+                            onClick={() => setSelected(group.title)}
+                            className={
+                                'flex min-h-20 items-center gap-2 rounded-2xl border p-3 text-left text-sm font-semibold transition-colors ' +
+                                (chosen
+                                    ? 'border-sky-400 bg-sky-400/15'
+                                    : 'border-white/10 bg-[var(--vkui--color_field_background)] hover:border-sky-400/60')
+                            }
+                        >
+                            <Icon className="size-5 shrink-0 text-sky-400" />
+                            <span className="flex-1">{group.title}</span>
+                            <span className="text-xs tabular-nums opacity-60">
+                                {group.items.length}
+                            </span>
+                        </button>
+                    );
+                })}
+            </div>
+            <div
+                id="admin-sections"
+                aria-live="polite"
+                className="gc-solid rounded-2xl p-5"
+            >
+                {current ? (
+                    <>
+                        <h3 className="font-display text-lg font-bold">
+                            {current.title}
+                        </h3>
+                        <p className="my-2 max-w-prose text-sm leading-relaxed text-white/70">
+                            {current.description}
+                        </p>
+                        <div className="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+                            {current.items.map(
+                                ({ href, label, icon: Icon }) => (
+                                    <a
+                                        key={href}
+                                        href={
+                                            href === '/admin'
+                                                ? '#overview'
+                                                : href
+                                        }
+                                        className="flex min-h-12 items-center gap-3 rounded-xl bg-[var(--vkui--color_field_background)] px-4 text-sm font-semibold hover:bg-sky-400/15"
+                                    >
+                                        <Icon className="size-4 shrink-0" />
+                                        <span className="flex-1">{label}</span>→
+                                    </a>
+                                ),
+                            )}
+                        </div>
+                    </>
+                ) : (
+                    <p>{tr('Нічого не знайдено')}</p>
+                )}
+            </div>
+        </section>
     );
 }

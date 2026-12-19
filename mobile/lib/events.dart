@@ -1,4 +1,7 @@
+import 'core/widgets/notched_card.dart';
 import 'package:flutter/material.dart';
+
+import 'core/widgets/arctic_glass/arctic_fit_text.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -9,13 +12,14 @@ import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
 import 'i18n.dart';
+import 'skeletons.dart';
 
-final _kindIcons = {'family': LucideIcons.crown, 'clan': LucideIcons.swords, 'server': LucideIcons.server, 'game': LucideIcons.gamepad2};
+final _kindIcons = {'family': LucideIcons.crown, 'clan': LucideIcons.swords, 'community': LucideIcons.users, 'server': LucideIcons.server, 'game': LucideIcons.gamepad2};
 
 final _months = [tr('січня'), tr('лютого'), tr('березня'), tr('квітня'), tr('травня'), tr('червня'), tr('липня'), tr('серпня'), tr('вересня'), tr('жовтня'), tr('листопада'), tr('грудня')];
 final _weekdays = [tr('понеділок'), tr('вівторок'), tr('середа'), tr('четвер'), tr('пʼятниця'), tr('субота'), tr('неділя')];
 
-/// Календар: події сімей, кланів, серверів та ігор (Discord і IGDB підтягуються самі); «піду / не піду» — через ті самі дії сайту.
+/// Календар: події сімей, кланів, спільнот, серверів та ігор (Discord і IGDB підтягуються самі); «піду / не піду» — через ті самі дії сайту.
 class EventsScreen extends StatefulWidget {
   const EventsScreen({super.key});
 
@@ -54,7 +58,7 @@ class _EventsScreenState extends State<EventsScreen> {
   @override
   Widget build(BuildContext context) {
     final d = data;
-    if (d == null) return const Center(child: CircularProgressIndicator(strokeWidth: 2.4));
+    if (d == null) return const ScreenSkeleton();
     final events = maps(d['events']);
     final kinds = mapOf(d['kinds']);
     final days = <String, List<Map<String, dynamic>>>{};
@@ -68,7 +72,7 @@ class _EventsScreenState extends State<EventsScreen> {
     return ScreenScroll(
       onRefresh: _load,
       children: [
-        PageTitle(tr('Календар подій'), trailing: RoundIcon(icon: LucideIcons.calendarClock, tooltip: tr('Релізи і сезони'), onTap: () => context.push('/events/releases')), subtitle: tr('Події ваших сімей, кланів, серверів та ігор. Події з Discord серверів та ігор з IGDB підтягуються самі. За пів години до початку прийде нагадування.')),
+        PageTitle(tr('Календар подій'), trailing: RoundIcon(icon: LucideIcons.calendarClock, tooltip: tr('Релізи і сезони'), onTap: () => context.push('/events/releases')), subtitle: tr('Події ваших сімей, кланів, спільнот, серверів та ігор. Події ігор з IGDB підтягуються самі. Перед початком прийде нагадування.')),
         ChipRow(
           options: [('', tr('Усі')), for (final e in kinds.entries) (e.key, '${e.value}')],
           selected: kind,
@@ -82,7 +86,7 @@ class _EventsScreenState extends State<EventsScreen> {
           EmptyState(
             icon: LucideIcons.calendarDays,
             title: tr('Найближчих подій немає'),
-            text: kind == 'game' ? tr('Шоукейси, трансляції й виходи ігор з’являються тут автоматично.') : tr('Події з’являються, коли їх створюють у сім’ї, клані, на сторінці сервера або в Discord проєкту.'),
+            text: kind == 'game' ? tr('Шоукейси, трансляції й виходи ігор з’являються тут автоматично.') : tr('Події з’являються, коли їх створюють у сім’ї, клані, спільноті або на сторінці сервера.'),
           ),
         for (final day in days.entries) ...[
           Padding(
@@ -107,18 +111,20 @@ class EventTile extends StatelessWidget {
     final at = DateTime.tryParse(text(event['starts_at']) ?? '')?.toLocal();
     final where = mapOf(event['where']);
     final status = text(event['status']);
-    final isClan = event['kind'] == 'clan';
+    // Клани й спільноти — перемикач «Піду» (повторне натискання знімає відмітку).
+    final isToggle = event['can_decline'] != true;
     final isGame = event['kind'] == 'game';
     final link = text(event['url']);
-    return Glass(
+    // Подія — цільна картка: тип події в мітці, час і назва — на її рівні.
+    return NotchedCard(
       padding: const EdgeInsets.all(12),
       radius: 18,
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      badge: NotchBadge(text(event['type_label']) ?? tr('Подія'), dot: status == 'going' ? const Color(0xFF3EE0A8) : primary),
+      title: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Container(
             width: 56,
             padding: const EdgeInsets.symmetric(vertical: 8),
-            decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.04), borderRadius: BorderRadius.circular(12)),
+            decoration: BoxDecoration(color: fg.withValues(alpha: 0.04), borderRadius: BorderRadius.circular(12)),
             child: Column(children: [
               event['all_day'] == true
                   ? Text(tr('Весь\nдень'), textAlign: TextAlign.center, style: body(11.5, weight: FontWeight.w700))
@@ -131,7 +137,6 @@ class EventTile extends StatelessWidget {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Wrap(spacing: 6, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
-                Pill(label: text(event['type_label']) ?? ''),
                 GestureDetector(
                   onTap: () => context.push(appPathFor(text(where['url']))),
                   child: Text(text(where['name']) ?? '', style: body(12, color: muted)),
@@ -140,7 +145,7 @@ class EventTile extends StatelessWidget {
               ]),
               const SizedBox(height: 4),
               Text(text(event['title']) ?? '', style: body(15, weight: FontWeight.w600)),
-              if (text(event['description']) != null) Text(text(event['description'])!, maxLines: 2, overflow: TextOverflow.ellipsis, style: body(13, color: muted)),
+              if (text(event['description']) != null) FitText(text(event['description'])!, style: body(13, color: muted), maxLines: 2),
               const SizedBox(height: 4),
               Wrap(spacing: 12, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
                 Text('${isGame ? 'Цікаво' : 'Іде'}: ${event['going_count'] ?? 0}', style: body(12, color: faint)),
@@ -148,7 +153,7 @@ class EventTile extends StatelessWidget {
                   GestureDetector(
                     onTap: () => launchUrl(Uri.parse(link), mode: LaunchMode.externalApplication),
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      const Icon(LucideIcons.externalLink, size: 13, color: primary),
+                      Icon(LucideIcons.externalLink, size: 13, color: primary),
                       const SizedBox(width: 4),
                       Text(
                         link.contains('discord.com') ? tr('Відкрити в Discord') : (RegExp(r'twitch\.tv|youtube\.com|youtu\.be').hasMatch(link) ? tr('Дивитися трансляцію') : tr('Детальніше')),
@@ -160,11 +165,10 @@ class EventTile extends StatelessWidget {
             ]),
           ),
         ]),
-        const SizedBox(height: 10),
-        Row(children: [
+      child: Row(children: [
           Expanded(
             child: status == 'going'
-                ? PrimaryButton(label: isGame ? tr('Цікаво') : tr('Піду'), icon: LucideIcons.check, compact: true, onPressed: isClan ? () => onRsvp(false) : null)
+                ? PrimaryButton(label: isGame ? tr('Цікаво') : tr('Піду'), icon: LucideIcons.check, compact: true, onPressed: isToggle ? () => onRsvp(false) : null)
                 : GhostButton(label: isGame ? tr('Цікаво') : tr('Піду'), icon: LucideIcons.check, compact: true, onPressed: () => onRsvp(true)),
           ),
           if (event['can_decline'] == true) ...[
@@ -180,7 +184,6 @@ class EventTile extends StatelessWidget {
             ),
           ],
         ]),
-      ]),
     );
   }
 }

@@ -3,6 +3,7 @@ import {
     ArrowDown,
     ArrowUp,
     Check,
+    CircleHelp,
     CreditCard,
     Plus,
     RefreshCw,
@@ -14,6 +15,13 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { PageHeader, Pill, StatCard, Toggle } from '@/components/gc/admin';
 import InputError from '@/components/input-error';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogTitle,
+    DialogTrigger,
+} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { money, ORDER_STATUS } from '@/lib/billing';
 import { formatDate } from '@/lib/format';
@@ -46,6 +54,7 @@ type Rules = {
     order_hours: number;
     card_renewals: boolean;
     offer_save_card: boolean;
+    trial_days: number;
     badges: PaymentBadge[];
 };
 
@@ -59,7 +68,24 @@ type GooglePaySettings = {
     ready: boolean;
 };
 
+type PlayHelp = {
+    package: string;
+    subscriptions: string[];
+    subscriptions_on: boolean;
+    items_on: boolean;
+    phones_on: boolean;
+    items: {
+        key: string;
+        kind: string;
+        name: string;
+        price: number;
+        days: number;
+    }[];
+    phones: string[];
+};
+
 type Props = {
+    play: PlayHelp;
     stats: {
         paid_month: number;
         orders_month: number;
@@ -96,11 +122,10 @@ type Props = {
 };
 
 const button =
-    'inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-[var(--btn-primary,#6366f1)] px-4 text-sm font-semibold text-white transition hover:opacity-90 disabled:opacity-40';
+    'inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-white transition hover:opacity-90 disabled:opacity-40';
 const ghost =
-    'inline-flex h-9 items-center justify-center gap-1.5 rounded-xl bg-white/[0.06] px-3 text-xs font-semibold text-white/80 transition hover:bg-white/10 disabled:opacity-40';
-const field =
-    'h-9 w-full rounded-lg border border-white/10 bg-white/[0.04] px-2 text-sm text-white';
+    'inline-flex h-9 items-center justify-center gap-1.5 rounded-xl gc-solid-2 px-3 text-xs font-semibold text-white/80 transition hover:bg-white/10 disabled:opacity-40';
+const field = 'h-9 w-full rounded-lg   gc-solid-2 px-2 text-sm text-white';
 
 const KIND_LABELS = (): Record<Product['kind'], string> => ({
     plus: tr('GameCon+'),
@@ -117,6 +142,7 @@ const PROMO_LABELS = (): Record<string, string> => ({
 });
 
 const BADGE_LABELS: Record<PaymentBadge, string> = {
+    plata: 'plata by mono',
     visa: 'Visa',
     mastercard: 'Mastercard',
     maestro: 'Maestro',
@@ -137,6 +163,7 @@ export default function AdminBilling({
     rules,
     google_pay,
     webhook,
+    play,
 }: Props) {
     return (
         <>
@@ -147,24 +174,27 @@ export default function AdminBilling({
                     'Оплата карткою через monobank: замовлення, повернення, тарифи, автопродовження й Google Pay.',
                 )}
                 actions={
-                    <Link href="/admin/integrations" className={button}>
-                        <CreditCard className="size-4" />
-                        {monobank
-                            ? tr('monobank підключено')
-                            : tr('Підключити monobank')}
-                    </Link>
+                    <>
+                        <PlayGuide play={play} />
+                        <Link href="/admin/integrations" className={button}>
+                            <CreditCard className="size-4" />
+                            {monobank
+                                ? tr('monobank підключено')
+                                : tr('Підключити monobank')}
+                        </Link>
+                    </>
                 }
             />
 
             {!monobank && (
-                <p className="mb-5 rounded-2xl border border-amber-300/30 bg-amber-300/10 p-4 text-sm text-amber-100">
+                <p className="mb-3.5 rounded-2xl bg-amber-300/10 p-4 text-sm text-amber-100">
                     {tr(
                         'Оплата карткою вимкнена: вставте токен еквайрингу monobank в Адмінка → Інтеграції → monobank.',
                     )}
                 </p>
             )}
 
-            <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <div className="mb-3.5 grid grid-cols-2 gap-3 lg:grid-cols-4">
                 <StatCard
                     label={tr('Оплачено цього місяця')}
                     value={money(stats.paid_month)}
@@ -199,7 +229,7 @@ export default function AdminBilling({
 
             <ProductsForm products={products} />
 
-            <div className="my-5 grid gap-5 lg:grid-cols-2">
+            <div className="my-5 grid gap-3.5 lg:grid-cols-2">
                 <RulesForm rules={rules} />
                 <GooglePayForm settings={google_pay} webhook={webhook} />
             </div>
@@ -226,7 +256,7 @@ function OrdersList({ orders }: { orders: Props['orders'] }) {
     };
 
     return (
-        <section className="glass mb-5 rounded-3xl p-5">
+        <section className="gc-solid mb-3.5 rounded-2xl p-3.5">
             <h2 className="font-display text-lg font-bold text-white">
                 {tr('Оплати')}
             </h2>
@@ -303,7 +333,7 @@ function OrdersList({ orders }: { orders: Props['orders'] }) {
                                 {formatDate(o.paid_at ?? o.created_at)}
                             </span>
                             {o.failure && o.status !== 'paid' && (
-                                <span className="w-full text-xs text-rose-200/70">
+                                <span className="w-full text-xs text-red-400/70">
                                     {o.failure}
                                 </span>
                             )}
@@ -385,7 +415,7 @@ function ProductsForm({ products }: { products: Product[] }) {
     };
 
     return (
-        <form onSubmit={save} className="glass rounded-3xl p-5">
+        <form onSubmit={save} className="gc-solid rounded-2xl p-3.5">
             <div className="flex flex-wrap items-center gap-3">
                 <h2 className="flex-1 font-display text-lg font-bold text-white">
                     {tr('Тарифи')}
@@ -408,7 +438,7 @@ function ProductsForm({ products }: { products: Product[] }) {
                     <div
                         key={row.isNew ? `new-${i}` : row.key}
                         className={cn(
-                            'grid gap-2 rounded-2xl border border-white/[0.08] bg-white/[0.03] p-3 sm:grid-cols-[1fr_1fr_90px_90px_80px] lg:grid-cols-[150px_1.4fr_110px_90px_90px_80px_120px_auto]',
+                            'gc-solid-2 grid gap-2 rounded-2xl p-3 sm:grid-cols-[1fr_1fr_90px_90px_80px] lg:grid-cols-[150px_1.4fr_110px_90px_90px_80px_120px_auto]',
                             !row.enabled && 'opacity-60',
                         )}
                     >
@@ -587,7 +617,7 @@ function ProductsForm({ products }: { products: Product[] }) {
                                 {row.custom && (
                                     <button
                                         type="button"
-                                        className="p-1.5 text-white/40 hover:text-rose-200"
+                                        className="p-1.5 text-white/40 hover:text-red-400"
                                         onClick={() =>
                                             setRows((list) =>
                                                 list.filter((_, j) => j !== i),
@@ -605,7 +635,7 @@ function ProductsForm({ products }: { products: Product[] }) {
                             .map(([key, message]) => (
                                 <p
                                     key={key}
-                                    className="text-xs text-rose-300 sm:col-span-full"
+                                    className="text-xs text-red-400 sm:col-span-full"
                                 >
                                     {message}
                                 </p>
@@ -623,19 +653,21 @@ function NumberField({
     value,
     onChange,
     max,
+    min = 1,
 }: {
     label: string;
     hint?: string;
     value: number;
     onChange: (value: number) => void;
     max: number;
+    min?: number;
 }) {
     return (
         <label className="block text-sm text-white/80">
             {label}
             <input
                 type="number"
-                min={1}
+                min={min}
                 max={max}
                 className={cn(field, 'mt-1')}
                 value={value}
@@ -662,7 +694,7 @@ function RulesForm({ rules }: { rules: Rules }) {
                 event.preventDefault();
                 form.put('/admin/billing/rules', { preserveScroll: true });
             }}
-            className="glass space-y-3 rounded-3xl p-5"
+            className="gc-solid space-y-3 rounded-2xl p-3.5"
         >
             <h2 className="font-display text-lg font-bold text-white">
                 {tr('Правила підписок')}
@@ -694,6 +726,14 @@ function RulesForm({ rules }: { rules: Rules }) {
                     value={form.data.order_hours}
                     onChange={(v) => form.setData('order_hours', v)}
                     max={72}
+                />
+                <NumberField
+                    label={tr('Пробний період, днів')}
+                    hint={tr('один раз на акаунт; 0 — вимкнено')}
+                    value={form.data.trial_days}
+                    onChange={(v) => form.setData('trial_days', v)}
+                    min={0}
+                    max={30}
                 />
             </div>
             <label className="flex items-center gap-3 text-sm text-white/80">
@@ -727,10 +767,10 @@ function RulesForm({ rules }: { rules: Rules }) {
                                 type="button"
                                 onClick={() => toggleBadge(key)}
                                 className={cn(
-                                    'rounded-lg border px-2.5 py-1 text-xs transition',
+                                    'rounded-lg px-2.5 py-1 text-xs transition',
                                     form.data.badges.includes(key)
                                         ? 'border-indigo-400/50 bg-indigo-500/15 text-white'
-                                        : 'border-white/10 text-white/50 hover:text-white',
+                                        : 'text-white/50 hover:text-white',
                                 )}
                             >
                                 {BADGE_LABELS[key]}
@@ -771,7 +811,7 @@ function GooglePayForm({
                 event.preventDefault();
                 form.put('/admin/billing/google-pay', { preserveScroll: true });
             }}
-            className="glass space-y-3 rounded-3xl p-5"
+            className="gc-solid space-y-3 rounded-2xl p-3.5"
         >
             <div className="flex items-center gap-3">
                 <h2 className="flex-1 font-display text-lg font-bold text-white">
@@ -848,7 +888,7 @@ function GooglePayForm({
             <button type="submit" className={button} disabled={form.processing}>
                 {tr('Зберегти')}
             </button>
-            <p className="border-t border-white/[0.06] pt-3 text-xs text-white/40">
+            <p className="pt-3 text-xs text-white/40">
                 {tr('Адреса вебхука monobank (підставляється автоматично):')}{' '}
                 <code className="font-mono break-all text-white/70">
                     {webhook}
@@ -868,7 +908,7 @@ function LegacySection({
     transactions: Props['transactions'];
 }) {
     return (
-        <section className="glass rounded-3xl p-5">
+        <section className="gc-solid rounded-2xl p-3.5">
             <h2 className="font-display text-lg font-bold text-white">
                 {tr('Старий баланс')}
             </h2>
@@ -877,7 +917,7 @@ function LegacySection({
                     'Поповнення рахунку вимкнено. Залишки автоматично зараховуються в ціну наступної оплати людини; їх можна скоригувати вручну.',
                 )}
             </p>
-            <div className="mt-4 grid gap-5 lg:grid-cols-2">
+            <div className="mt-4 grid gap-3.5 lg:grid-cols-2">
                 <div>
                     <AdjustForm />
                     {balances.length > 0 && (
@@ -961,7 +1001,7 @@ function LegacySection({
                     </ul>
                     {transactions.length > 0 && (
                         <>
-                            <h3 className="mt-5 text-sm font-semibold text-white/80">
+                            <h3 className="mt-3.5 text-sm font-semibold text-white/80">
                                 {tr('Корекції й повернення')}
                             </h3>
                             <ul className="mt-2 divide-y divide-white/[0.06]">
@@ -978,7 +1018,7 @@ function LegacySection({
                                                 'tabular-nums',
                                                 t.amount > 0
                                                     ? 'text-emerald-200'
-                                                    : 'text-rose-200',
+                                                    : 'text-red-400',
                                             )}
                                         >
                                             {t.amount > 0 ? '+' : ''}
@@ -1040,5 +1080,157 @@ function AdjustForm() {
                 {tr('Застосувати')}
             </button>
         </form>
+    );
+}
+
+/** Кнопка-довідка для адміна: як додати платний товар у Google Play, щоб його купували в застосунку. */
+function PlayGuide({ play }: { play: PlayHelp }) {
+    const code =
+        'rounded bg-white/10 px-1.5 py-0.5 font-mono text-[12px] text-white';
+    const steps: { title: string; body: React.ReactNode }[] = [
+        {
+            title: tr('Підготуйте товар на сайті'),
+            body: tr(
+                'Адмінка → Білінг → Товари: товар має бути ввімкнений. Його ключ (напр. studio_month) — це і є ID товару в Google Play. Ціну на сайті Google не бере: у застосунку діє ціна з Play Console.',
+            ),
+        },
+        {
+            title: tr('Створіть товар у Play Console'),
+            body: (
+                <>
+                    {tr(
+                        'Play Console → застосунок {package} → Монетизація → Продукти → Разові продукти → «Створити продукт». ID продукту — точно як ключ нижче (змінити його потім не можна). Назва й опис — українською, ціна — у гривнях; Google сам перерахує для інших країн.',
+                        { package: play.package },
+                    )}
+                </>
+            ),
+        },
+        {
+            title: tr('Активуйте товар'),
+            body: tr(
+                'Збережіть і натисніть «Активувати». Новий товар з’являється в застосунку протягом кількох годин.',
+            ),
+        },
+        {
+            title: tr('GameCon+ — підпискою'),
+            body: (
+                <>
+                    {tr(
+                        'Монетизація → Підписки: ID підписки {ids}, базові плани monthly і yearly. Разовими товарами GameCon+ не створюйте.',
+                        { ids: play.subscriptions.join(', ') },
+                    )}
+                </>
+            ),
+        },
+        {
+            title: tr('Увімкніть продаж'),
+            body: tr(
+                'Адмінка → Інтеграції → Google Play: «Продавати GameCon+», «Продавати разові товари», «Продавати номери». Там же — ключ сервісного акаунта й перевірка зв’язку.',
+            ),
+        },
+        {
+            title: tr('Перевірте покупку'),
+            body: tr(
+                'Play Console → Налаштування → Тестування ліцензій: додайте свою пошту. Встановіть застосунок з Google Play (внутрішнє тестування) і купіть товар — гроші не спишуться. Покупка з’явиться в журналі білінгу, товар підключиться сам.',
+            ),
+        },
+    ];
+
+    return (
+        <Dialog>
+            <DialogTrigger asChild>
+                <button type="button" className={button}>
+                    <CircleHelp className="size-4" />
+                    {tr('Як додати товар у Google Play')}
+                </button>
+            </DialogTrigger>
+            <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
+                <DialogTitle>{tr('Товар у Google Play')}</DialogTitle>
+                <DialogDescription>
+                    {tr(
+                        'У застосунку все платне продається лише через Google Play Billing. Сервер перевіряє кожну покупку в Google і сам видає товар.',
+                    )}
+                </DialogDescription>
+                <ol className="mt-2 grid gap-3">
+                    {steps.map((step, i) => (
+                        <li key={step.title} className="flex gap-3">
+                            <span className="bg-gc-accent/20 text-gc-accent grid size-6 shrink-0 place-items-center rounded-full text-xs font-bold">
+                                {i + 1}
+                            </span>
+                            <div className="text-sm">
+                                <p className="font-semibold text-white">
+                                    {step.title}
+                                </p>
+                                <p className="mt-0.5 text-white/65">
+                                    {step.body}
+                                </p>
+                            </div>
+                        </li>
+                    ))}
+                </ol>
+                <div className="mt-3 grid gap-2 text-sm">
+                    <p className="font-semibold text-white">
+                        {tr('Разові товари для Play Console')}{' '}
+                        <Pill tone={play.items_on ? 'green' : 'default'}>
+                            {play.items_on
+                                ? tr('продаж увімкнено')
+                                : tr('вимкнено')}
+                        </Pill>
+                    </p>
+                    <ul className="grid gap-1.5">
+                        {play.items.map((item) => (
+                            <li
+                                key={item.key}
+                                className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white/5 px-3 py-2"
+                            >
+                                <span className="text-white/80">
+                                    {item.name}
+                                </span>
+                                <span className="flex items-center gap-2">
+                                    <code className={code}>{item.key}</code>
+                                    <span className="text-white/50">
+                                        {tr('{n} ₴ на сайті', {
+                                            n: item.price,
+                                        })}
+                                    </span>
+                                </span>
+                            </li>
+                        ))}
+                    </ul>
+                    <p className="mt-1 font-semibold text-white">
+                        {tr('Номери телефону')}{' '}
+                        <Pill tone={play.phones_on ? 'green' : 'default'}>
+                            {play.phones_on
+                                ? tr('продаж увімкнено')
+                                : tr('вимкнено')}
+                        </Pill>
+                    </p>
+                    <p className="flex flex-wrap gap-1.5">
+                        {play.phones.map((id) => (
+                            <code key={id} className={code}>
+                                {id}
+                            </code>
+                        ))}
+                    </p>
+                    <p className="mt-1 font-semibold text-white">
+                        {tr('Підписка GameCon+')}{' '}
+                        <Pill
+                            tone={play.subscriptions_on ? 'green' : 'default'}
+                        >
+                            {play.subscriptions_on
+                                ? tr('продаж увімкнено')
+                                : tr('вимкнено')}
+                        </Pill>
+                    </p>
+                    <p className="flex flex-wrap gap-1.5">
+                        {play.subscriptions.map((id) => (
+                            <code key={id} className={code}>
+                                {id}
+                            </code>
+                        ))}
+                    </p>
+                </div>
+            </DialogContent>
+        </Dialog>
     );
 }

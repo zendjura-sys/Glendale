@@ -1,0 +1,20 @@
+plugins {
+    id 'com.android.library'
+}
+
+group 'online.gamecon.overlay_picker'
+version '1.0'
+
+android {
+    namespace 'online.gamecon.overlay_picker'
+    compileSdk 36
+
+    defaultConfig {
+        minSdk 24
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

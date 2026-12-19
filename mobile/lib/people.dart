@@ -1,35 +1,55 @@
+import 'core/theme/motion_tokens.dart';
+import 'core/widgets/notched_card.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+
+import 'core/widgets/arctic_glass/arctic_fit_text.dart';
+
 import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
-import 'package:image_picker/image_picker.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'achievements.dart';
 import 'playing.dart';
+import 'phone.dart';
+import 'platform.dart' show isAndroid;
 import 'plus.dart';
 import 'subscription.dart';
 import 'account.dart';
+import 'affiliation_badges.dart';
 import 'api.dart';
+import 'party_hub.dart';
+import 'awards.dart';
+import 'movie_extras.dart';
 import 'characters.dart';
+import 'creator.dart';
 import 'feed.dart';
 import 'posts.dart';
 import 'state.dart';
 import 'theme.dart';
+import 'game_stats.dart';
+import 'site_parity.dart';
 import 'widgets.dart';
 import 'i18n.dart';
+import 'profile_skins.dart';
+import 'profile_social.dart';
 import 'extras.dart';
+import 'skeletons.dart';
+import 'recordings.dart';
+import 'media_pick.dart';
 
 // ───────────────────────── Дружба ─────────────────────────
 
 /// Кнопка дружби з тими самими станами, що на сайті: Додати / Заявку надіслано / Прийняти / У друзях.
 class FriendAction extends StatefulWidget {
-  const FriendAction({required this.username, required this.relation, this.compact = false, this.expand = false, this.onChanged, super.key});
+  const FriendAction({required this.username, required this.relation, this.compact = false, this.listMode = false, this.expand = false, this.onChanged, super.key});
   final String username;
   final String relation;
   final bool compact;
+  final bool listMode;
   final bool expand;
   final ValueChanged<String>? onChanged;
 
@@ -47,18 +67,28 @@ class _FriendActionState extends State<FriendAction> {
     if (oldWidget.relation != widget.relation) relation = widget.relation;
   }
 
-  Future<void> _run(Future<Map<String, dynamic>> Function(Api api) action) async {
+  /// Оптимістично: кнопка одразу показує очікуваний стан, сервер підтверджує
+  /// або виправляє його; при помилці стан повертається.
+  Future<void> _run(Future<Map<String, dynamic>> Function(Api api) action, {String? expect}) async {
     if (busy) return;
     final session = AppScope.read(context).session;
-    setState(() => busy = true);
+    final before = relation;
+    Haptics.select();
+    setState(() {
+      busy = true;
+      if (expect != null) relation = expect;
+    });
     try {
       final result = await action(session.api);
       final next = text(result['relation']) ?? relation;
       if (mounted) setState(() => relation = next);
-      widget.onChanged?.call(next);
+      if (mounted) widget.onChanged?.call(next);
       unawaited(session.refreshCounters());
     } catch (e) {
-      if (mounted) toast(context, e);
+      if (mounted) {
+        setState(() => relation = before);
+        toast(context, e);
+      }
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -66,7 +96,7 @@ class _FriendActionState extends State<FriendAction> {
 
   Future<void> _friendMenu() async {
     final remove = await confirm(context, tr('Видалити з друзів?'), action: tr('Видалити'), danger: true);
-    if (remove && mounted) await _run((api) => api.delete('/api/v1/friends/${widget.username}'));
+    if (remove && mounted) await _run((api) => api.delete('/api/v1/friends/${widget.username}'), expect: 'none');
   }
 
   @override
@@ -75,10 +105,36 @@ class _FriendActionState extends State<FriendAction> {
     final compactSize = widget.compact;
     if (relation == 'self') return const SizedBox.shrink();
     return switch (relation) {
+      'friends' when widget.listMode => RoundIcon(
+        icon: LucideIcons.ellipsisVertical,
+        tooltip: tr('Керувати дружбою'),
+        onTap: busy ? null : _friendMenu,
+      ),
       'friends' => GhostButton(label: tr('У друзях'), icon: LucideIcons.userRoundCheck, compact: compactSize, expand: widget.expand, onPressed: busy ? null : _friendMenu),
-      'outgoing' => GhostButton(label: tr('Заявку надіслано'), icon: LucideIcons.clock, compact: compactSize, expand: widget.expand, color: muted, onPressed: busy ? null : () => _run((api) => api.delete('/api/v1/friends/$user'))),
-      'incoming' => PrimaryButton(label: tr('Прийняти'), icon: LucideIcons.userRoundPlus, compact: compactSize, expand: widget.expand, busy: busy, onPressed: () => _run((api) => api.post('/api/v1/friends/$user/accept'))),
-      _ => PrimaryButton(label: tr('Додати'), icon: LucideIcons.userRoundPlus, compact: compactSize, expand: widget.expand, busy: busy, onPressed: () => _run((api) => api.post('/api/v1/friends/$user'))),
+      'outgoing' => GhostButton(
+        label: widget.listMode ? tr('Скасувати') : tr('Заявку надіслано'),
+        icon: widget.listMode ? LucideIcons.x : LucideIcons.clock,
+        compact: compactSize,
+        expand: widget.expand,
+        color: muted,
+        onPressed: busy ? null : () => _run((api) => api.delete('/api/v1/friends/$user'), expect: 'none'),
+      ),
+      'incoming' => PrimaryButton(
+        label: tr('Прийняти'),
+        icon: LucideIcons.userRoundPlus,
+        compact: compactSize,
+        expand: widget.expand,
+        busy: busy,
+        onPressed: () => _run((api) => api.post('/api/v1/friends/$user/accept'), expect: 'friends'),
+      ),
+      _ => PrimaryButton(
+        label: tr('Додати'),
+        icon: LucideIcons.userRoundPlus,
+        compact: compactSize,
+        expand: widget.expand,
+        busy: busy,
+        onPressed: () => _run((api) => api.post('/api/v1/friends/$user'), expect: 'outgoing'),
+      ),
     };
   }
 }
@@ -95,18 +151,83 @@ class PersonCard extends StatelessWidget {
     final mutual = intOf(user['mutual']);
     final subtitle = mutual > 0 ? '$mutual ${plural(mutual, 'спільний друг', 'спільні друзі', 'спільних друзів')}' : (text(user['city']) ?? '@${user['username']}');
     return Glass(
-      padding: const EdgeInsets.fromLTRB(10, 18, 10, 14),
+      padding: const EdgeInsets.fromLTRB(10, 14, 10, 12),
       onTap: () => context.push('/u/${user['username']}'),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Avatar(url: text(user['avatar_url']), name: name, size: 76, online: user['is_online'] == true),
-          const SizedBox(height: 12),
-          Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: body(14.5, weight: FontWeight.w700)),
-          const SizedBox(height: 3),
-          Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: body(12, color: muted)),
-          const SizedBox(height: 12),
+          Avatar(url: text(user['avatar_url']), name: name, size: 56, online: user['is_online'] == true),
+          const SizedBox(height: 8),
+          FitText(
+            name,
+            style: body(13, weight: FontWeight.w700),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 2),
+          FitText(subtitle, style: body(11, color: muted)),
+          const SizedBox(height: 8),
           FriendAction(username: '${user['username']}', relation: text(user['relation']) ?? 'none', compact: true, onChanged: onChanged),
+        ],
+      ),
+    );
+  }
+}
+
+/// Компактна строка друга — еталон списку «Друзі».
+class FriendListRow extends StatelessWidget {
+  const FriendListRow({required this.user, this.onChanged, super.key});
+  final Map<String, dynamic> user;
+  final ValueChanged<String>? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final name = text(user['name']) ?? text(user['first_name']) ?? tr('Гравець');
+    final mutual = intOf(user['mutual']);
+    final subtitle = mutual > 0 ? '$mutual ${plural(mutual, 'спільний друг', 'спільні друзі', 'спільних друзів')}' : (text(user['city']) ?? '@${user['username']}');
+    final relation = text(user['relation']) ?? 'none';
+    return Glass(
+      padding: const EdgeInsets.fromLTRB(10, 8, 8, 8),
+      child: Row(
+        children: [
+          GestureDetector(
+            onTap: () => context.push('/u/${user['username']}'),
+            child: Avatar(url: text(user['avatar_url']), name: name, size: 48, online: user['is_online'] == true),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: GestureDetector(
+              onTap: () => context.push('/u/${user['username']}'),
+              behavior: HitTestBehavior.opaque,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  FitText(name, style: body(15, weight: FontWeight.w700)),
+                  const SizedBox(height: 2),
+                  FitText(subtitle, style: body(12.5, color: muted)),
+                ],
+              ),
+            ),
+          ),
+          if (relation != 'incoming') ...[
+            RoundIcon(
+              icon: LucideIcons.messageCircle,
+              size: 40,
+              onTap: () async {
+                try {
+                  final chat = await AppScope.of(context).session.api.post('/api/v1/messages/with/${user['username']}');
+                  if (context.mounted) context.push('/messages/${chat['id']}');
+                } catch (e) {
+                  if (context.mounted) toast(context, e);
+                }
+              },
+              tooltip: tr('Написати'),
+            ),
+            const SizedBox(width: 4),
+          ],
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 122),
+            child: FriendAction(username: '${user['username']}', relation: relation, compact: true, listMode: true, onChanged: onChanged),
+          ),
         ],
       ),
     );
@@ -122,11 +243,13 @@ class TwoColumns extends StatelessWidget {
   Widget build(BuildContext context) {
     final rows = <Widget>[];
     for (var i = 0; i < children.length; i += 2) {
-      rows.add(Padding(
-        padding: const EdgeInsets.only(bottom: 10),
-        child: IntrinsicHeight(
+      rows.add(
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          // Без IntrinsicHeight: у картках є LayoutBuilder (FitText), а він не вміє віддавати власну висоту
+          // наперед — розкладка ламалась і кнопка внизу обрізалась. Картки однакової будови й так рівні.
           child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(child: children[i]),
               const SizedBox(width: 10),
@@ -134,7 +257,7 @@ class TwoColumns extends StatelessWidget {
             ],
           ),
         ),
-      ));
+      );
     }
     return Column(children: rows);
   }
@@ -156,6 +279,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
   final users = <Map<String, dynamic>>[];
   Map<String, dynamic> counts = {};
   List<Map<String, dynamic>> suggestions = [];
+  int generation = 0;
   int page = 0;
   bool more = false;
   bool loading = true;
@@ -165,6 +289,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
       _load(reset: true);
       _suggest();
     });
@@ -179,15 +304,32 @@ class _FriendsScreenState extends State<FriendsScreen> {
 
   Api get api => AppScope.read(context).session.api;
 
-  Future<void> _load({bool reset = false}) async {
-    if (reset) {
-      setState(() => loading = true);
-      page = 0;
+  void _filter(String value, {bool typing = false}) {
+    debounce?.cancel();
+    generation++;
+    setState(() {
+      tab = value;
+      users.clear();
+      loading = true;
+      more = false;
+    });
+    if (typing) {
+      debounce = Timer(const Duration(milliseconds: 350), () => _load(reset: true));
+    } else {
+      _load(reset: true);
     }
+  }
+
+  Future<void> _load({bool reset = false}) async {
+    if (!mounted || (!reset && loading)) return;
+    debounce?.cancel();
+    final current = ++generation;
+    setState(() => loading = true);
+    final search = query.text.trim().replaceFirst(RegExp(r'^@'), '');
     try {
-      final data = await api.get('/api/v1/friends?tab=$tab&page=${page + 1}&q=${Uri.encodeQueryComponent(query.text.trim())}');
+      final data = await api.get('/api/v1/friends?tab=$tab&page=${reset ? 1 : page + 1}&q=${Uri.encodeQueryComponent(search)}');
+      if (!mounted || current != generation) return;
       final listing = Listing.parse(data['users']);
-      if (!mounted) return;
       setState(() {
         if (reset) users.clear();
         users.addAll(listing.items);
@@ -196,9 +338,9 @@ class _FriendsScreenState extends State<FriendsScreen> {
         more = listing.more;
       });
     } catch (e) {
-      if (mounted) toast(context, e);
+      if (mounted && current == generation) toast(context, e);
     } finally {
-      if (mounted) setState(() => loading = false);
+      if (mounted && current == generation) setState(() => loading = false);
     }
   }
 
@@ -215,86 +357,92 @@ class _FriendsScreenState extends State<FriendsScreen> {
       'online' => (tr('Зараз ніхто не в мережі'), LucideIcons.radioOff),
       'requests' => (tr('Нових заявок немає'), LucideIcons.inbox),
       'outgoing' => (tr('Ви нікому не надсилали заявок'), LucideIcons.send),
-      _ => (query.text.isEmpty ? tr('У вас поки немає друзів') : tr('Нікого не знайдено'), LucideIcons.usersRound),
+      _ => (tr('У вас поки немає друзів'), LucideIcons.usersRound),
     };
     return ScreenScroll(
       onRefresh: () => _load(reset: true),
       children: [
-        Glass(
-          padding: const EdgeInsets.all(12),
-          child: Column(
-            children: [
-              Segmented(
-                scroll: true,
-                options: [
-                  SegmentOption('all', tr('Усі друзі'), icon: LucideIcons.usersRound, count: counts['all']),
-                  SegmentOption('online', tr('Онлайн'), icon: LucideIcons.radio, count: counts['online']),
-                  SegmentOption('requests', tr('Заявки'), icon: LucideIcons.inbox, count: intOf(counts['requests']) > 0 ? counts['requests'] : null),
-                  SegmentOption('outgoing', tr('Надіслані'), icon: LucideIcons.send, count: intOf(counts['outgoing']) > 0 ? counts['outgoing'] : null),
-                ],
-                selected: tab,
-                onSelect: (value) {
-                  setState(() => tab = value);
-                  _load(reset: true);
-                },
-              ),
-              const SizedBox(height: 10),
-              GcField(
-                controller: query,
-                label: tr('Пошук серед друзів'),
-                icon: LucideIcons.search,
-                dense: true,
-                onChanged: (_) {
-                  debounce?.cancel();
-                  debounce = Timer(const Duration(milliseconds: 350), () => _load(reset: true));
-                },
-              ),
-            ],
-          ),
+        PageTitle(tr('Друзі'), trailing: RoundIcon(
+          icon: LucideIcons.userRoundSearch,
+          tooltip: tr('Знайти людей'),
+          onTap: () => context.push('/people'),
+        )),
+        GcField(
+          controller: query,
+          label: tr('Пошук за іменем або @ніком'),
+          icon: LucideIcons.search,
+          dense: true,
+          pill: true,
+          onChanged: (_) => _filter(tab, typing: true),
+        ),
+        const SizedBox(height: 12),
+        Segmented(
+          scroll: true,
+          compact: true,
+          options: [
+            SegmentOption('all', tr('Усі'), count: counts['all']),
+            SegmentOption('online', tr('Онлайн'), count: counts['online']),
+            SegmentOption('requests', tr('Заявки'), count: counts['requests']),
+            SegmentOption('outgoing', tr('Надіслані'), count: counts['outgoing']),
+          ],
+          selected: tab,
+          onSelect: (value) {
+            if (value != tab) _filter(value);
+          },
         ),
         const SizedBox(height: 12),
         if (loading && users.isEmpty)
-          const Padding(padding: EdgeInsets.all(30), child: Center(child: CircularProgressIndicator(strokeWidth: 2.4)))
+          const ListSkeleton(rows: 5)
         else if (users.isEmpty)
           EmptyState(
             icon: empty.$2,
-            title: empty.$1,
+            title: query.text.trim().isEmpty ? empty.$1 : tr('Нікого не знайдено'),
             text: tab == 'all' ? tr('Знайдіть знайомих гравців через пошук людей.') : null,
             action: tab == 'all' ? tr('Знайти людей') : null,
             actionIcon: LucideIcons.userRoundSearch,
             onAction: () => context.push('/people'),
           )
         else ...[
-          TwoColumns(children: [
-            for (final user in users)
-              PersonCard(
-                key: ValueKey('friend-${user['id']}'),
-                user: user,
-                onChanged: (_) => _load(reset: true),
-              ),
-          ]),
-          LoadMore(more: more && !loading, onMore: _load),
-        ],
-        const SizedBox(height: 4),
-        Glass(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              CardTitle(tr('Можливо, ви знайомі'), icon: LucideIcons.sparkles, trailing: tr('Усі'), onTrailing: () => context.push('/people')),
-              const SizedBox(height: 6),
-              if (suggestions.isEmpty)
-                Padding(padding: const EdgeInsets.only(bottom: 6), child: Text(tr('Рекомендацій поки немає.'), style: body(13, color: muted)))
-              else
-                for (final user in suggestions)
-                  UserTile(
-                    user: user,
-                    subtitle: intOf(user['mutual']) > 0 ? '${user['mutual']} ${plural(intOf(user['mutual']), 'спільний друг', 'спільні друзі', 'спільних друзів')}' : null,
-                    trailing: FriendAction(username: '${user['username']}', relation: 'none', compact: true),
+          Swap(
+            id: tab,
+            child: Column(
+              children: [
+                for (final user in users)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: FriendListRow(key: ValueKey('friend-${user['id']}'), user: user, onChanged: (_) => _load(reset: true)),
                   ),
-            ],
+                LoadMore(more: more && !loading, onMore: _load),
+              ],
+            ),
           ),
-        ),
+        ],
+        if (tab == 'all' && query.text.trim().isEmpty) ...[
+          const SteamImportCard(),
+          const SizedBox(height: 4),
+          NotchedCard(
+            title: NotchTitle(tr('Можливо, ви знайомі'), icon: LucideIcons.sparkles),
+            actions: [NotchAction(tr('Усі'), onTap: () => context.push('/people'))],
+            badge: NotchBadge(tr('Люди')),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (suggestions.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: Text(tr('Рекомендацій поки немає.'), style: body(13, color: muted)),
+                  )
+                else
+                  for (final user in suggestions)
+                    UserTile(
+                      user: user,
+                      subtitle: intOf(user['mutual']) > 0 ? '${user['mutual']} ${plural(intOf(user['mutual']), 'спільний друг', 'спільні друзі', 'спільних друзів')}' : null,
+                      trailing: FriendAction(username: '${user['username']}', relation: 'none', compact: true),
+                    ),
+              ],
+            ),
+          ),
+        ],
       ],
     );
   }
@@ -347,13 +495,7 @@ class _PeopleScreenState extends State<PeopleScreen> {
       setState(() => loading = true);
       page = 0;
     }
-    final params = Uri(queryParameters: {
-      'q': query.text.trim(),
-      'city': city.text.trim(),
-      if (gender.isNotEmpty) 'gender': gender,
-      if (online) 'online': '1',
-      'page': '${page + 1}',
-    }).query;
+    final params = Uri(queryParameters: {'q': query.text.trim(), 'city': city.text.trim(), if (gender.isNotEmpty) 'gender': gender, if (online) 'online': '1', 'page': '${page + 1}'}).query;
     try {
       final listing = Listing.parse((await api.get('/api/v1/people?$params'))['users']);
       if (!mounted) return;
@@ -396,13 +538,13 @@ class _PeopleScreenState extends State<PeopleScreen> {
             ),
             const SizedBox(height: 10),
             Material(
-              color: Colors.white.withValues(alpha: 0.04),
+              color: fg.withValues(alpha: 0.04),
               borderRadius: BorderRadius.circular(14),
               child: SwitchListTile(
                 value: online,
                 dense: true,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                secondary: const Icon(LucideIcons.radio, color: muted, size: 20),
+                secondary: Icon(LucideIcons.radio, color: muted, size: 20),
                 title: Text(tr('Зараз онлайн'), style: body(14, color: soft)),
                 onChanged: (value) {
                   setState(() => online = value);
@@ -414,11 +556,13 @@ class _PeopleScreenState extends State<PeopleScreen> {
         ),
         const SizedBox(height: 12),
         if (loading && users.isEmpty)
-          const Padding(padding: EdgeInsets.all(30), child: Center(child: CircularProgressIndicator(strokeWidth: 2.4)))
+          const ListSkeleton(rows: 5)
         else if (users.isEmpty)
           EmptyState(icon: LucideIcons.userRoundSearch, title: tr('Нікого не знайдено'), text: tr('Спробуйте змінити запит або фільтри.'))
         else ...[
-          TwoColumns(children: [for (final user in users) PersonCard(key: ValueKey('person-${user['id']}'), user: user)]),
+          TwoColumns(
+            children: [for (final user in users) PersonCard(key: ValueKey('person-${user['id']}'), user: user)],
+          ),
           LoadMore(more: more && !loading, onMore: _load),
         ],
       ],
@@ -443,6 +587,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Object? error;
   late PostPager pager;
   bool uploading = false;
+  Session? _session;
+  int _generation = 0;
+  final _owner = Object();
+
+  @override
+  void dispose() {
+    _session?.releasePageSkin(_owner);
+    super.dispose();
+  }
+
 
   String get name => widget.username ?? AppScope.read(context).session.username ?? '';
 
@@ -450,6 +604,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
       pager = PostPager((p) => AppScope.read(context).session.api.get('/api/v1/users/$name?page=$p'));
       _load();
     });
@@ -459,6 +614,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   void didUpdateWidget(ProfileScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.username != widget.username) {
+      _session?.releasePageSkin(_owner);
       pager = PostPager((p) => AppScope.read(context).session.api.get('/api/v1/users/$name?page=$p'));
       setState(() => page = null);
       _load();
@@ -466,16 +622,35 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> _load() async {
-    final api = AppScope.read(context).session.api;
-    try {
-      final results = await Future.wait([api.get(Api.site('/u/$name')), pager.reset()]);
-      if (!mounted) return;
+    final session = AppScope.read(context).session;
+    _session = session;
+    final epoch = session.shellEpoch;
+    final generation = ++_generation;
+    final api = session.api;
+    final path = widget.username == null ? '/profile' : '/u/$name';
+    bool current() => mounted && generation == _generation && session.shellEpoch == epoch;
+    void apply(Map<String, dynamic> data) {
+      if (!current()) return;
+      session.setPageSkin(_owner, path, absolute(mapOf(data['profile'])['skin_image']));
       setState(() {
-        page = results[0] as Map<String, dynamic>;
+        page = data;
         error = null;
       });
+    }
+    try {
+      // Записи вантажаться окремо: повільна стрічка не тримає й не ламає сам профіль.
+      unawaited(
+        pager.reset().then((_) {
+          if (current()) setState(() {});
+        }, onError: (_) {}),
+      );
+      // Спершу швидко — без повільних блоків (сетап, досягнення, Steam…), потім повна версія у фоні.
+      final profile = await api.get(Api.site('/u/$name'), headers: {'X-Bridge-Lite': '1'});
+      if (!current()) return;
+      apply(profile);
+      unawaited(api.get(Api.site('/u/$name')).then(apply, onError: (_) {}));
     } catch (e) {
-      if (mounted) setState(() => error = e);
+      if (current()) setState(() => error = e);
     }
   }
 
@@ -486,7 +661,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> _upload(String field) async {
-    final picked = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 90, maxWidth: field == 'cover' ? 2400 : 1200);
+    final picked = await MediaPick.image(imageQuality: 90, maxWidth: field == 'cover' ? 2400 : 1200);
     if (picked == null || !mounted) return;
     final session = AppScope.read(context).session;
     setState(() => uploading = true);
@@ -503,15 +678,41 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
+  Future<void> _profileMenu(bool skin) async {
+    final choice = await showGcSheet<String>(
+      context,
+      title: tr('Мій профіль'),
+      builder: (sheet) {
+        Widget action(IconData icon, String label, String route) =>
+            SheetAction(icon: icon, label: label, onTap: () => Navigator.pop(sheet, route));
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            action(LucideIcons.pencil, tr('Редагувати профіль'), '/profile/edit'),
+            action(LucideIcons.settings, tr('Налаштування'), '/settings'),
+            if (!skin && !uploading) action(LucideIcons.camera, tr('Змінити обкладинку'), 'cover'),
+          ]),
+        );
+      },
+    );
+    if (!mounted || choice == null) return;
+    if (choice == 'cover') return _upload('cover');
+    await context.push(choice);
+    if (mounted) await _load();
+  }
+
   Future<void> _avatarMenu(bool hasAvatar) async {
     final choice = await showGcSheet<String>(
       context,
       builder: (sheet) => Padding(
         padding: const EdgeInsets.fromLTRB(12, 0, 12, 20),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          SheetAction(icon: LucideIcons.camera, label: tr('Завантажити нове фото'), onTap: () => Navigator.pop(sheet, 'upload')),
-          if (hasAvatar) SheetAction(icon: LucideIcons.trash2, label: tr('Видалити фото'), color: dangerSoft, onTap: () => Navigator.pop(sheet, 'delete')),
-        ]),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SheetAction(icon: LucideIcons.camera, label: tr('Завантажити нове фото'), onTap: () => Navigator.pop(sheet, 'upload')),
+            if (hasAvatar) SheetAction(icon: LucideIcons.trash2, label: tr('Видалити фото'), color: dangerSoft, onTap: () => Navigator.pop(sheet, 'delete')),
+          ],
+        ),
       ),
     );
     if (!mounted) return;
@@ -546,11 +747,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
       );
     }
     final data = page;
-    if (data == null) return const Center(child: CircularProgressIndicator(strokeWidth: 2.4));
+    if (data == null) return const ScreenSkeleton();
 
     final profile = mapOf(data['profile']);
     final relation = text(data['relation']) ?? 'none';
     final self = relation == 'self';
+    final session = AppScope.of(context).session;
+    final authorStats = self && session.pluginOn('author_stats');
     final stats = mapOf(data['stats']);
     final friends = maps(data['friends']);
     final photos = maps(data['photos']);
@@ -558,169 +761,389 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final open = data['canSeeContent'] != false;
     final fullName = text(profile['name']) ?? name;
     final plus = PlusMark.of(profile);
-    final headerFx = plus == null ? null : text(profile['header_fx']);
+    // Ефект шапки сервер віддає лише з GameCon+ або вдягнутий із сезонного пропуску.
+    final headerFx = text(profile['header_fx']);
     final headerColors = plusHeaderColors(profile);
+    final soundtrack = mapOf(profile['skin_track']);
+    final trackUrl = absolute(soundtrack['url']);
+    final skin = absolute(profile['skin_image']) != null;
+    final compactHeader = MediaQuery.sizeOf(context).width < 360 || MediaQuery.textScalerOf(context).scale(16) > 19;
+
+    final headerHeight = self ? 216.0 : (compactHeader ? 168.0 : 192.0);
+    const statusInset = 12.0;
+    const fadeHeight = 68.0;
+    final statusY = headerHeight + statusInset;
+    final cover = absolute(profile['skin_image']) ?? text(profile['cover_url']);
 
     return ScreenScroll(
       onRefresh: _load,
+      belowHeader: true,
       children: [
         Glass(
           padding: EdgeInsets.zero,
           radius: 26,
           overlay: headerFx == 'rim' ? PlusHeaderGlow(effect: 'rim', colors: headerColors) : null,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          child: Stack(
             children: [
-              SizedBox(
-                height: 230,
-                child: Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    Positioned.fill(
-                      bottom: 70,
-                      child: ClipRRect(
-                        borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
-                        child: text(profile['cover_url']) != null
-                            ? NetImage(text(profile['cover_url']))
-                            : Container(
-                                decoration: const BoxDecoration(
-                                  gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF26306B), Color(0xFF4B2A7E), Color(0xFF151A30)]),
-                                ),
-                              ),
-                      ),
-                    ),
-                    if (headerFx == 'aurora')
-                      Positioned(
-                        left: 0,
-                        right: 0,
-                        bottom: 70,
-                        height: 107,
-                        child: PlusHeaderGlow(effect: 'aurora', colors: headerColors),
-                      ),
-                    if (self)
-                      Positioned(
-                        top: 12,
-                        right: 12,
-                        child: Material(
-                          color: Colors.black.withValues(alpha: 0.45),
-                          borderRadius: BorderRadius.circular(12),
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(12),
-                            onTap: uploading ? null : () => _upload('cover'),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                                const Icon(LucideIcons.camera, size: 16),
-                                const SizedBox(width: 6),
-                                Text(tr('Змінити обкладинку'), style: body(12.5, weight: FontWeight.w600)),
-                              ]),
+              // На Android скін уже під склом усього екрана.
+              if (!isAndroid && skin)
+                Positioned.fill(
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(26),
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        Opacity(opacity: 0.6, child: NetImage(absolute(profile['skin_image']))),
+                        const DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [Color(0x1A000000), Color(0x66000000), Color(0xE6151A22)],
                             ),
                           ),
                         ),
-                      ),
-                    Positioned(
-                      left: 18,
-                      bottom: 0,
-                      child: GestureDetector(
-                        onTap: self ? () => _avatarMenu(text(profile['avatar_url']) != null) : null,
-                        child: Stack(
-                          children: [
-                            Avatar(url: text(profile['avatar_url']), name: fullName, size: 128, ring: true, online: profile['is_online'] == true, frame: plus?.frame),
-                            if (uploading) const Positioned.fill(child: Center(child: CircularProgressIndicator(strokeWidth: 2.4))),
-                          ],
+                      ],
+                    ),
+                  ),
+                ),
+              // The artwork continues behind the presence row. Fade only its last
+              // strip, leaving the avatar, controls and labels at full opacity.
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                height: statusY + fadeHeight,
+                child: ClipRRect(
+                  borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
+                  child: ShaderMask(
+                    key: const ValueKey('profile-cover-fade'),
+                    blendMode: BlendMode.dstIn,
+                    shaderCallback: (bounds) => const LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [Colors.white, Color(0xDFFFFFFF), Color(0x80FFFFFF), Color(0x20FFFFFF), Colors.transparent],
+                    ).createShader(Rect.fromLTWH(0, statusY, bounds.width, fadeHeight)),
+                    child: Stack(fit: StackFit.expand, children: [
+                      if (cover != null)
+                        NetImage(cover)
+                      else
+                        Image.asset('assets/brand/lobby.webp', fit: BoxFit.cover, alignment: Alignment.centerRight),
+                      if (headerFx == 'aurora')
+                        Positioned(
+                          left: 0,
+                          right: 0,
+                          bottom: fadeHeight,
+                          height: 107,
+                          child: PlusHeaderGlow(effect: 'aurora', colors: headerColors),
+                        ),
+                      DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              Colors.transparent,
+                              const Color(0x33000000),
+                              const Color(0x99000000),
+                              palette.isLight ? const Color(0xA0A4A4A4) : const Color(0xA0000000),
+                              palette.isLight ? const Color(0xC8FFFFFF) : const Color(0xA6000000),
+                            ],
+                            stops: [
+                              0, .3,
+                              (statusY - 60) / (statusY + fadeHeight),
+                              (statusY - 16) / (statusY + fadeHeight),
+                              (statusY + 6) / (statusY + fadeHeight),
+                            ],
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                    ]),
+                  ),
                 ),
               ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(18, 14, 18, 18),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(children: [
-                      Flexible(child: PlusName(fullName, plus: plus, style: display(24), animate: true, maxLines: 2)),
-                      if (profile['is_verified'] == true) ...[const SizedBox(width: 6), const Icon(LucideIcons.badgeCheck, color: primary, size: 20)],
-                      if (plus != null) ...[const SizedBox(width: 6), const PlusBadge(size: 20)],
-                    ]),
-                    if (text(profile['status']) != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text(text(profile['status'])!, style: body(14, color: soft))),
-                    if (profile['playing'] is Map) Padding(padding: const EdgeInsets.only(top: 8), child: PlayingBadge(mapOf(profile['playing']))),
-                    if (data['stream'] is Map) Padding(padding: const EdgeInsets.only(top: 8), child: StreamBadge(mapOf(data['stream']))),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 6,
-                      crossAxisAlignment: WrapCrossAlignment.center,
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SizedBox(
+                    height: headerHeight,
+                    child: Stack(
                       children: [
-                        if (profile['role'] == 'admin') Pill(label: tr('Адміністратор'), icon: LucideIcons.shield, color: gold),
-                        if (profile['role'] == 'moderator') Pill(label: tr('Модератор'), icon: LucideIcons.shield, color: cyan),
-                        // Лише інформація про перевагу — без цін і посилань на оплату (правила Google Play).
-                        if (plus != null) GestureDetector(onTap: () => showProFeatures(context), child: Pill(label: 'GameCon+', icon: LucideIcons.sparkles, color: primary)),
-                        _Presence(profile: profile),
+                        if (self || trackUrl != null)
+                          Positioned(
+                            top: 8,
+                            right: 10,
+                            child: Column(children: [
+                              if (trackUrl != null)
+                                SkinMusicButton(key: ValueKey((trackUrl, soundtrack['autoplay'])), track: soundtrack),
+                              if (self) ...[
+                                IconButton(
+                                  tooltip: tr('Меню профілю'),
+                                  style: profileToolStyle(),
+                                  onPressed: () => _profileMenu(skin),
+                                  icon: const Icon(LucideIcons.settings),
+                                ),
+                                if (session.modules?.contains('quests') ?? true)
+                                  IconButton(
+                                    tooltip: tr('Сезонний пропуск'),
+                                    style: profileToolStyle(),
+                                    onPressed: () => context.push('/season'),
+                                    icon: const Icon(LucideIcons.ticket),
+                                  ),
+                                IconButton(
+                                  tooltip: 'Game Card',
+                                  style: profileToolStyle(),
+                                  onPressed: () => context.push('/u/$name/card'),
+                                  icon: const Icon(LucideIcons.qrCode),
+                                ),
+                              ],
+                            ]),
+                          ),
+                        Positioned(
+                          left: 14,
+                          right: self || trackUrl != null ? 66 : 14,
+                          bottom: 28,
+                          child: Row(
+                            children: [
+                              GestureDetector(
+                                onTap: self ? () => _avatarMenu(text(profile['avatar_url']) != null) : null,
+                                child: Stack(
+                                  children: [
+                                    Avatar(
+                                      url: text(profile['avatar_url']),
+                                      name: fullName,
+                                      size: compactHeader ? 66 : 88,
+                                      ring: true,
+                                      online: profile['is_online'] == true,
+                                      frame: avatarFrameOf(profile),
+                                    ),
+                                    if (uploading) const Positioned.fill(child: Center(child: CircularProgressIndicator(strokeWidth: 2.4))),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Flexible(
+                                          child: PlusName(
+                                            fullName,
+                                            plus: nameMarkOf(profile),
+                                            style: display(compactHeader ? 17 : 21).copyWith(color: Colors.white),
+                                            animate: true,
+                                            maxLines: 2,
+                                          ),
+                                        ),
+                                        if (profile['is_verified'] == true) ...[
+                                          const SizedBox(width: 6),
+                                          Icon(LucideIcons.badgeCheck, color: const Color(0xff67baff), size: 20),
+                                        ],
+                                      ],
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      '@$name',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: body(14, color: Colors.white70),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ],
                     ),
-                    const SizedBox(height: 16),
-                    if (self)
-                      GhostButton(label: tr('Редагувати профіль'), icon: LucideIcons.pencil, expand: false, compact: true, onPressed: () => context.push('/settings'))
-                    else
-                      Wrap(spacing: 10, runSpacing: 10, children: [
-                        FriendAction(username: name, relation: relation, compact: true, onChanged: (_) => _load()),
-                        if (data['canMessage'] == true) GhostButton(label: tr('Написати'), icon: LucideIcons.messageCircle, compact: true, expand: false, onPressed: _message),
-                        GhostButton(label: tr('Поскаржитися'), icon: LucideIcons.flag, compact: true, expand: false, color: muted, onPressed: () => showReportSheet(context, name, text(profile['name']) ?? name)),
-                      ]),
-                    const SizedBox(height: 16),
-                    Divider(color: line, height: 1),
-                    const SizedBox(height: 14),
-                    if (open) ..._facts(profile),
-                    _Fact(icon: LucideIcons.calendar, label: tr('В GameCon з {v}', {'v': fullDate(profile['joined_at'])})),
-                    const SizedBox(height: 16),
-                    Row(
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(14, statusInset, 14, 14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Expanded(child: StatColumn(compact(stats['friends']), plural(intOf(stats['friends']), 'друг', 'друзі', 'друзів'), onTap: self ? () => context.push('/friends') : null)),
-                        Expanded(child: StatColumn(compact(stats['posts']), plural(intOf(stats['posts']), 'запис', 'записи', 'записів'))),
-                        Expanded(child: StatColumn(compact(stats['photos']), tr('фото'), onTap: () => context.push('/photos?user=$name'))),
-                        Expanded(child: StatColumn(compact(audio?['tracks'] ?? 0), tr('аудіо'), onTap: audio == null ? null : () => context.push('/music?user=$name'))),
+                        Wrap(
+                          spacing: 6,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            AffiliationBadges(user: profile, size: 22),
+                            if (plus != null) const PlusBadge(size: 20),
+                            SeasonBadge(user: profile, size: 20),
+                            _Presence(profile: profile),
+                          ],
+                        ),
+                        if (text(profile['status']) != null)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 4),
+                            child: Text(text(profile['status'])!, style: body(14, color: soft)),
+                          ),
+                        // Внутрішній номер, як на сайті: торкнутися — набрати його в «Телефоні».
+                        if (profile['phone'] is Map)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 6),
+                            child: GestureDetector(
+                              onTap: mapOf(profile['phone'])['can_call'] == true
+                                  ? () => context.push('/phone?dial=${Uri.encodeQueryComponent('${mapOf(profile['phone'])['number']}')}')
+                                  : null,
+                              child: PhoneBadge(phone: mapOf(profile['phone']), size: 14),
+                            ),
+                          ),
+                        if (profile['playing'] is Map)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 8),
+                            child: Wrap(
+                              spacing: 6,
+                              runSpacing: 6,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [PlayingBadge(mapOf(profile['playing'])), if (!self) JoinGameButton(mapOf(profile['playing']))],
+                            ),
+                          ),
+                        if (data['stream'] is Map) Padding(padding: const EdgeInsets.only(top: 8), child: StreamBadge(mapOf(data['stream']))),
+                        if (open) ProfileSocialStrip(username: name),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 6,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            if (profile['role'] == 'admin') Pill(label: tr('Адміністратор'), icon: LucideIcons.shield, color: gold),
+                            if (profile['role'] == 'moderator') Pill(label: tr('Модератор'), icon: LucideIcons.shield, color: cyan),
+                            // Лише інформація про перевагу — без цін і посилань на оплату (правила Google Play).
+                            if (plus != null)
+                              GestureDetector(
+                                onTap: () => showProFeatures(context),
+                                child: Pill(label: 'GameCon+', icon: LucideIcons.sparkles, color: primary),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        DecoratedBox(
+                          decoration: BoxDecoration(color: ink.withValues(alpha: 0.055), borderRadius: BorderRadius.circular(18)),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 6),
+                            child: Row(
+                              children: [
+                                StatColumn(
+                                  compact(stats['friends']),
+                                  plural(intOf(stats['friends']), 'друг', 'друзі', 'друзів'),
+                                  icon: LucideIcons.usersRound,
+                                  onTap: self ? () => context.push('/friends') : null,
+                                ),
+                                StatColumn(compact(stats['posts']), plural(intOf(stats['posts']), 'запис', 'записи', 'записів'), icon: LucideIcons.newspaper),
+                                if (session.modules?.contains('photos') ?? true)
+                                  StatColumn(compact(stats['photos']), tr('фото'), icon: LucideIcons.image, onTap: () => context.push('/photos?user=$name')),
+                                if (session.modules?.contains('music') ?? true)
+                                  StatColumn(
+                                    compact(audio?['tracks'] ?? 0),
+                                    tr('аудіо'),
+                                    icon: LucideIcons.music,
+                                    onTap: audio == null ? null : () => context.push('/music?user=$name'),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        if (authorStats)
+                          GhostButton(
+                            label: tr('Статистика'),
+                            icon: LucideIcons.barChart3,
+                            expand: false,
+                            compact: true,
+                            onPressed: () => context.push('/me/author-stats'),
+                          ),
+                        if (!self)
+                          Wrap(
+                            spacing: 10,
+                            runSpacing: 10,
+                            children: [
+                              FriendAction(username: name, relation: relation, compact: true, onChanged: (_) => _load()),
+                              if (data['canMessage'] == true)
+                                GhostButton(label: tr('Написати'), icon: LucideIcons.messageCircle, compact: true, expand: false, onPressed: _message),
+                              GhostButton(
+                                label: 'Game Card',
+                                icon: LucideIcons.qrCode,
+                                compact: true,
+                                expand: false,
+                                onPressed: () => context.push('/u/$name/card'),
+                              ),
+                              GhostButton(
+                                label: tr('Поскаржитися'),
+                                icon: LucideIcons.flag,
+                                compact: true,
+                                expand: false,
+                                color: muted,
+                                onPressed: () => showReportSheet(context, name, text(profile['name']) ?? name),
+                              ),
+                            ],
+                          ),
+                        if (!self || authorStats) const SizedBox(height: 12),
+                        if (open) ..._facts(profile),
+                        _Fact(icon: LucideIcons.calendar, label: tr('В GameCon з {v}', {'v': fullDate(profile['joined_at'])})),
                       ],
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ],
           ),
         ),
-        if (!open) ...[
+        if (open) ProfileSocialBlocks(username: name, isSelf: self),
+        if (open) StreamSchedulePanel(username: name, isSelf: self),
+        if (open && recordingsOn(context) && intOf(profile['id']) > 0) ...[
           const SizedBox(height: 12),
-          EmptyState(icon: LucideIcons.lock, title: tr('Закритий профіль'), text: tr('Додайте гравця в друзі, щоб бачити його записи, фото й музику.')),
+          RecordingsList(key: ValueKey('rec-${intOf(profile['id'])}'), user: intOf(profile['id']), hideEmpty: true),
         ],
+        if (!open) ...[const SizedBox(height: 12), EmptyState(icon: LucideIcons.lock, title: tr('Закритий профіль'), text: tr('Додайте гравця в друзі, щоб бачити його записи, фото й музику.'))],
         if (open && audio != null) ...[
           const SizedBox(height: 12),
           Glass(
             padding: const EdgeInsets.all(14),
             onTap: () => context.push(self ? '/music' : '/music?user=$name'),
-            child: Row(children: [
-              Container(
-                width: 46,
-                height: 46,
-                decoration: BoxDecoration(gradient: buttonGradient, borderRadius: BorderRadius.circular(14)),
-                child: const Icon(LucideIcons.music, color: Colors.white),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(tr('Аудіозаписи'), style: body(15, weight: FontWeight.w700)),
-                  Text('${audio['tracks']} ${plural(intOf(audio['tracks']), 'трек', 'треки', 'треків')}', style: body(12.5, color: muted)),
-                ]),
-              ),
-              Text(tr('Слухати →'), style: body(13, color: muted)),
-            ]),
+            child: Row(
+              children: [
+                Container(
+                  width: 46,
+                  height: 46,
+                  decoration: BoxDecoration(gradient: buttonGradient, borderRadius: BorderRadius.circular(14)),
+                  child: const Icon(LucideIcons.music, color: Colors.white),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(tr('Аудіозаписи'), style: body(15, weight: FontWeight.w700)),
+                      Text('${audio['tracks']} ${plural(intOf(audio['tracks']), 'трек', 'треки', 'треків')}', style: body(12.5, color: muted)),
+                    ],
+                  ),
+                ),
+                Text(tr('Слухати →'), style: body(13, color: muted)),
+              ],
+            ),
           ),
         ],
-        if (data['achievements'] is Map) ...[
+        if (data['achievements'] is Map) ...[const SizedBox(height: 12), AchievementsPanel(data: mapOf(data['achievements']), isSelf: data['relation'] == 'self')],
+        if (open && (data['profileTrack'] is Map || (data['relation'] == 'self' && AppScope.of(context).session.pluginOn('profile_track')))) ...[
           const SizedBox(height: 12),
-          AchievementsPanel(data: mapOf(data['achievements']), isSelf: data['relation'] == 'self'),
+          ProfileTrackPanel(
+            track: data['profileTrack'] is Map ? mapOf(data['profileTrack']) : null,
+            isSelf: data['relation'] == 'self' && AppScope.of(context).session.pluginOn('profile_track'),
+            onSaved: _load,
+          ),
         ],
-        if (maps(data['characters']).isNotEmpty || data['relation'] == 'self') ...[
+        if (data['setup'] is Map) ...[const SizedBox(height: 12), MySetupCard(data: mapOf(data['setup']), isSelf: data['relation'] == 'self', onSaved: _load)],
+        if (open && data['steamAchievements'] == true) SteamShowcaseCard(username: name),
+        if (open && data['matchStats'] == true) MatchStatsCard(username: name, isSelf: data['relation'] == 'self'),
+        if (open && data['cs2Inventory'] == true) Cs2InventoryCard(username: name),
+        if (open && (AppScope.of(context).session.modules?.contains('party') ?? false)) PlayerCardPanel(username: name),
+        if (open && profile['platforms'] is Map) ...[
+          const SizedBox(height: 12),
+          GamerIdsPanel(platforms: mapOf(profile['platforms']), isSelf: data['relation'] == 'self' && AppScope.of(context).session.pluginOn('gamer_ids'), onSaved: _load),
+        ],
+        if ((maps(data['characters']).isNotEmpty || data['relation'] == 'self') && (AppScope.of(context).session.modules?.contains('servers') ?? true)) ...[
           const SizedBox(height: 12),
           CharactersPanel(characters: maps(data['characters']), createPath: data['relation'] == 'self' ? '/characters/create' : null),
         ],
@@ -728,66 +1151,118 @@ class _ProfileScreenState extends State<ProfileScreen> {
           const SizedBox(height: 12),
           Glass(
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              CardTitle(tr('Фотографії'), icon: LucideIcons.images, trailing: '${stats['photos']}', onTrailing: () => context.push('/photos?user=$name')),
-              const SizedBox(height: 12),
-              GridView.count(
-                crossAxisCount: 3,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                mainAxisSpacing: 4,
-                crossAxisSpacing: 4,
-                children: [
-                  for (var i = 0; i < photos.length; i++)
-                    GestureDetector(
-                      onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                        fullscreenDialog: true,
-                        builder: (_) => PhotoViewer(urls: [for (final p in photos) absolute(p['url'])!], initial: i),
-                      )),
-                      child: NetImage(text(photos[i]['url']), radius: 10),
-                    ),
-                ],
-              ),
-            ]),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                CardTitle(tr('Фотографії'), icon: LucideIcons.images, trailing: '${stats['photos']}', onTrailing: () => context.push('/photos?user=$name')),
+                const SizedBox(height: 12),
+                GridView.count(
+                  crossAxisCount: 3,
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  mainAxisSpacing: 4,
+                  crossAxisSpacing: 4,
+                  children: [
+                    for (var i = 0; i < photos.length; i++)
+                      GestureDetector(
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            fullscreenDialog: true,
+                            builder: (_) => PhotoViewer(urls: [for (final p in photos) absolute(p['url'])!], initial: i),
+                          ),
+                        ),
+                        child: NetImage(text(photos[i]['url']), radius: 10),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+        if (open && maps(data['visitors']).isNotEmpty) ...[
+          const SizedBox(height: 12),
+          Glass(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                CardTitle(tr('Хто заходив'), icon: LucideIcons.eye, trailing: '${maps(data['visitors']).length}'),
+                const SizedBox(height: 10),
+                SizedBox(
+                  height: 92,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: maps(data['visitors']).length,
+                    separatorBuilder: (_, _) => const SizedBox(width: 14),
+                    itemBuilder: (context, i) {
+                      final visitor = maps(data['visitors'])[i];
+                      final dateLabel = shortStamp(visitor['visited_at']);
+                      return GestureDetector(
+                        onTap: () {
+                          final u = text(visitor['username']);
+                          if (u != null) context.push('/u/$u');
+                        },
+                        child: SizedBox(
+                          width: 64,
+                          child: Column(
+                            children: [
+                              Avatar(url: text(visitor['avatar_url']), name: text(visitor['name']) ?? '?', size: 52, online: visitor['is_online'] == true),
+                              const SizedBox(height: 6),
+                              FitText(
+                                text(visitor['first_name']) ?? text(visitor['name']) ?? '',
+                                style: body(11, color: soft, weight: FontWeight.w600),
+                              ),
+                              if (dateLabel.isNotEmpty) FitText(dateLabel, style: body(10, color: muted)),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
           ),
         ],
         if (open && friends.isNotEmpty) ...[
           const SizedBox(height: 12),
           Glass(
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              CardTitle(
-                tr('Друзі'),
-                icon: LucideIcons.usersRound,
-                trailing: !self && intOf(stats['mutual']) > 0 ? '${stats['mutual']} ${plural(intOf(stats['mutual']), 'спільний', 'спільні', 'спільних')}' : '${stats['friends']}',
-                onTrailing: self ? () => context.push('/friends') : null,
-              ),
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 14,
-                runSpacing: 12,
-                children: [
-                  for (final friend in friends)
-                    GestureDetector(
-                      onTap: () => context.push('/u/${friend['username']}'),
-                      child: SizedBox(
-                        width: 62,
-                        child: Column(children: [
-                          Avatar(url: text(friend['avatar_url']), name: text(friend['name']) ?? '?', size: 54, online: friend['is_online'] == true),
-                          const SizedBox(height: 6),
-                          Text(text(friend['first_name']) ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: body(12, color: soft)),
-                        ]),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                CardTitle(
+                  tr('Друзі'),
+                  icon: LucideIcons.usersRound,
+                  trailing: !self && intOf(stats['mutual']) > 0 ? '${stats['mutual']} ${plural(intOf(stats['mutual']), 'спільний', 'спільні', 'спільних')}' : '${stats['friends']}',
+                  onTrailing: self ? () => context.push('/friends') : null,
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 14,
+                  runSpacing: 12,
+                  children: [
+                    for (final friend in friends)
+                      GestureDetector(
+                        onTap: () => context.push('/u/${friend['username']}'),
+                        child: SizedBox(
+                          width: 62,
+                          child: Column(
+                            children: [
+                              Avatar(url: text(friend['avatar_url']), name: text(friend['name']) ?? '?', size: 54, online: friend['is_online'] == true),
+                              const SizedBox(height: 6),
+                              FitText(text(friend['first_name']) ?? '', style: body(12, color: soft)),
+                            ],
+                          ),
+                        ),
                       ),
-                    ),
-                ],
-              ),
-            ]),
+                  ],
+                ),
+              ],
+            ),
           ),
         ],
-        if (data['canPost'] == true) ...[
-          const SizedBox(height: 12),
-          Composer(wall: self ? null : name, wallName: text(profile['first_name']), onPosted: _load),
-        ],
+        if (data['canPost'] == true) ...[const SizedBox(height: 12), Composer(wall: self ? null : name, wallName: text(profile['first_name']), onPosted: _load)],
         const SizedBox(height: 12),
         if (open && pager.posts.isEmpty)
           EmptyState(
@@ -807,10 +1282,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final website = text(profile['website']);
     final birthday = text(profile['birthday']);
     return [
-      if (text(profile['about']) != null) Padding(padding: const EdgeInsets.only(bottom: 12), child: Text(text(profile['about'])!, style: body(14, color: soft).copyWith(height: 1.5))),
+      if (text(profile['about']) != null)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Text(text(profile['about'])!, style: body(14, color: soft).copyWith(height: 1.5)),
+        ),
       if (text(profile['city']) != null) _Fact(icon: LucideIcons.mapPin, label: text(profile['city'])!),
       if (birthday != null) _Fact(icon: LucideIcons.cake, label: _birthday(birthday)),
-      if (website != null) _Fact(icon: LucideIcons.link, label: website.replaceFirst(RegExp(r'^https?://'), ''), onTap: () => launchUrl(Uri.parse(website), mode: LaunchMode.externalApplication)),
+      if (website != null)
+        _Fact(
+          icon: LucideIcons.link,
+          label: website.replaceFirst(RegExp(r'^https?://'), ''),
+          onTap: () => launchUrl(Uri.parse(website), mode: LaunchMode.externalApplication),
+        ),
     ];
   }
 
@@ -832,11 +1316,18 @@ class _Presence extends StatelessWidget {
     final female = profile['gender'] == 'female';
     final male = profile['gender'] == 'male';
     final was = female ? tr('була') : (male ? tr('був') : tr('був(-ла)'));
-    return Row(mainAxisSize: MainAxisSize.min, children: [
-      Container(width: 8, height: 8, decoration: BoxDecoration(color: online ? green : faint, shape: BoxShape.circle)),
-      const SizedBox(width: 6),
-      Text(online ? tr('онлайн') : (seen == null ? tr('не в мережі') : tr('{was} в мережі {v}', {'was': was, 'v': ago(seen)})), style: body(12.5, color: muted)),
-    ]);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 8,
+          height: 8,
+          decoration: BoxDecoration(color: online ? green : faint, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 6),
+        Text(online ? tr('онлайн') : (seen == null ? tr('не в мережі') : tr('{was} в мережі {v}', {'was': was, 'v': ago(seen)})), style: body(12.5, color: muted)),
+      ],
+    );
   }
 }
 
@@ -852,11 +1343,15 @@ class _Fact extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 8),
       child: GestureDetector(
         onTap: onTap,
-        child: Row(children: [
-          Icon(icon, size: 16, color: muted),
-          const SizedBox(width: 10),
-          Expanded(child: Text(label, style: body(13.5, color: onTap != null ? const Color(0xFF9AA8FF) : soft))),
-        ]),
+        child: Row(
+          children: [
+            Icon(icon, size: 16, color: muted),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(label, style: body(13.5, color: onTap != null ? const Color(0xFF9AA8FF) : soft)),
+            ),
+          ],
+        ),
       ),
     );
   }

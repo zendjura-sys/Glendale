@@ -4,11 +4,12 @@ import type { CSSProperties, ReactNode } from 'react';
 
 /**
  * Сезонні прикраси сайту (сезон приходить із сервера — App\Support\Seasons):
- *  newyear      — сніг і гірлянда під шапкою (Новий рік і Різдво);
+ *  newyear      — сніг, хвойна гірлянда й вогники під шапкою, ялинкові кути, шапка Санти на аватарах;
  *  valentine    — серця, що повільно спливають;
  *  easter       — писанки в кутах і пелюстки;
  *  independence — синьо-жовта стрічка під шапкою;
- *  halloween    — гарбузи в кутах, кажани й осіннє листя.
+ *  halloween    — гарбузи в кутах, кажани й осіннє листя;
+ *  anniversary  — різнобарвне конфеті на річницю GameCon.
  * Фон теж «святкує»: шар .season-bg підфарбовує будь-який фон під сезон.
  * Лише CSS і SVG; не перехоплюють натискання; за «зменшити рух» стоять нерухомо.
  */
@@ -64,43 +65,6 @@ function Particles({
                 </span>
             ))}
         </>
-    );
-}
-
-function Garland() {
-    const bulbs = 18;
-    const colors = ['#ff5a5a', '#ffd166', '#4cc9f0', '#80ed99', '#c77dff'];
-
-    return (
-        <svg
-            className="season-garland"
-            viewBox="0 0 1000 40"
-            preserveAspectRatio="none"
-        >
-            <path
-                d="M0 4 Q 55 30 111 4 T 222 4 T 333 4 T 444 4 T 555 4 T 666 4 T 777 4 T 888 4 T 1000 4"
-                fill="none"
-                stroke="rgb(255 255 255 / 0.25)"
-                strokeWidth="1.5"
-            />
-            {Array.from({ length: bulbs }, (_, i) => {
-                const x = (i + 0.5) * (1000 / bulbs);
-                const phase = ((x % 111) / 111) * Math.PI;
-                const y = 6 + Math.sin(phase) * 15;
-
-                return (
-                    <circle
-                        key={i}
-                        cx={x}
-                        cy={y + 6}
-                        r="4.5"
-                        fill={colors[i % colors.length]}
-                        className="season-bulb"
-                        style={{ animationDelay: `${(i % 4) * 0.45}s` }}
-                    />
-                );
-            })}
-        </svg>
     );
 }
 
@@ -172,10 +136,33 @@ export function Seasonal() {
         <>
             {/* Святковий відтінок фону: лягає на будь-яку сцену, фірмову картинку чи відео. */}
             <div aria-hidden className={`season-bg season-bg--${season}`} />
+            {/* Задній план: ялинкові кути видно в полях і крізь скляні картки, текст вони не закривають. */}
+            {season === 'newyear' && (
+                <div aria-hidden className="season-lights" />
+            )}
+            {season === 'newyear' && (
+                <div aria-hidden className="season-back">
+                    <img
+                        src="/images/seasons/newyear/corner-bottom.webp"
+                        alt=""
+                        className="season-ny-corner season-ny-corner--bottom"
+                    />
+                    <img
+                        src="/images/seasons/newyear/corner-top.webp"
+                        alt=""
+                        className="season-ny-corner season-ny-corner--top"
+                    />
+                </div>
+            )}
             <div aria-hidden className={`season season--${season}`}>
                 {season === 'newyear' && (
                     <>
-                        <Garland />
+                        <div className="season-pine" />
+                        <img
+                            src="/images/seasons/newyear/branch-baubles.webp"
+                            alt=""
+                            className="season-ny-branch"
+                        />
                         <Particles
                             count={36}
                             seed={7}
@@ -210,6 +197,13 @@ export function Seasonal() {
                     </>
                 )}
                 {season === 'independence' && <div className="season-ribbon" />}
+                {season === 'anniversary' && (
+                    <Particles
+                        count={26}
+                        seed={61}
+                        className="season-confetti"
+                    />
+                )}
                 {season === 'halloween' && (
                     <>
                         <Particles
@@ -219,12 +213,8 @@ export function Seasonal() {
                         />
                         <Pumpkin className="season-corner season-corner--left" />
                         <Pumpkin className="season-corner season-corner--right" />
-                        <Particles count={4} seed={43} className="season-bat">
-                            {() => (
-                                <svg viewBox="0 0 64 28">
-                                    <path d="M32 10c-3-6-7-8-10-6 2 2 2 5 0 7-4-4-10-6-15-3 4 1 6 4 6 8 4-3 9-3 12 0 2-3 5-4 7-3 2-1 5 0 7 3 3-3 8-3 12 0 0-4 2-7 6-8-5-3-11-1-15 3-2-2-2-5 0-7-3-2-7 0-10 6z" />
-                                </svg>
-                            )}
+                        <Particles count={5} seed={43} className="season-bat">
+                            {() => <span className="season-bat-wings" />}
                         </Particles>
                     </>
                 )}

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Call;
 use App\Models\Conversation;
 use App\Models\User;
+use App\Services\Pc\GameFocus;
 use App\Services\Voice\Calls;
 use App\Services\Voice\LiveKit;
 use Illuminate\Http\JsonResponse;
@@ -25,6 +26,17 @@ class CallController extends Controller
         abort_if($conversation->participantFor($this->user($request)) === null, 404);
 
         return response()->json(['call' => $this->calls->stateFor($conversation)]);
+    }
+
+    /** Хто зараз дзвонить людині — для програм без push (ПК): показати дзвінок поверх будь-якого розділу. */
+    public function incoming(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        $focus = app(GameFocus::class);
+        // «Не турбувати» в грі: ПК показує лише дзвінки від близьких, решта — у зведенні після гри.
+        $calls = array_map(fn (array $c) => [...$c, 'close' => $focus->isClose($user, isset($c['caller']['id']) ? (int) $c['caller']['id'] : null)], $this->calls->incoming($user));
+
+        return response()->json(['calls' => $calls, 'focus' => $focus->active($user)]);
     }
 
     public function start(Request $request, Conversation $conversation): JsonResponse

@@ -38,6 +38,10 @@ class ServerDirectory
                 $server->multiplayer === 'altv' && $server->connect !== null => $this->fromAltv($server->connect),
                 default => [],
             };
+            $polled = $server->connect !== null && in_array($server->multiplayer, ['ragemp', 'fivem', 'altv'], true) && ! ($server->multiplayer === 'ragemp' && $rage === []);
+            if ($polled) {
+                app(ServerUptime::class)->polled($server, isset($stats['players_online']));
+            }
 
             if ($server->discord_invite && ($invite = $this->discord->lookup($server->discord_invite))) {
                 $stats += ['discord_members' => $invite['members'], 'discord_online' => $invite['online']];

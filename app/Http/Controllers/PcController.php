@@ -1,0 +1,120 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\PcFpsReport;
+use App\Models\PcGame;
+use App\Models\User;
+use App\Services\Pc\GameFocus;
+use App\Services\Pc\PcFps;
+use App\Services\Pc\PcLibrary;
+use App\Support\Modules\ModuleManager;
+use App\Support\Plugins\Plugins;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\Rule;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/**
+ * ПК-програма: бібліотека ігор з лаунчерів, FPS у грі за залізом і «Не турбувати» на час гри.
+ * Ті самі дії — на сайті, у застосунку (через міст) і в ПК-програмі.
+ */
+class PcController extends Controller
+{
+    public function __construct(private readonly Plugins $plugins) {}
+
+    /** Сторінка «ПК-програма» на сайті: мої ігри, «Не турбувати» в грі, мої FPS і гарячі клавіші. */
+    public function index(Request $request, PcLibrary $library, GameFocus $focus): Response
+    {
+        $user = $this->user($request);
+        $games = $this->plugins->on('pc_library') && app(ModuleManager::class)->enabled('games');
+
+        return Inertia::render('pc/index', [
+            'library' => $games ? $library->forUser($user) : null,
+            'focus' => $this->plugins->on('pc_focus') ? ['state' => $focus->state($user), 'settings' => $focus->settings($user), 'close_friends' => count((array) $user->pref('close_friends', []))] : null,
+            'fps' => $games && $this->plugins->on('pc_fps') ? PcFpsReport::query()->where('user_id', $user->id)->latest('day')->limit(20)
+                ->get(['title', 'gpu', 'avg_fps', 'low_fps', 'minutes', 'day'])
+                ->map(fn (PcFpsReport $r) => [...$r->only(['title', 'gpu', 'avg_fps', 'low_fps', 'minutes']), 'day' => $r->day->toDateString()])->all() : [],
+            'replay' => $this->plugins->on('pc_replay') && app(ModuleManager::class)->enabled('moments'),
+            'hud' => $this->plugins->on('pc_hud'),
+        ]);
+    }
+
+    public function library(Request $request, PcLibrary $library): JsonResponse
+    {
+        $this->plugins->ensure('pc_library');
+
+        return response()->json($library->forUser($this->user($request)));
+    }
+
+    public function syncLibrary(Request $request, PcLibrary $library): JsonResponse
+    {
+        $this->plugins->ensure('pc_library');
+        $data = $request->validate([
+            'games' => ['present', 'array', 'max:'.PcLibrary::MAX],
+            'games.*.launcher' => ['required', 'string', Rule::in(array_keys(PcGame::LAUNCHERS))],
+            'games.*.key' => ['required', 'string', 'max:120'],
+            'games.*.title' => ['required', 'string', 'max:160'],
+            'games.*.last_played_at' => ['nullable', 'date'],
+        ]);
+        $user = $this->user($request);
+        /** @var list<array{launcher: string, key: string, title: string, last_played_at?: string|null}> $games */
+        $games = array_values($data['games']);
+        $count = $library->sync($user, $games);
+        Log::info('pc: library synced', ['user' => $user->id, 'games' => $count]);
+
+        return response()->json($library->forUser($user));
+    }
+
+    public function fps(Request $request, PcFps $fps): JsonResponse
+    {
+        $this->plugins->ensure('pc_fps');
+        $data = $request->validate([
+            'title' => ['required', 'string', 'max:160'],
+            'avg_fps' => ['required', 'integer', 'min:1', 'max:1000'],
+            'low_fps' => ['nullable', 'integer', 'min:1', 'max:1000'],
+            'minutes' => ['required', 'integer', 'min:1', 'max:720'],
+        ]);
+        $row = $fps->report($this->user($request), $data['title'], (int) $data['avg_fps'], isset($data['low_fps']) ? (int) $data['low_fps'] : null, (int) $data['minutes']);
+
+        return response()->json(['saved' => $row !== null, 'avg_fps' => $row?->avg_fps]);
+    }
+
+    public function focus(Request $request, GameFocus $focus): JsonResponse
+    {
+        $this->plugins->ensure('pc_focus');
+        $user = $this->user($request);
+
+        return response()->json(['focus' => $focus->state($user), 'settings' => $focus->settings($user), 'close_friends' => count((array) $user->pref('close_friends', []))]);
+    }
+
+    public function setFocus(Request $request, GameFocus $focus): JsonResponse
+    {
+        $this->plugins->ensure('pc_focus');
+        $data = $request->validate(['on' => ['required', 'boolean'], 'game' => ['nullable', 'string', 'max:160']]);
+
+        return response()->json($focus->set($this->user($request), (bool) $data['on'], $data['game'] ?? null));
+    }
+
+    public function focusSettings(Request $request, GameFocus $focus): JsonResponse
+    {
+        $this->plugins->ensure('pc_focus');
+        $data = $request->validate([
+            'focus_auto' => ['sometimes', 'boolean'],
+            'focus_phone' => ['sometimes', 'boolean'],
+            'focus_close_calls' => ['sometimes', 'boolean'],
+        ]);
+
+        return response()->json(['settings' => $focus->saveSettings($this->user($request), $data)]);
+    }
+
+    private function user(Request $request): User
+    {
+        $user = $request->user();
+        abort_unless($user instanceof User, 401);
+
+        return $user;
+    }
+}

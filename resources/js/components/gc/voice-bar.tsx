@@ -5,12 +5,22 @@ import {
     Loader2,
     Mic,
     MicOff,
+    MonitorUp,
     PhoneOff,
+    Video,
+    VideoOff,
     Volume2,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { cn } from '@/lib/utils';
-import { leaveVoice, toggleDeafen, toggleMic, useVoice } from '@/lib/voice';
+import {
+    leaveVoice,
+    toggleCamera,
+    toggleDeafen,
+    toggleMic,
+    toggleScreenShare,
+    useVoice,
+} from '@/lib/voice';
 import { tr } from '@/lib/i18n';
 
 const iconBtn =
@@ -32,14 +42,37 @@ function useElapsed(since: number | null) {
     return `${m}:${String(seconds % 60).padStart(2, '0')}`;
 }
 
-export function VoiceBar() {
+/**
+ * Панель розмови (дзвінок, голосова кімната, GameCast, ефір).
+ * `docked` — у ряду з нижнім меню: меню зсувається вправо, панель стоїть ліворуч на тій самій лінії.
+ * Без `docked` — окремо під шапкою (екрани без нижнього меню, напр. повноекранний чат).
+ */
+export function VoiceBar({ docked = false }: { docked?: boolean }) {
     const voice = useVoice();
     const elapsed = useElapsed(voice.connectedAt);
     if (voice.status === 'idle') return null;
 
     return (
-        <div className="fixed top-[72px] right-4 left-4 z-40 sm:left-auto sm:w-[380px]">
-            <div className="glass flex items-center gap-2 rounded-2xl p-2 pl-3 shadow-lg">
+        <div
+            className={
+                docked
+                    ? 'gc-dock-call'
+                    : 'fixed top-[72px] right-4 left-4 z-40 sm:left-auto sm:w-[380px]'
+            }
+            role="region"
+            aria-label={tr('Поточна розмова')}
+            // У ряду з меню: довге натискання/правий клік по панелі не відкриває перемикач режиму.
+            onContextMenu={docked ? (e) => e.stopPropagation() : undefined}
+            onPointerDown={docked ? (e) => e.stopPropagation() : undefined}
+        >
+            <div
+                className={cn(
+                    'flex items-center gap-2 p-2 pl-3',
+                    docked
+                        ? 'gc-dock-bar h-full'
+                        : 'glass rounded-2xl shadow-lg',
+                )}
+            >
                 {voice.status === 'connecting' ? (
                     <Loader2 className="size-4 shrink-0 animate-spin text-white/60" />
                 ) : (
@@ -79,6 +112,53 @@ export function VoiceBar() {
                         <MicOff className="size-4" />
                     )}
                 </button>
+                {/* Камера й екран — у дзвінках, LiveCast і голосових кімнатах (№235). */}
+                {(voice.kind === 'call' ||
+                    voice.kind === 'broadcast' ||
+                    voice.kind === 'room') && (
+                    <>
+                        <button
+                            type="button"
+                            onClick={toggleCamera}
+                            disabled={voice.status !== 'connected'}
+                            aria-label={
+                                voice.cameraOn
+                                    ? tr('Вимкнути камеру')
+                                    : tr('Увімкнути камеру')
+                            }
+                            className={cn(
+                                iconBtn,
+                                voice.cameraOn
+                                    ? 'bg-white/[0.06] text-white hover:bg-white/10'
+                                    : 'bg-rose-500/15 text-rose-200 hover:bg-rose-500/25',
+                            )}
+                        >
+                            {voice.cameraOn ? (
+                                <Video className="size-4" />
+                            ) : (
+                                <VideoOff className="size-4" />
+                            )}
+                        </button>
+                        <button
+                            type="button"
+                            onClick={toggleScreenShare}
+                            disabled={voice.status !== 'connected'}
+                            aria-label={
+                                voice.screenShareOn
+                                    ? tr('Зупинити екран')
+                                    : tr('Поділитися екраном')
+                            }
+                            className={cn(
+                                iconBtn,
+                                voice.screenShareOn
+                                    ? 'bg-emerald-500/20 text-emerald-200 hover:bg-emerald-500/30'
+                                    : 'bg-white/[0.06] text-white hover:bg-white/10',
+                            )}
+                        >
+                            <MonitorUp className="size-4" />
+                        </button>
+                    </>
+                )}
                 <button
                     type="button"
                     onClick={toggleDeafen}

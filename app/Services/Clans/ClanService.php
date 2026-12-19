@@ -14,6 +14,7 @@ use App\Models\Game;
 use App\Models\User;
 use App\Services\ImageStorage;
 use App\Services\Messenger;
+use App\Services\Partners\Packs;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -127,6 +128,10 @@ class ClanService
         }
         if (! $invited && ($clan->join_mode === Clan::JOIN_CLOSED || ! $clan->is_recruiting)) {
             throw ValidationException::withMessages(['clan' => 'Набір у клан зараз закрито.']);
+        }
+        $cap = Packs::limit('clan_members', Packs::clan($clan));
+        if (ClanMember::query()->where('clan_id', $clan->id)->where('status', ClanMember::STATUS_ACTIVE)->count() >= $cap) {
+            throw ValidationException::withMessages(['clan' => $cap >= Packs::limit('clan_members', true) ? 'У клані вже максимум учасників.' : 'У клані вже '.$cap.' учасників — більше з «Клан+».']);
         }
 
         $open = $invited || $clan->join_mode === Clan::JOIN_OPEN;
@@ -269,6 +274,24 @@ class ClanService
             $fill['permissions'] = $matrix;
         }
 
+        if (isset($data['settings']) && is_array($data['settings'])) {
+            $before = $clan->resolvedSettings();
+            $next = [];
+            foreach (Clan::DEFAULT_SETTINGS as $key => $default) {
+                $value = $data['settings'][$key] ?? $before[$key];
+                $next[$key] = is_bool($default) ? (bool) $value : max(0, min(21, (int) $value));
+            }
+            $fill['settings'] = $next;
+            $changed = array_keys(array_diff_assoc(array_map('intval', $next), array_map('intval', $before)));
+            if ($changed !== []) {
+                $labels = ['mvp' => 'Гравець місяця', 'bracket' => 'Турнірна сітка', 'nudge' => 'Нагадування неактивним', 'listen' => 'Слухати разом',
+                    'shifts_self_claim' => 'Зміни: самі беруть', 'shifts_week_limit' => 'Зміни: ліміт на тиждень', 'shifts_remind' => 'Зміни: нагадування'];
+                $this->log($clan, $actor->user, 'settings', 'Функції: '.implode(', ', array_map(
+                    fn (string $k) => ($labels[$k] ?? $k).' → '.(is_bool($next[$k]) ? ($next[$k] ? 'увімк.' : 'вимк.') : $next[$k]),
+                    $changed,
+                )));
+            }
+        }
         $clan->update($fill);
         if ($logo) {
             $old = $clan->logo_path;
@@ -489,7 +512,7 @@ class ClanService
         $base = Str::limit(Str::slug($name) ?: 'clan', 60, '');
         $slug = $base;
         $n = 2;
-        while (Clan::query()->where('slug', $slug)->exists()) {
+        while (Clan::withTrashed()->where('slug', $slug)->exists()) {
             $slug = $base.'-'.$n++;
         }
 

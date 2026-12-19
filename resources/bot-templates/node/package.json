@@ -1,0 +1,15 @@
+{
+  "name": "gamecon-bot-starter",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Стартовий бот GameCon на Node.js без залежностей (gamecon.js)",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node --env-file=.env src/index.js",
+    "gateway": "node --env-file=.env src/gateway.js",
+    "register": "node --env-file=.env src/register.js"
+  }
+}

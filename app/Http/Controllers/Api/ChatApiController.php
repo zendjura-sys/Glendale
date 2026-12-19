@@ -6,9 +6,11 @@ use App\Http\Controllers\MessageController;
 use App\Models\Conversation;
 use App\Models\MessageAttachment;
 use App\Models\User;
+use App\Services\ChatCatchUp;
 use App\Services\FriendshipService;
 use App\Services\Messenger;
 use App\Services\MessengerPresenter;
+use App\Services\PostCards;
 use App\Services\Voice\Calls;
 use App\Support\Settings\SiteSettings;
 use Illuminate\Http\JsonResponse;
@@ -39,7 +41,12 @@ class ChatApiController extends ApiController
         abort_if($me === null, 404);
 
         return response()->json([
-            'conversation' => [...$this->presenter->details($conversation, $user, $me, $this->messenger), ...$calls->forViewer($conversation, $user)],
+            'conversation' => [
+                ...$this->presenter->details($conversation, $user, $me, $this->messenger),
+                ...$calls->forViewer($conversation, $user),
+                // «Поки тебе не було» — до позначки прочитаного (як на сайті).
+                'catch_up' => app(ChatCatchUp::class)->for($conversation, $user, $me->last_read_message_id),
+            ],
             'history' => $this->presenter->history($conversation),
         ]);
     }
@@ -100,6 +107,12 @@ class ChatApiController extends ApiController
         $this->messenger->setMuted($conversation, $this->user($request), $data['muted']);
 
         return response()->json(['ok' => true]);
+    }
+
+    /** Пошук кіно, музики, гри чи сервера для картки в чаті (скріпка). */
+    public function cards(Request $request, MessageController $messages): JsonResponse
+    {
+        return $messages->cards($request, app(PostCards::class));
     }
 
     public function stickers(MessageController $messages): JsonResponse

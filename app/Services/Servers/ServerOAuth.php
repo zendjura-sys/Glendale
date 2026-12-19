@@ -239,6 +239,7 @@ class ServerOAuth
             'profile_url' => URL::to('/'.$user->username),
             'verified_player' => $player !== null,
             'nickname' => $player?->nickname,
+            'whitelist' => app(ServerWhitelist::class)->status($server, $user->id),
         ];
         if (in_array('characters', $token->scopes, true)) {
             $data['characters'] = array_values(RpCharacter::query()->where('user_id', $user->id)->where('gta_server_id', $server->id)
@@ -265,8 +266,8 @@ class ServerOAuth
      * Сервер повідомляє онлайн і хто з гравців GameCon зараз у грі. Оновлюємо лише тих,
      * хто вже входив через цей сервер, — чужих людей сервер «підтвердити» не може.
      *
-     * @param  array{online?: int|null, max?: int|null, players?: list<array{user_id: int|string, nickname?: string|null, online?: bool}>}  $payload
-     * @return array{updated: int, ignored: int}
+     * @param  array{online?: int|null, max?: int|null, queue?: int|null, players?: list<array{user_id: int|string, nickname?: string|null, online?: bool}>}  $payload
+     * @return array{updated: int, ignored: int, quests: int}
      */
     public function sync(OAuthClient $client, array $payload): array
     {
@@ -277,12 +278,15 @@ class ServerOAuth
                 'players_online' => $online,
                 'players_max' => isset($payload['max']) ? max(0, (int) $payload['max']) : $server->players_max,
                 'players_peak' => max((int) $server->players_peak, $online),
+                'players_queue' => isset($payload['queue']) ? max(0, (int) $payload['queue']) : $server->players_queue,
                 'stats_updated_at' => now(),
             ])->save();
+            app(ServerUptime::class)->mark($server, true, 'sync');
         }
 
         $updated = 0;
         $ignored = 0;
+        $online = [];
         $known = ServerPlayer::query()->where('gta_server_id', $server->id)->get()->keyBy('user_id');
         foreach ($payload['players'] ?? [] as $row) {
             $player = $known->get((int) $row['user_id']);
@@ -298,9 +302,13 @@ class ServerOAuth
                 'last_seen_at' => $isOnline ? now() : $player->last_seen_at,
             ])->save();
             $updated++;
+            if ($isOnline) {
+                $online[] = (int) $player->user_id;
+            }
         }
+        $quests = app(ServerQuests::class)->tick($server, $online);
 
-        return ['updated' => $updated, 'ignored' => $ignored];
+        return ['updated' => $updated, 'ignored' => $ignored, 'quests' => $quests];
     }
 
     public function client(string $clientId, ?string $secret, bool $allowPublic = false): OAuthClient

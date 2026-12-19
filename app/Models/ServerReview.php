@@ -12,8 +12,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $gta_server_id
  * @property int $stars
  * @property string $body
+ * @property int|null $rating_admin
+ * @property int|null $rating_economy
+ * @property int|null $rating_optimization
  */
-#[Fillable(['user_id', 'gta_server_id', 'stars', 'body'])]
+#[Fillable(['user_id', 'gta_server_id', 'stars', 'body', 'rating_admin', 'rating_economy', 'rating_optimization'])]
 class ServerReview extends Model
 {
     /**

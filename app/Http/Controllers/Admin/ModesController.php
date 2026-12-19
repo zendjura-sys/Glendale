@@ -34,7 +34,40 @@ class ModesController extends Controller
             'plugins' => $plugins->catalog(),
             'features' => NetworkModes::FEATURES,
             'icons' => NetworkModes::ICONS,
+            'goals' => $this->modes->goals(),
+            'stats' => Inertia::defer(fn () => [...$this->modes->stats(), 'suggestions' => $this->modes->suggestions()]),
+            'themes' => NetworkModes::THEMES,
         ]);
+    }
+
+    /** Цілі «Зібрати свій» («Сім’я та RP», «Музика»…): назва, опис, значок, розділи й функції. */
+    public function goals(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'goals' => ['required', 'array', 'min:1', 'max:20'],
+            'goals.*.id' => ['required', 'string', 'regex:/^[a-z0-9-]{2,32}$/', 'distinct'],
+            'goals.*.name' => ['required', 'string', 'max:40'],
+            'goals.*.description' => ['nullable', 'string', 'max:200'],
+            'goals.*.icon' => ['required', 'string', 'in:'.implode(',', NetworkModes::ICONS)],
+            'goals.*.modules' => ['present', 'array'],
+            'goals.*.modules.*' => ['string'],
+            'goals.*.features' => ['present', 'array'],
+            'goals.*.features.*' => ['string', 'in:'.implode(',', NetworkModes::FEATURES)],
+        ]);
+        $this->modes->saveGoals(array_values($data['goals']));
+        Log::info('modes: goals updated', ['by' => $request->user()->id, 'goals' => array_column($data['goals'], 'id')]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Цілі збережено.']);
+
+        return back();
+    }
+
+    public function resetGoals(Request $request): RedirectResponse
+    {
+        $this->modes->saveGoals($this->modes->defaultGoals());
+        Log::info('modes: goals reset', ['by' => $request->user()->id]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Повернуто типові цілі.']);
+
+        return back();
     }
 
     public function update(Request $request): RedirectResponse
@@ -53,6 +86,9 @@ class ModesController extends Controller
             'modes.*.plugins_off' => ['present', 'array'],
             'modes.*.plugins_off.*' => ['string'],
             'modes.*.features' => ['present', 'array'],
+            'modes.*.look' => ['sometimes', 'array'],
+            'modes.*.look.theme' => ['sometimes', 'string', 'in:'.implode(',', NetworkModes::THEMES)],
+            'modes.*.look.motion' => ['sometimes', 'boolean'],
         ]);
         $enabled = array_column(array_filter($data['modes'], fn (array $mode) => (bool) $mode['enabled']), 'id');
         if ($enabled === []) {
