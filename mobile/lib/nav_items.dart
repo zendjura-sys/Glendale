@@ -85,11 +85,9 @@ List<NavItem> orderNav(List<NavItem> items, List<String> order) {
   return out;
 }
 
-final navMenu = NavItem('/menu', tr('Меню'), tr('Меню'), LucideIcons.layoutGrid, LucideIcons.layoutGrid500);
-
 const defaultNav = ['/feed', '/messages', '/friends', '/events'];
 
-/// Скільки розділів поміщається поруч із «Меню».
+/// Скільки розділів поміщається у нижній панелі.
 const maxNav = 4;
 
 NavItem? navItem(String path) {
@@ -109,7 +107,7 @@ List<String> cleanNav(Iterable<String> paths) {
   return out;
 }
 
-/// Індекс закріпленого розділу для поточного шляху; `null` — підсвічується «Меню».
+/// Індекс закріпленого розділу для поточного шляху; `null` — немає активної вкладки.
 int? navIndexFor(List<String> tabs, String path, {String? username}) {
   for (var i = 0; i < tabs.length; i++) {
     final tab = tabs[i];

@@ -1,4 +1,6 @@
 import 'nav_items.dart';
+import 'settings.dart' show NavEditor;
+import 'sections.dart' show MoreInGameCon;
 import 'chrome.dart';
 import 'presence.dart';
 import 'status_emoji.dart';
@@ -314,32 +316,22 @@ class LobbyHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final session = AppScope.of(context).session;
-    final layout = session.navigation;
-    final links = {for(final item in layout.items.values) item.path.substring(1):item};
-    final slides = layout.zones[NavZone.carousel]!.map((p)=>p.substring(1)).toList();
-    return Column(
-      children: [
-        if (slides.isNotEmpty) ...[
-          _LobbyCarousel(key: ValueKey(slides.join(',')), slides: slides, links: links, ready: ready, busy: busy, onToggle: onToggle),
-          const SizedBox(height: 12),
-        ],
-        LobbyShortcuts(layout: layout),
-        const SizedBox(height: 10),
-        Glass(
-          radius: 24,
-          padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 13),
-          onTap: () => context.push('/search'),
-          child: Row(
-            children: [
-              Icon(LucideIcons.search, size: 19, color: muted),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(tr('Пошук у GameCon'), style: body(14, color: muted)),
-              ),
+    return ListenableBuilder(
+      listenable: session,
+      builder: (context, _) {
+        final layout = session.navigation;
+        final links = {for (final item in layout.items.values) item.path.substring(1): item};
+        final slides = layout.zones[NavZone.carousel]!.map((p) => p.substring(1)).toList();
+        return Column(
+          children: [
+            if (slides.isNotEmpty) ...[
+              _LobbyCarousel(key: ValueKey(slides.join(',')), slides: slides, links: links, ready: ready, busy: busy, onToggle: onToggle),
+              const SizedBox(height: 12),
             ],
-          ),
-        ),
-      ],
+            LobbyShortcuts(layout: layout),
+          ],
+        );
+      },
     );
   }
 }
@@ -479,17 +471,17 @@ class _LobbyShortcutsState extends State<LobbyShortcuts> {
   @override
   Widget build(BuildContext context) {
     final session = AppScope.of(context).session;
-    final personal = personalLinks(session);
-    final items=widget.layout.items;
-    final primary=widget.layout.zones[NavZone.quick]!;
+    final items = widget.layout.items;
+    final primary = widget.layout.zones[NavZone.quick]!;
     HomeAction action(NavItem item) => (label: item.label, icon: item.icon, onTap: () => context.push(item.path));
-    final extra = <HomeAction>[
-      for(final path in widget.layout.zones[NavZone.more]!) action(items[path]!),
-      ...moreHomeActions(context,session,[...items.values,...personal]),
-      for(final item in personal) if(!items.containsKey(item.path)) action(item),
-      (label: tr('Мережевий статус'), icon: LucideIcons.circleDot, onTap: () => showPresenceSheet(context)),
-      if (session.pluginOn('status_emoji')) (label: tr('Статус'), icon: LucideIcons.smile, onTap: () => showStatusEmojiSheet(context)),
-    ];
+    final extra = <String, HomeAction>{
+      for (final path in widget.layout.zones[NavZone.more]!) path: action(items[path]!),
+      for (final item in [...extraSections(session), ...personalLinks(session)])
+        if (!items.containsKey(item.path)) item.path: action(item),
+      '/presence': (label: tr('Мережевий статус'), icon: LucideIcons.circleDot, onTap: () => showPresenceSheet(context)),
+      if (session.pluginOn('status_emoji'))
+        '/status': (label: tr('Статус'), icon: LucideIcons.smile, onTap: () => showStatusEmojiSheet(context)),
+    };
     final top = <HomeAction>[
       for (final key in primary)
         if (items[key] case final item?) action(item),
@@ -559,20 +551,283 @@ class _LobbyShortcutsState extends State<LobbyShortcuts> {
               child: open
                   ? Padding(
                       padding: const EdgeInsets.only(top: 7),
-                      child: grid(
-                        extra,
-                        box.maxWidth >= 520
-                            ? 5
-                            : wideLabels
-                            ? 3
-                            : 4,
-                      ),
+                      child: _Directory(actions: extra, close: () => setState(() => open = false)),
                     )
-                  : const SizedBox(width: double.infinity),
+                  : Padding(
+                      padding: const EdgeInsets.only(top: 10),
+                      child: Glass(
+                        radius: 24,
+                        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 13),
+                        onTap: () => context.push('/search'),
+                        child: Row(
+                          children: [
+                            Icon(LucideIcons.search, size: 19, color: muted),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(tr('Пошук у GameCon'), style: body(14, color: muted)),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
             ),
           ],
         );
       },
+    );
+  }
+}
+
+typedef HomeAction = ({String label, IconData icon, VoidCallback onTap});
+
+enum _Category {
+  games(LucideIcons.swords, 'league'),
+  social(LucideIcons.usersRound, 'talk'),
+  media(LucideIcons.radio, 'listen'),
+  personal(LucideIcons.bookmark, 'history'),
+  tools(LucideIcons.wandSparkles, 'settings');
+
+  const _Category(this.icon, this.art);
+  final IconData icon;
+  final String art;
+
+  String get label => switch (this) {
+    games => tr('Ігровий простір'),
+    social => tr('Спілкування'),
+    media => tr('Медіа'),
+    personal => tr('Особисте'),
+    tools => tr('Інструменти'),
+  };
+
+  static _Category forPath(String path) => switch (path) {
+    '/configs' || '/tools/nicknames' || '/map' || '/ideas' => tools,
+    '/music' || '/photos' || '/shows' || '/livecast' || '/podcasts' || '/articles' || '/moments' || '/games/trailers' || '/music/quiz' => media,
+    '/messages' || '/friends' || '/people' || '/phone' || '/communities' || '/discussions' || '/invite' || '/events' || '/feed' => social,
+    '/today' ||
+    '/saved' ||
+    '/later' ||
+    '/archive' ||
+    '/drafts' ||
+    '/starred' ||
+    '/keyword-alerts' ||
+    '/memories' ||
+    '/presence' ||
+    '/status' => personal,
+    _ => games,
+  };
+}
+
+class _Directory extends StatefulWidget {
+  const _Directory({required this.actions, required this.close});
+  final VoidCallback close;
+  final Map<String, HomeAction> actions;
+
+  @override
+  State<_Directory> createState() => _DirectoryState();
+}
+
+class _DirectoryState extends State<_Directory> {
+  final search = TextEditingController();
+  _Category? selected;
+  final pulses = <String, String>{};
+
+  Future<void> loadPulse(String path) async {
+    if (!widget.actions.containsKey(path) || pulses.containsKey(path)) return;
+    try {
+      final data = await AppScope.read(context).session.api.get(Api.site('$path/pulse'));
+      final live = intOf(data['live']);
+      if (!mounted || live == 0) return;
+      final audience = intOf(data[path == '/shows' ? 'listeners' : 'viewers']);
+      setState(() {
+        pulses[path] = path == '/shows'
+            ? tr('{rooms} в ефірі · {people} слухають', {'rooms': '$live', 'people': '$audience'})
+            : tr('{streams} наживо · {people} дивляться', {'streams': '$live', 'people': '$audience'});
+      });
+    } catch (_) {
+      // Статус може бути недоступним, але розділ усе одно відкривається.
+    }
+  }
+
+  @override
+  void dispose() {
+    search.dispose();
+    super.dispose();
+  }
+
+  void select(_Category? category) {
+    FocusScope.of(context).unfocus();
+    setState(() => selected = category);
+    if (category == _Category.media) {
+      unawaited(loadPulse('/shows'));
+      unawaited(loadPulse('/livecast'));
+    }
+  }
+
+  void edit() {
+    final scope = AppScope.read(context);
+    showModalBottomSheet<void>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheet) => AppScope(
+        session: scope.session,
+        player: scope.player,
+        child: SafeArea(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(sheet).height * .83),
+            child: const SingleChildScrollView(padding: EdgeInsets.all(12), child: NavEditor()),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget row(IconData icon, String title, VoidCallback onTap, {String? hint}) => InkWell(
+    onTap: onTap,
+    borderRadius: BorderRadius.circular(16),
+    child: ConstrainedBox(
+      constraints: BoxConstraints(minHeight: hint == null ? 48 : 59),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 7),
+        child: Row(
+          children: [
+            Icon(icon, size: 21, color: ink),
+            const SizedBox(width: 13),
+            Expanded(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: body(15, weight: FontWeight.w700)),
+                  if (hint != null)
+                    Text(
+                      hint,
+                      style: body(12, color: muted),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 6),
+            Icon(LucideIcons.chevronRight, color: muted, size: 18),
+          ],
+        ),
+      ),
+    ),
+  );
+
+  Widget feature(_Category category, HomeAction item) => Padding(
+    padding: const EdgeInsets.only(bottom: 5),
+    child: InkWell(
+      onTap: item.onTap,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(16),
+        child: Stack(
+          alignment: Alignment.centerLeft,
+          children: [
+            Positioned.fill(child: Image.asset('assets/family_sections/${category.art}.webp', fit: BoxFit.cover, excludeFromSemantics: true)),
+            const Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(gradient: LinearGradient(colors: [Colors.black87, Colors.black54, Colors.black26])),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 22),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(item.label, style: display(17).copyWith(color: Colors.white)),
+                  ),
+                  const Icon(LucideIcons.arrowRight, color: Colors.white, size: 20),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final groups = <_Category, Map<String, HomeAction>>{};
+    for (final entry in widget.actions.entries) {
+      (groups[_Category.forPath(entry.key)] ??= {})[entry.key] = entry.value;
+    }
+    final category = groups.containsKey(selected) ? selected : null;
+    final query = search.text.trim().toLowerCase();
+    final matches = widget.actions.values.where((a) => a.label.toLowerCase().contains(query));
+    final entries = groups[category];
+    final hero = entries == null ? null : entries['/game-nights'] ?? entries.values.first;
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        if (category != null) {
+          select(null);
+        } else if (search.text.isNotEmpty) {
+          setState(search.clear);
+        } else {
+          widget.close();
+        }
+      },
+      child: Glass(
+        padding: const EdgeInsets.fromLTRB(10, 5, 10, 10),
+        child: AnimatedSwitcher(
+          duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 180),
+          child: Column(
+            key: ValueKey(category),
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  if (category != null)
+                    IconButton(tooltip: tr('Усі розділи'), icon: const Icon(LucideIcons.chevronLeft), onPressed: () => select(null))
+                  else
+                    const SizedBox(width: 6),
+                  Expanded(child: Text(category?.label ?? tr('Усі розділи'), style: display(18))),
+                  IconButton(
+                    tooltip: tr('Розташування розділів'),
+                    onPressed: edit,
+                    icon: Icon(category == null ? LucideIcons.slidersHorizontal : LucideIcons.pencil, size: 19),
+                  ),
+                ],
+              ),
+              if (category == null) ...[
+                GcField(
+                  controller: search,
+                  label: tr('Знайти розділ'),
+                  icon: LucideIcons.search,
+                  dense: true,
+                  pill: true,
+                  onSubmit: () => FocusScope.of(context).unfocus(),
+                  onChanged: (_) => setState(() {}),
+                ),
+                const SizedBox(height: 4),
+                if (query.isEmpty) ...[
+                  for (final group in _Category.values)
+                    if (groups[group] case final entries?)
+                      row(group.icon, group.label, () => select(group), hint: entries.values.take(2).map((e) => e.label).join(' · ')),
+                  const MoreInGameCon(),
+                ] else ...[
+                  if (matches.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Text(tr('Нічого не знайдено'), style: body(14, color: muted)),
+                    ),
+                  for (final item in matches) row(item.icon, item.label, item.onTap),
+                ],
+              ] else if (entries != null && hero != null) ...[
+                feature(category, hero),
+                for (final entry in entries.entries)
+                  if (entry.value != hero) row(entry.value.icon, entry.value.label, entry.value.onTap, hint: pulses[entry.key]),
+              ],
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

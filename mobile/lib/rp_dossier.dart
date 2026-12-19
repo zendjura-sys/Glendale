@@ -28,7 +28,7 @@ class RpDossier extends StatelessWidget {
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           // Без скорочень: назва повністю, нижче — нік і сервер (переносяться, якщо довгі).
           Row(children: [
-            const Icon(LucideIcons.idCard, size: 16, color: Color(0xFF38BDF8)),
+            Icon(LucideIcons.idCard, size: 16, color: palette.isLight ? ink : const Color(0xFF38BDF8)),
             const SizedBox(width: 8),
             Expanded(child: Text(tr('RP-досьє персонажа'), style: body(13.5, weight: FontWeight.w700))),
           ]),
@@ -51,7 +51,7 @@ class RpDossier extends StatelessWidget {
                   child: Column(children: [
                     FittedBox(fit: BoxFit.scaleDown, child: Text(t.$1, maxLines: 1, style: body(11, color: muted))),
                     const SizedBox(height: 2),
-                    FittedBox(fit: BoxFit.scaleDown, child: Text(t.$2, maxLines: 1, style: body(13, color: t.$3, weight: FontWeight.w800))),
+                    FittedBox(fit: BoxFit.scaleDown, child: Text(t.$2, maxLines: 1, style: body(13, color: palette.isLight ? ink : t.$3, weight: FontWeight.w800))),
                   ]),
                 ),
               ),

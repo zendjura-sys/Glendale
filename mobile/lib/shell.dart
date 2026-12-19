@@ -434,7 +434,7 @@ class _AppShellState extends State<AppShell> {
                     // Відеодзвінок / демонстрація екрана поверх контенту.
                     if (inCall) const CallStage(),
                     // Острів — поверх усього, щоб розгорнуте меню й затемнення накривали екран.
-                    if (!wide && !hideChrome) Positioned.fill(child: IslandNav(session: widget.session, player: widget.player, path: path)),
+                    if (!wide && !hideChrome) Positioned.fill(child: IslandNav(session: widget.session, path: path)),
                   ],
                 ),
                 ),

@@ -90,7 +90,7 @@ import 'playing.dart';
 import 'push.dart';
 import 'boot_splash.dart';
 import 'verify_email.dart';
-import 'chrome.dart' show loadDockMenuStyle, signOut;
+import 'chrome.dart' show MyCenterScreen, signOut;
 import 'gamify.dart';
 import 'sound_fx.dart';
 import 'season.dart';
@@ -144,7 +144,6 @@ void overlayMain() {
           await downloads.load();
         } catch (_) {}
         await session.boot();
-        await loadDockMenuStyle();
         final router = buildRouter(session: session, player: player, initialLocation: '/feed', overlay: go);
         return (session: session, router: router, app: GameConApp(router: router, session: session, overlay: true));
       },
@@ -201,7 +200,6 @@ Future<void> main() async {
     if (isMobile) GcAudioHandler.attach(player),
     session.boot(),
     GcSoundEngine.instance.init(),
-    loadDockMenuStyle(),
   ]);
   // Лише для перевірки фонової музики на емуляторі в CI (.github/workflows/app-audio-check.yml):
   // збірка з --dart-define=GC_AUDIO_TEST_URL=… одразу вмикає трек. У звичайних збірках порожньо.
@@ -821,6 +819,7 @@ GoRouter buildRouter({required Session session, required TrackPlayer player, req
               ),
             ],
           ),
+          GoRoute(path: '/my-center', builder: (_, _) => MyCenterScreen(session: session)),
           GoRoute(path: '/notifications', builder: (_, _) => const NotificationsScreen()),
           GoRoute(
             path: '/settings',

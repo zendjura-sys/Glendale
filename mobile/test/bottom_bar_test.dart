@@ -18,12 +18,15 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Видимі нижні панелі: острів (схована панель має прозорість 0).
-List<String> _visibleBars(WidgetTester tester) => [
-      for (final key in const ['bottom-bar-nav'])
-        for (final w in tester.widgetList<Opacity>(find.descendant(of: find.byKey(ValueKey(key)), matching: find.byType(Opacity))).take(1))
-          if (w.opacity > 0) key,
-    ];
+/// Перевіряємо саму панель і доступність її вкладок для дотику.
+Rect _visibleDock(WidgetTester tester) {
+  final dock = find.byKey(const ValueKey('bottom-bar-nav'));
+  expect(dock, findsOneWidget);
+  for (final label in ['Головна', 'Чати', 'Друзі', 'Події']) {
+    expect(find.descendant(of: dock, matching: find.text(label)).hitTestable(), findsOneWidget);
+  }
+  return tester.getRect(dock);
+}
 
 void main() {
   test('привітання на Головній «Музики» — за часом доби, з ім\'ям, як на сайті', () {
@@ -64,8 +67,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 400));
 
         // Стрічка: острів, плеєр над ним.
-        expect(_visibleBars(tester), ['bottom-bar-nav']);
-        final island = tester.getRect(find.byKey(const ValueKey('bottom-bar-nav')));
+        final island = _visibleDock(tester);
         expect(tester.getRect(find.byType(MiniPlayer)).bottom, lessThanOrEqualTo(island.top + 0.5));
         expect(find.byType(TopBar), findsOneWidget);
 
@@ -74,7 +76,7 @@ void main() {
         for (var i = 0; i < 8; i++) {
           await tester.pump(const Duration(milliseconds: 100));
         }
-        expect(_visibleBars(tester), ['bottom-bar-nav']);
+        expect(_visibleDock(tester), island);
         expect(find.byType(TopBar), findsOneWidget);
         expect(find.byType(MusicNav), findsOneWidget);
         expect(find.text('Медіатека'), findsWidgets);
@@ -96,7 +98,7 @@ void main() {
         for (var i = 0; i < 8; i++) {
           await tester.pump(const Duration(milliseconds: 100));
         }
-        expect(_visibleBars(tester), ['bottom-bar-nav']);
+        expect(_visibleDock(tester), island);
         expect(find.byType(TopBar), findsOneWidget);
         expect(find.byType(MusicNav), findsNothing);
         await tester.pumpWidget(const SizedBox());

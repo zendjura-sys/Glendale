@@ -1,5 +1,9 @@
+import 'package:gamecon/nav_items.dart';
+import 'package:gamecon/chrome.dart';
+import 'package:gamecon/api.dart';
 import 'package:gamecon/lobby.dart';
 import 'package:gamecon/posts.dart';
+
 // Знімки оболонки (шапка, острів, бічне меню) для перевірки вигляду (лише локально: GC_SHOTS=dir).
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -19,6 +23,40 @@ import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fonts.dart';
+
+class _HubApi extends Api {
+  _HubApi() : super(() => null);
+
+  @override
+  Future<Map<String, dynamic>> get(String path, {Map<String, String>? headers}) async => path == Api.site('/me/hub')
+      ? {
+          'family': {
+            'name': 'APEX',
+            'slug': 'apex',
+            'treasury': 0,
+            'items': 8,
+            'pending_reports': 0,
+            'dossier': {
+              'nickname': 'Mark_Monsory [215976]',
+              'server': 'Verba Online',
+              'rank_title': 'Президент',
+              'balance': 0,
+              'warns': 0,
+              'warn_limit': 3,
+            },
+          },
+        }
+      : {};
+}
+
+class _PreviewSession extends Session {
+  _PreviewSession(super.prefs);
+
+  @override
+  Api get api => _hub;
+
+  final _hub = _HubApi();
+}
 
 class _Feed extends StatelessWidget {
   const _Feed();
@@ -71,8 +109,24 @@ void main() {
         final prefs = await SharedPreferences.getInstance();
         palette = light ? arcticPalette : neonPalette;
         addTearDown(() => palette = neonPalette);
-        final session = Session(prefs)
-          ..me = {'id': 1, 'name': 'Тоні Старк', 'first_name': 'Тоні', 'username': 'tonny', 'role': 'admin', 'email': 'tony@example.com', 'season': season, 'plugins': {'ready_to_play': true, 'server_tournaments': true, 'account_switcher': true}}
+        final session = _PreviewSession(prefs)
+          ..me = {
+            'id': 1,
+            'name': 'Тоні Старк',
+            'first_name': 'Тоні',
+            'username': 'tonny',
+            'role': 'admin',
+            'email': 'tony@example.com',
+            'season': season,
+            'plugins': {
+              'ready_to_play': true,
+              'server_tournaments': true,
+              'account_switcher': true,
+              'game_nights': true,
+              'duels': true,
+              'nick_generator': true,
+            },
+          }
           ..unreadChats = 3
           ..unreadNotifications = 2;
         tester.view.physicalSize = const Size(1170, 2532);
@@ -80,14 +134,28 @@ void main() {
         tester.view.padding = const FakeViewPadding(top: 120, bottom: 60);
         addTearDown(tester.view.reset);
         addTearDown(() => currentSeason.value = null);
-        final router = GoRouter(initialLocation: '/feed?preview=1', routes: [
-          ShellRoute(
-            builder: (_, _, child) => AppShell(session: session, player: TrackPlayer(), child: child),
-            routes: [GoRoute(path: '/feed', builder: (_, _) => const _Feed())],
-          ),
-        ]);
+        final router = GoRouter(
+          initialLocation: '/feed?preview=1',
+          routes: [
+            ShellRoute(
+              builder: (_, _, child) => AppShell(session: session, player: TrackPlayer(), child: child),
+              routes: [
+                GoRoute(path: '/feed', builder: (_, _) => const _Feed()),
+                GoRoute(
+                  path: '/my-center',
+                  builder: (_, _) => MyCenterScreen(session: session),
+                ),
+              ],
+            ),
+          ],
+        );
         final key = GlobalKey();
-        await tester.pumpWidget(RepaintBoundary(key: key, child: MaterialApp.router(debugShowCheckedModeBanner: false, theme: gameConTheme(), routerConfig: router)));
+        await tester.pumpWidget(
+          RepaintBoundary(
+            key: key,
+            child: MaterialApp.router(debugShowCheckedModeBanner: false, theme: gameConTheme(), routerConfig: router),
+          ),
+        );
         await tester.pump(const Duration(milliseconds: 300));
         expect(currentSeason.value, season);
         // Картинки прикрас і кажан вантажаться асинхронно — даємо їм декодуватися.
@@ -104,6 +172,7 @@ void main() {
             File('$out/$name.png').writeAsBytesSync(bytes!.buffer.asUint8List());
           });
         }
+
         await capture(label);
         if (season == null) {
           expect(find.text('Кіно'), findsNothing);
@@ -114,11 +183,49 @@ void main() {
           await tester.pump();
           await tester.pump(const Duration(milliseconds: 400));
           expect(find.text('Згорнути'), findsOneWidget);
-          expect(find.text('Збережене'), findsOneWidget);
+          expect(find.text('Усі розділи'), findsOneWidget);
           expect(find.text('Клани'), findsNothing);
           expect(find.text('Музика'), findsOneWidget);
-          expect(tester.getTopLeft(find.text('Пошук у GameCon')).dy, greaterThan(tester.getTopLeft(find.text('Збережене')).dy));
+          expect(find.text('Пошук у GameCon'), findsNothing);
           await capture('$label-more');
+          await tester.tap(find.text('Ігровий простір'));
+          await tester.pumpAndSettle();
+          expect(find.text('Ігровий вечір'), findsOneWidget);
+          expect(find.text('Дуелі'), findsOneWidget);
+          await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 180)));
+          await tester.pump();
+          await capture('$label-games');
+          if (light) {
+            await tester.tap(find.byTooltip('Усі розділи'));
+          } else {
+            await tester.binding.handlePopRoute();
+          }
+          await tester.pumpAndSettle();
+          final field = find.descendant(of: find.byType(LobbyShortcuts), matching: find.byType(EditableText));
+          await tester.enterText(field, 'ЗБЕРЕ');
+          await tester.pumpAndSettle();
+          expect(find.text('Збережене'), findsOneWidget);
+          expect(find.text('Дуелі'), findsNothing);
+          await tester.enterText(field, 'Клани');
+          await tester.pumpAndSettle();
+          expect(find.text('Нічого не знайдено'), findsOneWidget);
+          await tester.tap(find.text('Згорнути'));
+          await tester.pumpAndSettle();
+          expect(find.text('Пошук у GameCon'), findsOneWidget);
+          await tester.tap(find.text('Більше'));
+          await tester.pumpAndSettle();
+          expect(find.text('Усі розділи'), findsOneWidget);
+          await tester.tap(find.byTooltip('Розташування розділів'));
+          await tester.pumpAndSettle();
+          expect(find.byType(NavEditor), findsOneWidget);
+          Navigator.of(tester.element(find.byType(NavEditor))).pop();
+          await tester.pumpAndSettle();
+          await session.placeSection('/music', NavZone.more);
+          await tester.pumpAndSettle();
+          expect(find.text('Музика'), findsNothing);
+          await tester.tap(find.text('Медіа'));
+          await tester.pumpAndSettle();
+          expect(find.text('Музика'), findsOneWidget);
           await tester.tap(find.text('Згорнути'));
           await tester.pumpAndSettle();
           await tester.fling(find.text('Пограємо?'), const Offset(-320, 0), 900);
@@ -151,10 +258,17 @@ void main() {
           final prefs = await SharedPreferences.getInstance();
           palette = light ? arcticPalette : neonPalette;
           addTearDown(() => palette = neonPalette);
-          final session = Session(prefs)
+          final session = _PreviewSession(prefs)
             ..me = {
-              'id': 1, 'name': 'Тоні Старк', 'first_name': 'Тоні', 'username': 'tonny', 'role': 'admin', 'email': 'tony@example.com',
-              'plugins': {for (final key in ['tier_lists', 'duels', 'ideas_board', 'game_deals', 'game_backlog', 'nick_generator']) key: true},
+              'id': 1,
+              'name': 'Тоні Старк',
+              'first_name': 'Тоні',
+              'username': 'tonny',
+              'role': 'admin',
+              'email': 'tony@example.com',
+              'plugins': {
+                for (final key in ['tier_lists', 'duels', 'ideas_board', 'game_deals', 'game_backlog', 'nick_generator']) key: true,
+              },
             }
             ..unreadChats = 3
             ..unreadNotifications = 2;
@@ -162,21 +276,41 @@ void main() {
           tester.view.devicePixelRatio = ratio;
           tester.view.padding = const FakeViewPadding(top: 120, bottom: 60);
           addTearDown(tester.view.reset);
-          final router = GoRouter(initialLocation: '/feed?preview=1', routes: [
-            ShellRoute(
-              builder: (_, _, child) => AppShell(session: session, player: TrackPlayer(), child: child),
-              routes: [GoRoute(path: '/feed', builder: (_, _) => const _Feed())],
-            ),
-          ]);
+          final router = GoRouter(
+            initialLocation: '/feed?preview=1',
+            routes: [
+              ShellRoute(
+                builder: (_, _, child) => AppShell(session: session, player: TrackPlayer(), child: child),
+                routes: [
+                  GoRoute(path: '/feed', builder: (_, _) => const _Feed()),
+                  GoRoute(
+                    path: '/my-center',
+                    builder: (_, _) => MyCenterScreen(session: session),
+                  ),
+                ],
+              ),
+            ],
+          );
           final key = GlobalKey();
-          await tester.pumpWidget(RepaintBoundary(key: key, child: MaterialApp.router(debugShowCheckedModeBanner: false, theme: gameConTheme(), routerConfig: router)));
+          await tester.pumpWidget(
+            RepaintBoundary(
+              key: key,
+              child: MaterialApp.router(debugShowCheckedModeBanner: false, theme: gameConTheme(), routerConfig: router),
+            ),
+          );
           await tester.pump(const Duration(milliseconds: 300));
           expect(find.text('Головна'), findsWidgets);
           if (open) {
-            await tester.tap(find.bySemanticsLabel('Меню'));
-            await tester.pumpAndSettle(const Duration(milliseconds: 100));
-            // Меню Bento Hub: ігровий хаб, медіа, «Ще розділи» й «Про GameCon».
-            expect(find.text('Ще розділи'), findsOneWidget);
+            expect(find.bySemanticsLabel('Меню'), findsNothing);
+            await tester.drag(find.text('Головна').last, const Offset(0, -180));
+            await tester.pumpAndSettle();
+            expect(find.text('Ще розділи'), findsNothing);
+            await tester.tap(find.byTooltip('Меню облікового запису'));
+            await tester.pumpAndSettle();
+            await tester.tap(find.text('Мій центр'));
+            await tester.pumpAndSettle();
+            expect(find.text('RP-досьє персонажа'), findsOneWidget);
+            expect(find.text('Штаб сім’ї'), findsOneWidget);
             expect(find.text('Система'), findsNothing);
             expect(find.text('Про GameCon'), findsOneWidget);
           }
@@ -192,11 +326,8 @@ void main() {
 
           await shot(label);
           if (open) {
-            // Друга половина меню — прокрутка вниз.
-            final menu = tester.state<ScrollableState>(find.ancestor(of: find.text('Ще розділи'), matching: find.byType(Scrollable)).first);
-            menu.position.jumpTo(menu.position.maxScrollExtent);
-            await tester.pumpAndSettle(const Duration(milliseconds: 100));
-            await shot('$label-more');
+            await tester.ensureVisible(find.text('Про GameCon'));
+            await tester.pumpAndSettle();
             await tester.tap(find.text('Про GameCon'));
             await tester.pumpAndSettle();
             expect(find.text('Що нового'), findsOneWidget);

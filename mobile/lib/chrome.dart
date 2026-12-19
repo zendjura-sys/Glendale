@@ -1,11 +1,7 @@
 import 'ui/flat_glass.dart' show glassMenu;
 import 'dart:math' as math;
 
-import 'package:shared_preferences/shared_preferences.dart';
-
-
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -33,16 +29,8 @@ import 'offline.dart';
 // Хром застосунку — той самий, що на сайті (layouts/social-layout.tsx):
 //  - шапка на всю ширину з матового скла: логотип, пошук і кнопки;
 //  - планшет (широкий екран): ліворуч простий список розділів, як на комп'ютері;
-//  - телефон: острів унизу (як у iOS 26) — вкладки й «язичок»; острів тягнеться вгору й
-//    розгортається в меню з рештою розділів.
-
-/// Пружина, як SNAP на сайті (lib/motion.ts): stiffness 420, damping 36.
-const _snap = Duration(milliseconds: 380);
-const _snapCurve = Curves.easeOutExpo;
-
+//  - телефон: чотири вкладки, а каталог розділів розкривається в лобі.
 const _rose = Color(0xFFFF4D6D);
-
-Duration _motion(BuildContext context, Duration value) => MediaQuery.disableAnimationsOf(context) ? Duration.zero : value;
 
 bool _isActive(String tab, String path, String? username) => navIndexFor([tab], path, username: username) == 0;
 
@@ -369,6 +357,30 @@ class _UserMenu extends StatelessWidget {
             Icon(LucideIcons.chevronRight, size: 17, color: muted),
           ]),
         ),
+        PopupMenuItem(
+          value: 'center',
+          height: 62,
+          child: Row(
+            children: [
+              Icon(LucideIcons.panelsTopLeft, size: 20, color: ink),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(tr('Мій центр'), style: body(15, weight: FontWeight.w700)),
+                    Text(
+                      (session.modules?.contains('families') ?? true) ? tr('Персонаж, сім’я, GameCon+') : 'GameCon+',
+                      style: body(11.5, color: muted),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(LucideIcons.chevronRight, size: 17, color: muted),
+            ],
+          ),
+        ),
         if (session.isAdmin) item('admin', LucideIcons.layoutDashboard, tr('Адмін-панель')),
         item('support', LucideIcons.headset, tr('Звернення до підтримки')),
         item('language', LucideIcons.languages, tr('Мова')),
@@ -396,6 +408,8 @@ class _UserMenu extends StatelessWidget {
 
   void _onMenu(BuildContext context, String value) {
     switch (value) {
+      case 'center':
+        context.push('/my-center');
       case 'profile':
         context.go('/profile');
       case 'admin':
@@ -570,495 +584,125 @@ class SideList extends StatelessWidget {
 
 // ───────────────────────── Острів (телефон) ─────────────────────────
 
-/// Нижня панель-острів (як у iOS 26): капсула з вкладками й «язичком» угорі. Замість кнопки «Меню»
-/// острів тягнеться вгору — за язичок, свайпом по панелі або тапом — і розгортається в меню з рештою
-/// розділів; вкладки лишаються внизу того самого острова. Згорнути: свайп униз, тап по затемненню, «Назад».
-/// Як відкривати меню розділів у доку (Налаштування → Вигляд): false — язичок над вкладками
-/// (свайп угору чи дотик), true — п'ята кнопка «Меню» замість язичка.
-final dockMenuButton = ValueNotifier<bool>(false);
-
-Future<void> loadDockMenuStyle() async {
-  try {
-    dockMenuButton.value = (await SharedPreferences.getInstance()).getBool('dock_menu_button') ?? false;
-  } catch (_) {}
-}
-
-Future<void> setDockMenuStyle(bool button) async {
-  dockMenuButton.value = button;
-  try {
-    await (await SharedPreferences.getInstance()).setBool('dock_menu_button', button);
-  } catch (_) {}
-}
-
-class IslandNav extends StatefulWidget {
-  const IslandNav({required this.session, required this.player, required this.path, this.hidden = false, super.key});
+class IslandNav extends StatelessWidget {
+  const IslandNav({required this.session, required this.path, super.key});
   final Session session;
-  final TrackPlayer player;
   final String path;
-
-  /// Розділ має свою нижню панель (вкладки «Музики») — острів плавно ховається на її місці.
-  final bool hidden;
-
-  @override
-  State<IslandNav> createState() => _IslandNavState();
-}
-
-class _IslandNavState extends State<IslandNav> {
-  bool open = false;
-
-  void _style() => setState(() {});
-
-  @override
-  void initState() {
-    super.initState();
-    dockMenuButton.addListener(_style);
-  }
-
-  @override
-  void dispose() {
-    dockMenuButton.removeListener(_style);
-    super.dispose();
-  }
-
-  double drag = 0;
-  bool dragging = false;
-
-  void _set(bool value) {
-    if (value == open) return;
-    // Тактильний «клац» у момент фіксації меню (відкрили чи згорнули).
-    HapticFeedback.mediumImpact();
-    setState(() => open = value);
-  }
-
-  @override
-  void didUpdateWidget(IslandNav old) {
-    super.didUpdateWidget(old);
-    // Перехід на інший розділ (або схований острів) згортає меню.
-    if ((old.path != widget.path || widget.hidden) && open) open = false;
-  }
-
-  void _onDragUpdate(DragUpdateDetails d) => setState(() {
-        dragging = true;
-        drag += d.delta.dy;
-      });
-
-  void _onDragEnd(DragEndDetails d) {
-    final v = d.primaryVelocity ?? 0;
-    final next = !open && (drag < -24 || v < -300) ? true : (open && (drag > 48 || v > 400) ? false : open);
-    if (next != open) HapticFeedback.mediumImpact();
-    setState(() {
-      open = next;
-      drag = 0;
-      dragging = false;
-    });
-  }
-
-  void _go(String path) {
-    _set(false);
-    context.go(path);
-  }
 
   @override
   Widget build(BuildContext context) {
-    final session = widget.session;
     final tabs = session.navTabs;
-    final rest = [for (final item in visibleNav(session.modules, session.menuOrder)) if (item.path != '/profile' && !tabs.contains(item.path)) item];
-    final restActive = rest.any((i) => _isActive(i.path, widget.path, session.username));
-    final restBadge = rest.any((i) => i.path == '/messages') ? session.unreadChats : 0;
-    final tabItems = [for (final path in tabs) ?navItem(path)];
-    final activeTab = tabItems.indexWhere((item) => _isActive(item.path, widget.path, session.username));
-    final menuButton = dockMenuButton.value;
-    final menuTabs = math.min(tabItems.length, 4);
-    final media = MediaQuery.of(context);
-    final systemBottom = media.viewPadding.bottom;
-    final maxMenu = media.size.height - media.viewPadding.top - systemBottom - 160;
-
-    final island = AnimatedContainer(
-      duration: _motion(context, dragging ? Duration.zero : _snap),
-      curve: _snapCurve,
-      transform: Matrix4.translationValues(0, drag * 0.22, 0),
-      // Плаваючий док із матового скла (радіус 32); розгорнутий — меню розділів, і розмиття
-      // плавно густішає, щоб меню читалося над стрічкою.
-      // Радіус розмиття сталий (спека скла: blur не анімується); розгорнуте меню — щільніша заливка.
-      child: Builder(
-        builder: (context) => ArcticDockSurface(
-          blur: AppBlur.dock,
-          fill: open ? LinearGradient(colors: palette.isLight ? const [Color.fromRGBO(250, 250, 251, 0.94), Color.fromRGBO(250, 250, 251, 0.94)] : const [Color.fromRGBO(22, 24, 28, 0.94), Color.fromRGBO(22, 24, 28, 0.94)]) : null,
-          child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // Язичок свайп-меню: компактна крижана капсула; від початку свайпу — сапфірове сяйво.
-            // У режимі «Кнопка Меню» язичка немає — меню відкриває п'ята вкладка.
-            if (dockMenuButton.value && !open) const SizedBox(height: 8) else Semantics(
-              button: true,
-              label: open ? tr('Згорнути меню') : tr('Меню'),
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => _set(!open),
-                child: SizedBox(
-                  height: 12,
-                  width: double.infinity,
-                  child: Stack(
-                    alignment: Alignment.topCenter,
-                    children: [
-                      AnimatedContainer(
-                        margin: const EdgeInsets.only(top: 6),
-                        duration: _motion(context, const Duration(milliseconds: 200)),
-                        width: 32,
-                        height: 3.5,
-                        decoration: BoxDecoration(
-                          color: (palette.isLight ? const Color(0xFF0F1115) : Colors.white).withValues(alpha: dragging || open || restActive ? 0.55 : 0.22),
-                          borderRadius: BorderRadius.circular(2),
+    return Align(
+      alignment: Alignment.bottomCenter,
+      child: Padding(
+        padding: ArcticDock.sidesOf(context).copyWith(bottom: MediaQuery.viewPaddingOf(context).bottom + ArcticDock.bottom),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 560),
+          child: GestureDetector(
+            onLongPress: () => showModeSwitch(context),
+            child: ArcticDockSurface(
+              key: const ValueKey('bottom-bar-nav'),
+              height: ArcticDock.height,
+              child: Padding(
+                padding: const EdgeInsets.all(4),
+                child: ArcticDockTabs(
+                  items: [
+                    for (final path in tabs)
+                      if (navItem(path) case final item?)
+                        ArcticDockItem(
+                          icon: item.icon,
+                          activeIcon: item.activeIcon,
+                          label: item.label,
+                          badge: path == '/messages' && session.unreadChats > 0 ? _Badge(session.unreadChats) : null,
                         ),
-                      ),
-                      if (restBadge > 0 && !open)
-                        Positioned(
-                          top: 4,
-                          left: 0,
-                          right: 0,
-                          child: Center(child: Transform.translate(offset: const Offset(26, 0), child: Container(width: 7, height: 7, decoration: const BoxDecoration(color: _rose, shape: BoxShape.circle)))),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            AnimatedSize(
-              duration: _motion(context, _snap),
-              curve: _snapCurve,
-              alignment: Alignment.bottomCenter,
-              child: AnimatedOpacity(
-                duration: _motion(context, Duration(milliseconds: 220)),
-                opacity: open ? 1 : 0,
-                child: open
-                    ? ConstrainedBox(
-                        constraints: BoxConstraints(maxHeight: math.max(160, maxMenu)),
-                        child: SingleChildScrollView(
-                          padding: EdgeInsets.fromLTRB(12, 8, 12, 4),
-                          child: MenuContent(session: session, player: widget.player, path: widget.path, rest: rest, onGo: _go, onClose: () => _set(false)),
-                        ),
-                      )
-                    : SizedBox(width: double.infinity),
-              ),
-            ),
-            // Вкладки з перетічною світловою капсулою під активною.
-            Padding(
-              padding: EdgeInsets.fromLTRB(4, 0, 4, 4),
-              child: ArcticDockTabs(
-                // Язичок 12 + вкладки 48 + відступ 4 = висота доку 64.
-                height: 48,
-                // Вкладки доку; решта розділів — за язичком (свайп угору чи дотик) або за кнопкою «Меню».
-                items: [
-                  for (final item in menuButton ? tabItems.take(4) : tabItems) ArcticDockItem(icon: item.icon, activeIcon: item.activeIcon, label: item.label, badge: item.path == '/messages' && session.unreadChats > 0 ? _Badge(session.unreadChats) : null),
-                  if (menuButton) ArcticDockItem(icon: navMenu.icon, activeIcon: navMenu.activeIcon, label: navMenu.label, badge: restBadge > 0 && !open ? _Badge(restBadge) : null),
-                ],
-                current: menuButton && (open || (activeTab < 0 || activeTab >= menuTabs) && restActive)
-                    ? menuTabs
-                    : (open || activeTab < 0 || (menuButton && activeTab >= menuTabs) ? null : activeTab),
-                onTap: (i) {
-                  GcSoundEngine.instance.navTick();
-                  if (menuButton && i >= menuTabs) {
-                    _set(!open);
-                    return;
-                  }
-                  _go(tabItems[i].path);
-                },
-              ),
-            ),
-          ],
-        ),
-        ),
-      ),
-    );
-
-    return PopScope(
-      canPop: !open,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _set(false);
-      },
-      child: Stack(
-        children: [
-          Positioned.fill(
-            child: IgnorePointer(
-              ignoring: !open,
-              child: AnimatedOpacity(
-                duration: _motion(context, Duration(milliseconds: 200)),
-                opacity: open ? 1 : 0,
-                child: GestureDetector(
-                  onTap: () => _set(false),
-                  child: ColoredBox(color: Colors.black.withValues(alpha: 0.45)),
+                  ],
+                  current: navIndexFor(tabs, path, username: session.username),
+                  onTap: (i) {
+                    GcSoundEngine.instance.navTick();
+                    context.go(tabs[i]);
+                  },
                 ),
               ),
             ),
           ),
-          Positioned(
-            left: ArcticDock.sidesOf(context).left,
-            right: ArcticDock.sidesOf(context).right,
-            bottom: systemBottom + ArcticDock.bottom,
-            child: Center(
-              child: ConstrainedBox(
-                constraints: BoxConstraints(maxWidth: 560),
-                // Заміна панелей: острів з'їжджає вниз і гасне, а на його місці з'являються вкладки розділу.
-                child: IgnorePointer(
-                  ignoring: widget.hidden,
-                  child: AnimatedSlide(
-                    duration: _motion(context, bottomBarSwap),
-                    curve: Curves.easeOutCubic,
-                    offset: widget.hidden ? Offset(0, 0.35) : Offset.zero,
-                    // Opacity, а не AnimatedOpacity: на повній видимості без шару прозорості,
-                    // інакше розмиття доку не бачило б стрічки під ним.
-                    child: TweenAnimationBuilder<double>(
-                      key: const ValueKey('bottom-bar-nav'),
-                      tween: Tween(end: widget.hidden ? 0 : 1),
-                      duration: _motion(context, bottomBarSwap),
-                      curve: Curves.easeOutCubic,
-                      builder: (context, v, child) => Opacity(opacity: v, child: child),
-                      child: GestureDetector(
-                        onVerticalDragUpdate: _onDragUpdate,
-                        onVerticalDragEnd: _onDragEnd,
-                        // Група 1: довге натискання на док — перемикач режиму.
-                        onLongPress: () => showModeSwitch(context),
-                        child: island,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
 }
 
-/// Вміст розгорнутого острова: профіль, GameCon+, решта розділів і службові посилання — пласко, без плиток.
-/// Меню «Bento Hub» — як на сайті: профіль і GameCon+, інформер тривог, ігровий хаб
-/// (штаб сім'ї й казна, плитки 2×2), медіа 1×4, «Ще розділи» й «Про GameCon».
-/// Поверхні суцільні: картки #0B1220, вкладене #121D31 (світла тема — білі й #F1F5F9).
-class MenuContent extends StatefulWidget {
-  const MenuContent({required this.session, required this.player, required this.path, required this.rest, required this.onGo, required this.onClose, super.key});
+class MyCenterScreen extends StatefulWidget {
+  const MyCenterScreen({required this.session, super.key});
   final Session session;
-  final TrackPlayer player;
-  final String path;
-  final List<NavItem> rest;
-  final ValueChanged<String> onGo;
-  final VoidCallback onClose;
 
   @override
-  State<MenuContent> createState() => _MenuContentState();
+  State<MyCenterScreen> createState() => _MyCenterScreenState();
 }
 
-class _MenuContentState extends State<MenuContent> {
+class _MyCenterScreenState extends State<MyCenterScreen> {
   Map<String, dynamic>? hub;
-  /// GameCast pulse (`/shows/pulse`) — як `GameCastTile` на сайті.
-  Map<String, dynamic>? castPulse;
-  /// LiveCast pulse (`/livecast/pulse`) — як `LiveCastTile` на сайті.
-  Map<String, dynamic>? livePulse;
-  bool more = false;
-
-  // Плитки меню — той самий пласкій матовий лід, що й картки стрічки.
-  Color get _l1 => palette.isLight ? const Color.fromRGBO(255, 255, 255, 0.6) : const Color.fromRGBO(255, 255, 255, 0.035);
-  Color get _l2 => palette.isLight ? const Color.fromRGBO(15, 23, 42, 0.035) : const Color.fromRGBO(255, 255, 255, 0.05);
+  bool failed = false;
   static const _sky = Color(0xFF38BDF8);
   static const _emerald = Color(0xFF34D399);
   static const _amber = Color(0xFFFBBF24);
   static const _cyan = Color(0xFF22D3EE);
   static const _red = Color(0xFFF87171);
-  static const _rose = Color(0xFFFB7185);
 
   @override
   void initState() {
     super.initState();
-    widget.session.api.get(Api.site('/me/hub')).then((d) {
-      if (mounted) setState(() => hub = mapOf(d));
-    }).catchError((_) {});
-    if (widget.session.pluginOn('live_shows')) {
-      widget.session.api.get(Api.site('/shows/pulse')).then((d) {
-        if (mounted) setState(() => castPulse = mapOf(d));
-      }).catchError((_) {});
+    _load();
+  }
+
+  bool loading = false;
+
+  Future<void> _load() async {
+    if (loading) return;
+    loading = true;
+    try {
+      final data = await widget.session.api.get(Api.site('/me/hub'));
+      if (!mounted) return;
+      setState(() {
+        hub = mapOf(data);
+        failed = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() => failed = true);
+    } finally {
+      loading = false;
     }
-    if (widget.session.pluginOn('livecast')) {
-      widget.session.api.get(Api.site('/livecast/pulse')).then((d) {
-        if (mounted) setState(() => livePulse = mapOf(d));
-      }).catchError((_) {});
-    }
   }
 
-  bool _on(String module) => widget.session.modules?.contains(module) ?? true;
-
-  Widget _block(Widget child) => Container(
-        margin: const EdgeInsets.only(bottom: 10),
-        padding: const EdgeInsets.all(10),
-        decoration: BoxDecoration(color: _l1, borderRadius: BorderRadius.circular(18)),
-        child: child,
-      );
-
-  Widget _inner({required Widget child, required VoidCallback onTap, EdgeInsets padding = const EdgeInsets.all(12)}) => ArcticPressable(
-        onTap: onTap,
-        scale: 0.96,
-        child: Container(
-          padding: padding,
-          decoration: BoxDecoration(color: _l2, borderRadius: BorderRadius.circular(14)),
-          child: child,
-        ),
-      );
-
-  Widget _tile(IconData icon, Color tone, String title, String hint, String path) => _inner(
-        onTap: () => widget.onGo(path),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Icon(icon, size: 22, color: tone),
-          const SizedBox(height: 10),
-          // Плитка фіксованої висоти: довгий підпис трохи зменшується, а не обрізається «…».
-          FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(title, maxLines: 1, softWrap: false, style: body(13.5, weight: FontWeight.w700))),
-          FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(hint, maxLines: 1, softWrap: false, style: body(11.5, color: muted))),
-        ]),
-      );
-
-  String get _castSummary {
-    final live = intOf(castPulse?['live']);
-    final listeners = intOf(castPulse?['listeners']);
-    if (castPulse == null) return tr('Подкасти наживо з #темами');
-    if (live == 0) return tr('Зараз тихо — почніть першу розмову');
-    if (listeners == 0) return tr('{rooms} в ефірі — заходьте першими', {'rooms': '$live'});
-    return tr('{rooms} в ефірі · {people} слухають', {'rooms': '$live', 'people': '$listeners'});
-  }
-
-  String get _liveCastSummary {
-    final live = intOf(livePulse?['live']);
-    final viewers = intOf(livePulse?['viewers']);
-    if (livePulse == null) return tr('Стріми камерою чи екраном');
-    if (live == 0) return tr('Ніхто не стрімить — будьте першими');
-    if (viewers == 0) return tr('{streams} наживо — зайдіть першими', {'streams': '$live'});
-    return tr('{streams} наживо · {people} дивляться', {'streams': '$live', 'people': '$viewers'});
-  }
-
-  /// Широка кнопка GameCast у меню — паритет з сайтом (еквалайзер + статус ефіру).
-  Widget _gameCastTile() {
-    final live = intOf(castPulse?['live']) > 0;
-    return _inner(
-      onTap: () => widget.onGo('/shows'),
-      padding: const EdgeInsets.fromLTRB(12, 12, 10, 12),
-      child: Row(children: [
-        Container(
-          width: 48,
-          height: 48,
-          decoration: BoxDecoration(
-            color: (live ? _rose : _sky).withValues(alpha: 0.15),
-            borderRadius: BorderRadius.circular(14),
-          ),
-          child: live
-              ? Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  for (final h in const [10.0, 18.0, 12.0, 20.0, 10.0]) ...[
-                    Container(
-                      width: 3,
-                      height: h,
-                      decoration: BoxDecoration(color: _rose, borderRadius: BorderRadius.circular(2)),
-                    ),
-                    const SizedBox(width: 2),
-                  ],
-                ])
-              : Icon(LucideIcons.audioLines, size: 22, color: _sky),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              Text('GameCast', style: body(15, weight: FontWeight.w800)),
-              const SizedBox(width: 8),
-              Container(
-                width: 8,
-                height: 8,
-                decoration: BoxDecoration(shape: BoxShape.circle, color: live ? _rose : muted.withValues(alpha: 0.45)),
-              ),
-              if (live) ...[
-                const SizedBox(width: 6),
-                Text(tr('НАЖИВО'), style: body(10, color: _rose, weight: FontWeight.w800)),
-              ],
-            ]),
-            const SizedBox(height: 2),
-            Text(_castSummary, maxLines: 1, overflow: TextOverflow.ellipsis, style: body(12, color: muted)),
-          ]),
-        ),
-        Icon(LucideIcons.chevronRight, size: 18, color: muted),
-      ]),
-    );
-  }
-
-  /// Широка кнопка LiveCast — еквалайзер + статус стріму (як на сайті).
-  Widget _liveCastTile() {
-    final live = intOf(livePulse?['live']) > 0;
-    return _inner(
-      onTap: () => widget.onGo('/livecast'),
-      padding: const EdgeInsets.fromLTRB(12, 12, 10, 12),
-      child: Row(children: [
-        Container(
-          width: 48,
-          height: 48,
-          decoration: BoxDecoration(
-            color: _rose.withValues(alpha: live ? 0.15 : 0.1),
-            borderRadius: BorderRadius.circular(14),
-          ),
-          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            for (final h in live
-                ? const [10.0, 18.0, 12.0, 20.0, 10.0]
-                : const [8.0, 12.0, 9.0, 14.0, 8.0]) ...[
-              Container(
-                width: 3,
-                height: h,
-                decoration: BoxDecoration(
-                  color: live ? _rose : _rose.withValues(alpha: 0.55),
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-              const SizedBox(width: 2),
-            ],
-          ]),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              Text('LiveCast', style: body(15, weight: FontWeight.w800)),
-              const SizedBox(width: 8),
-              Container(
-                width: 8,
-                height: 8,
-                decoration: BoxDecoration(shape: BoxShape.circle, color: live ? _rose : muted.withValues(alpha: 0.45)),
-              ),
-              if (live) ...[
-                const SizedBox(width: 6),
-                Text(tr('НАЖИВО'), style: body(10, color: _rose, weight: FontWeight.w800)),
-              ],
-            ]),
-            const SizedBox(height: 2),
-            Text(_liveCastSummary, maxLines: 1, overflow: TextOverflow.ellipsis, style: body(12, color: muted)),
-          ]),
-        ),
-        Icon(LucideIcons.chevronRight, size: 18, color: muted),
-      ]),
-    );
-  }
+  Widget _block(Widget child) => Padding(
+    padding: const EdgeInsets.only(bottom: 12),
+    child: Glass(child: child),
+  );
 
   Widget _row(IconData icon, String label, VoidCallback onTap, {Color? color}) => ArcticPressable(
-        onTap: onTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 44),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            child: Row(children: [
-              Icon(icon, size: 19, color: color ?? muted),
-              const SizedBox(width: 12),
-              Expanded(child: Text(label, style: body(15, color: color ?? ink.withValues(alpha: 0.85), weight: FontWeight.w500))),
-            ]),
-          ),
+    onTap: onTap,
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 44),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        child: Row(
+          children: [
+            Icon(icon, size: 19, color: color ?? muted),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                label,
+                style: body(15, color: color ?? ink.withValues(alpha: 0.85), weight: FontWeight.w500),
+              ),
+            ),
+          ],
         ),
-      );
+      ),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
     final session = widget.session;
-    final me = session.me ?? const {};
     final sub = session.subscription;
     final until = sub.proExpiresAt;
     final plus = sub.isPro;
@@ -1067,412 +711,187 @@ class _MenuContentState extends State<MenuContent> {
     final alerts = mapOf(hub?['alerts']);
     final alertCount = intOf(alerts['active_count']);
     final region = mapOf(alerts['region']);
-    // Посилання на профіль — лише одне: якщо «Сторінка» вже в нижній панелі, тут просто картка.
-    final profilePinned = !widget.rest.any((i) => i.path == '/profile');
-    const hubPaths = {'/profile', '/servers', '/clans', '/party', '/games', '/music', '/communities', '/photos', '/phone', '/families'};
-    final restSections = widget.rest.where((i) => !hubPaths.contains(i.path)).toList();
 
-    final identity = Row(children: [
-      Avatar(url: text(me['avatar_url']), name: text(me['name']) ?? tr('Я'), size: 46, online: true, frame: PlusMark.from(sub.style)?.frame),
-      const SizedBox(width: 12),
-      Expanded(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            Flexible(child: PlusNameRow(user: {...me, 'plus': sub.style}, style: body(15, weight: FontWeight.w700), animate: true)),
-            if (session.isAdmin) const Padding(padding: EdgeInsets.only(left: 4), child: Icon(LucideIcons.shieldCheck, size: 14, color: _amber)),
-          ]),
-          Text('@${session.username ?? ''}', style: body(12, color: muted)),
-        ]),
-      ),
-    ]);
-    // Кнопка перемикача — поруч із карткою, не всередині неї: інакше тап відкрив би профіль.
-    final profile = profilePinned ? Padding(padding: const EdgeInsets.all(4), child: identity) : ArcticPressable(onTap: () => widget.onGo('/profile'), child: Padding(padding: const EdgeInsets.all(4), child: identity));
-
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      // 1. Профіль і GameCon+
-      _block(Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(children: [
-          Expanded(child: profile),
-          AccountQuickButton(session: session, player: widget.player, onClose: widget.onClose),
-        ]),
-        AccountSwitcherList(session: session, player: widget.player, onClose: widget.onClose),
-        const SizedBox(height: 8),
-        // RP-досьє персонажа — для учасників сім'ї (дані /me/hub).
-        if (family['dossier'] is Map) ...[
-          RpDossier(data: mapOf(family['dossier']), onTap: () => widget.onGo('/families/${family['slug']}')),
-          const SizedBox(height: 8),
-        ],
-        _inner(
-          padding: const EdgeInsets.fromLTRB(10, 8, 8, 8),
-          onTap: () {
-            widget.onClose();
-            showProFeatures(context);
-          },
-          // Два ряди без скорочень: назва й статус угорі, строк і кнопка — нижче.
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Row(children: [
-              Container(
-                width: 30,
-                height: 30,
-                decoration: BoxDecoration(color: primary, borderRadius: BorderRadius.circular(9)),
-                child: const Icon(LucideIcons.plus, size: 17, color: Colors.white),
-              ),
-              const SizedBox(width: 10),
-              Expanded(child: Text('GameCon+', softWrap: false, style: body(14.5, weight: FontWeight.w800))),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                decoration: BoxDecoration(color: plus ? _emerald.withValues(alpha: 0.15) : fg.withValues(alpha: 0.07), borderRadius: BorderRadius.circular(20)),
-                child: Text(plus ? tr('Активний') : tr('Не активний'), style: body(11.5, color: plus ? _emerald : muted, weight: FontWeight.w700)),
-              ),
-            ]),
-            const SizedBox(height: 10),
-            Row(children: [
-              Expanded(child: Text(plus ? tr('Ще {n} дн.', {'n': '$days'}) : tr('Рамки, ник, теми й більше'), style: body(12.5, color: muted))),
-              const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                decoration: BoxDecoration(color: primary.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(12)),
-                child: Text(plus ? tr('Продовжити') : tr('Оформити'), style: body(13, color: accent, weight: FontWeight.w700)),
-              ),
-            ]),
-          ]),
-        ),
-      ])),
-
-      // 2. Інформер тривог (лише для України — вирішує сервер)
-      if (session.me?['air_alerts'] == true)
-        _block(ArcticPressable(
-          onTap: () => widget.onGo('/alerts'),
-          child: Row(children: [
-            Container(
-              width: 42,
-              height: 42,
-              decoration: BoxDecoration(color: (alertCount > 0 ? _red : _emerald).withValues(alpha: 0.15), borderRadius: BorderRadius.circular(12)),
-              child: Icon(LucideIcons.siren, size: 21, color: alertCount > 0 ? _red : _emerald),
+    final families = session.modules?.contains('families') ?? true;
+    final slug = text(family['slug']);
+    return ScreenScroll(
+      onRefresh: _load,
+      children: [
+        PageTitle(tr('Мій центр'), back: true),
+        if (failed)
+          _block(_row(LucideIcons.refreshCw, tr('Не вдалося оновити. Спробувати ще'), _load))
+        else if (hub == null)
+          const LinearProgressIndicator(),
+        if (families && family['dossier'] is Map)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Glass(
+              padding: EdgeInsets.zero,
+              child: RpDossier(data: mapOf(family['dossier']), onTap: () => context.push(slug == null ? '/families' : '/families/$slug')),
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(alertCount > 0 ? tr('Тривога в {n} обл.', {'n': '$alertCount'}) : tr('Тривог немає'), style: body(14.5, weight: FontWeight.w700)),
-                Text(
-                  region.isEmpty
-                      ? tr('Оберіть свій регіон на мапі')
-                      : region['active'] == true
-                          ? tr('{name}: тривога', {'name': '${region['name']}'})
-                          : tr('{name}: спокійно', {'name': '${region['name']}'}),
-                  style: body(12, color: muted),
-                ),
-              ]),
-            ),
-            Icon(LucideIcons.chevronRight, size: 18, color: muted),
-          ]),
-        )),
-
-      // 3. Ігровий хаб і RP
-      _block(Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        if (_on('families'))
-          _inner(
-            onTap: () => widget.onGo(family.isEmpty ? '/families' : '/families/${family['slug']}'),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Row(children: [
-                const Icon(LucideIcons.shieldHalf, size: 18, color: _sky),
-                const SizedBox(width: 8),
-                Expanded(child: Text(tr('Штаб сім’ї & Казна'), style: body(13.5, weight: FontWeight.w700))),
-                if (family.isNotEmpty) Flexible(child: Text('${family['name']}', style: body(12, color: muted))) else Icon(LucideIcons.chevronRight, size: 18, color: muted),
-              ]),
-              const SizedBox(height: 10),
-              if (family.isEmpty)
-                Text(tr('Знайдіть сім’ю або створіть свою'), style: body(12, color: muted))
-              else
-                Row(children: [
-                  for (final (icon, tone, value, label) in [
-                    (LucideIcons.coins, _amber, '${family['treasury']}', tr('Казна')),
-                    (LucideIcons.package, intOf(family['low_stock']) > 0 ? _amber : _emerald, '${family['items']}', intOf(family['low_stock']) > 0 ? tr('Закінчується: {n}', {'n': '${family['low_stock']}'}) : tr('Склад у нормі')),
-                    (LucideIcons.fileCheck, _cyan, '${family['pending_reports']}', tr('Звітів на перевірці')),
-                  ])
-                    Expanded(
-                      child: Container(
-                        margin: const EdgeInsets.symmetric(horizontal: 3),
-                        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-                        decoration: BoxDecoration(color: palette.isLight ? const Color.fromRGBO(15, 23, 42, 0.07) : const Color.fromRGBO(255, 255, 255, 0.12), borderRadius: BorderRadius.circular(10)),
-                        child: Column(children: [
-                          Icon(icon, size: 16, color: tone),
-                          const SizedBox(height: 4),
-                          Text(value, style: body(14, weight: FontWeight.w800)),
-                          FittedBox(fit: BoxFit.scaleDown, child: Text(label, maxLines: 1, softWrap: false, textAlign: TextAlign.center, style: body(10, color: muted))),
-                        ]),
-                      ),
-                    ),
-                ]),
-            ]),
           ),
-        const SizedBox(height: 8),
-        GridView.count(
-          crossAxisCount: 2,
-          shrinkWrap: true,
-          padding: EdgeInsets.zero,
-          physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: 8,
-          crossAxisSpacing: 8,
-          childAspectRatio: cellAspect(context, 1.55),
-          children: [
-            if (_on('servers')) _tile(LucideIcons.server, _sky, tr('Сервери GTA'), tr('Онлайн і моніторинг'), '/servers'),
-            if (_on('clans')) _tile(LucideIcons.swords, _amber, tr('Клани & Війни'), tr('Дипломатія й матчі'), '/clans'),
-            if (_on('party')) _tile(LucideIcons.radar, _emerald, tr('Пошук паті'), tr('Хто готовий грати'), '/party'),
-            if (_on('games')) _tile(LucideIcons.gamepad2, _cyan, tr('Ігри & FPS'), tr('Перевірка ПК, беклог, роздачі'), '/games'),
-          ],
-        ),
-        // GameCast — на ширину блоку, як `GameCastTile` на сайті (після сітки 2×2).
-        if (widget.session.pluginOn('live_shows')) ...[
-          const SizedBox(height: 8),
-          _gameCastTile(),
-        ],
-        if (widget.session.pluginOn('livecast')) ...[
-          const SizedBox(height: 8),
-          _liveCastTile(),
-        ],
-      ])),
-
-      // 4. Медіа й спільнота
-      _block(Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(children: [
-          for (final (module, icon, label, path) in [
-            ('music', LucideIcons.music, tr('Музика'), '/music'),
-            ('communities', LucideIcons.usersRound, tr('Спільноти'), '/communities'),
-            ('photos', LucideIcons.image, tr('Фото'), '/photos'),
-          ])
-            if (_on(module))
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 3),
-                  child: _inner(
-                    padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
-                    onTap: () => widget.onGo(path),
-                    child: Column(children: [
-                      Icon(icon, size: 21, color: _sky),
-                      const SizedBox(height: 6),
-                      FittedBox(fit: BoxFit.scaleDown, child: Text(label, maxLines: 1, softWrap: false, style: body(11.5, weight: FontWeight.w600))),
-                    ]),
+        if (families && hub != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Glass(
+              onTap: () => context.push(slug == null ? '/families' : '/families/$slug'),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Icon(LucideIcons.shieldHalf, size: 18, color: palette.isLight ? ink : _sky),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(tr('Штаб сім’ї'), style: body(13.5, weight: FontWeight.w700)),
+                      ),
+                      if (family.isNotEmpty)
+                        Flexible(
+                          child: Text('${family['name']}', style: body(12, color: muted)),
+                        )
+                      else
+                        Icon(LucideIcons.chevronRight, size: 18, color: muted),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  if (family.isEmpty)
+                    Text(tr('Знайдіть сім’ю або створіть свою'), style: body(12, color: muted))
+                  else
+                    Row(
+                      children: [
+                        for (final (icon, tone, value, label) in [
+                          (LucideIcons.coins, _amber, '${family['treasury']}', tr('Казна')),
+                          (
+                            LucideIcons.package,
+                            intOf(family['low_stock']) > 0 ? _amber : _emerald,
+                            '${family['items']}',
+                            intOf(family['low_stock']) > 0 ? tr('Закінчується: {n}', {'n': '${family['low_stock']}'}) : tr('Склад у нормі'),
+                          ),
+                          (LucideIcons.fileCheck, _cyan, '${family['pending_reports']}', tr('Звітів на перевірці')),
+                        ])
+                          Expanded(
+                            child: Container(
+                              margin: const EdgeInsets.symmetric(horizontal: 3),
+                              padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+                              decoration: BoxDecoration(
+                                color: palette.isLight ? const Color.fromRGBO(0, 0, 0, 0.07) : const Color.fromRGBO(255, 255, 255, 0.12),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Column(
+                                children: [
+                                  Icon(icon, size: 16, color: palette.isLight ? ink : tone),
+                                  const SizedBox(height: 4),
+                                  Text(value, style: body(14, weight: FontWeight.w800)),
+                                  FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text(
+                                      label,
+                                      maxLines: 1,
+                                      softWrap: false,
+                                      textAlign: TextAlign.center,
+                                      style: body(10, color: muted),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                ],
+              ),
+            ),
+          ),
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Glass(
+            onTap: () => showProFeatures(context),
+            child: Row(
+              children: [
+                const LogoMark(size: 36),
+                const SizedBox(width: 12),
+                Expanded(
+                  flex: 2,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('GameCon+', style: display(16)),
+                      Text(
+                        plus ? (until == null ? tr('Активний') : tr('Ще {n} дн.', {'n': '$days'})) : tr('Рамки, нік, теми й більше'),
+                        style: body(12, color: muted),
+                      ),
+                    ],
                   ),
                 ),
-              ),
-        ]),
-        const SizedBox(height: 8),
-        Row(children: [
-          if (_on('phone'))
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.only(right: 4),
-                child: _inner(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-                  onTap: () => widget.onGo('/phone'),
-                  child: Row(children: [const Icon(LucideIcons.phone, size: 17, color: _emerald), const SizedBox(width: 8), Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text(tr('Телефон'), maxLines: 1, softWrap: false, style: body(13.5, weight: FontWeight.w600))))]),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: Text(plus ? tr('Продовжити') : tr('Оформити'), style: body(13, weight: FontWeight.w700)),
+                  ),
                 ),
-              ),
+              ],
             ),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.only(left: 4),
-              child: _inner(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-                onTap: () => widget.onGo('/saved'),
-                child: Row(children: [const Icon(LucideIcons.bookmark, size: 17, color: _amber), const SizedBox(width: 8), Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text(tr('Збережене'), maxLines: 1, softWrap: false, style: body(13.5, weight: FontWeight.w600))))]),
-              ),
-            ),
-          ),
-        ]),
-        ArcticPressable(
-          onTap: () => setState(() => more = !more),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(6, 12, 6, 4),
-            child: Row(children: [
-              Text(tr('Ще розділи'), style: body(12.5, color: muted, weight: FontWeight.w700)),
-              const Spacer(),
-              AnimatedRotation(turns: more ? 0.5 : 0, duration: const Duration(milliseconds: 200), child: Icon(LucideIcons.chevronDown, size: 18, color: muted)),
-            ]),
           ),
         ),
-        if (more) ...[
-          if (restSections.isNotEmpty)
-            _MenuGroup(
-              title: tr('Розділи'),
-              items: [for (final item in restSections) (icon: item.icon, label: item.label, onTap: () => widget.onGo(item.path), color: null)],
-            ),
-          for (final group in _menuGroups(session, widget.rest, widget.onGo))
-            if (group.items.isNotEmpty) _MenuGroup(title: group.title, items: group.items),
-          const SizedBox(height: 8),
-          const MoreInGameCon(),
-        ],
-      ])),
-
-      _block(_row(LucideIcons.info, tr('Про GameCon'), () async {
-        final updates = await showGcSheet<bool>(
-          context,
-          title: tr('Про GameCon'),
-          subtitle: tr('Версія {v}', {'v': whatsNewVersion}),
-          builder: (sheet) => Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-            child: _row(LucideIcons.sparkles, tr('Що нового'), () => Navigator.pop(sheet, true), color: ink),
-          ),
-        );
-        if (updates == true && context.mounted) {
-          await showWhatsNew(context, session.prefs, force: true);
-        }
-      }, color: ink)),
-    ]);
-  }
-}
-
-typedef _MenuEntry = ({IconData icon, String label, VoidCallback onTap, Color? color});
-
-/// Категорії меню розділів: «Моє», «Для гравців», «Спільнота».
-List<({String title, List<_MenuEntry> items})> _menuGroups(Session session, List<NavItem> rest, ValueChanged<String> onGo) {
-  final shown = {for (final item in rest) item.path};
-  _MenuEntry go(IconData icon, String label, String path) => (icon: icon, label: label, onTap: () => onGo(path), color: null);
-  bool fresh(String path) => !shown.contains(path);
-  return [
-    (
-      title: tr('Моє'),
-      items: <_MenuEntry>[
-        if (fresh('/today')) go(LucideIcons.sparkles, tr('Сьогодні — зведення дня'), '/today'),
-        if (fresh('/saved')) go(LucideIcons.bookmark, tr('Збережене'), '/saved'),
-        if (fresh('/later')) go(LucideIcons.clock, tr('Прочитати пізніше'), '/later'),
-        if (fresh('/archive')) go(LucideIcons.archive, tr('Архів записів'), '/archive'),
-        if (fresh('/drafts')) go(LucideIcons.filePen, tr('Чернетки'), '/drafts'),
-        if (fresh('/starred')) go(LucideIcons.star, tr('Обрані повідомлення'), '/starred'),
-        if (fresh('/keyword-alerts')) go(LucideIcons.bellRing, tr('Сповіщення за словами'), '/keyword-alerts'),
-      ],
-    ),
-    (
-      title: tr('Для гравців'),
-      items: <_MenuEntry>[
-        if (session.pluginOn('game_backlog') && fresh('/games/backlog')) go(LucideIcons.listChecks, tr('Мій беклог'), '/games/backlog'),
-        if (session.pluginOn('steam_patch_news') && fresh('/games/news')) go(LucideIcons.newspaper, tr('Новини моїх ігор'), '/games/news'),
-        if (session.pluginOn('pc_library') && fresh('/pc')) go(LucideIcons.monitor, tr('Мої ігри на ПК'), '/pc'),
-        if ((session.pluginOn('game_deals') || session.pluginOn('game_giveaways')) && fresh('/games/deals')) go(LucideIcons.badgePercent, tr('Знижки й роздачі'), '/games/deals'),
-        if (session.pluginOn('tier_lists') && fresh('/tierlists')) go(LucideIcons.listOrdered, tr('Тір-листи'), '/tierlists'),
-        if (session.pluginOn('duels') && fresh('/duels')) go(LucideIcons.swords, tr('Дуелі'), '/duels'),
-        if (session.pluginOn('game_configs') && fresh('/configs')) go(LucideIcons.crosshair, tr('Конфіги й приціли'), '/configs'),
-        if (session.pluginOn('game_nights') && fresh('/game-nights')) go(LucideIcons.calendarClock, tr('Ігровий вечір'), '/game-nights'),
-        if (session.pluginOn('game_awards') && fresh('/games/awards')) go(LucideIcons.crown, tr('Гра року'), '/games/awards'),
-        if (session.pluginOn('game_trailers') && fresh('/games/trailers')) go(LucideIcons.clapperboard, tr('Трейлери'), '/games/trailers'),
-        if (session.pluginOn('game_trivia') && fresh('/games/trivia')) go(LucideIcons.trophy, tr('Вікторина дня'), '/games/trivia'),
-        if (session.pluginOn('game_journal') && fresh('/journal')) go(LucideIcons.bookOpen, tr('Ігровий щоденник'), '/journal'),
-        if (session.pluginOn('music_quiz') && fresh('/music/quiz')) go(LucideIcons.music2, tr('Вгадай пісню'), '/music/quiz'),
-        if (session.pluginOn('players_map') && fresh('/map')) go(LucideIcons.globe, tr('Карта гравців'), '/map'),
-        if (session.pluginOn('memories') && fresh('/memories')) go(LucideIcons.history, tr('Цього дня'), '/memories'),
-        if (session.pluginOn('nick_generator') && fresh('/tools/nicknames')) go(LucideIcons.wandSparkles, tr('Генератор ніків'), '/tools/nicknames'),
-      ],
-    ),
-    (
-      title: tr('Спільнота'),
-      items: <_MenuEntry>[
-        if ((session.modules?.contains('articles') ?? false) && fresh('/articles')) go(LucideIcons.bookOpen, tr('Статті'), '/articles'),
-        // GameCast — окрема картка в ігровому хабі (як на сайті), не дублюємо в «Ще».
-        if (fresh('/podcasts')) go(LucideIcons.mic, tr('Подкасти'), '/podcasts'),
-        if (session.pluginOn('ideas_board') && fresh('/ideas')) go(LucideIcons.lightbulb, tr('Дошка ідей'), '/ideas'),
-        if (fresh('/invite')) go(LucideIcons.userPlus, tr('Запросити друзів'), '/invite'),
-      ],
-    ),
-  ];
-}
-
-/// Категорія меню: тихий підпис і плашка з плитками у дві колонки.
-class _MenuGroup extends StatelessWidget {
-  const _MenuGroup({required this.title, required this.items});
-  final String title;
-  final List<_MenuEntry> items;
-
-  @override
-  Widget build(BuildContext context) {
-    final rows = <Widget>[];
-    for (var i = 0; i < items.length; i += 2) {
-      rows.add(Row(children: [
-        Expanded(child: _MenuTile(entry: items[i])),
-        Expanded(child: i + 1 < items.length ? _MenuTile(entry: items[i + 1]) : const SizedBox()),
-      ]));
-    }
-    return ArcticCascade(
-      child: Padding(
-        padding: EdgeInsets.only(top: 10),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Padding(padding: EdgeInsets.fromLTRB(10, 0, 10, 6), child: Text(title, style: body(12.5, color: faint, weight: FontWeight.w600))),
-          DecoratedBox(
-            decoration: BoxDecoration(color: ink.withValues(alpha: palette.isLight ? 0.04 : 0.05), borderRadius: BorderRadius.circular(16)),
-            child: Padding(padding: EdgeInsets.all(4), child: Column(children: rows)),
-          ),
-        ]),
-      ),
-    );
-  }
-}
-
-class _MenuTile extends StatelessWidget {
-  const _MenuTile({required this.entry});
-  final _MenuEntry entry;
-
-  @override
-  Widget build(BuildContext context) {
-    final color = entry.color;
-    return ArcticPressable(
-      onTap: entry.onTap,
-      scale: 0.95,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(minHeight: 46),
-        child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-          child: Row(children: [
-            Icon(entry.icon, size: 18, color: color ?? accent),
-            SizedBox(width: 10),
-            Expanded(child: Text(entry.label, maxLines: 2, style: body(13.5, color: color ?? ink.withValues(alpha: 0.88), weight: FontWeight.w500).copyWith(height: 1.15))),
-          ]),
-        ),
-      ),
-    );
-  }
-}
-
-String _date(DateTime d) => '${d.day.toString().padLeft(2, '0')}.${d.month.toString().padLeft(2, '0')}.${d.year}';
-
-/// Картка GameCon+ у меню — як `PlusMenuCard` на сайті: статус і скільки лишилося.
-class PlusMenuCard extends StatelessWidget {
-  const PlusMenuCard({required this.subscription, required this.onTap, super.key});
-  final SubscriptionController subscription;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final until = subscription.proExpiresAt;
-    final active = subscription.isPro;
-    final daysLeft = until == null ? 0 : math.max(0, until.difference(DateTime.now()).inHours ~/ 24 + 1);
-    return Material(
-      color: primary.withValues(alpha: palette.isLight ? 0.08 : 0.12),
-      borderRadius: BorderRadius.circular(16),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: Padding(
-          padding: EdgeInsets.all(14),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              PlusBadge(size: 26),
-              SizedBox(width: 10),
-              Text('GameCon+', style: display(15.5)),
-              Spacer(),
-              Container(
-                padding: EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                decoration: BoxDecoration(color: active ? green.withValues(alpha: 0.15) : fg.withValues(alpha: 0.07), borderRadius: BorderRadius.circular(20)),
-                child: Text(active ? tr('Активний') : tr('Не активний'), style: body(11, color: active ? green : muted, weight: FontWeight.w600)),
+        // Інформер тривог (лише для України — вирішує сервер)
+        if (hub != null && session.me?['air_alerts'] == true)
+          _block(
+            ArcticPressable(
+              onTap: () => context.push('/alerts'),
+              child: Row(
+                children: [
+                  Container(
+                    width: 42,
+                    height: 42,
+                    decoration: BoxDecoration(
+                      color: (alertCount > 0 ? _red : _emerald).withValues(alpha: 0.15),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Icon(LucideIcons.siren, size: 21, color: alertCount > 0 ? _red : _emerald),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          alertCount > 0 ? tr('Тривога в {n} обл.', {'n': '$alertCount'}) : tr('Тривог немає'),
+                          style: body(14.5, weight: FontWeight.w700),
+                        ),
+                        Text(
+                          region.isEmpty
+                              ? tr('Оберіть свій регіон на мапі')
+                              : region['active'] == true
+                              ? tr('{name}: тривога', {'name': '${region['name']}'})
+                              : tr('{name}: спокійно', {'name': '${region['name']}'}),
+                          style: body(12, color: muted),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Icon(LucideIcons.chevronRight, size: 18, color: muted),
+                ],
               ),
-            ]),
-            SizedBox(height: 8),
-            Text(
-              active && until != null ? '${tr('До {date}', {'date': _date(until)})} · ${tr('ще {n} дн.', {'n': '$daysLeft'})}' : tr('Більше можливостей для профілю та музики.'),
-              style: body(13, color: soft),
             ),
-          ]),
+          ),
+        _block(
+          _row(LucideIcons.info, tr('Про GameCon'), () async {
+            final updates = await showGcSheet<bool>(
+              context,
+              title: tr('Про GameCon'),
+              subtitle: tr('Версія {v}', {'v': whatsNewVersion}),
+              builder: (sheet) => Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                child: _row(LucideIcons.sparkles, tr('Що нового'), () => Navigator.pop(sheet, true), color: ink),
+              ),
+            );
+            if (updates == true && context.mounted) {
+              await showWhatsNew(context, session.prefs, force: true);
+            }
+          }, color: ink),
         ),
-      ),
+      ],
     );
   }
 }
@@ -1481,13 +900,12 @@ List<NavItem> personalLinks(Session session) {
   NavItem link(String path, String label, IconData icon) => NavItem(path, label, label, icon, icon);
   return [
     for (final item in visibleNav(session.modules))
-      if (const {'/saved','/photos','/quests','/cards'}.contains(item.path)) item,
+      if (const {'/saved', '/photos', '/quests', '/cards'}.contains(item.path)) item,
     link('/today', tr('Зведення дня'), LucideIcons.sparkles),
     link('/later', tr('Прочитати пізніше'), LucideIcons.clock),
     link('/archive', tr('Архів записів'), LucideIcons.archive),
     link('/drafts', tr('Чернетки'), LucideIcons.filePen),
-    if (session.modules?.contains('messages') ?? true)
-      link('/starred', tr('Обрані повідомлення'), LucideIcons.star),
+    if (session.modules?.contains('messages') ?? true) link('/starred', tr('Обрані повідомлення'), LucideIcons.star),
     link('/keyword-alerts', tr('Сповіщення за словами'), LucideIcons.bellRing),
     if (session.pluginOn('game_backlog')) link('/games/backlog', tr('Мій беклог'), LucideIcons.listChecks),
     if (session.pluginOn('steam_patch_news')) link('/games/news', tr('Новини моїх ігор'), LucideIcons.newspaper),
@@ -1496,15 +914,28 @@ List<NavItem> personalLinks(Session session) {
   ];
 }
 
-typedef HomeAction = ({String label, IconData icon, VoidCallback onTap});
-
-List<HomeAction> moreHomeActions(BuildContext context, Session session, List<NavItem> shown) {
-  final groups = _menuGroups(session, shown, (path) => context.push(path));
+List<NavItem> extraSections(Session session) {
+  NavItem go(IconData icon, String label, String path) => NavItem(path, label, label, icon, icon);
   return [
-    for (final group in groups.skip(1).take(2))
-      for (final entry in group.items)
-        (label:entry.label,icon:entry.icon,onTap:entry.onTap),
-    if (session.pluginOn('live_shows')) (label:'GameCast',icon:LucideIcons.radio,onTap:()=>context.push('/shows')),
-    if (session.pluginOn('livecast')) (label:'LiveCast',icon:LucideIcons.video,onTap:()=>context.push('/livecast')),
+    if (session.pluginOn('game_deals') || session.pluginOn('game_giveaways'))
+      go(LucideIcons.badgePercent, tr('Знижки й роздачі'), '/games/deals'),
+    if (session.pluginOn('tier_lists')) go(LucideIcons.listOrdered, tr('Тір-листи'), '/tierlists'),
+    if (session.pluginOn('duels')) go(LucideIcons.swords, tr('Дуелі'), '/duels'),
+    if (session.pluginOn('game_configs')) go(LucideIcons.crosshair, tr('Конфіги й приціли'), '/configs'),
+    if (session.pluginOn('game_nights')) go(LucideIcons.calendarClock, tr('Ігровий вечір'), '/game-nights'),
+    if (session.pluginOn('game_awards')) go(LucideIcons.crown, tr('Гра року'), '/games/awards'),
+    if (session.pluginOn('game_trailers')) go(LucideIcons.clapperboard, tr('Трейлери'), '/games/trailers'),
+    if (session.pluginOn('game_trivia')) go(LucideIcons.trophy, tr('Вікторина дня'), '/games/trivia'),
+    if (session.pluginOn('game_journal')) go(LucideIcons.bookOpen, tr('Ігровий щоденник'), '/journal'),
+    if (session.pluginOn('music_quiz')) go(LucideIcons.music2, tr('Вгадай пісню'), '/music/quiz'),
+    if (session.pluginOn('players_map')) go(LucideIcons.globe, tr('Карта гравців'), '/map'),
+    if (session.pluginOn('nick_generator')) go(LucideIcons.wandSparkles, tr('Генератор ніків'), '/tools/nicknames'),
+    if (session.modules?.contains('articles') ?? false) go(LucideIcons.bookOpen, tr('Статті'), '/articles'),
+    go(LucideIcons.mic, tr('Подкасти'), '/podcasts'),
+    if (session.pluginOn('ideas_board')) go(LucideIcons.lightbulb, tr('Дошка ідей'), '/ideas'),
+    go(LucideIcons.userPlus, tr('Запросити друзів'), '/invite'),
+
+    if (session.pluginOn('live_shows')) go(LucideIcons.radio, 'GameCast', '/shows'),
+    if (session.pluginOn('livecast')) go(LucideIcons.video, 'LiveCast', '/livecast'),
   ];
 }

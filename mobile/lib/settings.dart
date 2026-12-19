@@ -5,7 +5,6 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'sound_fx.dart';
 import 'backgrounds.dart';
-import 'chrome.dart' show dockMenuButton, setDockMenuStyle;
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -328,7 +327,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     // Вимкнені плагіни — без їхніх перемикачів (підтримка, тривоги).
                     if (session.pluginOn('support_tickets')) const _ShakeReportSwitch(),
                     if (session.pluginOn('air_alerts')) const _SpeakAlertsSwitch(),
-                    const _DockMenuStyle(),
                   ]),
                 ),
                 SettingsGroupLabel(tr('Ігри й оверлей')),
@@ -790,10 +788,10 @@ class _NavPreview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final items = [for (final t in tabs) navItem(t)!, if (dockMenuButton.value) navMenu];
+    final items = [for (final t in tabs) navItem(t)!];
     return Container(
       height: 58,
-      decoration: BoxDecoration(color: const Color(0xA60F0A1E), borderRadius: BorderRadius.circular(16)),
+      decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(16)),
       child: Row(children: [
         for (final item in items)
           Expanded(
@@ -1221,29 +1219,6 @@ class _GameOverlaySettingsState extends State<_GameOverlaySettings> with Widgets
       ],
     ]);
   }
-}
-
-/// Як відкривати меню розділів: язичок над вкладками (свайп угору) чи окрема кнопка «Меню» в доку.
-class _DockMenuStyle extends StatelessWidget {
-  const _DockMenuStyle();
-
-  @override
-  Widget build(BuildContext context) => ValueListenableBuilder<bool>(
-        valueListenable: dockMenuButton,
-        builder: (context, button, _) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          const SizedBox(height: 8),
-          Text(tr('Меню розділів у нижній панелі'), style: body(13, color: muted)),
-          const SizedBox(height: 6),
-          Segmented(
-            options: [
-              SegmentOption('handle', tr('Язичок (свайп)'), icon: LucideIcons.gripHorizontal),
-              SegmentOption('button', tr('Кнопка «Меню»'), icon: LucideIcons.layoutGrid),
-            ],
-            selected: button ? 'button' : 'handle',
-            onSelect: (v) => setDockMenuStyle(v == 'button'),
-          ),
-        ]),
-      );
 }
 
 /// Підпис групи налаштувань: дрібний заголовок над карткою, як у меню сайту.
