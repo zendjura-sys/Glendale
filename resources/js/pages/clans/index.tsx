@@ -1,3 +1,4 @@
+import { SpaceNavigation } from '@/components/gc/space-navigation';
 import { Head, Link, router } from '@inertiajs/react';
 import { Bell, Plus, Swords, Trophy, Users, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -90,7 +91,15 @@ export function ClanRow({ clan }: { clan: ClanCard }) {
 }
 
 /** Клани й гільдії: мої, пошук за назвою, типом і грою. */
-export default function ClansIndex({ mine, clans, filters, types }: Props) {
+export default function ClansIndex({
+    mine: memberships,
+    clans,
+    filters,
+    types,
+}: Props) {
+    const mine = memberships.filter(
+        (c) => !filters.type || c.type === filters.type,
+    );
     const [q, setQ] = useState(filters.q);
     const league = usePlugin('clan_league');
     const following = usePlugin('clan_follow');
@@ -119,11 +128,18 @@ export default function ClansIndex({ mine, clans, filters, types }: Props) {
 
     return (
         <>
-            <Head title={tr('Клани й гільдії')} />
+            <Head
+                title={
+                    filters.type ? types[filters.type] : tr('Клани й гільдії')
+                }
+            />
+            <SpaceNavigation
+                current={filters.type === 'guild' ? 'guild' : 'clans'}
+            />
             <div className="mb-4 flex flex-wrap items-center gap-3">
                 <h1 className="flex flex-1 items-center gap-2 font-display text-xl font-semibold text-white sm:text-2xl">
                     <Swords className="size-6 text-sky-400" />{' '}
-                    {tr('Клани й гільдії')}
+                    {filters.type ? types[filters.type] : tr('Клани й гільдії')}
                 </h1>
                 {following && (
                     <Link

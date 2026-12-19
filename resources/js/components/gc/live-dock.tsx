@@ -1,3 +1,4 @@
+import { dockKeys, PocketMenu } from '@/components/gc/section-placement';
 import { Link, router, usePage } from '@inertiajs/react';
 import { Gift, Headphones, Menu, Plus, ShieldAlert, Zap } from 'lucide-react';
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
@@ -240,23 +241,22 @@ export function LiveDock({
     variant?: 'dock' | 'header';
 }) {
     const header = variant === 'header';
-    const { auth } = usePage().props;
+    const { auth, nav } = usePage().props;
     const [open, setOpen] = useState(false);
     const reduce = useReducedMotion();
     const close = useCallback(() => setOpen(false), []);
     // Живі кнопки — у потоці сторінки (LiveChips у лобі), не плаваючі: нічого не перекривають.
     const slots: LiveSlot[] = [];
 
-    const fallback = ['feed', 'messages', 'friends', 'profile'];
     // Розділ, чий віджет уже стоїть у лобі, з навігації зникає — місце бере наступний.
     const shown = items.filter((i) => !covered.includes(i.key));
-    const wanted = auth.user.nav_tabs?.length ? auth.user.nav_tabs : fallback;
+    const wanted = dockKeys(auth.user.nav_tabs ?? [], nav);
     // Шапка: стільки значків, скільки вміщується; решта — у меню.
     const [fit, setFit] = useState(0);
     const barRef = useRef<HTMLDivElement>(null);
     useEffect(() => {
         // Міряємо вільне місце в шапці (батьківський nav), а не саму капсулу — вона за вмістом.
-        const el = barRef.current?.parentElement;
+        const el = barRef.current?.closest('nav');
         if (!header || !el) return;
         const measure = () =>
             setFit(
@@ -378,7 +378,14 @@ export function LiveDock({
                                 header && 'gc-dock-sheet--top',
                             )}
                         >
-                            <MenuHub onClose={close} />
+                            {header ? (
+                                <MenuHub onClose={close} />
+                            ) : (
+                                <PocketMenu
+                                    close={close}
+                                    create={openComposer}
+                                />
+                            )}
                         </m.div>
                     </>
                 )}
@@ -471,6 +478,7 @@ export function LiveDock({
                         </m.div>
                     )}
                 </AnimatePresence>
+
                 <div className={header ? 'contents' : 'gc-dock-row'}>
                     {/* Іде розмова — панель із «Завершити» стоїть ліворуч від меню на тій самій лінії. */}
                     {!header && <VoiceBar docked />}
@@ -546,7 +554,9 @@ export function LiveDock({
                                 index === Math.min(2, primary.length) - 1 ? (
                                 <Fragment key={item.key}>
                                     {link}
-                                    <CreateButton />
+                                    <span className="hidden md:flex">
+                                        <CreateButton />
+                                    </span>
                                 </Fragment>
                             ) : (
                                 link

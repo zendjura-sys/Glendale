@@ -1,7 +1,13 @@
+import {
+    SpaceRail,
+    KIND_LABEL,
+    type RailItem,
+} from '@/components/messenger/space-rail';
+import { usePage } from '@inertiajs/react';
+import { SpaceNavigation } from '@/components/gc/space-navigation';
 import { Head, Link, router } from '@inertiajs/react';
 import {
     ChevronDown,
-    Compass,
     Hash,
     LogOut,
     Megaphone,
@@ -32,19 +38,6 @@ import type {
     UserCard,
 } from '@/types';
 
-type Kind = 'family' | 'clan' | 'guild' | 'community';
-
-type RailItem = {
-    key: string;
-    kind: Kind;
-    id: number;
-    slug: string;
-    name: string;
-    avatar_url: string | null;
-    unread: number;
-    href: string;
-};
-
 type Room = {
     type: 'text' | 'announcement' | 'voice';
     id: number | null;
@@ -71,13 +64,6 @@ type Props = {
     history: ChatHistory | null;
 };
 
-const KIND_LABEL: Record<Kind, string> = {
-    family: 'Сім’я',
-    clan: 'Клан',
-    guild: 'Гільдія',
-    community: 'Спільнота',
-};
-
 function ownerOf(space: Space): VoiceOwner {
     return {
         type:
@@ -89,85 +75,6 @@ function ownerOf(space: Space): VoiceOwner {
 }
 
 /** Іконка простору в рейці: лого або перші літери, бейдж непрочитаних, смужка активного. */
-function RailButton({
-    href,
-    label,
-    active,
-    unread,
-    children,
-}: {
-    href: string;
-    label: string;
-    active: boolean;
-    unread: number;
-    children: React.ReactNode;
-}) {
-    return (
-        <Link
-            href={href}
-            title={label}
-            aria-label={label}
-            aria-current={active ? 'page' : undefined}
-            className="group relative flex w-full justify-center"
-        >
-            <span
-                className={cn(
-                    'absolute top-1/2 left-0 w-1 -translate-y-1/2 rounded-r-full bg-[var(--gc-text)] transition-all',
-                    active ? 'h-9' : unread > 0 ? 'h-2' : 'h-0 group-hover:h-4',
-                )}
-            />
-            <span
-                className={cn(
-                    'relative flex size-12 items-center justify-center overflow-visible transition-all duration-200',
-                    active
-                        ? 'rounded-2xl'
-                        : 'rounded-[24px] group-hover:rounded-2xl',
-                )}
-            >
-                {children}
-                {unread > 0 && (
-                    <span className="absolute -right-1 -bottom-1 min-w-5 rounded-full border-[3px] border-[var(--gc-l1,#131313)] bg-red-500 px-1 text-center text-[10px] leading-[14px] font-bold text-white">
-                        {unread > 99 ? '99+' : unread}
-                    </span>
-                )}
-            </span>
-        </Link>
-    );
-}
-
-function SpaceIcon({ item, active }: { item: RailItem; active: boolean }) {
-    const initials = item.name
-        .split(/\s+/)
-        .slice(0, 2)
-        .map((w) => w[0])
-        .join('')
-        .toUpperCase();
-
-    return item.avatar_url ? (
-        <img
-            src={item.avatar_url}
-            alt=""
-            className={cn(
-                'size-12 object-cover transition-all',
-                active
-                    ? 'rounded-2xl'
-                    : 'rounded-[24px] group-hover:rounded-2xl',
-            )}
-        />
-    ) : (
-        <span
-            className={cn(
-                'flex size-12 items-center justify-center text-sm font-bold transition-all',
-                active
-                    ? 'rounded-2xl bg-[var(--gc-accent)] text-white'
-                    : 'rounded-[24px] bg-white/[0.06] text-[var(--gc-text)] group-hover:rounded-2xl group-hover:bg-[var(--gc-accent)] group-hover:text-white',
-            )}
-        >
-            {initials}
-        </span>
-    );
-}
-
 function RoomIcon({ room }: { room: Room }) {
     const Icon =
         room.type === 'voice'
@@ -188,6 +95,11 @@ export default function Hub({
     history,
 }: Props) {
     const voice = useVoice();
+    const { url } = usePage();
+    const [filter, setFilter] = useState('all');
+    const [typing, setTyping] = useState<string | null>(null);
+    const directRoom = new URLSearchParams(url.split('?')[1]).has('room');
+    const showList = !active || !directRoom;
     const [list, setList] = useState(conversations);
     const [source, setSource] = useState(conversations);
     if (source !== conversations) {
@@ -199,15 +111,11 @@ export default function Hub({
     const [infoOpen, setInfoOpen] = useState(false);
     const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
     // На телефоні: список кімнат або сама бесіда.
-    const [showList, setShowList] = useState(!active);
-    useEffect(() => setShowList(!active), [active]);
-
     // Нове повідомлення будь-де — оновлюємо лічильники рейки й списку.
     useEffect(() => {
         let timer = 0;
 
-        return inbox.subscribe((event) => {
-            if (!event.message) return;
+        const unsubscribe = inbox.subscribe(() => {
             window.clearTimeout(timer);
             timer = window.setTimeout(
                 () =>
@@ -217,6 +125,10 @@ export default function Hub({
                 800,
             );
         });
+        return () => {
+            unsubscribe();
+            window.clearTimeout(timer);
+        };
     }, []);
 
     const base = space ? `/hub/${space.key}` : '/hub/dm';
@@ -235,11 +147,14 @@ export default function Hub({
         [space, base],
     );
 
-    const filtered = query.trim()
-        ? list.filter((c) =>
-              c.title.toLowerCase().includes(query.trim().toLowerCase()),
-          )
-        : list;
+    const filtered = list.filter(
+        (c) =>
+            (filter === 'all' ||
+                (filter === 'unread' ? c.unread > 0 : c.type === filter)) &&
+            [c.title, c.peer?.username ? '@' + c.peer.username : ''].some((t) =>
+                t.toLowerCase().includes(query.trim().toLowerCase()),
+            ),
+    );
     const dmUnread = conversations.reduce((n, c) => n + (c.unread ?? 0), 0);
     const activeRoom = space?.categories
         .flatMap((c) => c.rooms)
@@ -262,62 +177,18 @@ export default function Hub({
             />
             <div
                 className={cn(
-                    'gc-solid flex min-h-0 overflow-clip rounded-2xl max-lg:rounded-b-none',
+                    'gc-workspace gc-solid flex min-h-0 overflow-clip rounded-2xl',
+                    showList && 'gc-workspace-list',
                     'max-lg:h-[calc(100dvh-72px-env(safe-area-inset-top))] lg:h-[calc(100dvh-100px)]',
                 )}
             >
                 {/* 1. Рейка просторів */}
-                <nav
-                    aria-label={tr('Простори')}
-                    className={cn(
-                        'flex w-[72px] shrink-0 flex-col items-center gap-2 overflow-y-auto border-r border-[var(--gc-hairline)] bg-black/20 py-3',
-                        !showList && 'max-md:hidden',
-                    )}
-                >
-                    <RailButton
-                        href="/hub"
-                        label={tr('Особисті повідомлення')}
-                        active={!space}
-                        unread={dmUnread}
-                    >
-                        <span
-                            className={cn(
-                                'flex size-12 items-center justify-center transition-all',
-                                !space
-                                    ? 'rounded-2xl bg-[var(--gc-accent)] text-white'
-                                    : 'rounded-[24px] bg-white/[0.06] text-[var(--gc-text)] group-hover:rounded-2xl group-hover:bg-[var(--gc-accent)] group-hover:text-white',
-                            )}
-                        >
-                            <MessageCircle className="size-6" />
-                        </span>
-                    </RailButton>
-                    <span className="h-px w-8 bg-[var(--gc-hairline)]" />
-                    {rail.map((item) => (
-                        <RailButton
-                            key={item.key}
-                            href={`/hub/${item.key}`}
-                            label={`${item.name} · ${tr(KIND_LABEL[item.kind])}`}
-                            active={space?.key === item.key}
-                            unread={item.unread}
-                        >
-                            <SpaceIcon
-                                item={item}
-                                active={space?.key === item.key}
-                            />
-                        </RailButton>
-                    ))}
-                    <RailButton
-                        href="/communities"
-                        label={tr('Знайти спільноту')}
-                        active={false}
-                        unread={0}
-                    >
-                        <span className="flex size-12 items-center justify-center rounded-[24px] bg-white/[0.06] text-emerald-400 transition-all group-hover:rounded-2xl group-hover:bg-emerald-500 group-hover:text-white">
-                            <Compass className="size-6" />
-                        </span>
-                    </RailButton>
-                </nav>
-
+                <SpaceRail
+                    rail={rail}
+                    space={space}
+                    showList={showList}
+                    dmUnread={dmUnread}
+                />
                 {/* 2. Кімнати простору або особисті бесіди */}
                 <aside
                     className={cn(
@@ -325,6 +196,20 @@ export default function Hub({
                         !showList && 'max-md:hidden',
                     )}
                 >
+                    <div className="gc-channel-head">
+                        <strong>{space ? tr('Канали') : tr('Чати')}</strong>
+                        {space?.kind === 'community' && (
+                            <Link href={space.href + '/channels'}>
+                                {tr('Кімнати')}
+                            </Link>
+                        )}
+                        {space && <Link href={space.href}>{tr('Огляд')}</Link>}
+                        {!space && (
+                            <Link href="/messages/saved">
+                                {tr('Збережене')}
+                            </Link>
+                        )}
+                    </div>
                     {space ? (
                         <>
                             <Link
@@ -504,7 +389,7 @@ export default function Hub({
                     ) : (
                         <>
                             <div className="flex items-center gap-2 px-3 pt-3 pb-2">
-                                <label className="relative flex-1">
+                                <label className="relative min-w-0 flex-1">
                                     <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 opacity-50" />
                                     <input
                                         value={query}
@@ -526,37 +411,57 @@ export default function Hub({
                                     <PenSquare className="size-4" />
                                 </button>
                             </div>
-                            {friends.length > 0 && (
-                                <div className="px-3 pb-2">
-                                    <p className="pb-1.5 text-[11px] font-semibold tracking-wide text-[var(--gc-text-2)] uppercase">
-                                        {tr('Друзі зараз')}
-                                    </p>
-                                    <div className="-mx-3 flex gap-2 overflow-x-auto px-3 pb-1">
-                                        {friends.map((f) => (
-                                            <Link
-                                                key={f.id}
-                                                href={`/${f.username}`}
-                                                className="flex w-[124px] shrink-0 flex-col gap-1.5 rounded-xl bg-white/[0.04] p-2 hover:bg-white/[0.07]"
-                                            >
-                                                <UserAvatar
-                                                    user={f}
-                                                    size="sm"
-                                                />
-                                                <span className="truncate text-[13px] font-semibold text-[var(--gc-text)]">
-                                                    {f.name}
-                                                </span>
-                                                <span className="truncate text-[11px] text-[var(--gc-text-2)]">
-                                                    {f.playing
-                                                        ? f.playing.label
-                                                        : tr('у мережі')}
-                                                </span>
-                                            </Link>
-                                        ))}
+                            <div className="gc-chat-filter">
+                                {[
+                                    ['all', tr('Усі')],
+                                    ['unread', tr('Непрочитані')],
+                                    ['direct', tr('Особисті')],
+                                    ['group', tr('Групи')],
+                                ].map(([key, label]) => (
+                                    <button
+                                        key={key}
+                                        aria-pressed={filter === key}
+                                        onClick={() => setFilter(key)}
+                                    >
+                                        {label}
+                                    </button>
+                                ))}
+                            </div>
+                            {friends.length > 0 &&
+                                !query &&
+                                filter === 'all' && (
+                                    <div className="px-3 pb-2">
+                                        <p className="pb-1.5 text-[11px] font-semibold tracking-wide text-[var(--gc-text-2)] uppercase">
+                                            {tr('Друзі зараз')}
+                                        </p>
+                                        <div className="-mx-3 flex gap-2 overflow-x-auto px-3 pb-1">
+                                            {friends.map((f) => (
+                                                <Link
+                                                    key={f.id}
+                                                    href={`/${f.username}`}
+                                                    className="flex w-[124px] shrink-0 flex-col gap-1.5 rounded-xl bg-white/[0.04] p-2 hover:bg-white/[0.07]"
+                                                >
+                                                    <UserAvatar
+                                                        user={f}
+                                                        size="sm"
+                                                    />
+                                                    <span className="truncate text-[13px] font-semibold text-[var(--gc-text)]">
+                                                        {f.name}
+                                                    </span>
+                                                    <span className="truncate text-[11px] text-[var(--gc-text-2)]">
+                                                        {f.playing
+                                                            ? f.playing.label
+                                                            : tr('у мережі')}
+                                                    </span>
+                                                </Link>
+                                            ))}
+                                        </div>
                                     </div>
-                                </div>
-                            )}
+                                )}
                             <p className="px-4 pt-1 pb-1 text-[11px] font-semibold tracking-wide text-[var(--gc-text-2)] uppercase">
-                                {tr('Особисті повідомлення')}
+                                {typing
+                                    ? typing + '…'
+                                    : tr('Особисті повідомлення')}
                             </p>
                             <ul className="flex-1 overflow-y-auto px-2 pb-3">
                                 {filtered.map((c) => (
@@ -664,7 +569,7 @@ export default function Hub({
                                     )
                                 }
                                 onOpenInfo={() => setInfoOpen(true)}
-                                onTypingChange={() => {}}
+                                onTypingChange={setTyping}
                                 backHref="/hub"
                                 channel={
                                     space && activeRoom
@@ -675,7 +580,7 @@ export default function Hub({
                                                       ? Megaphone
                                                       : Hash,
                                               topic: activeRoom.topic ?? null,
-                                              onBack: () => setShowList(true),
+                                              onBack: () => router.visit(base),
                                           }
                                         : undefined
                                 }
@@ -696,6 +601,7 @@ export default function Hub({
                                     'Ліворуч — сім’ї, клани, гільдії й спільноти. Усередині — їхні кімнати й голос. @ кличе людину, # веде в кімнату чи будь-який розділ GameCon.',
                                 )}
                             </p>
+                            <SpaceNavigation current="messages" />
                         </div>
                     )}
                 </ChatRoomsProvider>

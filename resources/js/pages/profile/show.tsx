@@ -1,3 +1,10 @@
+import { Ticket, Ellipsis } from 'lucide-react';
+import {
+    DropdownMenu,
+    DropdownMenuTrigger,
+    DropdownMenuContent,
+    DropdownMenuItem,
+} from '@/components/ui/dropdown-menu';
 import { SkinMusic } from '@/components/profile/skin-music';
 import type { SkinTrack } from '@/components/profile/skin-music';
 import { SupportAuthorButton } from '@/components/billing/support-author';
@@ -543,15 +550,19 @@ export default function ProfileShow({
             <Head title={profile.name} />
 
             {/* Bento-картка профілю: без обкладинки/банера, компактна ієрархія. */}
-            <section className="gc-solid relative isolate overflow-hidden rounded-2xl">
+            <section className="gc-web-profile gc-solid relative isolate overflow-hidden rounded-2xl">
                 {/* Картинка скіна профілю: фон картки, знизу плавно йде в колір картки. */}
-                {profile.skin_image && (
+                {(profile.skin_image || profile.cover_url) && (
                     <div
                         aria-hidden
-                        className="pointer-events-none absolute inset-0 -z-20"
+                        className="gc-web-cover pointer-events-none absolute inset-0 -z-20"
                     >
                         <img
-                            src={profile.skin_image}
+                            src={
+                                profile.skin_image ||
+                                profile.cover_url ||
+                                undefined
+                            }
                             alt=""
                             className="size-full object-cover opacity-60"
                         />
@@ -585,7 +596,7 @@ export default function ProfileShow({
                 )}
 
                 {/* 1. Компактна шапка: аватар + ім’я + статус + шестерня */}
-                <div className="flex items-center gap-3.5 p-4">
+                <div className="gc-web-identity flex items-center gap-3.5 p-4">
                     <div className="shrink-0">
                         <div
                             className={cn(
@@ -640,14 +651,19 @@ export default function ProfileShow({
                         </div>
                         <p className="truncate text-xs text-white/50">
                             @{profile.username}
-                            <span className="text-white/30"> · </span>
-                            {profile.is_online ? (
-                                <span className="text-emerald-400/90">
-                                    {tr('онлайн')}
-                                </span>
-                            ) : (
-                                lastSeen(profile.last_seen_at, profile.gender)
-                            )}
+                            <span className="gc-web-presence">
+                                <span className="text-white/30"> · </span>
+                                {profile.is_online ? (
+                                    <span className="text-emerald-400/90">
+                                        {tr('онлайн')}
+                                    </span>
+                                ) : (
+                                    lastSeen(
+                                        profile.last_seen_at,
+                                        profile.gender,
+                                    )
+                                )}
+                            </span>
                         </p>
                         {statusOn &&
                             (isSelf ||
@@ -694,7 +710,7 @@ export default function ProfileShow({
                         )}
                     </div>
                     {(profile.skin_track?.url || isSelf) && (
-                        <div className="flex shrink-0 flex-col items-center gap-1.5 self-start">
+                        <div className="gc-web-tools flex shrink-0 flex-col items-center gap-1.5 self-start">
                             {profile.skin_track?.url && (
                                 <SkinMusic
                                     key={profile.skin_track.url}
@@ -702,24 +718,72 @@ export default function ProfileShow({
                                 />
                             )}
                             {isSelf && (
-                                <button
-                                    type="button"
-                                    onClick={() => setToolsOpen((v) => !v)}
-                                    aria-expanded={toolsOpen}
-                                    aria-label={tr('Інструменти сторінки')}
-                                    title={tr('Інструменти сторінки')}
-                                    className={cn(
-                                        'flex size-9 shrink-0 items-center justify-center rounded-xl border border-white/[0.08] bg-white/[0.05] text-white transition',
-                                        toolsOpen && 'bg-white/[0.12]',
+                                <>
+                                    <DropdownMenu>
+                                        <DropdownMenuTrigger
+                                            className="gc-tool-btn"
+                                            aria-label={tr('Меню профілю')}
+                                        >
+                                            <Settings size={18} />
+                                        </DropdownMenuTrigger>
+                                        <DropdownMenuContent
+                                            align="end"
+                                            className="gc-web-pop min-w-56 rounded-2xl p-2"
+                                        >
+                                            <DropdownMenuItem asChild>
+                                                <Link href="/settings/profile">
+                                                    <PenLine />
+                                                    {tr('Редагувати профіль')}
+                                                </Link>
+                                            </DropdownMenuItem>
+                                            <DropdownMenuItem asChild>
+                                                <Link href="/settings/appearance">
+                                                    <Settings />
+                                                    {tr('Налаштування')}
+                                                </Link>
+                                            </DropdownMenuItem>
+                                            <DropdownMenuItem
+                                                onSelect={() => {
+                                                    setToolsOpen(!toolsOpen);
+                                                    if (!toolsOpen)
+                                                        requestAnimationFrame(
+                                                            () =>
+                                                                document
+                                                                    .getElementById(
+                                                                        'profile-tools',
+                                                                    )
+                                                                    ?.scrollIntoView(
+                                                                        {
+                                                                            block: 'nearest',
+                                                                        },
+                                                                    ),
+                                                        );
+                                                }}
+                                            >
+                                                <Ellipsis />
+                                                {tr('Інструменти сторінки')}
+                                            </DropdownMenuItem>
+                                        </DropdownMenuContent>
+                                    </DropdownMenu>
+                                    {modules.includes('quests') && (
+                                        <Link
+                                            className="gc-tool-btn"
+                                            href="/season"
+                                            aria-label={tr('Сезонний пропуск')}
+                                            title={tr('Сезонний пропуск')}
+                                        >
+                                            <Ticket size={18} />
+                                        </Link>
                                     )}
-                                >
-                                    <Settings
-                                        className={cn(
-                                            'size-4 transition-transform duration-300',
-                                            toolsOpen && 'rotate-90',
-                                        )}
-                                    />
-                                </button>
+                                    <Link
+                                        className="gc-tool-btn"
+                                        href={`/${profile.username}/card`}
+                                        aria-label="Game Card"
+                                        title="Game Card"
+                                    >
+                                        <QrCode size={18} />
+                                    </Link>
+                                </>
                             )}
                         </div>
                     )}
@@ -734,38 +798,32 @@ export default function ProfileShow({
                 />
 
                 {/* 3. Кнопки дій в один ряд + додаткові дії без втрати функцій */}
-                <div className="mb-3 grid grid-cols-2 gap-2 px-4">
-                    <Link
-                        href={`/${profile.username}/card`}
-                        className="flex h-9 items-center justify-center gap-1.5 rounded-xl border border-white/[0.08] bg-white/[0.05] text-xs font-medium text-white transition hover:bg-white/[0.10]"
-                    >
-                        <QrCode className="size-3.5" /> Game Card
-                    </Link>
-                    {guest ? (
+                {!isSelf && (
+                    <div className="mb-3 grid grid-cols-2 gap-2 px-4">
                         <Link
-                            href="/register"
-                            className="flex h-9 items-center justify-center gap-1.5 rounded-xl border border-white/[0.12] bg-primary text-xs font-semibold text-primary-foreground transition hover:opacity-90"
+                            href={`/${profile.username}/card`}
+                            className="flex h-9 items-center justify-center gap-1.5 rounded-xl border border-white/[0.08] bg-white/[0.05] text-xs font-medium text-white transition hover:bg-white/[0.10]"
                         >
-                            <UserPlus className="size-3.5" />
-                            {tr('Приєднатися')}
+                            <QrCode className="size-3.5" /> Game Card
                         </Link>
-                    ) : isSelf ? (
-                        <Link
-                            href="/settings/profile"
-                            className="flex h-9 items-center justify-center gap-1.5 rounded-xl border border-white/[0.12] bg-white/[0.08] text-xs font-semibold text-white transition hover:bg-white/[0.14]"
-                        >
-                            <PenLine className="size-3.5" />{' '}
-                            {tr('Редагувати профіль')}
-                        </Link>
-                    ) : (
-                        <div className="[&_a]:h-9 [&_a]:w-full [&_a]:rounded-xl [&_a]:text-xs [&_button]:h-9 [&_button]:w-full [&_button]:rounded-xl [&_button]:text-xs">
-                            <FriendButton
-                                username={profile.username}
-                                relation={relation}
-                            />
-                        </div>
-                    )}
-                </div>
+                        {guest ? (
+                            <Link
+                                href="/register"
+                                className="flex h-9 items-center justify-center gap-1.5 rounded-xl border border-white/[0.12] bg-primary text-xs font-semibold text-primary-foreground transition hover:opacity-90"
+                            >
+                                <UserPlus className="size-3.5" />
+                                {tr('Приєднатися')}
+                            </Link>
+                        ) : (
+                            <div className="[&_a]:h-9 [&_a]:w-full [&_a]:rounded-xl [&_a]:text-xs [&_button]:h-9 [&_button]:w-full [&_button]:rounded-xl [&_button]:text-xs">
+                                <FriendButton
+                                    username={profile.username}
+                                    relation={relation}
+                                />
+                            </div>
+                        )}
+                    </div>
+                )}
                 {!guest && !isSelf && (
                     <div className="mb-3 flex flex-wrap items-center gap-1.5 px-4">
                         {profile.has_tiers && (
@@ -975,6 +1033,7 @@ export default function ProfileShow({
                 <AnimatePresence initial={false}>
                     {isSelf && toolsOpen && (
                         <motion.div
+                            id="profile-tools"
                             initial={
                                 reduce
                                     ? { opacity: 0 }

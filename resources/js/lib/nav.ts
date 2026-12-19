@@ -2,7 +2,7 @@ import { tr } from '@/lib/i18n';
 /** Короткі підписи розділів для нижньої панелі на телефоні. */
 export const MOBILE_LABEL: Record<string, string> = {
     profile: tr('Сторінка'),
-    feed: tr('Новини'),
+    feed: tr('Головна'),
     messages: tr('Чати'),
     friends: tr('Друзі'),
     people: tr('Пошук'),

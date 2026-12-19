@@ -1,3 +1,4 @@
+import { SpaceNavigation } from '@/components/gc/space-navigation';
 import { Head, InfiniteScroll, Link, router, usePage } from '@inertiajs/react';
 import { GridSkeleton } from '@/components/gc/skeletons';
 import {
@@ -134,6 +135,7 @@ export default function Communities({
     return (
         <>
             <Head title={tr('Спільноти')} />
+            <SpaceNavigation current={'communities'} />
             <div className="space-y-3.5">
                 <section className="gc-solid relative overflow-hidden rounded-2xl p-3.5 sm:p-4">
                     <div className="pointer-events-none absolute -top-28 -right-10 size-80 rounded-full bg-gc-purple/25 blur-3xl" />

@@ -17,8 +17,6 @@ import {
     TriangleAlert,
     Eye,
     MessageSquareHeart,
-    Settings,
-    UserRound,
     Headset,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -76,6 +74,8 @@ function useIsActive() {
     const { auth } = usePage().props;
 
     return (href: string, key?: string) => {
+        if (key === 'messages' && currentUrl.startsWith('/messages'))
+            return true;
         if (key === 'profile') {
             return currentUrl === `/${auth.user?.username}`;
         }
@@ -115,7 +115,7 @@ export function UserMenu() {
                 </DropdownMenuTrigger>
                 <DropdownMenuContent
                     align="end"
-                    className="glass-strong w-60 rounded-2xl border-white/10 p-1.5 text-white"
+                    className="gc-web-pop w-64 rounded-2xl p-1.5"
                 >
                     <Link
                         href={`/${user.username}`}
@@ -127,7 +127,7 @@ export function UserMenu() {
                                 {user.name}
                             </span>
                             <span className="block truncate text-xs text-white/45">
-                                {user.email}
+                                {tr('Відкрити профіль')}
                             </span>
                         </span>
                     </Link>
@@ -149,26 +149,10 @@ export function UserMenu() {
                     )}
                     <DropdownMenuItem
                         asChild
-                        className="rounded-lg focus:bg-white/[0.06]"
-                    >
-                        <Link href={`/${user.username}`}>
-                            <UserRound /> {tr('Моя сторінка')}
-                        </Link>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                        asChild
-                        className="rounded-lg focus:bg-white/[0.06]"
+                        className="hidden rounded-lg focus:bg-white/[0.06] md:flex"
                     >
                         <Link href="/saved">
                             <Bookmark /> {tr('Збережене')}
-                        </Link>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                        asChild
-                        className="rounded-lg focus:bg-white/[0.06]"
-                    >
-                        <Link href="/settings/profile">
-                            <Settings /> {tr('Налаштування')}
                         </Link>
                     </DropdownMenuItem>
                     {user.is_admin && (
@@ -182,14 +166,14 @@ export function UserMenu() {
                         </DropdownMenuItem>
                     )}
                     <DropdownMenuItem
-                        className="rounded-lg focus:bg-white/[0.06]"
+                        className="hidden rounded-lg focus:bg-white/[0.06] md:flex"
                         onSelect={openFeedback}
                     >
                         <MessageSquareHeart /> {tr('Відгук адмінам')}
                     </DropdownMenuItem>
                     <DropdownMenuItem
                         asChild
-                        className="rounded-lg focus:bg-white/[0.06]"
+                        className="hidden rounded-lg focus:bg-white/[0.06] md:flex"
                     >
                         <Link href="/help">
                             <LifeBuoy /> {tr('Довідка')}
@@ -237,17 +221,23 @@ function Topbar() {
             {/* Тонка шапка: лого, пошук (⌘K) і особисте. Розділи — у живому доку знизу. */}
             <div className="gc-lobby-top__bar">
                 <Link href="/feed" className="gc-wordmark" aria-label="GameCon">
-                    <span className="gc-wordmark__dot" aria-hidden />
-                    gamecon
+                    <img
+                        className="size-8"
+                        src="/images/brand/logo-mark.webp"
+                        alt=""
+                    />{' '}
+                    GameCon
                 </Link>
                 <QuickSearch className="gc-lobby-search w-[200px] min-w-0 shrink xl:w-[380px]" />
                 <GameCastHeaderButton className="hidden md:flex" />
                 <HeaderSections />
                 <div className="ml-auto flex items-center gap-1">
                     <ThemeButton className="hidden sm:flex" />
-                    <WhatsNewButton />
-                    <NotificationsMenu />
                     <span className="hidden md:block">
+                        <WhatsNewButton />
+                    </span>
+                    <NotificationsMenu />
+                    <span>
                         <UserMenu />
                     </span>
                 </div>
@@ -257,19 +247,23 @@ function Topbar() {
 }
 
 function useNavItems() {
-    const { nav, auth, counters } = usePage().props;
+    const { nav, counters } = usePage().props;
     const unreadMessages = useUnreadMessages();
+    const hub = usePlugin('hub');
 
-    return nav.map((item) => ({
-        ...item,
-        href: item.key === 'profile' ? `/${auth.user.username}` : item.href,
-        badge:
-            item.key === 'friends'
-                ? (counters?.friend_requests ?? 0)
-                : item.key === 'messages'
-                  ? unreadMessages
-                  : 0,
-    }));
+    return nav
+        .filter((i) => i.key !== 'profile')
+        .map((item) => ({
+            ...item,
+            href: item.key === 'messages' && hub ? '/hub' : item.href,
+            label: item.key === 'messages' ? tr('Чати') : item.label,
+            badge:
+                item.key === 'friends'
+                    ? (counters?.friend_requests ?? 0)
+                    : item.key === 'messages'
+                      ? unreadMessages
+                      : 0,
+        }));
 }
 
 /** ПК і планшет: значки розділів і меню в шапці. */
@@ -397,6 +391,18 @@ export default function SocialLayout({ children }: PropsWithChildren) {
     useStreamerMode();
     const paletteOn = usePlugin('command_palette');
     const chatImmersive = isChatImmersive(url);
+    const [phone, setPhone] = useState(false);
+    useEffect(() => {
+        const media = window.matchMedia('(max-width: 767px)');
+        const update = () => setPhone(media.matches);
+        update();
+        media.addEventListener('change', update);
+        return () => media.removeEventListener('change', update);
+    }, []);
+    const hubList =
+        phone &&
+        url.startsWith('/hub') &&
+        !new URLSearchParams(url.split('?')[1]).has('room');
     // Компактна стрічка (№297) — клас на <html>, діє на всі стрічки й картки.
     useEffect(() => {
         document.documentElement.classList.toggle(
@@ -469,7 +475,7 @@ export default function SocialLayout({ children }: PropsWithChildren) {
                     </main>
                 </div>
                 {/* Є нижнє меню — панель розмови живе в його ряду (LiveDock). */}
-                {chatImmersive && <VoiceBar />}
+                {chatImmersive && !hubList && <VoiceBar />}
                 <CallStage />
                 {modules.includes('music') && (
                     <>
@@ -479,7 +485,7 @@ export default function SocialLayout({ children }: PropsWithChildren) {
                 )}
                 <BillingHost />
                 <PhonePrompt />
-                {!chatImmersive && <DockHost />}
+                {(!chatImmersive || hubList) && <DockHost />}
                 <ComposeSheet />
                 <SiteTour />
                 <FeedbackDialog />

@@ -1,3 +1,4 @@
+import { useChatHub } from '@/components/gc/space-navigation';
 import { Discussions } from '@/components/discussions/discussions';
 import { LiveBracket } from '@/components/clans/live-bracket';
 import type { BracketData } from '@/components/clans/live-bracket';
@@ -400,6 +401,7 @@ export default function ClanShow(props: Props) {
     } = props;
     const can = me?.can ?? {};
     const base = `/clans/${clan.slug}`;
+    const chatHub = useChatHub();
     const has = (f: string) => clan.features.includes(f);
 
     const collectionsOn = usePlugin('shared_collections');
@@ -900,7 +902,11 @@ export default function ClanShow(props: Props) {
             'chat',
             tr('Чат'),
             MessageCircle,
-            <a key="chat" href={`${base}/chat`} className={btn}>
+            <a
+                key="chat"
+                href={chatHub ? `/hub/${clan.type}-${clan.id}` : `${base}/chat`}
+                className={btn}
+            >
                 <MessageCircle className="size-4" /> {tr('Відкрити чат')}
             </a>,
         ]);
@@ -984,7 +990,14 @@ export default function ClanShow(props: Props) {
                 </div>
                 <div className="flex flex-wrap gap-2">
                     {!me && clan.conversation_id && (
-                        <a href={`${base}/chat`} className={ghost}>
+                        <a
+                            href={
+                                chatHub
+                                    ? `/hub/${clan.type}-${clan.id}`
+                                    : `${base}/chat`
+                            }
+                            className={ghost}
+                        >
                             <MessageCircle className="size-4" /> {tr('Чат')}
                         </a>
                     )}

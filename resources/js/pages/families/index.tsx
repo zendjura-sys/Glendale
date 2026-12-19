@@ -1,3 +1,4 @@
+import { SpaceNavigation } from '@/components/gc/space-navigation';
 import { FamilyForumLink } from '@/components/discussions/family-forum';
 import { Deferred, Head, Link, router, usePage } from '@inertiajs/react';
 import {
@@ -88,6 +89,7 @@ export default function Families({
     return (
         <>
             <Head title={tr('Сім’ї')} />
+            <SpaceNavigation current={'families'} />
             <div className="gc-lobby-wide space-y-8">
                 <header className="flex flex-wrap items-end justify-between gap-5 px-1 pt-3">
                     <div className="max-w-2xl">

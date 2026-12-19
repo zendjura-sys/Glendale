@@ -1,3 +1,4 @@
+import { MobileSections } from '@/components/gc/section-placement';
 import { FamilyForumLink } from '@/components/discussions/family-forum';
 import {
     ContactsRow,
@@ -650,6 +651,7 @@ export default function Feed({
             <LiveBlock wide>
                 <div className="gc-lobby-hero-block">
                     <LobbyHero rail={rail} events={tomorrow ?? []} />
+                    <MobileSections />
                     <LiveChips />
                     <CategoryPicker
                         selected={selectedState}

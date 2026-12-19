@@ -400,7 +400,9 @@ export function ReleaseLine({
 }
 
 /** «Що нового» в шапці: крапка, доки людина не відкрила список. */
-export function WhatsNewButton() {
+export function WhatsNewButton({
+    labeled = false,
+}: { labeled?: boolean } = {}) {
     const release = usePage().props.site.release;
     const entries = CHANGELOG();
     const latest = entries[0];
@@ -429,10 +431,15 @@ export function WhatsNewButton() {
                 title={tr('Що нового')}
                 className={cn(
                     'gc-icon-button relative size-10 items-center justify-center rounded-xl transition',
-                    unseen ? 'flex' : 'hidden sm:flex',
+                    labeled
+                        ? 'gc-about-news flex w-auto gap-2 px-2'
+                        : unseen
+                          ? 'flex'
+                          : 'hidden sm:flex',
                 )}
             >
                 <ModuleIcon name="sparkles" animated size={19} />
+                {labeled && tr('Що нового')}
                 {unseen && (
                     <span
                         aria-hidden

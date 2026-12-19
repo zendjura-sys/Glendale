@@ -20,7 +20,6 @@ import {
     MessageSquareHeart,
     Music,
     Package,
-    PanelBottom,
     Phone,
     Radar,
     Server,
@@ -174,7 +173,7 @@ export function MenuHub({ onClose }: { onClose: () => void }) {
     const [more, setMore] = useState(false);
     const [statusOpen, setStatusOpen] = useState(false);
     const statusOn = usePlugin('status_emoji');
-    const profilePinned = (user.nav_tabs ?? []).includes('profile');
+    const chatHub = usePlugin('hub');
     const on = (key: string) => modules.includes(key);
 
     useEffect(() => {
@@ -202,59 +201,28 @@ export function MenuHub({ onClose }: { onClose: () => void }) {
             {/* 1. Профіль і GameCon+ */}
             <section className={block}>
                 <div className="flex items-center gap-3">
-                    {/* Посилання на профіль — лише одне: якщо «Сторінка» вже в нижній панелі, тут просто картка. */}
-                    {profilePinned ? (
-                        <div className="flex min-w-0 flex-1 items-center gap-3">
-                            <UserAvatar user={user} size="md" />
-                            <span className="min-w-0">
-                                <span className="flex items-center gap-1 truncate text-[15px] font-semibold text-white">
-                                    <span {...plusNameProps(user.plus)}>
-                                        {user.name}
-                                    </span>
-                                    {user.is_verified && (
-                                        <VerifiedBadge
-                                            kind={user.verified_kind}
-                                            className="size-3.5"
-                                        />
-                                    )}
-                                    {user.is_admin && (
-                                        <ShieldCheck className="size-3.5 text-amber-400" />
-                                    )}
+                    <div className="flex min-w-0 flex-1 items-center gap-3">
+                        <UserAvatar user={user} size="md" />
+                        <span className="min-w-0">
+                            <span className="flex items-center gap-1 truncate text-[15px] font-semibold text-white">
+                                <span {...plusNameProps(user.plus)}>
+                                    {user.name}
                                 </span>
-                                <span className="block truncate text-xs text-white/60">
-                                    @{user.username}
-                                </span>
+                                {user.is_verified && (
+                                    <VerifiedBadge
+                                        kind={user.verified_kind}
+                                        className="size-3.5"
+                                    />
+                                )}
+                                {user.is_admin && (
+                                    <ShieldCheck className="size-3.5 text-amber-400" />
+                                )}
                             </span>
-                        </div>
-                    ) : (
-                        <Link
-                            prefetch={navPrefetch()}
-                            cacheFor="2m"
-                            href={`/${user.username}`}
-                            className="flex min-w-0 flex-1 items-center gap-3"
-                        >
-                            <UserAvatar user={user} size="md" />
-                            <span className="min-w-0">
-                                <span className="flex items-center gap-1 truncate text-[15px] font-semibold text-white">
-                                    <span {...plusNameProps(user.plus)}>
-                                        {user.name}
-                                    </span>
-                                    {user.is_verified && (
-                                        <VerifiedBadge
-                                            kind={user.verified_kind}
-                                            className="size-3.5"
-                                        />
-                                    )}
-                                    {user.is_admin && (
-                                        <ShieldCheck className="size-3.5 text-amber-400" />
-                                    )}
-                                </span>
-                                <span className="block truncate text-xs text-white/60">
-                                    @{user.username}
-                                </span>
+                            <span className="block truncate text-xs text-white/60">
+                                @{user.username}
                             </span>
-                        </Link>
-                    )}
+                        </span>
+                    </div>
                     {statusOn && (
                         <button
                             type="button"
@@ -569,7 +537,11 @@ export function MenuHub({ onClose }: { onClose: () => void }) {
                                         prefetch={navPrefetch()}
                                         cacheFor="2m"
                                         key={item.key}
-                                        href={item.href}
+                                        href={
+                                            item.key === 'messages' && chatHub
+                                                ? '/hub'
+                                                : item.href
+                                        }
                                         className={cn(
                                             inner,
                                             'flex items-center gap-2 px-2.5 py-2 text-[13px] font-medium text-white/85',
@@ -614,12 +586,6 @@ export function MenuHub({ onClose }: { onClose: () => void }) {
                 </button>
                 {system && (
                     <div className="mt-1">
-                        <Row href="/settings/profile" icon={Settings}>
-                            {tr('Налаштування')}
-                        </Row>
-                        <Row href="/settings/navigation" icon={PanelBottom}>
-                            {tr('Налаштувати нижню панель')}
-                        </Row>
                         <Row href="/invite" icon={UserPlus}>
                             {tr('Запросити друзів')}
                         </Row>

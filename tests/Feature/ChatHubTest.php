@@ -34,6 +34,12 @@ class ChatHubTest extends TestCase
         $keys = collect($data->json('rail'))->pluck('key');
         $this->assertContains("guild-{$guild->id}", $keys);
         $this->assertContains("community-{$community->id}", $keys);
+        foreach (['/messages', "/messages/{$dm->id}"] as $url) {
+            $this->actingAs($owner)->get($url)->assertOk()->assertInertia(fn ($page) => $page
+                ->component('messages/index', false)
+                ->where('rail', fn ($rail) => collect($rail)->pluck('key')->all() === $keys->all()));
+        }
+
         $ids = collect($data->json('conversations'))->pluck('id');
         $this->assertContains($dm->id, $ids);
         if ($guild->fresh()->conversation_id) {

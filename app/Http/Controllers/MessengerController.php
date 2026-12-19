@@ -8,6 +8,7 @@ use App\Models\MessageFavorite;
 use App\Models\User;
 use App\Services\ChatCatchUp;
 use App\Services\FriendshipService;
+use App\Services\Hub\HubSpaces;
 use App\Services\ImageStorage;
 use App\Services\Messenger;
 use App\Services\MessengerPresenter;
@@ -31,6 +32,9 @@ class MessengerController extends Controller
     public function index(Request $request): Response
     {
         return Inertia::render('messages/index', [
+            'rail' => fn () => ! $request->is('api/*') && app(Plugins::class)->on('hub')
+                ? app(HubSpaces::class)->rail($request->user())
+                : null,
             'conversations' => $this->presenter->inbox($request->user(), $this->messenger),
             'active' => null,
             'history' => null,
@@ -46,6 +50,9 @@ class MessengerController extends Controller
         $draft = trim((string) $request->query('text', ''));
 
         return Inertia::render('messages/index', [
+            'rail' => fn () => ! $request->is('api/*') && app(Plugins::class)->on('hub')
+                ? app(HubSpaces::class)->rail($request->user())
+                : null,
             'conversations' => $this->presenter->inbox($user, $this->messenger, $conversation->id),
             'active' => [
                 ...$this->presenter->details($conversation, $user, $me, $this->messenger),

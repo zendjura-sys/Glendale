@@ -1,3 +1,8 @@
+import {
+    dockKeys,
+    defaultDock,
+    PlacementSettings,
+} from '@/components/gc/section-placement';
 import { Head, router, usePage } from '@inertiajs/react';
 import {
     ArrowDown,
@@ -23,11 +28,16 @@ type Props = {
     max: number;
 };
 
-export default function Navigation({ defaults, max }: Props) {
-    const { nav, auth } = usePage().props;
-    const [tabs, setTabs] = useState<string[]>(auth.user.nav_tabs);
+export default function Navigation({ max }: Props) {
+    const { nav: all, auth } = usePage().props;
+    const nav = all.filter((i) => i.key !== 'profile' && i.key !== 'cards');
+    const defaults = defaultDock;
+    const [tabs, setTabs] = useState(() => dockKeys(auth.user.nav_tabs, all));
 
-    useEffect(() => setTabs(auth.user.nav_tabs), [auth.user.nav_tabs]);
+    useEffect(
+        () => setTabs(dockKeys(auth.user.nav_tabs, all)),
+        [auth.user.nav_tabs, all],
+    );
 
     const byKey = new Map(nav.map((item) => [item.key, item]));
     const pinned = tabs
@@ -182,6 +192,9 @@ export default function Navigation({ defaults, max }: Props) {
                 )}
             </SettingsCard>
 
+            <SettingsCard title={tr('Розміщення розділів')}>
+                <PlacementSettings />
+            </SettingsCard>
             <MenuOrderSettings />
 
             <HeaderSettings />
@@ -193,9 +206,18 @@ export default function Navigation({ defaults, max }: Props) {
  * Свій порядок усіх розділів у меню — однаково на сайті, в застосунку й ПК-програмі.
  */
 function MenuOrderSettings() {
-    const { nav } = usePage().props;
+    const { nav: available } = usePage().props;
+    const nav = available.filter((i) => i.key !== 'profile');
     const [order, setOrder] = useState(nav.map((item) => item.key));
-    useEffect(() => setOrder(nav.map((item) => item.key)), [nav]);
+    useEffect(
+        () =>
+            setOrder(
+                available
+                    .filter((i) => i.key !== 'profile')
+                    .map((item) => item.key),
+            ),
+        [available],
+    );
     const byKey = new Map(nav.map((item) => [item.key, item]));
     const items = order
         .map((key) => byKey.get(key))
@@ -278,8 +300,9 @@ function MenuOrderSettings() {
  * порожній список — автоматично (усе, чого немає в капсулі, скільки вміститься).
  */
 function HeaderSettings() {
-    const { nav, auth } = usePage().props;
-    const capsule = auth.user.nav_tabs;
+    const { nav: all, auth } = usePage().props;
+    const nav = all.filter((i) => i.key !== 'profile' && i.key !== 'cards');
+    const capsule = dockKeys(auth.user.nav_tabs, all);
     const [header, setHeader] = useState<string[]>(auth.user.header_tabs ?? []);
     useEffect(
         () => setHeader(auth.user.header_tabs ?? []),

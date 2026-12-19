@@ -14,7 +14,9 @@ import type {
 } from '@/types';
 import { tr } from '@/lib/i18n';
 
+import { SpaceRail, type RailItem } from '@/components/messenger/space-rail';
 type Props = {
+    rail?: RailItem[] | null;
     conversations: ConversationSummary[];
     active: ConversationDetails | null;
     history: ChatHistory | null;
@@ -22,6 +24,7 @@ type Props = {
 };
 
 export default function Messages({
+    rail,
     conversations,
     active,
     history,
@@ -122,6 +125,9 @@ export default function Messages({
                     'max-lg:-mb-0',
                 )}
             >
+                {rail && (
+                    <SpaceRail rail={rail} showList={!active} dmUnread={0} />
+                )}
                 <ConversationList
                     conversations={list}
                     activeId={activeId}
@@ -130,7 +136,7 @@ export default function Messages({
                     }
                     onCompose={() => setComposeOpen(true)}
                     className={cn(
-                        'w-full md:w-[300px] md:border-r xl:w-[340px]',
+                        'min-w-0 flex-1 md:w-[300px] md:flex-none md:border-r xl:w-[340px]',
                         active && 'hidden md:flex',
                     )}
                 />

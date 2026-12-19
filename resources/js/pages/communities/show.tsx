@@ -1,3 +1,4 @@
+import { useChatHub } from '@/components/gc/space-navigation';
 import { Discussions } from '@/components/discussions/discussions';
 import { CommunityPromoteCard } from '@/components/communities/promote-card';
 import type { Promotion } from '@/components/communities/promote-card';
@@ -176,6 +177,7 @@ export default function CommunityShow({
     const stickersOn = usePlugin('community_stickers');
     const active = membership?.status === 'active';
     const base = `/c/${community.slug}`;
+    const chatHub = useChatHub();
     // Розділи спільноти — ті самі картки-картинки, що в сім’ї й клані (перехід на сторінку розділу).
     const sections: SectionTab<string>[] = [
         ...(channelsOn && active
@@ -184,7 +186,9 @@ export default function CommunityShow({
                       section: 'channels',
                       art: 'chat',
                       label: tr('Канали'),
-                      href: `${base}/channels`,
+                      href: chatHub
+                          ? `/hub/community-${community.id}`
+                          : `${base}/channels`,
                       icon: Hash,
                       wide: true,
                       info: {

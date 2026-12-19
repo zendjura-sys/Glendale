@@ -1,3 +1,4 @@
+import { useChatHub } from '@/components/gc/space-navigation';
 import { Head, Link, router } from '@inertiajs/react';
 import {
     Headphones,
@@ -73,6 +74,7 @@ export function FamilyShell({
     children: ReactNode;
 }) {
     const base = `/f/${family.slug}`;
+    const chatHub = useChatHub();
     const playing = usePlayer().current !== null;
     const reload = useRef<ReturnType<typeof setTimeout> | null>(null);
     useRealtime(`family.${family.id}`, {
@@ -101,7 +103,11 @@ export function FamilyShell({
                 <div className="space-y-3">
                     {chat}
                     <a
-                        href={`${base}/chat`}
+                        href={
+                            chatHub
+                                ? `/hub/family-${family.id}`
+                                : `${base}/chat`
+                        }
                         className="gc-primary-btn h-11 w-full justify-center"
                     >
                         <MessagesSquare className="size-4" />
@@ -385,7 +391,11 @@ export function FamilyShell({
                             </div>
                             {family.conversation_id && (
                                 <a
-                                    href={`${base}/chat`}
+                                    href={
+                                        chatHub
+                                            ? `/hub/family-${family.id}`
+                                            : `${base}/chat`
+                                    }
                                     className="gc-ghost-btn h-11 shrink-0 px-3.5"
                                     aria-label={tr('Чат')}
                                 >
