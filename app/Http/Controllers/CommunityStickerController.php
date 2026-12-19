@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Community;
+use App\Models\CommunityLog;
 use App\Models\Message;
 use App\Models\Sticker;
 use App\Models\StickerPack;
@@ -10,7 +11,6 @@ use App\Support\Plugins\Plugins;
 use App\Support\StickerFiles;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
@@ -66,7 +66,7 @@ class CommunityStickerController extends Controller
                 'position' => ++$position,
             ]);
         }
-        Log::info('community: stickers added', ['community' => $community->id, 'count' => count($files), 'by' => $request->user()->id]);
+        CommunityLog::record($community, $request->user(), 'stickers.add', null, (string) count($files));
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Стікери додано — учасники вже можуть їх надсилати.']);
 
         return back();
@@ -82,7 +82,7 @@ class CommunityStickerController extends Controller
         if (! Message::query()->where('type', Message::TYPE_STICKER)->where('meta->sticker->id', $sticker->id)->exists()) {
             Storage::disk('public')->delete($sticker->path);
         }
-        Log::info('community: sticker removed', ['community' => $community->id, 'sticker' => $sticker->id, 'by' => $request->user()->id]);
+        CommunityLog::record($community, $request->user(), 'stickers.remove', null, $sticker->emoji);
 
         return back();
     }

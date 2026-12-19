@@ -1537,21 +1537,37 @@ class _CommunitySettingsScreenState extends State<CommunitySettingsScreen> {
 }
 
 /// Журнал дій керівників спільноти — як «Журнал дій» на сайті (/c/{slug}/log).
-class CommunityLogScreen extends StatelessWidget {
+class CommunityLogScreen extends StatefulWidget {
   const CommunityLogScreen({required this.slug, super.key});
   final String slug;
 
   @override
+  State<CommunityLogScreen> createState() => _CommunityLogScreenState();
+}
+
+class _CommunityLogScreenState extends State<CommunityLogScreen> {
+  String group = '';
+
+  @override
   Widget build(BuildContext context) {
     final api = AppScope.read(context).session.api;
+    final slug = widget.slug;
     return Remote(
-      load: () => api.get(Api.site('/c/$slug/log')),
+      watch: group,
+      load: () => api.get(Api.site('/c/$slug/log${group.isEmpty ? '' : '?group=$group'}')),
       builder: (d, reload) {
         final entries = maps(d['entries']);
+        final groups = mapOf(d['groups']);
         return ScreenScroll(
           onRefresh: reload,
           children: [
-            PageTitle(tr('Журнал дій'), subtitle: tr('Хто з керівників кого прийняв, видалив, яку роль змінив і що в налаштуваннях.')),
+            PageTitle(tr('Журнал дій'), subtitle: tr('Хто з керівників кого прийняв чи вигнав, змінив ролі, видалив повідомлення, додав ботів і що змінив у налаштуваннях.')),
+            if (groups.isNotEmpty)
+              ChipRow(
+                options: [('', tr('Усі')), for (final g in groups.entries) (g.key, tr('${g.value}'))],
+                selected: group,
+                onSelect: (v) => setState(() => group = v),
+              ),
             if (entries.isEmpty) EmptyState(icon: LucideIcons.history, title: tr('Поки порожньо'), text: tr('Тут з’являтимуться дії адміністраторів і редакторів.')),
             for (final e in entries)
               Padding(

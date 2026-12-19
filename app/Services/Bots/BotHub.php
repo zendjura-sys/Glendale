@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Services\Clans\ClanService;
 use App\Services\Developer\DeveloperWebhooks;
 use App\Services\Families\FamilyGate;
+use App\Services\Groups\GroupAudit;
 use App\Support\Plugins\Plugins;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
@@ -126,6 +127,9 @@ class BotHub
         Log::info('bots: installed', ['app' => $app->id, 'target' => $type.':'.$target->id, 'by' => $actor->id, 'permissions' => $install->permissions]);
         $this->emit($app, 'GUILD_CREATE', BotObjects::guild($install, $this));
         if ($install->wasRecentlyCreated) {
+            if (! $target instanceof User) {
+                app(GroupAudit::class)->record($target, $actor, 'bot.install', "«{$app->botName()}»");
+            }
             BotStats::hit($app->id, 'installs');
             if ($greet) {
                 rescue(fn () => app(BotBuilder::class)->welcome($app, $install, $actor), report: true);
@@ -143,6 +147,9 @@ class BotHub
         $payload = $this->installPayload($install);
         $guild = BotObjects::guild($install, $this);
         $install->delete();
+        if (! $target instanceof User) {
+            app(GroupAudit::class)->record($target, $actor, 'bot.remove', "«{$app->botName()}»");
+        }
         $this->forget($payload['type'], $payload['id']);
         BotStats::hit($app->id, 'uninstalls');
         Log::info('bots: removed', ['app' => $app->id, 'target' => $payload['type'].':'.$payload['id'], 'by' => $actor->id]);

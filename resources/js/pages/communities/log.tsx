@@ -1,10 +1,11 @@
 import { Head, Link } from '@inertiajs/react';
-import { ArrowLeft, History } from 'lucide-react';
+import { ArrowLeft, Download, History } from 'lucide-react';
 import { CommunityAvatar } from '@/components/gc/community-avatar';
 import { UserAvatar } from '@/components/gc/user-avatar';
 import { EmptyState } from '@/components/gc/widget';
 import { timeAgo } from '@/lib/format';
 import { tr } from '@/lib/i18n';
+import { cn } from '@/lib/utils';
 import type { CommunityCard, UserCard } from '@/types';
 
 type Entry = {
@@ -21,10 +22,23 @@ type Entry = {
 export default function CommunityLogPage({
     community,
     entries,
+    group,
+    groups,
 }: {
     community: CommunityCard;
     entries: Entry[];
+    group: string | null;
+    groups: Record<string, string>;
 }) {
+    const base = `/c/${community.slug}/log`;
+    const chip = (active: boolean) =>
+        cn(
+            'inline-flex h-9 shrink-0 items-center rounded-xl px-3.5 text-sm font-medium transition',
+            active
+                ? 'bg-gc-indigo text-white'
+                : 'bg-white/[0.06] text-white/75 hover:bg-white/[0.1] hover:text-white',
+        );
+
     return (
         <>
             <Head title={tr('Журнал дій — {name}', { name: community.name })} />
@@ -44,10 +58,41 @@ export default function CommunityLogPage({
                         </h1>
                         <p className="text-sm text-white/50">
                             {tr(
-                                'Хто з керівників кого прийняв, видалив, яку роль змінив і що в налаштуваннях.',
+                                'Хто з керівників кого прийняв чи вигнав, змінив ролі, видалив повідомлення, додав ботів і що змінив у налаштуваннях.',
                             )}
                         </p>
                     </div>
+                </div>
+                <div className="flex items-start gap-2">
+                    <nav
+                        aria-label={tr('Тип дій')}
+                        className="flex min-w-0 flex-1 gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible"
+                    >
+                        <Link
+                            href={base}
+                            preserveScroll
+                            className={chip(group === null)}
+                        >
+                            {tr('Усі')}
+                        </Link>
+                        {Object.entries(groups).map(([key, label]) => (
+                            <Link
+                                key={key}
+                                href={`${base}?group=${key}`}
+                                preserveScroll
+                                className={chip(group === key)}
+                            >
+                                {tr(label)}
+                            </Link>
+                        ))}
+                    </nav>
+                    <a
+                        href={`${base}?format=csv${group ? `&group=${group}` : ''}`}
+                        className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-white/[0.06] px-3 text-sm font-medium text-white/80 hover:bg-white/[0.1] hover:text-white"
+                    >
+                        <Download className="size-4" />
+                        CSV
+                    </a>
                 </div>
                 {entries.length === 0 ? (
                     <EmptyState

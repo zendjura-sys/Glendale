@@ -31,6 +31,9 @@ class FamilyAuditLog extends Model
 
     public const ACTIONS = [
         'FAMILY_CREATE' => 'Створення сім’ї',
+        'MESSAGE_DELETE' => 'Видалення повідомлення в чаті',
+        'BOT_INSTALL' => 'Додавання бота',
+        'BOT_REMOVE' => 'Прибирання бота',
         'FAMILY_UPDATE' => 'Зміна профілю сім’ї',
         'FAMILY_STATUS' => 'Зміна статусу платформою',
         'MEMBER_APPLY' => 'Заявка на вступ',

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Community;
 use App\Models\CommunityChannel;
 use App\Models\CommunityChannelCategory;
+use App\Models\CommunityLog;
 use App\Services\ChatCatchUp;
 use App\Services\Communities\CommunityChannels;
 use App\Services\Messenger;
@@ -69,6 +70,7 @@ class CommunityChannelController extends Controller
         // Спершу стартові канали, щоб новий не став єдиним і «загальне» не загубилося.
         $this->channels->bootstrap($community);
         $channel = $this->channels->createChannel($community, $data, $request->user());
+        CommunityLog::record($community, $request->user(), 'channel.create', null, '#'.$channel->name);
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Канал створено.']);
 
         return redirect("/c/{$community->slug}/channels/{$channel->id}");
@@ -87,6 +89,7 @@ class CommunityChannelController extends Controller
             'members.*' => ['integer'],
         ]);
         $this->channels->updateChannel($channel, $data);
+        CommunityLog::record($community, $request->user(), 'channel.update', null, '#'.$channel->fresh()?->name);
 
         return back();
     }
@@ -97,6 +100,7 @@ class CommunityChannelController extends Controller
         abort_unless($channel->community_id === $community->id, 404);
         abort_if($community->channels()->where('type', '!=', CommunityChannel::VOICE)->count() <= 1 && ! $channel->isVoice(), 422, 'У спільноті має лишитися хоча б один текстовий канал.');
         $this->channels->deleteChannel($channel);
+        CommunityLog::record($community, $request->user(), 'channel.delete', null, '#'.$channel->name);
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Канал видалено.']);
 
         return redirect("/c/{$community->slug}/channels");
@@ -107,6 +111,7 @@ class CommunityChannelController extends Controller
         $this->authorizeManage($request, $community);
         $data = $request->validate(['name' => ['required', 'string', 'max:40']]);
         $this->channels->createCategory($community, $data['name']);
+        CommunityLog::record($community, $request->user(), 'category.create', null, trim($data['name']));
 
         return back();
     }
@@ -116,7 +121,9 @@ class CommunityChannelController extends Controller
         $this->authorizeManage($request, $community);
         abort_unless($category->community_id === $community->id, 404);
         $data = $request->validate(['name' => ['required', 'string', 'max:40']]);
+        $old = $category->name;
         $category->update(['name' => trim($data['name'])]);
+        CommunityLog::record($community, $request->user(), 'category.update', null, $old.' → '.trim($data['name']));
 
         return back();
     }
@@ -126,6 +133,7 @@ class CommunityChannelController extends Controller
         $this->authorizeManage($request, $community);
         abort_unless($category->community_id === $community->id, 404);
         $this->channels->deleteCategory($category);
+        CommunityLog::record($community, $request->user(), 'category.delete', null, $category->name);
 
         return back();
     }

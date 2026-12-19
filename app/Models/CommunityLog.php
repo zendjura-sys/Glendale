@@ -44,12 +44,39 @@ class CommunityLog extends Model
         'meetup.check_in' => 'Відмітив гостя на зустрічі',
         'meetup.album' => 'Створив альбом зустрічі',
         'role.create' => 'Створив роль',
+        'role.update' => 'Змінив права ролі',
         'role.delete' => 'Видалив роль',
         'discord.import' => 'Переніс сервер Discord',
         'partner.request' => 'Запропонував партнерство',
         'partner.accept' => 'Прийняв партнерство',
         'partner.remove' => 'Розірвав партнерство',
         'bot.moderation' => 'Модерація ботом',
+        'bot.install' => 'Додав бота',
+        'bot.remove' => 'Прибрав бота',
+        'message.delete' => 'Видалив повідомлення',
+        'channel.create' => 'Створив канал',
+        'channel.update' => 'Змінив канал',
+        'channel.delete' => 'Видалив канал',
+        'category.create' => 'Створив категорію каналів',
+        'category.update' => 'Перейменував категорію',
+        'category.delete' => 'Видалив категорію',
+        'event.create' => 'Створив подію',
+        'event.delete' => 'Видалив подію',
+        'wiki.delete' => 'Видалив сторінку вікі',
+        'wiki.revert' => 'Повернув версію вікі',
+        'points.grant' => 'Змінив бали учаснику',
+        'stickers.add' => 'Додав стікери',
+        'stickers.remove' => 'Прибрав стікер',
+    ];
+
+    /** Групи дій для фільтра журналу: назва → префікси дій. */
+    public const GROUPS = [
+        'members' => ['label' => 'Учасники й ролі', 'prefixes' => ['member.', 'role.', 'points.']],
+        'content' => ['label' => 'Повідомлення й записи', 'prefixes' => ['message.', 'post.', 'wiki.', 'ama.']],
+        'channels' => ['label' => 'Канали', 'prefixes' => ['channel.', 'category.', 'stickers.']],
+        'bots' => ['label' => 'Боти', 'prefixes' => ['bot.']],
+        'events' => ['label' => 'Події', 'prefixes' => ['event.', 'meetup.']],
+        'settings' => ['label' => 'Налаштування', 'prefixes' => ['settings.', 'partner.', 'discord.']],
     ];
 
     protected function casts(): array

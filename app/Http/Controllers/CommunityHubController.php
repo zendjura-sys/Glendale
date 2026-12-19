@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Community;
 use App\Models\CommunityEvent;
+use App\Models\CommunityLog;
 use App\Models\CommunityMember;
 use App\Models\CommunityWikiPage;
 use App\Models\Story;
@@ -87,7 +88,7 @@ class CommunityHubController extends Controller
             'ends_at' => ['nullable', 'date', 'after:starts_at'],
         ]);
         $filter = app(ContentFilter::class);
-        CommunityEvent::query()->create([
+        $event = CommunityEvent::query()->create([
             'community_id' => $community->id,
             'user_id' => $request->user()->id,
             'title' => (string) $filter->clean(trim($data['title'])),
@@ -99,6 +100,7 @@ class CommunityHubController extends Controller
             'starts_at' => Carbon::parse($data['starts_at']),
             'ends_at' => isset($data['ends_at']) ? Carbon::parse($data['ends_at']) : null,
         ]);
+        CommunityLog::record($community, $request->user(), 'event.create', null, $event->title);
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Подію додано в календар.']);
 
         return back();
@@ -109,7 +111,7 @@ class CommunityHubController extends Controller
         abort_unless($event->community_id === $community->id, 404);
         abort_unless($this->manages($request->user(), $community), 403);
         $event->delete();
-        Log::info('community: event deleted', ['community' => $community->id, 'event' => $event->id, 'by' => $request->user()->id]);
+        CommunityLog::record($community, $request->user(), 'event.delete', null, $event->title);
 
         return back();
     }
@@ -281,7 +283,7 @@ class CommunityHubController extends Controller
         abort_if($old === null, 404);
         DB::table('community_wiki_revisions')->insert(['page_id' => $page->id, 'user_id' => $page->updated_by, 'title' => $page->title, 'body' => $page->body, 'created_at' => $page->updated_at]);
         $page->update(['title' => $old->title, 'body' => $old->body, 'updated_by' => $request->user()->id]);
-        Log::info('community: wiki reverted', ['community' => $community->id, 'page' => $page->id, 'revision' => $revision, 'by' => $request->user()->id]);
+        CommunityLog::record($community, $request->user(), 'wiki.revert', null, $page->title);
 
         return to_route('communities.wiki.show', [$community, $page->slug]);
     }
@@ -290,7 +292,7 @@ class CommunityHubController extends Controller
     {
         abort_unless($this->manages($request->user(), $community), 403);
         CommunityWikiPage::query()->where('community_id', $community->id)->where('slug', $slug)->delete();
-        Log::info('community: wiki page deleted', ['community' => $community->id, 'slug' => $slug, 'by' => $request->user()->id]);
+        CommunityLog::record($community, $request->user(), 'wiki.delete', null, $slug);
 
         return to_route('communities.wiki.index', $community);
     }
@@ -302,7 +304,7 @@ class CommunityHubController extends Controller
         abort_unless($this->manages($request->user(), $community), 403);
         $data = $request->validate(['points' => ['required', 'integer', 'between:-1000,1000', 'not_in:0']]);
         $this->points->award($community->id, $user->id, (int) $data['points']);
-        Log::info('community: points granted', ['community' => $community->id, 'user' => $user->id, 'points' => (int) $data['points'], 'by' => $request->user()->id]);
+        CommunityLog::record($community, $request->user(), 'points.grant', $user, sprintf('%+d', (int) $data['points']));
 
         return back();
     }

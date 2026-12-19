@@ -29,6 +29,7 @@ use App\Services\Chat\ChatStreaks;
 use App\Services\Chat\GroupStickers;
 use App\Services\Chat\LinkCards;
 use App\Services\Communities\CommunityChannels;
+use App\Services\Groups\GroupAudit;
 use App\Services\Hub\HubSpaces;
 use App\Services\Push\PushNotifier;
 use App\Support\Plugins\Plugins;
@@ -777,6 +778,19 @@ class Messenger
             $message->type !== Message::TYPE_SYSTEM && ($message->user_id === $user->id || ($conversation->isGroup() && $row?->canManage())),
             403,
         );
+
+        // Чуже повідомлення прибрав керівник — у журнал групи.
+        if ($message->user_id !== $user->id) {
+            rescue(function () use ($conversation, $message, $user) {
+                $audit = app(GroupAudit::class);
+                $group = $audit->forConversation($conversation);
+                if ($group !== null) {
+                    $author = $message->user;
+                    $snippet = Str::limit(trim((string) $message->body), 80);
+                    $audit->record($group, $user, 'message.delete', $snippet !== '' ? "«{$snippet}»" : '', $author);
+                }
+            }, report: true);
+        }
 
         $this->remove($message);
     }

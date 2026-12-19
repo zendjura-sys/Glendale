@@ -34,6 +34,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class CommunityController extends Controller
 {
@@ -565,22 +566,49 @@ class CommunityController extends Controller
     }
 
     /** Журнал дій керівників: хто кого прийняв, видалив, що змінив. Бачать адміністратори й редактори. */
-    public function log(Request $request, Community $community): Response|JsonResponse
+    public function log(Request $request, Community $community): Response|JsonResponse|StreamedResponse
     {
         $member = $community->membershipFor($request->user());
         abort_unless(($member && $member->isActive() && in_array($member->role, [CommunityMember::ROLE_OWNER, CommunityMember::ROLE_ADMIN, CommunityMember::ROLE_EDITOR], true)) || $request->user()->isStaff(), 403);
-        $entries = CommunityLog::query()->where('community_id', $community->id)->with(['actor', 'target'])
-            ->latest('id')->limit(200)->get()
-            ->map(fn (CommunityLog $log) => [
-                'id' => $log->id,
-                'action' => $log->action,
-                'label' => CommunityLog::LABELS[$log->action] ?? $log->action,
-                'actor' => $log->actor?->toCard(),
-                'target' => $log->target?->toCard(),
-                'note' => $log->note,
-                'at' => $log->created_at?->toIso8601String(),
-            ])->all();
-        $data = ['community' => $community->toCard(), 'entries' => $entries];
+        $group = $request->query('group');
+        $group = is_string($group) && isset(CommunityLog::GROUPS[$group]) ? $group : null;
+        $query = CommunityLog::query()->where('community_id', $community->id)->with(['actor', 'target']);
+        if ($group !== null) {
+            $query->where(function ($q) use ($group) {
+                foreach (CommunityLog::GROUPS[$group]['prefixes'] as $prefix) {
+                    $q->orWhere('action', 'like', $prefix.'%');
+                }
+            });
+        }
+        $logs = $query->latest('id')->limit($request->query('format') === 'csv' ? 5000 : 200)->get();
+        if ($request->query('format') === 'csv') {
+            return response()->streamDownload(function () use ($logs) {
+                $out = fopen('php://output', 'w');
+                if ($out === false) {
+                    return;
+                }
+                fputcsv($out, ['Коли', 'Хто', 'Дія', 'Кого', 'Деталі']);
+                foreach ($logs as $log) {
+                    fputcsv($out, [(string) $log->created_at?->toDateTimeString(), $log->actor->name ?? 'Система', CommunityLog::LABELS[$log->action] ?? $log->action, $log->target->name ?? '', $log->note ?? '']);
+                }
+                fclose($out);
+            }, 'community-'.$community->slug.'-log.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+        }
+        $entries = $logs->map(fn (CommunityLog $log) => [
+            'id' => $log->id,
+            'action' => $log->action,
+            'label' => CommunityLog::LABELS[$log->action] ?? $log->action,
+            'actor' => $log->actor?->toCard(),
+            'target' => $log->target?->toCard(),
+            'note' => $log->note,
+            'at' => $log->created_at?->toIso8601String(),
+        ])->all();
+        $data = [
+            'community' => $community->toCard(),
+            'entries' => $entries,
+            'group' => $group,
+            'groups' => array_map(fn (array $g) => $g['label'], CommunityLog::GROUPS),
+        ];
 
         return $request->wantsJson() ? response()->json($data) : Inertia::render('communities/log', $data);
     }
