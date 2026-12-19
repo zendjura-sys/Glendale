@@ -96,4 +96,14 @@ void main() {
     expect(find.text('до зустрічі'), findsNothing);
     expect(Outbox.instance.of('message').map((j) => j.label), ['інша бесіда']);
   });
+
+  test('відповідь зі шторки без мережі лягає в чергу застосунку', () async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    await Outbox.enqueueStored(prefs, token: 'token-a', path: '/api/v1/messages/9', fields: {'body': 'буду'}, label: 'буду');
+    await Outbox.instance.attach(Api(() => 'token-a'), prefs, listen: false);
+    final job = Outbox.instance.of('message', '/api/v1/messages/9').single;
+    expect(job.fields['body'], 'буду');
+    expect(job.owner, OfflineCache.owner);
+  });
 }

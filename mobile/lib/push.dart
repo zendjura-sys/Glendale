@@ -16,6 +16,7 @@ import 'alerts.dart';
 import 'alert_widget.dart';
 import 'live_cards.dart';
 import 'api.dart';
+import 'offline.dart';
 import 'shell.dart';
 import 'state.dart';
 import 'theme.dart';
@@ -407,6 +408,14 @@ class ChatNotifications {
       await api.post('/api/v1/messages/$conversation', {'body': reply});
       if (messageId != null) unawaited(api.post('/api/v1/messages/$conversation/read', {'message_id': messageId}).catchError((_) => <String, dynamic>{}));
       await _remember(conversation, {'author': tr('Ви'), 'text': reply, 'me': true, 'at': DateTime.now().millisecondsSinceEpoch});
+    } on ApiException catch (e) {
+      if (e.status == null) {
+        // Немає мережі — у чергу застосунку: піде саме, щойно з’явиться зв’язок.
+        await Outbox.enqueueStored(prefs, token: token, path: '/api/v1/messages/$conversation', fields: {'body': reply}, label: reply);
+        await _remember(conversation, {'author': tr('Ви'), 'text': tr('{reply} · очікує мережі', {'reply': reply}), 'me': true, 'at': DateTime.now().millisecondsSinceEpoch});
+      } else {
+        await _remember(conversation, {'author': 'GameCon', 'text': tr('Не надіслано: {reply}', {'reply': reply}), 'at': DateTime.now().millisecondsSinceEpoch});
+      }
     } catch (e) {
       await _remember(conversation, {'author': 'GameCon', 'text': tr('Не надіслано: {reply}', {'reply': reply}), 'at': DateTime.now().millisecondsSinceEpoch});
     }

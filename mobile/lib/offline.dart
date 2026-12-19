@@ -188,6 +188,22 @@ class Outbox extends ChangeNotifier {
 
   Future<void> _store() async => _prefs?.setString(_key, jsonEncode([for (final j in jobs) j.toJson()]));
 
+  /// Покласти в чергу з фонового процесу (відповідь зі шторки без мережі): застосунок підхопить її при наступному запуску.
+  static Future<void> enqueueStored(SharedPreferences prefs, {required String token, required String path, required Map<String, String> fields, String label = ''}) async {
+    await prefs.reload();
+    final stored = _load(prefs);
+    final id = '${DateTime.now().microsecondsSinceEpoch}';
+    stored.add(OutboxJob(id: id, kind: 'message', path: path, fields: fields, files: const [], label: label, created: DateTime.now(), owner: OfflineCache.fingerprint(token)));
+    await prefs.setString(_key, jsonEncode([for (final j in stored) j.toJson()]));
+    // Якщо застосунок відкритий — його черга теж знає про нове.
+    if (instance._prefs != null) {
+      instance.jobs
+        ..clear()
+        ..addAll(stored);
+      instance.notifyListeners();
+    }
+  }
+
   void _onOnline() {
     if (Api.online.value) unawaited(flush());
   }
