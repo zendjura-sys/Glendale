@@ -597,17 +597,21 @@ export function ChatView({
             file: File | Blob,
             type: ChatAttachment['type'],
             extra: Partial<ChatAttachment> = {},
-        ): ChatAttachment => ({
-            id: -++attachmentIndex,
-            type,
-            url: URL.createObjectURL(file),
-            width: null,
-            height: null,
-            name: file instanceof File ? file.name : null,
-            mime: file.type,
-            size: file.size,
-            ...extra,
-        });
+        ): ChatAttachment => {
+            attachmentIndex += 1;
+
+            return {
+                id: -attachmentIndex,
+                type,
+                url: URL.createObjectURL(file),
+                width: null,
+                height: null,
+                name: file instanceof File ? file.name : null,
+                mime: file.type,
+                size: file.size,
+                ...extra,
+            };
+        };
 
         const optimistic: ChatMessage = {
             id: Number.MAX_SAFE_INTEGER - pendingRef.current.size,
@@ -760,7 +764,7 @@ export function ChatView({
           })
         : null;
     // Черга з минулого візиту (сторінку закрили без мережі): показуємо й надсилаємо, коли можна.
-    useEffect(() => {
+    const restoreOutbox = useEffectEvent(() => {
         const queued = readOutbox(active.id);
         if (queued.length === 0) return;
         queued.forEach((item) =>
@@ -781,8 +785,8 @@ export function ChatView({
             () => queued.forEach((item) => deliver(item.localId)),
             300,
         );
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [active.id]);
+    });
+    useEffect(() => restoreOutbox(), [active.id]);
     const online = useOnline();
     const [forwarding, setForwarding] = useState<ChatMessage | null>(null);
     const [folderOpen, setFolderOpen] = useState(false);

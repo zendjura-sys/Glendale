@@ -35,7 +35,14 @@ import {
     X,
     PenLine,
 } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+    useCallback,
+    useEffect,
+    useEffectEvent,
+    useMemo,
+    useRef,
+    useState,
+} from 'react';
 import { FlyingSendIcon } from '@/components/gc/animated-icons';
 import { toast } from 'sonner';
 import { useVoiceRecorder } from '@/hooks/use-voice-recorder';
@@ -243,8 +250,8 @@ export function Composer({
     }, [draft]);
 
     const editingId = editing?.id;
-    useEffect(() => {
-        if (editingId === undefined) return;
+    // Почали редагувати інше повідомлення — підставляємо його текст (лише при зміні id).
+    const startEditing = useEffectEvent(() => {
         setBody(editing?.body ?? '');
         setImages([]);
         setDocs([]);
@@ -252,7 +259,9 @@ export function Composer({
             resize();
             textRef.current?.focus();
         });
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+    });
+    useEffect(() => {
+        if (editingId !== undefined) startEditing();
     }, [editingId]);
 
     const replyId = replyTo?.id;
@@ -316,6 +325,34 @@ export function Composer({
         typeof MediaRecorder !== 'undefined' &&
         !!navigator.mediaDevices;
     const [noteOpen, setNoteOpen] = useState(false);
+    // Пункт меню «скріпки». Дія за назвою, а не функцією в списку: так React Compiler бачить,
+    // що приховані поля вибору файлів відкриваються лише за натисканням.
+    const attach = (
+        kind:
+            | 'image'
+            | 'camera'
+            | 'file'
+            | 'poll'
+            | 'contact'
+            | 'movie'
+            | 'track'
+            | 'game'
+            | 'server',
+    ) => {
+        if (kind === 'image' || (kind === 'camera' && !videoNotesOn)) {
+            imageRef.current?.click();
+        } else if (kind === 'camera') {
+            setNoteOpen(true);
+        } else if (kind === 'file') {
+            docRef.current?.click();
+        } else if (kind === 'poll') {
+            setPollOpen(true);
+        } else if (kind === 'contact') {
+            setContactOpen(true);
+        } else {
+            setPickingCard(kind);
+        }
+    };
     const closeNote = useCallback(() => setNoteOpen(false), []);
 
     const reset = () => {
@@ -837,18 +874,14 @@ export function Composer({
                                             hint: 'JPG, PNG, WebP, GIF',
                                             icon: ImagePlus,
                                             tone: 'from-gc-blue to-gc-cyan',
-                                            run: () =>
-                                                imageRef.current?.click(),
+                                            run: 'image' as const,
                                         },
                                         {
                                             label: tr('Камера'),
                                             hint: tr('Відеокружок'),
                                             icon: Camera,
                                             tone: 'from-gc-cyan to-gc-indigo',
-                                            run: () =>
-                                                videoNotesOn
-                                                    ? setNoteOpen(true)
-                                                    : imageRef.current?.click(),
+                                            run: 'camera' as const,
                                             hide: !showMic || !videoNotesOn,
                                         },
                                         {
@@ -860,7 +893,7 @@ export function Composer({
                                             }),
                                             icon: FileUp,
                                             tone: 'from-gc-indigo to-gc-purple',
-                                            run: () => docRef.current?.click(),
+                                            run: 'file' as const,
                                         },
                                         ...(pollConversationId
                                             ? [
@@ -871,8 +904,7 @@ export function Composer({
                                                       ),
                                                       icon: BarChart3,
                                                       tone: 'from-gc-amber to-gc-coral',
-                                                      run: () =>
-                                                          setPollOpen(true),
+                                                      run: 'poll' as const,
                                                   },
                                               ]
                                             : []),
@@ -881,7 +913,7 @@ export function Composer({
                                             hint: tr('Пошук на GameCon'),
                                             icon: UserRound,
                                             tone: 'from-gc-mint to-gc-cyan',
-                                            run: () => setContactOpen(true),
+                                            run: 'contact' as const,
                                         },
                                         {
                                             label: tr('Кіно'),
@@ -890,7 +922,7 @@ export function Composer({
                                             ),
                                             icon: Clapperboard,
                                             tone: 'from-gc-coral to-gc-purple',
-                                            run: () => setPickingCard('movie'),
+                                            run: 'movie' as const,
                                             hide: !modules.includes('cinema'),
                                         },
                                         {
@@ -898,7 +930,7 @@ export function Composer({
                                             hint: tr('Пісня з обкладинкою'),
                                             icon: Music2,
                                             tone: 'from-gc-purple to-gc-coral',
-                                            run: () => setPickingCard('track'),
+                                            run: 'track' as const,
                                             hide: !modules.includes('music'),
                                         },
                                         {
@@ -906,7 +938,7 @@ export function Composer({
                                             hint: tr('Назва, жанри й постер'),
                                             icon: Gamepad2,
                                             tone: 'from-gc-mint to-gc-blue',
-                                            run: () => setPickingCard('game'),
+                                            run: 'game' as const,
                                             hide: !modules.includes('games'),
                                         },
                                         {
@@ -914,7 +946,7 @@ export function Composer({
                                             hint: tr('Картка сервера'),
                                             icon: LayoutGrid,
                                             tone: 'from-gc-amber to-gc-coral',
-                                            run: () => setPickingCard('server'),
+                                            run: 'server' as const,
                                             hide: !modules.includes('servers'),
                                         },
                                     ]
@@ -925,7 +957,7 @@ export function Composer({
                                                 type="button"
                                                 onClick={() => {
                                                     setAttachOpen(false);
-                                                    item.run();
+                                                    attach(item.run);
                                                 }}
                                                 className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left transition hover:bg-[var(--gc-l3)]"
                                             >
