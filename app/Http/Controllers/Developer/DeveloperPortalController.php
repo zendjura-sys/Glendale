@@ -11,6 +11,8 @@ use App\Models\DeveloperToken;
 use App\Models\DeveloperWebhookDelivery;
 use App\Models\PaymentOrder;
 use App\Models\ProtectCertificate;
+use App\Models\User;
+use App\Services\Auth\SecurityCheck;
 use App\Services\Billing\Checkout;
 use App\Services\Bots\BotBuilder;
 use App\Services\Bots\BotCatalog;
@@ -345,6 +347,8 @@ class DeveloperPortalController extends Controller
         return [
             'id' => $app->id,
             'name' => $app->name,
+            // Бойовий застосунок без 2FA власника: ключі й вебхук заблоковані до увімкнення.
+            'needs_2fa' => ($viewer = auth()->user()) instanceof User && SecurityCheck::developerNeeds2fa($viewer, $app),
             'description' => $app->description,
             'website' => $app->website,
             'overlay' => $app->overlayDraft(),

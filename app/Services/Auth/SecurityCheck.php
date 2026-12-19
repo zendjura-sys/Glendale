@@ -3,6 +3,8 @@
 namespace App\Services\Auth;
 
 use App\Models\ApiToken;
+use App\Models\DeveloperApp;
+use App\Models\DeveloperToken;
 use App\Models\Family;
 use App\Models\GtaServer;
 use App\Models\LoginEvent;
@@ -29,6 +31,29 @@ class SecurityCheck
     {
         return Family::query()->where('owner_id', $user->id)->exists()
             || GtaServer::query()->where('owner_id', $user->id)->exists();
+    }
+
+    /** Від скількох підключених людей чи груп з ботом застосунок вважається «бойовим». */
+    public const LIVE_APP_USERS = 10;
+
+    /**
+     * Ключі «бойового» застосунку (багато людей, бот у групах чи в каталозі) змінюють лише з 2FA:
+     * укравши пароль, не можна забрати токени чи підмінити вебхук.
+     */
+    public static function developerNeeds2fa(User $user, DeveloperApp $app): bool
+    {
+        if (! app(Plugins::class)->on('developer_2fa') || self::hasSecondFactor($user)) {
+            return false;
+        }
+
+        return self::liveApp($app);
+    }
+
+    public static function liveApp(DeveloperApp $app): bool
+    {
+        return $app->bot_listed
+            || $app->botInstalls()->where('target_type', '!=', 'user')->count() >= 3
+            || DeveloperToken::query()->where('developer_app_id', $app->id)->whereNull('revoked_at')->distinct()->count('user_id') >= self::LIVE_APP_USERS;
     }
 
     public static function leaderNeeds2fa(User $user): bool

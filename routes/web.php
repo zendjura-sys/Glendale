@@ -1637,13 +1637,13 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
         Route::post('apps/{app}/overlay/rollback', [Developer\DeveloperPortalController::class, 'rollbackOverlay'])->whereNumber('app')->middleware('throttle:20,1')->name('apps.overlay.rollback');
         Route::delete('apps/{app}/overlay', [Developer\DeveloperPortalController::class, 'discardOverlay'])->whereNumber('app')->name('apps.overlay.discard');
         Route::put('apps/{app}/overlay', [Developer\DeveloperPortalController::class, 'overlay'])->whereNumber('app')->middleware('throttle:30,1')->name('apps.overlay');
-        Route::post('apps/{app}/rotate', [Developer\DeveloperPortalController::class, 'rotate'])->whereNumber('app')->middleware('throttle:10,1')->name('apps.rotate');
-        Route::post('apps/{app}/personal-token', [Developer\DeveloperPortalController::class, 'personal'])->whereNumber('app')->middleware('throttle:10,1')->name('apps.personal');
-        Route::put('apps/{app}/webhook', [Developer\DeveloperPortalController::class, 'webhook'])->whereNumber('app')->middleware('throttle:20,1')->name('apps.webhook');
-        Route::post('apps/{app}/webhook/secret', [Developer\DeveloperPortalController::class, 'webhookSecret'])->whereNumber('app')->middleware('throttle:10,1')->name('apps.webhook.secret');
+        Route::post('apps/{app}/rotate', [Developer\DeveloperPortalController::class, 'rotate'])->whereNumber('app')->middleware(['throttle:10,1', 'developer.2fa'])->name('apps.rotate');
+        Route::post('apps/{app}/personal-token', [Developer\DeveloperPortalController::class, 'personal'])->whereNumber('app')->middleware(['throttle:10,1', 'developer.2fa'])->name('apps.personal');
+        Route::put('apps/{app}/webhook', [Developer\DeveloperPortalController::class, 'webhook'])->whereNumber('app')->middleware(['throttle:20,1', 'developer.2fa'])->name('apps.webhook');
+        Route::post('apps/{app}/webhook/secret', [Developer\DeveloperPortalController::class, 'webhookSecret'])->whereNumber('app')->middleware(['throttle:10,1', 'developer.2fa'])->name('apps.webhook.secret');
         Route::post('apps/{app}/webhook/test', [Developer\DeveloperPortalController::class, 'webhookTest'])->whereNumber('app')->middleware('throttle:10,1')->name('apps.webhook.test');
         Route::post('apps/{app}/webhook/deliveries/{delivery}/redeliver', [Developer\DeveloperPortalController::class, 'webhookRedeliver'])->whereNumber(['app', 'delivery'])->middleware('throttle:20,1')->name('apps.webhook.redeliver');
-        Route::delete('apps/{app}', [Developer\DeveloperPortalController::class, 'destroy'])->whereNumber('app')->name('apps.destroy');
+        Route::delete('apps/{app}', [Developer\DeveloperPortalController::class, 'destroy'])->whereNumber('app')->middleware('developer.2fa')->name('apps.destroy');
         // Бот застосунку: ім’я, аватар, Interactions Endpoint URL, наміри; конструктор без коду.
         Route::put('apps/{app}/bot', [Developer\DeveloperBotController::class, 'update'])->whereNumber('app')->middleware('throttle:20,1')->name('apps.bot');
         Route::post('apps/{app}/bot/avatar', [Developer\DeveloperBotController::class, 'avatar'])->whereNumber('app')->middleware('throttle:10,1')->name('apps.bot.avatar');
@@ -1652,10 +1652,10 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
         Route::post('apps/{app}/bot/sandbox', [Developer\DeveloperBotController::class, 'sandbox'])->whereNumber('app')->middleware('throttle:10,1')->name('apps.bot.sandbox');
         Route::get('bots/templates', [Developer\DeveloperBotController::class, 'builderTemplates'])->name('bots.templates');
         // GC ID Protect Certification: сертифікати застосунку (CSR → сертифікат), шифрування вебхуків.
-        Route::post('apps/{app}/protect', [Developer\ProtectCertificatesController::class, 'store'])->whereNumber('app')->middleware('throttle:10,1')->name('apps.protect.store');
+        Route::post('apps/{app}/protect', [Developer\ProtectCertificatesController::class, 'store'])->whereNumber('app')->middleware(['throttle:10,1', 'developer.2fa'])->name('apps.protect.store');
         Route::get('apps/{app}/protect/{certificate}', [Developer\ProtectCertificatesController::class, 'download'])->whereNumber(['app', 'certificate'])->name('apps.protect.download');
-        Route::post('apps/{app}/protect/{certificate}/revoke', [Developer\ProtectCertificatesController::class, 'revoke'])->whereNumber(['app', 'certificate'])->middleware('throttle:20,1')->name('apps.protect.revoke');
-        Route::put('apps/{app}/protect/seal', [Developer\ProtectCertificatesController::class, 'seal'])->whereNumber('app')->middleware('throttle:20,1')->name('apps.protect.seal');
+        Route::post('apps/{app}/protect/{certificate}/revoke', [Developer\ProtectCertificatesController::class, 'revoke'])->whereNumber(['app', 'certificate'])->middleware(['throttle:20,1', 'developer.2fa'])->name('apps.protect.revoke');
+        Route::put('apps/{app}/protect/seal', [Developer\ProtectCertificatesController::class, 'seal'])->whereNumber('app')->middleware(['throttle:20,1', 'developer.2fa'])->name('apps.protect.seal');
     });
     // OAuth: екран згоди (лише для тих, хто увійшов).
     Route::get('oauth/authorize', [Developer\OAuthController::class, 'authorize'])->name('oauth.authorize');

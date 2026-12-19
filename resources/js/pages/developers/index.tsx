@@ -45,6 +45,7 @@ type DevApp = {
     scopes: string[];
     blocked: boolean;
     blocked_reason: string | null;
+    needs_2fa: boolean;
     users: number;
     overlay: OverlayConfig;
     overlay_dirty: boolean;
@@ -630,6 +631,19 @@ function AppCard({
                         {' · '}
                         {tr('{n} людей підключили', { n: app.users })}
                     </p>
+                    {app.needs_2fa && (
+                        <p className="mt-1 text-xs text-amber-300">
+                            {tr(
+                                'Застосунком уже користуються люди — нові ключі, токени й вебхук лише з двофакторним захистом.',
+                            )}{' '}
+                            <Link
+                                href="/settings/security"
+                                className="underline"
+                            >
+                                {tr('Увімкнути')}
+                            </Link>
+                        </p>
+                    )}
                     {app.blocked && (
                         <p className="mt-1 text-xs text-rose-300">
                             {tr('Заблоковано адміністрацією')}

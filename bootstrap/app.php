@@ -13,6 +13,7 @@ use App\Http\Middleware\EnsureUserIsAdmin;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\ParentalRestTime;
 use App\Http\Middleware\RecordRequestHealth;
+use App\Http\Middleware\RequireDeveloper2fa;
 use App\Http\Middleware\RequireLeader2fa;
 use App\Http\Middleware\SetLocale;
 use App\Http\Middleware\ThrottlePerRoute;
@@ -82,6 +83,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'family.section' => EnsureFamilySection::class,
             // Лідери сімей і власники серверів: небезпечні дії лише з 2FA.
             'leader.2fa' => RequireLeader2fa::class,
+            // Розробники: ключі «бойового» застосунку — лише з 2FA.
+            'developer.2fa' => RequireDeveloper2fa::class,
             // Окремий лічильник throttle на кожен маршрут (див. ThrottlePerRoute).
             'throttle' => ThrottlePerRoute::class,
             'auth.api' => AuthenticateApiToken::class,
