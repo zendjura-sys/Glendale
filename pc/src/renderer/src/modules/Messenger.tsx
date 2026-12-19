@@ -1,7 +1,8 @@
 import { ArrowLeft, Paperclip, Send } from 'lucide-react';
 import { LayoutPanelLeft, Maximize } from 'lucide-react';
-import { type FormEvent, type ReactNode, useEffect, useRef, useState } from 'react';
+import { type FormEvent, type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 import { type BotEmbed, BotEmbeds, BotButtons, type BotRow } from '@/components/BotBlocks';
+import { type BotCommand, BotCommandForm, BotSlashMenu, type OptionValues, slashMatches } from '@/components/BotSlash';
 import { CARD_KINDS, type CardKind, type ChatCard, ChatCardBlock, ChatCardPicker } from '@/components/ChatCards';
 import { NotchBadge, NotchedCard } from '@/components/NotchedCard';
 import { Avatar, Empty, IconButton } from '@/components/ui';
@@ -21,6 +22,7 @@ type Message = {
     embeds?: BotEmbed[] | null;
     components?: BotRow[] | null;
     interaction?: { name: string; user: string } | null;
+    ephemeral?: boolean;
 };
 
 /**
@@ -88,10 +90,69 @@ function Chat({ conversation, onBack, onRead }: { conversation: Conversation; on
     const [sending, setSending] = useState(false);
     const [menu, setMenu] = useState(false);
     const [picking, setPicking] = useState<CardKind | null>(null);
-    const { sections } = useMe();
+    const { sections, plugins } = useMe();
+    const [commands, setCommands] = useState<BotCommand[]>([]);
+    const [active, setActive] = useState(0);
+    const [command, setCommand] = useState<BotCommand | null>(null);
+    const [ephemeral, setEphemeral] = useState<Message[]>([]);
+    const [notice, setNotice] = useState<string | null>(null);
     const kinds = CARD_KINDS.filter((k) => !sections || sections.includes(k.module));
     const bottom = useRef<HTMLDivElement>(null);
-    const messages = data?.history?.messages ?? [];
+    const messages = [...(data?.history?.messages ?? []), ...ephemeral];
+    const slash = command ? [] : slashMatches(commands, text);
+
+    // Команди «/» ботів цієї бесіди (плагін ботів має бути ввімкнено).
+    useEffect(() => {
+        setCommands([]);
+        setCommand(null);
+        setEphemeral([]);
+        if (plugins?.gc_bots === false) return;
+        let live = true;
+        api<{ commands: BotCommand[] }>('GET', `/api/v1/site/messages/${conversation.id}/commands`).then(
+            (res) => live && setCommands(res.commands ?? []),
+            () => undefined,
+        );
+        return () => {
+            live = false;
+        };
+    }, [conversation.id, plugins?.gc_bots]);
+
+    const runCommand = async (c: BotCommand, values: OptionValues): Promise<void> => {
+        setSending(true);
+        setNotice(null);
+        try {
+            const res = await api<{ pending?: boolean; ephemeral?: Message | null }>('POST', `/api/v1/site/messages/${conversation.id}/commands/${c.id}`, { options: values });
+            setCommand(null);
+            setText('');
+            if (res.ephemeral) setEphemeral((list) => [...list, res.ephemeral as Message]);
+            else if (res.pending) setNotice(`${c.bot.name} обробляє команду…`);
+            await reload();
+            window.gamecon.sync.emit(`chat:${conversation.id}`);
+        } catch (error) {
+            setNotice(error instanceof Error ? error.message : 'Бот не відповів. Спробуйте ще раз.');
+        } finally {
+            setSending(false);
+        }
+    };
+
+    const pick = (c: BotCommand): void => {
+        setActive(0);
+        if ((c.options ?? []).length === 0) void runCommand(c, {});
+        else setCommand(c);
+    };
+
+    const keys = (e: KeyboardEvent<HTMLInputElement>): void => {
+        if (slash.length === 0) return;
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+            e.preventDefault();
+            setActive((i) => (i + (e.key === 'ArrowDown' ? 1 : slash.length - 1)) % slash.length);
+        } else if (e.key === 'Enter' || e.key === 'Tab') {
+            e.preventDefault();
+            pick(slash[Math.min(active, slash.length - 1)]);
+        } else if (e.key === 'Escape') {
+            setText('');
+        }
+    };
     const last = messages[messages.length - 1]?.id;
     useEffect(() => {
         bottom.current?.scrollIntoView({ block: 'end' });
@@ -156,15 +217,19 @@ function Chat({ conversation, onBack, onRead }: { conversation: Conversation; on
                                 {m.body ?? (m.card ? null : m.preview)}
                                 {m.embeds && m.embeds.length > 0 && <BotEmbeds embeds={m.embeds} />}
                                 {m.components && m.components.length > 0 && <BotButtons messageId={m.id} rows={m.components} onDone={() => void reload()} />}
+                                {m.ephemeral && <p className="mt-0.5 text-[10px] text-white/40">Бачите лише ви</p>}
                             </div>
                         </div>
                     );
                 })}
                 {messages.length === 0 && <Empty>{data ? 'Напишіть перше повідомлення.' : 'Завантажуємо…'}</Empty>}
+                {notice && <p className="text-center text-[11px] text-white/45">{notice}</p>}
                 <div ref={bottom} />
             </div>
             <div className="relative">
                 {picking && <ChatCardPicker kind={picking} onPick={(c) => void sendCard(c)} onClose={() => setPicking(null)} />}
+                {command && <BotCommandForm command={command} busy={sending} onSend={(values) => void runCommand(command, values)} onClose={() => setCommand(null)} />}
+                {!command && slash.length > 0 && <BotSlashMenu commands={slash} active={Math.min(active, slash.length - 1)} onPick={pick} onHover={setActive} />}
                 {menu && !picking && (
                     <div className="absolute bottom-12 left-0 z-10 w-40 rounded-xl bg-[#171a22] p-1 shadow-xl ring-1 ring-white/10">
                         {kinds.map((k) => (
@@ -198,8 +263,12 @@ function Chat({ conversation, onBack, onRead }: { conversation: Conversation; on
                     )}
                     <input
                         value={text}
-                        onChange={(e) => setText(e.target.value)}
-                        placeholder="Повідомлення…"
+                        onChange={(e) => {
+                            setText(e.target.value);
+                            setActive(0);
+                        }}
+                        onKeyDown={keys}
+                        placeholder={commands.length > 0 ? 'Повідомлення або / для команд…' : 'Повідомлення…'}
                         maxLength={4000}
                         className="no-drag min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-white/35"
                     />
