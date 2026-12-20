@@ -69,6 +69,7 @@ type Props = {
             access: string;
             description: string;
             throttles: string[];
+            sdk_method: string | null;
         }[];
         webhooks: Record<string, string>;
     };
@@ -1002,20 +1003,34 @@ function ApiDocs({
     const matches = (...terms: string[]) =>
         terms.join(' ').toLowerCase().includes(query.trim().toLowerCase());
     const rows = reference.operations.filter((op) =>
-        matches(op.method, op.path, op.access, op.description),
+        matches(
+            op.method,
+            op.path,
+            op.access,
+            op.description,
+            op.sdk_method ?? '',
+        ),
     );
 
     return (
-        <section className="gc-solid space-y-4 rounded-2xl p-3.5 text-sm text-white/75">
-            <h2 className="font-display text-xl font-bold text-white">
+        <section className="gc-solid space-y-4 rounded-2xl p-3.5 text-sm text-(--gc-text)">
+            <h2 className="font-display text-xl font-bold text-(--gc-text)">
                 {tr('Публічний API')} {reference.version}
             </h2>
-            <a
-                className="text-primary"
-                href={base + '/api/developer/v1/catalog'}
-            >
-                gamecon-api.json
-            </a>
+            <div className="flex flex-wrap gap-x-5 gap-y-2 font-semibold">
+                <a
+                    className="text-primary hover:underline"
+                    href={base + '/sdk/v1/gamecon-sdk.js'}
+                >
+                    Web SDK {reference.version} ↗
+                </a>
+                <a
+                    className="text-primary hover:underline"
+                    href={base + '/api/developer/v1/catalog'}
+                >
+                    gamecon-api.json ↗
+                </a>
+            </div>
             <p>
                 {tr(
                     'Доступні модулі та плагіни залежать від акаунта. Для перевірки через API запитайте право capabilities. Читання тем GameCon Family потребує окремого права forum:read.',
@@ -1023,9 +1038,11 @@ function ApiDocs({
             </p>
             <input
                 type="search"
-                className="w-full rounded-xl bg-white/10 p-3 text-white"
+                className="gc-solid-2 h-11 w-full rounded-xl px-3 text-(--gc-text)"
                 aria-label={tr('Пошук у довіднику')}
-                placeholder={tr('Метод, шлях, право, модуль або плагін')}
+                placeholder={tr(
+                    'Метод API чи SDK, шлях, право, модуль або плагін',
+                )}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
             />
@@ -1049,7 +1066,7 @@ function ApiDocs({
                     </details>
                 );
             })}
-            <h2 className="font-display text-lg font-bold text-white">
+            <h2 className="font-display text-lg font-bold text-(--gc-text)">
                 {tr('Методи')} ({rows.length})
             </h2>
             <p>
@@ -1062,8 +1079,8 @@ function ApiDocs({
                 <code className="font-mono">Authorization: Bearer gca_…</code>
             </p>
             <div className="overflow-x-auto">
-                <table className="w-full text-left">
-                    <thead className="text-xs text-white/45">
+                <table className="w-full text-left wrap-anywhere max-sm:block">
+                    <thead className="text-xs whitespace-nowrap text-(--gc-text-2) max-sm:sr-only">
                         <tr>
                             <th className="py-1 pr-3">{tr('Метод')}</th>
                             <th className="py-1 pr-3">{tr('Шлях')}</th>
@@ -1071,7 +1088,7 @@ function ApiDocs({
                             <th className="py-1">{tr('Що робить')}</th>
                         </tr>
                     </thead>
-                    <tbody>
+                    <tbody className="max-sm:block">
                         {rows.map(
                             ({
                                 method: m,
@@ -1079,23 +1096,53 @@ function ApiDocs({
                                 access: s,
                                 description: d,
                                 throttles,
+                                sdk_method,
                             }) => (
                                 <tr
                                     key={m + p}
-                                    className="border-t border-white/[0.06]"
+                                    className="border-t border-current/10 align-top max-sm:grid max-sm:grid-cols-[auto_1fr] max-sm:py-2"
                                 >
-                                    <td className="py-1.5 pr-3 font-mono text-xs text-primary">
+                                    <td className="py-1.5 pr-3 font-mono text-xs whitespace-nowrap text-primary">
                                         {m}
                                     </td>
-                                    <td className="py-1.5 pr-3 font-mono text-xs">
-                                        {p}
+                                    <td className="py-1.5 pr-3 font-mono text-xs sm:w-[38%]">
+                                        {p
+                                            .split('/')
+                                            .slice(1)
+                                            .map((segment, i) => (
+                                                <span key={i}>
+                                                    <wbr />/{segment}
+                                                </span>
+                                            ))}
+                                        {sdk_method && (
+                                            <code className="mt-1 block font-semibold text-primary">
+                                                sdk.{sdk_method}()
+                                            </code>
+                                        )}
                                     </td>
-                                    <td className="py-1.5 pr-3 font-mono text-xs text-white/55">
+                                    <td className="py-1.5 pr-3 font-mono text-xs text-(--gc-text-2) max-sm:col-span-2">
+                                        <span className="sm:hidden">
+                                            {tr('Доступ')} ·{' '}
+                                        </span>
                                         {s}
                                     </td>
-                                    <td className="py-1.5">
+                                    <td className="py-1.5 max-sm:col-span-2">
                                         {tr(d)}{' '}
-                                        <small>{throttles.join(' · ')}</small>
+                                        {throttles.map((limit) => {
+                                            const [requests, minutes] =
+                                                limit.split(',');
+                                            return (
+                                                <small
+                                                    key={limit}
+                                                    className="mt-1 block text-(--gc-text-2)"
+                                                >
+                                                    {tr(
+                                                        'Ліміт — {requests} запитів за {minutes} хв',
+                                                        { requests, minutes },
+                                                    )}
+                                                </small>
+                                            );
+                                        })}
                                     </td>
                                 </tr>
                             ),

@@ -40,6 +40,8 @@ class DeveloperCatalogTest extends TestCase
         $catalog = $this->getJson(self::BASE.'catalog')->assertOk()->assertJsonPath('version', ApiCatalog::VERSION)->json();
         $this->assertArrayNotHasKey('modules', $catalog);
         foreach ($catalog['operations'] as $row) {
+            $oauth = $row['access'] === 'Bearer' || isset($catalog['scopes'][$row['access']]);
+            $this->assertSame($oauth, is_string($row['sdk_method']), $row['method'].' '.$row['path']);
             $this->assertNotEmpty($row['description'], $row['method'].' '.$row['path']);
         }
         $access = array_column($catalog['operations'], 'access', 'path');
@@ -62,6 +64,21 @@ class DeveloperCatalogTest extends TestCase
             $this->app->useStoragePath($old);
             File::deleteDirectory($tmp);
         }
+    }
+
+    public function test_sdk_and_oauth_read_endpoints_match_the_published_contract(): void
+    {
+        $this->get('/sdk/v1/gamecon-sdk.js')->assertOk()->assertSee(ApiCatalog::VERSION, false)->assertSee('chat/conversations/', false);
+        $token = $this->token(['profile', 'posts:read', 'friends', 'notifications', 'achievements']);
+        $this->withToken($token)->getJson(self::BASE.'me')->assertOk()->assertJsonStructure(['data' => ['id', 'scopes']]);
+        foreach (['me/friends', 'me/posts'] as $path) {
+            $this->getJson(self::BASE.$path.'?per_page=5')->assertOk()->assertJsonStructure(['data', 'next_cursor']);
+        }
+        $this->getJson(self::BASE.'me/notifications')->assertOk()->assertJsonPath('data.unread', 0);
+        $this->getJson(self::BASE.'overlay/prefs')->assertOk()->assertJsonStructure(['data' => ['enabled', 'prefs', 'allowed']]);
+        $this->getJson(self::BASE.'achievements')->assertOk()->assertJsonPath('data', []);
+        $this->getJson(self::BASE.'leaderboards/time?order=asc&friends=0')->assertOk()->assertJsonPath('data', []);
+        $this->postJson(self::BASE.'me/posts', ['body' => 'Без дозволу'])->assertForbidden();
     }
 
     public function test_chat_search_requires_consent_and_active_membership_and_hides_threads(): void

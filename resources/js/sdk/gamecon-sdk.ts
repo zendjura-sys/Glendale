@@ -330,6 +330,29 @@ const DEMO = {
 };
 
 // ───────── Сам SDK ─────────
+type ApiRecord = Record<string, unknown>;
+type OverlayResponse = {
+    data: { enabled: boolean; prefs: ApiRecord; allowed: string[] };
+};
+type ApiPage = { data: ApiRecord[]; next_cursor: string | null };
+type SortOrder = 'asc' | 'desc';
+
+function queryString(
+    values: Record<string, string | number | boolean | undefined>,
+): string {
+    const params = new URLSearchParams();
+    for (const [key, value] of Object.entries(values)) {
+        if (value !== undefined)
+            params.set(
+                key,
+                typeof value === 'boolean'
+                    ? String(Number(value))
+                    : String(value),
+            );
+    }
+    return params.size ? `?${params}` : '';
+}
+
 const sdkVersion = '1.3.0';
 class Sdk {
     readonly version = sdkVersion;
@@ -504,13 +527,7 @@ class Sdk {
     /** Налаштування гравця з акаунта GameCon (синхронізація між пристроями). */
     private async syncPrefs() {
         try {
-            const r = await this.api<{
-                data: {
-                    enabled: boolean;
-                    prefs: Record<string, unknown>;
-                    allowed: string[];
-                };
-            }>('overlay/prefs');
+            const r = await this.overlay.get();
             this.playerCan = r.data.allowed;
             // Після входу головне — акаунт: увімкнули знову в налаштуваннях GameCon — знімаємо локальне «вимкнено».
             this.disabled = !r.data.enabled;
@@ -530,13 +547,9 @@ class Sdk {
         if (this.o.demo || !this.user) return;
         clearTimeout(this.saveTimer);
         this.saveTimer = window.setTimeout(() => {
-            void this.api('overlay/prefs', {
-                method: 'PUT',
-                body: JSON.stringify({
-                    prefs: this.prefs,
-                    ...(enabled === undefined ? {} : { enabled }),
-                }),
-            }).catch(() => undefined);
+            void this.overlay
+                .save({ prefs: this.prefs, enabled })
+                .catch(() => undefined);
         }, 600);
     }
 
@@ -545,9 +558,7 @@ class Sdk {
         this.prefs = {};
         this.store('prefs', null);
         if (!this.o.demo && this.user)
-            await this.api('overlay/prefs', { method: 'DELETE' }).catch(
-                () => undefined,
-            );
+            await this.overlay.reset().catch(() => undefined);
         location.reload();
     }
 
@@ -557,10 +568,7 @@ class Sdk {
         this.open = this.chatOpen = false;
         this.store('off', '1');
         if (!this.o.demo && this.user)
-            void this.api('overlay/prefs', {
-                method: 'PUT',
-                body: JSON.stringify({ enabled: false }),
-            }).catch(() => undefined);
+            void this.overlay.save({ enabled: false }).catch(() => undefined);
         this.render();
         this.emit('disabled');
     }
@@ -568,10 +576,7 @@ class Sdk {
         this.disabled = false;
         this.store('off', null);
         if (!this.o.demo && this.user)
-            void this.api('overlay/prefs', {
-                method: 'PUT',
-                body: JSON.stringify({ enabled: true }),
-            }).catch(() => undefined);
+            void this.overlay.save({ enabled: true }).catch(() => undefined);
         this.render();
         this.emit('enabled');
     }
@@ -758,6 +763,74 @@ class Sdk {
         if (!res.ok) throw new Error(`GameCon API ${res.status}`);
         return (await res.json()) as T;
     }
+    readonly account = {
+        me: () => this.api<{ data: ApiRecord }>('me'),
+        userinfo: () => this.api<ApiRecord>('userinfo'),
+        profile: (username: string) =>
+            this.api<{ data: ApiRecord }>(
+                `users/${encodeURIComponent(username)}`,
+            ),
+        friends: (cursor?: string, perPage?: number) =>
+            this.api<ApiPage>(
+                'me/friends' + queryString({ cursor, per_page: perPage }),
+            ),
+        notifications: () =>
+            this.api<{ data: { unread: number } }>('me/notifications'),
+        setStatus: (
+            kind: 'server' | 'game',
+            id: number,
+            note?: string,
+            hours?: 1 | 3 | 6 | 12 | 24,
+        ) =>
+            this.api<{ data: { playing: ApiRecord | null } }>('me/status', {
+                method: 'PUT',
+                body: JSON.stringify({ kind, id, note, hours }),
+            }),
+        clearStatus: () =>
+            this.api<{ data: { playing: null } }>('me/status', {
+                method: 'DELETE',
+            }),
+    };
+
+    readonly posts = {
+        list: (cursor?: string, perPage?: number) =>
+            this.api<ApiPage>(
+                'me/posts' + queryString({ cursor, per_page: perPage }),
+            ),
+        create: (
+            body: string,
+            visibility: 'public' | 'friends' | 'private' = 'public',
+        ) =>
+            this.api<{ data: ApiRecord }>('me/posts', {
+                method: 'POST',
+                body: JSON.stringify({ body, visibility }),
+            }),
+    };
+
+    onlineFriends() {
+        return this.api<{ data: ApiRecord[] }>('friends/online');
+    }
+    achievements() {
+        return this.api<{ data: ApiRecord[] }>('achievements');
+    }
+    leaderboard(
+        board: string,
+        options: { order?: SortOrder; limit?: number; friends?: boolean } = {},
+    ) {
+        return this.api<{ data: ApiRecord[] }>(
+            `leaderboards/${encodeURIComponent(board)}${queryString(options)}`,
+        );
+    }
+    readonly overlay = {
+        get: () => this.api<OverlayResponse>('overlay/prefs'),
+        save: (settings: { prefs?: ApiRecord; enabled?: boolean }) =>
+            this.api<OverlayResponse>('overlay/prefs', {
+                method: 'PUT',
+                body: JSON.stringify(settings),
+            }),
+        reset: () =>
+            this.api<OverlayResponse>('overlay/prefs', { method: 'DELETE' }),
+    };
     setPresence(status: string | null, lobby?: string) {
         return this.o.demo
             ? Promise.resolve()
@@ -766,14 +839,14 @@ class Sdk {
                   body: JSON.stringify({ status, lobby }),
               });
     }
-    invite(username: string, lobby: string, url?: string) {
+    invite(username: string, lobby: string, url?: string, message?: string) {
         if (this.o.demo) {
             this.toast(tr('Запрошення надіслано'), username);
             return Promise.resolve();
         }
         return this.api('invites', {
             method: 'POST',
-            body: JSON.stringify({ username, lobby, url }),
+            body: JSON.stringify({ username, lobby, url, message }),
         });
     }
     unlockAchievement(key: string) {
@@ -783,12 +856,12 @@ class Sdk {
                   method: 'POST',
               });
     }
-    submitScore(board: string, score: number) {
+    submitScore(board: string, score: number, order?: SortOrder) {
         return this.o.demo
             ? Promise.resolve()
             : this.api(`leaderboards/${encodeURIComponent(board)}/scores`, {
                   method: 'POST',
-                  body: JSON.stringify({ score }),
+                  body: JSON.stringify({ score, order }),
               });
     }
     /** Дані для LiveKit-клієнта гри: { url, token, room }. */
@@ -807,7 +880,7 @@ class Sdk {
         conversations: () =>
             this.api<{ data: Record<string, unknown>[] }>('chat/conversations'),
         messages: (conversation: number, before?: number) =>
-            this.api<{ data: Record<string, unknown>[] }>(
+            this.api<{ data: ApiRecord[]; has_more: boolean }>(
                 `chat/conversations/${conversation}/messages${before ? `?before=${before}` : ''}`,
             ),
         search: (
@@ -840,9 +913,16 @@ class Sdk {
     }
 
     readonly groups = {
-        forum: (page = 1) =>
+        forum: (
+            page = 1,
+            filters: {
+                q?: string;
+                category?: string;
+                sort?: 'active' | 'new' | 'top';
+            } = {},
+        ) =>
             this.api<Record<string, unknown>>(
-                `groups/families/forum?page=${page}`,
+                `groups/families/forum${queryString({ page, ...filters })}`,
             ),
         list: () => this.api<Record<string, unknown>>('groups'),
         clanMembers: (clan: number) =>
@@ -2109,6 +2189,11 @@ function b64url(bytes: Uint8Array): string {
 const GameConSDK = {
     version: sdkVersion,
     instance: null as Sdk | null,
+    /** REST-клієнт для вже виданого токена. Не монтує оверлей і не читає локальну сесію. */
+    client({ token, base }: { token: string; base?: string }) {
+        if (!token?.trim()) throw new Error('GameCon: not signed in');
+        return new Sdk({ token, ...(base ? { base } : {}) });
+    },
     async init(options: GameConOptions = {}): Promise<Sdk> {
         GameConSDK.instance?.destroy();
         const sdk = new Sdk(options);

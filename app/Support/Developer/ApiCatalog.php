@@ -63,7 +63,44 @@ final class ApiCatalog
         'GET public/users/{username}/posts' => 'Відкриті дописи користувача',
     ];
 
-    /** @return list<array{method:string,path:string,access:string,description:string,throttles:list<string>}> */
+    /** Методи Web SDK з токеном користувача. Серверні секрети у браузер не передаємо. */
+    private const SDK_METHODS = [
+        'GET me/capabilities' => 'capabilities',
+        'GET groups/families/forum' => 'groups.forum',
+        'GET me' => 'account.me',
+        'GET userinfo' => 'account.userinfo',
+        'GET users/{username}' => 'account.profile',
+        'GET me/friends' => 'account.friends',
+        'GET me/posts' => 'posts.list',
+        'POST me/posts' => 'posts.create',
+        'PUT me/status' => 'account.setStatus',
+        'DELETE me/status' => 'account.clearStatus',
+        'GET me/notifications' => 'account.notifications',
+        'POST voice/rooms/{key}/join' => 'joinVoice',
+        'GET chat/conversations' => 'chat.conversations',
+        'GET chat/conversations/{conversation}/messages' => 'chat.messages',
+        'GET chat/conversations/{conversation}/search' => 'chat.search',
+        'POST chat/conversations/{conversation}/messages' => 'chat.send',
+        'POST chat/direct/{username}' => 'chat.direct',
+        'GET groups' => 'groups.list',
+        'GET groups/clans/{clan}/members' => 'groups.clanMembers',
+        'GET groups/families/{family}/members' => 'groups.familyMembers',
+        'POST groups/clans/{clan}/members/{member}' => 'groups.manageClanMember',
+        'GET music/now' => 'music.now',
+        'POST music/command' => 'music.command',
+        'GET overlay/prefs' => 'overlay.get',
+        'PUT overlay/prefs' => 'overlay.save',
+        'DELETE overlay/prefs' => 'overlay.reset',
+        'GET friends/online' => 'onlineFriends',
+        'PUT presence' => 'setPresence',
+        'POST invites' => 'invite',
+        'GET achievements' => 'achievements',
+        'POST achievements/{key}/unlock' => 'unlockAchievement',
+        'GET leaderboards/{board}' => 'leaderboard',
+        'POST leaderboards/{board}/scores' => 'submitScore',
+    ];
+
+    /** @return list<array{method:string,path:string,access:string,sdk_method:string|null,description:string,throttles:list<string>}> */
     public static function operations(): array
     {
         $rows = [];
@@ -95,6 +132,7 @@ final class ApiCatalog
             foreach (array_diff($route->methods(), ['HEAD', 'OPTIONS']) as $method) {
                 $rows[] = [
                     'method' => $method, 'path' => '/'.$path, 'access' => $access,
+                    'sdk_method' => self::SDK_METHODS[$method.' '.$path] ?? null,
                     'description' => self::DESCRIPTIONS[$method.' '.$path] ?? '',
                     'throttles' => $limits,
                 ];

@@ -94,80 +94,79 @@ var GameConSDKModule = (function () {
                 : `pc`;
     }
     var f = {
-            user: { sub: `1`, preferred_username: `nova`, name: `Нова`, picture: null },
-            friends: [
-                {
-                    id: 2,
-                    username: `sashko`,
-                    name: `Сашко`,
-                    avatar_url: null,
-                    online: !0,
-                    presence: { status: `У матчі · 12:40`, lobby: `A-7` },
-                },
-                {
-                    id: 3,
-                    username: `marta`,
-                    name: `Марта`,
-                    avatar_url: null,
-                    online: !0,
-                    presence: { status: `У лобі`, lobby: `A-7` },
-                },
-                {
-                    id: 4,
-                    username: `dmytro`,
-                    name: `Дмитро`,
-                    avatar_url: null,
-                    online: !0,
-                    presence: null,
-                },
-                {
-                    id: 5,
-                    username: `ira`,
-                    name: `Іра`,
-                    avatar_url: null,
-                    online: !1,
-                    presence: null,
-                },
-            ],
-            party: [
-                { name: `Нова`, avatar: null, online: !0, mic: `speaking` },
-                { name: `Сашко`, avatar: null, online: !0, mic: `on` },
-                { name: `Марта`, avatar: null, online: !0, mic: `off` },
-            ],
-            family: {
-                url: void 0,
-                name: `Black Rose`,
-                tag: `BR`,
-                treasury: 125e4,
-                my_balance: 42e3,
-                online: 7,
-                members_count: 24,
-                members: [
-                    { name: `Tony Rose`, avatar: null, online: !0, rank: `Лідер` },
-                    { name: `Nova Rose`, avatar: null, online: !0, rank: `Заступниця` },
-                    { name: `Mark Rose`, avatar: null, online: !0, rank: `Боєць` },
-                    { name: `Ira Rose`, avatar: null, online: !1, rank: `Новачок` },
-                ],
+        user: { sub: `1`, preferred_username: `nova`, name: `Нова`, picture: null },
+        friends: [
+            {
+                id: 2,
+                username: `sashko`,
+                name: `Сашко`,
+                avatar_url: null,
+                online: !0,
+                presence: { status: `У матчі · 12:40`, lobby: `A-7` },
             },
-            conversations: [
-                { id: 1, title: `Паті A-7`, unread: 2 },
-                { id: 2, title: `Black Rose` },
-                { id: 3, title: `Сашко` },
-            ],
-            messages: {
-                1: [
-                    { id: 1, body: `Хто на точку B?`, mine: !1, author: `Сашко` },
-                    { id: 2, body: `Я, вже біжу`, mine: !0 },
-                    { id: 3, body: `Тримаю праву`, mine: !1, author: `Марта` },
-                ],
-                2: [{ id: 4, body: `Збір о 21:00 біля штабу`, mine: !1, author: `Tony` }],
-                3: [{ id: 5, body: `Го ще одну?`, mine: !1, author: `Сашко` }],
+            {
+                id: 3,
+                username: `marta`,
+                name: `Марта`,
+                avatar_url: null,
+                online: !0,
+                presence: { status: `У лобі`, lobby: `A-7` },
             },
-            track: { title: `Midnight Drive`, artist: `Neon Lake`, playing: !0 },
+            {
+                id: 4,
+                username: `dmytro`,
+                name: `Дмитро`,
+                avatar_url: null,
+                online: !0,
+                presence: null,
+            },
+            { id: 5, username: `ira`, name: `Іра`, avatar_url: null, online: !1, presence: null },
+        ],
+        party: [
+            { name: `Нова`, avatar: null, online: !0, mic: `speaking` },
+            { name: `Сашко`, avatar: null, online: !0, mic: `on` },
+            { name: `Марта`, avatar: null, online: !0, mic: `off` },
+        ],
+        family: {
+            url: void 0,
+            name: `Black Rose`,
+            tag: `BR`,
+            treasury: 125e4,
+            my_balance: 42e3,
+            online: 7,
+            members_count: 24,
+            members: [
+                { name: `Tony Rose`, avatar: null, online: !0, rank: `Лідер` },
+                { name: `Nova Rose`, avatar: null, online: !0, rank: `Заступниця` },
+                { name: `Mark Rose`, avatar: null, online: !0, rank: `Боєць` },
+                { name: `Ira Rose`, avatar: null, online: !1, rank: `Новачок` },
+            ],
         },
-        p = `1.3.0`,
-        m = class {
-            version = p;
+        conversations: [
+            { id: 1, title: `Паті A-7`, unread: 2 },
+            { id: 2, title: `Black Rose` },
+            { id: 3, title: `Сашко` },
+        ],
+        messages: {
+            1: [
+                { id: 1, body: `Хто на точку B?`, mine: !1, author: `Сашко` },
+                { id: 2, body: `Я, вже біжу`, mine: !0 },
+                { id: 3, body: `Тримаю праву`, mine: !1, author: `Марта` },
+            ],
+            2: [{ id: 4, body: `Збір о 21:00 біля штабу`, mine: !1, author: `Tony` }],
+            3: [{ id: 5, body: `Го ще одну?`, mine: !1, author: `Сашко` }],
+        },
+        track: { title: `Midnight Drive`, artist: `Neon Lake`, playing: !0 },
+    };
+    function p(e) {
+        let t = new URLSearchParams();
+        for (let [n, r] of Object.entries(e))
+            r !== void 0 && t.set(n, String(typeof r == `boolean` ? Number(r) : r));
+        return t.size ? `?${t}` : ``;
+    }
+    var m = `1.3.0`,
+        h = class {
+            version = m;
             o;
             vp;
             token = null;
@@ -284,7 +283,7 @@ var GameConSDKModule = (function () {
             }
             async syncPrefs() {
                 try {
-                    let e = await this.api(`overlay/prefs`);
+                    let e = await this.overlay.get();
                     ((this.playerCan = e.data.allowed),
                         (this.disabled = !e.data.enabled),
                         this.store(`off`, e.data.enabled ? null : `1`),
@@ -300,21 +299,15 @@ var GameConSDKModule = (function () {
                         this.user &&
                         (clearTimeout(this.saveTimer),
                         (this.saveTimer = window.setTimeout(() => {
-                            this.api(`overlay/prefs`, {
-                                method: `PUT`,
-                                body: JSON.stringify({
-                                    prefs: this.prefs,
-                                    ...(t === void 0 ? {} : { enabled: t }),
-                                }),
-                            }).catch(() => void 0);
+                            this.overlay
+                                .save({ prefs: this.prefs, enabled: t })
+                                .catch(() => void 0);
                         }, 600))));
             }
             async resetPrefs() {
                 ((this.prefs = {}),
                     this.store(`prefs`, null),
-                    !this.o.demo &&
-                        this.user &&
-                        (await this.api(`overlay/prefs`, { method: `DELETE` }).catch(() => void 0)),
+                    !this.o.demo && this.user && (await this.overlay.reset().catch(() => void 0)),
                     location.reload());
             }
             disable() {
@@ -323,10 +316,7 @@ var GameConSDKModule = (function () {
                     this.store(`off`, `1`),
                     !this.o.demo &&
                         this.user &&
-                        this.api(`overlay/prefs`, {
-                            method: `PUT`,
-                            body: JSON.stringify({ enabled: !1 }),
-                        }).catch(() => void 0),
+                        this.overlay.save({ enabled: !1 }).catch(() => void 0),
                     this.render(),
                     this.emit(`disabled`));
             }
@@ -335,10 +325,7 @@ var GameConSDKModule = (function () {
                     this.store(`off`, null),
                     !this.o.demo &&
                         this.user &&
-                        this.api(`overlay/prefs`, {
-                            method: `PUT`,
-                            body: JSON.stringify({ enabled: !0 }),
-                        }).catch(() => void 0),
+                        this.overlay.save({ enabled: !0 }).catch(() => void 0),
                     this.render(),
                     this.emit(`enabled`));
             }
@@ -480,6 +467,41 @@ var GameConSDKModule = (function () {
                 if (!n.ok) throw Error(`GameCon API ${n.status}`);
                 return await n.json();
             }
+            account = {
+                me: () => this.api(`me`),
+                userinfo: () => this.api(`userinfo`),
+                profile: (e) => this.api(`users/${encodeURIComponent(e)}`),
+                friends: (e, t) => this.api(`me/friends` + p({ cursor: e, per_page: t })),
+                notifications: () => this.api(`me/notifications`),
+                setStatus: (e, t, n, r) =>
+                    this.api(`me/status`, {
+                        method: `PUT`,
+                        body: JSON.stringify({ kind: e, id: t, note: n, hours: r }),
+                    }),
+                clearStatus: () => this.api(`me/status`, { method: `DELETE` }),
+            };
+            posts = {
+                list: (e, t) => this.api(`me/posts` + p({ cursor: e, per_page: t })),
+                create: (e, t = `public`) =>
+                    this.api(`me/posts`, {
+                        method: `POST`,
+                        body: JSON.stringify({ body: e, visibility: t }),
+                    }),
+            };
+            onlineFriends() {
+                return this.api(`friends/online`);
+            }
+            achievements() {
+                return this.api(`achievements`);
+            }
+            leaderboard(e, t = {}) {
+                return this.api(`leaderboards/${encodeURIComponent(e)}${p(t)}`);
+            }
+            overlay = {
+                get: () => this.api(`overlay/prefs`),
+                save: (e) => this.api(`overlay/prefs`, { method: `PUT`, body: JSON.stringify(e) }),
+                reset: () => this.api(`overlay/prefs`, { method: `DELETE` }),
+            };
             setPresence(e, t) {
                 return this.o.demo
                     ? Promise.resolve()
@@ -488,12 +510,12 @@ var GameConSDKModule = (function () {
                           body: JSON.stringify({ status: e, lobby: t }),
                       });
             }
-            invite(e, n, r) {
+            invite(e, n, r, i) {
                 return this.o.demo
                     ? (this.toast(t(`Запрошення надіслано`), e), Promise.resolve())
                     : this.api(`invites`, {
                           method: `POST`,
-                          body: JSON.stringify({ username: e, lobby: n, url: r }),
+                          body: JSON.stringify({ username: e, lobby: n, url: r, message: i }),
                       });
             }
             unlockAchievement(e) {
@@ -501,12 +523,12 @@ var GameConSDKModule = (function () {
                     ? Promise.resolve()
                     : this.api(`achievements/${encodeURIComponent(e)}/unlock`, { method: `POST` });
             }
-            submitScore(e, t) {
+            submitScore(e, t, n) {
                 return this.o.demo
                     ? Promise.resolve()
                     : this.api(`leaderboards/${encodeURIComponent(e)}/scores`, {
                           method: `POST`,
-                          body: JSON.stringify({ score: t }),
+                          body: JSON.stringify({ score: t, order: n }),
                       });
             }
             joinVoice(e, t = !1) {
@@ -534,7 +556,7 @@ var GameConSDKModule = (function () {
                 return this.api(`me/capabilities`);
             }
             groups = {
-                forum: (e = 1) => this.api(`groups/families/forum?page=${e}`),
+                forum: (e = 1, t = {}) => this.api(`groups/families/forum${p({ page: e, ...t })}`),
                 list: () => this.api(`groups`),
                 clanMembers: (e) => this.api(`groups/clans/${e}/members`),
                 familyMembers: (e) => this.api(`groups/families/${e}/members`),
@@ -600,13 +622,13 @@ var GameConSDKModule = (function () {
             async login() {
                 if (this.o.demo) return;
                 if (!this.o.redirectUri) return this.loginWithCode();
-                let e = h(crypto.getRandomValues(new Uint8Array(32))),
-                    t = h(
+                let e = g(crypto.getRandomValues(new Uint8Array(32))),
+                    t = g(
                         new Uint8Array(
                             await crypto.subtle.digest(`SHA-256`, new TextEncoder().encode(e)),
                         ),
                     ),
-                    n = h(crypto.getRandomValues(new Uint8Array(12)));
+                    n = g(crypto.getRandomValues(new Uint8Array(12)));
                 this.store(`pkce`, JSON.stringify({ verifier: e, state: n }));
                 let r = new URLSearchParams({
                     response_type: `code`,
@@ -2329,21 +2351,25 @@ ${this.chatBody(!1)}</aside>`;
                 this.given = e;
             }
         };
-    function h(e) {
+    function g(e) {
         let t = ``;
         return (
             e.forEach((e) => (t += String.fromCharCode(e))),
             btoa(t).replace(/\+/g, `-`).replace(/\//g, `_`).replace(/=+$/, ``)
         );
     }
-    var g = {
-        version: p,
+    var _ = {
+        version: m,
         instance: null,
+        client({ token: e, base: t }) {
+            if (!e?.trim()) throw Error(`GameCon: not signed in`);
+            return new h({ token: e, ...(t ? { base: t } : {}) });
+        },
         async init(e = {}) {
-            g.instance?.destroy();
-            let t = new m(e);
-            return (t.setGiven(e), (g.instance = t), t.start());
+            _.instance?.destroy();
+            let t = new h(e);
+            return (t.setGiven(e), (_.instance = t), t.start());
         },
     };
-    return ((window.GameConSDK = g), g);
+    return ((window.GameConSDK = _), _);
 })();

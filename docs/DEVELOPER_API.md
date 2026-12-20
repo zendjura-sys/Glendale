@@ -6,6 +6,26 @@
 доступна без токена через `GET /api/developer/v1/catalog`. Поле `path`
 додається до базового шляху без кінцевої косої риски.
 
+## Виклики Web SDK 1.3
+
+Завантажте `/sdk/v1/gamecon-sdk.js`. Якщо ваш застосунок уже має токен, створіть окремий клієнт без оверлею. Він не змінює активну сесію гри. Для готового оверлею з входом залишається `await GameConSDK.init(options)`.
+
+```js
+const sdk = GameConSDK.client({ token: accessToken });
+const first = await sdk.posts.list(undefined, 10);
+if (first.next_cursor) {
+    const next = await sdk.posts.list(first.next_cursor, 10);
+}
+const photos = await sdk.chat.search(42, '', 'image');
+```
+
+Приклад потребує прав `posts:read` і `chat`. У каталозі `operations[].sdk_method` — назва виклику відносно `sdk`, а `access` — потрібне право або тип авторизації. Для операцій без клієнтського OAuth поле `sdk_method` дорівнює `null`. Виклики `server/*` виконуйте тільки на сервері гри. Не передавайте секрет клієнта в браузер.
+
+- `account.me()`, `account.userinfo()`, `account.profile(username)`, `account.notifications()`, `account.friends(cursor, perPage)` — профілі, сповіщення та друзі.
+- `posts.list(cursor, perPage)`, `posts.create(body, visibility)`, `account.setStatus(kind, id, note, hours)`, `account.clearStatus()` — публікації та ігровий статус.
+- `overlay.get()`, `overlay.save({ enabled, prefs })`, `overlay.reset()` — серверні налаштування оверлею.
+- `onlineFriends()`, `achievements()`, `leaderboard(board, { friends, order, limit })`, `submitScore(board, score, order)` — друзі, досягнення та результати. Для часу проходження вказуйте `asc` і під час запису, і під час читання.
+
 ## Нове у 1.3 — пошук у бесіді
 
 `GET /chat/conversations/{conversation}/search` потребує права `chat`, активної участі в бесіді й увімкненого модуля повідомлень. Оновлення пакета не надає нових прав. Ліміт маршруту — 30 запитів за хвилину.
