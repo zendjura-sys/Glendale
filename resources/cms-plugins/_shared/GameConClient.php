@@ -140,6 +140,13 @@ if (! class_exists('GameConClient', false)) {
             return $this->request('GET', '/api/developer/v1/groups/families/forum?page='.max(1, (int) $page), null, (string) $accessToken);
         }
 
+        public function searchMessages($accessToken, $conversationId, $query, $type = 'all')
+        {
+            $params = http_build_query(['q' => (string) $query, 'type' => (string) $type], '', '&', PHP_QUERY_RFC3986);
+
+            return $this->request('GET', '/api/developer/v1/chat/conversations/'.(int) $conversationId.'/search?'.$params, null, (string) $accessToken);
+        }
+
         private function request($method, $path, $form = null, $bearer = null)
         {
             $headers = ['Accept: application/json', 'User-Agent: GameCon-Login-Plugin/1.0'];

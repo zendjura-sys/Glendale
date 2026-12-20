@@ -2,7 +2,7 @@
 
 # name: discourse-gamecon-login
 # about: Вхід і реєстрація через акаунт GameCon (OAuth 2.1 + PKCE)
-# version: 1.2.0
+# version: 1.3.0
 # authors: GameCon
 # url: https://gamecon.online/developers/plugins/discourse
 # required_version: 3.0.0

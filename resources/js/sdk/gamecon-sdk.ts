@@ -330,7 +330,7 @@ const DEMO = {
 };
 
 // ───────── Сам SDK ─────────
-const sdkVersion = '1.2.0';
+const sdkVersion = '1.3.0';
 class Sdk {
     readonly version = sdkVersion;
     private o: GameConOptions & {
@@ -809,6 +809,14 @@ class Sdk {
         messages: (conversation: number, before?: number) =>
             this.api<{ data: Record<string, unknown>[] }>(
                 `chat/conversations/${conversation}/messages${before ? `?before=${before}` : ''}`,
+            ),
+        search: (
+            conversation: number,
+            q: string,
+            type: 'all' | 'file' | 'image' = 'all',
+        ) =>
+            this.api<{ data: Record<string, unknown>[] }>(
+                `chat/conversations/${conversation}/search?${new URLSearchParams({ q, type })}`,
             ),
         send: (conversation: number, body: string, replyTo?: number) =>
             this.api<{ data: Record<string, unknown> }>(

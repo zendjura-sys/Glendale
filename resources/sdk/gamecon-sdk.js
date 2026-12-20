@@ -2,9 +2,7 @@ var GameConSDKModule = (function () {
     var e = globalThis.__GC_SDK_I18N__ ?? {};
     function t(t, n) {
         let r = e[t] ?? t;
-        return n
-            ? r.replace(/\{(\w+)\}/g, (e, t) => (t in n ? String(n[t]) : e))
-            : r;
+        return n ? r.replace(/\{(\w+)\}/g, (e, t) => (t in n ? String(n[t]) : e)) : r;
     }
     var n = {
             users: `<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>`,
@@ -34,19 +32,11 @@ var GameConSDKModule = (function () {
             dock: `<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="m9 15 3-3 3 3"/>`,
             bell: `<path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/>`,
         },
-        r = (e) =>
-            `<svg viewBox="0 0 24 24" aria-hidden="true">${n[e] ?? ``}</svg>`,
+        r = (e) => `<svg viewBox="0 0 24 24" aria-hidden="true">${n[e] ?? ``}</svg>`,
         i = (e) =>
             String(e ?? ``).replace(
                 /[&<>"']/g,
-                (e) =>
-                    ({
-                        '&': `&amp;`,
-                        '<': `&lt;`,
-                        '>': `&gt;`,
-                        '"': `&quot;`,
-                        "'": `&#39;`,
-                    })[e],
+                (e) => ({ "&": `&amp;`, "<": `&lt;`, ">": `&gt;`, '"': `&quot;`, "'": `&#39;` })[e],
             ),
         a = (e) =>
             e
@@ -97,21 +87,14 @@ var GameConSDKModule = (function () {
         return /PlayStation|Xbox|Nintendo/i.test(e)
             ? `console`
             : /SteamDeck|Steam Deck/i.test(e) ||
-                (/Linux/.test(e) &&
-                    screen.width === 1280 &&
-                    screen.height === 800)
+                (/Linux/.test(e) && screen.width === 1280 && screen.height === 800)
               ? `deck`
               : /Android|iPhone|iPad|Mobile/i.test(e)
                 ? `mobile`
                 : `pc`;
     }
     var f = {
-            user: {
-                sub: `1`,
-                preferred_username: `nova`,
-                name: `Нова`,
-                picture: null,
-            },
+            user: { sub: `1`, preferred_username: `nova`, name: `Нова`, picture: null },
             friends: [
                 {
                     id: 2,
@@ -160,30 +143,10 @@ var GameConSDKModule = (function () {
                 online: 7,
                 members_count: 24,
                 members: [
-                    {
-                        name: `Tony Rose`,
-                        avatar: null,
-                        online: !0,
-                        rank: `Лідер`,
-                    },
-                    {
-                        name: `Nova Rose`,
-                        avatar: null,
-                        online: !0,
-                        rank: `Заступниця`,
-                    },
-                    {
-                        name: `Mark Rose`,
-                        avatar: null,
-                        online: !0,
-                        rank: `Боєць`,
-                    },
-                    {
-                        name: `Ira Rose`,
-                        avatar: null,
-                        online: !1,
-                        rank: `Новачок`,
-                    },
+                    { name: `Tony Rose`, avatar: null, online: !0, rank: `Лідер` },
+                    { name: `Nova Rose`, avatar: null, online: !0, rank: `Заступниця` },
+                    { name: `Mark Rose`, avatar: null, online: !0, rank: `Боєць` },
+                    { name: `Ira Rose`, avatar: null, online: !1, rank: `Новачок` },
                 ],
             },
             conversations: [
@@ -193,32 +156,16 @@ var GameConSDKModule = (function () {
             ],
             messages: {
                 1: [
-                    {
-                        id: 1,
-                        body: `Хто на точку B?`,
-                        mine: !1,
-                        author: `Сашко`,
-                    },
+                    { id: 1, body: `Хто на точку B?`, mine: !1, author: `Сашко` },
                     { id: 2, body: `Я, вже біжу`, mine: !0 },
                     { id: 3, body: `Тримаю праву`, mine: !1, author: `Марта` },
                 ],
-                2: [
-                    {
-                        id: 4,
-                        body: `Збір о 21:00 біля штабу`,
-                        mine: !1,
-                        author: `Tony`,
-                    },
-                ],
+                2: [{ id: 4, body: `Збір о 21:00 біля штабу`, mine: !1, author: `Tony` }],
                 3: [{ id: 5, body: `Го ще одну?`, mine: !1, author: `Сашко` }],
             },
-            track: {
-                title: `Midnight Drive`,
-                artist: `Neon Lake`,
-                playing: !0,
-            },
+            track: { title: `Midnight Drive`, artist: `Neon Lake`, playing: !0 },
         },
-        p = `1.2.0`,
+        p = `1.3.0`,
         m = class {
             version = p;
             o;
@@ -247,14 +194,7 @@ var GameConSDKModule = (function () {
                     radius: 22,
                     density: 84,
                     accent: `#4f7cff`,
-                    tabs: [
-                        `friends`,
-                        `chat`,
-                        `voice`,
-                        `groups`,
-                        `music`,
-                        `achievements`,
-                    ],
+                    tabs: [`friends`, `chat`, `voice`, `groups`, `music`, `achievements`],
                     toasts: `top-right`,
                     gamepad: !0,
                     swipe: !0,
@@ -280,11 +220,7 @@ var GameConSDKModule = (function () {
                         family: `top-left`,
                         ...e.position,
                     },
-                    hotkeys: {
-                        toggle: `Shift+Tab`,
-                        chat: `Alt+G`,
-                        ...e.hotkeys,
-                    },
+                    hotkeys: { toggle: `Shift+Tab`, chat: `Alt+G`, ...e.hotkeys },
                 }),
                     (this.o.base = this.o.base.replace(/\/+$/, ``)),
                     (this.token = e.token ?? null));
@@ -295,8 +231,7 @@ var GameConSDKModule = (function () {
                         this.o.clientId &&
                         this.o.remoteConfig &&
                         (await this.loadRemote()),
-                    this.platforms[this.o.platform ?? d()] === !1 &&
-                        (this.disabled = !0),
+                    this.platforms[this.o.platform ?? d()] === !1 && (this.disabled = !0),
                     this.read(`off`) === `1` && (this.disabled = !0),
                     this.applyPrefs(JSON.parse(this.read(`prefs`) ?? `{}`)),
                     this.mount(),
@@ -332,27 +267,19 @@ var GameConSDKModule = (function () {
             modules() {
                 if (this.disabled) return new Set();
                 let e = this.prefs.preset,
-                    t =
-                        e && e !== `custom` && u[e]
-                            ? u[e]
-                            : (this.prefs.modules ?? this.o.modules),
+                    t = e && e !== `custom` && u[e] ? u[e] : (this.prefs.modules ?? this.o.modules),
                     n = this.context ? this.o.contexts?.[this.context] : void 0;
                 return (n && (t = t.filter((e) => n.includes(e))), new Set(t));
             }
             applyPrefs(e) {
                 ((this.prefs = e ?? {}),
                     e.positions && Object.assign(this.o.position, e.positions),
-                    typeof e.hotkey == `string` &&
-                        (this.o.hotkeys.toggle = e.hotkey),
-                    typeof e.chat_hotkey == `string` &&
-                        (this.o.hotkeys.chat = e.chat_hotkey),
-                    typeof e.gamepad == `boolean` &&
-                        (this.o.gamepad = e.gamepad),
-                    typeof e.density == `number` &&
-                        (this.o.density = e.density),
+                    typeof e.hotkey == `string` && (this.o.hotkeys.toggle = e.hotkey),
+                    typeof e.chat_hotkey == `string` && (this.o.hotkeys.chat = e.chat_hotkey),
+                    typeof e.gamepad == `boolean` && (this.o.gamepad = e.gamepad),
+                    typeof e.density == `number` && (this.o.density = e.density),
                     typeof e.scale == `number` && (this.o.scale = e.scale),
-                    typeof e.streamer == `boolean` &&
-                        (this.o.streamer = e.streamer),
+                    typeof e.streamer == `boolean` && (this.o.streamer = e.streamer),
                     this.vp && this.applyVars());
             }
             async syncPrefs() {
@@ -361,9 +288,7 @@ var GameConSDKModule = (function () {
                     ((this.playerCan = e.data.allowed),
                         (this.disabled = !e.data.enabled),
                         this.store(`off`, e.data.enabled ? null : `1`),
-                        this.applyPrefs(
-                            Array.isArray(e.data.prefs) ? {} : e.data.prefs,
-                        ),
+                        this.applyPrefs(Array.isArray(e.data.prefs) ? {} : e.data.prefs),
                         this.store(`prefs`, JSON.stringify(this.prefs)));
                 } catch {}
             }
@@ -389,9 +314,7 @@ var GameConSDKModule = (function () {
                     this.store(`prefs`, null),
                     !this.o.demo &&
                         this.user &&
-                        (await this.api(`overlay/prefs`, {
-                            method: `DELETE`,
-                        }).catch(() => void 0)),
+                        (await this.api(`overlay/prefs`, { method: `DELETE` }).catch(() => void 0)),
                     location.reload());
             }
             disable() {
@@ -439,9 +362,7 @@ var GameConSDKModule = (function () {
                     c = () => {
                         let e = !this.disabled,
                             n = this.user
-                                ? t(`Ви увійшли як @{name}`, {
-                                      name: this.user.preferred_username,
-                                  })
+                                ? t(`Ви увійшли як @{name}`, { name: this.user.preferred_username })
                                 : t(`Увійдіть, щоб бачити друзів, паті й чат`);
                         ((a.innerHTML = `<style>${s}</style>
 <div class="row"><div class="grow"><div class="t">${i(t(`Оверлей GameCon`))}</div><div class="s">${i(t(`Друзі, паті й чат поверх гри`))}</div></div>
@@ -455,31 +376,24 @@ var GameConSDKModule = (function () {
                             a
                                 .querySelector(`.link`)
                                 ?.addEventListener(`click`, () =>
-                                    this.user
-                                        ? this.logout()
-                                        : void this.login(),
+                                    this.user ? this.logout() : void this.login(),
                                 ));
                     };
                 (c(), e.appendChild(r));
-                let l = [`enabled`, `disabled`, `login`, `logout`].map((e) =>
-                    this.on(e, c),
-                );
+                let l = [`enabled`, `disabled`, `login`, `logout`].map((e) => this.on(e, c));
                 return () => {
                     (l.forEach((e) => e()), r.remove());
                 };
             }
             hint() {
-                if (this.disabled || this.o.hotkeyHint === !1 || this.o.demo)
-                    return;
+                if (this.disabled || this.o.hotkeyHint === !1 || this.o.demo) return;
                 let e = Number(this.read(`hints`) ?? `0`);
                 e >= 3 ||
                     (this.store(`hints`, String(e + 1)),
                     setTimeout(
                         () =>
                             this.toast(
-                                t(`{key} — відкрити GameCon`, {
-                                    key: this.o.hotkeys.toggle,
-                                }),
+                                t(`{key} — відкрити GameCon`, { key: this.o.hotkeys.toggle }),
                                 void 0,
                                 `gamepad`,
                             ),
@@ -498,48 +412,36 @@ var GameConSDKModule = (function () {
                 return (
                     (this.handlers[e] ??= []).push(t),
                     () => {
-                        this.handlers[e] = (this.handlers[e] ?? []).filter(
-                            (e) => e !== t,
-                        );
+                        this.handlers[e] = (this.handlers[e] ?? []).filter((e) => e !== t);
                     }
                 );
             }
             emit(e, t) {
-                (this.o.onEvent?.(e, t),
-                    (this.handlers[e] ?? []).forEach((e) => e(t)));
+                (this.o.onEvent?.(e, t), (this.handlers[e] ?? []).forEach((e) => e(t)));
                 try {
-                    window.parent?.postMessage(
-                        { source: `gamecon-sdk`, event: e, data: t },
-                        `*`,
-                    );
+                    window.parent?.postMessage({ source: `gamecon-sdk`, event: e, data: t }, `*`);
                 } catch {}
             }
             toggle(e, t) {
                 ((this.open = e ?? !this.open),
                     t && (this.tab = t),
-                    (this.vp.dataset.mode =
-                        this.open || this.chatOpen ? `active` : `hud`),
+                    (this.vp.dataset.mode = this.open || this.chatOpen ? `active` : `hud`),
                     this.render(),
                     this.emit(this.open ? `open` : `close`));
             }
             openChat(e) {
                 ((this.chatOpen = e ?? !this.chatOpen),
-                    (this.vp.dataset.mode =
-                        this.open || this.chatOpen ? `active` : `hud`),
+                    (this.vp.dataset.mode = this.open || this.chatOpen ? `active` : `hud`),
                     this.render(),
                     this.chatOpen &&
                         setTimeout(
-                            () =>
-                                this.vp
-                                    .querySelector(`.gc-sdk-input input`)
-                                    ?.focus(),
+                            () => this.vp.querySelector(`.gc-sdk-input input`)?.focus(),
                             60,
                         ));
             }
             setBusy(e) {
                 ((this.busy = e),
-                    this.o.hideWhenBusy &&
-                        (this.vp.dataset.busy = e ? `1` : `0`),
+                    this.o.hideWhenBusy && (this.vp.dataset.busy = e ? `1` : `0`),
                     e &&
                         ((this.open = !1),
                         (this.chatOpen = !1),
@@ -560,26 +462,21 @@ var GameConSDKModule = (function () {
                     a.prepend(o),
                     requestAnimationFrame(() => (o.dataset.in = `1`)),
                     setTimeout(() => {
-                        ((o.dataset.in = `0`),
-                            setTimeout(() => o.remove(), 300));
+                        ((o.dataset.in = `0`), setTimeout(() => o.remove(), 300));
                     }, 5e3));
             }
             async api(e, t = {}) {
                 if (!this.token) throw Error(`GameCon: not signed in`);
-                let n = await fetch(
-                    `${this.o.base}/api/developer/v1/${e.replace(/^\/+/, ``)}`,
-                    {
-                        ...t,
-                        headers: {
-                            Accept: `application/json`,
-                            'Content-Type': `application/json`,
-                            Authorization: `Bearer ${this.token}`,
-                            ...t.headers,
-                        },
+                let n = await fetch(`${this.o.base}/api/developer/v1/${e.replace(/^\/+/, ``)}`, {
+                    ...t,
+                    headers: {
+                        Accept: `application/json`,
+                        "Content-Type": `application/json`,
+                        Authorization: `Bearer ${this.token}`,
+                        ...t.headers,
                     },
-                );
-                if (n.status === 401 && this.refresh && (await this.renew()))
-                    return this.api(e, t);
+                });
+                if (n.status === 401 && this.refresh && (await this.renew())) return this.api(e, t);
                 if (!n.ok) throw Error(`GameCon API ${n.status}`);
                 return await n.json();
             }
@@ -593,23 +490,16 @@ var GameConSDKModule = (function () {
             }
             invite(e, n, r) {
                 return this.o.demo
-                    ? (this.toast(t(`Запрошення надіслано`), e),
-                      Promise.resolve())
+                    ? (this.toast(t(`Запрошення надіслано`), e), Promise.resolve())
                     : this.api(`invites`, {
                           method: `POST`,
-                          body: JSON.stringify({
-                              username: e,
-                              lobby: n,
-                              url: r,
-                          }),
+                          body: JSON.stringify({ username: e, lobby: n, url: r }),
                       });
             }
             unlockAchievement(e) {
                 return this.o.demo
                     ? Promise.resolve()
-                    : this.api(`achievements/${encodeURIComponent(e)}/unlock`, {
-                          method: `POST`,
-                      });
+                    : this.api(`achievements/${encodeURIComponent(e)}/unlock`, { method: `POST` });
             }
             submitScore(e, t) {
                 return this.o.demo
@@ -628,18 +518,17 @@ var GameConSDKModule = (function () {
             chat = {
                 conversations: () => this.api(`chat/conversations`),
                 messages: (e, t) =>
+                    this.api(`chat/conversations/${e}/messages${t ? `?before=${t}` : ``}`),
+                search: (e, t, n = `all`) =>
                     this.api(
-                        `chat/conversations/${e}/messages${t ? `?before=${t}` : ``}`,
+                        `chat/conversations/${e}/search?${new URLSearchParams({ q: t, type: n })}`,
                     ),
                 send: (e, t, n) =>
                     this.api(`chat/conversations/${e}/messages`, {
                         method: `POST`,
                         body: JSON.stringify({ body: t, reply_to: n }),
                     }),
-                direct: (e) =>
-                    this.api(`chat/direct/${encodeURIComponent(e)}`, {
-                        method: `POST`,
-                    }),
+                direct: (e) => this.api(`chat/direct/${encodeURIComponent(e)}`, { method: `POST` }),
             };
             capabilities() {
                 return this.api(`me/capabilities`);
@@ -660,11 +549,7 @@ var GameConSDKModule = (function () {
                 command: (e, t, n) =>
                     this.api(`music/command`, {
                         method: `POST`,
-                        body: JSON.stringify({
-                            action: e,
-                            value: t,
-                            device_id: n,
-                        }),
+                        body: JSON.stringify({ action: e, value: t, device_id: n }),
                     }),
             };
             key(e) {
@@ -686,8 +571,7 @@ var GameConSDKModule = (function () {
             }
             restore() {
                 this.token ||
-                    ((this.token = this.read(`access`)),
-                    (this.refresh = this.read(`refresh`)));
+                    ((this.token = this.read(`access`)), (this.refresh = this.read(`refresh`)));
             }
             saveTokens(e) {
                 ((this.token = e.access_token),
@@ -699,13 +583,10 @@ var GameConSDKModule = (function () {
                 let t = await fetch(`${this.o.base}/oauth/token`, {
                     method: `POST`,
                     headers: {
-                        'Content-Type': `application/x-www-form-urlencoded`,
+                        "Content-Type": `application/x-www-form-urlencoded`,
                         Accept: `application/json`,
                     },
-                    body: new URLSearchParams({
-                        client_id: this.o.clientId ?? ``,
-                        ...e,
-                    }),
+                    body: new URLSearchParams({ client_id: this.o.clientId ?? ``, ...e }),
                 });
                 return { ok: t.ok, json: await t.json().catch(() => ({})) };
             }
@@ -714,9 +595,7 @@ var GameConSDKModule = (function () {
                     grant_type: `refresh_token`,
                     refresh_token: this.refresh ?? ``,
                 });
-                return e.ok
-                    ? (this.saveTokens(e.json), !0)
-                    : (this.logout(), !1);
+                return e.ok ? (this.saveTokens(e.json), !0) : (this.logout(), !1);
             }
             async login() {
                 if (this.o.demo) return;
@@ -724,10 +603,7 @@ var GameConSDKModule = (function () {
                 let e = h(crypto.getRandomValues(new Uint8Array(32))),
                     t = h(
                         new Uint8Array(
-                            await crypto.subtle.digest(
-                                `SHA-256`,
-                                new TextEncoder().encode(e),
-                            ),
+                            await crypto.subtle.digest(`SHA-256`, new TextEncoder().encode(e)),
                         ),
                     ),
                     n = h(crypto.getRandomValues(new Uint8Array(12)));
@@ -758,16 +634,14 @@ var GameConSDKModule = (function () {
                     redirect_uri: this.o.redirectUri ?? ``,
                 });
                 (a.ok && this.saveTokens(a.json),
-                    [`code`, `state`, `iss`].forEach((t) =>
-                        e.searchParams.delete(t),
-                    ),
+                    [`code`, `state`, `iss`].forEach((t) => e.searchParams.delete(t)),
                     history.replaceState(null, ``, e.toString()));
             }
             async loginWithCode() {
                 let e = await fetch(`${this.o.base}/oauth/device`, {
                         method: `POST`,
                         headers: {
-                            'Content-Type': `application/x-www-form-urlencoded`,
+                            "Content-Type": `application/x-www-form-urlencoded`,
                             Accept: `application/json`,
                         },
                         body: new URLSearchParams({
@@ -777,10 +651,7 @@ var GameConSDKModule = (function () {
                     }),
                     t = await e.json();
                 if (!e.ok) return;
-                ((this.device = {
-                    user_code: t.user_code,
-                    uri: t.verification_uri_complete,
-                }),
+                ((this.device = { user_code: t.user_code, uri: t.verification_uri_complete }),
                     this.toggle(!0));
                 let n = (t.interval || 5) * 1e3,
                     r = Date.now() + t.expires_in * 1e3,
@@ -803,8 +674,7 @@ var GameConSDKModule = (function () {
                         }
                         if (
                             (e.json.error === `slow_down` && (n += 5e3),
-                            e.json.error === `access_denied` ||
-                                e.json.error === `expired_token`)
+                            e.json.error === `access_denied` || e.json.error === `expired_token`)
                         ) {
                             ((this.device = null), this.render());
                             return;
@@ -856,9 +726,7 @@ var GameConSDKModule = (function () {
                             t[e] !== null &&
                             !(n in this.given) &&
                             (this.o[n] = t[e]);
-                    (t.hotkey &&
-                        !this.given.hotkeys &&
-                        (this.o.hotkeys.toggle = String(t.hotkey)),
+                    (t.hotkey && !this.given.hotkeys && (this.o.hotkeys.toggle = String(t.hotkey)),
                         t.chat_hotkey &&
                             !this.given.hotkeys &&
                             (this.o.hotkeys.chat = String(t.chat_hotkey)),
@@ -868,9 +736,7 @@ var GameConSDKModule = (function () {
                         t.positions &&
                             !this.given.position &&
                             Object.assign(this.o.position, t.positions),
-                        t.contexts &&
-                            !this.given.contexts &&
-                            (this.o.contexts = t.contexts),
+                        t.contexts && !this.given.contexts && (this.o.contexts = t.contexts),
                         Array.isArray(t.custom_items) &&
                             !this.given.customItems &&
                             (this.o.customItems = t.custom_items),
@@ -886,16 +752,13 @@ var GameConSDKModule = (function () {
                         Array.isArray(t.windows) &&
                             !this.given.windows &&
                             (this.o.windows = t.windows),
-                        Array.isArray(t.player_can) &&
-                            (this.playerCan = t.player_can),
+                        Array.isArray(t.player_can) && (this.playerCan = t.player_can),
                         t.platforms &&
                             typeof t.platforms == `object` &&
                             (this.platforms = t.platforms),
                         t.enabled === !1 &&
                             !this.given.modules &&
-                            (this.o.modules = this.o.modules.filter(
-                                (e) => e !== `drop`,
-                            )));
+                            (this.o.modules = this.o.modules.filter((e) => e !== `drop`)));
                 } catch {}
             }
             given = {};
@@ -920,19 +783,14 @@ var GameConSDKModule = (function () {
                           (this.family = f.family),
                           (this.convs = f.conversations),
                           (this.conv ??= this.convs[0]?.id ?? null),
-                          (this.msgs = this.conv
-                              ? (f.messages[this.conv] ?? [])
-                              : []),
+                          (this.msgs = this.conv ? (f.messages[this.conv] ?? []) : []),
                           (this.track = f.track))
                         : (await Promise.allSettled([
                               this.api(`friends/online`).then((e) => {
                                   this.friends = e.data;
-                                  let t = e.data.find((e) => e.presence?.lobby)
-                                      ?.presence?.lobby;
+                                  let t = e.data.find((e) => e.presence?.lobby)?.presence?.lobby;
                                   this.party = e.data
-                                      .filter(
-                                          (e) => t && e.presence?.lobby === t,
-                                      )
+                                      .filter((e) => t && e.presence?.lobby === t)
                                       .map((e) => ({
                                           name: e.name,
                                           avatar: e.avatar_url,
@@ -941,13 +799,9 @@ var GameConSDKModule = (function () {
                                       }));
                               }),
                               this.api(`groups`).then(async (e) => {
-                                  let t = e.data.find(
-                                      (e) => e.kind === `family`,
-                                  );
+                                  let t = e.data.find((e) => e.kind === `family`);
                                   if (!t) return;
-                                  let n = await this.api(
-                                      `groups/families/${t.id}/members`,
-                                  );
+                                  let n = await this.api(`groups/families/${t.id}/members`);
                                   this.family = {
                                       ...n.family,
                                       url: t.url,
@@ -961,8 +815,7 @@ var GameConSDKModule = (function () {
                               }),
                               this.api(`chat/conversations`).then((e) => {
                                   ((this.convs = e.data.slice(0, 12)),
-                                      (this.conv ??=
-                                          this.convs[0]?.id ?? null));
+                                      (this.conv ??= this.convs[0]?.id ?? null));
                               }),
                               this.api(`music/now`).then((e) => {
                                   this.track = e.data?.title
@@ -974,21 +827,15 @@ var GameConSDKModule = (function () {
                                       : null;
                               }),
                           ]),
-                          this.conv &&
-                              this.chatOpen &&
-                              (await this.loadMessages())),
+                          this.conv && this.chatOpen && (await this.loadMessages())),
                         this.render());
                 };
-                (e(),
-                    this.o.demo ||
-                        this.timers.push(window.setInterval(e, 2e4)));
+                (e(), this.o.demo || this.timers.push(window.setInterval(e, 2e4)));
             }
             async loadMessages() {
                 if (this.conv && !this.o.demo)
                     try {
-                        let e = await this.api(
-                            `chat/conversations/${this.conv}/messages`,
-                        );
+                        let e = await this.api(`chat/conversations/${this.conv}/messages`);
                         this.msgs = e.data.map((e) => ({
                             id: e.id,
                             body: e.body,
@@ -1002,19 +849,13 @@ var GameConSDKModule = (function () {
             async send(e) {
                 e.trim() &&
                     this.conv &&
-                    ((this.msgs = [
-                        ...this.msgs,
-                        { id: Date.now(), body: e, mine: !0 },
-                    ]),
+                    ((this.msgs = [...this.msgs, { id: Date.now(), body: e, mine: !0 }]),
                     this.render(),
                     this.o.demo ||
-                        (await this.api(
-                            `chat/conversations/${this.conv}/messages`,
-                            {
-                                method: `POST`,
-                                body: JSON.stringify({ body: e }),
-                            },
-                        ).catch(() => void 0)));
+                        (await this.api(`chat/conversations/${this.conv}/messages`, {
+                            method: `POST`,
+                            body: JSON.stringify({ body: e }),
+                        }).catch(() => void 0)));
             }
             mount() {
                 if (!document.getElementById(`gc-sdk-style`)) {
@@ -1848,8 +1689,7 @@ button.gc-sdk-slot {
                 }
                 ((this.vp = document.createElement(`div`)),
                     (this.vp.className =
-                        `gc-sdk-viewport` +
-                        (this.o.root ? ` gc-sdk-contained` : ``)),
+                        `gc-sdk-viewport` + (this.o.root ? ` gc-sdk-contained` : ``)),
                     (this.vp.dataset.mode = `hud`),
                     this.vp.setAttribute(`aria-label`, `GameCon`),
                     (this.o.root ?? document.body).appendChild(this.vp));
@@ -1859,24 +1699,15 @@ button.gc-sdk-slot {
                         (this.o.blur === `auto` &&
                             (e ||
                                 !(
-                                    CSS.supports?.(
-                                        `backdrop-filter`,
-                                        `blur(1px)`,
-                                    ) ||
-                                    CSS.supports?.(
-                                        `-webkit-backdrop-filter`,
-                                        `blur(1px)`,
-                                    )
+                                    CSS.supports?.(`backdrop-filter`, `blur(1px)`) ||
+                                    CSS.supports?.(`-webkit-backdrop-filter`, `blur(1px)`)
                                 )));
                 (this.vp.classList.toggle(`gc-sdk-no-blur`, t),
                     this.applyVars(),
                     this.vp.addEventListener(`click`, (e) => this.onClick(e)),
                     this.vp.addEventListener(`change`, (e) => {
                         let t = e.target;
-                        t.dataset.pref &&
-                            this.savePrefs({
-                                [t.dataset.pref]: Number(t.value),
-                            });
+                        t.dataset.pref && this.savePrefs({ [t.dataset.pref]: Number(t.value) });
                     }),
                     this.vp.addEventListener(`submit`, (e) => {
                         e.preventDefault();
@@ -1890,17 +1721,11 @@ button.gc-sdk-slot {
                     e.setProperty(`--gc-radius`, `${this.o.radius}px`),
                     e.setProperty(
                         `--gc-scale`,
-                        String(
-                            Math.min(130, Math.max(80, this.o.scale ?? 100)) /
-                                100,
-                        ),
+                        String(Math.min(130, Math.max(80, this.o.scale ?? 100)) / 100),
                     ));
                 let t = Math.min(100, Math.max(60, this.o.density)) / 100;
                 (e.setProperty(`--gc-glass-active`, `rgba(16, 18, 24, ${t})`),
-                    e.setProperty(
-                        `--gc-glass`,
-                        `rgba(16, 18, 24, ${Math.max(0.6, t - 0.06)})`,
-                    ));
+                    e.setProperty(`--gc-glass`, `rgba(16, 18, 24, ${Math.max(0.6, t - 0.06)})`));
                 let n =
                     this.o.theme === `dark` ||
                     (this.o.theme === `auto` &&
@@ -1930,16 +1755,13 @@ button.gc-sdk-slot {
                     (this.o.modules.includes(`party`) && e.push(`party`),
                         this.o.modules.includes(`family`) && e.push(`groups`),
                         this.o.modules.includes(`chat`) && e.push(`chat`),
-                        (n = (this.prefs.windows ?? this.o.windows ?? e).filter(
-                            (e) => t.includes(e),
+                        (n = (this.prefs.windows ?? this.o.windows ?? e).filter((e) =>
+                            t.includes(e),
                         )));
                 }
                 let r = this.context ? this.o.contexts?.[this.context] : void 0;
                 return (
-                    r &&
-                        (n = n.filter(
-                            (e) => r.includes(e) || r.includes(c[e]),
-                        )),
+                    r && (n = n.filter((e) => r.includes(e) || r.includes(c[e]))),
                     this.disabled ? [] : n
                 );
             }
@@ -1950,34 +1772,20 @@ button.gc-sdk-slot {
                 let e = this.modules(),
                     t = this.user || this.o.demo ? this.windows() : [];
                 (this.vp.classList.toggle(`gc-sdk-streamer`, !!this.o.streamer),
-                    (this.vp.dataset.panel =
-                        this.open && e.has(`drop`) ? `1` : `0`),
-                    (this.vp.dataset.hudCorner = e.has(`hud`)
-                        ? this.o.position.hud
-                        : ``));
-                let n =
-                        this.vp.querySelector(`.gc-sdk-input input`)?.value ??
-                        ``,
+                    (this.vp.dataset.panel = this.open && e.has(`drop`) ? `1` : `0`),
+                    (this.vp.dataset.hudCorner = e.has(`hud`) ? this.o.position.hud : ``));
+                let n = this.vp.querySelector(`.gc-sdk-input input`)?.value ?? ``,
                     r = [],
-                    i = {
-                        'top-left': [],
-                        'top-right': [],
-                        'bottom-left': [],
-                        'bottom-right': [],
-                    };
-                e.has(`hud`) &&
-                    i[this.o.position.hud ?? `top-right`].push(this.hud());
-                for (let e of t)
-                    e !== `chat` &&
-                        i[this.cornerOf(e)].push(this.windowCard(e));
+                    i = { "top-left": [], "top-right": [], "bottom-left": [], "bottom-right": [] };
+                e.has(`hud`) && i[this.o.position.hud ?? `top-right`].push(this.hud());
+                for (let e of t) e !== `chat` && i[this.cornerOf(e)].push(this.windowCard(e));
                 for (let [e, t] of Object.entries(i))
                     t.length &&
                         r.push(
                             `<div class="gc-sdk-stack" data-corner="${e}" style="${this.corner(e)}">${t.join(``)}</div>`,
                         );
                 (e.has(`drop`) && r.push(this.drop()),
-                    (t.includes(`chat`) || e.has(`chat`)) &&
-                        r.push(this.drawer()),
+                    (t.includes(`chat`) || e.has(`chat`)) && r.push(this.drawer()),
                     this.welcome && r.push(this.welcomeCard()));
                 let a = this.o.toasts === `off` ? `top-right` : this.o.toasts,
                     o =
@@ -1991,30 +1799,21 @@ button.gc-sdk-slot {
                     c.setAttribute(
                         `style`,
                         o +
-                            (e.has(`hud`) && a === this.o.position.hud
-                                ? `margin-top:52px;`
-                                : ``) +
-                            (this.chatOpen && a.endsWith(`right`)
-                                ? `right:364px;`
-                                : ``),
+                            (e.has(`hud`) && a === this.o.position.hud ? `margin-top:52px;` : ``) +
+                            (this.chatOpen && a.endsWith(`right`) ? `right:364px;` : ``),
                     ),
                     this.vp.appendChild(c));
                 let l = this.vp.querySelector(`.gc-sdk-input input`);
                 (l && n && (l.value = n),
-                    (this.o.draggable || this.playerCan.includes(`move`)) &&
-                        this.enableDrag(),
+                    (this.o.draggable || this.playerCan.includes(`move`)) && this.enableDrag(),
                     this.vp
                         .querySelectorAll(`.gc-sdk-messages`)
                         .forEach((e) => (e.scrollTop = e.scrollHeight)));
             }
             renderPage() {
-                let e =
-                    this.vp.querySelector(`.gc-sdk-input input`)?.value ?? ``;
+                let e = this.vp.querySelector(`.gc-sdk-input input`)?.value ?? ``;
                 (this.vp.classList.add(`gc-sdk-page`),
-                    this.vp.classList.toggle(
-                        `gc-sdk-streamer`,
-                        !!this.o.streamer,
-                    ));
+                    this.vp.classList.toggle(`gc-sdk-streamer`, !!this.o.streamer));
                 let n;
                 if (!this.user && !this.o.demo)
                     n = `<section class="gc-sdk-launcher-main gc-sdk-frosted-glass gc-sdk-interactive"><div class="gc-sdk-row">${this.logo()}<span class="gc-sdk-grow gc-sdk-title">${i(this.o.title || `GameCon`)}</span></div>${this.loginBody()}</section>`;
@@ -2039,9 +1838,7 @@ button.gc-sdk-slot {
                 }
                 let a =
                     this.vp.querySelector(`.gc-sdk-toasts`) ??
-                    Object.assign(document.createElement(`div`), {
-                        className: `gc-sdk-toasts`,
-                    });
+                    Object.assign(document.createElement(`div`), { className: `gc-sdk-toasts` });
                 ((this.vp.innerHTML = n),
                     a.setAttribute(`style`, `top:12px;right:12px;`),
                     this.vp.appendChild(a));
@@ -2085,8 +1882,7 @@ button.gc-sdk-slot {
                               ? t(`{n} онлайн`, { n: this.family.online })
                               : e === `friends`
                                 ? t(`{n} онлайн`, {
-                                      n: this.friends.filter((e) => e.online)
-                                          .length,
+                                      n: this.friends.filter((e) => e.online).length,
                                   })
                                 : ``;
                 return `<section class="gc-sdk-card gc-sdk-frosted-glass gc-sdk-interactive" data-w="${e}" aria-label="${i(t(s[e]))}">
@@ -2095,10 +1891,7 @@ button.gc-sdk-slot {
             }
             drop() {
                 let e = this.o.side,
-                    n =
-                        e === `top`
-                            ? `left:${this.o.offset}%;`
-                            : `top:${this.o.offset}%;`,
+                    n = e === `top` ? `left:${this.o.offset}%;` : `top:${this.o.offset}%;`,
                     i =
                         e === `top`
                             ? this.open
@@ -2114,10 +1907,7 @@ button.gc-sdk-slot {
                 let e = `<div class="gc-sdk-row">${this.logo()}<span class="gc-sdk-grow gc-sdk-title">${i(this.o.title || `GameCon`)}</span><button type="button" class="gc-sdk-icon-btn" data-act="close" aria-label="${t(`Закрити`)}">${r(`x`)}</button></div>`;
                 if (!this.user) return e + this.loginBody();
                 let n = this.windows(),
-                    a = [
-                        ...this.sections().filter((e) => !n.includes(e)),
-                        `settings`,
-                    ];
+                    a = [...this.sections().filter((e) => !n.includes(e)), `settings`];
                 a.includes(this.tab) || (this.tab = a[0]);
                 let c = a
                     .map(
@@ -2167,9 +1957,7 @@ button.gc-sdk-slot {
                         return e
                             ? `${e.url ? `<a class="gc-sdk-btn" href="${i(`${e.url.replace(/\/$/, ``)}/reports`)}" target="_blank" rel="noopener">${r(`external`)}${t(`Здати звіт зі скріншотами`)}</a><a class="gc-sdk-btn" href="${i(e.url)}" target="_blank" rel="noopener">${r(`external`)}${t(`Керувати на GameCon: ранги, заявки, події`)}</a>` : ``}<div class="gc-sdk-stats"><div class="gc-sdk-slot gc-sdk-stat"><span class="gc-sdk-sub">${t(`Казна штабу`)}</span><b>${n(e.treasury)}</b></div><div class="gc-sdk-slot gc-sdk-stat"><span class="gc-sdk-sub">${t(`Мій баланс`)}</span><b>${n(e.my_balance)}</b></div></div>${e.members
                                   .slice(0, 8)
-                                  .map((e) =>
-                                      this.memberRow({ ...e, mic: void 0 }),
-                                  )
+                                  .map((e) => this.memberRow({ ...e, mic: void 0 }))
                                   .join(``)}`
                             : `<div class="gc-sdk-sub">${t(`Ви ще не в сім’ї чи клані`)}</div>`;
                     }
@@ -2238,9 +2026,7 @@ ${this.chatBody(!1)}</aside>`;
                                 a(
                                     `win`,
                                     e.includes(n),
-                                    t(`{name} — окремим вікном`, {
-                                        name: t(s[n]),
-                                    }),
+                                    t(`{name} — окремим вікном`, { name: t(s[n]) }),
                                     `data-s="${n}"`,
                                 ),
                             ),
@@ -2267,11 +2053,7 @@ ${this.chatBody(!1)}</aside>`;
                         o.push(
                             `<button type="button" class="gc-sdk-slot" data-act="rebind" data-k="hotkey"><span class="gc-sdk-grow">${t(`Відкрити GameCon`)}</span><span class="gc-sdk-kbd">${this.rebinding === `hotkey` ? t(`Натисніть клавіші…`) : i(this.o.hotkeys.toggle)}</span></button>`,
                             `<button type="button" class="gc-sdk-slot" data-act="rebind" data-k="chat_hotkey"><span class="gc-sdk-grow">${t(`Чат`)}</span><span class="gc-sdk-kbd">${this.rebinding === `chat_hotkey` ? t(`Натисніть клавіші…`) : i(this.o.hotkeys.chat)}</span></button>`,
-                            a(
-                                `gamepad`,
-                                this.o.gamepad,
-                                t(`Кнопка «Додому» на геймпаді`),
-                            ),
+                            a(`gamepad`, this.o.gamepad, t(`Кнопка «Додому» на геймпаді`)),
                         ),
                     o.push(
                         a(
@@ -2307,9 +2089,7 @@ ${this.chatBody(!1)}</aside>`;
                 let r = () => this.windows();
                 switch (n.dataset.act) {
                     case `toggle`:
-                        return !this.user &&
-                            !this.o.demo &&
-                            n.classList.contains(`gc-sdk-pill`)
+                        return !this.user && !this.o.demo && n.classList.contains(`gc-sdk-pill`)
                             ? void this.login()
                             : this.toggle();
                     case `close`:
@@ -2321,9 +2101,7 @@ ${this.chatBody(!1)}</aside>`;
                         return;
                     case `ready`:
                         ((this.ready = !this.ready),
-                            this.setPresence(
-                                this.ready ? t(`Готовий грати`) : null,
-                            ),
+                            this.setPresence(this.ready ? t(`Готовий грати`) : null),
                             this.render(),
                             this.ready &&
                                 this.toast(
@@ -2337,10 +2115,8 @@ ${this.chatBody(!1)}</aside>`;
                         return;
                     case `conv`:
                         ((this.conv = Number(n.dataset.id)),
-                            this.o.demo &&
-                                (this.msgs = f.messages[this.conv] ?? []),
-                            this.o.mode === `launcher` ||
-                            this.o.mode === `widget`
+                            this.o.demo && (this.msgs = f.messages[this.conv] ?? []),
+                            this.o.mode === `launcher` || this.o.mode === `widget`
                                 ? this.render()
                                 : r().includes(`chat`) || !this.open
                                   ? this.openChat(!0)
@@ -2351,10 +2127,7 @@ ${this.chatBody(!1)}</aside>`;
                         let e = n.dataset.cmd ?? `play`;
                         (this.track &&
                             e !== `next` &&
-                            (this.track = {
-                                ...this.track,
-                                playing: e === `play`,
-                            }),
+                            (this.track = { ...this.track, playing: e === `play` }),
                             this.render(),
                             this.o.demo ||
                                 this.api(`music/command`, {
@@ -2366,16 +2139,12 @@ ${this.chatBody(!1)}</aside>`;
                     case `item`: {
                         let e = this.o.customItems?.[Number(n.dataset.i)];
                         (e?.url && window.open(e.url, `_blank`, `noopener`),
-                            e?.command &&
-                                this.emit(`command`, { command: e.command }));
+                            e?.command && this.emit(`command`, { command: e.command }));
                         return;
                     }
                     case `dock`: {
                         let e = n.dataset.s;
-                        this.savePrefs({
-                            layout: `custom`,
-                            windows: r().filter((t) => t !== e),
-                        });
+                        this.savePrefs({ layout: `custom`, windows: r().filter((t) => t !== e) });
                         return;
                     }
                     case `layout`:
@@ -2385,9 +2154,7 @@ ${this.chatBody(!1)}</aside>`;
                             t = r();
                         return this.savePrefs({
                             layout: `custom`,
-                            windows: t.includes(e)
-                                ? t.filter((t) => t !== e)
-                                : [...t, e],
+                            windows: t.includes(e) ? t.filter((t) => t !== e) : [...t, e],
                         });
                     }
                     case `preset`:
@@ -2405,22 +2172,12 @@ ${this.chatBody(!1)}</aside>`;
                     case `disable`:
                         return this.disable();
                     case `welcome-login`:
-                        ((this.welcome = !1),
-                            this.store(`welcomed`, `1`),
-                            this.login());
+                        ((this.welcome = !1), this.store(`welcomed`, `1`), this.login());
                         return;
                     case `welcome-later`:
-                        return (
-                            (this.welcome = !1),
-                            this.store(`welcomed`, `1`),
-                            this.render()
-                        );
+                        return ((this.welcome = !1), this.store(`welcomed`, `1`), this.render());
                     case `welcome-off`:
-                        return (
-                            (this.welcome = !1),
-                            this.store(`welcomed`, `1`),
-                            this.disable()
-                        );
+                        return ((this.welcome = !1), this.store(`welcomed`, `1`), this.disable());
                 }
             }
             bindKeys() {
@@ -2439,17 +2196,9 @@ ${this.chatBody(!1)}</aside>`;
                     },
                     t = (t) => {
                         if (this.rebinding) {
-                            if (
-                                [`Shift`, `Alt`, `Control`, `Meta`].includes(
-                                    t.key,
-                                )
-                            )
-                                return;
+                            if ([`Shift`, `Alt`, `Control`, `Meta`].includes(t.key)) return;
                             t.preventDefault();
-                            let e =
-                                    t.key.length === 1
-                                        ? t.key.toUpperCase()
-                                        : t.key,
+                            let e = t.key.length === 1 ? t.key.toUpperCase() : t.key,
                                 n = [
                                     t.ctrlKey && `Ctrl`,
                                     t.shiftKey && `Shift`,
@@ -2461,9 +2210,7 @@ ${this.chatBody(!1)}</aside>`;
                                     .join(`+`),
                                 r = this.rebinding;
                             ((this.rebinding = null),
-                                t.key === `Escape`
-                                    ? this.render()
-                                    : this.savePrefs({ [r]: n }));
+                                t.key === `Escape` ? this.render() : this.savePrefs({ [r]: n }));
                             return;
                         }
                         e(this.o.hotkeys.toggle, t)
@@ -2478,16 +2225,14 @@ ${this.chatBody(!1)}</aside>`;
                     };
                 if (
                     (window.addEventListener(`keydown`, t, !0),
-                    this.cleanup.push(() =>
-                        window.removeEventListener(`keydown`, t, !0),
-                    ),
+                    this.cleanup.push(() => window.removeEventListener(`keydown`, t, !0)),
                     this.o.gamepad && `getGamepads` in navigator)
                 ) {
                     let e = !1,
                         t = window.setInterval(() => {
-                            let t = Array.from(
-                                navigator.getGamepads?.() ?? [],
-                            ).some((e) => e?.buttons?.[16]?.pressed);
+                            let t = Array.from(navigator.getGamepads?.() ?? []).some(
+                                (e) => e?.buttons?.[16]?.pressed,
+                            );
                             (t && !e && this.toggle(), (e = t));
                         }, 120);
                     this.timers.push(t);
@@ -2496,8 +2241,7 @@ ${this.chatBody(!1)}</aside>`;
                     let e = 0,
                         t = 0,
                         n = (n) => {
-                            ((e = n.touches[0].clientX),
-                                (t = n.touches[0].clientY));
+                            ((e = n.touches[0].clientX), (t = n.touches[0].clientY));
                         },
                         r = (n) => {
                             let r = n.changedTouches[0],
@@ -2538,60 +2282,42 @@ ${this.chatBody(!1)}</aside>`;
                         n.apply(this, t.args ?? []);
                 };
                 (window.addEventListener(`message`, n),
-                    this.cleanup.push(() =>
-                        window.removeEventListener(`message`, n),
-                    ));
+                    this.cleanup.push(() => window.removeEventListener(`message`, n)));
             }
             dragged = !1;
             enableDrag() {
                 this.vp.querySelectorAll(`[data-w]`).forEach((e) => {
                     let t = e.querySelector(`.gc-sdk-card-head`) ?? e;
                     t.onpointerdown = (t) => {
-                        if (t.target.closest(`.gc-sdk-btn,.gc-sdk-icon-btn`))
-                            return;
+                        if (t.target.closest(`.gc-sdk-btn,.gc-sdk-icon-btn`)) return;
                         let n = this.vp.getBoundingClientRect(),
                             r = t.clientX,
                             i = t.clientY,
                             a = !1;
                         e.classList.add(`gc-sdk-dragging`);
                         let o = (t) => {
-                                (!a &&
-                                    Math.hypot(t.clientX - r, t.clientY - i) <
-                                        6) ||
+                                (!a && Math.hypot(t.clientX - r, t.clientY - i) < 6) ||
                                     ((a = !0),
                                     (e.style.transform = `translate(${t.clientX - r}px, ${t.clientY - i}px)`),
                                     (e.style.zIndex = `3`));
                             },
                             s = (t) => {
                                 if (
-                                    (window.removeEventListener(
-                                        `pointermove`,
-                                        o,
-                                    ),
+                                    (window.removeEventListener(`pointermove`, o),
                                     window.removeEventListener(`pointerup`, s),
                                     e.classList.remove(`gc-sdk-dragging`),
                                     !a)
                                 )
                                     return;
-                                ((this.dragged = !0),
-                                    setTimeout(() => (this.dragged = !1), 0));
-                                let r =
-                                        t.clientX - n.left < n.width / 2
-                                            ? `left`
-                                            : `right`,
-                                    i =
-                                        t.clientY - n.top < n.height / 2
-                                            ? `top`
-                                            : `bottom`,
+                                ((this.dragged = !0), setTimeout(() => (this.dragged = !1), 0));
+                                let r = t.clientX - n.left < n.width / 2 ? `left` : `right`,
+                                    i = t.clientY - n.top < n.height / 2 ? `top` : `bottom`,
                                     c = e.dataset.w ?? `hud`,
                                     l = `${i}-${r}`;
                                 ((this.o.position[c] = l),
                                     this.emit(`move`, { widget: c, corner: l }),
                                     this.savePrefs({
-                                        positions: {
-                                            ...this.prefs.positions,
-                                            [c]: l,
-                                        },
+                                        positions: { ...this.prefs.positions, [c]: l },
                                     }));
                             };
                         (window.addEventListener(`pointermove`, o),

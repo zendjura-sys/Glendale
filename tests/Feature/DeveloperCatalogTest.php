@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\DeveloperApp;
 use App\Models\User;
 use App\Services\Developer\OAuthServer;
+use App\Services\Messenger;
 use App\Support\Developer\ApiCatalog;
 use App\Support\Developer\CmsPlugins;
 use App\Support\Modules\ModuleManager;
@@ -21,9 +22,9 @@ class DeveloperCatalogTest extends TestCase
 
     private const BASE = '/api/developer/v1/';
 
-    private function token(array $scopes): string
+    private function token(array $scopes, ?User $user = null): string
     {
-        $user = User::factory()->create();
+        $user ??= User::factory()->create();
         $app = DeveloperApp::query()->forceCreate([
             'user_id' => $user->id, 'name' => 'Test Game', 'client_id' => Str::random(24), 'public_key' => Str::random(32),
             'confidential' => false, 'redirect_uris' => ['http://127.0.0.1/callback'], 'scopes' => $scopes,
@@ -42,6 +43,7 @@ class DeveloperCatalogTest extends TestCase
             $this->assertNotEmpty($row['description'], $row['method'].' '.$row['path']);
         }
         $access = array_column($catalog['operations'], 'access', 'path');
+        $this->assertSame('chat', $access['/chat/conversations/{conversation}/search']);
         $this->assertSame('forum:read', $access['/groups/families/forum']);
         $this->assertSame('capabilities', $access['/me/capabilities']);
         $old = storage_path();
@@ -53,12 +55,36 @@ class DeveloperCatalogTest extends TestCase
                 $this->assertTrue($zip->open(CmsPlugins::archive($key)), $key);
                 $this->assertSame($catalog, json_decode($zip->getFromName('gamecon-api.json', 0, ZipArchive::FL_NODIR), true), $key);
                 $this->assertStringContainsString('forum:read', $zip->getFromName('GAMECON-API.md', 0, ZipArchive::FL_NODIR));
+                $this->assertStringContainsString('/chat/conversations/{conversation}/search', $zip->getFromName('GAMECON-API.md', 0, ZipArchive::FL_NODIR));
                 $zip->close();
             }
         } finally {
             $this->app->useStoragePath($old);
             File::deleteDirectory($tmp);
         }
+    }
+
+    public function test_chat_search_requires_consent_and_active_membership_and_hides_threads(): void
+    {
+        [$user, $peer] = User::factory()->count(2)->create();
+        $messenger = app(Messenger::class);
+        $chat = $messenger->direct($user, $peer);
+        $url = self::BASE."chat/conversations/{$chat->id}/search";
+        $message = $messenger->send($chat, $peer, 'Розклад');
+        $message->attachments()->create(['type' => 'file', 'disk' => 'local', 'path' => 'plan.pdf', 'name' => 'plan.pdf', 'position' => 0]);
+        $messenger->send($chat, $peer, 'Розклад')->forceFill(['thread_root_id' => $message->id])->save();
+        $this->getJson("$url?type=file")->assertUnauthorized();
+        $this->withToken($this->token(['profile'], $user))->getJson("$url?type=file")->assertForbidden();
+        $this->withToken($this->token(['chat']))->getJson("$url?type=file")->assertNotFound();
+        $this->withToken($this->token(['chat'], $user))->getJson("$url?q=Розклад")->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $message->id);
+        $this->getJson("$url?type=file&q=plan")->assertOk()->assertJsonPath('data.0.attachments.0.name', 'plan.pdf');
+        $this->getJson("$url?type=image")->assertOk()->assertJsonCount(0, 'data');
+        $this->getJson("$url?type=other")->assertUnprocessable();
+        app(ModuleManager::class)->set('messages', false);
+        $this->getJson("$url?type=file")->assertNotFound();
+        app(ModuleManager::class)->set('messages', true);
+        $chat->participants()->where('user_id', $user->id)->update(['left_at' => now()]);
+        $this->getJson("$url?type=file")->assertNotFound();
     }
 
     public function test_new_rights_require_consent(): void

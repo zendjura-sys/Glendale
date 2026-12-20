@@ -3,7 +3,7 @@
  * Plugin Name: Увійти через GameCon
  * Plugin URI: https://gamecon.online/developers/plugins/wordpress
  * Description: Вхід і реєстрація через акаунт GameCon (OAuth 2.1 + PKCE), картка профілю, «Поділитися в GameCon», віджет сервера, дзвіночок сповіщень і значок GameCon.
- * Version: 1.2.0
+ * Version: 1.3.0
  * Requires at least: 6.0
  * Requires PHP: 7.4
  * Author: GameCon

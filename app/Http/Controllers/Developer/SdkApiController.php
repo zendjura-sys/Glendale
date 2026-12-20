@@ -10,6 +10,7 @@ use App\Models\DeveloperToken;
 use App\Models\Family;
 use App\Models\FamilyMember;
 use App\Models\User;
+use App\Services\Chat\ChatSearch;
 use App\Services\Clans\ClanService;
 use App\Services\Messenger;
 use App\Services\MessengerPresenter;
@@ -80,6 +81,14 @@ class SdkApiController extends Controller
         $history = $presenter->history($conversation, isset($data['before']) ? (int) $data['before'] : null, $request->user());
 
         return response()->json(['data' => $history['messages'], 'has_more' => $history['has_more']]);
+    }
+
+    public function search(Request $request, Conversation $conversation, ChatSearch $search): JsonResponse
+    {
+        $this->module('messages');
+
+        // Як і в історії SDK, відповіді в окремих гілках не повертаємо.
+        return response()->json(['data' => $search->forMember($conversation, $request, mainOnly: true)]);
     }
 
     public function send(Request $request, Conversation $conversation, Messenger $messenger, MessengerPresenter $presenter): JsonResponse

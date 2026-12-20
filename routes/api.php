@@ -230,6 +230,7 @@ Route::prefix('developer/v1')->middleware(MeasureDeveloperApi::class)->group(fun
         Route::post('voice/rooms/{key}/join', [SdkApiController::class, 'voiceJoin'])->middleware(['oauth:voice', 'throttle:60,1']);
         Route::get('chat/conversations', [SdkApiController::class, 'conversations'])->middleware('oauth:chat');
         Route::get('chat/conversations/{conversation}/messages', [SdkApiController::class, 'messages'])->whereNumber('conversation')->middleware('oauth:chat');
+        Route::get('chat/conversations/{conversation}/search', [SdkApiController::class, 'search'])->whereNumber('conversation')->middleware(['oauth:chat', 'throttle:30,1']);
         Route::post('chat/conversations/{conversation}/messages', [SdkApiController::class, 'send'])->whereNumber('conversation')->middleware(['oauth:chat', 'throttle:30,1']);
         Route::post('chat/direct/{username}', [SdkApiController::class, 'direct'])->middleware(['oauth:chat', 'throttle:20,1']);
         Route::get('groups', [SdkApiController::class, 'groups'])->middleware('oauth:groups');

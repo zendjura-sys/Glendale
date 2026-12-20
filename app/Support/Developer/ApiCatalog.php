@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Route;
 
 final class ApiCatalog
 {
-    public const VERSION = '1.2.0';
+    public const VERSION = '1.3.0';
 
     public const PREFIX = 'api/developer/v1/';
 
@@ -33,6 +33,7 @@ final class ApiCatalog
         'POST voice/rooms/{key}/join' => 'Увійти до голосової кімнати застосунку. Підтримує listen_only',
         'GET chat/conversations' => 'Бесіди користувача',
         'GET chat/conversations/{conversation}/messages' => 'Повідомлення бесіди. Пагінація через before',
+        'GET chat/conversations/{conversation}/search' => 'Пошук у бесіді за текстом, назвою файла чи розшифровкою. Параметри q та type (all, image, file). До 30 повідомлень',
         'POST chat/conversations/{conversation}/messages' => 'Написати у бесіду з body і необов’язковим reply_to',
         'POST chat/direct/{username}' => 'Відкрити особисту бесіду',
         'GET groups' => 'Сім’ї, клани та гільдії користувача',

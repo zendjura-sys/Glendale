@@ -95,6 +95,11 @@ class GameConSdk extends ChangeNotifier {
   Future<Map<String, dynamic>> me() async => Map<String, dynamic>.from((await api('GET', '/me'))['data'] as Map);
   Future<Map<String, dynamic>> capabilities() => api('GET', '/me/capabilities');
   Future<Map<String, dynamic>> familyForum({int page = 1}) => api('GET', '/groups/families/forum?page=$page');
+  Future<Map<String, dynamic>> searchMessages(int conversationId, String query, {String type = 'all'}) {
+    final params = Uri(queryParameters: {'q': query, 'type': type}).query;
+    return api('GET', '/chat/conversations/$conversationId/search?$params');
+  }
+
   Future<List<Map<String, dynamic>>> friendsOnline() async =>
       [for (final f in ((await api('GET', '/friends/online'))['data'] as List? ?? [])) Map<String, dynamic>.from(f as Map)];
   Future<void> setPresence(String status, {String? lobby}) => api('PUT', '/presence', {'status': status, 'lobby': lobby});

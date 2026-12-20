@@ -1,7 +1,7 @@
 {
 	"FileVersion": 3,
-	"Version": 2,
-	"VersionName": "1.2.0",
+	"Version": 3,
+	"VersionName": "1.3.0",
 	"FriendlyName": "GameCon SDK",
 	"Description": "Вхід через GameCon кодом пристрою, друзі онлайн, статус у грі, досягнення, таблиці лідерів і оверлей GameCon (WebBrowser).",
 	"Category": "Online",
