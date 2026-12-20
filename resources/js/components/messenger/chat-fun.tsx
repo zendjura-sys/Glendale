@@ -1,4 +1,4 @@
-import { Search } from 'lucide-react';
+import { FileText, ImageIcon, Mic, Search } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import {
@@ -101,81 +101,170 @@ export function SmartReplies({
     );
 }
 
-/** Пошук у чаті: текст і розшифровки голосових. */
+type SearchType = 'all' | 'image' | 'file';
+
 export function ChatSearchDialog({
     conversationId,
     open,
     onOpenChange,
+    onJump,
 }: {
     conversationId: number;
     open: boolean;
     onOpenChange: (open: boolean) => void;
+    onJump: (id: number) => void;
 }) {
     const [q, setQ] = useState('');
+    const [type, setType] = useState<SearchType>('all');
     const [results, setResults] = useState<ChatMessage[] | null>(null);
+    const [error, setError] = useState('');
+    const term = q.trim();
+    const enabled = type !== 'all' || Array.from(term).length >= 2;
     useEffect(() => {
-        if (q.trim().length < 2) {
-            setResults(null);
-
-            return;
-        }
-        const t = window.setTimeout(() => {
-            void api<{ messages: ChatMessage[] }>(
-                'GET',
-                `/messages/${conversationId}/search?q=${encodeURIComponent(q.trim())}`,
-            )
-                .then((r) => setResults(r.messages))
-                .catch((e) =>
-                    toast.error(
-                        e instanceof ApiError ? e.message : tr('Не вдалося'),
-                    ),
-                );
-        }, 350);
-
-        return () => window.clearTimeout(t);
-    }, [q, conversationId]);
+        setResults(null);
+        setError('');
+        if (!open || !enabled) return;
+        let active = true;
+        const t = window.setTimeout(
+            () => {
+                const params = new URLSearchParams({ type, q: term });
+                void api<{ messages: ChatMessage[] }>(
+                    'GET',
+                    `/messages/${conversationId}/search?${params}`,
+                )
+                    .then((r) => {
+                        if (active) setResults(r.messages);
+                    })
+                    .catch((e) => {
+                        if (active)
+                            setError(
+                                e instanceof ApiError
+                                    ? e.message
+                                    : tr('Не вдалося'),
+                            );
+                    });
+            },
+            term ? 350 : 0,
+        );
+        return () => {
+            active = false;
+            window.clearTimeout(t);
+        };
+    }, [term, type, conversationId, open, enabled]);
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="max-w-md">
+            <DialogContent className="max-h-[90dvh] max-w-md overflow-y-auto text-(--gc-text)">
                 <DialogTitle>{tr('Пошук у чаті')}</DialogTitle>
                 <DialogDescription>
-                    {tr('Шукає і в текстах, і в голосових повідомленнях.')}
+                    {tr(
+                        'Введіть від двох символів або виберіть фото чи файли без запиту.',
+                    )}
                 </DialogDescription>
-                <label className="flex items-center gap-2 rounded-xl bg-white/[0.06] px-3">
-                    <Search className="size-4 text-white/45" />
+                <label className="flex items-center gap-2 rounded-xl bg-(--gc-surface-slot) px-3 focus-within:ring-2">
+                    <Search className="size-4 shrink-0" />
                     <input
                         autoFocus
                         value={q}
                         onChange={(e) => setQ(e.target.value)}
-                        placeholder={tr('Що шукаємо?')}
-                        className="h-10 flex-1 bg-transparent text-sm text-white outline-none"
+                        placeholder={tr('Текст, голосове або назва файла')}
+                        aria-label={tr('Пошук у чаті')}
+                        className="h-11 min-w-0 flex-1 bg-transparent text-sm outline-none"
                     />
                 </label>
-                <ul className="max-h-80 space-y-1 overflow-y-auto">
-                    {results?.length === 0 && (
-                        <li className="py-6 text-center text-sm text-white/45">
-                            {tr('Нічого не знайдено')}
-                        </li>
+                <div className="flex gap-1">
+                    {(
+                        [
+                            ['all', tr('Усі')],
+                            ['image', tr('Фото')],
+                            ['file', tr('Файли')],
+                        ] as const
+                    ).map(([key, label]) => (
+                        <button
+                            type="button"
+                            key={key}
+                            aria-pressed={type === key}
+                            onClick={() => setType(key)}
+                            className="min-h-11 flex-1 rounded-xl text-sm aria-pressed:bg-(--gc-surface-slot) aria-pressed:font-bold"
+                        >
+                            {label}
+                        </button>
+                    ))}
+                </div>
+                <ul
+                    aria-live="polite"
+                    className="max-h-80 space-y-1 overflow-y-auto"
+                >
+                    {error ? (
+                        <li role="alert">{error}</li>
+                    ) : enabled && results === null ? (
+                        <li>{tr('Пошук…')}</li>
+                    ) : (
+                        results?.length === 0 && (
+                            <li>{tr('Нічого не знайдено')}</li>
+                        )
                     )}
                     {results?.map((m) => {
-                        const transcript = m.attachments.find(
-                            (a) => a.type === 'voice',
-                        )?.transcript;
-
+                        const items = m.attachments.filter((a) =>
+                            type === 'all'
+                                ? a.type !== 'video_note'
+                                : a.type === type,
+                        );
+                        const item =
+                            items.find(
+                                (a) =>
+                                    term &&
+                                    (a.type === 'voice' ? a.transcript : a.name)
+                                        ?.toLowerCase()
+                                        .includes(term.toLowerCase()),
+                            ) ?? items[0];
+                        const Icon =
+                            item?.type === 'voice'
+                                ? Mic
+                                : item?.type === 'image'
+                                  ? ImageIcon
+                                  : FileText;
                         return (
-                            <li
-                                key={m.id}
-                                className="rounded-xl bg-white/[0.04] px-3 py-2"
-                            >
-                                <p className="text-xs text-white/45">
-                                    {m.user?.name} ·{' '}
-                                    {new Date(m.created_at).toLocaleString()}
-                                </p>
-                                <p className="text-sm text-white/90">
-                                    {m.body ??
-                                        (transcript ? `🎤 ${transcript}` : '')}
-                                </p>
+                            <li key={m.id}>
+                                <button
+                                    type="button"
+                                    className="w-full rounded-xl bg-(--gc-surface-slot) px-3 py-2 text-left text-sm wrap-anywhere"
+                                    onClick={() => {
+                                        onOpenChange(false);
+                                        onJump(m.id);
+                                    }}
+                                >
+                                    <span className="block text-xs text-(--gc-text-2)">
+                                        {m.user?.name} ·{' '}
+                                        {new Date(
+                                            m.created_at,
+                                        ).toLocaleString()}
+                                    </span>
+                                    {item && (
+                                        <span className="flex items-center gap-2">
+                                            {item.type === 'image' &&
+                                            item.url &&
+                                            !item.view_once ? (
+                                                <img
+                                                    src={item.url}
+                                                    loading="lazy"
+                                                    alt=""
+                                                    className="size-11 shrink-0 rounded-lg object-cover"
+                                                />
+                                            ) : (
+                                                <Icon className="size-4 shrink-0" />
+                                            )}
+                                            {item.type === 'voice'
+                                                ? item.transcript ||
+                                                  tr('Голосове')
+                                                : item.name ||
+                                                  (item.type === 'image'
+                                                      ? tr('Фото')
+                                                      : tr('Файл'))}
+                                        </span>
+                                    )}
+                                    {m.body}
+                                </button>
                             </li>
                         );
                     })}

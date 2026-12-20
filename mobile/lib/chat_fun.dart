@@ -241,7 +241,7 @@ class _SmartReplyChipsState extends State<SmartReplyChips> {
   }
 }
 
-/// Пошук у бесіді: текст і розшифровки голосових.
+/// Пошук у бесіді: текст, голосові та вкладення.
 Future<void> showChatSearch(BuildContext context, {required int conversationId, required void Function(int id) onJump}) =>
     showGcSheet<void>(context, title: tr('Пошук у чаті'), builder: (sheet) => _ChatSearch(conversationId: conversationId, onJump: (id) {
       Navigator.pop(sheet);
@@ -259,8 +259,10 @@ class _ChatSearch extends StatefulWidget {
 
 class _ChatSearchState extends State<_ChatSearch> {
   final controller = TextEditingController();
-  List<Map<String, dynamic>> results = const [];
+  List<Map<String, dynamic>>? results;
+  String type = 'all';
   bool busy = false;
+  int _revision = 0;
   Timer? _debounce;
 
   @override
@@ -270,43 +272,69 @@ class _ChatSearchState extends State<_ChatSearch> {
     super.dispose();
   }
 
-  void _changed(String q) {
+  void _changed(String value, {String? filter}) {
     _debounce?.cancel();
-    _debounce = Timer(const Duration(milliseconds: 350), () => unawaited(_search(q.trim())));
+    final revision = ++_revision;
+    final q = value.trim();
+    setState(() {
+      type = filter ?? type;
+      results = null;
+      busy = type != 'all' || q.runes.length >= 2;
+    });
+    if (!busy) return;
+    final params = Uri(queryParameters: {'type': type, 'q': q}).query;
+    _debounce = Timer(q.isEmpty ? Duration.zero : const Duration(milliseconds: 350), () => unawaited(_search(params, revision)));
   }
 
-  Future<void> _search(String q) async {
-    if (q.length < 2) {
-      setState(() => results = const []);
-      return;
-    }
-    setState(() => busy = true);
+  Future<void> _search(String params, int revision) async {
     try {
-      final d = await AppScope.read(context).session.api.get(Api.site('/messages/${widget.conversationId}/search?q=${Uri.encodeQueryComponent(q)}'));
-      if (mounted) setState(() => results = maps(d['messages']));
+      final d = await AppScope.read(context).session.api.get(Api.site('/messages/${widget.conversationId}/search?$params'));
+      if (mounted && revision == _revision) setState(() => results = maps(d['messages']));
     } catch (e) {
-      if (mounted) toast(context, e);
+      if (mounted && revision == _revision) toast(context, e);
     } finally {
-      if (mounted) setState(() => busy = false);
+      if (mounted && revision == _revision) setState(() => busy = false);
     }
+  }
+
+  Widget _result(Map<String, dynamic> m) {
+    final items = maps(m['attachments']).where((a) => type == 'all' ? a['type'] != 'video_note' : a['type'] == type);
+    final term = controller.text.trim().toLowerCase();
+    String? label(Map<String, dynamic> a) => text(a[a['type'] == 'voice' ? 'transcript' : 'name']);
+    final item = items.where((a) => label(a)?.toLowerCase().contains(term) ?? false).firstOrNull ?? items.firstOrNull;
+    final (icon, fallback) = switch (item?['type']) {
+      'voice' => (LucideIcons.mic, tr('Голосове')),
+      'image' => (LucideIcons.image, tr('Фото')),
+      'file' => (LucideIcons.fileText, tr('Файл')),
+      _ => (LucideIcons.messageSquare, ''),
+    };
+    final title = [if (item != null) label(item) ?? fallback, text(m['body'])].nonNulls.join(' · ');
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: item != null && item['type'] == 'image' && item['view_once'] != true && text(item['url']) != null
+          ? NetImage(text(item['url']), width: 44, height: 44, radius: 8)
+          : Icon(icon, size: 18, color: muted),
+      title: Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: body(14)),
+      subtitle: Text('${mapOf(m['user'])['name'] ?? ''} · ${ago(m['created_at'])}', style: body(12, color: muted)),
+      onTap: () => widget.onJump(intOf(m['id'])),
+    );
   }
 
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.fromLTRB(14, 0, 14, 20),
     child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      TextField(controller: controller, autofocus: true, onChanged: _changed, decoration: InputDecoration(hintText: tr('Слово з повідомлення чи голосового'), prefixIcon: const Icon(LucideIcons.search, size: 18))),
+      GcField(controller: controller, label: tr('Текст, голосове або назва файла'), icon: LucideIcons.search, autofocus: true, dense: true, onChanged: _changed),
+      const SizedBox(height: 8),
+      Segmented(
+        options: [SegmentOption('all', tr('Усі')), SegmentOption('image', tr('Фото')), SegmentOption('file', tr('Файли'))],
+        selected: type,
+        onSelect: (key) => _changed(controller.text, filter: key),
+      ),
       const SizedBox(height: 8),
       if (busy) const LinearProgressIndicator(minHeight: 2),
-      for (final m in results.take(30))
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          leading: Icon(maps(m['attachments']).any((a) => a['type'] == 'voice') ? LucideIcons.mic : LucideIcons.messageSquare, size: 18, color: muted),
-          title: Text(text(m['body']) ?? text(mapOf(m['meta'])['transcript']) ?? tr('Голосове'), maxLines: 2, overflow: TextOverflow.ellipsis, style: body(14)),
-          subtitle: Text('${mapOf(m['user'])['name'] ?? ''} · ${ago(m['created_at'])}', style: body(12, color: muted)),
-          onTap: () => widget.onJump(intOf(m['id'])),
-        ),
-      if (!busy && results.isEmpty && controller.text.trim().length >= 2) Padding(padding: const EdgeInsets.all(12), child: Text(tr('Нічого не знайдено'), style: body(13, color: muted))),
+      for (final m in results ?? const <Map<String, dynamic>>[]) _result(m),
+      if (results?.isEmpty ?? false) Padding(padding: const EdgeInsets.all(12), child: Text(tr('Нічого не знайдено'), style: body(13, color: muted))),
     ]),
   );
 }

@@ -215,6 +215,38 @@ class VoiceChatGroupNineTest extends TestCase
         $this->actingAs(User::factory()->create())->getJson("/messages/{$chat->id}/search?q=рейд")->assertNotFound();
     }
 
+    public function test_attachment_search_filters_names_and_visibility(): void
+    {
+        [$a, $b, $chat] = $this->friends();
+        $url = "/messages/{$chat->id}/search";
+        $add = function ($message, string $type, string $name) {
+            $message->attachments()->create(['type' => $type, 'disk' => 'local', 'name' => $name, 'path' => $name, 'position' => $message->attachments()->count()]);
+        };
+        $photo = app(Messenger::class)->send($chat, $b, 'Фото');
+        $photo->update(['body' => null]);
+        $add($photo, 'image', 'map_1.jpg');
+        $photo->attachments()->firstOrFail()->update(['meta' => ['view_once' => true]]);
+        $mixed = app(Messenger::class)->send($chat, $b, 'Розклад');
+        $add($mixed, 'file', 'report.pdf');
+        $add($mixed, 'image', 'map21.jpg');
+        foreach (['publish_at', 'expires_at', 'deleted_at'] as $field) {
+            $hidden = app(Messenger::class)->send($chat, $a, 'Приховано');
+            $add($hidden, 'file', 'report.pdf');
+            $hidden->forceFill([$field => $field === 'publish_at' ? now()->addDay() : now()->subDay()])->save();
+        }
+
+        $token = app(ApiTokens::class)->issue($a, 'android');
+        $this->withToken($token)->getJson("/api/v1/site$url?type=file")->assertOk()->assertJsonCount(1, 'messages')->assertJsonPath('messages.0.id', $mixed->id);
+        $this->actingAs($a)->getJson("$url?type=image")->assertOk()->assertJsonCount(2, 'messages');
+        $this->getJson("$url?q=map_1")->assertOk()->assertJsonCount(1, 'messages')->assertJsonPath('messages.0.id', $photo->id)->assertJsonPath('messages.0.attachments.0.url', null);
+        $this->getJson("$url?q=report")->assertOk()->assertJsonCount(1, 'messages');
+        $this->getJson("$url?type=image&q=report")->assertOk()->assertJsonCount(0, 'messages');
+        $this->getJson("$url?type=file&q=Розклад")->assertOk()->assertJsonCount(1, 'messages');
+        $this->getJson("$url?type=other")->assertUnprocessable();
+        $this->getJson("$url?type=all&q=x")->assertUnprocessable();
+        $this->actingAs(User::factory()->create())->getJson("$url?type=image")->assertNotFound();
+    }
+
     public function test_smart_replies_off_without_ai(): void
     {
         [$a, $b, $chat] = $this->friends();

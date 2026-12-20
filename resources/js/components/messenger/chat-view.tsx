@@ -1740,6 +1740,7 @@ export function ChatView({
                 />
             )}
             <ChatSearchDialog
+                onJump={actions.onJump}
                 conversationId={active.id}
                 open={searchOpen}
                 onOpenChange={setSearchOpen}
