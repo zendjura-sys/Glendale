@@ -1251,8 +1251,8 @@ class _TacticBoardScreenState extends State<TacticBoardScreen> {
                     decoration: BoxDecoration(
                       color: hexColor(c),
                       shape: BoxShape.circle,
-                      border: Border.all(color: color == c ? ink : Colors.transparent, width: 2),
                     ),
+                    child: color == c ? Icon(Icons.check, size: 16, color: hexColor(c).computeLuminance() > .4 ? Colors.black : Colors.white) : null,
                   ),
                 ),
               const Spacer(),

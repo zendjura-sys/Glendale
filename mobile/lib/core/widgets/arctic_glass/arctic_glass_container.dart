@@ -76,7 +76,7 @@ class _ArcticGlassContainerState extends State<ArcticGlassContainer> {
       width: w.width, height: w.height,
       child: FlatGlass(
         radius: w.radius, shape: w.borderRadius, padding: w.padding,
-        pressed: pressed || w.glowing, blur: w.enableBlur,
+        pressed: pressed, active: w.glowing, blur: w.enableBlur,
         floating: w.floating,
         grouped: !w.floating && w.blur == AppBlur.card && w.width == double.infinity,
         child: w.child,

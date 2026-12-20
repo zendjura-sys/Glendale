@@ -50,6 +50,7 @@ class _AchromaticGlassSurfaceState extends State<AchromaticGlassSurface> {
   Widget build(BuildContext context) {
     final body = FlatGlass(
       grouped: widget.tier == GlassTier.bento,
+      floating: widget.tier == GlassTier.optical,
       secondary: widget.tier == GlassTier.nested || widget.tier == GlassTier.recessed,
       pressed: _pressed, radius: _radius, padding: widget.padding, child: widget.child,
     );

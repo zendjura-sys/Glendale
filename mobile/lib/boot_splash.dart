@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'dart:ui' show ImageFilter;
+import 'dart:ui' show ImageFilter, TileMode;
 
 import 'package:flutter/material.dart';
 
@@ -89,15 +89,15 @@ class _BootSplashState extends State<BootSplash> with TickerProviderStateMixin {
               );
             },
             child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 36, sigmaY: 36),
+              filter: ImageFilter.blur(sigmaX: GlassThemeExtension.sigmaPopup, sigmaY: GlassThemeExtension.sigmaPopup, tileMode: TileMode.clamp),
               child: ColoredBox(
-                color: const Color.fromRGBO(10, 12, 16, 0.96),
+                color: FrostedGlassTheme.of(context).popup,
                 child: Center(
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
                     ClipRRect(
                       borderRadius: BorderRadius.circular(26),
                       child: BackdropFilter(
-                        filter: ImageFilter.blur(sigmaX: GlassThemeExtension.sigmaMedium, sigmaY: GlassThemeExtension.sigmaMedium),
+                        filter: ImageFilter.blur(sigmaX: GlassThemeExtension.sigmaMedium, sigmaY: GlassThemeExtension.sigmaMedium, tileMode: TileMode.clamp),
                         child: Container(
                           width: 92,
                           height: 92,

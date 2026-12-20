@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'color_vision.dart';
+import 'ui/flat_glass.dart';
 import 'package:flutter/material.dart';
 
 import 'core/theme/arctic_glass_theme.dart';
@@ -126,7 +127,8 @@ const dangerSoft = Color(0xFFFF8FA3);
 Color get card => palette.card;
 Color get cardTop => palette.cardTop;
 Color get raised => (palette.isLight ? GlassThemeExtension.light : GlassThemeExtension.dark).nestedFill;
-Color get field => palette.field;
+Color get field => raised;
+Color get activeGlass => (palette.isLight ? FrostedGlassTheme.light : FrostedGlassTheme.dark).active;
 Color get bar => palette.bar;
 Color get line => palette.line;
 Color get lineStrong => palette.lineStrong;
@@ -156,7 +158,25 @@ TextStyle display(double size, {Color? color}) => unbounded.copyWith(fontSize: s
 TextStyle body(double size, {Color? color, FontWeight weight = FontWeight.w400}) => onest.copyWith(fontSize: size, color: color ?? ink, fontWeight: weight);
 
 ThemeData gameConTheme() {
+  ButtonStyle button({bool primary = false}) => ButtonStyle(
+    elevation: const WidgetStatePropertyAll(0),
+    shadowColor: const WidgetStatePropertyAll(Colors.transparent),
+    surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
+    overlayColor: const WidgetStatePropertyAll(Colors.transparent),
+    backgroundColor: const WidgetStatePropertyAll(Colors.transparent),
+    side: const WidgetStatePropertyAll(BorderSide.none),
+    foregroundColor: WidgetStateProperty.resolveWith((states) => states.contains(WidgetState.disabled) ? faint : ink),
+    shape: const WidgetStatePropertyAll(StadiumBorder()),
+    backgroundBuilder: (context, states, child) => GlassButtonLayer(
+      pressed: states.contains(WidgetState.pressed),
+      active: !states.contains(WidgetState.disabled) && (primary || states.contains(WidgetState.selected)),
+      focused: states.contains(WidgetState.focused),
+      child: child ?? const SizedBox.shrink(),
+    ),
+  );
   final base = ThemeData(
+    shadowColor: Colors.transparent,
+    splashFactory: NoSplash.splashFactory,
     brightness: palette.brightness,
     useMaterial3: true,
     scaffoldBackgroundColor: Colors.transparent,
@@ -186,24 +206,33 @@ ThemeData gameConTheme() {
     dividerColor: line,
     textSelectionTheme: TextSelectionThemeData(cursorColor: primary, selectionColor: primary.withValues(alpha: 0.40), selectionHandleColor: primary),
     snackBarTheme: SnackBarThemeData(
-      backgroundColor: popover,
+      backgroundColor: Colors.transparent,
       contentTextStyle: onest.copyWith(color: ink),
       behavior: SnackBarBehavior.floating,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
     ),
-    bottomSheetTheme: BottomSheetThemeData(backgroundColor: popover, surfaceTintColor: Colors.transparent, showDragHandle: false, elevation: 0),
+    bottomSheetTheme: BottomSheetThemeData(modalBarrierColor: Colors.black.withValues(alpha: .16), modalElevation: 0, backgroundColor: Colors.transparent, surfaceTintColor: Colors.transparent, showDragHandle: false, elevation: 0),
     appBarTheme: AppBarTheme(backgroundColor: Colors.transparent, surfaceTintColor: Colors.transparent, elevation: 0, scrolledUnderElevation: 0, foregroundColor: ink),
     inputDecorationTheme: InputDecorationTheme(
       border: InputBorder.none, enabledBorder: InputBorder.none, focusedBorder: InputBorder.none,
       hintStyle: body(15, color: ink.withValues(alpha: .45)),
       labelStyle: body(14, color: ink.withValues(alpha: .70)),
     ),
-    filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(elevation: 0, shape: const StadiumBorder())),
-    elevatedButtonTheme: ElevatedButtonThemeData(style: ElevatedButton.styleFrom(elevation: 0, shadowColor: Colors.transparent, shape: const StadiumBorder())),
-    outlinedButtonTheme: OutlinedButtonThemeData(style: OutlinedButton.styleFrom(side: BorderSide.none, backgroundColor: field)),
+    filledButtonTheme: FilledButtonThemeData(style: button(primary: true)),
+    elevatedButtonTheme: ElevatedButtonThemeData(style: button(primary: true)),
+    outlinedButtonTheme: OutlinedButtonThemeData(style: button()),
+    textButtonTheme: TextButtonThemeData(style: button()),
+    iconButtonTheme: IconButtonThemeData(style: button()),
+    checkboxTheme: CheckboxThemeData(
+      side: BorderSide.none,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
+      fillColor: WidgetStateProperty.resolveWith((states) => states.contains(WidgetState.selected) ? activeGlass : raised),
+      checkColor: WidgetStatePropertyAll(ink),
+    ),
     dialogTheme: DialogThemeData(
       elevation: 0,
-      backgroundColor: popover,
+      barrierColor: Colors.black.withValues(alpha: .16),
+      backgroundColor: Colors.transparent,
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadii.dock)),
       titleTextStyle: display(18),
@@ -213,7 +242,7 @@ ThemeData gameConTheme() {
     popupMenuTheme: PopupMenuThemeData(
       elevation: 0,
       shadowColor: Colors.transparent,
-      color: popover,
+      color: Colors.transparent,
       surfaceTintColor: Colors.transparent,
       textStyle: body(14),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),

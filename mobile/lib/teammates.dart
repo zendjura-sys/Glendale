@@ -73,7 +73,7 @@ class TeammateTile extends StatelessWidget {
                 for (final r in reasons)
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(color: fg.withValues(alpha: 0.06), borderRadius: BorderRadius.circular(6)),
+                    decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(6)),
                     child: Text(r, style: body(11.5, color: soft)),
                   ),
               ]),
@@ -95,7 +95,7 @@ class TeammateTile extends StatelessWidget {
           alignment: Alignment.center,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            border: Border.all(width: 2, color: score >= 70 ? primary.withValues(alpha: 0.6) : fg.withValues(alpha: score >= 40 ? 0.25 : 0.1)),
+            color: score >= 70 ? activeGlass : raised,
           ),
           child: Text('$score%', style: body(12.5, weight: FontWeight.w800, color: score >= 70 ? primary : (score >= 40 ? ink : muted))),
         ),

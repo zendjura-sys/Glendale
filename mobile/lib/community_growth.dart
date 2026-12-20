@@ -1,3 +1,4 @@
+import 'core/widgets/arctic_glass/arctic_glass_sheet.dart';
 import 'package:flutter/material.dart';
 import 'skeletons.dart';
 import 'package:go_router/go_router.dart';
@@ -113,8 +114,8 @@ class _CommunityGrowthScreenState extends State<CommunityGrowthScreen> {
     final on = _rights(role).toSet();
     final save = await showModalBottomSheet<bool>(
       context: context,
-      showDragHandle: true,
-      builder: (context) => StatefulBuilder(
+      backgroundColor: Colors.transparent,
+      builder: (context) => ArcticGlassSheetSurface(child: StatefulBuilder(
         builder: (context, setSheet) => SafeArea(
           child: ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(8, 0, 8, 16), children: [
             Padding(
@@ -137,7 +138,7 @@ class _CommunityGrowthScreenState extends State<CommunityGrowthScreen> {
             ),
           ]),
         ),
-      ),
+      )),
     );
     if (save == true) await _act(() => api.put(_url('/roles/${role['id']}'), {'permissions': on.toList()}));
   }

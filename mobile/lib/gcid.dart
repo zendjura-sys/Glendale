@@ -120,7 +120,6 @@ class GcIdConsent extends StatelessWidget {
               Checkbox(
                 value: terms,
                 onChanged: (v) => onTerms(v ?? false),
-                side: BorderSide(color: color.withValues(alpha: 0.6)),
               ),
               Expanded(
                 child: Text(tr('Я приймаю правила й політику приватності GameCon'), style: body(13.5, color: color)),

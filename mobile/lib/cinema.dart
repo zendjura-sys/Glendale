@@ -679,7 +679,6 @@ class _CinemaScheduleScreenState extends State<CinemaScheduleScreen> {
                       width: 54,
                       decoration: BoxDecoration(
                         color: on ? cinemaAccent : Colors.transparent,
-                        border: Border.all(color: on ? cinemaAccent : muted.withValues(alpha: 0.5), width: 1.5),
                         borderRadius: BorderRadius.circular(100),
                       ),
                       child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [

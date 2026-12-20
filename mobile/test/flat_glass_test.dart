@@ -4,30 +4,96 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gamecon/ui/flat_glass.dart';
+import 'package:gamecon/core/theme/glass_theme.dart';
+import 'package:gamecon/ui/glass_button.dart';
 import 'package:gamecon/widgets.dart' show GcSelect;
 import 'package:gamecon/ui/gc_id_auth_shell.dart';
 
 void main() {
-  testWidgets('floating selection has one blur and keeps the selected value', (tester) async {
+  testWidgets(
+    'Medium isolates modal filters and shares the blur within a card',
+    (tester) async {
+      for (final glass in [FrostedGlassTheme.dark, FrostedGlassTheme.light]) {
+        final dark = glass == FrostedGlassTheme.dark;
+        expect(glass.surface.a, dark ? .10 : .52);
+        expect(glass.nestedFill.a, dark ? .08 : .64);
+        expect(glass.nestedPressed.a, dark ? .05 : .42);
+        expect(glass.active.a, dark ? .22 : .88);
+        expect(glass.popupBase.a, dark ? .42 : .62);
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: ThemeData(extensions: [glass]),
+            home: BackdropGroup(
+              child: Column(
+                children: [
+                  FlatFrostedGlass(
+                    grouped: true,
+                    child: GlassButton(label: 'Ok', onPressed: () {}),
+                  ),
+                  const GlassToast(child: Text('Message')),
+                ],
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final filters = tester
+            .widgetList<BackdropFilter>(find.byType(BackdropFilter))
+            .toList();
+        expect(filters, hasLength(2));
+        expect(
+          filters.first.filter,
+          ui.ImageFilter.blur(sigmaX: 18, sigmaY: 18, tileMode: TileMode.clamp),
+        );
+        expect(
+          filters.last.filter,
+          ui.ImageFilter.blur(sigmaX: 20, sigmaY: 20, tileMode: TileMode.clamp),
+        );
+        expect(
+          tester
+              .widgetList<FlatFrostedGlass>(find.byType(FlatFrostedGlass))
+              .where((w) => w.active),
+          hasLength(1),
+        );
+      }
+    },
+  );
+
+  testWidgets('floating selection has one blur and keeps the selected value', (
+    tester,
+  ) async {
     String? picked;
-    await tester.pumpWidget(MaterialApp(
-      home: Scaffold(body: Center(child: GcSelect<String>(
-        value: 'one',
-        items: const [('one', 'Один'), ('two', 'Два')],
-        onChanged: (v) => picked = v,
-      ))),
-    ));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Center(
+            child: GcSelect<String>(
+              value: 'one',
+              items: const [('one', 'Один'), ('two', 'Два')],
+              onChanged: (v) => picked = v,
+            ),
+          ),
+        ),
+      ),
+    );
     await tester.tap(find.text('Один'));
     await tester.pumpAndSettle();
-    final popup = find.byWidgetPredicate((w) => w is GlassSurface && w.floating);
-    expect(find.descendant(of: popup, matching: find.byType(BackdropFilter)), findsOneWidget);
+    final popup = find.byWidgetPredicate(
+      (w) => w is GlassSurface && w.floating,
+    );
+    expect(
+      find.descendant(of: popup, matching: find.byType(BackdropFilter)),
+      findsOneWidget,
+    );
     await tester.tap(find.text('Два'));
     await tester.pumpAndSettle();
     expect(picked, 'two');
   });
 
   for (final theme in [ThemeData.dark(), ThemeData.light()]) {
-    testWidgets('scroll across a high-contrast seam ${theme.brightness}', (tester) async {
+    testWidgets('scroll across a high-contrast seam ${theme.brightness}', (
+      tester,
+    ) async {
       final boundary = GlobalKey();
       await tester.pumpWidget(
         MaterialApp(
@@ -43,10 +109,16 @@ void main() {
                     const Column(
                       children: [
                         Expanded(
-                          child: ColoredBox(color: Colors.black, child: SizedBox.expand()),
+                          child: ColoredBox(
+                            color: Colors.black,
+                            child: SizedBox.expand(),
+                          ),
                         ),
                         Expanded(
-                          child: ColoredBox(color: Colors.white, child: SizedBox.expand()),
+                          child: ColoredBox(
+                            color: Colors.white,
+                            child: SizedBox.expand(),
+                          ),
                         ),
                       ],
                     ),
@@ -55,7 +127,10 @@ void main() {
                         padding: EdgeInsets.zero,
                         children: const [
                           SizedBox(height: 140),
-                          GlassSurface(grouped: true, child: SizedBox(height: 120)),
+                          GlassSurface(
+                            grouped: true,
+                            child: SizedBox(height: 120),
+                          ),
                           SizedBox(height: 250),
                         ],
                       ),
@@ -67,10 +142,16 @@ void main() {
           ),
         ),
       );
-      tester.state<ScrollableState>(find.byType(Scrollable)).position.jumpTo(80);
+      tester
+          .state<ScrollableState>(find.byType(Scrollable))
+          .position
+          .jumpTo(80);
       await tester.pump();
       final pixels = await tester.runAsync(() async {
-        final image = await (boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary).toImage();
+        final image =
+            await (boundary.currentContext!.findRenderObject()!
+                    as RenderRepaintBoundary)
+                .toImage();
         final data = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
         image.dispose();
         return data!;
@@ -78,7 +159,11 @@ void main() {
       int red(int y) => pixels!.getUint8((240 * y + 120) * 4);
       expect(red(155) - red(85), greaterThan(75));
       for (var y = 96; y < 144; y++) {
-        expect((red(y + 1) - red(y)).abs(), lessThan(7), reason: 'edge at y=$y');
+        expect(
+          (red(y + 1) - red(y)).abs(),
+          lessThan(7),
+          reason: 'edge at y=$y',
+        );
       }
     });
   }

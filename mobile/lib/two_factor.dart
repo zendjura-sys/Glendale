@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'ui/flat_glass.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qr_flutter/qr_flutter.dart';
@@ -225,8 +226,8 @@ class _TotpSetupDialogState extends State<_TotpSetupDialog> {
       backgroundColor: Colors.transparent,
       elevation: 0,
       insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-      child: Glass(
-        padding: EdgeInsets.zero,
+      child: FlatFrostedGlass(
+        floating: true, padding: EdgeInsets.zero,
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -252,7 +253,7 @@ class _TotpSetupDialogState extends State<_TotpSetupDialog> {
             Text(tr('або введіть код вручну'), textAlign: TextAlign.center, style: body(12.5, color: muted)),
             const SizedBox(height: 8),
             DecoratedBox(
-              decoration: BoxDecoration(color: fg.withValues(alpha: 0.05), borderRadius: BorderRadius.circular(14)),
+              decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(14)),
               child: Row(children: [
                 Expanded(child: Padding(padding: const EdgeInsets.fromLTRB(12, 10, 4, 10), child: SelectableText(widget.secret, style: body(14, weight: FontWeight.w700)))),
                 IconButton(

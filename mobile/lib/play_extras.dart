@@ -151,11 +151,11 @@ class _VoteButton extends StatelessWidget {
     final on = voted ? (palette.isLight ? AppColors.accentPrimary : AppColors.accentCyan) : muted;
     return ArcticPressable(
       onTap: onTap,
-      scale: 0.9,
+      scale: 0.97,
       child: Container(
         width: 52,
         padding: const EdgeInsets.symmetric(vertical: 8),
-        decoration: BoxDecoration(color: on.withValues(alpha: voted ? 0.14 : 0.06), borderRadius: BorderRadius.circular(14)),
+        decoration: BoxDecoration(color: voted ? activeGlass : raised, borderRadius: BorderRadius.circular(14)),
         child: Column(children: [
           Icon(LucideIcons.chevronUp, color: on, size: 20),
           Text('$votes', style: body(14, color: on, weight: FontWeight.w700)),
@@ -483,12 +483,12 @@ class TierListScreen extends StatelessWidget {
                           child: Container(
                             constraints: const BoxConstraints(minHeight: 56),
                             padding: const EdgeInsets.all(8),
-                            decoration: BoxDecoration(color: fg.withValues(alpha: 0.05), borderRadius: BorderRadius.circular(12)),
+                            decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(12)),
                             child: Wrap(spacing: 6, runSpacing: 6, children: [
                               for (final item in (tier['items'] as List? ?? const []))
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                                  decoration: BoxDecoration(color: fg.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(10)),
+                                  decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(10)),
                                   child: Text('$item', style: body(13, weight: FontWeight.w600)),
                                 ),
                             ]),

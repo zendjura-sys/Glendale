@@ -73,7 +73,7 @@ class TournamentTile extends StatelessWidget {
             Container(
               width: 40,
               height: 40,
-              decoration: BoxDecoration(color: fg.withValues(alpha: 0.06), borderRadius: BorderRadius.circular(10)),
+              decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(10)),
               child: Icon(bracket ? LucideIcons.trophy : LucideIcons.gauge, size: 19, color: soft),
             ),
           const SizedBox(width: 12),
@@ -330,7 +330,7 @@ class TournamentView extends StatelessWidget {
         const SizedBox(height: 16),
         Container(
           padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(color: field, borderRadius: BorderRadius.circular(12), border: Border.all(color: line)),
+          decoration: BoxDecoration(color: field, borderRadius: BorderRadius.circular(12)),
           child: Row(children: [
             Icon(LucideIcons.trophy, color: primary, size: 26),
             const SizedBox(width: 12),
@@ -494,7 +494,7 @@ class TournamentView extends StatelessWidget {
                       child: ClipRRect(borderRadius: BorderRadius.circular(8), child: NetImage(text(s['proof_url']), width: 64, height: 44)),
                     )
                   else
-                    Container(width: 64, height: 44, alignment: Alignment.center, decoration: BoxDecoration(color: fg.withValues(alpha: 0.05), borderRadius: BorderRadius.circular(8)), child: Icon(LucideIcons.imageOff, size: 16, color: muted)),
+                    Container(width: 64, height: 44, alignment: Alignment.center, decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(8)), child: Icon(LucideIcons.imageOff, size: 16, color: muted)),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -804,9 +804,8 @@ class _MatchBox extends StatelessWidget {
         Container(
           height: height,
           decoration: BoxDecoration(
-            color: fg.withValues(alpha: 0.04),
+            color: live || (ready && winner == null) ? activeGlass : raised,
             borderRadius: BorderRadius.circular(10),
-            border: live ? Border.all(color: danger.withValues(alpha: 0.7)) : ready && winner == null ? Border.all(color: primary.withValues(alpha: 0.35)) : null,
           ),
           child: Column(children: [side(a), Divider(height: 1, color: fg.withValues(alpha: 0.06)), Expanded(child: side(b))]),
         ),
@@ -899,7 +898,7 @@ class _PredictionBar extends StatelessWidget {
         onTap: onTap,
         child: Container(
           height: 46,
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), border: Border.all(color: mine ? primary : Colors.transparent, width: 1.5)),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), color: mine ? activeGlass : raised),
           child: Stack(children: [
             FractionallySizedBox(widthFactor: pct / 100, child: Container(color: primary.withValues(alpha: mine ? 0.28 : 0.14))),
             Padding(

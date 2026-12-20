@@ -81,7 +81,7 @@ class _ReviewTileState extends State<ReviewTile> {
                   child: Container(
                     width: double.infinity,
                     padding: const EdgeInsets.symmetric(vertical: 18),
-                    decoration: BoxDecoration(color: fg.withValues(alpha: 0.06), borderRadius: BorderRadius.circular(12)),
+                    decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(12)),
                     child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                       Icon(LucideIcons.eye, size: 16, color: soft),
                       const SizedBox(width: 6),
@@ -681,7 +681,7 @@ class ProfileTrackPanel extends StatelessWidget {
           height: 52,
           child: Stack(fit: StackFit.expand, children: [
             t == null
-                ? Container(decoration: BoxDecoration(color: fg.withValues(alpha: 0.06), borderRadius: BorderRadius.circular(12)), child: Icon(LucideIcons.music, color: muted))
+                ? Container(decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(12)), child: Icon(LucideIcons.music, color: muted))
                 : NetImage(text(t['cover_url']), radius: 12),
             if (t != null)
               Container(

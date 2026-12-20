@@ -61,7 +61,7 @@ Widget _headerButton(IconData icon, String label, VoidCallback onTap, {int badge
     message: label,
     child: ArcticPressable(
       onTap: onTap,
-      scale: 0.9,
+      scale: 0.97,
       child: SizedBox(
         width: 42,
         height: 42,
@@ -206,7 +206,7 @@ class GlassCircleButton extends StatelessWidget {
         label: label,
         child: ArcticPressable(
           onTap: onTap,
-          scale: 0.9,
+          scale: 0.97,
           child: SizedBox(
             width: size,
             height: size,
@@ -421,13 +421,13 @@ class _UserMenu extends StatelessWidget {
           context: context,
           backgroundColor: Colors.transparent,
           useSafeArea: true,
-          builder: (sheet) => SafeArea(child: SingleChildScrollView(child: ThemePicker(
+          builder: (sheet) => ArcticGlassSheetSurface(child: SafeArea(child: SingleChildScrollView(child: ThemePicker(
             selected: ThemeController.instance.pref,
             onSelect: (pref) {
               Navigator.pop(sheet);
               session.setTheme(pref);
             },
-          ))),
+          )))),
         );
       case 'accounts':
         final entries = accountMenuEntries(session);
@@ -774,7 +774,7 @@ class _MyCenterScreenState extends State<MyCenterScreen> {
                               margin: const EdgeInsets.symmetric(horizontal: 3),
                               padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
                               decoration: BoxDecoration(
-                                color: palette.isLight ? const Color.fromRGBO(0, 0, 0, 0.07) : const Color.fromRGBO(255, 255, 255, 0.12),
+                                color: raised,
                                 borderRadius: BorderRadius.circular(10),
                               ),
                               child: Column(
@@ -845,7 +845,7 @@ class _MyCenterScreenState extends State<MyCenterScreen> {
                     width: 42,
                     height: 42,
                     decoration: BoxDecoration(
-                      color: (alertCount > 0 ? _red : _emerald).withValues(alpha: 0.15),
+                      color: raised,
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Icon(LucideIcons.siren, size: 21, color: alertCount > 0 ? _red : _emerald),

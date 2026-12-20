@@ -1,3 +1,4 @@
+import 'core/widgets/arctic_glass/arctic_glass_sheet.dart';
 import 'nav_items.dart';
 import 'player_view.dart';
 import 'settings.dart' show NavEditor;
@@ -773,7 +774,7 @@ class _DirectoryState extends State<_Directory> {
       useSafeArea: true,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (sheet) => AppScope(
+      builder: (sheet) => ArcticGlassSheetSurface(child: AppScope(
         session: scope.session,
         player: scope.player,
         child: SafeArea(
@@ -782,7 +783,7 @@ class _DirectoryState extends State<_Directory> {
             child: const SingleChildScrollView(padding: EdgeInsets.all(12), child: NavEditor()),
           ),
         ),
-      ),
+      )),
     );
   }
 

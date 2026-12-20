@@ -331,7 +331,7 @@ class HtmlBlocks extends StatelessWidget {
         line = Container(
           width: double.infinity,
           padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(color: fg.withValues(alpha: 0.05), borderRadius: BorderRadius.circular(12)),
+          decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(12)),
           child: line,
         );
       }
@@ -1640,7 +1640,8 @@ class _PixelAvatarScreenState extends State<PixelAvatarScreen> {
                   duration: const Duration(milliseconds: 150),
                   width: 30,
                   height: 30,
-                  decoration: BoxDecoration(color: c, shape: BoxShape.circle, border: Border.all(color: !erase && brush == c ? accent : Colors.transparent, width: 2.5)),
+                  decoration: BoxDecoration(color: c, shape: BoxShape.circle),
+                  child: !erase && brush == c ? Icon(Icons.check, size: 16, color: c.computeLuminance() > .4 ? Colors.black : Colors.white) : null,
                 ),
               ),
             RoundIcon(icon: LucideIcons.eraser, tooltip: tr('Гумка'), color: erase ? accent : muted, onTap: () => setState(() => erase = !erase), size: 32),

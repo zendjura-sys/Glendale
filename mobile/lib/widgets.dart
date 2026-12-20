@@ -88,7 +88,7 @@ class GradientText extends StatelessWidget {
 // ───────────────────────── Поверхні ─────────────────────────
 
 /// Картка — матове скло iOS: справжнє розмиття фону з насиченням, матова тонировка, грань,
-/// блік угорі й м'яка тінь назовні (ArcticGlassContainer).
+/// спільна плоска матова поверхня.
 class Glass extends StatelessWidget {
   const Glass({required this.child, this.padding = const EdgeInsets.all(11), this.radius = AppRadii.card, this.onTap, this.gradient, this.border, this.overlay, super.key});
   final Widget child;
@@ -509,7 +509,7 @@ class Segmented extends StatelessWidget {
   final bool compact;
 
   static const _motion = Duration(milliseconds: 260);
-  static BoxDecoration get _pill => BoxDecoration(color: Colors.white.withValues(alpha: palette.isLight ? .78 : .18), borderRadius: BorderRadius.circular(999));
+  static BoxDecoration get _pill => BoxDecoration(color: activeGlass, borderRadius: BorderRadius.circular(999));
 
   @override
   Widget build(BuildContext context) {
@@ -537,7 +537,7 @@ class Segmented extends StatelessWidget {
             SizedBox(width: 5),
             Container(
               padding: EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-              decoration: BoxDecoration(color: fg.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(5)),
+              decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(5)),
               child: Text('${option.count}', maxLines: 1, softWrap: false, style: body(10.5, color: muted, weight: FontWeight.w600)),
             ),
           ],
@@ -695,7 +695,7 @@ class SelectPill extends StatelessWidget {
           onTap();
         },
         child: GlassSurface(
-          radius: 999, focused: selected,
+          radius: 999, active: selected, secondary: true,
           padding: EdgeInsets.symmetric(horizontal: compact ? 9 : 16, vertical: 10),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -721,12 +721,9 @@ class Pill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: background ?? raised,
-        borderRadius: BorderRadius.circular(999),
-      ),
+    return FlatGlass(
+      secondary: true, radius: 999,
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -837,7 +834,7 @@ class Avatar extends StatelessWidget {
               child: Container(
                 width: dot,
                 height: dot,
-                decoration: BoxDecoration(color: green, shape: BoxShape.circle, border: Border.all(color: voidColor, width: dot * 0.2)),
+                decoration: BoxDecoration(color: green, shape: BoxShape.circle),
                 // Режим для дальтоників: онлайн — ще й галочкою, не лише кольором.
                 child: cvdMarks ? Icon(LucideIcons.check, size: dot * 0.5, color: Colors.white) : null,
               ),
@@ -918,7 +915,7 @@ class EmptyState extends StatelessWidget {
         Container(
           width: 56,
           height: 56,
-          decoration: BoxDecoration(color: fg.withValues(alpha: 0.05), borderRadius: BorderRadius.circular(18)),
+          decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(18)),
           child: Icon(icon, color: accent, size: 26),
         ),
         SizedBox(height: 16),
@@ -2000,7 +1997,7 @@ class PendingBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final reduce = MediaQuery.disableAnimationsOf(context);
     final shown = count > 0;
-    final saveColor = badgeForeground(primary);
+    final saveColor = ink;
     return IgnorePointer(
       ignoring: !shown,
       child: AnimatedSlide(
@@ -2023,7 +2020,7 @@ class PendingBar extends StatelessWidget {
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(18),
                     child: GlassSurface(
-                      radius: 18,
+                      radius: 24, floating: true,
                       child: Padding(
                         padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
                         child: Row(children: [
@@ -2053,7 +2050,7 @@ class PendingBar extends StatelessWidget {
                           const SizedBox(width: 4),
                           FilledButton(
                             onPressed: busy ? null : onSave,
-                            style: FilledButton.styleFrom(backgroundColor: primary, foregroundColor: saveColor, minimumSize: const Size(0, 38), padding: const EdgeInsets.symmetric(horizontal: 16), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+                            style: FilledButton.styleFrom(foregroundColor: saveColor, minimumSize: const Size(0, 38), padding: const EdgeInsets.symmetric(horizontal: 16), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
                             child: Text(busy ? tr('Зберігаємо…') : tr('Зберегти'), style: body(14, color: saveColor, weight: FontWeight.w600)),
                           ),
                         ]),

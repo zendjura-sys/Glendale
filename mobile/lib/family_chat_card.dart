@@ -56,7 +56,7 @@ class _FamilyChatCardState extends State<FamilyChatCard> {
             Container(
               width: 38,
               height: 38,
-              decoration: BoxDecoration(color: _sky.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(12)),
+              decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(12)),
               child: const Icon(LucideIcons.messageSquareText, size: 19, color: _sky),
             ),
             const SizedBox(width: 12),
@@ -77,7 +77,7 @@ class _FamilyChatCardState extends State<FamilyChatCard> {
               onTap: _toggle,
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                decoration: BoxDecoration(color: _sky.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(18)),
+                decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(18)),
                 child: Row(children: [
                   const Icon(LucideIcons.wandSparkles, size: 19, color: _sky),
                   const SizedBox(width: 10),

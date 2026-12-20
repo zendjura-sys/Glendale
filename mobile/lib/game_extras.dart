@@ -256,7 +256,7 @@ class _RatingCard extends StatelessWidget {
                   padding: EdgeInsets.only(right: i < 10 ? 4 : 0),
                   child: ArcticPressable(
                     onTap: () => onRate(i),
-                    scale: 0.9,
+                    scale: 0.97,
                     child: Container(
                       height: 32,
                       alignment: Alignment.center,

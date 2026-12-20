@@ -576,7 +576,7 @@ class _ChatSharedPanelState extends State<ChatSharedPanel> {
                 leading: Container(
                   width: 40,
                   height: 40,
-                  decoration: BoxDecoration(color: ink.withValues(alpha: 0.06), borderRadius: BorderRadius.circular(12)),
+                  decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(12)),
                   child: Icon(_icon(kind), size: 18, color: soft),
                 ),
                 title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: body(14, weight: FontWeight.w600)),
@@ -1052,7 +1052,7 @@ class _ChatBackgroundBodyState extends State<_ChatBackgroundBody> {
         onTap: busy ? null : onTap,
         borderRadius: BorderRadius.circular(14),
         child: Ink(
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: on ? Border.all(color: primary, width: 2) : null),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(14)),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(12),
             child: Stack(fit: StackFit.expand, children: [
@@ -1313,7 +1313,7 @@ class _ChatBotsBodyState extends State<_ChatBotsBody> {
         Container(
           margin: const EdgeInsets.only(bottom: 8),
           padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
-          decoration: BoxDecoration(color: fg.withValues(alpha: 0.05), borderRadius: BorderRadius.circular(14)),
+          decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(14)),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Padding(padding: const EdgeInsets.only(top: 2), child: Icon(LucideIcons.calendarClock, size: 16, color: muted)),
             const SizedBox(width: 8),

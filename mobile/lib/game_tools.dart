@@ -78,7 +78,7 @@ String _when(String? iso) {
 /// Невелика «пігулка» з текстом (вид конфігу, статус).
 Widget _tag(String label, Color color) => Container(
   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-  decoration: BoxDecoration(color: color.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(999)),
+  decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(999)),
   child: Text(label, style: body(11, color: color, weight: FontWeight.w600)),
 );
 
@@ -458,7 +458,7 @@ class _NightTile extends StatelessWidget {
           Container(
             width: 44,
             height: 44,
-            decoration: BoxDecoration(color: AppColors.accentPrimary.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(14)),
+            decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(14)),
             child: Icon(set ? LucideIcons.calendarCheck : LucideIcons.calendarClock, color: AppColors.accentCyan, size: 20),
           ),
           const SizedBox(width: 12),

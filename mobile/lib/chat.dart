@@ -466,7 +466,6 @@ class _NewConversationState extends State<_NewConversation> {
                         label: Text(text(user['first_name']) ?? text(user['name']) ?? '', style: body(12.5)),
                         onDeleted: () => setState(() => picked.remove(user)),
                         backgroundColor: fg.withValues(alpha: 0.06),
-                        side: BorderSide(color: line),
                       ),
                   ]),
                 ),
@@ -1071,22 +1070,22 @@ class _ChatScreenState extends State<ChatScreen> {
           return SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              TextField(
+              GlassTextField(child: TextField(
                 controller: question,
                 maxLength: 200,
                 autofocus: true,
                 onChanged: (_) => setSheet(() {}),
                 decoration: InputDecoration(hintText: tr('Питання'), counterText: ''),
-              ),
+              )),
               for (var i = 0; i < options.length; i++)
                 Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
                   Expanded(
-                    child: TextField(
+                    child: GlassTextField(child: TextField(
                       controller: options[i],
                       maxLength: 80,
                       onChanged: (_) => setSheet(() {}),
                       decoration: InputDecoration(hintText: tr('Варіант {n}', {'n': '${i + 1}'}), counterText: ''),
-                    ),
+                    )),
                   ),
                   if (options.length > 2)
                     IconButton(
@@ -1672,7 +1671,7 @@ class _ChatScreenState extends State<ChatScreen> {
                       child: Container(
                         width: 120,
                         padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(color: fg.withValues(alpha: 0.06), borderRadius: BorderRadius.circular(10)),
+                        decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(10)),
                         child: Row(children: [
                           const Icon(LucideIcons.file, size: 18, color: violet),
                           const SizedBox(width: 6),
@@ -1967,7 +1966,7 @@ class _DayLabel extends StatelessWidget {
       child: Center(
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-          decoration: BoxDecoration(color: fg.withValues(alpha: 0.06), borderRadius: BorderRadius.circular(12)),
+          decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(12)),
           child: Text(label, style: body(11.5, color: muted, weight: FontWeight.w600)),
         ),
       ),
@@ -2254,10 +2253,9 @@ class _ChatPollCardState extends State<_ChatPollCard> {
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(multiple ? 4 : 8),
-                    border: Border.all(color: selected ? primary : (widget.own ? Colors.white70 : muted), width: 1.4),
-                    color: selected ? primary : Colors.transparent,
+                    color: selected ? activeGlass : raised,
                   ),
-                  child: selected ? const Icon(LucideIcons.check, size: 11, color: Colors.white) : null,
+                  child: selected ? Icon(LucideIcons.check, size: 11, color: ink) : null,
                 ),
                 const SizedBox(width: 8),
                 Expanded(child: Text(text(opt['text']) ?? '', style: body(13.5, color: tone, weight: FontWeight.w600))),
@@ -2417,7 +2415,6 @@ class _Bubble extends StatelessWidget {
               decoration: BoxDecoration(
                 color: Colors.black.withValues(alpha: 0.15),
                 borderRadius: BorderRadius.circular(8),
-                border: Border(left: BorderSide(color: own && !flat ? fgSoft : primary, width: 2.5)),
               ),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(text(reply['author']) ?? '', style: body(11.5, color: ink, weight: FontWeight.w700)),
@@ -2607,7 +2604,6 @@ class _ReactionPicker extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: emoji == mine ? primary.withValues(alpha: 0.25) : null,
                     shape: BoxShape.circle,
-                    border: emoji == mine ? Border.all(color: primary.withValues(alpha: 0.6)) : null,
                   ),
                   child: Text(emoji, style: const TextStyle(fontSize: 22)),
                 ),
@@ -2679,9 +2675,8 @@ class _ReactionChip extends StatelessWidget {
     final chip = Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: selected ? primary.withValues(alpha: 0.25) : fg.withValues(alpha: 0.07),
+        color: selected ? activeGlass : raised,
         borderRadius: BorderRadius.circular(999),
-        border: selected ? Border.all(color: primary.withValues(alpha: 0.6)) : null,
       ),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         Text(emoji, style: const TextStyle(fontSize: 14, height: 1.2)),
@@ -3317,7 +3312,7 @@ class _PartyInviteCard extends StatelessWidget {
           Container(
             width: 40,
             height: 40,
-            decoration: BoxDecoration(color: const Color(0xFF6B8AFD).withValues(alpha: 0.15), borderRadius: BorderRadius.circular(12)),
+            decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(12)),
             child: Icon(icon, size: 20, color: const Color(0xFF38BDF8)),
           ),
           const SizedBox(width: 10),

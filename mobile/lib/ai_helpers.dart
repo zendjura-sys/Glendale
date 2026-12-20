@@ -168,7 +168,7 @@ class _SiteAssistantCardState extends State<SiteAssistantCard> {
                     alignment: Alignment.centerRight,
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                      decoration: BoxDecoration(color: primary.withValues(alpha: 0.2), borderRadius: BorderRadius.circular(14)),
+                      decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(14)),
                       child: Text('${t['content']}', style: body(14)),
                     ),
                   )

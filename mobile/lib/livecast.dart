@@ -1,3 +1,4 @@
+import 'ui/flat_glass.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -62,13 +63,13 @@ class _LiveCastScreenState extends State<LiveCastScreen> {
       builder: (sheet) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          TextField(controller: title, autofocus: true, maxLength: 80, decoration: InputDecoration(hintText: tr('Назва стріму'), counterText: '')),
+          GlassTextField(child: TextField(controller: title, autofocus: true, maxLength: 80, decoration: InputDecoration(hintText: tr('Назва стріму'), counterText: ''))),
           const SizedBox(height: 10),
-          TextField(controller: category, maxLength: 60, decoration: InputDecoration(hintText: tr('Категорія (необов’язково)'), counterText: '')),
+          GlassTextField(child: TextField(controller: category, maxLength: 60, decoration: InputDecoration(hintText: tr('Категорія (необов’язково)'), counterText: ''))),
           const SizedBox(height: 14),
           Text(tr('Донат-лінки (необов’язково)'), style: body(12, color: muted, weight: FontWeight.w600)),
           const SizedBox(height: 8),
-          TextField(
+          GlassTextField(child: TextField(
             controller: donatik,
             keyboardType: TextInputType.url,
             decoration: InputDecoration(
@@ -77,16 +78,16 @@ class _LiveCastScreenState extends State<LiveCastScreen> {
                   : 'https://donatik.ua/…',
               labelText: 'Donatik',
             ),
-          ),
+          )),
           const SizedBox(height: 8),
-          TextField(
+          GlassTextField(child: TextField(
             controller: donatello,
             keyboardType: TextInputType.url,
             decoration: InputDecoration(
               hintText: 'https://donatello.to/…',
               labelText: 'Donatello',
             ),
-          ),
+          )),
           if (canRecord)
             ValueListenableBuilder(
               valueListenable: record,
@@ -516,11 +517,11 @@ class _LiveCastShowScreenState extends State<LiveCastShowScreen> {
                   ? const EdgeInsets.symmetric(horizontal: 8, vertical: 6)
                   : EdgeInsets.zero,
               decoration: text(m['kind']) == 'event'
-                  ? BoxDecoration(color: accent.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(12))
+                  ? BoxDecoration(color: raised, borderRadius: BorderRadius.circular(12))
                   : text(m['kind']) == 'gift'
-                  ? BoxDecoration(color: danger.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12))
+                  ? BoxDecoration(color: raised, borderRadius: BorderRadius.circular(12))
                   : text(m['kind']) == 'donation'
-                      ? BoxDecoration(color: const Color(0xFF34D399).withValues(alpha: 0.14), borderRadius: BorderRadius.circular(12))
+                      ? BoxDecoration(color: raised, borderRadius: BorderRadius.circular(12))
                       : null,
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -580,11 +581,11 @@ class _LiveCastShowScreenState extends State<LiveCastShowScreen> {
           Row(
             children: [
               Expanded(
-                child: TextField(
+                child: GlassTextField(child: TextField(
                   controller: chat,
                   decoration: InputDecoration(hintText: tr('Повідомлення…')),
                   onSubmitted: (_) => _send(),
-                ),
+                )),
               ),
               const SizedBox(width: 8),
               RoundIcon(icon: LucideIcons.send, onTap: _send),

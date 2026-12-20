@@ -1,3 +1,4 @@
+import 'ui/flat_glass.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -243,8 +244,8 @@ class _NewTopicSheetState extends State<_NewTopicSheet> {
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Text(tr('Нова тема'), style: display(18)),
             const SizedBox(height: 12),
-            TextField(controller: title, maxLength: 160, style: body(15), decoration: InputDecoration(hintText: tr('Тема (від 4 символів)'))),
-            TextField(controller: bodyText, maxLines: 5, minLines: 3, maxLength: 10000, style: body(14), decoration: InputDecoration(hintText: tr('Що хочете обговорити?'))),
+            GlassTextField(child: TextField(controller: title, maxLength: 160, style: body(15), decoration: InputDecoration(hintText: tr('Тема (від 4 символів)')))),
+            GlassTextField(child: TextField(controller: bodyText, maxLines: 5, minLines: 3, maxLength: 10000, style: body(14), decoration: InputDecoration(hintText: tr('Що хочете обговорити?')))),
             const SizedBox(height: 6),
             Text(tr('Розділ'), style: body(13, color: muted)),
             const SizedBox(height: 6),
@@ -428,7 +429,7 @@ class _DiscussionThreadScreenState extends State<DiscussionThreadScreen> {
                             if (e != null) setState(() => replyEmbeds.add(e));
                           },
                         ),
-                        Expanded(child: TextField(controller: input, minLines: 1, maxLines: 4, style: body(14), decoration: InputDecoration(hintText: tr('Ваша відповідь…')))),
+                        Expanded(child: GlassTextField(child: TextField(controller: input, minLines: 1, maxLines: 4, style: body(14), decoration: InputDecoration(hintText: tr('Ваша відповідь…'))))),
                         IconButton(
                           icon: const Icon(LucideIcons.sendHorizontal),
                           onPressed: () async {
@@ -597,7 +598,7 @@ Future<Map<String, dynamic>?> pickEmbed(BuildContext context, Api api, String ca
                   for (final e in _types().entries) SelectPill(label: e.value, selected: type == e.key, onTap: () => setState(() => type = e.key)),
                 ]),
                 const SizedBox(height: 8),
-                TextField(
+                GlassTextField(child: TextField(
                   autofocus: true,
                   style: body(14),
                   decoration: InputDecoration(hintText: tr('Почніть вводити назву')),
@@ -605,7 +606,7 @@ Future<Map<String, dynamic>?> pickEmbed(BuildContext context, Api api, String ca
                     debounce?.cancel();
                     debounce = Timer(const Duration(milliseconds: 250), () => search(q));
                   },
-                ),
+                )),
                 const SizedBox(height: 8),
                 ConstrainedBox(
                   constraints: const BoxConstraints(maxHeight: 320),

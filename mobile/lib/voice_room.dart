@@ -809,14 +809,14 @@ class _VoiceRoomsPanelState extends State<VoiceRoomsPanel> {
                 Container(
                   margin: const EdgeInsets.only(left: 6),
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                  decoration: BoxDecoration(color: gold.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(999)),
+                  decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(999)),
                   child: Text(tr('Сцена'), style: body(10.5, color: gold, weight: FontWeight.w700)),
                 ),
               if (room['quiet'] == true)
                 Container(
                   margin: const EdgeInsets.only(left: 6),
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                  decoration: BoxDecoration(color: cyan.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(999)),
+                  decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(999)),
                   child: Text(tr('Тиха'), style: body(10.5, color: cyan, weight: FontWeight.w700)),
                 ),
               if (count > 0) Padding(padding: const EdgeInsets.only(left: 6), child: Text('$count', style: body(12.5, color: muted))),
@@ -859,7 +859,7 @@ class _VoiceRoomsPanelState extends State<VoiceRoomsPanel> {
                   padding: const EdgeInsets.all(2),
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    border: Border.all(color: call.speaking.contains('u${intOf(person['id'])}') ? green : Colors.transparent, width: 2),
+                    color: call.speaking.contains('u${intOf(person['id'])}') ? Colors.white24 : Colors.transparent,
                   ),
                   child: Avatar(name: text(person['name']) ?? '', url: absolute(person['avatar_url']), size: 26),
                 ),

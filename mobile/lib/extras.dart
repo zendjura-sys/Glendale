@@ -553,7 +553,7 @@ class _QuestTile extends StatelessWidget {
         Container(
           width: 42,
           height: 42,
-          decoration: BoxDecoration(color: (claimed ? green : primary).withValues(alpha: 0.14), borderRadius: BorderRadius.circular(12)),
+          decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(12)),
           child: Icon(claimed ? LucideIcons.check : icon, color: claimed ? green : primary, size: 20),
         ),
         const SizedBox(width: 12),
@@ -1059,7 +1059,6 @@ class _ServerCompareScreenState extends State<ServerCompareScreen> with _SitePag
               for (final row in _rows())
                 Container(
                   padding: const EdgeInsets.symmetric(vertical: 9),
-                  decoration: BoxDecoration(border: Border(top: BorderSide(color: line))),
                   child: Row(children: [
                     Expanded(flex: 4, child: Text(row.$2, style: body(13, color: muted))),
                     Expanded(flex: 3, child: Text(cell(left, row.$1), textAlign: TextAlign.center, style: body(13.5, weight: FontWeight.w600))),

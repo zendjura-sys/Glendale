@@ -78,7 +78,7 @@ class _AwardsBodyState extends State<_AwardsBody> {
         child: text(game['cover']) != null
             ? NetImage(text(game['cover']), radius: 12)
             : Container(
-                decoration: BoxDecoration(color: ink.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(12)),
+                decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(12)),
                 alignment: Alignment.center,
                 child: Text((text(game['name']) ?? '?').characters.first, style: body(16, weight: FontWeight.w700, color: soft)),
               ),

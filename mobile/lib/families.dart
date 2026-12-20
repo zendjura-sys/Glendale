@@ -50,7 +50,7 @@ class RankPill extends StatelessWidget {
         : rankColors[r] ?? soft;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-      decoration: BoxDecoration(color: color.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(8)),
+      decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(8)),
       child: Text('$r ${title ?? ''}'.trim(), style: body(11, color: color, weight: FontWeight.w700)),
     );
   }
@@ -71,7 +71,6 @@ class FamilyLogo extends StatelessWidget {
       alignment: Alignment.center,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(size * 0.24),
-        border: Border.all(color: Colors.white24),
         gradient: const LinearGradient(
           begin: Alignment.topLeft, end: Alignment.bottomRight,
           colors: [Color(0xff6657df), Color(0xff233370), Color(0xff121a39)],
@@ -1276,7 +1275,7 @@ List<Widget> overviewTab(FamilyContext ctx, {required VoidCallback onReport, req
         Container(
           width: 52,
           height: 52,
-          decoration: BoxDecoration(color: const Color(0xFFFBBF24).withValues(alpha: 0.15), borderRadius: BorderRadius.circular(16)),
+          decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(16)),
           child: const Icon(LucideIcons.filePlus, color: Color(0xFFFBBF24)),
         ),
         const SizedBox(width: 12),

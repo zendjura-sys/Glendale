@@ -124,7 +124,7 @@ class EventTile extends StatelessWidget {
           Container(
             width: 56,
             padding: const EdgeInsets.symmetric(vertical: 8),
-            decoration: BoxDecoration(color: fg.withValues(alpha: 0.04), borderRadius: BorderRadius.circular(12)),
+            decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(12)),
             child: Column(children: [
               event['all_day'] == true
                   ? Text(tr('Весь\nдень'), textAlign: TextAlign.center, style: body(11.5, weight: FontWeight.w700))

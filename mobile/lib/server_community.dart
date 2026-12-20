@@ -256,7 +256,7 @@ class _ServerCommunityPanelState extends State<ServerCommunityPanel> {
                     Container(
                       margin: const EdgeInsets.only(top: 6),
                       padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(color: primary.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(10)),
+                      decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(10)),
                       child: Text('${tr('Відповідь власника')}: ${p['answer']}', style: body(12.5)),
                     ),
                   if (manage && p['status'] == 'open')

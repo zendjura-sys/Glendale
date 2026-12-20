@@ -752,7 +752,7 @@ class MenuOrderEditor extends StatelessWidget {
                   padding: const EdgeInsets.only(bottom: 6),
                   child: Container(
                     padding: const EdgeInsets.fromLTRB(4, 2, 12, 2),
-                    decoration: BoxDecoration(color: fg.withValues(alpha: 0.04), borderRadius: BorderRadius.circular(14)),
+                    decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(14)),
                     child: Row(children: [
                       ReorderableDragStartListener(
                         index: i,

@@ -3,6 +3,7 @@ import 'skeletons.dart';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'ui/flat_glass.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -235,7 +236,7 @@ class _ProFeaturesState extends State<_ProFeatures> {
 }
 
 /// Плашка-картка в шторці: світліша поверхня без обводки (шторка вже скляна).
-BoxDecoration _plate({double radius = 18}) => BoxDecoration(color: fg.withValues(alpha: palette.isLight ? 0.05 : 0.055), borderRadius: BorderRadius.circular(radius));
+BoxDecoration _plate({double radius = 18}) => BoxDecoration(color: raised, borderRadius: BorderRadius.circular(radius));
 
 /// Верхня картка: знак GameCon+, назва й статус.
 class _Hero extends StatelessWidget {
@@ -267,18 +268,17 @@ class _PerkCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return FlatFrostedGlass(
       padding: const EdgeInsets.all(14),
-      decoration: _plate(),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Container(
           width: 34,
           height: 34,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(11),
-            gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF6B8AFD), Color(0xFF8FA5FF)]),
+            color: raised,
           ),
-          child: Icon(perk.icon, size: 17, color: Colors.white),
+          child: Icon(perk.icon, size: 17, color: ink),
         ),
         const SizedBox(height: 10),
         Text(perk.title, style: body(14, weight: FontWeight.w600)),
@@ -438,12 +438,10 @@ class _Chips extends StatelessWidget {
           selected: value == e.key,
           child: ArcticPressable(
             onTap: () => onPick(e.key),
-            scale: 0.94,
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 180),
+            child: FlatFrostedGlass(
+              radius: 999, secondary: true, active: value == e.key,
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-              decoration: BoxDecoration(color: value == e.key ? primary : fg.withValues(alpha: 0.07), borderRadius: BorderRadius.circular(999)),
-              child: Text(e.value, style: body(13, color: value == e.key ? Colors.white : soft, weight: FontWeight.w600)),
+              child: Text(e.value, style: body(13, color: value == e.key ? ink : soft, weight: FontWeight.w600)),
             ),
           ),
         ),
@@ -472,7 +470,7 @@ class _Swatches extends StatelessWidget {
         label: key.isEmpty ? none : (labels[key] ?? key),
         child: ArcticPressable(
           onTap: () => onPick(key),
-          scale: 0.9,
+          scale: 0.97,
           child: Container(
             width: 36,
             height: 36,
@@ -631,13 +629,13 @@ class _StatusChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = active ? green : muted;
+    final color = active ? ink : muted;
     final label = active
         ? (until != null ? tr('Активний до {date}', {'date': '${until!.day.toString().padLeft(2, '0')}.${until!.month.toString().padLeft(2, '0')}.${until!.year}'}) : tr('Активний'))
         : tr('Безкоштовний план');
-    return Container(
+    return FlatFrostedGlass(
+      radius: 999, secondary: true, active: active,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-      decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(999)),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [

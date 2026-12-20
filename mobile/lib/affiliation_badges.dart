@@ -60,7 +60,7 @@ class AffiliationBadges extends StatelessWidget {
                 constraints: BoxConstraints(minWidth: size),
                 padding: const EdgeInsets.symmetric(horizontal: 4),
                 alignment: Alignment.center,
-                decoration: BoxDecoration(color: const Color(0xFF38BDF8).withValues(alpha: 0.15), borderRadius: BorderRadius.circular(size * 0.28)),
+                decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(size * 0.28)),
                 child: Text('+${rest.length}', style: body(size * 0.6, color: const Color(0xFF38BDF8), weight: FontWeight.w800)),
               ),
             ),
@@ -174,7 +174,7 @@ class _Logo extends StatelessWidget {
       width: size,
       height: size,
       alignment: Alignment.center,
-      decoration: BoxDecoration(color: const Color(0xFF38BDF8).withValues(alpha: 0.15), borderRadius: BorderRadius.circular(radius)),
+      decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(radius)),
       child: tag != null && size >= 30
           ? Text(tag.length > 4 ? tag.substring(0, 4) : tag, style: body(size * 0.26, color: const Color(0xFF38BDF8), weight: FontWeight.w800))
           : Icon(kind.$1, size: size * 0.66, color: const Color(0xFF38BDF8)),

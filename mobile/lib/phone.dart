@@ -89,7 +89,7 @@ class PhoneBadge extends StatelessWidget {
           if (showLabel && tier != 'regular')
             Container(
               padding: EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-              decoration: BoxDecoration(color: color.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(20)),
+              decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(20)),
               child: Text(label, style: body(11, color: color, weight: FontWeight.w600)),
             ),
         ],

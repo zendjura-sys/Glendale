@@ -240,7 +240,6 @@ class _VideoNotePlayerState extends State<VideoNotePlayer> {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: Colors.black,
-                border: Border.all(color: Colors.white.withValues(alpha: 0.35), width: 2),
               ),
               child: ClipOval(
                 child: Stack(fit: StackFit.expand, children: [

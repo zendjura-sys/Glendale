@@ -172,7 +172,7 @@ class _SectionsPickerState extends State<SectionsPicker> {
         const SizedBox(height: 12),
         Container(
           padding: const EdgeInsets.all(4),
-          decoration: BoxDecoration(color: fg.withValues(alpha: 0.06), borderRadius: BorderRadius.circular(99)),
+          decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(99)),
           child: Row(children: [
             _tab(tr('Готові режими'), !custom, () => setState(() => custom = false)),
             _tab(tr('Зібрати свій'), custom, () => setState(() {
@@ -498,7 +498,7 @@ class _ModeContextCardState extends State<ModeContextCard> {
         if (hint.isNotEmpty) ...[
           Container(
             padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(color: AppColors.badge.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(16)),
+            decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(16)),
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Icon(LucideIcons.lightbulb, color: AppColors.badge, size: 20),
               const SizedBox(width: 10),
@@ -522,7 +522,7 @@ class _ModeContextCardState extends State<ModeContextCard> {
           Container(
             margin: const EdgeInsets.only(bottom: 8),
             padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(color: fg.withValues(alpha: 0.04), borderRadius: BorderRadius.circular(14)),
+            decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(14)),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
                 _select('${rules[i]['when']}', [('game', tr('Коли я в грі')), ('time', tr('У години'))], (v) => setState(() => rules[i]['when'] = v)),

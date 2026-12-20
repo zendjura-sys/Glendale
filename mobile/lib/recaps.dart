@@ -1,3 +1,4 @@
+import 'ui/flat_glass.dart';
 import 'core/widgets/arctic_glass/arctic_glass_sheet.dart';
 import 'package:flutter/material.dart';
 import 'skeletons.dart';
@@ -412,14 +413,14 @@ class _CapsulesScreenState extends State<CapsulesScreen> {
             ),
           ],
           const SizedBox(height: 8),
-          TextField(
+          GlassTextField(child: TextField(
             controller: body$,
             maxLength: 2000,
             minLines: 4,
             maxLines: 8,
             onChanged: (_) => setState(() {}),
             decoration: InputDecoration(hintText: tr('Привіт з минулого! Пам’ятаєш, як…')),
-          ),
+          )),
           Wrap(spacing: 6, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
             for (final (key, label) in [('month', tr('Через місяць')), ('year', tr('Через рік')), if (to == 'family') ('anniversary', tr('У річницю сім’ї')), ('date', tr('Свою дату'))])
               SelectPill(

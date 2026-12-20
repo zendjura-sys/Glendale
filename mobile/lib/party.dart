@@ -568,7 +568,7 @@ class _TimePoll extends StatelessWidget {
                           alignment: Alignment.centerLeft,
                           widthFactor: intOf(option['votes']) / maxVotes,
                           child: DecoratedBox(
-                            decoration: BoxDecoration(color: primary.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
+                            decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(12)),
                           ),
                         ),
                       ),

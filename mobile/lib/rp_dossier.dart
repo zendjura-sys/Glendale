@@ -22,9 +22,8 @@ class RpDossier extends StatelessWidget {
     ];
     return GestureDetector(
       onTap: onTap,
-      child: Container(
+      child: Padding(
         padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(18)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           // Без скорочень: назва повністю, нижче — нік і сервер (переносяться, якщо довгі).
           Row(children: [

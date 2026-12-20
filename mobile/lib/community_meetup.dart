@@ -271,7 +271,7 @@ class _TicketScannerState extends State<_TicketScanner> {
             child: Container(
               width: 240,
               height: 240,
-              decoration: BoxDecoration(border: Border.all(color: Colors.white70, width: 2), borderRadius: BorderRadius.circular(20)),
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(24), color: Colors.white.withValues(alpha: .10)),
             ),
           ),
         ),

@@ -1,3 +1,4 @@
+import 'ui/flat_glass.dart';
 import 'dart:async';
 import 'dart:convert';
 
@@ -177,7 +178,7 @@ class _StudioRemoteScreenState extends State<StudioRemoteScreen> {
       title: tr('Посилання пульта стріму'),
       subtitle: tr('Скопіюйте його в студії ПК під QR-кодом.'),
       builder: (sheet) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        TextField(controller: field, autofocus: true, keyboardType: TextInputType.url, decoration: const InputDecoration(hintText: 'http://192.168.…:47800/?t=…')),
+        GlassTextField(child: TextField(controller: field, autofocus: true, keyboardType: TextInputType.url, decoration: const InputDecoration(hintText: 'http://192.168.…:47800/?t=…'))),
         const SizedBox(height: 12),
         PrimaryButton(label: tr('Підключити'), icon: LucideIcons.link, onPressed: () => Navigator.pop(sheet, field.text)),
       ]),
@@ -405,7 +406,7 @@ class _RemoteScanScreenState extends State<_RemoteScanScreen> {
             child: Container(
               width: 240,
               height: 240,
-              decoration: BoxDecoration(borderRadius: BorderRadius.circular(28), border: Border.all(color: Colors.white.withValues(alpha: 0.85), width: 2)),
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(24), color: Colors.white.withValues(alpha: .10)),
             ),
           ),
         ),

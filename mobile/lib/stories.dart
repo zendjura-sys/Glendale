@@ -1,3 +1,4 @@
+import 'ui/flat_glass.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -221,7 +222,7 @@ Future<bool?> showStoryComposer(BuildContext context, Api api) async {
     builder: (sheet) => StatefulBuilder(
       builder: (sheet, setSheet) {
         final form = Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        TextField(controller: caption, maxLength: 200, decoration: InputDecoration(hintText: tr('Підпис (необов’язково)'))),
+        GlassTextField(child: TextField(controller: caption, maxLength: 200, decoration: InputDecoration(hintText: tr('Підпис (необов’язково)')))),
         SizedBox(height: 8),
         Segmented(
           options: [SegmentOption('friends', tr('Друзям'), icon: LucideIcons.users), SegmentOption('everyone', tr('Усім'), icon: LucideIcons.globe)],
@@ -238,13 +239,13 @@ Future<bool?> showStoryComposer(BuildContext context, Api api) async {
             subtitle: Text(tr('Питання й 2–4 варіанти'), style: body(12, color: muted)),
           ),
           if (pollOn) ...[
-            TextField(controller: pollQuestion, maxLength: 80, decoration: InputDecoration(hintText: tr('Питання'), counterText: '')),
+            GlassTextField(child: TextField(controller: pollQuestion, maxLength: 80, decoration: InputDecoration(hintText: tr('Питання'), counterText: ''))),
             for (var i = 0; i < pollOptions.length; i++)
-              TextField(
+              GlassTextField(child: TextField(
                 controller: pollOptions[i],
                 maxLength: 40,
                 decoration: InputDecoration(hintText: tr('Варіант {n}', {'n': '${i + 1}'}), counterText: ''),
-              ),
+              )),
             if (pollOptions.length < 4)
               Align(
                 alignment: Alignment.centerLeft,
@@ -761,7 +762,7 @@ class _StoryViewerPageState extends State<StoryViewerPage> with SingleTickerProv
                     const SizedBox(height: 6),
                     Row(children: [
                       Expanded(
-                        child: TextField(
+                        child: GlassTextField(child: TextField(
                           controller: reply,
                           focusNode: focus,
                           maxLength: 1000,
@@ -773,10 +774,8 @@ class _StoryViewerPageState extends State<StoryViewerPage> with SingleTickerProv
                             counterText: '',
                             isDense: true,
                             hintStyle: body(14, color: fg.withValues(alpha: 0.54)),
-                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(24), borderSide: BorderSide(color: fg.withValues(alpha: 0.38))),
-                            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(24), borderSide: BorderSide(color: fg.withValues(alpha: 0.38))),
                           ),
-                        ),
+                        )),
                       ),
                       IconButton(onPressed: _reply, icon: const Icon(LucideIcons.send, color: Colors.white)),
                     ]),

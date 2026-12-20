@@ -1,3 +1,4 @@
+import 'ui/flat_glass.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -252,7 +253,7 @@ class _RecordingScreenState extends State<RecordingScreen> {
               ),
             ),
           const SizedBox(height: 8),
-          TextField(controller: title, maxLength: 140, decoration: InputDecoration(hintText: tr('Назва моменту'), counterText: '')),
+          GlassTextField(child: TextField(controller: title, maxLength: 140, decoration: InputDecoration(hintText: tr('Назва моменту'), counterText: ''))),
           const SizedBox(height: 12),
           PrimaryButton(
             label: video ? tr('Вирізати') : tr('Скопіювати посилання'),
@@ -381,12 +382,12 @@ class _RecordingScreenState extends State<RecordingScreen> {
               Text(recordingClock(_now), style: body(13, color: muted, weight: FontWeight.w700)),
               const SizedBox(width: 10),
               Expanded(
-                child: TextField(
+                child: GlassTextField(child: TextField(
                   controller: label,
                   maxLength: 80,
                   onSubmitted: (_) => _mark(),
                   decoration: InputDecoration(hintText: tr('Що тут відбувається?'), counterText: ''),
-                ),
+                )),
               ),
               const SizedBox(width: 8),
               RoundIcon(icon: LucideIcons.bookmarkPlus, onTap: _mark),

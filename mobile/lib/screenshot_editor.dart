@@ -1,3 +1,4 @@
+import 'ui/flat_glass.dart';
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
@@ -95,7 +96,7 @@ class _ScreenshotEditorScreenState extends State<ScreenshotEditorScreen> {
       context: context,
       builder: (dialog) => GlassAlert(
         title: Text(tr('Підпис на скріншоті')),
-        content: TextField(controller: controller, autofocus: true, maxLength: 80, onSubmitted: (v) => Navigator.pop(dialog, v)),
+        content: GlassTextField(child: TextField(controller: controller, autofocus: true, maxLength: 80, onSubmitted: (v) => Navigator.pop(dialog, v))),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialog), child: Text(tr('Скасувати'))),
           TextButton(onPressed: () => Navigator.pop(dialog, controller.text), child: Text(tr('Додати'))),
@@ -229,7 +230,8 @@ class _ScreenshotEditorScreenState extends State<ScreenshotEditorScreen> {
                       margin: const EdgeInsets.symmetric(horizontal: 5),
                       width: 26,
                       height: 26,
-                      decoration: BoxDecoration(color: c, shape: BoxShape.circle, border: Border.all(color: color == c ? Colors.white : Colors.transparent, width: 2)),
+                      decoration: BoxDecoration(color: c, shape: BoxShape.circle),
+                      child: color == c ? Icon(Icons.check, size: 16, color: c.computeLuminance() > .4 ? Colors.black : Colors.white) : null,
                     ),
                   ),
               ]),

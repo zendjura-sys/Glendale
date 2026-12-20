@@ -576,8 +576,6 @@ class _OverlayRootState extends State<_OverlayRoot> with WidgetsBindingObserver 
                 ),
               ),
             ),
-            if (call.active)
-              Positioned.fill(child: IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: const Color(0xFF34D399), width: 2))))),
             if (unread > 0)
               Positioned(
                 right: -2,
@@ -770,8 +768,8 @@ class _OverlayRootState extends State<_OverlayRoot> with WidgetsBindingObserver 
             await _send('POST', '/api/v1/calls/${c['id']}/decline');
             setState(() => incoming = [for (final x in incoming) if (x['id'] != c['id']) x]);
           },
-          style: IconButton.styleFrom(backgroundColor: const Color(0xFFE5484D)),
-          icon: const Icon(Icons.call_end_rounded, size: 18, color: Colors.white),
+          style: IconButton.styleFrom(backgroundColor: Colors.white.withValues(alpha: .22)),
+          icon: const Icon(Icons.call_end_rounded, size: 18, color: Color(0xFFFF7A7F)),
           tooltip: tr('Відхилити'),
         ),
         const SizedBox(width: 4),
@@ -780,8 +778,8 @@ class _OverlayRootState extends State<_OverlayRoot> with WidgetsBindingObserver 
             setState(() => incoming = [for (final x in incoming) if (x['id'] != c['id']) x]);
             await call.answer(api, (c['id'] as num).toInt(), (c['conversation_id'] as num).toInt(), title, onError: (e) => setState(() => flash = '$e'));
           },
-          style: IconButton.styleFrom(backgroundColor: const Color(0xFF30A46C)),
-          icon: const Icon(Icons.call_rounded, size: 18, color: Colors.white),
+          style: IconButton.styleFrom(backgroundColor: Colors.white.withValues(alpha: .22)),
+          icon: const Icon(Icons.call_rounded, size: 18, color: Color(0xFF34D399)),
           tooltip: tr('Відповісти'),
         ),
       ]),
@@ -817,8 +815,8 @@ class _OverlayRootState extends State<_OverlayRoot> with WidgetsBindingObserver 
           ),
           IconButton.filled(
             onPressed: () => call.leave(),
-            style: IconButton.styleFrom(backgroundColor: const Color(0xFFE5484D)),
-            icon: const Icon(Icons.call_end_rounded, size: 18, color: Colors.white),
+            style: IconButton.styleFrom(backgroundColor: Colors.white.withValues(alpha: .22)),
+            icon: const Icon(Icons.call_end_rounded, size: 18, color: Color(0xFFFF7A7F)),
             tooltip: tr('Завершити'),
           ),
         ]),

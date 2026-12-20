@@ -1,3 +1,4 @@
+import 'core/theme/glass_theme.dart';
 import 'dart:io';
 import 'dart:math' as math;
 import 'package:cached_network_image/cached_network_image.dart';
@@ -106,7 +107,10 @@ class UserBackdrop extends StatelessWidget {
         if (skin != null) scene = over(CachedNetworkImageProvider(skin), scene, 'profile-wallpaper');
         // Легке затемнення (у світлій темі — висвітлення): текст і скло читаються на будь-якому фоні.
         return Stack(fit: StackFit.expand, children: [
-          scene,
+          if (palette.isLight) scene else ColorFiltered(
+            colorFilter: const ColorFilter.mode(FrostedGlassTheme.wallpaperPeak, BlendMode.darken),
+            child: scene,
+          ),
           DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(
             begin: Alignment.topCenter, end: Alignment.bottomCenter,
             stops: const [0, .38, .68, 1],
@@ -294,7 +298,6 @@ class _BackgroundPickerState extends State<BackgroundPicker> {
                       decoration: BoxDecoration(
                         color: palette.voidColor,
                         borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: local == null && p == current && currentVideo == null ? primary : lineStrong, width: local == null && p == current && currentVideo == null ? 2 : 1),
                       ),
                       child: Stack(fit: StackFit.expand, children: [
                         if (p == 'custom' && url != null)
@@ -302,6 +305,8 @@ class _BackgroundPickerState extends State<BackgroundPicker> {
                         else
                           for (final d in _scene(p)) DecoratedBox(decoration: d),
                         if (p == 'none') Center(child: Icon(LucideIcons.ban, size: 18, color: muted)),
+                        if (local == null && p == current && currentVideo == null)
+                          Positioned(top: 5, right: 5, child: Icon(LucideIcons.circleCheck, size: 18, color: ink)),
                         if (busy == p) const Center(child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))),
                       ]),
                     ),
@@ -386,7 +391,6 @@ class _VideoTile extends StatelessWidget {
             decoration: BoxDecoration(
               color: Colors.black,
               borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: active ? primary : lineStrong, width: active ? 2 : 1),
             ),
             child: Stack(fit: StackFit.expand, children: [
               if (poster != null)

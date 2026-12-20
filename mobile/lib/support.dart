@@ -40,7 +40,7 @@ const _helpIcons = <String, IconData>{
 Widget _helpIcon(String? name) => Container(
       width: 40,
       height: 40,
-      decoration: BoxDecoration(color: primary.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(12)),
+      decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(12)),
       child: Icon(_helpIcons[name] ?? LucideIcons.lifeBuoy, size: 19, color: accent),
     );
 
@@ -225,7 +225,7 @@ class _HelpBlock extends StatelessWidget {
           width: double.infinity,
           margin: const EdgeInsets.symmetric(vertical: 8),
           padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(color: (tip ? primary : const Color(0xFFF5B342)).withValues(alpha: 0.12), borderRadius: BorderRadius.circular(14)),
+          decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(14)),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Icon(tip ? LucideIcons.lightbulb : LucideIcons.triangleAlert, size: 17, color: tip ? accent : const Color(0xFFF5B342)),
             const SizedBox(width: 10),
@@ -558,7 +558,7 @@ class _Bubble extends StatelessWidget {
         constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.82),
         margin: const EdgeInsets.only(bottom: 10),
         padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
-        decoration: BoxDecoration(color: staff ? card : primary.withValues(alpha: 0.22), borderRadius: BorderRadius.circular(18)),
+        decoration: BoxDecoration(color: staff ? raised : activeGlass, borderRadius: BorderRadius.circular(18)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(
             '${author.isEmpty ? tr('Підтримка GameCon') : text(author['name'])}${staff && author.isNotEmpty ? ' · ${tr('підтримка')}' : ''} · ${shortStamp(message['created_at'])}',

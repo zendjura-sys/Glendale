@@ -118,7 +118,7 @@ class _Row extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(color: fg.withValues(alpha: 0.03), borderRadius: BorderRadius.circular(16)),
+      decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(16)),
       child: Row(children: [
         Icon(icon, size: 20, color: iconColor),
         const SizedBox(width: 12),
@@ -330,7 +330,7 @@ class _AppealsState extends State<_Appeals> {
           const SizedBox(height: 10),
           Container(
             padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(color: fg.withValues(alpha: 0.03), borderRadius: BorderRadius.circular(16)),
+            decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(16)),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('${tr('${kinds[a['kind']] ?? a['kind']}')} · ${ago(a['created_at'])} · ${_status(text(a['status']))}', style: body(12, color: muted)),
               const SizedBox(height: 4),
@@ -489,7 +489,7 @@ Future<void> showFeedbackSheet(BuildContext context, {String screen = 'menu'}) a
 
 
 /// Що нового в цій версії застосунку — один раз після оновлення.
-const whatsNewVersion = '1.2612.9.2';
+const whatsNewVersion = '1.2612.9.3';
 
 /// Нове саме в цій версії — зверху, окремим блоком.
 List<String> _whatsNewCurrent() => [
@@ -968,7 +968,7 @@ Future<void> showWhatsNew(BuildContext context, SharedPreferences prefs, {bool f
           Container(
             width: 34,
             height: 34,
-            decoration: BoxDecoration(color: (fresh ? primary : fg).withValues(alpha: fresh ? 0.22 : 0.07), borderRadius: BorderRadius.circular(11)),
+            decoration: BoxDecoration(color: fresh ? activeGlass : raised, borderRadius: BorderRadius.circular(11)),
             child: Icon(_whatsNewIcon(item), size: 17, color: fresh ? const Color(0xFF9DD8FF) : soft),
           ),
           const SizedBox(width: 12),
@@ -998,7 +998,7 @@ Future<void> showWhatsNew(BuildContext context, SharedPreferences prefs, {bool f
                 const SizedBox(width: 8),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(color: fg.withValues(alpha: 0.07), borderRadius: BorderRadius.circular(99)),
+                  decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(99)),
                   child: Text(whatsNewVersion, style: body(12, color: soft, weight: FontWeight.w600)),
                 ),
               ]),

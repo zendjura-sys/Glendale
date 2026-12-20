@@ -213,9 +213,8 @@ class _LoginRewardsScreenState extends _SiteScreenState<LoginRewardsScreen> {
             Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: c['claimed'] == true ? primary.withValues(alpha: 0.14) : card,
+                color: c['next'] == true ? activeGlass : raised,
                 borderRadius: BorderRadius.circular(12),
-                border: c['next'] == true ? Border.all(color: primary, width: 1.5) : null,
               ),
               child: Column(mainAxisAlignment: MainAxisAlignment.spaceBetween, crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [

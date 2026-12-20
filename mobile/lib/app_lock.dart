@@ -1,3 +1,4 @@
+import 'ui/flat_glass.dart';
 import 'ui/gc_id_auth_shell.dart';
 import 'dart:convert';
 import 'dart:math';
@@ -245,7 +246,7 @@ class _AppLockSettingsScreenState extends State<AppLockSettingsScreen> {
       context: context,
       builder: (dialog) => GlassAlert(
         title: Text(title),
-        content: TextField(
+        content: GlassTextField(child: TextField(
           controller: controller,
           autofocus: true,
           obscureText: true,
@@ -253,7 +254,7 @@ class _AppLockSettingsScreenState extends State<AppLockSettingsScreen> {
           maxLength: 6,
           inputFormatters: [FilteringTextInputFormatter.digitsOnly],
           decoration: InputDecoration(hintText: tr('4–6 цифр')),
-        ),
+        )),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(tr('Скасувати'))),
           TextButton(onPressed: () => Navigator.pop(dialog, true), child: Text(tr('Далі'))),

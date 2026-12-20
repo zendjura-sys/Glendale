@@ -137,7 +137,7 @@ class _HomeTab extends StatelessWidget {
                   from: PlayFrom(tr('Разом з {name}', {'name': name}), '/${text(user['username']) ?? ''}'),
                   subtitle: '$name · ${text(track['artist']) ?? ''}',
                   badge: Container(
-                    decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: voidColor, width: 2)),
+                    decoration: BoxDecoration(shape: BoxShape.circle),
                     child: Avatar(url: text(user['avatar_url']), name: name.isEmpty ? '?' : name, size: 30),
                   ),
                 );

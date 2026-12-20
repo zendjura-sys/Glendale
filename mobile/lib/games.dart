@@ -665,7 +665,7 @@ class _GameHero extends StatelessWidget {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(
                     text(game['name']) ?? '',
-                    style: display(26).copyWith(fontWeight: FontWeight.w800, shadows: const [Shadow(color: Color(0x99000000), blurRadius: 12)]),
+                    style: display(26).copyWith(fontWeight: FontWeight.w800),
                   ),
                   const SizedBox(height: 8),
                   Wrap(spacing: 10, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
@@ -684,7 +684,7 @@ class _GameHero extends StatelessWidget {
                       for (final a in ages)
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                          decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.2), borderRadius: BorderRadius.circular(6), border: Border.all(color: fg.withValues(alpha: 0.3))),
+                          decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.2), borderRadius: BorderRadius.circular(6)),
                           child: Text(a, style: body(11.5, color: fg.withValues(alpha: 0.9), weight: FontWeight.w500)),
                         ),
                     ]),

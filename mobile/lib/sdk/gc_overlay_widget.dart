@@ -1,10 +1,8 @@
-import 'dart:ui' as ui;
-
 import 'package:flutter/material.dart';
 
-/// Поверхня оверлею GameCon SDK для Flutter-ігор і застосунку: безбарвне матове скло
-/// (як .gc-sdk-frosted-glass на вебі) — розмиття 34, графітова димка 80 % і світлий кант угорі.
-/// Без кольорових відтінків: під ним видно гру, а не «пляму» інтерфейсу.
+import '../ui/flat_glass.dart';
+
+/// Спільна матова поверхня ігрового оверлею.
 class GcGlassOverlaySurface extends StatelessWidget {
   const GcGlassOverlaySurface({required this.child, this.radius = 22, this.padding = const EdgeInsets.all(14), this.blur = true, super.key});
 
@@ -15,24 +13,11 @@ class GcGlassOverlaySurface extends StatelessWidget {
   /// Вимкнути розмиття (слабкі пристрої, CEF без доступу до кадру гри) — тоді щільніша димка.
   final bool blur;
 
-  static const Color tint = Color(0xFF12141A);
-
   @override
-  Widget build(BuildContext context) {
-    final shape = BorderRadius.circular(radius);
-    final body = DecoratedBox(
-      decoration: BoxDecoration(
-        color: tint.withValues(alpha: blur ? .80 : .92),
-        borderRadius: shape,
-        border: Border(top: BorderSide(color: Colors.white.withValues(alpha: .24), width: 1)),
-      ),
-      child: Padding(padding: padding, child: child),
-    );
-    return ClipRRect(
-      borderRadius: shape,
-      child: blur ? BackdropFilter(filter: ui.ImageFilter.blur(sigmaX: 34, sigmaY: 34), child: body) : body,
-    );
-  }
+  Widget build(BuildContext context) => FlatFrostedGlass(
+    radius: radius, padding: padding, floating: true, blur: blur, child: child,
+  );
+
 }
 
 /// Капсула HUD: компактний рядок поверх гри, поки панель закрита (паті, онлайн, повідомлення).

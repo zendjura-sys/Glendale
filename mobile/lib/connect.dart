@@ -1057,7 +1057,7 @@ class _NowCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.fromLTRB(18, 16, 14, 16),
-      decoration: BoxDecoration(color: ink.withValues(alpha: 0.06), borderRadius: BorderRadius.circular(24)),
+      decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(24)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           Expanded(
@@ -1112,7 +1112,7 @@ class _Badge extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-        decoration: BoxDecoration(color: ink.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(6)),
+        decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(6)),
         child: Text(label, style: body(12, color: ink.withValues(alpha: 0.75), weight: FontWeight.w600)),
       );
 }

@@ -1,3 +1,4 @@
+import 'ui/flat_glass.dart';
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -483,7 +484,7 @@ class SideTitle extends StatelessWidget {
         Container(
           width: 32,
           height: 32,
-          decoration: BoxDecoration(color: cinemaAccent.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(10)),
+          decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(10)),
           child: Icon(icon, size: 16, color: cinemaAccent),
         ),
         const SizedBox(width: 10),
@@ -619,7 +620,7 @@ class _CinemaSideWidgetsState extends State<CinemaSideWidgets> {
                     Expanded(child: FitText('${item['title']}', style: body(13.5, color: soft), wrap: false)),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                      decoration: BoxDecoration(color: fg.withValues(alpha: 0.07), borderRadius: BorderRadius.circular(8)),
+                      decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(8)),
                       child: Text('${item['count']}', style: body(12, color: muted)),
                     ),
                   ]),
@@ -805,7 +806,6 @@ class AnimaxChip extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         decoration: BoxDecoration(
           color: selected ? cinemaAccent : Colors.transparent,
-          border: Border.all(color: cinemaAccent, width: 2),
           borderRadius: BorderRadius.circular(100),
         ),
         child: Text(label, style: body(13.5, color: selected ? Colors.white : cinemaAccent, weight: FontWeight.w600)),
@@ -828,7 +828,6 @@ class AnimaxListButton extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
         decoration: BoxDecoration(
           color: added ? Colors.transparent : cinemaAccent,
-          border: Border.all(color: cinemaAccent, width: 2),
           borderRadius: BorderRadius.circular(100),
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -1038,22 +1037,21 @@ class _CinemaSearchBarState extends State<CinemaSearchBar> {
           height: 52,
           padding: const EdgeInsets.symmetric(horizontal: 14),
           decoration: BoxDecoration(
-            color: on ? cinemaAccent.withValues(alpha: 0.08) : raised,
-            border: Border.all(color: on ? cinemaAccent : Colors.transparent, width: 1.5),
+            color: on ? activeGlass : raised,
             borderRadius: BorderRadius.circular(14),
           ),
           child: Row(children: [
             Icon(LucideIcons.search, size: 19, color: on ? cinemaAccent : muted),
             const SizedBox(width: 10),
             Expanded(
-              child: TextField(
+              child: GlassTextField(child: TextField(
                 controller: controller,
                 focusNode: focus,
                 textInputAction: TextInputAction.search,
                 onSubmitted: widget.onSubmit,
                 style: body(14.5),
                 decoration: InputDecoration(isCollapsed: true, border: InputBorder.none, hintText: tr('Пошук фільмів, серіалів, аніме'), hintStyle: body(14.5, color: muted)),
-              ),
+              )),
             ),
           ]),
         ),

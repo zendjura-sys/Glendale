@@ -108,7 +108,7 @@ class _DiscordButton extends StatelessWidget {
       height: 46,
       child: FilledButton.icon(
         onPressed: busy ? null : onPressed,
-        style: FilledButton.styleFrom(backgroundColor: color, foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8))),
+        style: FilledButton.styleFrom(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8))),
         icon: busy ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : Icon(icon, size: 18),
         label: Text(label, style: body(14.5, color: Colors.white, weight: FontWeight.w600)),
       ),
@@ -161,7 +161,7 @@ class GameCardBody extends StatelessWidget {
                 alignment: Alignment.centerRight,
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-                  decoration: BoxDecoration(color: neonBlue.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(20)),
+                  decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(20)),
                   child: Text(tr('Рівень {n}', {'n': game['level']}), style: body(13, color: neonBlue, weight: FontWeight.w700)),
                 ),
               ),

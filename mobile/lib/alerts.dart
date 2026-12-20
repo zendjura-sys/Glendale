@@ -1,3 +1,4 @@
+import 'ui/flat_glass.dart';
 import 'dart:async';
 import 'skeletons.dart';
 import 'dart:io';
@@ -472,7 +473,7 @@ class _AlertsScreenState extends State<AlertsScreen> {
                       Container(
                         width: 10,
                         height: 10,
-                        decoration: BoxDecoration(color: AlertsConfig.airScale[sc]!.fill, border: Border.all(color: AlertsConfig.airScale[sc]!.border), borderRadius: BorderRadius.circular(2)),
+                        decoration: BoxDecoration(color: AlertsConfig.airScale[sc]!.fill),
                       ),
                       AlertsConfig.scaleLabel(sc),
                     ),
@@ -722,10 +723,9 @@ class _AlertMapButtonState extends State<AlertMapButton> {
       button: true,
       label: active.isEmpty ? tr('Мапа тривог') : tr('Мапа тривог: тривога в {n} регіонах', {'n': '${active.length}'}),
       child: Material(
-        color: const Color(0xCC0B1A33),
+        color: raised,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(18),
-          side: BorderSide(color: const Color(0xFF7DD3FC).withValues(alpha: 0.3)),
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -859,7 +859,7 @@ class _AlertPlace extends StatelessWidget {
 
   Widget _chip(String label, Color color) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-        decoration: BoxDecoration(color: color.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(6)),
+        decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(6)),
         child: Text(label, style: body(12, color: color, weight: FontWeight.w700)),
       );
 }
@@ -1075,7 +1075,7 @@ class _OtherPlaces extends StatelessWidget {
       context: context,
       builder: (ctx) => GlassAlert(
         title: Text(tr('Підпис місця')),
-        content: TextField(controller: ctrl, maxLength: 30, autofocus: true, decoration: InputDecoration(hintText: tr('Наприклад, «Мама»'))),
+        content: GlassTextField(child: TextField(controller: ctrl, maxLength: 30, autofocus: true, decoration: InputDecoration(hintText: tr('Наприклад, «Мама»')))),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('Скасувати'))),
           TextButton(onPressed: () => Navigator.pop(ctx, ctrl.text.trim()), child: Text(tr('Зберегти'))),

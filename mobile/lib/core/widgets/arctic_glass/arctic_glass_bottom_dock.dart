@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../theme/glass_theme.dart';
 
 import 'arctic_fit_text.dart';
 
@@ -15,7 +16,7 @@ import 'arctic_pressable.dart';
 abstract final class ArcticDock {
   static const height = 64.0;
   static const bottom = 6.0;
-  static const radius = 32.0;
+  static const radius = 999.0;
 
   static double sideOf(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
@@ -126,7 +127,7 @@ class DockActivePill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
-      decoration: BoxDecoration(borderRadius: BorderRadius.circular(999), color: Colors.white.withValues(alpha: palette.isLight ? .65 : .18)),
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(999), color: FrostedGlassTheme.of(context).active),
     );
   }
 }
@@ -174,7 +175,7 @@ class ArcticDockTab extends StatelessWidget {
       label: item.label,
       child: ArcticPressable(
         onTap: onTap,
-        scale: 0.92,
+        scale: 0.97,
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [

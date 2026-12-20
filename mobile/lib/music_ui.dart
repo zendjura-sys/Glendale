@@ -593,7 +593,7 @@ class QualityBadge extends StatelessWidget {
     final c = color ?? muted;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-      decoration: BoxDecoration(borderRadius: BorderRadius.circular(5), border: Border.all(color: c.withValues(alpha: 0.6))),
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(5)),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         Icon(LucideIcons.audioWaveform, size: 11, color: c),
         const SizedBox(width: 4),
@@ -951,7 +951,6 @@ Future<void> showSongInfo(BuildContext context, Map<String, dynamic> track, {Voi
     builder: (sheet) {
       Widget row(String label, Widget value) => Container(
             padding: const EdgeInsets.symmetric(vertical: 11),
-            decoration: BoxDecoration(border: Border(bottom: BorderSide(color: line))),
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(label, style: body(14, color: muted)),
               const SizedBox(width: 16),

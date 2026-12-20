@@ -925,7 +925,6 @@ class _SoundSection extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(top: 18, bottom: 8),
       padding: const EdgeInsets.only(top: 14),
-      decoration: BoxDecoration(border: Border(top: BorderSide(color: Colors.white.withValues(alpha: 0.1)))),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text(tr('Звук'), style: display(17, color: Colors.white)),
         if (!live) ...[

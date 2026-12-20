@@ -340,7 +340,7 @@ class _Outcome extends StatelessWidget {
     final mark = Container(
       width: 76,
       height: 76,
-      decoration: BoxDecoration(color: color.withValues(alpha: 0.16), shape: BoxShape.circle, border: Border.all(color: color.withValues(alpha: 0.5), width: 2)),
+      decoration: BoxDecoration(color: color.withValues(alpha: 0.16), shape: BoxShape.circle),
       child: Icon(icon, color: color, size: 36),
     );
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -423,7 +423,7 @@ class _AppLoginScanScreenState extends State<AppLoginScanScreen> {
             child: Container(
               width: 240,
               height: 240,
-              decoration: BoxDecoration(borderRadius: BorderRadius.circular(28), border: Border.all(color: Colors.white.withValues(alpha: 0.85), width: 2)),
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(24), color: Colors.white.withValues(alpha: .10)),
             ),
           ),
         ),

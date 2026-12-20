@@ -1,3 +1,4 @@
+import 'ui/flat_glass.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -57,7 +58,7 @@ class _GameCastScreenState extends State<GameCastScreen> {
       builder: (sheet) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          TextField(controller: title, autofocus: true, maxLength: 80, decoration: InputDecoration(hintText: tr('Назва кімнати'), counterText: '')),
+          GlassTextField(child: TextField(controller: title, autofocus: true, maxLength: 80, decoration: InputDecoration(hintText: tr('Назва кімнати'), counterText: ''))),
           const SizedBox(height: 10),
           Text(tr('Формат'), style: body(12.5, color: muted)),
           const SizedBox(height: 6),
@@ -197,7 +198,7 @@ class _ShowCard extends StatelessWidget {
               if (live)
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(color: danger.withValues(alpha: 0.18), borderRadius: BorderRadius.circular(8)),
+                  decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(8)),
                   child: Text(tr('В ефірі'), style: body(11, color: danger, weight: FontWeight.w800)),
                 )
               else
@@ -351,7 +352,7 @@ class _GameCastShowScreenState extends State<GameCastShowScreen> {
                     if (live)
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                        decoration: BoxDecoration(color: danger.withValues(alpha: 0.18), borderRadius: BorderRadius.circular(8)),
+                        decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(8)),
                         child: Text(tr('В ефірі'), style: body(11, color: danger, weight: FontWeight.w800)),
                       )
                     else if (ended)

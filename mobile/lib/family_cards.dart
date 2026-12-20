@@ -1,5 +1,5 @@
 import 'dart:math' as math;
-import 'dart:ui' show ImageFilter;
+import 'dart:ui' show ImageFilter, TileMode;
 
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -145,7 +145,7 @@ class ImageCard extends StatelessWidget {
                   ).createShader(rect),
                   child: ClipRect(
                     child: BackdropFilter(
-                      filter: ImageFilter.blur(sigmaX: GlassThemeExtension.sigmaMedium, sigmaY: GlassThemeExtension.sigmaMedium),
+                      filter: ImageFilter.blur(sigmaX: GlassThemeExtension.sigmaMedium, sigmaY: GlassThemeExtension.sigmaMedium, tileMode: TileMode.clamp),
                       child: DecoratedBox(
                         decoration: BoxDecoration(
                           gradient: LinearGradient(
@@ -171,15 +171,14 @@ class ImageCard extends StatelessWidget {
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(99),
                       child: BackdropFilter(
-                        filter: ImageFilter.blur(sigmaX: GlassThemeExtension.sigmaMedium, sigmaY: GlassThemeExtension.sigmaMedium),
+                        filter: ImageFilter.blur(sigmaX: GlassThemeExtension.sigmaMedium, sigmaY: GlassThemeExtension.sigmaMedium, tileMode: TileMode.clamp),
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                           decoration: BoxDecoration(
-                            color: hot ? primary : (light ? Colors.white.withValues(alpha: 0.48) : Colors.white.withValues(alpha: 0.12)),
+                            color: hot ? activeGlass : raised,
                             borderRadius: BorderRadius.circular(99),
-                            border: Border.all(color: hot ? Colors.transparent : Colors.white.withValues(alpha: light ? 0.8 : 0.16)),
                           ),
-                          child: Text(value!, maxLines: 1, overflow: TextOverflow.ellipsis, style: body(12, color: hot ? Colors.white : textColor, weight: FontWeight.w700)),
+                          child: Text(value!, maxLines: 1, overflow: TextOverflow.ellipsis, style: body(12, color: textColor, weight: FontWeight.w700)),
                         ),
                       ),
                     ),
@@ -206,7 +205,7 @@ class ImageCard extends StatelessWidget {
               if (selected)
                 IgnorePointer(
                   child: DecoratedBox(
-                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: accent, width: 2)),
+                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), color: activeGlass),
                   ),
                 ),
             ]),
@@ -411,13 +410,12 @@ class FamilyHeroCard extends StatelessWidget {
     Widget chip(String label, [IconData? icon]) => ClipRRect(
           borderRadius: BorderRadius.circular(99),
           child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: GlassThemeExtension.sigmaMedium, sigmaY: GlassThemeExtension.sigmaMedium),
+            filter: ImageFilter.blur(sigmaX: GlassThemeExtension.sigmaMedium, sigmaY: GlassThemeExtension.sigmaMedium, tileMode: TileMode.clamp),
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
               decoration: BoxDecoration(
-                color: light ? Colors.white.withValues(alpha: 0.48) : Colors.white.withValues(alpha: 0.12),
+                color: raised,
                 borderRadius: BorderRadius.circular(99),
-                border: Border.all(color: Colors.white.withValues(alpha: light ? 0.85 : 0.16)),
               ),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
                 if (icon != null) ...[Icon(icon, size: 13, color: textColor), const SizedBox(width: 4)],
@@ -450,7 +448,7 @@ class FamilyHeroCard extends StatelessWidget {
               ).createShader(rect),
               child: ClipRect(
                 child: BackdropFilter(
-                  filter: ImageFilter.blur(sigmaX: GlassThemeExtension.sigmaMedium, sigmaY: GlassThemeExtension.sigmaMedium),
+                  filter: ImageFilter.blur(sigmaX: GlassThemeExtension.sigmaMedium, sigmaY: GlassThemeExtension.sigmaMedium, tileMode: TileMode.clamp),
                   child: DecoratedBox(
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
@@ -514,9 +512,7 @@ class FamilyHeroCard extends StatelessWidget {
 }
 
 
-/// Неонова кнопка-іконка (×, ›, ✓…), як на сайті: з’являється з поворотом, світиться акцентом
-/// і м’яко пульсує (лише сам значок, без кола); натиск — коротке стискання. Без анімацій, якщо їх вимкнено в системі.
-class NeonIconButton extends StatefulWidget {
+class NeonIconButton extends StatelessWidget {
   const NeonIconButton({required this.icon, required this.label, required this.onTap, this.size = 38, super.key});
   final IconData icon;
   final String label;
@@ -524,75 +520,5 @@ class NeonIconButton extends StatefulWidget {
   final double size;
 
   @override
-  State<NeonIconButton> createState() => _NeonIconButtonState();
-}
-
-class _NeonIconButtonState extends State<NeonIconButton> with TickerProviderStateMixin {
-  late final AnimationController _enter = AnimationController(vsync: this, duration: const Duration(milliseconds: 500));
-  late final AnimationController _pulse = AnimationController(vsync: this, duration: const Duration(milliseconds: 2400));
-  bool _down = false;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
-      _enter.value = 1;
-      _pulse.stop();
-    } else if (!_enter.isAnimating && _enter.value == 0) {
-      _enter.forward().then((_) {
-        if (mounted) _pulse.repeat(reverse: true);
-      });
-    }
-  }
-
-  @override
-  void dispose() {
-    _enter.dispose();
-    _pulse.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final light = palette.isLight;
-    final glow = accent;
-    return Semantics(
-      button: true,
-      label: widget.label,
-      child: GestureDetector(
-        onTapDown: (_) => setState(() => _down = true),
-        onTapCancel: () => setState(() => _down = false),
-        onTapUp: (_) => setState(() => _down = false),
-        onTap: widget.onTap,
-        child: AnimatedBuilder(
-          animation: Listenable.merge([_enter, _pulse]),
-          builder: (context, _) {
-            final t = Curves.easeOutCubic.transform(_enter.value);
-            final p = Curves.easeInOut.transform(_pulse.value);
-            return Opacity(
-              opacity: t,
-              child: Transform.rotate(
-                angle: (1 - t) * -math.pi,
-                child: AnimatedScale(
-                  scale: (_down ? 0.9 : 1) * (0.4 + 0.6 * t),
-                  duration: const Duration(milliseconds: 120),
-                  // Лише сам значок, без кола й обводки: світиться лінія.
-                  child: SizedBox(
-                    width: widget.size,
-                    height: widget.size,
-                    child: Icon(
-                      widget.icon,
-                      size: widget.size * 0.6,
-                      color: light ? primary : Colors.white,
-                      shadows: [Shadow(color: glow, blurRadius: 5 + 5 * p), Shadow(color: glow, blurRadius: 12 + 10 * p)],
-                    ),
-                  ),
-                ),
-              ),
-            );
-          },
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => RoundIcon(icon: icon, size: size, tooltip: label, onTap: onTap);
 }

@@ -58,8 +58,8 @@ abstract final class AppBlur {
   static const control = GlassThemeExtension.sigmaMedium;
   static const fixed = GlassThemeExtension.sigmaMedium;
   static const dock = GlassThemeExtension.sigmaMedium;
-  static const sheet = GlassThemeExtension.sigmaMedium;
-  static const menu = GlassThemeExtension.sigmaMedium;
+  static const sheet = GlassThemeExtension.sigmaPopup;
+  static const menu = GlassThemeExtension.sigmaPopup;
 }
 
 /// Пляма світла на тлі: центр (Alignment), радіус градієнта, колір і прозорість.
@@ -200,12 +200,3 @@ class ArcticGlassThemeExtension extends ThemeExtension<ArcticGlassThemeExtension
   @override
   ArcticGlassThemeExtension lerp(ArcticGlassThemeExtension? other, double t) => t < 0.5 || other == null ? this : other;
 }
-
-/// Крижане світіння навколо активного елемента (вкладка доку, кнопка ШІ).
-List<BoxShadow> iceGlow({double strength = 1}) => [BoxShadow(color: AppColors.accentCyan.withValues(alpha: 0.45 * strength), blurRadius: 14, spreadRadius: -2)];
-
-/// М'яке крижане (#00D2FF) світіння індикатора доку.
-List<BoxShadow> sapphireGlow({double strength = 1}) => [
-  BoxShadow(color: AppColors.accentCyan.withValues(alpha: 0.38 * strength), blurRadius: 16, spreadRadius: -4),
-  BoxShadow(color: AppColors.accentPrimary.withValues(alpha: 0.22 * strength), blurRadius: 8, spreadRadius: -2),
-];

@@ -1,3 +1,4 @@
+import 'ui/flat_glass.dart';
 import 'core/widgets/arctic_glass/arctic_glass_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -193,7 +194,7 @@ class LeagueTable extends StatelessWidget {
             onTap: () => context.push('/clans/${clan['slug']}'),
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
-              decoration: BoxDecoration(color: mine ? primary.withValues(alpha: 0.12) : null, borderRadius: BorderRadius.circular(10)),
+              decoration: BoxDecoration(color: mine ? activeGlass : null, borderRadius: BorderRadius.circular(10)),
               child: Row(children: [
                 SizedBox(
                   width: 28,
@@ -535,12 +536,12 @@ Future<(int, int)?> askScore(BuildContext context, String home, String away) asy
         for (final (label, c) in [(home, h), (away, a)])
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
-            child: TextField(
+            child: GlassTextField(child: TextField(
               controller: c,
               keyboardType: TextInputType.number,
               inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(3)],
               decoration: InputDecoration(labelText: label),
-            ),
+            )),
           ),
       ]),
       actions: [
@@ -804,7 +805,7 @@ class _ClanTeamStatsPanelState extends State<ClanTeamStatsPanel> {
                 onTap: manage || d['me'] == p['member_id'] ? () => _role(p, roles) : null,
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  decoration: BoxDecoration(color: fg.withValues(alpha: 0.06), borderRadius: BorderRadius.circular(8)),
+                  decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(8)),
                   child: Text(text(p['role_label']) ?? (manage || d['me'] == p['member_id'] ? tr('Роль') : '—'), style: body(12, weight: FontWeight.w600)),
                 ),
               ),

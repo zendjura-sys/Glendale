@@ -695,7 +695,7 @@ class _SearchScreenState extends State<SearchScreen> {
                       leading: Container(
                         width: 40,
                         height: 40,
-                        decoration: BoxDecoration(color: primary.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
+                        decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(12)),
                         child: Icon(
                           switch ('${hit['kind']}') {
                             'track' => LucideIcons.music,
@@ -757,7 +757,7 @@ class _TomorrowCard extends StatelessWidget {
                   width: 52,
                   height: 44,
                   alignment: Alignment.center,
-                  decoration: BoxDecoration(color: primary.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(12)),
+                  decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(12)),
                   child: Text(clock(e['starts_at']), style: body(13.5, color: const Color(0xFF9DD8FF), weight: FontWeight.w700)),
                 ),
                 const SizedBox(width: 12),

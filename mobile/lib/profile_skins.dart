@@ -90,7 +90,6 @@ class _ProfileSkinPickerState extends State<ProfileSkinPicker> {
                   gradient: colors == null || colors.length < 2 ? null : LinearGradient(colors: colors, begin: Alignment.topLeft, end: Alignment.bottomRight),
                   // Частина картинки скіна — видно, яким стане профіль.
                   image: image == null ? null : DecorationImage(image: NetworkImage(image), fit: BoxFit.cover),
-                  border: Border.all(color: on ? primary : lineStrong, width: on ? 2 : 1),
                 ),
                 foregroundDecoration: locked ? BoxDecoration(borderRadius: BorderRadius.circular(10), color: Colors.black.withValues(alpha: 0.45)) : null,
                 child: Stack(children: [

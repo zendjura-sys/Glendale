@@ -33,7 +33,7 @@ class PlayingBadge extends StatelessWidget {
       onTap: url == null ? null : () => context.push(appPathFor(url)),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-        decoration: BoxDecoration(color: green.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(20)),
+        decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(20)),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           if (icon != null)
             NetImage(icon, width: 16, height: 16, radius: 4)

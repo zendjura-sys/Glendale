@@ -513,7 +513,7 @@ class _MovieScreenState extends State<MovieScreen> {
           for (final chip in [if (countries.isNotEmpty) countries.first, text(movie['type_label']), releaseLabel(movie['release'])].whereType<String>())
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-              decoration: BoxDecoration(border: Border.all(color: cinemaAccent, width: 1.2), borderRadius: BorderRadius.circular(6)),
+              decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(6)),
               child: Text(chip, style: body(11.5, color: cinemaAccent, weight: FontWeight.w600)),
             ),
         ]),
@@ -559,7 +559,7 @@ class _MovieScreenState extends State<MovieScreen> {
             // Кнопка лежить на темній підкладці, під нею в тій самій підкладці — «Додано: …».
             Expanded(
               child: DecoratedBox(
-                decoration: BoxDecoration(color: fg.withValues(alpha: 0.06), borderRadius: BorderRadius.circular(28)),
+                decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(28)),
                 child: Column(children: [
                   _PlayPill(label: watchLabel, onTap: _watch),
                   if (added != null)
@@ -1134,7 +1134,6 @@ class _PageBar extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.fromLTRB(6, 6, 6, 8),
-      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: line))),
       child: Row(children: [
         IconButton(onPressed: onBack, icon: NeonIcon(LucideIcons.arrowLeft, color: ink)),
         const SizedBox(width: 4),

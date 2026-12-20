@@ -296,14 +296,13 @@ class CsItemsGrid extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: raised,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border(bottom: BorderSide(color: _color(item['color']) ?? Colors.transparent, width: 2)),
                 ),
                 child: Column(children: [
                   AspectRatio(
                     aspectRatio: 4 / 3,
                     child: text(item['image']) == null
-                        ? Icon(LucideIcons.package, color: muted)
-                        : Image.network(text(item['image'])!, fit: BoxFit.contain, errorBuilder: (_, _, _) => Icon(LucideIcons.package, color: muted)),
+                        ? Icon(LucideIcons.package, color: _color(item['color']) ?? muted)
+                        : Image.network(text(item['image'])!, fit: BoxFit.contain, errorBuilder: (_, _, _) => Icon(LucideIcons.package, color: _color(item['color']) ?? muted)),
                   ),
                   const SizedBox(height: 4),
                   Text(text(item['name']) ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: body(11)),

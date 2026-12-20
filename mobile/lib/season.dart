@@ -180,7 +180,6 @@ class SeasonPassView extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: reached ? primary : (n == level + 1 ? primary.withValues(alpha: 0.15) : fg.withValues(alpha: 0.05)),
                         borderRadius: BorderRadius.circular(8),
-                        border: n == level + 1 ? Border.all(color: primary) : null,
                       ),
                       child: Text('$n', style: body(12, weight: FontWeight.w700, color: reached ? Colors.white : soft)),
                     ),
@@ -319,7 +318,7 @@ class RewardIcon extends StatelessWidget {
       width: size,
       height: size,
       alignment: Alignment.center,
-      decoration: BoxDecoration(color: fg.withValues(alpha: 0.06), borderRadius: BorderRadius.circular(10)),
+      decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(10)),
       child: inner,
     );
   }
@@ -349,9 +348,8 @@ class _RewardCell extends StatelessWidget {
         height: 102,
         padding: const EdgeInsets.all(7),
         decoration: BoxDecoration(
-          color: premium ? primary.withValues(alpha: 0.07) : fg.withValues(alpha: 0.03),
+          color: claimable ? activeGlass : raised,
           borderRadius: BorderRadius.circular(12),
-          border: claimable ? Border.all(color: primary) : null,
         ),
         child: Column(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
           RewardIcon(reward: item, size: 34),
@@ -368,7 +366,7 @@ class _RewardCell extends StatelessWidget {
               width: double.infinity,
               child: FilledButton(
                 onPressed: busy ? null : onClaim,
-                style: FilledButton.styleFrom(backgroundColor: primary, padding: EdgeInsets.zero, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6))),
+                style: FilledButton.styleFrom(padding: EdgeInsets.zero, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6))),
                 child: Text(tr('Забрати'), style: body(11, color: Colors.white, weight: FontWeight.w600)),
               ),
             )

@@ -130,7 +130,7 @@ class _PartnerCardState extends State<PartnerCard> {
             for (final p in perks)
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                decoration: BoxDecoration(color: indigo.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(99)),
+                decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(99)),
                 child: Text(tr(text(p['label']) ?? ''), style: body(12, color: accent, weight: FontWeight.w600)),
               ),
           ]),

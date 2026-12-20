@@ -51,7 +51,7 @@ Future<T?> showArcticGlassSheet<T>(BuildContext context, {required WidgetBuilder
     useSafeArea: true,
     backgroundColor: Colors.transparent,
     elevation: 0,
-    barrierColor: Colors.black.withValues(alpha: 0.45),
+    barrierColor: Colors.black.withValues(alpha: 0.16),
     builder: (sheet) => Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(sheet).bottom),
       child: ArcticGlassSheetSurface(

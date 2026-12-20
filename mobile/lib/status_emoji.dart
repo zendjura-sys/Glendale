@@ -1,3 +1,4 @@
+import 'ui/flat_glass.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -136,11 +137,11 @@ class _StatusEmojiFormState extends State<_StatusEmojiForm> {
           ],
         ),
         const SizedBox(height: 12),
-        TextField(
+        GlassTextField(child: TextField(
           controller: label,
           maxLength: 48,
           decoration: InputDecoration(hintText: tr('Підпис статусу'), counterText: ''),
-        ),
+        )),
         const SizedBox(height: 8),
         Text(tr('На скільки'), style: body(12.5, color: muted)),
         const SizedBox(height: 6),

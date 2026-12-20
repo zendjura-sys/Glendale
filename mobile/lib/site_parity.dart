@@ -1,3 +1,4 @@
+import 'ui/flat_glass.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -155,14 +156,14 @@ Future<String?> askParentPin(BuildContext context, {String? title}) {
     context: context,
     builder: (dialog) => GlassAlert(
       title: Text(title ?? tr('Батьківський PIN')),
-      content: TextField(
+      content: GlassTextField(child: TextField(
         controller: controller,
         autofocus: true,
         obscureText: true,
         keyboardType: TextInputType.number,
         maxLength: 6,
         decoration: InputDecoration(hintText: tr('4–6 цифр')),
-      ),
+      )),
       actions: [
         TextButton(onPressed: () => Navigator.pop(dialog), child: Text(tr('Скасувати'))),
         TextButton(onPressed: () => Navigator.pop(dialog, controller.text.trim()), child: Text(tr('Готово'))),
@@ -629,7 +630,7 @@ class _PcScore extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 8),
       padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(color: fg.withValues(alpha: 0.04), borderRadius: BorderRadius.circular(12)),
+      decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(12)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         if (rating['score'] != null)
           Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [

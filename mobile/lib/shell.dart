@@ -457,7 +457,7 @@ class CountBadge extends StatelessWidget {
       constraints: BoxConstraints(minWidth: 18, minHeight: 18),
       padding: EdgeInsets.symmetric(horizontal: 5),
       alignment: Alignment.center,
-      decoration: BoxDecoration(color: pink, borderRadius: BorderRadius.circular(10), border: Border.all(color: voidColor, width: 2)),
+      decoration: BoxDecoration(color: pink, borderRadius: BorderRadius.circular(10)),
       child: Text(count > 99 ? '99+' : '$count', style: body(11, color: Colors.white, weight: FontWeight.w700).copyWith(height: 1)),
     );
   }
@@ -618,7 +618,7 @@ class NotificationRow extends StatelessWidget {
       borderRadius: BorderRadius.circular(16),
       child: Container(
         padding: EdgeInsets.symmetric(horizontal: 8, vertical: 10),
-        decoration: BoxDecoration(color: read ? Colors.transparent : primary.withValues(alpha: 0.06), borderRadius: BorderRadius.circular(16)),
+        decoration: BoxDecoration(color: read ? Colors.transparent : raised, borderRadius: BorderRadius.circular(16)),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -635,7 +635,7 @@ class NotificationRow extends StatelessWidget {
                         right: 0,
                         bottom: 0,
                         child: Container(
-                          decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: popover, width: 2)),
+                          decoration: BoxDecoration(shape: BoxShape.circle),
                           child: Avatar(url: text(actors[0]['avatar_url']), name: text(actors[0]['name']) ?? '?', size: 28),
                         ),
                       ),
@@ -649,7 +649,7 @@ class NotificationRow extends StatelessWidget {
                   child: Container(
                     width: 23,
                     height: 23,
-                    decoration: BoxDecoration(color: badge, shape: BoxShape.circle, border: Border.all(color: popover, width: 2)),
+                    decoration: BoxDecoration(color: badge, shape: BoxShape.circle),
                     child: Icon(kind.$1, size: 13, color: badgeForeground(badge)),
                   ),
                 ),
@@ -735,7 +735,6 @@ class _AlertNoticeRowState extends State<AlertNoticeRow> {
         decoration: BoxDecoration(
           color: accent.withValues(alpha: ended ? 0.07 : 0.12),
           borderRadius: BorderRadius.circular(12),
-          border: Border(left: BorderSide(color: accent, width: 2)),
         ),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Container(
@@ -802,7 +801,7 @@ class NotificationActionsBar extends StatelessWidget {
         context: context,
         builder: (context) => GlassAlert(
           title: Text(tr('Відповісти')),
-          content: TextField(controller: controller, autofocus: true, maxLength: 2000, minLines: 1, maxLines: 4, decoration: InputDecoration(hintText: tr('Ваша відповідь…'))),
+          content: GlassTextField(child: TextField(controller: controller, autofocus: true, maxLength: 2000, minLines: 1, maxLines: 4, decoration: InputDecoration(hintText: tr('Ваша відповідь…')))),
           actions: [
             TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Скасувати'))),
             FilledButton(onPressed: () => Navigator.pop(context, controller.text.trim()), child: Text(tr('Надіслати'))),

@@ -1,3 +1,4 @@
+import 'ui/flat_glass.dart';
 import 'dart:async';
 import 'dart:convert';
 
@@ -365,7 +366,7 @@ class _WatchPartyScreenState extends State<WatchPartyScreen> {
                 if (control) ...[
                   FilledButton.icon(
                     onPressed: () => _post(true, kodik ? localTime : 0),
-                    style: FilledButton.styleFrom(backgroundColor: green, minimumSize: const Size(0, 36)),
+                    style: FilledButton.styleFrom(minimumSize: const Size(0, 36)),
                     icon: const Icon(LucideIcons.play, size: 16),
                     label: Text(tr('Старт разом')),
                   ),
@@ -421,7 +422,7 @@ class _WatchPartyScreenState extends State<WatchPartyScreen> {
                       : voice.watch(api, widget.code, title, onError: (e) {
                           if (mounted) toast(context, e);
                         }),
-                  style: FilledButton.styleFrom(backgroundColor: inVoice ? danger : green, minimumSize: const Size(0, 34)),
+                  style: FilledButton.styleFrom(minimumSize: const Size(0, 34)),
                   icon: const Icon(LucideIcons.headphones, size: 16),
                   label: Text(inVoice ? tr('Вийти з голосу') : tr('Голос')),
                 ),
@@ -433,7 +434,7 @@ class _WatchPartyScreenState extends State<WatchPartyScreen> {
                 child: Row(children: [
                   Container(
                     padding: const EdgeInsets.all(2),
-                    decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: voice.speaking.contains('u${m['id']}') ? green : Colors.transparent, width: 2)),
+                    decoration: BoxDecoration(shape: BoxShape.circle, color: voice.speaking.contains('u${m['id']}') ? Colors.white24 : Colors.transparent),
                     child: Avatar(name: text(m['name']) ?? '', url: absolute(m['avatar_url']), size: 28),
                   ),
                   const SizedBox(width: 8),
@@ -467,13 +468,13 @@ class _WatchPartyScreenState extends State<WatchPartyScreen> {
               const SizedBox(height: 8),
               Row(children: [
                 Expanded(
-                  child: TextField(
+                  child: GlassTextField(child: TextField(
                     controller: input,
                     maxLength: 500,
                     textInputAction: TextInputAction.send,
                     onSubmitted: (_) => _say(),
                     decoration: InputDecoration(hintText: tr('Повідомлення'), counterText: '', isDense: true),
-                  ),
+                  )),
                 ),
                 IconButton(onPressed: _say, icon: Icon(LucideIcons.send, color: primary)),
               ]),

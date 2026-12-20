@@ -427,9 +427,8 @@ class _PollCard extends StatelessWidget {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 decoration: BoxDecoration(
-                  color: intOf(poll['my_vote'], -1) == i ? primary.withValues(alpha: 0.18) : fg.withValues(alpha: 0.05),
+                  color: intOf(poll['my_vote'], -1) == i || intOf(poll['winner'], -1) == i ? activeGlass : raised,
                   borderRadius: BorderRadius.circular(12),
-                  border: poll['winner'] != null && intOf(poll['winner'], -1) == i ? Border.all(color: green.withValues(alpha: 0.6)) : null,
                 ),
                 child: Row(children: [
                   if (intOf(poll['my_vote'], -1) == i) ...[Icon(LucideIcons.check, size: 15, color: primary), const SizedBox(width: 6)],

@@ -75,7 +75,7 @@ class _ChatGameCardState extends State<ChatGameCard> {
                   onTap: busy || winner != null || board[i] != '-' || myMark == null || g['turn'] != myMark ? null : () => _move({'cell': i}),
                   child: Container(
                     alignment: Alignment.center,
-                    decoration: BoxDecoration(color: color.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(8)),
+                    decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(8)),
                     child: Text(board[i] == '-' ? '' : board[i].toUpperCase(), style: body(22, color: board[i] == 'x' ? const Color(0xFF9AA8FF) : const Color(0xFFFCA5A5), weight: FontWeight.w800)),
                   ),
                 ),

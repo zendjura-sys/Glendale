@@ -1,5 +1,5 @@
 import 'inline_format.dart';
-import 'ui/flat_glass.dart' show glassMenu, GlassSurface;
+import 'ui/flat_glass.dart' show glassMenu, GlassSurface, GlassTextField;
 import 'core/widgets/notched_card.dart';
 import 'dart:async';
 
@@ -428,7 +428,7 @@ class _PostCardState extends State<PostCard> {
                   child: Container(
                     width: double.infinity,
                     padding: EdgeInsets.symmetric(vertical: 22, horizontal: 14),
-                    decoration: BoxDecoration(color: fg.withValues(alpha: 0.06), borderRadius: BorderRadius.circular(16)),
+                    decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(16)),
                     child: Column(
                       children: [
                         Icon(LucideIcons.eyeOff, color: muted),
@@ -1182,7 +1182,7 @@ class _CommentsThreadState extends State<CommentsThread> {
               Avatar(url: text(me['avatar_url']), name: text(me['name']) ?? tr('Я'), size: 34),
               const SizedBox(width: 10),
               Expanded(
-                child: TextField(
+                child: GlassTextField(child: TextField(
                   controller: input,
                   focusNode: focus,
                   minLines: 1,
@@ -1191,18 +1191,11 @@ class _CommentsThreadState extends State<CommentsThread> {
                   decoration: InputDecoration(
                     hintText: tr('Написати коментар…'),
                     hintStyle: body(14.5, color: faint),
-                    filled: true,
-                    fillColor: field,
                     isDense: true,
                     contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide.none),
-                    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide.none),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(18),
-                      borderSide: BorderSide(color: primary, width: 1.4),
-                    ),
+
                   ),
-                ),
+                )),
               ),
               const SizedBox(width: 6),
               RoundIcon(icon: LucideIcons.send, onTap: sending ? null : _send, filled: true, size: 40),
@@ -1435,7 +1428,7 @@ class _ComposerState extends State<Composer> {
                 onTap: () => Navigator.pop(sheet, entry.key),
                 child: Container(
                   alignment: Alignment.center,
-                  decoration: BoxDecoration(color: fg.withValues(alpha: 0.05), borderRadius: BorderRadius.circular(18)),
+                  decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(18)),
                   child: Text(entry.value, style: const TextStyle(fontSize: 34)),
                 ),
               ),
@@ -1630,7 +1623,7 @@ class _ComposerState extends State<Composer> {
               Expanded(
                 child: Focus(
                   onFocusChange: (value) => setState(() => focused = value),
-                  child: TextField(
+                  child: GlassTextField(child: TextField(
                     controller: input,
                     minLines: expanded ? 3 : 1,
                     maxLines: 12,
@@ -1639,8 +1632,6 @@ class _ComposerState extends State<Composer> {
                     decoration: InputDecoration(
                       hintText: placeholder,
                       hintStyle: body(15, color: faint),
-                      filled: true,
-                      fillColor: field,
                       isDense: true,
                       contentPadding: const EdgeInsets.fromLTRB(4, 12, 4, 12),
                       // Ліворуч — емодзі, праворуч — «+» зі стрічкою вкладень.
@@ -1658,11 +1649,8 @@ class _ComposerState extends State<Composer> {
                           child: Icon(LucideIcons.circlePlus, size: 21, color: tools ? const Color(0xFF38BDF8) : muted),
                         ),
                       ),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(22), borderSide: BorderSide.none),
-                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(22), borderSide: BorderSide.none),
-                      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(22), borderSide: BorderSide.none),
                     ),
-                  ),
+                  )),
                 ),
               ),
             ],
@@ -1690,7 +1678,7 @@ class _ComposerState extends State<Composer> {
                         final tool = _attachments(session)[i];
                         return ArcticPressable(
                           onTap: tool.onTap,
-                          scale: 0.95,
+                          scale: 0.97,
                           child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 12),
                             decoration: BoxDecoration(color: tool.active ? (palette.isLight ? const Color(0xFFE0F2FE) : const Color(0xFF0B2942)) : raised, borderRadius: BorderRadius.circular(12)),
@@ -1778,7 +1766,7 @@ class _ComposerState extends State<Composer> {
                   width: 88,
                   height: 88,
                   alignment: Alignment.center,
-                  decoration: BoxDecoration(color: fg.withValues(alpha: 0.05), borderRadius: BorderRadius.circular(20)),
+                  decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(20)),
                   child: Text(postStickers[sticker] ?? '', style: const TextStyle(fontSize: 46)),
                 ),
                 () => setState(() => sticker = null),
@@ -1791,7 +1779,7 @@ class _ComposerState extends State<Composer> {
                 Container(
                   width: double.infinity,
                   padding: const EdgeInsets.fromLTRB(12, 10, 36, 10),
-                  decoration: BoxDecoration(color: fg.withValues(alpha: 0.05), borderRadius: BorderRadius.circular(14)),
+                  decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(14)),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -1807,7 +1795,7 @@ class _ComposerState extends State<Composer> {
             Container(
               margin: const EdgeInsets.only(top: 10),
               padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(color: fg.withValues(alpha: 0.04), borderRadius: BorderRadius.circular(16)),
+              decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(16)),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -2358,7 +2346,7 @@ class RoleBadge extends StatelessWidget {
     final tone = _badgeColors[color] ?? _badgeColors['indigo']!;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      decoration: BoxDecoration(color: tone.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(20)),
+      decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(20)),
       child: Text(
         title,
         style: body(11, color: tone, weight: FontWeight.w600),
@@ -2385,7 +2373,7 @@ class _SharedCard extends StatelessWidget {
         child: Container(
           width: double.infinity,
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          decoration: BoxDecoration(color: fg.withValues(alpha: 0.04), borderRadius: BorderRadius.circular(16)),
+          decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(16)),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -2514,7 +2502,7 @@ class _PollBoxState extends State<_PollBox> {
                       clipBehavior: Clip.antiAlias,
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: chosen ? primary : line),
+                        color: chosen ? activeGlass : raised,
                       ),
                       child: Stack(
                         children: [

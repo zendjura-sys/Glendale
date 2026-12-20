@@ -6,7 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'api.dart';
-import 'ui/flat_glass.dart' show GlassSurface;
+import 'ui/flat_glass.dart' show GlassSurface, GlassTextField;
 import 'i18n.dart';
 import 'skeletons.dart';
 import 'state.dart';
@@ -82,7 +82,7 @@ class BotEmbeds extends StatelessWidget {
   }
 
   Widget _embed(Map<String, dynamic> e) {
-    final color = _embedColor(e['color']) ?? lineStrong;
+    final color = _embedColor(e['color']);
     final author = e['author'] is Map ? mapOf(e['author']) : null;
     final footer = e['footer'] is Map ? mapOf(e['footer']) : null;
     final image = e['image'] is Map ? text(mapOf(e['image'])['url']) : null;
@@ -98,9 +98,9 @@ class BotEmbeds extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.black.withValues(alpha: 0.18),
         borderRadius: BorderRadius.circular(8),
-        border: Border(left: BorderSide(color: color, width: 3.5)),
       ),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        if (color != null) Padding(padding: const EdgeInsets.only(right: 6, top: 5), child: Icon(Icons.circle, color: color, size: 8)),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
             if (author != null && text(author['name']) != null)
@@ -403,7 +403,7 @@ Widget _optionField(Map<String, dynamic> o, TextEditingController controller, Ma
   if (type == 6 && people.isNotEmpty) return pick([for (final p in people) (text(p['name']) ?? '', '${p['id']}')]);
   if (choices.isNotEmpty) return pick([for (final c in choices) (text(c['name']) ?? '', c['value'] as Object)]);
   final number = type == 4 || type == 10;
-  return TextField(
+  return GlassTextField(child: TextField(
     controller: controller,
     autofocus: first,
     keyboardType: number ? TextInputType.numberWithOptions(decimal: type == 10, signed: true) : TextInputType.text,
@@ -412,7 +412,7 @@ Widget _optionField(Map<String, dynamic> o, TextEditingController controller, Ma
       changed();
     },
     decoration: const InputDecoration(isDense: true),
-  );
+  ));
 }
 
 /// Боти в групі (сім'я, клан/гільдія, спільнота) або в ЛС людини: список, команди, права, «Прибрати».

@@ -1,3 +1,4 @@
+import 'ui/flat_glass.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -181,9 +182,8 @@ class LivePollBox extends StatelessWidget {
                   height: 38,
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                   decoration: BoxDecoration(
-                    color: soft,
+                    color: mine == i ? activeGlass : raised,
                     borderRadius: BorderRadius.circular(12),
-                    border: mine == i ? Border.all(color: accent) : null,
                   ),
                   child: Row(
                     children: [
@@ -216,15 +216,15 @@ Future<void> openLivePoll(BuildContext context, Api api, int id, StateCb onState
     builder: (sheet) => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TextField(
+        GlassTextField(child: TextField(
           controller: question,
           maxLength: 120,
           decoration: InputDecoration(hintText: tr('У що граю далі?')),
-        ),
-        TextField(
+        )),
+        GlassTextField(child: TextField(
           controller: options,
           decoration: InputDecoration(hintText: tr('Варіанти через кому: Dota 2, CS2, Minecraft')),
-        ),
+        )),
         const SizedBox(height: 12),
         PrimaryButton(
           label: tr('Запустити на 3 хв'),
@@ -585,11 +585,11 @@ class _LiveScheduleBoxState extends State<LiveScheduleBox> {
         children: [
           Text(_when(at.toIso8601String()), style: body(14, weight: FontWeight.w700)),
           const SizedBox(height: 8),
-          TextField(
+          GlassTextField(child: TextField(
             controller: title,
             maxLength: 80,
             decoration: InputDecoration(hintText: tr('Назва ефіру')),
-          ),
+          )),
           const SizedBox(height: 8),
           PrimaryButton(label: tr('Запланувати'), onPressed: () => Navigator.of(sheet).pop(true)),
         ],
@@ -827,7 +827,7 @@ class LiveRestreamBadges extends StatelessWidget {
           for (final r in items)
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-              decoration: BoxDecoration(color: accent.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(8)),
+              decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(8)),
               child: Text(text(r['name']) ?? '', style: body(12, weight: FontWeight.w700)),
             ),
         ],

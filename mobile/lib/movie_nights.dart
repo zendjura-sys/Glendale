@@ -125,8 +125,7 @@ class _NightCard extends StatelessWidget {
                 child: Container(
                   padding: const EdgeInsets.all(6),
                   decoration: BoxDecoration(
-                    color: picked ? cinemaAccent.withValues(alpha: 0.14) : soft.withValues(alpha: 0.08),
-                    border: picked ? Border.all(color: cinemaAccent.withValues(alpha: 0.5)) : null,
+                    color: picked ? activeGlass : raised,
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Row(children: [

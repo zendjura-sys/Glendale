@@ -131,7 +131,7 @@ class _PhotosScreenState extends State<PhotosScreen> {
                   for (final p in maps(g['photos']))
                     Stack(children: [
                       Container(
-                        decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), border: Border.all(color: intOf(p['id']) == intOf(g['best']) ? primary : Colors.transparent, width: 2)),
+                        decoration: BoxDecoration(borderRadius: BorderRadius.circular(12)),
                         child: NetImage(absolute(p['url']), width: 92, height: 92, radius: 10),
                       ),
                       if (intOf(p['id']) == intOf(g['best']))

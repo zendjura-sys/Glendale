@@ -221,7 +221,7 @@ class _AmaCardState extends State<_AmaCard> {
             child: Container(
               width: 40,
               padding: const EdgeInsets.symmetric(vertical: 4),
-              decoration: BoxDecoration(color: voted ? accent.withValues(alpha: 0.15) : null, borderRadius: BorderRadius.circular(10)),
+              decoration: BoxDecoration(color: voted ? activeGlass : null, borderRadius: BorderRadius.circular(10)),
               child: Column(children: [
                 Icon(LucideIcons.chevronUp, size: 18, color: voted ? accent : muted),
                 Text('${intOf(q['votes'])}', style: body(12.5, weight: FontWeight.w700, color: voted ? accent : muted)),

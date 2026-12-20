@@ -256,15 +256,15 @@ class _Option extends StatelessWidget {
       _OptionState.idle => null,
     };
     return Material(
-      color: (color ?? fg).withValues(alpha: color == null ? 0.05 : 0.16),
+      color: color == null ? raised : activeGlass,
       borderRadius: BorderRadius.circular(12),
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(12),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), border: Border.all(color: color ?? Colors.transparent, width: 1.5)),
-          child: Text(label, style: body(15, weight: FontWeight.w600)),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(12)),
+          child: Text(label, style: body(15, color: color ?? ink, weight: FontWeight.w600)),
         ),
       ),
     );
