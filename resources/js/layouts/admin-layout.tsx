@@ -68,14 +68,13 @@ import {
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import type { PropsWithChildren } from 'react';
-import { SiteBackground } from '@/components/backgrounds/site-background';
 import { LogoMark } from '@/components/gc/logo';
 import { UserAvatar } from '@/components/gc/user-avatar';
 import { ConnectListener } from '@/components/music/connect-ui';
 import { PlayerBar } from '@/components/music/player-bar';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { usePlayer } from '@/lib/player';
-import { motionOr, POP, SNAP } from '@/lib/motion';
+import { motionOr, SNAP } from '@/lib/motion';
 import { navPrefetch } from '@/lib/prefetch';
 import { cn } from '@/lib/utils';
 import { VkProvider } from '@/components/vk/vk-provider';
@@ -507,10 +506,10 @@ function NavPanel({
                     <LogoMark />
                     {!rail && (
                         <span className="min-w-0 leading-tight">
-                            <span className="block font-display text-[15px] font-bold text-white">
+                            <span className="block font-display text-[15px] font-bold text-(--gc-text)">
                                 Game<span className="text-primary">Con</span>
                             </span>
-                            <span className="flex items-center gap-1 text-xs font-medium text-gold">
+                            <span className="flex items-center gap-1 text-xs font-medium text-(--gc-text-2)">
                                 <ShieldCheck className="size-3" />{' '}
                                 {tr('Адмін-панель')}
                             </span>
@@ -526,7 +525,7 @@ function NavPanel({
                         rail ? tr('Розгорнути меню') : tr('Згорнути меню')
                     }
                     title={rail ? tr('Розгорнути меню') : tr('Згорнути меню')}
-                    className="absolute top-4 -right-3 z-10 flex size-6 items-center justify-center rounded-full bg-[var(--matte-solid)] text-white/70 ring-1 ring-white/15 transition-colors hover:text-white"
+                    className="absolute top-4 -right-3 z-10 flex size-6 items-center justify-center rounded-full bg-(--gc-l2) text-(--gc-text-2) ring-1 ring-white/15 transition-colors hover:text-(--gc-text)"
                 >
                     <ChevronLeft
                         className={cn(
@@ -544,13 +543,13 @@ function NavPanel({
                     onClick={onToggle}
                     aria-label={tr('Пошук розділу')}
                     title={tr('Пошук розділу')}
-                    className="mx-auto mt-5 flex size-10 items-center justify-center rounded-xl bg-[var(--vkui--color_field_background)] text-white/60 hover:text-white"
+                    className="mx-auto mt-5 flex size-10 items-center justify-center rounded-xl bg-[var(--vkui--color_field_background)] text-(--gc-text-2) hover:text-(--gc-text)"
                 >
                     <Search className="size-4" />
                 </button>
             ) : (
                 <label className="mt-5 flex h-10 items-center gap-2 rounded-xl bg-[var(--vkui--color_field_background)] px-3 ring-1 ring-[var(--vkui--color_field_border_alpha)] focus-within:ring-[var(--vkui--color_stroke_accent)]">
-                    <Search className="size-4 shrink-0 text-white/40" />
+                    <Search className="size-4 shrink-0 text-(--gc-text-2)" />
                     <input
                         type="search"
                         data-admin-search
@@ -569,7 +568,7 @@ function NavPanel({
                         }}
                         placeholder={tr('Пошук розділу · Ctrl+K')}
                         aria-label={tr('Пошук розділу')}
-                        className="min-w-0 flex-1 !border-0 !bg-transparent text-sm text-white placeholder:text-[var(--vkui--color_text_secondary)] focus:outline-none"
+                        className="min-w-0 flex-1 !border-0 !bg-transparent text-sm text-(--gc-text) placeholder:text-[var(--vkui--color_text_secondary)] focus:outline-none"
                     />
                 </label>
             )}
@@ -603,16 +602,16 @@ function NavPanel({
                                         }))
                                     }
                                     className={cn(
-                                        'mb-1 flex min-h-10 w-full items-center gap-2 rounded-xl px-3 text-left text-xs font-semibold hover:bg-white/5',
+                                        'mb-1 flex min-h-10 w-full items-center gap-2 rounded-xl px-3 text-left text-xs font-semibold hover:bg-(--gc-l2)',
                                         activeGroup
                                             ? 'text-sky-300'
-                                            : 'text-white/70',
+                                            : 'text-(--gc-text-2)',
                                     )}
                                 >
                                     <span className="flex-1">
                                         {group.title}
                                     </span>
-                                    <span className="text-white/50 tabular-nums">
+                                    <span className="text-(--gc-text-2) tabular-nums">
                                         {group.items.length}
                                     </span>
                                     <ChevronDown
@@ -657,8 +656,8 @@ function NavPanel({
                                                         ? 'justify-center'
                                                         : 'px-3',
                                                     active
-                                                        ? 'text-white'
-                                                        : 'text-white/60 hover:bg-white/[0.05] hover:text-white',
+                                                        ? 'text-(--gc-text)'
+                                                        : 'text-(--gc-text-2) hover:bg-(--gc-l2) hover:text-(--gc-text)',
                                                 )}
                                             >
                                                 {active && (
@@ -668,10 +667,10 @@ function NavPanel({
                                                             reduce,
                                                             SNAP,
                                                         )}
-                                                        className="absolute inset-0 rounded-xl bg-primary/15 ring-1 ring-primary/30"
+                                                        className="absolute inset-0 rounded-xl bg-primary/15"
                                                     >
                                                         {/* Світна смужка ліворуч, як у референсі. */}
-                                                        <span className="absolute top-2 bottom-2 -left-1 w-1 rounded-full bg-primary shadow-[0_0_12px_var(--primary)]" />
+                                                        <span className="absolute top-2 bottom-2 -left-1 w-1 rounded-full bg-primary" />
                                                     </m.span>
                                                 )}
                                                 <Icon
@@ -679,7 +678,7 @@ function NavPanel({
                                                         'relative size-[18px] shrink-0',
                                                         active
                                                             ? 'text-primary'
-                                                            : 'text-white/40 group-hover:text-white/75',
+                                                            : 'text-(--gc-text-2) group-hover:text-(--gc-text-2)',
                                                     )}
                                                 />
                                                 {!rail && (
@@ -696,7 +695,7 @@ function NavPanel({
                     );
                 })}
                 {list.length === 0 && (
-                    <p className="px-3 py-4 text-sm text-white/40">
+                    <p className="px-3 py-4 text-sm text-(--gc-text-2)">
                         {tr('Нічого не знайдено')}
                     </p>
                 )}
@@ -709,7 +708,7 @@ function NavPanel({
                     title={rail ? tr('Повернутися на сайт') : undefined}
                     aria-label={rail ? tr('Повернутися на сайт') : undefined}
                     className={cn(
-                        'flex h-10 items-center gap-2 rounded-xl text-sm font-medium text-white/70 transition-colors hover:bg-white/[0.05] hover:text-white',
+                        'flex h-10 items-center gap-2 rounded-xl text-sm font-medium text-(--gc-text-2) transition-colors hover:bg-(--gc-l2) hover:text-(--gc-text)',
                         rail ? 'justify-center' : 'px-3',
                     )}
                 >
@@ -725,10 +724,10 @@ function NavPanel({
                     <UserAvatar user={auth.user} size="sm" showOnline={false} />
                     {!rail && (
                         <span className="min-w-0 leading-tight">
-                            <span className="block truncate text-sm font-semibold text-white">
+                            <span className="block truncate text-sm font-semibold text-(--gc-text)">
                                 {auth.user.name}
                             </span>
-                            <span className="block text-xs text-white/40">
+                            <span className="block text-xs text-(--gc-text-2)">
                                 {tr('Адміністратор')}
                             </span>
                         </span>
@@ -907,16 +906,15 @@ export default function AdminLayout({ children }: PropsWithChildren) {
 
     return (
         <VkProvider>
-            <div className="relative min-h-dvh">
+            <div className="gc-admin relative min-h-dvh bg-(--gc-page) text-(--gc-text)">
                 <PaletteSync />
-                <SiteBackground />
 
                 {/* ПК: бічний острів; згортається в смугу з іконками й назад. */}
                 <m.aside
                     initial={false}
                     animate={{ width: rail ? 76 : 260 }}
                     transition={motionOr(reduce, SNAP)}
-                    className="ios-glass fixed top-3 bottom-3 left-3 z-40 hidden flex-col rounded-2xl p-3 [view-transition-name:gc-sidebar] lg:flex"
+                    className="gc-solid fixed top-3 bottom-3 left-3 z-40 hidden flex-col rounded-2xl p-3 [view-transition-name:gc-sidebar] lg:flex"
                 >
                     <NavPanel
                         rail={rail}
@@ -925,61 +923,38 @@ export default function AdminLayout({ children }: PropsWithChildren) {
                     />
                 </m.aside>
 
-                {/* Планшет і телефон: шапка-острів. Лого плавно від'їжджає праворуч, звільняючи місце,
-                і тоді з'являється квадратна кнопка меню (як у референсі). */}
                 <header className="sticky top-0 z-30 px-2 pt-[calc(0.5rem+env(safe-area-inset-top))] lg:hidden">
                     {/* Ім'я переходу — на самій капсулі: на обгортці воно ізолює підкладку й ламає розмиття. */}
-                    <div className="ios-glass relative flex h-14 items-center rounded-2xl px-2 [view-transition-name:gc-topbar]">
-                        <m.button
+                    <div className="gc-solid relative flex h-14 items-center rounded-2xl px-2 [view-transition-name:gc-topbar]">
+                        <button
                             type="button"
                             onClick={() => setDrawer(true)}
                             aria-label={tr('Меню адмінки')}
                             aria-expanded={drawer}
-                            initial={
-                                reduce ? false : { opacity: 0, scale: 0.5 }
-                            }
-                            animate={{ opacity: 1, scale: 1 }}
-                            transition={
-                                reduce
-                                    ? { duration: 0 }
-                                    : { ...POP, delay: 0.45 }
-                            }
-                            className="absolute left-2 flex size-10 items-center justify-center rounded-xl bg-black/30 text-white ring-1 ring-white/10"
+                            className="mr-3 flex size-10 items-center justify-center rounded-xl bg-(--gc-l2)"
                         >
                             <Menu className="size-5" />
-                        </m.button>
-                        <m.div
-                            initial={reduce ? false : { x: 0 }}
-                            animate={{ x: 50 }}
-                            transition={
-                                reduce
-                                    ? { duration: 0 }
-                                    : { ...SNAP, delay: 0.1 }
-                            }
+                        </button>
+                        <Link
+                            href="/admin"
+                            className="flex items-center gap-2.5"
                         >
-                            <Link
-                                href="/admin"
-                                className="flex items-center gap-2.5"
-                            >
-                                <LogoMark className="size-9" />
-                                <span className="leading-tight">
-                                    <span className="block font-display text-[15px] font-bold text-white">
-                                        Game
-                                        <span className="text-primary">
-                                            Con
-                                        </span>
-                                    </span>
-                                    <span className="flex items-center gap-1 text-[11px] font-medium text-gold">
-                                        <ShieldCheck className="size-3" />{' '}
-                                        {tr('Адмін-панель')}
-                                    </span>
+                            <LogoMark className="size-9" />
+                            <span className="leading-tight">
+                                <span className="block font-display text-[15px] font-bold text-(--gc-text)">
+                                    Game
+                                    <span className="text-primary">Con</span>
                                 </span>
-                            </Link>
-                        </m.div>
+                                <span className="flex items-center gap-1 text-[11px] font-medium text-(--gc-text-2)">
+                                    <ShieldCheck className="size-3" />{' '}
+                                    {tr('Адмін-панель')}
+                                </span>
+                            </span>
+                        </Link>
                         <Link
                             href="/feed"
                             aria-label={tr('Повернутися на сайт')}
-                            className="ml-auto flex size-10 items-center justify-center rounded-full bg-black/25 text-white/75 ring-1 ring-white/[0.06]"
+                            className="ml-auto flex size-10 items-center justify-center rounded-full bg-(--gc-l2) text-(--gc-text)"
                         >
                             <ArrowLeft className="size-4" />
                         </Link>
@@ -995,7 +970,7 @@ export default function AdminLayout({ children }: PropsWithChildren) {
                                         initial={{ opacity: 0 }}
                                         animate={{ opacity: 1 }}
                                         exit={{ opacity: 0 }}
-                                        className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm lg:hidden"
+                                        className="fixed inset-0 z-50 bg-black/50 lg:hidden"
                                     />
                                 </DialogPrimitive.Overlay>
                                 <DialogPrimitive.Content
@@ -1018,14 +993,14 @@ export default function AdminLayout({ children }: PropsWithChildren) {
                                                 : { x: '-105%' }
                                         }
                                         transition={motionOr(reduce, SNAP)}
-                                        className="liquid-glass liquid-glass--dense fixed top-2 bottom-2 left-2 z-50 flex w-[min(300px,calc(100vw-1rem))] flex-col rounded-2xl p-3 pt-[calc(0.75rem+env(safe-area-inset-top))] focus:outline-none lg:hidden"
+                                        className="gc-admin gc-solid fixed top-2 bottom-2 left-2 z-50 flex w-[min(300px,calc(100vw-1rem))] flex-col rounded-2xl p-3 pt-[calc(0.75rem+env(safe-area-inset-top))] text-(--gc-text) focus:outline-none lg:hidden"
                                     >
                                         <DialogPrimitive.Title className="sr-only">
                                             {tr('Меню адмінки')}
                                         </DialogPrimitive.Title>
                                         <DialogPrimitive.Close
                                             aria-label={tr('Закрити')}
-                                            className="absolute top-3 right-3 z-10 flex size-9 items-center justify-center rounded-xl bg-black/25 text-white/70 hover:text-white"
+                                            className="absolute top-3 right-3 z-10 flex size-9 items-center justify-center rounded-xl bg-(--gc-l2) text-(--gc-text-2) hover:text-(--gc-text)"
                                         >
                                             <X className="size-4" />
                                         </DialogPrimitive.Close>

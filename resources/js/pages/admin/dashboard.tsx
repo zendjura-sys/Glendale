@@ -120,16 +120,16 @@ function ActivityChart({ data }: { data: ChartPoint[] }) {
                                 boxShadow: `0 0 12px ${SERIES[key].color}`,
                             }}
                         />
-                        <span className="text-sm text-white/55">
+                        <span className="text-sm text-(--gc-text)/55">
                             {SERIES[key].label}
                         </span>
-                        <span className="font-display text-lg font-bold text-white">
+                        <span className="font-display text-lg font-bold text-(--gc-text)">
                             {totals[key]}
                         </span>
                     </div>
                 ))}
                 {point && (
-                    <div className="ml-auto text-sm text-white/55">
+                    <div className="ml-auto text-sm text-(--gc-text)/55">
                         {formatDate(point.date, false)}:{' '}
                         <span className="text-gc-sky">{point.users}</span> /{' '}
                         <span className="text-[#d3b0ff]">{point.posts}</span>
@@ -185,9 +185,6 @@ function ActivityChart({ data }: { data: ChartPoint[] }) {
                             stroke={SERIES[key].color}
                             strokeWidth="2.5"
                             strokeLinecap="round"
-                            style={{
-                                filter: `drop-shadow(0 0 6px ${SERIES[key].color})`,
-                            }}
                         />
                     </g>
                 ))}
@@ -338,7 +335,7 @@ export default function AdminDashboard({
                 <section className="gc-solid rounded-2xl p-3.5 sm:p-4">
                     <div className="mb-4 flex items-center gap-2">
                         <Activity className="size-4 text-sky-400" />
-                        <h2 className="font-display text-sm font-semibold text-white/90">
+                        <h2 className="font-display text-sm font-semibold text-(--gc-text)/90">
                             {tr('Активність за 30 днів')}
                         </h2>
                     </div>
@@ -352,10 +349,10 @@ export default function AdminDashboard({
                     </Deferred>
                     <div className="mt-6 mb-3 flex items-center gap-2">
                         <CalendarClock className="size-4 text-sky-400" />
-                        <h2 className="font-display text-sm font-semibold text-white/90">
+                        <h2 className="font-display text-sm font-semibold text-(--gc-text)/90">
                             {tr('Коли люди активні')}
                         </h2>
-                        <span className="text-xs text-white/40">
+                        <span className="text-xs text-(--gc-text-2)">
                             {tr('4 тижні, час київський')}
                         </span>
                     </div>
@@ -373,19 +370,19 @@ export default function AdminDashboard({
                     <div className="grid grid-cols-2 gap-4">
                         <div className="gc-solid rounded-2xl p-4">
                             <UserPlus className="size-4 text-gc-sky" />
-                            <div className="mt-3 font-display text-xl font-bold text-white sm:text-2xl">
+                            <div className="mt-3 font-display text-xl font-bold text-(--gc-text) sm:text-2xl">
                                 {compactNumber(stats.friendships)}
                             </div>
-                            <div className="text-xs text-white/45">
+                            <div className="text-xs text-(--gc-text-2)">
                                 {tr('дружб')}
                             </div>
                         </div>
                         <div className="gc-solid rounded-2xl p-4">
                             <Ban className="size-4 text-red-400" />
-                            <div className="mt-3 font-display text-xl font-bold text-white sm:text-2xl">
+                            <div className="mt-3 font-display text-xl font-bold text-(--gc-text) sm:text-2xl">
                                 {stats.banned}
                             </div>
-                            <div className="text-xs text-white/45">
+                            <div className="text-xs text-(--gc-text-2)">
                                 {tr('заблоковано')}
                             </div>
                         </div>
@@ -396,18 +393,18 @@ export default function AdminDashboard({
                     >
                         <div className="flex items-center justify-between">
                             <Blocks className="size-5 text-[#d3b0ff]" />
-                            <span className="text-xs text-white/40 group-hover:text-white/70">
+                            <span className="text-xs text-(--gc-text-2) group-hover:text-(--gc-text-2)">
                                 {tr('Керувати →')}
                             </span>
                         </div>
-                        <div className="mt-3 font-display text-xl font-bold text-white sm:text-2xl">
+                        <div className="mt-3 font-display text-xl font-bold text-(--gc-text) sm:text-2xl">
                             {stats.modules_enabled}
-                            <span className="text-base text-white/35">
+                            <span className="text-base text-(--gc-text-2)">
                                 {' '}
                                 / {stats.modules_total}
                             </span>
                         </div>
-                        <div className="text-xs text-white/45">
+                        <div className="text-xs text-(--gc-text-2)">
                             {tr('модулів увімкнено')}
                         </div>
                         <div className="gc-solid-2 mt-3 h-1.5 overflow-hidden rounded-full">
@@ -422,7 +419,7 @@ export default function AdminDashboard({
                     <section className="gc-solid rounded-2xl p-3.5">
                         <div className="mb-3 flex items-center gap-2">
                             <Server className="size-4 text-sky-400" />
-                            <h2 className="font-display text-xs font-semibold text-white/80">
+                            <h2 className="font-display text-xs font-semibold text-(--gc-text)">
                                 {tr('Система')}
                             </h2>
                         </div>
@@ -439,8 +436,8 @@ export default function AdminDashboard({
                                     key={k}
                                     className="flex justify-between gap-2"
                                 >
-                                    <dt className="text-white/40">{k}</dt>
-                                    <dd className="truncate font-medium text-white/80">
+                                    <dt className="text-(--gc-text-2)">{k}</dt>
+                                    <dd className="truncate font-medium text-(--gc-text)">
                                         {v}
                                     </dd>
                                 </div>
@@ -453,12 +450,12 @@ export default function AdminDashboard({
             <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
                 <section className="gc-solid rounded-2xl p-3.5">
                     <div className="mb-3 flex items-center justify-between">
-                        <h2 className="font-display text-sm font-semibold text-white/90">
+                        <h2 className="font-display text-sm font-semibold text-(--gc-text)/90">
                             {tr('Нові користувачі')}
                         </h2>
                         <Link
                             href="/admin/users"
-                            className="text-xs text-white/45 hover:text-white"
+                            className="text-xs text-(--gc-text-2) hover:text-(--gc-text)"
                         >
                             {tr('Усі')}
                         </Link>
@@ -474,17 +471,17 @@ export default function AdminDashboard({
                                     href={`/${u.username}`}
                                     className="min-w-0 flex-1"
                                 >
-                                    <span className="block text-sm font-medium break-words text-white">
+                                    <span className="block text-sm font-medium break-words text-(--gc-text)">
                                         {u.name}
                                     </span>
-                                    <span className="block text-xs text-white/40">
+                                    <span className="block text-xs text-(--gc-text-2)">
                                         @{u.username}
                                     </span>
                                 </Link>
                                 {u.is_online ? (
                                     <Pill tone="green">{tr('онлайн')}</Pill>
                                 ) : null}
-                                <span className="text-xs text-white/35">
+                                <span className="text-xs text-(--gc-text-2)">
                                     {timeAgo(u.created_at)}
                                 </span>
                             </li>
@@ -493,12 +490,12 @@ export default function AdminDashboard({
                 </section>
                 <section className="gc-solid rounded-2xl p-3.5">
                     <div className="mb-3 flex items-center justify-between">
-                        <h2 className="font-display text-sm font-semibold text-white/90">
+                        <h2 className="font-display text-sm font-semibold text-(--gc-text)/90">
                             {tr('Останні записи')}
                         </h2>
                         <Link
                             href="/admin/posts"
-                            className="text-xs text-white/45 hover:text-white"
+                            className="text-xs text-(--gc-text-2) hover:text-(--gc-text)"
                         >
                             {tr('Усі')}
                         </Link>
@@ -515,17 +512,17 @@ export default function AdminDashboard({
                                     href={`/posts/${p.id}`}
                                     className="min-w-0 flex-1"
                                 >
-                                    <span className="block text-xs text-white/45">
-                                        <span className="font-medium text-white/85">
+                                    <span className="block text-xs text-(--gc-text-2)">
+                                        <span className="font-medium text-(--gc-text)">
                                             {p.author.name}
                                         </span>{' '}
                                         · {timeAgo(p.created_at)}
                                     </span>
-                                    <span className="line-clamp-2 text-sm text-white/70">
+                                    <span className="line-clamp-2 text-sm text-(--gc-text-2)">
                                         {formatText(p.body) || tr('Фото')}
                                     </span>
                                 </Link>
-                                <span className="flex shrink-0 flex-col items-end gap-1 text-xs text-white/40">
+                                <span className="flex shrink-0 flex-col items-end gap-1 text-xs text-(--gc-text-2)">
                                     <span className="flex items-center gap-1">
                                         <Heart className="size-3" />{' '}
                                         {p.likes_count}
@@ -585,15 +582,17 @@ function AdminDirectory() {
                             aria-controls="admin-sections"
                             onClick={() => setSelected(group.title)}
                             className={
-                                'flex min-h-20 items-center gap-2 rounded-2xl border p-3 text-left text-sm font-semibold transition-colors ' +
+                                'grid min-h-24 grid-cols-[1fr_auto] items-center gap-2 rounded-2xl p-4 text-left text-sm font-semibold transition-colors ' +
                                 (chosen
-                                    ? 'border-sky-400 bg-sky-400/15'
-                                    : 'border-white/10 bg-[var(--vkui--color_field_background)] hover:border-sky-400/60')
+                                    ? 'bg-primary text-primary-foreground'
+                                    : 'bg-(--gc-l2) text-(--gc-text) hover:bg-primary/15')
                             }
                         >
-                            <Icon className="size-5 shrink-0 text-sky-400" />
-                            <span className="flex-1">{group.title}</span>
-                            <span className="text-xs tabular-nums opacity-60">
+                            <Icon className="size-5" />
+                            <span className="col-span-2 row-start-2 wrap-anywhere">
+                                {group.title}
+                            </span>
+                            <span className="col-start-2 row-start-1 text-xs tabular-nums">
                                 {group.items.length}
                             </span>
                         </button>
@@ -610,7 +609,7 @@ function AdminDirectory() {
                         <h3 className="font-display text-lg font-bold">
                             {current.title}
                         </h3>
-                        <p className="my-2 max-w-prose text-sm leading-relaxed text-white/70">
+                        <p className="my-2 max-w-prose text-sm leading-relaxed text-(--gc-text-2)">
                             {current.description}
                         </p>
                         <div className="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
@@ -623,7 +622,7 @@ function AdminDirectory() {
                                                 ? '#overview'
                                                 : href
                                         }
-                                        className="flex min-h-12 items-center gap-3 rounded-xl bg-[var(--vkui--color_field_background)] px-4 text-sm font-semibold hover:bg-sky-400/15"
+                                        className="flex min-h-12 items-center gap-3 rounded-xl bg-[var(--vkui--color_field_background)] px-4 text-sm font-semibold hover:bg-primary/15"
                                     >
                                         <Icon className="size-4 shrink-0" />
                                         <span className="flex-1">{label}</span>→
