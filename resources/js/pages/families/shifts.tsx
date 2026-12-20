@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { Link, router, useForm } from '@inertiajs/react';
 import {
     CalendarClock,
@@ -235,7 +236,7 @@ export default function Shifts(props: Props) {
                                             </p>
                                             {s.note && (
                                                 <p className="text-xs break-words text-white/50">
-                                                    {s.note}
+                                                    {formatText(s.note)}
                                                 </p>
                                             )}
                                             {s.goal && (
@@ -849,7 +850,7 @@ function SwapBox({
                 {tr('Шукає заміну')}
                 {swap.note ? (
                     <span className="font-normal text-amber-100/70">
-                        · {swap.note}
+                        · {formatText(swap.note)}
                     </span>
                 ) : null}
             </p>

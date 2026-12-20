@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { Head, Link } from '@inertiajs/react';
 import {
     CalendarDays,
@@ -204,7 +205,7 @@ export default function CinemaOverview({
                                             </Link>
                                         </p>
                                         <p className="mt-1 line-clamp-3 text-[15px] text-white">
-                                            {c.body}
+                                            {formatText(c.body)}
                                         </p>
                                         <p className="mt-2 flex items-center justify-between text-xs text-white/45">
                                             {c.created_at &&

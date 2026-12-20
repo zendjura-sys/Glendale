@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { Discussions } from '@/components/discussions/discussions';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { ServerWidgetBuilder } from '@/components/servers/server-widget-builder';
@@ -334,7 +335,7 @@ export default function ServerShow({
                     </div>
                     {server.description && (
                         <p className="relative mt-6 max-w-3xl text-sm leading-relaxed whitespace-pre-line text-white/60">
-                            {server.description}
+                            {formatText(server.description)}
                         </p>
                     )}
                 </section>
@@ -594,7 +595,7 @@ export default function ServerShow({
                                     {'★'.repeat(review.stars)}
                                 </p>
                                 <p className="mt-1 text-sm text-white/75">
-                                    {review.body}
+                                    {formatText(review.body)}
                                 </p>
                             </div>
                         ))}
@@ -830,7 +831,7 @@ export default function ServerShow({
                                         {item.name}
                                     </div>
                                     <p className="mt-1 text-sm whitespace-pre-wrap text-white/85">
-                                        {item.body}
+                                        {formatText(item.body)}
                                     </p>
                                 </article>
                             ))

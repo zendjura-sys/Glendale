@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { Head, useForm } from '@inertiajs/react';
 import { Filter, Send, Users } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -426,7 +427,7 @@ export default function AdminBroadcasts({
                             </span>
                         </div>
                         <p className="mt-1 text-sm whitespace-pre-line text-white/75">
-                            {b.body}
+                            {formatText(b.body)}
                         </p>
                         <p className="mt-2 text-xs text-white/35">
                             {formatDate(b.created_at)}

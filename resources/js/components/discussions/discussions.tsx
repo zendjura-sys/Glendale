@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { Link } from '@inertiajs/react';
 import {
     ArrowLeft,
@@ -246,7 +247,7 @@ export function Discussions({
                                         </span>
                                         {d.excerpt && !d.spoiler && (
                                             <span className="line-clamp-1 text-sm text-white/55">
-                                                {d.excerpt}
+                                                {formatText(d.excerpt)}
                                             </span>
                                         )}
                                         <span className="text-xs text-white/40">
@@ -542,7 +543,7 @@ function ThreadView({ id, onBack }: { id: number; onBack: () => void }) {
                     )}
                     onClick={() => setShown({ ...shown, 0: true })}
                 >
-                    {d.body}
+                    {formatText(d.body)}
                 </p>
             )}
             <EmbedCards embeds={d.embeds} />
@@ -576,7 +577,7 @@ function ThreadView({ id, onBack }: { id: number; onBack: () => void }) {
                                     setShown({ ...shown, [r.id]: true })
                                 }
                             >
-                                {r.body}
+                                {formatText(r.body)}
                             </p>
                             <EmbedCards embeds={r.embeds} />
                             <div className="mt-1 flex gap-3 text-xs text-white/45">

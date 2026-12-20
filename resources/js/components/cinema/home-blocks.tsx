@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { Link } from '@inertiajs/react';
 import { ChevronLeft, ChevronRight, LayoutGrid, List } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -269,7 +270,7 @@ export function MovieDetailRow({ movie }: { movie: DetailMovie }) {
                         <span className="font-semibold text-white/80">
                             {tr('Опис')}:{' '}
                         </span>
-                        {movie.description}
+                        {formatText(movie.description)}
                     </p>
                 )}
             </div>

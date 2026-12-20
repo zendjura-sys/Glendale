@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { Head, Link, router } from '@inertiajs/react';
 import { Bot, Code2, Plus, Search, Sparkles, Users } from 'lucide-react';
 import { useState } from 'react';
@@ -209,7 +210,7 @@ export default function BotCatalog({ bots, categories, filters }: Props) {
                                     </div>
                                 </div>
                                 <p className="line-clamp-3 flex-1 text-sm text-(color:--gc-text-secondary)">
-                                    {bot.description}
+                                    {formatText(bot.description)}
                                 </p>
                                 {bot.commands.length > 0 && (
                                     <p className="truncate text-xs text-sky-400">

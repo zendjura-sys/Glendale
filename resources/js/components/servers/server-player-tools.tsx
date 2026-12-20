@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { Link } from '@inertiajs/react';
 import { Check, KeyRound, Loader2, Sparkles, Target } from 'lucide-react';
 import { useState } from 'react';
@@ -85,7 +86,9 @@ export function WhitelistTab({
                         </span>
                     </div>
                     {mine.note && (
-                        <p className="mt-1 text-white/65">{mine.note}</p>
+                        <p className="mt-1 text-white/65">
+                            {formatText(mine.note)}
+                        </p>
                     )}
                 </div>
             )}
@@ -187,7 +190,7 @@ export function QuestsTab({
                             </p>
                             {q.description && (
                                 <p className="text-xs text-white/60">
-                                    {q.description}
+                                    {formatText(q.description)}
                                 </p>
                             )}
                             <p className="mt-1 text-[11px] text-white/45">

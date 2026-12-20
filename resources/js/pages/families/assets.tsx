@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { router, useForm } from '@inertiajs/react';
 import {
     Building2,
@@ -201,7 +202,7 @@ export default function FamilyAssets(props: Props) {
                                     </p>
                                     {a.note && (
                                         <p className="text-white/45">
-                                            {a.note}
+                                            {formatText(a.note)}
                                         </p>
                                     )}
                                 </div>

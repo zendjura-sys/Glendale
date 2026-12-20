@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { Head, Link, router } from '@inertiajs/react';
 import { CalendarClock, Check, Gift, Users } from 'lucide-react';
 import { m, useReducedMotion } from 'motion/react';
@@ -93,7 +94,7 @@ export default function SiteEventPage({ event, past, next }: Props) {
                             </h1>
                             {event.description && (
                                 <p className="mt-2 max-w-xl text-sm text-white/85">
-                                    {event.description}
+                                    {formatText(event.description)}
                                 </p>
                             )}
                             <p className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-white/80">

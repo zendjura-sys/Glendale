@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { Link } from '@inertiajs/react';
 import { Check, HeartHandshake, Wallet } from 'lucide-react';
 import { useState } from 'react';
@@ -136,7 +137,7 @@ export function SupportAuthorButton({
                                             </div>
                                             {tier.perks && (
                                                 <p className="mt-2 text-sm whitespace-pre-line text-white/70">
-                                                    {tier.perks}
+                                                    {formatText(tier.perks)}
                                                 </p>
                                             )}
                                         </div>

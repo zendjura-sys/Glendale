@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { ModuleIcon } from '@/components/gc/module-icon';
 import { Link, usePage } from '@inertiajs/react';
 import {
@@ -340,7 +341,7 @@ export function NotificationRow({
                     )}
                     {item.excerpt && (
                         <span className="mt-0.5 block truncate text-xs text-white/45">
-                            «{item.excerpt}»
+                            «{formatText(item.excerpt)}»
                         </span>
                     )}
                     <span className="mt-1 block text-xs text-white/40">

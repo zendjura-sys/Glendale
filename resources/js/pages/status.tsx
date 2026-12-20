@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { Head } from '@inertiajs/react';
 import { CircleCheck, TriangleAlert } from 'lucide-react';
 import { m, useReducedMotion } from 'motion/react';
@@ -173,7 +174,7 @@ function IncidentCard({
                             {incidentStatusLabel(u.status)} · {clockTime(u.at)}
                         </span>
                         <p className="mt-0.5 leading-relaxed whitespace-pre-line text-white/80">
-                            {u.message}
+                            {formatText(u.message)}
                         </p>
                     </li>
                 ))}

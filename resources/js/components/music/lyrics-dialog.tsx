@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { useEffect, useState } from 'react';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { api } from '@/lib/api';
@@ -30,7 +31,7 @@ export function LyricsDialog({
                 </DialogTitle>
                 <p className="mt-1 text-sm text-white/45">{track?.artist}</p>
                 <pre className="mt-4 max-h-80 overflow-y-auto text-sm whitespace-pre-wrap text-white/80">
-                    {text || tr('Тексту в каталозі немає.')}
+                    {formatText(text) || tr('Тексту в каталозі немає.')}
                 </pre>
             </DialogContent>
         </Dialog>

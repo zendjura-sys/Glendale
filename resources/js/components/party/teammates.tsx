@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { Link, router } from '@inertiajs/react';
 import { MessageCircle, Mic, Radar, UserPlus } from 'lucide-react';
 import { UserAvatar } from '@/components/gc/user-avatar';
@@ -139,7 +140,7 @@ export function MatchRow({
                 </p>
                 {match.note && (
                     <p className="mt-1 line-clamp-2 text-sm text-white/70">
-                        {match.note}
+                        {formatText(match.note)}
                     </p>
                 )}
                 {match.reasons.length > 0 && (

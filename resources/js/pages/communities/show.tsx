@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { useChatHub } from '@/components/gc/space-navigation';
 import { Discussions } from '@/components/discussions/discussions';
 import { CommunityPromoteCard } from '@/components/communities/promote-card';
@@ -560,7 +561,7 @@ export default function CommunityShow({
                                 <Widget title={tr('Інформація')} icon={Info}>
                                     {community.description && (
                                         <p className="px-1 text-sm leading-relaxed whitespace-pre-line text-white/75">
-                                            {community.description}
+                                            {formatText(community.description)}
                                         </p>
                                     )}
                                     {(rules.rules || rules.handbook) && (

@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { Link, router } from '@inertiajs/react';
 import {
     Check,
@@ -281,7 +282,7 @@ export function MatchRow({
                 <p className="mt-2 text-center text-xs text-white/50">
                     {match.scheduled_at && when(match.scheduled_at)}
                     {match.scheduled_at && match.note && ' · '}
-                    {match.note}
+                    {formatText(match.note)}
                 </p>
             )}
 
@@ -1059,7 +1060,7 @@ export function LineupBlock({
                                 {p.note && (
                                     <span className="text-white/40">
                                         {' '}
-                                        — {p.note}
+                                        — {formatText(p.note)}
                                     </span>
                                 )}
                             </li>

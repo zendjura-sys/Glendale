@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { MessageSquareText, Send } from 'lucide-react';
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import { useEffect, useMemo, useState } from 'react';
@@ -141,7 +142,7 @@ export function LiveComments({
                                                 : undefined
                                         }
                                     >
-                                        {i.body}
+                                        {formatText(i.body)}
                                     </button>
                                     <span className="shrink-0 text-xs text-white/35 tabular-nums">
                                         {clock(i.at)}

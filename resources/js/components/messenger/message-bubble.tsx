@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { StickerMedia } from '@/components/gc/stickers';
 import { ChatText } from './chat-mentions';
 import { LinkCard } from './link-card';
@@ -174,7 +175,7 @@ export function SystemMessage({ message }: { message: ChatMessage }) {
     return (
         <div className="flex justify-center py-1.5">
             <span className="gc-solid-2 rounded-chip px-3 py-1 text-center text-xs text-white/50">
-                {message.body}
+                {formatText(message.body)}
             </span>
         </div>
     );

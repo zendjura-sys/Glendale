@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { Head, Link, router } from '@inertiajs/react';
 import { tr } from '@/lib/i18n';
 import { timeAgo } from '@/lib/format';
@@ -36,7 +37,7 @@ export default function Drafts({ drafts }: { drafts: Draft[] }) {
                         className="gc-solid space-y-3 rounded-2xl p-3.5"
                     >
                         <p className="text-sm whitespace-pre-line text-white/80">
-                            {draft.body || tr('Без тексту')}
+                            {formatText(draft.body) || tr('Без тексту')}
                         </p>
                         <div className="flex items-center gap-2 text-xs text-white/40">
                             <span>

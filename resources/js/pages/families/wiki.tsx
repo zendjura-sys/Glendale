@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { Link, router, useForm } from '@inertiajs/react';
 import { BookOpen, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
@@ -116,7 +117,8 @@ export default function FamilyWiki(props: Props) {
                     ) : page ? (
                         <article data-wiki-page>
                             <div className="text-sm leading-relaxed whitespace-pre-line text-white/85">
-                                {page.body || tr('Сторінка порожня.')}
+                                {formatText(page.body) ||
+                                    tr('Сторінка порожня.')}
                             </div>
                             {page.updated_at && (
                                 <p className="mt-4 text-xs text-white/40">

@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { Link } from '@inertiajs/react';
 import { ThumbsDown, ThumbsUp, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -317,7 +318,7 @@ export function GameReviews({
                     </div>
                     <CriteriaChips kind="game" criteria={r.criteria} />
                     <p className="mt-2 text-sm leading-relaxed whitespace-pre-line text-white/85">
-                        {r.body}
+                        {formatText(r.body)}
                     </p>
                     <div className="mt-2 flex items-center gap-3 text-xs text-white/50">
                         {!r.mine && signedIn && (

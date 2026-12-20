@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
     Check,
@@ -1131,7 +1132,7 @@ function RoomChat({
                             <span className="font-semibold text-white">
                                 {msg.user?.name}
                             </span>{' '}
-                            {msg.body}
+                            {formatText(msg.body)}
                         </p>
                     </div>
                 ))}

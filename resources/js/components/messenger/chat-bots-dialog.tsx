@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { Bot, CalendarClock, Plus, Trash2 } from 'lucide-react';
 import { ListSkeleton } from '@/components/gc/skeletons';
 import { useCallback, useEffect, useState } from 'react';
@@ -358,7 +359,7 @@ export function ChatBotsDialog({
                                                 <CalendarClock className="mt-0.5 size-4 shrink-0 text-white/45" />
                                                 <div className="min-w-0 flex-1">
                                                     <p className="line-clamp-2 text-sm whitespace-pre-line text-white/85">
-                                                        {item.body}
+                                                        {formatText(item.body)}
                                                     </p>
                                                     <p className="mt-1 text-xs text-white/45">
                                                         {schedule(item)} ·{' '}

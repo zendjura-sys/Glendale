@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { RefreshCw, Sparkles } from 'lucide-react';
 import { TextSkeleton } from '@/components/gc/skeletons';
 import { useCallback, useEffect, useState } from 'react';
@@ -66,7 +67,7 @@ export function AiSummaryDialog({
                     </p>
                 ) : (
                     <p className="text-sm leading-relaxed whitespace-pre-line text-white/85">
-                        {summary}
+                        {formatText(summary)}
                     </p>
                 )}
                 <div className="flex justify-end">

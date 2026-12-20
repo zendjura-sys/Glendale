@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { Discussions } from '@/components/discussions/discussions';
 import { Head, Link, router } from '@inertiajs/react';
 import {
@@ -86,7 +87,7 @@ export default function ArticleShow({
                     </h1>
                     {article.excerpt && (
                         <p className="mt-3 text-lg text-white/65">
-                            {article.excerpt}
+                            {formatText(article.excerpt)}
                         </p>
                     )}
                     <div className="mt-3.5 flex flex-wrap items-center gap-3 pb-5 text-sm text-white/55">

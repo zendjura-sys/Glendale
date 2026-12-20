@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { ExternalLink, Loader2 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -59,7 +60,7 @@ export function BotEmbeds({ embeds }: { embeds: BotEmbed[] }) {
                                 ))}
                             {embed.description && (
                                 <p className="text-[13.5px] leading-snug break-words whitespace-pre-wrap text-white/80">
-                                    {embed.description}
+                                    {formatText(embed.description)}
                                 </p>
                             )}
                             {embed.fields && embed.fields.length > 0 && (
@@ -78,7 +79,7 @@ export function BotEmbeds({ embeds }: { embeds: BotEmbed[] }) {
                                                 {field.name}
                                             </p>
                                             <p className="text-[13px] break-words whitespace-pre-wrap text-white/70">
-                                                {field.value}
+                                                {formatText(field.value)}
                                             </p>
                                         </div>
                                     ))}

@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { EyeOff, Star, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
@@ -171,7 +172,7 @@ export function EpisodeTalk({
                                             {c.user.name}
                                         </p>
                                         <p className="text-sm break-words whitespace-pre-line text-white/75">
-                                            {c.body}
+                                            {formatText(c.body)}
                                         </p>
                                     </div>
                                     {c.mine && (

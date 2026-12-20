@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { Head, router, useForm } from '@inertiajs/react';
 import {
     ArrowDown,
@@ -490,7 +491,9 @@ function PackRow({
                 </button>
             </div>
             {pack.description && (
-                <p className="mb-2 text-sm text-white/50">{pack.description}</p>
+                <p className="mb-2 text-sm text-white/50">
+                    {formatText(pack.description)}
+                </p>
             )}
             <div className="flex flex-wrap gap-1.5">
                 {rarities.map((r) => (

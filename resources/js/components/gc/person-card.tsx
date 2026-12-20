@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { cn } from '@/lib/utils';
 import { contentPrefetch } from '@/lib/prefetch';
 import { Link, router, usePage } from '@inertiajs/react';
@@ -64,7 +65,7 @@ export function PersonCard({ person }: { person: Person }) {
             )}
             {person.note && (
                 <p className="relative mt-1 line-clamp-2 text-xs text-white/55">
-                    {person.note}
+                    {formatText(person.note)}
                 </p>
             )}
             {person.playing && (

@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { Link, usePage } from '@inertiajs/react';
 import { GraduationCap, MessageCircle } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -78,7 +79,9 @@ export function GameMentors({
                             >
                                 {m.name}
                             </Link>
-                            <p className="text-sm text-white/70">{m.about}</p>
+                            <p className="text-sm text-white/70">
+                                {formatText(m.about)}
+                            </p>
                             {m.helped > 0 && (
                                 <p className="mt-0.5 text-xs text-white/40">
                                     {tr('Відповідей на питання: {count}', {

@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { MessageSquare, Send } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
@@ -71,7 +72,7 @@ export function MatchDiscussion({
                             <span className="font-semibold text-white">
                                 {c.user.name}
                             </span>{' '}
-                            {c.body}
+                            {formatText(c.body)}
                         </p>
                     ))}
                     {error && <p className="text-xs text-red-300">{error}</p>}

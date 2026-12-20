@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
     ChevronDown,
@@ -156,7 +157,7 @@ export default function List({
                             )}
                             {list.description && (
                                 <p className="mt-1 text-sm whitespace-pre-line text-white/60">
-                                    {list.description}
+                                    {formatText(list.description)}
                                 </p>
                             )}
                             {list.user && (

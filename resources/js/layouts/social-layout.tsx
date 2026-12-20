@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { SiteTour } from '@/components/onboarding/site-tour';
 import {
     ComposeSheet,
@@ -306,7 +307,7 @@ function Announcement() {
                 className="mt-0.5 size-4 shrink-0 text-[#8fa5ff]"
             />
             <p className="leading-relaxed whitespace-pre-line">
-                {site.announcement}
+                {formatText(site.announcement)}
             </p>
         </div>
     );

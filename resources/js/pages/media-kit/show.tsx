@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { Head, Link } from '@inertiajs/react';
 import {
     CalendarClock,
@@ -191,7 +192,7 @@ export default function MediaKitShow({
 
             {kit.about && (
                 <p className="max-w-2xl text-sm text-muted-foreground print:text-neutral-700">
-                    {kit.about}
+                    {formatText(kit.about)}
                 </p>
             )}
 

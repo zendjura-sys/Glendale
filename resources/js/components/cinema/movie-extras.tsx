@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { Link } from '@inertiajs/react';
 import { Eye, Heart, ListPlus, Lock, Plus, Star, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -111,7 +112,7 @@ export function ReviewCard({
                                     'pointer-events-none blur-sm select-none',
                             )}
                         >
-                            {review.body}
+                            {formatText(review.body)}
                         </p>
                         {!open && (
                             <button

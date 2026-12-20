@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { Head, InfiniteScroll, router, useForm } from '@inertiajs/react';
 import { BookOpen, Clock, Lock, Trash2 } from 'lucide-react';
 import { useState } from 'react';
@@ -289,7 +290,7 @@ export default function Journal({
                                     )}
                                 </div>
                                 <p className="mt-2 text-sm leading-relaxed whitespace-pre-line text-white/85">
-                                    {entry.body}
+                                    {formatText(entry.body)}
                                 </p>
                             </article>
                         ))}

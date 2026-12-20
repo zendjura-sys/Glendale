@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { Head, Link, router } from '@inertiajs/react';
 import { ArrowLeft, MessageSquareReply, Search, Store } from 'lucide-react';
 import { useState } from 'react';
@@ -318,7 +319,7 @@ function SeekCard({
                 {post.title}
             </h2>
             <p className="mt-1 text-sm whitespace-pre-line text-white/70">
-                {post.body}
+                {formatText(post.body)}
             </p>
             <p className="mt-1 text-xs text-white/45">
                 {tr('Контакт:')}{' '}
@@ -344,7 +345,10 @@ function SeekCard({
                                     {r.server.name}
                                 </Link>
                             )}
-                            <span className="text-white/75"> — {r.body}</span>
+                            <span className="text-white/75">
+                                {' '}
+                                — {formatText(r.body)}
+                            </span>
                         </li>
                     ))}
                 </ul>

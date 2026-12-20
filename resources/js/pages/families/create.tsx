@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { Head, Link, useForm } from '@inertiajs/react';
 import { ArrowLeft, Crown, ImagePlus } from 'lucide-react';
 import { useRef, useState } from 'react';
@@ -280,7 +281,7 @@ export default function CreateFamily({ servers, server, templates }: Props) {
                                         {t.name}
                                     </div>
                                     <div className="text-xs text-white/40">
-                                        {t.note}
+                                        {formatText(t.note)}
                                     </div>
                                     {t.ranks.length > 0 && (
                                         <div className="mt-1 truncate text-xs text-white/55">

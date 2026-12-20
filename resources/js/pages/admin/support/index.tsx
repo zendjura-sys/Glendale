@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { Head, Link, router } from '@inertiajs/react';
 import { ChevronRight, Search } from 'lucide-react';
 import { useState } from 'react';
@@ -61,7 +62,7 @@ function TicketPreview({ ticket }: { ticket: AdminTicket }) {
                             : tr('Останнє повідомлення')}
                     </p>
                     <p className="mt-1 text-sm leading-relaxed whitespace-pre-wrap text-white/80">
-                        {ticket.excerpt.body}
+                        {formatText(ticket.excerpt.body)}
                     </p>
                 </div>
             )}

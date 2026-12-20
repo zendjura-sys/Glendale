@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { Head, Link, router } from '@inertiajs/react';
 import {
     ArrowLeft,
@@ -184,7 +185,7 @@ export default function GameNightShow({ night }: { night: Night }) {
                     )}
                     {night.note && (
                         <p className="mt-3 text-sm whitespace-pre-line text-white/70">
-                            {night.note}
+                            {formatText(night.note)}
                         </p>
                     )}
                     {night.my_status && (

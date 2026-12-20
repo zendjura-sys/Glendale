@@ -1,3 +1,4 @@
+import 'inline_format.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -122,7 +123,10 @@ class _ChatGameCardState extends State<ChatGameCard> {
 
 /// Текст повідомлення з власними емодзі групи (`:код:` → картинка).
 Widget emojiText(String body0, Map<String, dynamic> emoji, TextStyle style) {
-  if (emoji.isEmpty) return Text(body0, style: style);
+  return Text.rich(TextSpan(style: style, children: formattedSpans(body0, plain: emoji.isEmpty ? null : (part) => _emojiSpans(part, emoji))));
+}
+
+List<InlineSpan> _emojiSpans(String body0, Map<String, dynamic> emoji) {
   final spans = <InlineSpan>[];
   final re = RegExp(r':([a-z0-9_]{2,32}):');
   var at = 0;
@@ -134,7 +138,7 @@ Widget emojiText(String body0, Map<String, dynamic> emoji, TextStyle style) {
     at = m.end;
   }
   if (at < body0.length) spans.add(TextSpan(text: body0.substring(at)));
-  return Text.rich(TextSpan(style: style, children: spans));
+  return spans;
 }
 
 /// Вогник серії з другом: скільки днів поспіль ви листуєтеся.

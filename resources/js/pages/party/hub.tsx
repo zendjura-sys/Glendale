@@ -1145,6 +1145,7 @@ function Finder({ platforms }: { platforms: Platform[] }) {
                 </select>
             </div>
             <textarea
+                data-plain
                 className={`${field} h-20 py-2`}
                 placeholder={tr('Нікнейми друзів — кожен з нового рядка')}
                 value={handles}

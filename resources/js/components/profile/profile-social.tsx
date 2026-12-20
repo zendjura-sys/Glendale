@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { Link } from '@inertiajs/react';
 import {
     ArrowLeftRight,
@@ -421,9 +422,11 @@ export function ProfileSocialBlocks({
                         <ul className="space-y-2.5">
                             {questions.answered.slice(0, 4).map((q) => (
                                 <li key={q.id} className="text-sm">
-                                    <p className="text-white/50">{q.body}</p>
+                                    <p className="text-white/50">
+                                        {formatText(q.body)}
+                                    </p>
                                     <p className="mt-0.5 text-white">
-                                        {q.answer}
+                                        {formatText(q.answer)}
                                     </p>
                                 </li>
                             ))}
@@ -720,7 +723,9 @@ export function QuestionsInbox({
                             key={q.id}
                             className="space-y-2 rounded-xl bg-white/[0.04] p-3"
                         >
-                            <p className="text-sm text-white">{q.body}</p>
+                            <p className="text-sm text-white">
+                                {formatText(q.body)}
+                            </p>
                             <textarea
                                 value={answers[q.id] ?? ''}
                                 onChange={(e) =>

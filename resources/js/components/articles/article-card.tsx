@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { Link } from '@inertiajs/react';
 import { Clock3, Eye } from 'lucide-react';
 import { UserAvatar } from '@/components/gc/user-avatar';
@@ -47,7 +48,7 @@ export function ArticleCardView({ article }: { article: ArticleCard }) {
                 </h2>
                 {article.excerpt && (
                     <p className="line-clamp-3 text-sm text-white/55">
-                        {article.excerpt}
+                        {formatText(article.excerpt)}
                     </p>
                 )}
                 <div className="mt-auto flex items-center gap-2 pt-2 text-xs text-white/45">

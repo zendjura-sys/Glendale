@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { useChatHub } from '@/components/gc/space-navigation';
 import { Discussions } from '@/components/discussions/discussions';
 import { LiveBracket } from '@/components/clans/live-bracket';
@@ -455,7 +456,7 @@ export default function ClanShow(props: Props) {
                                 icon={Swords}
                             >
                                 <p className="text-sm whitespace-pre-line text-white/75">
-                                    {clan.description ||
+                                    {formatText(clan.description) ||
                                         tr('Опису поки немає.')}
                                 </p>
                                 <p className="mt-3 text-xs text-white/45">
@@ -658,7 +659,7 @@ export default function ClanShow(props: Props) {
                                                 {n.title}
                                             </p>
                                             <p className="line-clamp-2 text-sm text-white/60">
-                                                {n.body}
+                                                {formatText(n.body)}
                                             </p>
                                         </div>
                                     ))}
@@ -769,7 +770,7 @@ export default function ClanShow(props: Props) {
             {tab === 'rules' && (
                 <Card title={tr('Статут')} icon={ScrollText}>
                     <p className="text-sm whitespace-pre-line text-white/75">
-                        {clan.rules}
+                        {formatText(clan.rules)}
                     </p>
                 </Card>
             )}
@@ -1213,7 +1214,7 @@ function NewsTab({
                         )}
                     </div>
                     <p className="text-sm whitespace-pre-line text-white/75">
-                        {n.body}
+                        {formatText(n.body)}
                     </p>
                     <p className="mt-2 text-xs text-white/40">
                         {n.user?.name} · {timeAgo(n.created_at)}
@@ -1354,7 +1355,7 @@ function EventsTab({
                         <h3 className="font-semibold text-white">{e.title}</h3>
                         {e.description && (
                             <p className="text-sm text-white/60">
-                                {e.description}
+                                {formatText(e.description)}
                             </p>
                         )}
                         <p className="mt-1 text-xs text-white/45">
@@ -1545,7 +1546,7 @@ function TreasuryTab({
                             {c.user?.name}{' '}
                             {c.comment && (
                                 <span className="text-white/45">
-                                    · {c.comment}
+                                    · {formatText(c.comment)}
                                 </span>
                             )}
                         </span>
@@ -1638,7 +1639,7 @@ function MembersTab({
                                 </span>
                                 {m.note && (
                                     <span className="block text-xs text-white/50">
-                                        {m.note}
+                                        {formatText(m.note)}
                                     </span>
                                 )}
                                 {m.answers && m.answers.length > 0 && (

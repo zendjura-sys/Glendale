@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { Link } from '@inertiajs/react';
 import {
     Activity,
@@ -232,7 +233,7 @@ export function FriendActivity() {
                                 </p>
                                 {item.excerpt && (
                                     <p className="mt-0.5 line-clamp-2 text-sm text-white/50">
-                                        {item.excerpt}
+                                        {formatText(item.excerpt)}
                                     </p>
                                 )}
                                 <p className="mt-0.5 text-xs text-white/40">

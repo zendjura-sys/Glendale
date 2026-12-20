@@ -1099,6 +1099,7 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
         Route::get('/', [ArticleController::class, 'index'])->name('index');
         Route::get('create', [ArticleController::class, 'create'])->name('create');
         Route::post('/', [ArticleController::class, 'store'])->middleware('throttle:10,1')->name('store');
+        Route::post('preview/render', [ArticleController::class, 'preview'])->middleware('throttle:60,1')->name('preview');
         Route::post('images', [ArticleController::class, 'image'])->middleware('throttle:30,1')->name('images');
         Route::get('{article}', [ArticleController::class, 'show'])->name('show');
         Route::get('{article}/edit', [ArticleController::class, 'edit'])->name('edit');

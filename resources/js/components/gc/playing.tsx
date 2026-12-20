@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { Link, router } from '@inertiajs/react';
 import {
     Gamepad2,
@@ -70,7 +71,7 @@ export function PlayingBadge({
                 {playing.note && (
                     <span className="text-emerald-200/70">
                         {' '}
-                        · {playing.note}
+                        · {formatText(playing.note)}
                     </span>
                 )}
                 {elapsed && (

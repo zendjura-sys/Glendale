@@ -149,6 +149,7 @@ export function ServerWidgetBuilder({ slug }: { slug: string }) {
                         />
                     </div>
                     <textarea
+                        data-plain
                         readOnly
                         rows={3}
                         value={code}

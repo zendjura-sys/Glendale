@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { Head, Link } from '@inertiajs/react';
 import {
     Clapperboard,
@@ -337,7 +338,7 @@ function buildSlides(w: Wrapped): Slide[] {
                                     </p>
                                     {w.posts.top.body && (
                                         <p className="mt-1 line-clamp-3 text-white">
-                                            {w.posts.top.body}
+                                            {formatText(w.posts.top.body)}
                                         </p>
                                     )}
                                     <p className="mt-2 flex items-center gap-1.5 text-sm text-white/75">

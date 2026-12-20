@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { Head, InfiniteScroll, Link, router } from '@inertiajs/react';
 import { ListSkeleton } from '@/components/gc/skeletons';
 import {
@@ -327,7 +328,9 @@ export default function CommunityMembers({
                                                                 {item.q}
                                                             </dt>
                                                             <dd className="whitespace-pre-line text-white/85">
-                                                                {item.a}
+                                                                {formatText(
+                                                                    item.a,
+                                                                )}
                                                             </dd>
                                                         </div>
                                                     ),

@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { router } from '@inertiajs/react';
 import {
     Hash,
@@ -255,7 +256,7 @@ export function ChannelDialog({
                                                     : 'text-white/50',
                                             )}
                                         >
-                                            {item.text}
+                                            {formatText(item.text)}
                                         </span>
                                     </button>
                                 );

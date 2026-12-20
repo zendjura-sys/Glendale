@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { Head, router } from '@inertiajs/react';
 import { Bot, Check, ExternalLink, Flag, Shield, Users } from 'lucide-react';
 import { useState } from 'react';
@@ -97,7 +98,7 @@ export default function BotInstall({
                     </header>
                     {bot.description && (
                         <p className="text-sm text-(color:--gc-text-secondary)">
-                            {bot.description}
+                            {formatText(bot.description)}
                         </p>
                     )}
 

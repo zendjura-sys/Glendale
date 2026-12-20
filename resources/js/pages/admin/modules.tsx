@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { Head, router } from '@inertiajs/react';
 import { Lock, Sparkles, Wrench } from 'lucide-react';
 import { useState } from 'react';
@@ -79,7 +80,7 @@ export default function AdminModules({
                                 {group.title}
                             </h2>
                             <span className="text-xs text-white/60">
-                                {group.description}
+                                {formatText(group.description)}
                             </span>
                         </div>
                         <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
@@ -134,7 +135,7 @@ export default function AdminModules({
                                                 )}
                                             </div>
                                             <p className="mt-1 text-[13px] leading-relaxed text-white/65">
-                                                {m.description}
+                                                {formatText(m.description)}
                                             </p>
                                         </div>
                                         <Toggle

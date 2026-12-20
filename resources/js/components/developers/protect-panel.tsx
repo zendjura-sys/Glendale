@@ -168,6 +168,7 @@ export function ProtectPanel({
                     <label className="grid gap-1 text-xs text-white/60">
                         {tr('Запит на сертифікат (CSR, PEM)')}
                         <textarea
+                            data-plain
                             value={csr}
                             rows={4}
                             spellCheck={false}

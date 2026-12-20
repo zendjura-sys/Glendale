@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { useForm } from '@inertiajs/react';
 import { HandHeart, ExternalLink } from 'lucide-react';
 import InputError from '@/components/input-error';
@@ -45,7 +46,7 @@ export function DonationJarCard({
             )}
             {jar.note && (
                 <p className="mt-1 text-sm whitespace-pre-line text-white/55">
-                    {jar.note}
+                    {formatText(jar.note)}
                 </p>
             )}
             {jar.amount !== null && (

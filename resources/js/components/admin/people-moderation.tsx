@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { Link, router } from '@inertiajs/react';
 import {
     Ban,
@@ -298,7 +299,7 @@ export function Appeals({ appeals }: { appeals: AppealItem[] }) {
                                 </span>
                             </div>
                             <p className="mt-2 text-sm whitespace-pre-line text-white/80">
-                                {item.body}
+                                {formatText(item.body)}
                             </p>
                             <SpellcheckTextarea
                                 value={replies[item.id] ?? ''}
@@ -400,7 +401,7 @@ export function FeedbackList({ feedback }: { feedback: FeedbackItem[] }) {
                                 </span>
                             </div>
                             <p className="mt-2 text-sm whitespace-pre-line text-white/80">
-                                {item.body}
+                                {formatText(item.body)}
                             </p>
                             <div className="mt-2 flex justify-end">
                                 <button

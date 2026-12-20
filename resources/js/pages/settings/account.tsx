@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import {
     Archive,
@@ -581,7 +582,7 @@ export default function Account({
                                         </span>
                                     </p>
                                     <p className="mt-1 whitespace-pre-line text-white/80">
-                                        {item.body}
+                                        {formatText(item.body)}
                                     </p>
                                     {item.reply && (
                                         <p className="mt-2 border-l-2 border-gc-indigo/60 pl-3 text-white/70">

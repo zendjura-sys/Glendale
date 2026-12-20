@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { Head, Link } from '@inertiajs/react';
 import { ArrowLeft, BookOpen, ScrollText } from 'lucide-react';
 import { CommunityAvatar } from '@/components/gc/community-avatar';
@@ -118,7 +119,7 @@ export default function CommunityPage({ community, page, text, other }: Props) {
                                 </h2>
                             )}
                             <p className="text-[15px] leading-relaxed whitespace-pre-line text-white/80">
-                                {part.body.trim()}
+                                {formatText(part.body.trim())}
                             </p>
                         </section>
                     ))}

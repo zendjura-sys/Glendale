@@ -63,6 +63,14 @@ class ArticleController extends Controller
         ]);
     }
 
+    public function preview(Request $request): JsonResponse
+    {
+        $this->user($request);
+        $data = $request->validate(['body' => ['nullable', 'string', 'max:100000']]);
+
+        return response()->json($this->renderer->render($data['body'] ?? ''));
+    }
+
     public function create(Request $request): Response
     {
         $this->user($request);

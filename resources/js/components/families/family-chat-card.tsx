@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { ChevronDown, MessageSquareText, Sparkles, Wand2 } from 'lucide-react';
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import { useState } from 'react';
@@ -201,7 +202,7 @@ export function FamilyChatCard({
                                 </span>
                             </div>
                             <p className="mt-1 text-sm leading-snug break-words text-white/80">
-                                {msg.body}
+                                {formatText(msg.body)}
                             </p>
                         </div>
                     ))}

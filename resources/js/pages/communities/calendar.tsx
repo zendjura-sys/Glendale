@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import {
     ArrowLeft,
@@ -490,7 +491,7 @@ export default function CommunityCalendar({
                         </div>
                         {active.description && (
                             <p className="mt-3 text-sm whitespace-pre-line text-white/75">
-                                {active.description}
+                                {formatText(active.description)}
                             </p>
                         )}
                         <div className="mt-3 flex flex-wrap items-center gap-2">

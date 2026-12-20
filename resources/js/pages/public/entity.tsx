@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { Head, Link } from '@inertiajs/react';
 import {
     Clapperboard,
@@ -105,7 +106,7 @@ export default function PublicEntity({ entity }: { entity: Entity }) {
                 {entity.description && (
                     <section className="gc-solid rounded-3xl p-5 sm:p-7">
                         <p className="text-[15px] leading-relaxed whitespace-pre-line text-white/80">
-                            {entity.description}
+                            {formatText(entity.description)}
                         </p>
                     </section>
                 )}

@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { InviteLinkButton } from '@/components/gc/invite-link';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
@@ -110,7 +111,7 @@ export default function PartyShow({
 
                     {party.note && (
                         <p className="text-sm leading-relaxed whitespace-pre-line text-white/75">
-                            {party.note}
+                            {formatText(party.note)}
                         </p>
                     )}
 

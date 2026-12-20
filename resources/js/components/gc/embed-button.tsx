@@ -55,6 +55,7 @@ export function EmbedButton({
                         </DialogDescription>
                     </div>
                     <textarea
+                        data-plain
                         readOnly
                         rows={3}
                         value={code}

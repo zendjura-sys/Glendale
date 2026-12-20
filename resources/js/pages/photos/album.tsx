@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { Head, InfiniteScroll, Link, router } from '@inertiajs/react';
 import { GridSkeleton } from '@/components/gc/skeletons';
 import {
@@ -153,7 +154,7 @@ export default function PhotoAlbum({
                             </h1>
                             {album.description && (
                                 <p className="mt-1.5 max-w-2xl text-sm leading-relaxed whitespace-pre-line text-white/60">
-                                    {album.description}
+                                    {formatText(album.description)}
                                 </p>
                             )}
                             <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-white/55">

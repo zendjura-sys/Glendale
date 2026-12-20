@@ -168,6 +168,7 @@ export default function AdminAntispam({
                         <label className="block text-sm text-white/70">
                             {tr('Заборонені домени')}
                             <textarea
+                                data-plain
                                 value={linkForm.data.blocked}
                                 onChange={(e) =>
                                     linkForm.setData('blocked', e.target.value)
@@ -183,6 +184,7 @@ export default function AdminAntispam({
                                     'Дозволені домени (усі інші посилання не пройдуть)',
                                 )}
                                 <textarea
+                                    data-plain
                                     value={linkForm.data.allowed}
                                     onChange={(e) =>
                                         linkForm.setData(

@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { router, useForm } from '@inertiajs/react';
 import {
     AlertTriangle,
@@ -562,7 +563,7 @@ function ReportDetail({
 
             {report.description && report.type !== 'other' && (
                 <p className="gc-solid-2 mt-3 rounded-xl px-3 py-2 text-sm text-white/70">
-                    {report.description}
+                    {formatText(report.description)}
                 </p>
             )}
 

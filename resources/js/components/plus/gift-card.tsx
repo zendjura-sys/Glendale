@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { Gift } from 'lucide-react';
 import { PlusBadge } from '@/components/gc/plus';
 import { tr } from '@/lib/i18n';
@@ -64,7 +65,7 @@ export function GiftCardArt({
             </p>
             {message && (
                 <p className="mt-4 rounded-2xl bg-white/[0.08] p-3 text-sm leading-relaxed break-words whitespace-pre-line text-white/90">
-                    {message}
+                    {formatText(message)}
                 </p>
             )}
             <p className="mt-5 text-xs text-white/60">

@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import {
     CalendarPlus,
     Check,
@@ -293,7 +294,7 @@ function RaidCard({
                     </p>
                     {raid.note && (
                         <p className="mt-1 text-sm whitespace-pre-line text-white/70">
-                            {raid.note}
+                            {formatText(raid.note)}
                         </p>
                     )}
                 </div>

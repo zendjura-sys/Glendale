@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { Head, Link, router } from '@inertiajs/react';
 import { CircleCheck, CircleX, ExternalLink, FileText } from 'lucide-react';
 import { useState } from 'react';
@@ -191,7 +192,7 @@ function RequestCard({ item }: { item: Item }) {
             </ul>
             {item.note && (
                 <p className="mt-2 text-sm whitespace-pre-line text-white/75">
-                    {item.note}
+                    {formatText(item.note)}
                 </p>
             )}
             {item.has_document && (

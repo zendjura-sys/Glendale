@@ -1093,9 +1093,11 @@ class AppSiteParityTest extends TestCase
     {
         $token = $this->app_token(User::factory()->create());
         $body = str_repeat('Перше речення огляду гри. ', 4)."\n\n## Висновок\n\nВарто **грати**.";
+        $preview = $this->withToken($token)->postJson('/api/v1/site/articles/preview/render', ['body' => $body])->assertOk()->assertJsonPath('toc.0.text', 'Висновок')->json('html');
+        $this->assertDatabaseCount('articles', 0);
         $this->withToken($token)->postJson('/api/v1/site/articles', ['title' => 'Огляд CS2', 'body' => $body, 'publish' => true])->assertSuccessful();
         $slug = $this->withToken($token)->getJson('/api/v1/site/articles')->assertOk()->json('articles.data.0.slug');
-        $this->withToken($token)->getJson("/api/v1/site/articles/{$slug}")->assertOk()->assertJsonPath('article.toc.0.text', 'Висновок');
+        $this->withToken($token)->getJson("/api/v1/site/articles/{$slug}")->assertOk()->assertJsonPath('article.toc.0.text', 'Висновок')->assertJsonPath('article.html', $preview);
         $this->withToken($token)->getJson("/api/v1/site/articles/{$slug}/edit")->assertOk()->assertJsonPath('article.body', $body);
         $this->withToken($token)->postJson("/api/v1/site/articles/{$slug}", ['title' => 'Огляд CS2 (оновлено)', 'body' => $body, 'publish' => true])->assertSuccessful();
         $this->withToken($token)->deleteJson("/api/v1/site/articles/{$slug}")->assertSuccessful();

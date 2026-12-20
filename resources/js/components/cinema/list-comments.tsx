@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { Link } from '@inertiajs/react';
 import { MessageCircle, Send, Trash2 } from 'lucide-react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
@@ -136,7 +137,7 @@ export function ListComments({
                                     </span>
                                 </p>
                                 <p className="mt-0.5 text-sm break-words whitespace-pre-line text-white/80">
-                                    {c.body}
+                                    {formatText(c.body)}
                                 </p>
                             </div>
                             {c.can_delete && (

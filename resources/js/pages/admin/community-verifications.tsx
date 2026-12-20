@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { Head, Link, router } from '@inertiajs/react';
 import { BadgeCheck, Check, ExternalLink, Undo2, X } from 'lucide-react';
 import { PageHeader, Pagination, Pill } from '@/components/gc/admin';
@@ -146,7 +147,7 @@ export default function AdminCommunityVerifications({
                             </div>
                             {item.note && (
                                 <p className="mt-3 text-sm whitespace-pre-line text-white/75">
-                                    {item.note}
+                                    {formatText(item.note)}
                                 </p>
                             )}
                             {item.link && (

@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { Link } from '@inertiajs/react';
 import { m, useReducedMotion } from 'motion/react';
 import { X } from 'lucide-react';
@@ -364,7 +365,7 @@ export function SectionTiles<S extends string = FamilySection>({
                                         <span className="gc-family-card__note">
                                             {info.value !== '—' &&
                                                 `${info.value} · `}
-                                            {info.note}
+                                            {formatText(info.note)}
                                         </span>
                                     </span>
                                     <button
@@ -460,7 +461,7 @@ export function SectionTiles<S extends string = FamilySection>({
                                         </span>
                                     </span>
                                     <span className="gc-family-card__note">
-                                        {info.note}
+                                        {formatText(info.note)}
                                     </span>
                                 </span>
                             </Link>

@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { Head } from '@inertiajs/react';
 import { ExternalLink } from 'lucide-react';
 import { UserAvatar } from '@/components/gc/user-avatar';
@@ -31,7 +32,7 @@ export default function BioLinks({
                     <p className="text-sm text-white/50">@{profile.username}</p>
                     {profile.about && (
                         <p className="mt-3 text-sm whitespace-pre-line text-white/70">
-                            {profile.about}
+                            {formatText(profile.about)}
                         </p>
                     )}
                     <ul className="mt-8 w-full space-y-3">

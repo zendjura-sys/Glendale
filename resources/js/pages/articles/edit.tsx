@@ -24,37 +24,6 @@ import type { GameCard } from '@/types';
 
 type Props = { article: (ArticleCard & { body: string }) | null };
 
-/** Дуже простий попередній перегляд Markdown (остаточний HTML робить сервер). */
-function preview(md: string): string {
-    const esc = (t: string) =>
-        t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-    const inline = (t: string) =>
-        esc(t)
-            .replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, '<img src="$2" alt="$1">')
-            .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2">$1</a>')
-            .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
-            .replace(/\*([^*]+)\*/g, '<em>$1</em>')
-            .replace(/`([^`]+)`/g, '<code>$1</code>');
-
-    return md
-        .split(/\n{2,}/)
-        .map((block) => {
-            const b = block.trim();
-            if (b.startsWith('### ')) return `<h3>${inline(b.slice(4))}</h3>`;
-            if (b.startsWith('## ')) return `<h2>${inline(b.slice(3))}</h2>`;
-            if (b.startsWith('> '))
-                return `<blockquote>${inline(b.replace(/^> ?/gm, ''))}</blockquote>`;
-            if (/^[-*] /.test(b))
-                return `<ul>${b
-                    .split('\n')
-                    .map((l) => `<li>${inline(l.replace(/^[-*] /, ''))}</li>`)
-                    .join('')}</ul>`;
-
-            return b ? `<p>${inline(b).replace(/\n/g, '<br>')}</p>` : '';
-        })
-        .join('');
-}
-
 /** Редактор статті: Markdown із панеллю, картинки, обкладинка, гра, чернетка або публікація. */
 export default function ArticleEdit({ article }: Props) {
     const form = useForm({
@@ -78,6 +47,26 @@ export default function ArticleEdit({ article }: Props) {
     const area = useRef<HTMLTextAreaElement>(null);
     const imageInput = useRef<HTMLInputElement>(null);
     const [tab, setTab] = useState<'write' | 'preview'>('write');
+    const [html, setHtml] = useState('');
+    useEffect(() => {
+        if (tab !== 'preview') return;
+        let current = true;
+        void api<{ html: string }>('POST', '/articles/preview/render', {
+            body: form.data.body,
+        })
+            .then((result) => {
+                if (current) setHtml(result.html);
+            })
+            .catch(() => {
+                if (current)
+                    toast.error(
+                        tr('Не вдалося завантажити попередній перегляд'),
+                    );
+            });
+        return () => {
+            current = false;
+        };
+    }, [tab, form.data.body]);
     const [uploading, setUploading] = useState(false);
     const [gameQuery, setGameQuery] = useState('');
     const [games, setGames] = useState<GameCard[]>([]);
@@ -295,7 +284,10 @@ export default function ArticleEdit({ article }: Props) {
                         <button
                             key={t}
                             type="button"
-                            onClick={() => setTab(t)}
+                            onClick={() => {
+                                if (tab !== t) setHtml('');
+                                setTab(t);
+                            }}
                             className={cn(
                                 'inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-sm transition',
                                 tab === t
@@ -365,7 +357,7 @@ export default function ArticleEdit({ article }: Props) {
                         onChange={(e) => form.setData('body', e.target.value)}
                         rows={18}
                         placeholder={tr(
-                            'Пишіть тут. ## — заголовок розділу, **жирний**, *курсив*, - список, > цитата.',
+                            'Markdown, HTML і BBCode. ## Заголовок, **жирний**, <i>курсив</i>, [u]підкреслення[/u], ||спойлер||.',
                         )}
                         className={cn(
                             input,
@@ -376,7 +368,7 @@ export default function ArticleEdit({ article }: Props) {
                     <div
                         className="gc-article gc-solid-2 min-h-[420px] rounded-xl p-4"
                         dangerouslySetInnerHTML={{
-                            __html: preview(form.data.body),
+                            __html: html,
                         }}
                     />
                 )}

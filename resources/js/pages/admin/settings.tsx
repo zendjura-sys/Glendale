@@ -369,6 +369,7 @@ export default function AdminSettings({
                             {tr('Офіційні сторінки в соцмережах')}
                         </Label>
                         <textarea
+                            data-plain
                             id="seo_same_as"
                             value={data.seo_same_as ?? ''}
                             onChange={(e) =>

@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import {
     BarChart3,
     ChevronLeft,
@@ -625,7 +626,7 @@ function StoryViewer({
                     />
                     {story.caption && (
                         <p className="pointer-events-none absolute inset-x-4 bottom-4 rounded-xl bg-black/45 px-3 py-2 text-center text-sm text-white backdrop-blur">
-                            {story.caption}
+                            {formatText(story.caption)}
                         </p>
                     )}
                     {story.poll && (

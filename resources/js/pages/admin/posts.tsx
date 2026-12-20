@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { Head, Link, router } from '@inertiajs/react';
 import {
     Globe,
@@ -180,7 +181,7 @@ export default function AdminPosts({ posts, filters }: Props) {
                                     )}
                                 </div>
                                 <p className="mt-1.5 line-clamp-3 text-sm leading-relaxed whitespace-pre-line text-white/80">
-                                    {p.body || (
+                                    {formatText(p.body) || (
                                         <span className="text-white/35 italic">
                                             {tr('Без тексту')}
                                         </span>

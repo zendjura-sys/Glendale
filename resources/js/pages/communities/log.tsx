@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { Head, Link } from '@inertiajs/react';
 import { ArrowLeft, Download, History } from 'lucide-react';
 import { CommunityAvatar } from '@/components/gc/community-avatar';
@@ -134,7 +135,7 @@ export default function CommunityLogPage({
                                     </p>
                                     {entry.note && (
                                         <p className="mt-0.5 truncate text-xs text-white/45">
-                                            {entry.note}
+                                            {formatText(entry.note)}
                                         </p>
                                     )}
                                 </div>

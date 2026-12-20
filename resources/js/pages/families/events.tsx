@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { router, useForm } from '@inertiajs/react';
 import {
     CalendarDays,
@@ -156,7 +157,7 @@ export default function FamilyEvents(props: Props) {
                                     </div>
                                     {e.description && (
                                         <p className="mt-1.5 text-sm text-white/60">
-                                            {e.description}
+                                            {formatText(e.description)}
                                         </p>
                                     )}
                                     <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-white/50">

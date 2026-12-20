@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { Link } from '@inertiajs/react';
 import {
     BellOff,
@@ -38,7 +39,11 @@ function Preview({ conversation }: { conversation: ConversationSummary }) {
     }
 
     if (last.type === 'system') {
-        return <span className="text-white/45 italic">{last.body}</span>;
+        return (
+            <span className="text-white/45 italic">
+                {formatText(last.body)}
+            </span>
+        );
     }
 
     const prefix = last.is_own

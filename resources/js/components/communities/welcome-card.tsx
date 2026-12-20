@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { Link } from '@inertiajs/react';
 import { HandHeart, PartyPopper, ScrollText, X } from 'lucide-react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
@@ -67,7 +68,7 @@ export function CommunityWelcomeCard({
                                     {tr('Вітаємо у «{name}»!', { name })}
                                 </h2>
                                 <p className="text-sm whitespace-pre-line text-white/70">
-                                    {card.text ??
+                                    {formatText(card.text) ??
                                         tr(
                                             'Розкажіть про себе в першому записі — тут раді новим людям.',
                                         )}

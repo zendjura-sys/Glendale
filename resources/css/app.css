@@ -11248,3 +11248,17 @@ html:is(
     width: auto;
     color: var(--gc-text);
 }
+
+.gc-spoiler {
+    background: var(--gc-text-secondary, #777);
+    border-radius: 4px;
+    cursor: pointer;
+}
+.gc-spoiler:not(:focus-within):not(:hover),
+.gc-spoiler:not(:focus-within):not(:hover) * {
+    color: transparent !important;
+    text-shadow: none !important;
+}
+.gc-spoiler:is(:focus-within, :hover) {
+    background: transparent;
+}

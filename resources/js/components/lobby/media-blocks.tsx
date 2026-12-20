@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { Link } from '@inertiajs/react';
 import {
     Heart,
@@ -108,7 +109,9 @@ export function MediaPostBlock({ post }: { post: PostItem }) {
             <div className="gc-media-block__bottom">
                 <div className="gc-glass-caption" aria-hidden />
                 {post.body && (
-                    <p className="gc-media-block__caption">{post.body}</p>
+                    <p className="gc-media-block__caption">
+                        {formatText(post.body)}
+                    </p>
                 )}
                 <div className="relative flex items-center gap-1.5">
                     <button

@@ -16,6 +16,17 @@ class ArticlesTest extends TestCase
 
     private const BODY = "## Вступ\n\nДовгий текст про гру, щоб стаття пройшла перевірку довжини. <script>alert(1)</script>\n\n### Деталі\n\n- пункт\n- ще пункт\n\n## Висновок\n\n![x](https://evil.example/x.png)";
 
+    public function test_preview_normalizes_formatting_without_executing_user_html(): void
+    {
+        $body = "[h2]Новини[/h2]\n\n[b]Гра[/b] <i>учора</i> ~~тест~~ <u>дія</u> ||фінал|| C++ і C++ `[b]код[/b]` <script>alert(1)</script> [link](javascript:alert)";
+        $html = $this->actingAs(User::factory()->create())->postJson('/articles/preview/render', ['body' => $body])->assertOk()->json('html');
+        foreach (['<h2 id=', '<strong>Гра</strong>', '<em>учора</em>', '<del>тест</del>', '<u>дія</u>', 'class="gc-spoiler">фінал', 'C++ і C++', '<code>[b]код[/b]</code>'] as $fragment) {
+            $this->assertStringContainsString($fragment, $html);
+        }
+        $this->assertStringNotContainsString('<script', $html);
+        $this->assertStringNotContainsString('javascript:', $html);
+    }
+
     public function test_draft_publish_and_read(): void
     {
         Storage::fake('public');

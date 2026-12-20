@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import {
     ChevronUp,
     MessageCircleQuestion,
@@ -356,7 +357,7 @@ function QuestionRow({
                 </button>
                 <div className="min-w-0 flex-1">
                     <p className="text-sm text-pretty text-[var(--gc-text)]">
-                        {q.body}
+                        {formatText(q.body)}
                     </p>
                     <p className="mt-0.5 text-xs text-[var(--gc-text-2)]">
                         {q.user.name}
@@ -369,7 +370,7 @@ function QuestionRow({
                                     name: ama.host.name,
                                 })}
                             </span>
-                            {q.answer}
+                            {formatText(q.answer)}
                         </div>
                     )}
                     {answering && (

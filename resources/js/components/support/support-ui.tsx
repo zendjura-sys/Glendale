@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { ImagePlus, Lock, X } from 'lucide-react';
 import { useEffect, useMemo, useRef } from 'react';
 import { UserAvatar } from '@/components/gc/user-avatar';
@@ -160,7 +161,7 @@ export function Thread({
                                 <span>{formatDate(m.created_at)}</span>
                             </p>
                             <p className="mt-1 text-sm break-words whitespace-pre-line text-white/90">
-                                {m.body}
+                                {formatText(m.body)}
                             </p>
                             {m.files.length > 0 && (
                                 <div className="mt-2 flex flex-wrap gap-2">

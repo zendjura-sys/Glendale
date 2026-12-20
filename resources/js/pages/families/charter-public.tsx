@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { Head, Link } from '@inertiajs/react';
 import { ArrowLeft, ClipboardCheck, Scale } from 'lucide-react';
 import { tr } from '@/lib/i18n';
@@ -35,7 +36,7 @@ export default function FamilyCharterPublic({
                     </h1>
                 </div>
                 <div className="gc-solid rounded-2xl p-3.5 text-sm leading-relaxed whitespace-pre-line text-white/85">
-                    {text ?? (
+                    {formatText(text) ?? (
                         <span className="flex items-center gap-2 text-white/50">
                             <Scale className="size-4" />
                             {tr('Лідер ще не написав статут')}

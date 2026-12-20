@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { Link } from '@inertiajs/react';
 import {
@@ -454,7 +455,7 @@ export function PhotoViewer({
                                     ) : (
                                         photo.caption && (
                                             <p className="mb-4 text-[15px] leading-relaxed whitespace-pre-line text-white/85">
-                                                {photo.caption}
+                                                {formatText(photo.caption)}
                                             </p>
                                         )
                                     )}

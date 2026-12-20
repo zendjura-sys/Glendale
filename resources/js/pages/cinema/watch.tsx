@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
     ArrowLeft,
@@ -636,7 +637,7 @@ export default function WatchParty({
                                             {m.user?.first_name ?? '—'}{' '}
                                         </span>
                                         <span className="text-sm break-words text-white/75">
-                                            {m.body}
+                                            {formatText(m.body)}
                                         </span>
                                     </div>
                                 </div>

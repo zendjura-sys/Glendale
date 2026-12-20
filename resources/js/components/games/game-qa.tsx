@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { Link, usePage } from '@inertiajs/react';
 import { Check, ChevronUp, MessageCircleQuestion, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -227,7 +228,7 @@ function QuestionRow({
                 <div className="mt-3 space-y-2 pl-10">
                     {q.body && (
                         <p className="text-sm whitespace-pre-line text-white/70">
-                            {q.body}
+                            {formatText(q.body)}
                         </p>
                     )}
                     {q.answers.map((a) => (
@@ -260,7 +261,7 @@ function QuestionRow({
                             </button>
                             <div className="min-w-0 flex-1">
                                 <p className="text-sm whitespace-pre-line text-white/85">
-                                    {a.body}
+                                    {formatText(a.body)}
                                 </p>
                                 <p className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-white/40">
                                     {a.author && (

@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { Deferred, Link } from '@inertiajs/react';
 import { m, useReducedMotion } from 'motion/react';
 import {
@@ -331,7 +332,7 @@ function Comments({ items }: { items: CinemaSideData['comments'] }) {
                                 {c.movie.title}
                             </span>
                             <span className="line-clamp-3 text-xs text-white/75">
-                                {c.body}
+                                {formatText(c.body)}
                             </span>
                         </span>
                     </Link>

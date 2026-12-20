@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { ArrowLeft, Clock3, ShieldCheck, UserPlus, Users } from 'lucide-react';
 import { DonationJarCard } from '@/components/gc/donation-jar';
@@ -144,7 +145,7 @@ export default function FamilyPublic({
                                     {tr('Про сім’ю')}
                                 </h2>
                                 <p className="text-sm leading-relaxed whitespace-pre-line text-white/65">
-                                    {family.description}
+                                    {formatText(family.description)}
                                 </p>
                             </section>
                         )}

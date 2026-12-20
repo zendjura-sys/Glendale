@@ -1,3 +1,4 @@
+import 'inline_format.dart';
 import 'core/theme/motion_tokens.dart';
 import 'dart:async';
 import 'dart:math' as math;
@@ -252,13 +253,19 @@ class HtmlBlocks extends StatelessWidget {
 
   List<InlineSpan> _inline(String raw, TextStyle base) {
     final spans = <InlineSpan>[];
-    final tag = RegExp(r'<(/?)(strong|b|em|i|code|a)(?:\s+href="([^"]*)")?[^>]*>|<br\s*/?>|<[^>]+>');
-    var bold = 0, italic = 0, code = 0;
+    final tag = RegExp(r'<(/?)(strong|b|em|i|code|a|u|del|span)\b(?:\s+href="([^"]*)")?[^>]*>|<br\s*/?>|<[^>]+>');
+    var bold = 0, italic = 0, code = 0, underline = 0, strike = 0, spoiler = 0;
     String? href;
     var at = 0;
     void push(String t) {
       if (t.isEmpty) return;
+      if (spoiler > 0) {
+        spans.add(spoilerSpan(_decode(t)));
+        return;
+      }
       var style = base;
+      if (underline > 0) style = style.copyWith(decoration: TextDecoration.underline);
+      if (strike > 0) style = style.copyWith(decoration: TextDecoration.lineThrough);
       if (bold > 0) style = style.copyWith(fontWeight: FontWeight.w700);
       if (italic > 0) style = style.copyWith(fontStyle: FontStyle.italic);
       if (code > 0) style = style.copyWith(fontFamily: 'monospace', backgroundColor: fg.withValues(alpha: 0.08));
@@ -276,6 +283,12 @@ class HtmlBlocks extends StatelessWidget {
       }
       final close = m.group(1) == '/';
       switch (m.group(2)) {
+        case 'u':
+          underline += close ? -1 : 1;
+        case 'del':
+          strike += close ? -1 : 1;
+        case 'span':
+          if (whole.contains('gc-spoiler') || (close && spoiler > 0)) spoiler += close ? -1 : 1;
         case 'strong' || 'b':
           bold += close ? -1 : 1;
         case 'em' || 'i':
@@ -345,6 +358,34 @@ class _ArticleEditScreenState extends State<ArticleEditScreen> {
   bool publish = true;
   bool busy = false;
   bool loaded = false;
+
+  bool previewing = false;
+
+  Future<void> _preview() async {
+    final source = bodyText.text;
+    if (busy || previewing || source.trim().isEmpty) return;
+    FocusScope.of(context).unfocus();
+    setState(() => previewing = true);
+    final Map<String, dynamic> result;
+    try {
+      result = await AppScope.read(context).session.api.post(Api.site('/articles/preview/render'), {'body': source});
+    } catch (error) {
+      if (mounted) toast(context, error);
+      return;
+    } finally {
+      if (mounted) setState(() => previewing = false);
+    }
+    if (!mounted || source != bodyText.text) return;
+    await showGcSheet<void>(
+      context,
+      title: tr('Попередній перегляд'),
+      height: MediaQuery.sizeOf(context).height * .8,
+      builder: (_) => SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: HtmlBlocks(html: text(result['html']) ?? ''),
+      ),
+    );
+  }
 
   @override
   void initState() {
@@ -419,7 +460,7 @@ class _ArticleEditScreenState extends State<ArticleEditScreen> {
   Widget build(BuildContext context) {
     if (!loaded) return const ScreenSkeleton();
     return ScreenScroll(children: [
-      PageTitle(widget.slug == null ? tr('Нова стаття') : tr('Редагування статті'), subtitle: tr('Підтримується Markdown: ## заголовок, **жирний**, списки через «- ».')),
+      PageTitle(widget.slug == null ? tr('Нова стаття') : tr('Редагування статті'), subtitle: tr('Markdown, HTML і BBCode. ## Заголовок, **жирний**, <i>курсив</i>, [u]підкреслення[/u], ||спойлер||.')),
       Glass(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           GcField(controller: title, label: tr('Назва')),
@@ -428,6 +469,16 @@ class _ArticleEditScreenState extends State<ArticleEditScreen> {
           const SizedBox(height: 10),
           GcField(controller: bodyText, label: tr('Текст статті'), maxLines: 14),
           const SizedBox(height: 10),
+          ValueListenableBuilder(
+            valueListenable: bodyText,
+            builder: (_, value, _) => GhostButton(
+              label: tr('Попередній перегляд'),
+              icon: LucideIcons.eye,
+              compact: true,
+              onPressed: busy || previewing || value.text.trim().isEmpty ? null : _preview,
+            ),
+          ),
+          const SizedBox(height: 8),
           GhostButton(label: tr('Картинка в текст'), icon: LucideIcons.imagePlus, compact: true, onPressed: _insertImage),
           const SizedBox(height: 8),
           GhostButton(
@@ -452,7 +503,7 @@ class _ArticleEditScreenState extends State<ArticleEditScreen> {
           const SizedBox(height: 8),
           Row(children: [Expanded(child: Text(tr('Опублікувати одразу'), style: body(14))), GcSwitch(value: publish, onChanged: (v) => setState(() => publish = v))]),
           const SizedBox(height: 12),
-          PrimaryButton(label: publish ? tr('Опублікувати') : tr('Зберегти чернетку'), icon: LucideIcons.check, busy: busy, onPressed: _save),
+          PrimaryButton(label: publish ? tr('Опублікувати') : tr('Зберегти чернетку'), icon: LucideIcons.check, busy: busy, onPressed: previewing ? null : _save),
         ]),
       ),
     ]);

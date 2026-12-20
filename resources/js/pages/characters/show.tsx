@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { Head, Link, router } from '@inertiajs/react';
 import {
     ArrowLeft,
@@ -147,7 +148,7 @@ export default function CharacterShow({
 
                             {character.bio && (
                                 <p className="text-sm leading-relaxed whitespace-pre-line text-white/75">
-                                    {character.bio}
+                                    {formatText(character.bio)}
                                 </p>
                             )}
 
@@ -192,7 +193,7 @@ export default function CharacterShow({
                             {tr('Історія')}
                         </h2>
                         <p className="mt-3 text-[15px] leading-relaxed whitespace-pre-line text-white/80">
-                            {character.story}
+                            {formatText(character.story)}
                         </p>
                     </section>
                 )}

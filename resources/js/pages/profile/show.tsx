@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { Ticket, Ellipsis } from 'lucide-react';
 import {
     DropdownMenu,
@@ -1025,7 +1026,9 @@ export default function ProfileShow({
                         <p className="text-xs text-white/45">{profile.name}</p>
                     )}
                     {profile.note && (
-                        <p className="text-xs text-white/60">{profile.note}</p>
+                        <p className="text-xs text-white/60">
+                            {formatText(profile.note)}
+                        </p>
                     )}
                 </div>
 
@@ -1557,7 +1560,7 @@ export default function ProfileShow({
                                     about: profile.about && (
                                         <Widget title={tr('Про себе')}>
                                             <p className="px-1 text-sm leading-relaxed whitespace-pre-line text-white/75">
-                                                {profile.about}
+                                                {formatText(profile.about)}
                                             </p>
                                         </Widget>
                                     ),

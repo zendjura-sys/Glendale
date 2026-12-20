@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { router, useForm } from '@inertiajs/react';
 import {
     CalendarClock,
@@ -344,7 +345,7 @@ export default function FamilySettings(props: Props) {
                             tr(' · останній: {last}', { last: digest.last })}
                     </p>
                     <pre className="max-h-80 overflow-auto rounded-2xl bg-black/30 p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap text-white/75">
-                        {digest.text}
+                        {formatText(digest.text)}
                     </pre>
                 </Panel>
             </div>
@@ -919,7 +920,7 @@ function TemplatesPanel({
                             )}
                         </span>
                         <span className="mt-1 block text-xs text-white/50">
-                            {t.note}
+                            {formatText(t.note)}
                         </span>
                         <span className="mt-2 block truncate text-[11px] text-white/40">
                             {t.ranks.slice(0, 5).join(' · ')} …

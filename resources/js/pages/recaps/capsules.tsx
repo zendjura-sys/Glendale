@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { Head, router } from '@inertiajs/react';
 import { Hourglass, Lock, Mail, Trash2 } from 'lucide-react';
 import { useState } from 'react';
@@ -248,7 +249,7 @@ export default function CapsulesPage({
                                     </span>
                                 </header>
                                 <p className="text-sm whitespace-pre-line text-white/85">
-                                    {c.body}
+                                    {formatText(c.body)}
                                 </p>
                             </article>
                         ))
@@ -276,7 +277,7 @@ export default function CapsulesPage({
                                 )}
                                 <span className="flex-1 truncate text-white/85">
                                     {c.to_type === 'self' ? tr('Собі') : c.to} ·{' '}
-                                    {c.body}
+                                    {formatText(c.body)}
                                 </span>
                                 <span className="text-xs text-white/45">
                                     {c.opened

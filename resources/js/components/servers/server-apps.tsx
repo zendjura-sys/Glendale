@@ -144,6 +144,7 @@ function AppCard({ slug, app }: { slug: string; app: ServerApp }) {
                     {tr('Адреси повернення, по одній у рядку')}
                 </span>
                 <textarea
+                    data-plain
                     value={uris}
                     onChange={(e) => setUris(e.target.value)}
                     rows={2}
@@ -220,6 +221,7 @@ export function ServerApps({
                         className={fieldClass}
                     />
                     <textarea
+                        data-plain
                         value={form.data.redirect_uris}
                         onChange={(e) =>
                             form.setData('redirect_uris', e.target.value)

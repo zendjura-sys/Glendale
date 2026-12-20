@@ -10,7 +10,7 @@ import { CookieConsent } from '@/components/gc/cookie-consent';
 import { ErrorBoundary } from '@/components/gc/error-boundary';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
-import { installKeyboardGuard } from '@/lib/keyboard';
+import { formatSelection, installKeyboardGuard } from '@/lib/keyboard';
 import { startSmoothScroll } from '@/lib/smooth-scroll';
 import { LazyMotion, MotionConfig } from 'motion/react';
 import { SPRING_SMOOTH } from '@/lib/motion';
@@ -70,6 +70,8 @@ const motionFeatures = () =>
     import('@/lib/motion-features').then((module) => module.default);
 
 installKeyboardGuard();
+if (typeof window !== 'undefined')
+    window.addEventListener('keydown', formatSelection);
 installVitals();
 startSmoothScroll();
 

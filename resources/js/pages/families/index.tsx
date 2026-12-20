@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { SpaceNavigation } from '@/components/gc/space-navigation';
 import { FamilyForumLink } from '@/components/discussions/family-forum';
 import { Deferred, Head, Link, router, usePage } from '@inertiajs/react';
@@ -319,7 +320,7 @@ function FamilyTile({
                 </div>
                 {f.description && (
                     <p className="line-clamp-2 text-[13px] text-[var(--gc-text-2)]">
-                        {f.description}
+                        {formatText(f.description)}
                     </p>
                 )}
                 <div className="mt-auto flex items-center gap-3 pt-1 text-xs text-[var(--gc-text-2)]">

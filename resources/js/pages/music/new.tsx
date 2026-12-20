@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { Head, Link } from '@inertiajs/react';
 import { AlbumTile, GenreTile, PlaylistTile } from '@/components/am/cards';
 import { SongColumns, SongList } from '@/components/am/song-list';
@@ -60,7 +61,7 @@ function Hero({ playlist }: { playlist: LibraryPlaylist }) {
                 />
                 {playlist.description && (
                     <p className="am-footnote absolute inset-x-0 bottom-0 line-clamp-2 bg-gradient-to-t from-black/60 to-transparent px-4 pt-10 pb-3 text-white">
-                        {playlist.description}
+                        {formatText(playlist.description)}
                     </p>
                 )}
             </div>

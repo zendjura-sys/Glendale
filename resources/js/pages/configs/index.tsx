@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { Head, InfiniteScroll, Link, router, useForm } from '@inertiajs/react';
 import { Check, Copy, Crosshair, Heart, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
@@ -154,6 +155,7 @@ export default function ConfigsIndex({
                             className={cn(field, 'h-11')}
                         />
                         <textarea
+                            data-plain
                             value={form.data.code}
                             onChange={(e) =>
                                 form.setData('code', e.target.value)
@@ -310,7 +312,7 @@ function ConfigRow({ config }: { config: ConfigItem }) {
             </pre>
             {config.description && (
                 <p className="mt-2 text-sm whitespace-pre-line text-white/65">
-                    {config.description}
+                    {formatText(config.description)}
                 </p>
             )}
             <div className="mt-3 flex flex-wrap items-center gap-2">

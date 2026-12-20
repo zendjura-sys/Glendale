@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { router, useForm } from '@inertiajs/react';
 import {
     CheckCircle2,
@@ -137,7 +138,7 @@ export function IntegrationCard({
                         {fromEnv && <Pill tone="blue">{tr('з .env')}</Pill>}
                     </h3>
                     <p className="mt-0.5 text-[13px] leading-snug text-white/50">
-                        {integration.description}
+                        {formatText(integration.description)}
                     </p>
                 </div>
                 {integration.docs && (
@@ -423,7 +424,7 @@ function FieldInfo({
                                             key={item.note}
                                             className="px-2 text-xs text-white/50"
                                         >
-                                            {item.note}
+                                            {formatText(item.note)}
                                         </li>
                                     ) : (
                                         <li key={item.id}>
@@ -439,7 +440,7 @@ function FieldInfo({
                                                     {item.id}
                                                 </code>
                                                 <span className="ml-auto shrink-0 text-xs text-white/45">
-                                                    {item.note}
+                                                    {formatText(item.note)}
                                                 </span>
                                             </button>
                                         </li>

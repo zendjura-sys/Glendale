@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { Head, Link, router } from '@inertiajs/react';
 import {
     ArrowLeft,
@@ -385,13 +386,15 @@ function Whitelist({
                                     {qa.q}
                                 </dt>
                                 <dd className="text-sm whitespace-pre-line text-white/80">
-                                    {qa.a}
+                                    {formatText(qa.a)}
                                 </dd>
                             </div>
                         ))}
                     </dl>
                     {a.note && (
-                        <p className="mt-2 text-xs text-white/55">{a.note}</p>
+                        <p className="mt-2 text-xs text-white/55">
+                            {formatText(a.note)}
+                        </p>
                     )}
                     {a.status === 'pending' && (
                         <div className="mt-3 flex flex-wrap gap-2">

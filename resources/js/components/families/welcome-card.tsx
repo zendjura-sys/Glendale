@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { Copy, Link2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { tr } from '@/lib/i18n';
@@ -46,7 +47,7 @@ export function FamilyWelcomeCard({ data }: { data: FamilyWelcome }) {
                     {tr('Текст оголошення')}
                 </div>
                 <pre className="gc-solid-2 rounded-xl p-3 text-sm whitespace-pre-wrap text-white/85">
-                    {data.announcement}
+                    {formatText(data.announcement)}
                 </pre>
                 <button
                     type="button"

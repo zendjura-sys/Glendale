@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import {
     ArrowLeft,
@@ -785,7 +786,7 @@ export default function TournamentShow({
                     </div>
                     {tournament.description && (
                         <p className="max-w-2xl text-sm whitespace-pre-line text-white/70">
-                            {tournament.description}
+                            {formatText(tournament.description)}
                         </p>
                     )}
 
@@ -1225,7 +1226,7 @@ export default function TournamentShow({
                                         </p>
                                         {item.note && (
                                             <p className="truncate text-xs text-white/50">
-                                                {item.note}
+                                                {formatText(item.note)}
                                             </p>
                                         )}
                                     </div>
@@ -1366,6 +1367,7 @@ function ShareTournament({ id }: { id: number }) {
                             )}
                         </p>
                         <textarea
+                            data-plain
                             readOnly
                             value={code}
                             rows={3}

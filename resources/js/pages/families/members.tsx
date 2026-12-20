@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { router, useForm } from '@inertiajs/react';
 import {
     BellRing,
@@ -190,7 +191,7 @@ export default function FamilyMembers(props: Props) {
                                             </div>
                                             {a.note && (
                                                 <p className="mt-1 text-sm break-words text-white/65">
-                                                    {a.note}
+                                                    {formatText(a.note)}
                                                 </p>
                                             )}
                                             {(a.answers ?? []).length > 0 && (
@@ -201,7 +202,9 @@ export default function FamilyMembers(props: Props) {
                                                                 {qa.question}
                                                             </dt>
                                                             <dd className="text-sm break-words text-white/80">
-                                                                {qa.answer}
+                                                                {formatText(
+                                                                    qa.answer,
+                                                                )}
                                                             </dd>
                                                         </div>
                                                     ))}

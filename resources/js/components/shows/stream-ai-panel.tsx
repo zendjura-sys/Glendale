@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { Loader2, Sparkles, Megaphone } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -123,7 +124,7 @@ export function StreamAiPanel({
                     <div className="mb-1 text-xs font-semibold text-white/45">
                         {tr('Промо')}
                     </div>
-                    <p className="whitespace-pre-line">{promo}</p>
+                    <p className="whitespace-pre-line">{formatText(promo)}</p>
                     <button
                         type="button"
                         className="mt-2 block text-xs font-semibold text-violet-300 hover:underline"

@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import {
     Activity,
     Bug,
@@ -356,7 +357,7 @@ function Petitions({ hub, send }: { hub: Hub; send: Send }) {
                                 </span>
                             </div>
                             <p className="mt-1 text-sm whitespace-pre-line text-white/70">
-                                {p.body}
+                                {formatText(p.body)}
                             </p>
                             <p className="mt-1 text-[11px] text-white/40">
                                 {p.author.name}
@@ -366,7 +367,7 @@ function Petitions({ hub, send }: { hub: Hub; send: Send }) {
                                     <span className="block text-[11px] font-semibold text-indigo-200">
                                         {tr('Відповідь власника')}
                                     </span>
-                                    {p.answer}
+                                    {formatText(p.answer)}
                                 </div>
                             )}
                             {hub.can_manage &&
@@ -564,7 +565,7 @@ function Bugs({ hub, send }: { hub: Hub; send: Send }) {
                         </span>
                     </div>
                     <p className="mt-1 text-sm whitespace-pre-line text-white/70">
-                        {b.body}
+                        {formatText(b.body)}
                     </p>
                     <p className="mt-1 text-[11px] text-white/40">
                         {b.author.name}
@@ -754,7 +755,7 @@ function Chronicle({ hub, send }: { hub: Hub; send: Send }) {
                         </h3>
                         {e.body && (
                             <p className="text-sm whitespace-pre-line text-white/70">
-                                {e.body}
+                                {formatText(e.body)}
                             </p>
                         )}
                         {e.top.length > 0 && (
@@ -900,7 +901,9 @@ function AdminRating({ hub, send }: { hub: Hub; send: Send }) {
                     <span className="text-amber-200">
                         {'★'.repeat(c.score)}
                     </span>{' '}
-                    <span className="text-white/80">{c.comment}</span>
+                    <span className="text-white/80">
+                        {formatText(c.comment)}
+                    </span>
                     <span className="block text-[11px] text-white/40">
                         {c.name}
                     </span>

@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { Head } from '@inertiajs/react';
 import {
     Calendar,
@@ -208,7 +209,7 @@ function About({
                             !open && 'line-clamp-4',
                         )}
                     >
-                        {info.bio}
+                        {formatText(info.bio)}
                     </p>
                     <span className="am-subhead mt-1 block font-semibold text-[var(--am-accent)]">
                         {open ? tr('Згорнути') : tr('Ще')}

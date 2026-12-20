@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { Link, router, usePage } from '@inertiajs/react';
 import {
     CalendarClock,
@@ -564,7 +565,7 @@ export function GuestsPanel({
                                     </p>
                                     {g.note && (
                                         <p className="truncate text-xs text-white/45">
-                                            {g.note}
+                                            {formatText(g.note)}
                                         </p>
                                     )}
                                 </div>

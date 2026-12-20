@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { router, useForm } from '@inertiajs/react';
 import {
     CircleCheck,
@@ -60,7 +61,7 @@ export default function FamilyCharter(props: Props) {
                         className="text-sm leading-relaxed whitespace-pre-line text-white/85"
                         data-charter-text
                     >
-                        {text}
+                        {formatText(text)}
                     </div>
                 ) : (
                     <Empty

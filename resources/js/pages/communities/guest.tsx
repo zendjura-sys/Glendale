@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import {
     Hash,
@@ -137,7 +138,7 @@ export default function CommunityGuest({
                             </p>
                             {community.description && (
                                 <p className="mt-2 line-clamp-3 text-sm whitespace-pre-line text-white/75">
-                                    {community.description}
+                                    {formatText(community.description)}
                                 </p>
                             )}
                         </div>
@@ -374,7 +375,7 @@ function GuestLine({ message }: { message: GuestMessage }) {
                 </p>
                 {message.body && (
                     <p className="mt-0.5 text-sm break-words whitespace-pre-line text-white/85">
-                        {message.body}
+                        {formatText(message.body)}
                     </p>
                 )}
                 {message.type !== 'text' &&

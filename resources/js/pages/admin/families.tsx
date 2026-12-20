@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { Head, Link, router } from '@inertiajs/react';
 import {
     Ban,
@@ -223,7 +224,7 @@ export default function AdminFamilies({
                         </dl>
                         {f.description && (
                             <p className="mt-3 line-clamp-2 text-xs text-white/55">
-                                {f.description}
+                                {formatText(f.description)}
                             </p>
                         )}
                         {f.status_reason && (

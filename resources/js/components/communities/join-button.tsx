@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { Link, router, usePage } from '@inertiajs/react';
 import {
     Check,
@@ -446,7 +447,7 @@ function RulesDialog({
                     )}
                 </DialogDescription>
                 <div className="gc-solid-2 max-h-[45vh] overflow-y-auto rounded-xl p-4 text-sm leading-relaxed whitespace-pre-line text-white/80">
-                    {rules || (
+                    {formatText(rules) || (
                         <Link href={rulesHref} className="text-primary">
                             {tr('Відкрити правила')}
                         </Link>

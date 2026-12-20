@@ -503,6 +503,7 @@ function AppForm({
             <label className="grid gap-1 text-sm text-white/70">
                 {tr('Адреси повернення (redirect URI), по одній у рядку')}
                 <textarea
+                    data-plain
                     className={cn(input, 'min-h-20 font-mono text-[13px]')}
                     value={form.data.redirect_uris}
                     onChange={(e) =>

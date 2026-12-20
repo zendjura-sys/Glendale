@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { Head, Link, router } from '@inertiajs/react';
 import {
     Globe2,
@@ -186,7 +187,7 @@ export default function PlaylistShow({
                     </p>
                     {playlist.description && (
                         <p className="am-subhead mx-auto mt-2 max-w-xl whitespace-pre-line text-[var(--am-label2)] lg:mx-0">
-                            {playlist.description}
+                            {formatText(playlist.description)}
                         </p>
                     )}
                     <div className="mt-4 lg:w-[420px]">

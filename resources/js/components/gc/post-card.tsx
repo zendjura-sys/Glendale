@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { QuoteSelection } from '@/components/gc/quote-selection';
 import { Link, router, usePage } from '@inertiajs/react';
 import {
@@ -692,7 +693,7 @@ export function PostCard({
                     </span>
                     {post.quoted.body && (
                         <span className="mt-1 line-clamp-3 block text-sm text-white/70">
-                            {post.quoted.body}
+                            {formatText(post.quoted.body)}
                         </span>
                     )}
                 </Link>
@@ -721,7 +722,7 @@ export function PostCard({
                     {post.shared.body &&
                         post.shared.body !== (post.body ?? '') && (
                             <span className="mt-1 line-clamp-3 block text-sm text-white/70">
-                                {post.shared.body}
+                                {formatText(post.shared.body)}
                             </span>
                         )}
                 </Link>

@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { Discussions } from '@/components/discussions/discussions';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import {
@@ -593,7 +594,7 @@ export default function GameShow({
                     )}
                     {d.summary && (
                         <p className="text-sm whitespace-pre-line text-white/75">
-                            {d.summary}
+                            {formatText(d.summary)}
                         </p>
                     )}
                     {game.links.length > 0 ? (
@@ -719,7 +720,7 @@ export default function GameShow({
                                             </span>
                                         </span>
                                         <span className="mt-0.5 line-clamp-2 block text-sm text-white/70 group-hover:text-white">
-                                            {post.body}
+                                            {formatText(post.body)}
                                         </span>
                                     </span>
                                 </Link>
@@ -1221,7 +1222,7 @@ export default function GameShow({
                                                 </Link>
                                             )}
                                             <p className="mt-2 text-sm whitespace-pre-line text-white/75">
-                                                {guide.body}
+                                                {formatText(guide.body)}
                                             </p>
                                             <GuideVotes
                                                 slug={game.slug}

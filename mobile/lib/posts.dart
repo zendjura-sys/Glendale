@@ -1,3 +1,4 @@
+import 'inline_format.dart';
 import 'ui/flat_glass.dart' show glassMenu, GlassSurface;
 import 'core/widgets/notched_card.dart';
 import 'dart:async';
@@ -456,7 +457,7 @@ class _PostCardState extends State<PostCard> {
                       child: Text.rich(
                         TextSpan(
                           children: [
-                            ..._hashtags(context, long && shownText.length > 420 ? '${shownText.substring(0, 420).trimRight()}… ' : shownText),
+                            ...formattedSpans(long && shownText.length > 420 ? '${shownText.substring(0, 420).trimRight()}… ' : shownText, plain: (part) => _hashtags(context, part)),
                             if (long)
                               TextSpan(
                                 text: tr('Показати повністю'),
@@ -1253,7 +1254,7 @@ class _CommentsThreadState extends State<CommentsThread> {
                                   text: '${text(mapOf(parent['user'])['first_name']) ?? ''}, ',
                                   style: body(14, color: const Color(0xFF9AA8FF)),
                                 ),
-                              TextSpan(text: shownText),
+                              ...formattedSpans(shownText),
                             ],
                           ),
                           style: body(14, color: ink.withValues(alpha: 0.88)).copyWith(height: 1.35),

@@ -541,6 +541,7 @@ export default function AdminModeration({
                             )}
                         </span>
                         <textarea
+                            data-plain
                             value={form.data.extra_words}
                             onChange={(e) =>
                                 form.setData('extra_words', e.target.value)

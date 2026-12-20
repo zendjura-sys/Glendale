@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { Head, Link } from '@inertiajs/react';
 import {
     ArrowLeft,
@@ -477,11 +478,11 @@ export default function LiveCastShow(initial: State) {
                                 <div className="min-w-0">
                                     {m.kind === 'event' ? (
                                         <span className="font-semibold break-words text-white">
-                                            {m.body}
+                                            {formatText(m.body)}
                                         </span>
                                     ) : m.kind === 'donation' ? (
                                         <span className="font-semibold break-words text-emerald-200">
-                                            {m.body}
+                                            {formatText(m.body)}
                                         </span>
                                     ) : (
                                         <>
@@ -495,7 +496,7 @@ export default function LiveCastShow(initial: State) {
                                                 </span>
                                             ) : (
                                                 <span className="break-words text-white/70">
-                                                    {m.body}
+                                                    {formatText(m.body)}
                                                 </span>
                                             )}
                                         </>

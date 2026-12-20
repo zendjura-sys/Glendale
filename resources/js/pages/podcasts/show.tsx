@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import {
     ArrowLeft,
@@ -83,7 +84,7 @@ export default function PodcastShow({
                         )}
                         {podcast.description && (
                             <p className="mt-2 text-sm whitespace-pre-line text-white/70">
-                                {podcast.description}
+                                {formatText(podcast.description)}
                             </p>
                         )}
                         <div className="mt-3 flex items-center gap-3">
@@ -255,7 +256,7 @@ export default function PodcastShow({
                             </div>
                             {e.description && (
                                 <p className="mt-2 text-sm whitespace-pre-line text-white/70">
-                                    {e.description}
+                                    {formatText(e.description)}
                                 </p>
                             )}
                             <audio

@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import {
     CreditCard,
@@ -249,7 +250,7 @@ export default function AdminPlus({
                                 </Pill>
                                 {g.note && (
                                     <span className="text-xs text-white/45">
-                                        {g.note}
+                                        {formatText(g.note)}
                                     </span>
                                 )}
                                 <span className="ml-auto text-xs text-white/50">

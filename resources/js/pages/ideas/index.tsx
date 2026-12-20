@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { Head, InfiniteScroll, Link, router, useForm } from '@inertiajs/react';
 import { ChevronUp, Lightbulb, Plus } from 'lucide-react';
 import { useState } from 'react';
@@ -267,13 +268,13 @@ function IdeaRow({ idea, canManage }: { idea: IdeaItem; canManage: boolean }) {
                 </div>
                 {idea.body && (
                     <p className="mt-1 text-sm whitespace-pre-line text-white/65">
-                        {idea.body}
+                        {formatText(idea.body)}
                     </p>
                 )}
                 {idea.answer && (
                     <p className="gc-solid-2 mt-2 rounded-xl px-3 py-2 text-sm text-white/80">
                         <span className="text-white/45">{tr('Команда:')}</span>{' '}
-                        {idea.answer}
+                        {formatText(idea.answer)}
                     </p>
                 )}
                 <p className="mt-2 text-xs text-white/40">

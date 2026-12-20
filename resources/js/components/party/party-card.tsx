@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { Link } from '@inertiajs/react';
 import {
     ArrowUp,
@@ -163,7 +164,7 @@ export function PartyCard({ party }: { party: PartyCardData }) {
 
             {party.note && (
                 <p className="line-clamp-2 text-[13px] leading-relaxed text-white/55">
-                    {party.note}
+                    {formatText(party.note)}
                 </p>
             )}
 

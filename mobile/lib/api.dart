@@ -168,7 +168,7 @@ class Api {
       'X-Locale': I18n.requested,
       'X-GameCon-Device': device,
       if (body != null) 'Content-Type': 'application/json',
-      if (bearer != null) 'Authorization': 'Bearer ${bearer}',
+      if (bearer != null) 'Authorization': 'Bearer $bearer',
       ...?extra,
     };
     final encoded = body == null ? null : jsonEncode(body);

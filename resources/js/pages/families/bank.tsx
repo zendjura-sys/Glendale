@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { router, useForm } from '@inertiajs/react';
 import { InfiniteScroll } from '@/components/families/section-embed';
 import { BankChart } from '@/components/families/bank-chart';
@@ -272,7 +273,7 @@ export default function FamilyBank(props: Props) {
                                                 </div>
                                                 {(t.comment || t.actor) && (
                                                     <div className="max-w-xs truncate text-xs text-white/40">
-                                                        {t.comment}
+                                                        {formatText(t.comment)}
                                                         {t.actor &&
                                                             ` · ${t.actor}`}
                                                     </div>

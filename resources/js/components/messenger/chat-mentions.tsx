@@ -2,6 +2,7 @@ import { Link } from '@inertiajs/react';
 import { Hash } from 'lucide-react';
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
+import { formatText } from '@/components/gc/inline-format';
 import { UserAvatar } from '@/components/gc/user-avatar';
 import { withEmoji } from './chat-game';
 import { api } from '@/lib/api';
@@ -114,52 +115,54 @@ export function ChatText({
         [rooms],
     );
 
-    return text.split(TOKEN).map((part, i) => {
-        if (part.startsWith('@') && part.length > 2) {
-            return (
-                <Link
-                    key={i}
-                    href={`/${part.slice(1)}`}
-                    className="rounded-md bg-[var(--gc-accent)]/15 px-1 font-medium text-[var(--gc-accent)] hover:bg-[var(--gc-accent)]/25"
-                >
-                    {part}
-                </Link>
-            );
-        }
-        if (part.startsWith('#') && part.length > 1) {
-            const key = part
-                .slice(1)
-                .replace(/[-_]+$/, '')
-                .toLowerCase();
-            const room = bySlug.get(key);
-            if (room) {
+    return formatText(text, (value) =>
+        value.split(TOKEN).map((part, i) => {
+            if (part.startsWith('@') && part.length > 2) {
                 return (
                     <Link
                         key={i}
-                        href={room.href}
-                        preserveScroll
-                        className="inline-flex items-baseline gap-0.5 rounded-md bg-[var(--gc-accent)]/15 px-1 font-medium text-[var(--gc-accent)] hover:bg-[var(--gc-accent)]/25"
-                    >
-                        <Hash className="size-3 self-center" />
-                        {room.name}
-                    </Link>
-                );
-            }
-            if (topicsOn) {
-                return (
-                    <Link
-                        key={i}
-                        href={`/t/${encodeURIComponent(key)}`}
-                        className="font-medium text-sky-400 hover:text-white"
+                        href={`/${part.slice(1)}`}
+                        className="rounded-md bg-[var(--gc-accent)]/15 px-1 font-medium text-[var(--gc-accent)] hover:bg-[var(--gc-accent)]/25"
                     >
                         {part}
                     </Link>
                 );
             }
-        }
+            if (part.startsWith('#') && part.length > 1) {
+                const key = part
+                    .slice(1)
+                    .replace(/[-_]+$/, '')
+                    .toLowerCase();
+                const room = bySlug.get(key);
+                if (room) {
+                    return (
+                        <Link
+                            key={i}
+                            href={room.href}
+                            preserveScroll
+                            className="inline-flex items-baseline gap-0.5 rounded-md bg-[var(--gc-accent)]/15 px-1 font-medium text-[var(--gc-accent)] hover:bg-[var(--gc-accent)]/25"
+                        >
+                            <Hash className="size-3 self-center" />
+                            {room.name}
+                        </Link>
+                    );
+                }
+                if (topicsOn) {
+                    return (
+                        <Link
+                            key={i}
+                            href={`/t/${encodeURIComponent(key)}`}
+                            className="font-medium text-sky-400 hover:text-white"
+                        >
+                            {part}
+                        </Link>
+                    );
+                }
+            }
 
-        return <span key={i}>{withEmoji(part, emoji)}</span>;
-    });
+            return <span key={i}>{withEmoji(part, emoji)}</span>;
+        }),
+    );
 }
 
 /** Що людина зараз набирає після @ чи # (біля курсора). */

@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { Link, router, useForm } from '@inertiajs/react';
 import {
     CalendarDays,
@@ -110,7 +111,7 @@ export function EventCard({ event }: { event: CalendarEvent }) {
                 <h3 className="mt-1 font-semibold text-white">{event.title}</h3>
                 {event.description && (
                     <p className="mt-0.5 line-clamp-2 text-sm text-white/60">
-                        {event.description}
+                        {formatText(event.description)}
                     </p>
                 )}
                 {event.games && event.games.length > 1 && (

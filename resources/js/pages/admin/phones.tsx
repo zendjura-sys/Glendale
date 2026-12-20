@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { Lock, Search, Settings2, Trash2, Wand2 } from 'lucide-react';
 import { useState } from 'react';
@@ -368,7 +369,7 @@ export default function AdminPhones({
                                 )}
                                 {r.note && (
                                     <span className="text-xs text-white/45">
-                                        {r.note}
+                                        {formatText(r.note)}
                                     </span>
                                 )}
                                 <button

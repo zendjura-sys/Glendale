@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { BarChart3, Check, Lock, Plus, X } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
 import { useEffect, useState } from 'react';
@@ -214,7 +215,7 @@ export function PollCard({
                     own ? 'text-white' : 'text-white',
                 )}
             >
-                {message.body}
+                {formatText(message.body)}
             </p>
             <ul className="mt-2 space-y-1.5">
                 {poll.options.map((o, i) => {

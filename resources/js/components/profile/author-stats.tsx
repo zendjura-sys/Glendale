@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { Link } from '@inertiajs/react';
 import { BarChart3, Eye, Heart, MessageCircle, PenLine } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -132,7 +133,7 @@ export function AuthorStatsButton({ className }: { className?: string }) {
                                             className="gc-solid-2 block rounded-xl p-3 transition hover:bg-[var(--gc-l3)]"
                                         >
                                             <p className="truncate text-sm text-white">
-                                                {post.excerpt}
+                                                {formatText(post.excerpt)}
                                             </p>
                                             <p className="mt-1 flex gap-3 text-xs text-white/45 tabular-nums">
                                                 <span>👁 {post.views}</span>

@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { Head, Link, router } from '@inertiajs/react';
 import { Check, ExternalLink, Pencil, Plus, Undo2, X } from 'lucide-react';
 import { useState } from 'react';
@@ -270,7 +271,7 @@ export default function AdminPartners({
                             </div>
                             {item.note && (
                                 <p className="mt-3 text-sm whitespace-pre-line text-white/75">
-                                    {item.note}
+                                    {formatText(item.note)}
                                 </p>
                             )}
                             {item.link && (

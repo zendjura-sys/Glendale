@@ -1,3 +1,4 @@
+import { formatText } from '@/components/gc/inline-format';
 import { visibleGroups } from '@/layouts/admin-layout';
 import { Deferred, Head, Link, usePage } from '@inertiajs/react';
 import { ActivityHeatmap } from '@/components/admin/activity-heatmap';
@@ -521,7 +522,7 @@ export default function AdminDashboard({
                                         · {timeAgo(p.created_at)}
                                     </span>
                                     <span className="line-clamp-2 text-sm text-white/70">
-                                        {p.body || tr('Фото')}
+                                        {formatText(p.body) || tr('Фото')}
                                     </span>
                                 </Link>
                                 <span className="flex shrink-0 flex-col items-end gap-1 text-xs text-white/40">
