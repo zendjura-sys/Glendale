@@ -448,7 +448,7 @@ class DeveloperPortalController extends Controller
     public function buyPro(Request $request): \Symfony\Component\HttpFoundation\Response
     {
         app(Plugins::class)->ensure('developers');
-        $request->validate(['consent' => ['accepted']], ['consent.accepted' => 'Підтвердіть, що просите почати надання послуги одразу.']);
+        $request->validate(['consent' => ['accepted']], ['consent.accepted' => 'Підтвердьте згоду з умовами та правилами використання GameCon.']);
         $order = app(Checkout::class)->start($request->user(), DeveloperPro::PRODUCT, [], false, false);
         if ($order->page_url !== null && $order->status === PaymentOrder::PENDING) {
             return Inertia::location($order->page_url);

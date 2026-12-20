@@ -36,10 +36,10 @@ class ChatRestrictions
 
         if ($kind === self::TIMEOUT) {
             $targetRow->update(['timeout_until' => $until]);
-            $this->messenger->noticeBy($conversation, $actor, $this->messenger->genderVerb($actor, 'заборонив', 'заборонила')." {$target->name} писати до {$when}");
+            $this->messenger->noticeBy($conversation, $actor, $actor->genderForm('заборонив', 'заборонила', 'забороняє')." {$target->name} писати до {$when}");
         } else {
             $targetRow->update(['banned_until' => $until, 'left_at' => now(), 'role' => ConversationParticipant::ROLE_MEMBER, 'timeout_until' => null]);
-            $this->messenger->noticeBy($conversation, $actor, $this->messenger->genderVerb($actor, 'виключив', 'виключила')." {$target->name} до {$when}");
+            $this->messenger->noticeBy($conversation, $actor, $actor->genderForm('виключив', 'виключила', 'виключає')." {$target->name} до {$when}");
         }
 
         return $targetRow;
@@ -52,7 +52,7 @@ class ChatRestrictions
             return;
         }
         $targetRow->update(['timeout_until' => null, 'banned_until' => null]);
-        $this->messenger->noticeBy($conversation, $actor, $this->messenger->genderVerb($actor, 'зняв', 'зняла')." обмеження з {$target->name}");
+        $this->messenger->noticeBy($conversation, $actor, $actor->genderForm('зняв', 'зняла', 'знімає')." обмеження з {$target->name}");
     }
 
     /**

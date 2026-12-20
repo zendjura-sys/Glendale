@@ -185,7 +185,7 @@ class Tournaments
         abort_unless($submission->tournament_id === $tournament->id, 404);
         abort_unless($submission->status === TournamentSubmission::PENDING, 422, 'Результат уже перевірено.');
         $submission->update(['status' => $approve ? TournamentSubmission::APPROVED : TournamentSubmission::REJECTED, 'reviewed_by' => $reviewer->id]);
-        $submission->entry->user->notify(new TournamentNotice($tournament, $approve ? 'зарахував(-ла) ваш результат у челенджі' : 'відхилив(-ла) ваш результат у челенджі'));
+        $submission->entry->user->notify(new TournamentNotice($tournament, $approve ? 'Ваш результат у челенджі зараховано' : 'Ваш результат у челенджі відхилено'));
     }
 
     public function finish(Tournament $tournament): void

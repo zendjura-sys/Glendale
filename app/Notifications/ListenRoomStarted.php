@@ -28,7 +28,7 @@ class ListenRoomStarted extends Notification
         return [
             'kind' => 'listen_room',
             'actor_id' => $this->actor->id,
-            'text' => 'відкрив(-ла) кімнату «Слухати разом» · '.$this->group,
+            'text' => $this->actor->genderForm('відкрив кімнату «Слухати разом» · ', 'відкрила кімнату «Слухати разом» · ', 'запрошує до кімнати «Слухати разом» · ').$this->group,
             'excerpt' => $this->party->title,
             'url' => '/listen/'.$this->party->code,
         ];

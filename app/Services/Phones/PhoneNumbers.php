@@ -487,7 +487,7 @@ class PhoneNumbers
             $this->random($from, force: true);
         }
         $to->mergePref(['phone_prompt' => false]);
-        $from->notify(new BillingNotice('phone_offer_result', $to->name.' прийняв(-ла) номер '.$number->formatted().'.', '/phone'));
+        $from->notify(new BillingNotice('phone_offer_result', $to->name.$to->genderForm(' прийняв номер ', ' прийняла номер ', ' — номер прийнято: ').$number->formatted().'.', '/phone'));
 
         return $number;
     }
@@ -497,7 +497,7 @@ class PhoneNumbers
     {
         $this->close($offer, $to->id, 'to_user_id', 'declined');
         $offer->number->update(['gift_to' => null]);
-        $offer->from->notify(new BillingNotice('phone_offer_result', $to->name.' відмовився(-лась) від номера '.$offer->number->formatted().'.', '/phone'));
+        $offer->from->notify(new BillingNotice('phone_offer_result', $to->name.$to->genderForm(' відмовився від номера ', ' відмовилася від номера ', ' — відмова від номера ').$offer->number->formatted().'.', '/phone'));
     }
 
     /** Дарувальник чи власник скасовує свою пропозицію. */

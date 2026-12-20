@@ -1,3 +1,4 @@
+import { genderForm } from '@/lib/format';
 import { Link, router } from '@inertiajs/react';
 import { useCallback, useEffect, useState } from 'react';
 import { UserAvatar } from '@/components/gc/user-avatar';
@@ -67,7 +68,7 @@ export type RailData = {
         max: number | null;
         featured: boolean;
     }[];
-    requests: UserCard[];
+    requests: (UserCard & { gender?: string | null })[];
     requests_total: number;
     contacts: Contact[];
     contacts_total: number;
@@ -144,7 +145,11 @@ export function FriendRequests({
                                 >
                                     {user.name}
                                 </Link>{' '}
-                                {tr('хоче додати вас у друзі')}
+                                {genderForm(user.gender, {
+                                    male: tr('надіслав вам заявку в друзі'),
+                                    female: tr('надіслала вам заявку в друзі'),
+                                    neutral: tr('хоче додати вас у друзі'),
+                                })}
                             </span>
                         </p>
                         <div className="mt-3 grid grid-cols-2 gap-2">

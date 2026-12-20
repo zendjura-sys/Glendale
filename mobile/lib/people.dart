@@ -1268,7 +1268,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
           EmptyState(
             icon: LucideIcons.pencil,
             title: tr('На стіні поки порожньо'),
-            text: self ? tr('Розкажіть світу щось цікаве — перший запис завжди найкращий.') : tr('{v} ще нічого не публікував(-ла).', {'v': text(profile['first_name']) ?? 'Гравець'}),
+            text: self ? tr('Розкажіть світу щось цікаве — перший запис завжди найкращий.') : genderForm(
+              profile['gender'],
+              male: tr('{v} ще нічого не публікував.', {'v': text(profile['first_name']) ?? profile['name']}),
+              female: tr('{v} ще нічого не публікувала.', {'v': text(profile['first_name']) ?? profile['name']}),
+              neutral: tr('Тут поки немає публікацій.'),
+            ),
           )
         else if (open) ...[
           for (final post in pager.posts) PostCard(key: ValueKey('wall-${post['id']}'), post: post, onDeleted: () => pager.posts.remove(post)),
@@ -1287,6 +1292,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
           padding: const EdgeInsets.only(bottom: 12),
           child: Text(text(profile['about'])!, style: body(14, color: soft).copyWith(height: 1.5)),
         ),
+      if (profile['gender'] == 'male' || profile['gender'] == 'female')
+        _Fact(icon: LucideIcons.user, label: profile['gender'] == 'male' ? tr('Стать: чоловіча') : tr('Стать: жіноча')),
       if (text(profile['city']) != null) _Fact(icon: LucideIcons.mapPin, label: text(profile['city'])!),
       if (birthday != null) _Fact(icon: LucideIcons.cake, label: _birthday(birthday)),
       if (website != null)
@@ -1313,9 +1320,6 @@ class _Presence extends StatelessWidget {
   Widget build(BuildContext context) {
     final online = profile['is_online'] == true;
     final seen = text(profile['last_seen_at']);
-    final female = profile['gender'] == 'female';
-    final male = profile['gender'] == 'male';
-    final was = female ? tr('була') : (male ? tr('був') : tr('був(-ла)'));
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -1325,7 +1329,7 @@ class _Presence extends StatelessWidget {
           decoration: BoxDecoration(color: online ? green : faint, shape: BoxShape.circle),
         ),
         const SizedBox(width: 6),
-        Text(online ? tr('онлайн') : (seen == null ? tr('не в мережі') : tr('{was} в мережі {v}', {'was': was, 'v': ago(seen)})), style: body(12.5, color: muted)),
+        Text(online ? tr('онлайн') : (seen == null ? tr('не в мережі') : lastActivity(profile['gender'], ago(seen))), style: body(12.5, color: muted)),
       ],
     );
   }

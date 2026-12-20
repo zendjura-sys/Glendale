@@ -27,7 +27,7 @@ class ReferralActivated extends Notification
         return [
             'kind' => 'referral_joined',
             'actor_id' => $this->actor->id,
-            'text' => 'тепер активний друг за вашим запрошенням',
+            'text' => $this->actor->genderForm('тепер активний друг за вашим запрошенням', 'тепер активна подруга за вашим запрошенням', 'тепер серед активних друзів за вашим запрошенням'),
             'excerpt' => $this->next === null
                 ? 'Активних друзів: '.$this->active.' — усі нагороди отримано'
                 : 'Активних друзів: '.$this->active.' — до наступної нагороди ще '.($this->next - $this->active),

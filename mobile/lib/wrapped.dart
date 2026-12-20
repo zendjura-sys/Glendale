@@ -416,7 +416,7 @@ class _StoryState extends State<_Story> with SingleTickerProviderStateMixin {
         Text(tr('Твій {year} у GameCon', {'year': year}), style: display(42, color: Colors.white)),
         const SizedBox(height: 16),
         Text(
-          w['joined_this_year'] == true ? tr('Ти з нами з цього року — і вже стільки встиг(-ла)!') : tr('Згадаймо, яким він був.'),
+          w['joined_this_year'] == true ? tr('Твій перший рік з нами — і вже стільки досягнень!') : tr('Згадаймо, яким він був.'),
           style: body(19, color: Colors.white.withValues(alpha: 0.8)),
         ),
         if (activeDays > 0) ...[

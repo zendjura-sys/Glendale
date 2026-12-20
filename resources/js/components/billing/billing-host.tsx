@@ -1,3 +1,4 @@
+import { TermsConsent } from '@/components/billing/terms-consent';
 import { router, usePage } from '@inertiajs/react';
 import { Sk, TextSkeleton } from '@/components/gc/skeletons';
 import { CheckCircle2, Loader2, ShieldCheck, Tag, X } from 'lucide-react';
@@ -134,7 +135,6 @@ function PurchaseDialog({
     const [quote, setQuote] = useState<Quote | null>(null);
     const [renew, setRenew] = useState(true);
     const [saveCard, setSaveCard] = useState(billing.save_card);
-    // Згода на негайне надання цифрової послуги (ЗУ «Про захист прав споживачів»): без неї оплата недоступна.
     const [consent, setConsent] = useState(false);
     const [code, setCode] = useState('');
     const [busy, setBusy] = useState(false);
@@ -163,7 +163,7 @@ function PurchaseDialog({
         renew: renewable && renew,
         save_card: renewable && renew && saveCard,
         // Без оплати карткою (повністю балансом) погоджуватися нема на що — галочки не показуємо.
-        consent: consent || quote?.amount === 0,
+        consent,
     });
 
     const finish = (order: PaymentOrderCard, redirect: string | null) => {
@@ -393,26 +393,17 @@ function PurchaseDialog({
                             </label>
                         )}
 
-                    {quote.amount > 0 && (
-                        <label className="flex cursor-pointer items-start gap-3 rounded-2xl bg-(--gc-l2) p-3.5">
-                            <input
-                                type="checkbox"
-                                checked={consent}
-                                onChange={(e) => setConsent(e.target.checked)}
-                                className="mt-0.5 size-4 shrink-0 accent-primary"
-                            />
-                            <span className="text-xs leading-relaxed text-(--gc-text-2)">
-                                {renewable
-                                    ? tr(
-                                          'Прошу почати надання послуги одразу. Розумію, що підписку можна повернути лише протягом 24 годин від оплати, а після цього — тільки вимкнути продовження.',
-                                      )
-                                    : tr(
-                                          'Прошу почати надання послуги одразу й розумію, що після цього втрачаю право на відмову від договору: кошти за цю послугу не повертаються.',
-                                      )}
-                            </span>
-                        </label>
-                    )}
-
+                    <label className="flex cursor-pointer items-start gap-3 rounded-2xl bg-(--gc-l2) p-3.5">
+                        <input
+                            type="checkbox"
+                            checked={consent}
+                            onChange={(e) => setConsent(e.target.checked)}
+                            className="mt-0.5 size-4 shrink-0 accent-primary"
+                        />
+                        <span className="text-xs leading-relaxed text-(--gc-text-2)">
+                            <TermsConsent />
+                        </span>
+                    </label>
                     {!quote.available && quote.amount > 0 ? (
                         <p className="rounded-2xl bg-amber-500/10 p-3 text-sm text-(--gc-text)">
                             {tr(
@@ -424,9 +415,7 @@ function PurchaseDialog({
                             <button
                                 type="button"
                                 className={cn(primary, 'w-full')}
-                                disabled={
-                                    busy || (quote.amount > 0 && !consent)
-                                }
+                                disabled={busy || !consent}
                                 onClick={pay}
                             >
                                 {busy && (

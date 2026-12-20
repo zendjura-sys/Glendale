@@ -145,18 +145,22 @@ export function plural(count: number, forms: [string, string, string]): string {
 }
 
 export function lastSeen(iso: string | null, gender?: string | null): string {
-    if (!iso) {
-        return tr('давно не заходив(-ла)');
-    }
+    if (!iso) return tr('Давно не в мережі');
+    const time = timeAgo(iso);
+    return genderForm(gender, {
+        male: tr('Був у мережі {time}', { time }),
+        female: tr('Була в мережі {time}', { time }),
+        neutral: tr('Остання активність {time}', { time }),
+    });
+}
 
-    const verb =
-        gender === 'female'
-            ? tr('була')
-            : gender === 'male'
-              ? tr('був')
-              : tr('був(-ла)');
-
-    return tr('{verb} в мережі {timeAgo}', { verb, timeAgo: timeAgo(iso) });
+export function genderForm(
+    gender: string | null | undefined,
+    forms: Record<'male' | 'female' | 'neutral', string>,
+): string {
+    return gender === 'male' || gender === 'female'
+        ? forms[gender]
+        : forms.neutral;
 }
 
 export function initials(name: string): string {

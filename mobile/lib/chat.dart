@@ -1406,7 +1406,7 @@ class _ChatScreenState extends State<ChatScreen> {
     final reversed = messages.reversed.toList();
     final subtitle = group
         ? '${chat['members_count']} ${plural(intOf(chat['members_count']), 'учасник', 'учасники', 'учасників')}'
-        : (peer?['is_online'] == true ? tr('онлайн') : (text(peer?['last_seen_at']) != null ? tr('був(-ла) {v}', {'v': ago(peer?['last_seen_at'])}) : ''));
+        : (peer?['is_online'] == true ? tr('онлайн') : (text(peer?['last_seen_at']) != null ? lastActivity(peer?['gender'], ago(peer?['last_seen_at'])) : ''));
 
     return Padding(
       padding: EdgeInsets.fromLTRB(10, siteHeaderInset(context) + 4, 10, 0),

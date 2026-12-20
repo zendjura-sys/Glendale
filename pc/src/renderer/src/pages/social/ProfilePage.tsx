@@ -101,6 +101,7 @@ export function ProfilePage({ username }: { username: string }) {
                         <h1 className="truncate text-2xl font-bold">{u.name}</h1>
                         <p className="truncate text-sm text-white/55">
                             @{u.username}
+                            {u.gender === 'female' ? ' · Стать: жіноча' : u.gender === 'male' ? ' · Стать: чоловіча' : ''}
                             {u.status ? ` · ${u.status}` : ''}
                             {u.playing?.label ? ` · 🎮 ${u.playing.label}` : ''}
                         </p>

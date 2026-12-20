@@ -127,7 +127,7 @@ class Messenger
                 ]);
             }
 
-            $this->system($conversation, $owner, $this->verb($owner, 'створив', 'створила')." бесіду «{$title}»");
+            $this->system($conversation, $owner, $owner->genderForm('створив', 'створила', 'створює')." бесіду «{$title}»");
 
             return $conversation;
         });
@@ -166,7 +166,7 @@ class Messenger
             }
 
             $names = User::query()->whereIn('id', $ids)->pluck('name')->implode(', ');
-            $this->system($conversation, $actor, $this->verb($actor, 'додав', 'додала')." {$names}");
+            $this->system($conversation, $actor, $actor->genderForm('додав', 'додала', 'додає')." {$names}");
         });
 
         $this->broadcastUpdated($conversation);
@@ -203,8 +203,8 @@ class Messenger
                 $conversation,
                 $actor,
                 $leaving
-                    ? $this->verb($actor, 'вийшов', 'вийшла').' з бесіди'
-                    : $this->verb($actor, 'виключив', 'виключила')." {$target->name}",
+                    ? $actor->genderForm('вийшов', 'вийшла', 'виходить').' з бесіди'
+                    : $actor->genderForm('виключив', 'виключила', 'виключає')." {$target->name}",
             );
         });
 
@@ -249,7 +249,7 @@ class Messenger
         }
 
         $conversation->update(['title' => $title]);
-        $this->system($conversation, $actor, $this->verb($actor, 'змінив', 'змінила')." назву на «{$title}»");
+        $this->system($conversation, $actor, $actor->genderForm('змінив', 'змінила', 'змінює')." назву на «{$title}»");
         $this->broadcastUpdated($conversation);
     }
 
@@ -1032,11 +1032,6 @@ class Messenger
         return $message;
     }
 
-    public function genderVerb(User $user, string $male, string $female): string
-    {
-        return $this->verb($user, $male, $female);
-    }
-
     private function system(Conversation $conversation, User $actor, string $text): Message
     {
         $message = $conversation->messages()->create([
@@ -1057,15 +1052,6 @@ class Messenger
     private function touch(Conversation $conversation, Message $message): void
     {
         $conversation->forceFill(['last_message_id' => $message->id, 'last_message_at' => $message->created_at])->save();
-    }
-
-    private function verb(User $user, string $male, string $female): string
-    {
-        return match ($user->gender) {
-            'female' => $female,
-            'male' => $male,
-            default => "{$male}(-ла)",
-        };
     }
 
     private function broadcastNew(Conversation $conversation, Message $message): void

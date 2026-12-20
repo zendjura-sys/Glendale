@@ -1,3 +1,4 @@
+import { genderForm } from '@/lib/format';
 import { formatText } from '@/components/gc/inline-format';
 import { Link, router, usePage } from '@inertiajs/react';
 import {
@@ -434,6 +435,7 @@ function RulesDialog({
     rulesHref: string;
     onAccept: () => Promise<void>;
 }) {
+    const gender = usePage().props.auth.user?.gender;
     const [agree, setAgree] = useState(false);
     const [busy, setBusy] = useState(false);
 
@@ -460,7 +462,13 @@ function RulesDialog({
                         onChange={(event) => setAgree(event.target.checked)}
                         className="size-4 accent-gc-indigo"
                     />
-                    {tr('Я прочитав(-ла) правила й погоджуюся з ними')}
+                    {genderForm(gender, {
+                        male: tr('Я прочитав правила й погоджуюся з ними'),
+                        female: tr('Я прочитала правила й погоджуюся з ними'),
+                        neutral: tr(
+                            'Підтверджую ознайомлення з правилами й погоджуюся з ними',
+                        ),
+                    })}
                 </label>
                 <button
                     type="button"

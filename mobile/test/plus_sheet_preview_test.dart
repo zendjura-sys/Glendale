@@ -1,3 +1,4 @@
+import 'package:gamecon/api.dart' show directApk;
 // Шторка GameCon+: переваги картками, оформлення (колір і анімація ніку, рамка, кольори, шапка)
 // і кнопки над системною смугою жестів. Знімки — лише локально: GC_SHOTS=dir.
 import 'dart:convert';
@@ -169,7 +170,13 @@ void main() {
       // Google Play у тесті не відповідає — блок покупки чекає тайм-аут і пояснює причину.
       await tester.pump(const Duration(seconds: 9));
       await tester.pump(const Duration(milliseconds: 300));
-      expect(find.text('Покупка доступна у версії застосунку з Google Play.'), findsOneWidget);
+      if (directApk) {
+        expect(find.text('GameCon+ на місяць'), findsOneWidget);
+        expect(find.text('Підписатися'), findsNWidgets(2));
+        expect(find.textContaining('Google Play'), findsNothing);
+      } else {
+        expect(find.text('Покупка доступна у версії застосунку з Google Play.'), findsOneWidget);
+      }
       expect(find.text('Оформлення'), findsNothing);
       final sheet = tester.state<ScrollableState>(find.ancestor(of: find.text('Що дає GameCon+'), matching: find.byType(Scrollable)).first);
       sheet.position.jumpTo(sheet.position.maxScrollExtent);

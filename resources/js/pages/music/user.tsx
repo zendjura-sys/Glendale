@@ -103,7 +103,7 @@ export default function MusicUser({
                 <EmptyNote
                     icon={<Headphones className="size-12" />}
                     title={tr('Тут поки тихо')}
-                    text={tr('{name} ще не додав(-ла) пісень.', {
+                    text={tr('У колекції {name} поки немає пісень.', {
                         name: owner.first_name || owner.name,
                     })}
                 />

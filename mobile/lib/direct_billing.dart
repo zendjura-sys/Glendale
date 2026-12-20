@@ -16,7 +16,7 @@ Future<void> directCheckout(BuildContext context, String product, {Map<String, O
   final paid = await showGcSheet<bool>(
     context,
     title: tr('Підтвердження покупки'),
-    builder: (_) => DirectPayment(api: session.api, product: product, input: input),
+    builder: (_) => DirectPayment(gender: text(session.me?['gender']), api: session.api, product: product, input: input),
   );
   if (paid != true) return;
   if (context.mounted) {
@@ -29,7 +29,8 @@ Future<void> directCheckout(BuildContext context, String product, {Map<String, O
 String _uah(int value) => '${value ~/ 100},${(value % 100).toString().padLeft(2, '0')} ₴';
 
 class DirectPayment extends StatefulWidget {
-  const DirectPayment({required this.api, required this.product, required this.input, super.key});
+  const DirectPayment({required this.api, required this.product, required this.input, this.gender, super.key});
+  final String? gender;
   final Api api;
   final String product;
   final Map<String, Object> input;
@@ -173,10 +174,12 @@ class _DirectPaymentState extends State<DirectPayment> with WidgetsBindingObserv
                 controlAffinity: ListTileControlAffinity.leading,
                 value: consent,
                 onChanged: busy ? null : (v) => setState(() => consent = v == true),
-                title: Text(
-                  tr('Прошу надати послугу одразу й погоджуюся з втратою права на відмову після початку її надання.'),
-                  style: body(14),
-                ),
+                title: Text(genderForm(
+                  widget.gender,
+                  male: tr('Згоден з умовами та правилами використання GameCon.'),
+                  female: tr('Згодна з умовами та правилами використання GameCon.'),
+                  neutral: tr('Погоджуюся з умовами та правилами використання GameCon.'),
+                ), style: body(14)),
               ),
               PrimaryButton(
                 label: widget.input['gift_to'] != null

@@ -1,3 +1,4 @@
+import { TermsConsent } from '@/components/billing/terms-consent';
 import { Head, router, usePage } from '@inertiajs/react';
 import { Check, Sparkles } from 'lucide-react';
 import { useState } from 'react';
@@ -127,9 +128,7 @@ export default function Shop({ items }: { items: Item[] }) {
                             onChange={(e) => setAgree(e.target.checked)}
                             className="mt-1"
                         />
-                        {tr(
-                            'Прошу почати надання послуги одразу після оплати.',
-                        )}
+                        <TermsConsent />
                     </label>
                 </section>
 

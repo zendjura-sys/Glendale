@@ -130,7 +130,7 @@ class Recaps
         TimeCapsule::query()->with('author')->whereNull('delivered_at')->where('open_at', '<=', now())->chunkById(100, function ($capsules) use (&$sent) {
             foreach ($capsules as $capsule) {
                 $capsule->forceFill(['delivered_at' => now()])->save();
-                $text = $capsule->to_type === 'self' ? 'Ваша капсула часу відкрилася' : 'надіслав(-ла) вам капсулу часу — вона відкрилася';
+                $text = $capsule->to_type === 'self' ? 'Ваша капсула часу відкрилася' : $capsule->author->genderForm('надіслав вам капсулу часу — вона відкрилася', 'надіслала вам капсулу часу — вона відкрилася', '— відкрилася ваша капсула часу');
                 foreach (User::query()->whereIn('id', $capsule->recipientIds())->get() as $user) {
                     $user->notify(new RecapNotice('time_capsule', $text, '/capsules', null, ['actor_id' => $capsule->to_type === 'self' ? null : $capsule->author_id]));
                     $sent++;

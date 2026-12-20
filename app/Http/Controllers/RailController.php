@@ -64,7 +64,7 @@ class RailController extends Controller
                 ->orderByDesc('last_seen_at')->limit(6)->get()
                 ->map(fn (User $u) => [...$u->toCard(), 'playing' => $u->playing()])->values(),
             'requests' => $friendships->incomingQuery($user)->latest('id')->limit(3)->get()
-                ->map(fn (User $u) => $u->toCard())->values(),
+                ->map(fn (User $u) => [...$u->toCard(), 'gender' => $u->is_private ? null : $u->gender])->values(),
             'requests_total' => $friendships->incomingCount($user),
             'contacts' => $contacts->map(fn (User $u) => [
                 ...$u->toCard(),

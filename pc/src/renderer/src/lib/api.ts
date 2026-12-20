@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-export type User = { id: number; name: string; username?: string; avatar_url?: string | null; is_online?: boolean; first_name?: string };
+export type User = { id: number; gender?: 'male' | 'female' | null; name: string; username?: string; avatar_url?: string | null; is_online?: boolean; first_name?: string };
 
 export type HiddenSection = { key: string; name: string; description?: string };
 

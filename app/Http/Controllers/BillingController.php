@@ -75,10 +75,9 @@ class BillingController extends Controller
             'gift_at' => ['nullable', 'date_format:Y-m-d'],
             'renew' => ['boolean'],
             'save_card' => ['boolean'],
-            // Згода на негайне надання цифрової послуги й втрату права на відмову (оферта 7.3, Політика повернення).
             'consent' => ['accepted'],
-        ], ['consent.accepted' => 'Підтвердіть, що просите почати надання послуги одразу (галочка над кнопкою оплати).']);
-        Log::info('billing.consent', ['user' => $request->user()->id, 'product' => $data['product'], 'ip' => $request->ip(), 'at' => now()->toIso8601String()]);
+        ], ['consent.accepted' => 'Підтвердьте згоду з умовами та правилами використання GameCon.']);
+        Log::info('billing.consent', ['scope' => 'terms', 'user' => $request->user()->id, 'product' => $data['product'], 'ip' => $request->ip(), 'at' => now()->toIso8601String()]);
         $order = $this->checkout->start($request->user(), $data['product'], $data, $request->boolean('renew'), $request->boolean('save_card'));
 
         return response()->json([
@@ -132,8 +131,8 @@ class BillingController extends Controller
             'phone_operator' => ['nullable', 'digits:2'],
             'phone_digits' => ['nullable', 'digits:7'],
             'gift_to' => ['nullable', 'integer'],
-        ]);
-        Log::info('billing.consent', ['user' => $request->user()->id, 'product' => $product, 'channel' => 'direct-apk', 'at' => now()->toIso8601String()]);
+        ], ['consent.accepted' => 'Підтвердьте згоду з умовами та правилами використання GameCon.']);
+        Log::info('billing.consent', ['scope' => 'terms', 'user' => $request->user()->id, 'product' => $product, 'channel' => 'direct-apk', 'at' => now()->toIso8601String()]);
         $order = $this->checkout->start($request->user(), $product, $data, false, false);
 
         return response()->json(['id' => $order->id, 'status' => $order->status, 'redirect' => $order->status === PaymentOrder::PENDING ? $order->page_url : null]);

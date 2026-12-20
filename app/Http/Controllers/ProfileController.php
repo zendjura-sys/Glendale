@@ -215,7 +215,7 @@ class ProfileController extends Controller
                 'city' => $user->city,
                 'birthday' => $canSeeContent ? $user->birthday?->toDateString() : null,
                 'website' => $canSeeContent ? $user->website : null,
-                'gender' => $user->gender,
+                'gender' => $canSeeContent ? $user->gender : null,
                 'is_private' => $user->is_private,
                 'last_seen_at' => $user->last_seen_at?->toIso8601String(),
                 'joined_at' => $user->created_at?->toIso8601String(),

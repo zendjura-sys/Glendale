@@ -111,3 +111,14 @@ String tr(String source, [Map<String, Object?>? params]) {
   }
   return text;
 }
+
+/// Select a whole translated phrase. Unknown or private values never imply a gender.
+String genderForm(Object? gender, {required String male, required String female, required String neutral}) =>
+    switch (gender) { 'male' => male, 'female' => female, _ => neutral };
+
+String lastActivity(Object? gender, String when) => genderForm(
+  gender,
+  male: tr('Був у мережі {time}', {'time': when}),
+  female: tr('Була в мережі {time}', {'time': when}),
+  neutral: tr('Остання активність {time}', {'time': when}),
+);

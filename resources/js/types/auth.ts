@@ -8,6 +8,7 @@ export type User = {
     username: string;
     name: string;
     first_name: string;
+    gender?: 'male' | 'female' | null;
     last_name: string;
     email: string;
     avatar_url: string | null;

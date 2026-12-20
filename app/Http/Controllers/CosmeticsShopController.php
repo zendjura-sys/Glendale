@@ -33,7 +33,7 @@ class CosmeticsShopController extends Controller
         $data = $request->validate([
             'key' => ['required', 'string', 'max:40'],
             'consent' => ['accepted'],
-        ], ['consent.accepted' => 'Підтвердіть, що просите почати надання послуги одразу (галочка над кнопкою оплати).']);
+        ], ['consent.accepted' => 'Підтвердьте згоду з умовами та правилами використання GameCon.']);
         $order = $checkout->start($request->user(), CosmeticsShop::product($data['key']), [], false, false);
         if ($order->status === PaymentOrder::PENDING && $order->page_url) {
             return Inertia::location($order->page_url);

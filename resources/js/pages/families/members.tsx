@@ -46,6 +46,7 @@ type Member = MemberCard & {
     warns: number;
     manageable: boolean;
     last_seen_at: string | null;
+    gender?: string | null;
     /** Новачок: XP до авторангу (null — уже не новачок). */
     newbie: { xp: number; need_xp: number } | null;
     mentor_id: number | null;
@@ -369,7 +370,10 @@ export default function FamilyMembers(props: Props) {
                                                 )}
                                             {m.is_online
                                                 ? tr('онлайн')
-                                                : lastSeen(m.last_seen_at)}
+                                                : lastSeen(
+                                                      m.last_seen_at,
+                                                      m.gender,
+                                                  )}
                                             {m.joined_at &&
                                                 tr(' · у сім’ї {replace}', {
                                                     replace: timeAgo(

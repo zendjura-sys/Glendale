@@ -101,7 +101,7 @@ class AuthorSubscriptionController extends Controller
         $user = $request->user();
         abort_unless((bool) $community->membershipFor($user)?->isAdmin() || $user->isStaff(), 403);
         abort_unless($community->is_listed, 422, 'Спершу зробіть спільноту видимою в каталозі.');
-        $request->validate(['consent' => ['accepted']], ['consent.accepted' => 'Підтвердіть, що просите почати надання послуги одразу (галочка над кнопкою оплати).']);
+        $request->validate(['consent' => ['accepted']], ['consent.accepted' => 'Підтвердьте згоду з умовами та правилами використання GameCon.']);
         // Оплата карткою через банк: сторінка monobank, після оплати просування вмикається само.
         $order = app(Checkout::class)->start($user, CommunityPromotion::PRODUCT, ['community_id' => $community->id], false, false);
 

@@ -70,7 +70,7 @@ class Meetups
         abort_if($row === null, 422, 'Квиток не знайдено.');
         $user = User::query()->whereKey((int) $row->user_id)->first();
         abort_if($user === null, 422, 'Квиток не знайдено.');
-        abort_if($row->checked_in_at !== null, 422, $user->name.' уже пройшов(-ла) на вході.');
+        abort_if($row->checked_in_at !== null, 422, $user->name.$user->genderForm(' уже пройшов на вході.', ' уже пройшла на вході.', ' — вхід уже зареєстровано.'));
         DB::table('community_event_rsvps')->where('event_id', $event->id)->where('user_id', $user->id)->update(['checked_in_at' => now()]);
 
         return $user;

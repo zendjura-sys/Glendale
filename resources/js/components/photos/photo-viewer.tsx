@@ -297,7 +297,7 @@ export function PhotoViewer({
                                             {timeAgo(photo!.created_at)}
                                             {photo!.user &&
                                                 owner.type === 'community' &&
-                                                tr(' · додав(ла) {name}', {
+                                                tr(' · від {name}', {
                                                     name: photo!.user.name,
                                                 })}
                                         </p>

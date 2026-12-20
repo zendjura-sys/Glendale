@@ -114,6 +114,7 @@ import {
     compactNumber,
     formatDate,
     languageName,
+    genderForm,
     lastSeen,
     plural,
 } from '@/lib/format';
@@ -1137,6 +1138,7 @@ export default function ProfileShow({
                 {/* 5. Спойлер «Детальна інформація» */}
                 {(friendsSince ||
                     profile.phone ||
+                    profile.gender ||
                     profile.city ||
                     profile.birthday ||
                     profile.website ||
@@ -1207,6 +1209,14 @@ export default function ProfileShow({
                                     className="overflow-hidden"
                                 >
                                     <div className="mt-2 grid grid-cols-2 gap-2 rounded-xl border border-white/[0.05] bg-white/[0.02] p-3 text-[12px] text-white/65">
+                                        {(profile.gender === 'male' ||
+                                            profile.gender === 'female') && (
+                                            <span>
+                                                {profile.gender === 'male'
+                                                    ? tr('Стать: чоловіча')
+                                                    : tr('Стать: жіноча')}
+                                            </span>
+                                        )}
                                         {friendsSince && (
                                             <span className="col-span-2 inline-flex items-center gap-1.5">
                                                 <CalendarDays className="size-3.5" />
@@ -1778,13 +1788,25 @@ export default function ProfileShow({
                                                 ? tr(
                                                       'Розкажіть світу щось цікаве — перший запис завжди найкращий.',
                                                   )
-                                                : tr(
-                                                      '{first_name} ще нічого не публікував(-ла).',
-                                                      {
-                                                          first_name:
-                                                              profile.first_name,
-                                                      },
-                                                  )
+                                                : genderForm(profile.gender, {
+                                                      male: tr(
+                                                          '{first_name} ще нічого не публікував.',
+                                                          {
+                                                              first_name:
+                                                                  profile.first_name,
+                                                          },
+                                                      ),
+                                                      female: tr(
+                                                          '{first_name} ще нічого не публікувала.',
+                                                          {
+                                                              first_name:
+                                                                  profile.first_name,
+                                                          },
+                                                      ),
+                                                      neutral: tr(
+                                                          'Тут поки немає публікацій.',
+                                                      ),
+                                                  })
                                         }
                                     />
                                 ) : (

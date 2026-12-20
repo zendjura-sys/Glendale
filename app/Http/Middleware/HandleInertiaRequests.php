@@ -128,6 +128,7 @@ class HandleInertiaRequests extends Middleware
                 'user' => $user ? [
                     ...$user->toCard(),
                     'last_name' => $user->last_name,
+                    'gender' => $user->gender,
                     'email' => $user->email,
                     'email_verified_at' => $user->email_verified_at,
                     'two_factor_enabled' => $user->two_factor_confirmed_at !== null,

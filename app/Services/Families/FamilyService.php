@@ -173,7 +173,7 @@ class FamilyService
 
         $this->gate->forget();
         $this->chat->sync($family);
-        $this->chat->announce($family, "{$member->displayName()} покинув(-ла) сім’ю.");
+        $this->chat->announce($family, "{$member->displayName()} {$member->user->genderForm('покинув сім’ю.', 'покинула сім’ю.', 'більше не в сім’ї.')}");
         $this->notifier->refresh($family, 'members');
     }
 

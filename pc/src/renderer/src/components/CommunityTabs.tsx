@@ -1,6 +1,7 @@
 import { BadgeCheck, Check, Send, Sparkles } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import { Button, Field, Input, Modal, TextArea, useSite, useToast } from '@/components/kit';
+import { useMe } from '@/lib/me';
 import { api } from '@/lib/api';
 import type { SectionCard } from '@/pages/family/SectionCards';
 
@@ -236,6 +237,7 @@ export type PackState = { label: string; product: string; price: number; days: n
  */
 export function PackPlus({ title, pack, input = {}, onBought }: { title: string; pack: PackState; input?: Record<string, unknown>; onBought?: () => void }) {
     const toast = useToast();
+    const gender = useMe().me?.gender;
     const [agree, setAgree] = useState(false);
     const [busy, setBusy] = useState(false);
     const active = !!pack.active;
@@ -279,7 +281,7 @@ export function PackPlus({ title, pack, input = {}, onBought }: { title: string;
                 {!active && pack.enabled && (
                     <label className="flex items-start gap-2 text-xs text-white/55">
                         <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-0.5" />
-                        Прошу почати надання послуги одразу після оплати.
+                        {gender === 'female' ? 'Згодна з умовами та правилами використання GameCon.' : gender === 'male' ? 'Згоден з умовами та правилами використання GameCon.' : 'Погоджуюся з умовами та правилами використання GameCon.'}
                     </label>
                 )}
                 {active ? (

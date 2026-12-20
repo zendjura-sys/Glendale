@@ -495,7 +495,12 @@ class _JoinButtonState extends State<JoinButton> {
                 contentPadding: EdgeInsets.zero,
                 controlAffinity: ListTileControlAffinity.leading,
                 onChanged: (v) => setSheet(() => agree = v == true),
-                title: Text(tr('Я прочитав(-ла) правила й погоджуюся з ними'), style: body(14)),
+                title: Text(genderForm(
+                  AppScope.read(context).session.me?['gender'],
+                  male: tr('Я прочитав правила й погоджуюся з ними'),
+                  female: tr('Я прочитала правила й погоджуюся з ними'),
+                  neutral: tr('Підтверджую ознайомлення з правилами й погоджуюся з ними'),
+                ), style: body(14)),
               ),
               const SizedBox(height: 8),
               PrimaryButton(label: tr('Погоджуюся і вступаю'), icon: LucideIcons.check, onPressed: agree ? () => Navigator.pop(sheet, true) : null),

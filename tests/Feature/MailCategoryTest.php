@@ -46,7 +46,7 @@ class MailCategoryTest extends TestCase
 
     public function test_friend_request_is_a_social_letter(): void
     {
-        $from = User::factory()->create(['first_name' => 'Олена', 'last_name' => 'Коваль']);
+        $from = User::factory()->create(['first_name' => 'Олена', 'last_name' => 'Коваль', 'gender' => 'female']);
         $to = User::factory()->create();
 
         $this->actingAs($from)->post(route('friends.store', $to))->assertRedirect();
@@ -56,16 +56,31 @@ class MailCategoryTest extends TestCase
         $this->assertSame('social@gamecon.online', $email->getFrom()[0]->getAddress());
         $this->assertSame('Олена Коваль', $email->getFrom()[0]->getName());
         $this->assertSame([$to->email], array_map(fn ($address) => $address->getAddress(), $email->getTo()));
-        $this->assertStringContainsString('хоче додати вас у друзі', $email->getSubject());
+        $this->assertStringContainsString('надіслала вам заявку в друзі', $email->getSubject());
         $this->assertStringContainsString('Олена Коваль', $email->getSubject());
         $this->assertSame('social:activity:site:gamecon', $email->getHeaders()->get('Feedback-ID')->getBodyAsString());
         $this->assertBranded($email);
     }
 
+    public function test_share_uses_the_actors_gender_instead_of_the_recipients(): void
+    {
+        $recipient = User::factory()->make(['gender' => 'female']);
+        $actor = User::factory()->make();
+        $notice = new PostInteraction(PostInteraction::SHARE, $actor, Post::factory()->make(['id' => 1]));
+        foreach ([
+            ['male', 'поділився вашим записом'],
+            ['female', 'поділилася вашим записом'],
+            [null, '— поширення вашого запису'],
+        ] as [$gender, $expected]) {
+            $actor->gender = $gender;
+            $this->assertSame($expected, $notice->toArray($recipient)['text']);
+        }
+    }
+
     public function test_like_is_a_social_letter_and_does_not_mail_the_actor(): void
     {
         $author = User::factory()->create();
-        $actor = User::factory()->create(['first_name' => 'Ігор', 'last_name' => 'Мельник']);
+        $actor = User::factory()->create(['first_name' => 'Ігор', 'last_name' => 'Мельник', 'gender' => null]);
         $post = Post::factory()->create([
             'author_id' => $author->id,
             'wall_type' => 'user',
@@ -78,7 +93,7 @@ class MailCategoryTest extends TestCase
         $this->assertSame('social@gamecon.online', $email->getFrom()[0]->getAddress());
         $this->assertSame([$author->email], array_map(fn ($address) => $address->getAddress(), $email->getTo()));
         $this->assertStringContainsString('Ігор Мельник', $email->getSubject());
-        $this->assertStringContainsString('оцінив(-ла) ваш запис', $email->getSubject());
+        $this->assertStringContainsString('нова оцінка вашого запису', $email->getSubject());
     }
 
     public function test_social_letter_offers_one_click_unsubscribe_that_stops_activity_mail(): void

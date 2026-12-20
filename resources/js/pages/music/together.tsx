@@ -589,7 +589,7 @@ export default function ListenTogether({ party: initial, friends }: Props) {
                                     <span className="block truncate text-xs text-white/45">
                                         {item.track.artist}
                                         {item.by &&
-                                            tr(' · додав(-ла) {name}', {
+                                            tr(' · від {name}', {
                                                 name: item.by.name,
                                             })}
                                     </span>

@@ -271,7 +271,7 @@ function buildSlides(w: Wrapped): Slide[] {
                     <p className="text-xl text-white/80">
                         {w.joined_this_year
                             ? tr(
-                                  'Ти з нами з цього року — і вже стільки встиг(-ла)!',
+                                  'Твій перший рік з нами — і вже стільки досягнень!',
                               )
                             : tr('Згадаймо, яким він був.')}
                     </p>

@@ -1,3 +1,4 @@
+import { TermsConsent } from '@/components/billing/terms-consent';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
     AppWindow,
@@ -262,9 +263,7 @@ export default function DeveloperPro({ pro }: { pro: Pro }) {
                                         }
                                         className="mt-0.5"
                                     />
-                                    {tr(
-                                        'Прошу почати надання послуги одразу після оплати.',
-                                    )}
+                                    <TermsConsent />
                                 </label>
                                 <button
                                     type="button"

@@ -1,3 +1,4 @@
+import { TermsConsent } from '@/components/billing/terms-consent';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import {
     AppWindow,
@@ -227,9 +228,7 @@ function ProCard({ pro, signedIn }: { pro: Pro; signedIn: boolean }) {
                                 onChange={(e) => setAgree(e.target.checked)}
                                 className="mt-0.5"
                             />
-                            {tr(
-                                'Прошу почати надання послуги одразу після оплати.',
-                            )}
+                            <TermsConsent />
                         </label>
                         <button
                             type="button"

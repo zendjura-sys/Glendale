@@ -69,7 +69,7 @@ class FamilyOnboardingController extends FamilyBaseController
 
         if ($first) {
             $audit->log($family, 'ONBOARDING_DONE', $member, $member, ['steps' => count($ids)]);
-            $notifier->holders($family, 'members.manage', 'onboarding', "{$member->displayName()} пройшов(-ла) чек-лист новачка", route('families.members', $family, absolute: false));
+            $notifier->holders($family, 'members.manage', 'onboarding', "{$member->displayName()} {$member->user->genderForm('пройшов чек-лист новачка', 'пройшла чек-лист новачка', '— чек-лист новачка завершено')}", route('families.members', $family, absolute: false));
             Inertia::flash('toast', ['type' => 'success', 'message' => 'Чек-лист пройдено — ласкаво просимо в сім’ю!']);
             app(FamilyNewbies::class)->check($family, $member->refresh());
         }

@@ -35,7 +35,7 @@ class Mention extends Notification
         return [
             'kind' => 'mention',
             'actor_id' => $this->actor->id,
-            'text' => 'згадав(-ла) вас',
+            'text' => $this->actor->genderForm('згадав вас', 'згадала вас', 'згадує вас'),
             'excerpt' => $this->excerpt,
             'url' => $this->url,
         ];

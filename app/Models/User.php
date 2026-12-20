@@ -397,6 +397,16 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
         return $role ? ['name' => $role->name, 'color' => $role->color] : null;
     }
 
+    /** Форма залежить від автора дії, а не від одержувача повідомлення. */
+    public function genderForm(string $male, string $female, string $neutral): string
+    {
+        return match ($this->gender) {
+            'male' => $male,
+            'female' => $female,
+            default => $neutral,
+        };
+    }
+
     /**
      * Компактне представлення для карток, коментарів і автора запису.
      *

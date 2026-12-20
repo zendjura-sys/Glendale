@@ -200,7 +200,7 @@ class ClanService
             throw ValidationException::withMessages(['clan' => 'Засновник не може вийти — спершу передайте лідерство.']);
         }
         $member->update(['status' => ClanMember::STATUS_LEFT]);
-        $this->left($clan, $member, null, 'вийшов(-ла)');
+        $this->left($clan, $member, null, $member->user->genderForm('вийшов', 'вийшла', 'більше не в клані'));
     }
 
     public function setRank(Clan $clan, ClanMember $actor, ClanMember $member, int $rank): void
@@ -473,9 +473,9 @@ class ClanService
     private function joined(Clan $clan, ClanMember $member, User $user, ?ClanMember $actor = null): void
     {
         $this->recount($clan);
-        $this->log($clan, $actor === null ? $user : $actor->user, 'join', "{$user->name} приєднався(-лась)");
+        $this->log($clan, $actor === null ? $user : $actor->user, 'join', "{$user->name} {$user->genderForm('приєднався', 'приєдналася', 'долучається')}");
         $this->syncChat($clan);
-        $this->announce($clan, "{$user->name} приєднався(-лась) до клану. Ласкаво просимо! 🎉");
+        $this->announce($clan, "{$user->name} {$user->genderForm('приєднався', 'приєдналася', 'долучається')} до клану. Ласкаво просимо! 🎉");
     }
 
     private function left(Clan $clan, ClanMember $member, ?ClanMember $actor, string $how): void

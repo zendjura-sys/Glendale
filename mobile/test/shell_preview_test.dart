@@ -519,7 +519,7 @@ void main() {
     SharedPreferences.setMockInitialValues({'whats_new': whatsNewVersion});
     final session = Session(await SharedPreferences.getInstance())..me = {'id': 1, 'name': 'Тоні Старк', 'first_name': 'Тоні', 'username': 'tonny'};
     palette = neonPalette;
-    tester.view.physicalSize = const Size(1170, 4200);
+    tester.view.physicalSize = directApk ? const Size(1170, 5700) : const Size(1170, 4200);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
     final friend = {'id': 2, 'name': 'Пеппер Поттс', 'first_name': 'Пеппер', 'username': 'pepper'};

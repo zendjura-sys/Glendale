@@ -44,6 +44,7 @@ class FamilyMemberController extends FamilyBaseController
                 'balance' => $can['treasury.manage'] || $m->id === $member->id ? $m->balance : null,
                 'warns' => (int) ($warns[$m->id] ?? 0),
                 'manageable' => $can['members.manage'] && $member->outranks($m, $family),
+                'gender' => $m->user->is_private ? null : $m->user->gender,
                 'last_seen_at' => $m->user->last_seen_at?->toIso8601String(),
                 // Новачки: XP і наставник; досвідченим — скільки новачків довели до рангу.
                 'newbie' => $newbies->isNewbie($family, $m) ? ['xp' => $newbies->xp($m, (int) ($approved[$m->id] ?? 0)), 'need_xp' => (int) $family->setting('newbies.xp', 100)] : null,

@@ -318,7 +318,7 @@ export function LiveCastView({ id }: { id: number }) {
                             <div key={m.id} className={`flex gap-2 text-sm ${m.gift ? 'rounded-lg bg-neon-violet/10 p-1.5' : ''} ${m.kind === 'event' ? 'rounded-lg bg-neon-cyan/10 p-1.5 font-semibold' : ''}`}>
                                 {m.user && <Avatar user={m.user} size={22} />}
                                 <p className="min-w-0 break-words text-white/80">
-                                    {m.kind !== 'event' && <b className="text-white">{m.user?.name}</b>} {m.gift ? `${m.gift.emoji} подарував(ла) «${m.gift.label}»` : m.body}
+                                    {m.kind !== 'event' && <b className="text-white">{m.user?.name}</b>} {m.gift ? `${m.gift.emoji} дарує «${m.gift.label}»` : m.body}
                                 </p>
                             </div>
                         ))}

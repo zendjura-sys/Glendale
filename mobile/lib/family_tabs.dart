@@ -1086,7 +1086,7 @@ class _MembersTabState extends State<MembersTab> {
                   if (m['newbie'] is Map) tr('Новачок · {xp}/{need} XP', {'xp': mapOf(m['newbie'])['xp'], 'need': mapOf(m['newbie'])['need_xp']}),
                   if (intOf(m['mentees']) > 0) intOf(m['mentees']) > 1 ? tr('Наставник ×{n}', {'n': m['mentees']}) : tr('Наставник'),
                   if (m['mentor_id'] != null && mentorName(m['mentor_id']) != null) tr('наставник {name}', {'name': mentorName(m['mentor_id'])}),
-                  if (m['is_online'] == true) tr('онлайн') else if (text(m['last_seen_at']) != null) tr('був(-ла) {v}', {'v': ago(m['last_seen_at'])}),
+                  if (m['is_online'] == true) tr('онлайн') else if (text(m['last_seen_at']) != null) lastActivity(m['gender'], ago(m['last_seen_at'])),
                   if (intOf(m['warns']) > 0) '${tr('Попередження')} ${m['warns']}/$warnLimit',
                 ].join(' · '),
                 trailing: Row(mainAxisSize: MainAxisSize.min, children: [

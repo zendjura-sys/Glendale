@@ -148,6 +148,6 @@ class ShiftGoals
         $this->audit->log($family, 'SHIFT_DONE', null, $member, ['shift_id' => $shift->id, 'title' => $shift->title, 'goal' => $label]);
         $url = route('families.shifts', $family, absolute: false);
         $this->notifier->members($member, $family, 'shift', "Завдання зміни «{$shift->title}» зараховано: {$label}", $url);
-        $this->notifier->holders($family, 'events.manage', 'shift', "{$member->displayName()} виконав(-ла) завдання зміни «{$shift->title}»: {$label}", $url, $member);
+        $this->notifier->holders($family, 'events.manage', 'shift', "{$member->displayName()} {$member->user->genderForm('виконав завдання зміни', 'виконала завдання зміни', '— завершено завдання зміни')} «{$shift->title}»: {$label}", $url, $member);
     }
 }

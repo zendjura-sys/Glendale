@@ -1,3 +1,4 @@
+import { TermsConsent } from '@/components/billing/terms-consent';
 import { Check } from 'lucide-react';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
@@ -106,9 +107,7 @@ export function PackPlus({
                             onChange={(e) => setAgree(e.target.checked)}
                             className="mt-0.5"
                         />
-                        {tr(
-                            'Прошу почати надання послуги одразу після оплати.',
-                        )}
+                        <TermsConsent />
                     </label>
                 )}
                 <button
