@@ -12,7 +12,7 @@ import {
     Trash2,
     Wallet,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { PageHeader, Pill, StatCard, Toggle } from '@/components/gc/admin';
 import InputError from '@/components/input-error';
@@ -35,7 +35,19 @@ type UserRef = { id: number; name: string; username: string };
 
 type Product = {
     key: string;
-    kind: 'plus' | 'family' | 'gift' | 'promo' | 'phone';
+    kind:
+        | 'plus'
+        | 'family'
+        | 'gift'
+        | 'promo'
+        | 'phone'
+        | 'studio'
+        | 'clan'
+        | 'dev'
+        | 'balance'
+        | 'household'
+        | 'community'
+        | 'cosmetic';
     promo: 'top' | 'highlight' | 'banner' | null;
     name: string;
     price: number;
@@ -123,10 +135,12 @@ type Props = {
 };
 
 const button =
-    'inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-white transition hover:opacity-90 disabled:opacity-40';
+    'inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground transition hover:opacity-90 disabled:opacity-40';
 const ghost =
-    'inline-flex h-9 items-center justify-center gap-1.5 rounded-xl gc-solid-2 px-3 text-xs font-semibold text-white/80 transition hover:bg-white/10 disabled:opacity-40';
-const field = 'h-9 w-full rounded-lg   gc-solid-2 px-2 text-sm text-white';
+    'inline-flex h-9 items-center justify-center gap-1.5 rounded-xl gc-solid-2 px-3 text-xs font-semibold text-(--gc-text) transition hover:opacity-80 disabled:opacity-40';
+const field =
+    'h-11 w-full min-w-0 rounded-lg bg-(--gc-l2) px-3 text-sm text-(--gc-text)';
+const productField = cn(field, 'bg-(--gc-l1)');
 
 const KIND_LABELS = (): Record<Product['kind'], string> => ({
     plus: tr('GameCon+'),
@@ -134,6 +148,13 @@ const KIND_LABELS = (): Record<Product['kind'], string> => ({
     gift: tr('Подарунок'),
     promo: tr('Просування'),
     phone: tr('Номер'),
+    household: tr('Домогосподарство'),
+    studio: tr('Студія+'),
+    clan: tr('Клан+'),
+    dev: tr('Розробникам'),
+    balance: tr('Поповнення балансу'),
+    community: tr('Спільнота'),
+    cosmetic: tr('Оформлення'),
 });
 
 const PROMO_LABELS = (): Record<string, string> => ({
@@ -171,7 +192,7 @@ export default function AdminBilling({
             <PageHeader
                 title={tr('Білінг')}
                 description={tr(
-                    'Оплата карткою через monobank: замовлення, повернення, тарифи, автопродовження й Google Pay.',
+                    'Керуйте оплатами, поверненнями, тарифами й автопродовженням підписок.',
                 )}
                 actions={
                     <>
@@ -187,14 +208,14 @@ export default function AdminBilling({
             />
 
             {!monobank && (
-                <p className="mb-3.5 rounded-2xl bg-amber-300/10 p-4 text-sm text-amber-100">
+                <p className="mb-3.5 rounded-2xl bg-amber-300/10 p-4 text-sm text-(--gc-text)">
                     {tr(
                         'Оплата карткою вимкнена: вставте токен еквайрингу monobank в Адмінка → Інтеграції → monobank.',
                     )}
                 </p>
             )}
 
-            <div className="mb-3.5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <div className="mb-3.5 grid grid-cols-2 gap-3 xl:grid-cols-4">
                 <StatCard
                     label={tr('Оплачено цього місяця')}
                     value={money(stats.paid_month)}
@@ -229,7 +250,7 @@ export default function AdminBilling({
 
             <ProductsForm products={products} />
 
-            <div className="my-5 grid gap-3.5 lg:grid-cols-2">
+            <div className="my-5 grid gap-3.5 xl:grid-cols-2">
                 <RulesForm rules={rules} />
                 <GooglePayForm settings={google_pay} webhook={webhook} />
             </div>
@@ -257,11 +278,11 @@ function OrdersList({ orders }: { orders: Props['orders'] }) {
 
     return (
         <section className="gc-solid mb-3.5 rounded-2xl p-3.5">
-            <h2 className="font-display text-lg font-bold text-white">
+            <h2 className="font-display text-lg font-bold text-(--gc-text)">
                 {tr('Оплати')}
             </h2>
             {orders.length === 0 ? (
-                <p className="mt-3 text-sm text-white/40">
+                <p className="mt-3 text-sm text-(--gc-text-2)">
                     {tr('Поки немає.')}
                 </p>
             ) : (
@@ -271,32 +292,32 @@ function OrdersList({ orders }: { orders: Props['orders'] }) {
                             key={o.id}
                             className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5 text-sm"
                         >
-                            <code className="font-mono text-xs text-white/60">
+                            <code className="font-mono text-xs text-(--gc-text-2)">
                                 {o.code}
                             </code>
-                            <span className="min-w-0 flex-1 truncate text-white">
+                            <span className="min-w-0 flex-1 truncate text-(--gc-text)">
                                 {labels[o.product] ?? o.product}
                                 <Link
                                     href={`/${o.user.username}`}
-                                    className="ml-1.5 text-white/50 hover:underline"
+                                    className="ml-1.5 text-(--gc-text-2) hover:underline"
                                 >
                                     {o.user.name}
                                 </Link>
                                 {o.kind === 'renewal' && (
-                                    <span className="ml-1.5 text-xs text-white/40">
+                                    <span className="ml-1.5 text-xs text-(--gc-text-2)">
                                         {tr('автопродовження')}
                                     </span>
                                 )}
                             </span>
                             {o.masked_pan && (
-                                <span className="font-mono text-xs text-white/45">
+                                <span className="font-mono text-xs text-(--gc-text-2)">
                                     {o.masked_pan}
                                 </span>
                             )}
-                            <span className="text-white/80 tabular-nums">
+                            <span className="text-(--gc-text) tabular-nums">
                                 {money(o.amount)}
                                 {o.discount > 0 && (
-                                    <span className="ml-1 text-xs text-white/40">
+                                    <span className="ml-1 text-xs text-(--gc-text-2)">
                                         (−{money(o.discount)})
                                     </span>
                                 )}
@@ -308,7 +329,7 @@ function OrdersList({ orders }: { orders: Props['orders'] }) {
                                 <button
                                     type="button"
                                     title={tr('Повернути кошти на картку')}
-                                    className="text-white/40 transition hover:text-amber-200"
+                                    className="text-(--gc-text-2) transition hover:text-(--gc-text)"
                                     onClick={() => {
                                         if (
                                             window.confirm(
@@ -329,7 +350,7 @@ function OrdersList({ orders }: { orders: Props['orders'] }) {
                                     <RotateCcw className="size-4" />
                                 </button>
                             )}
-                            <span className="text-xs text-white/40">
+                            <span className="text-xs text-(--gc-text-2)">
                                 {formatDate(o.paid_at ?? o.created_at)}
                             </span>
                             {o.failure && o.status !== 'paid' && (
@@ -353,6 +374,25 @@ function ProductsForm({ products }: { products: Product[] }) {
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [saving, setSaving] = useState(false);
 
+    const [query, setQuery] = useState('');
+    const focusNew = useRef(false);
+    const needle = query.trim().toLocaleLowerCase();
+    const kinds = KIND_LABELS();
+    const names = new Map(
+        products.map((product) => [product.key, product.name]),
+    );
+    const visible = rows
+        .map((row, i) => ({ row, i }))
+        .filter(
+            ({ row }) =>
+                !needle ||
+                row.isNew ||
+                [row.key, names.get(row.key) ?? row.name, kinds[row.kind]].some(
+                    (value) => value.toLocaleLowerCase().includes(needle),
+                ),
+        );
+    const dirty = JSON.stringify(rows) !== JSON.stringify(products);
+
     const update = (index: number, patch: Partial<ProductRow>) =>
         setRows((list) =>
             list.map((row, i) => (i === index ? { ...row, ...patch } : row)),
@@ -366,7 +406,9 @@ function ProductsForm({ products }: { products: Product[] }) {
 
             return next;
         });
-    const add = () =>
+    const add = () => {
+        focusNew.current = true;
+        setQuery('');
         setRows((list) => [
             ...list,
             {
@@ -385,6 +427,7 @@ function ProductsForm({ products }: { products: Product[] }) {
                 isNew: true,
             },
         ]);
+    };
 
     const save = (event: FormEvent) => {
         event.preventDefault();
@@ -407,46 +450,110 @@ function ProductsForm({ products }: { products: Product[] }) {
             },
             {
                 preserveScroll: true,
-                onError: (e) => setErrors(e),
-                onSuccess: () => setErrors({}),
+                onError: (e) => {
+                    setQuery('');
+                    setErrors(e);
+                },
+                onSuccess: (page) => {
+                    setRows(page.props.products as Product[]);
+                    setErrors({});
+                },
                 onFinish: () => setSaving(false),
             },
         );
     };
 
     return (
-        <form onSubmit={save} className="gc-solid rounded-2xl p-3.5">
+        <form
+            onSubmit={save}
+            className="gc-solid @container min-w-0 rounded-2xl p-4 sm:p-5"
+        >
             <div className="flex flex-wrap items-center gap-3">
-                <h2 className="flex-1 font-display text-lg font-bold text-white">
+                <h2 className="flex-1 font-display text-lg font-bold text-(--gc-text)">
                     {tr('Тарифи')}
                 </h2>
-                <button type="button" className={ghost} onClick={add}>
+                <button
+                    type="button"
+                    className={ghost}
+                    disabled={saving}
+                    onClick={add}
+                >
                     <Plus className="size-4" />
                     {tr('Новий тариф')}
                 </button>
-                <button type="submit" className={button} disabled={saving}>
+                <button
+                    type="submit"
+                    className={button}
+                    disabled={saving || !dirty}
+                >
                     {tr('Зберегти тарифи')}
                 </button>
             </div>
-            <p className="mt-1 text-sm text-white/45">
+            <p className="mt-1 text-sm text-(--gc-text-2)">
                 {tr(
                     'Ціни в гривнях. «Стара» ціна показується закресленою. Базові тарифи можна лише зняти з продажу; власні — видалити. Зміна ціни діє на нові оплати й наступні продовження.',
                 )}
             </p>
-            <div className="mt-4 space-y-3">
-                {rows.map((row, i) => (
+            <div className="mt-4 flex flex-wrap items-center gap-3">
+                <input
+                    type="search"
+                    value={query}
+                    aria-label={tr('Знайти тариф')}
+                    placeholder={tr('Назва, ключ або тип тарифу')}
+                    onChange={(e) => setQuery(e.target.value)}
+                    className="h-11 min-w-0 flex-1 basis-56 rounded-xl bg-(--gc-l2) px-3 text-sm text-(--gc-text)"
+                />
+                <span
+                    role="status"
+                    className="text-sm text-(--gc-text-2) tabular-nums"
+                >
+                    {visible.length} / {rows.length}
+                </span>
+                {dirty && (
+                    <button
+                        type="button"
+                        className={ghost}
+                        disabled={saving}
+                        onClick={() => {
+                            setRows(products);
+                            setErrors({});
+                            setQuery('');
+                        }}
+                    >
+                        {tr('Скасувати зміни')}
+                    </button>
+                )}
+            </div>
+            <InputError message={errors.products} />
+            {visible.length === 0 && (
+                <p className="py-6 text-center text-sm text-(--gc-text-2)">
+                    {tr('Тарифів не знайдено')}
+                </p>
+            )}
+            <fieldset disabled={saving} className="mt-4 min-w-0 space-y-3">
+                {visible.map(({ row, i }) => (
                     <div
                         key={row.isNew ? `new-${i}` : row.key}
                         className={cn(
-                            'gc-solid-2 grid gap-2 rounded-2xl p-3 sm:grid-cols-[1fr_1fr_90px_90px_80px] lg:grid-cols-[150px_1.4fr_110px_90px_90px_80px_120px_auto]',
-                            !row.enabled && 'opacity-60',
+                            'grid grid-cols-2 gap-3 rounded-2xl bg-(--gc-l2) p-3 @lg:grid-cols-4 @4xl:grid-cols-[1fr_1.5fr_1fr_6rem_6rem_5rem_6rem] [&>label]:min-w-0',
+                            !row.enabled && 'border-s-4 border-(--gc-text-2)',
                         )}
                     >
-                        <label className="text-xs text-white/45">
+                        <label className="text-xs text-(--gc-text-2)">
                             {tr('Ключ')}
                             {row.isNew ? (
                                 <input
-                                    className={field}
+                                    ref={(input) => {
+                                        if (
+                                            input &&
+                                            focusNew.current &&
+                                            i === rows.length - 1
+                                        ) {
+                                            focusNew.current = false;
+                                            input.focus();
+                                        }
+                                    }}
+                                    className={productField}
                                     value={row.key}
                                     onChange={(e) =>
                                         update(i, {
@@ -456,26 +563,26 @@ function ProductsForm({ products }: { products: Product[] }) {
                                     placeholder="plus_quarter"
                                 />
                             ) : (
-                                <code className="block h-9 truncate py-2 font-mono text-white/70">
+                                <code className="block h-9 truncate py-2 font-mono text-(--gc-text-2)">
                                     {row.key}
                                 </code>
                             )}
                         </label>
-                        <label className="text-xs text-white/45">
+                        <label className="col-span-full row-start-1 text-xs text-(--gc-text-2) @lg:col-span-2 @lg:row-auto @4xl:col-span-1">
                             {tr('Назва')}
                             <input
-                                className={field}
+                                className={productField}
                                 value={row.name}
                                 onChange={(e) =>
                                     update(i, { name: e.target.value })
                                 }
                             />
                         </label>
-                        <label className="text-xs text-white/45">
+                        <label className="text-xs text-(--gc-text-2)">
                             {tr('Тип')}
                             {row.isNew ? (
                                 <select
-                                    className={field}
+                                    className={productField}
                                     value={row.kind}
                                     onChange={(e) =>
                                         update(i, {
@@ -488,8 +595,15 @@ function ProductsForm({ products }: { products: Product[] }) {
                                     }
                                 >
                                     {Object.entries(KIND_LABELS())
-                                        // Номери продаються лише за рівнями (phone_*), нових таких тарифів не буває.
-                                        .filter(([kind]) => kind !== 'phone')
+                                        // Для інших типів потрібні фіксовані ключі каталогу.
+                                        .filter(([kind]) =>
+                                            [
+                                                'plus',
+                                                'family',
+                                                'gift',
+                                                'promo',
+                                            ].includes(kind),
+                                        )
                                         .map(([key, label]) => (
                                             <option key={key} value={key}>
                                                 {label}
@@ -497,31 +611,31 @@ function ProductsForm({ products }: { products: Product[] }) {
                                         ))}
                                 </select>
                             ) : (
-                                <span className="block h-9 py-2 text-white/70">
-                                    {KIND_LABELS()[row.kind]}
+                                <span className="block min-h-9 py-2 wrap-anywhere text-(--gc-text-2)">
+                                    {kinds[row.kind]}
                                     {row.promo &&
                                         ` · ${PROMO_LABELS()[row.promo]}`}
                                 </span>
                             )}
                         </label>
-                        <label className="text-xs text-white/45">
+                        <label className="text-xs text-(--gc-text-2)">
                             {tr('Ціна, ₴')}
                             <input
                                 type="number"
                                 min={1}
-                                className={field}
+                                className={productField}
                                 value={row.price}
                                 onChange={(e) =>
                                     update(i, { price: Number(e.target.value) })
                                 }
                             />
                         </label>
-                        <label className="text-xs text-white/45">
+                        <label className="text-xs text-(--gc-text-2)">
                             {tr('Стара, ₴')}
                             <input
                                 type="number"
                                 min={0}
-                                className={field}
+                                className={productField}
                                 value={row.old_price ?? ''}
                                 onChange={(e) =>
                                     update(i, {
@@ -532,22 +646,22 @@ function ProductsForm({ products }: { products: Product[] }) {
                                 }
                             />
                         </label>
-                        <label className="text-xs text-white/45">
+                        <label className="text-xs text-(--gc-text-2)">
                             {tr('Днів')}
                             <input
                                 type="number"
                                 min={1}
-                                className={field}
+                                className={productField}
                                 value={row.days}
                                 onChange={(e) =>
                                     update(i, { days: Number(e.target.value) })
                                 }
                             />
                         </label>
-                        <label className="text-xs text-white/45">
+                        <label className="text-xs text-(--gc-text-2)">
                             {tr('Позначка')}
                             <input
-                                className={field}
+                                className={productField}
                                 value={row.badge ?? ''}
                                 onChange={(e) =>
                                     update(i, { badge: e.target.value })
@@ -555,10 +669,10 @@ function ProductsForm({ products }: { products: Product[] }) {
                                 placeholder={tr('−28%')}
                             />
                         </label>
-                        <div className="flex flex-wrap items-end gap-3 pb-1">
+                        <div className="col-span-full flex flex-wrap items-center gap-3">
                             {row.isNew && row.kind === 'promo' && (
                                 <select
-                                    className={cn(field, 'w-auto')}
+                                    className={cn(productField, 'w-auto')}
                                     value={row.promo ?? 'top'}
                                     onChange={(e) =>
                                         update(i, {
@@ -578,7 +692,7 @@ function ProductsForm({ products }: { products: Product[] }) {
                                 </select>
                             )}
                             {(row.kind === 'plus' || row.kind === 'family') && (
-                                <span className="flex items-center gap-1.5 text-xs text-white/55">
+                                <span className="flex items-center gap-1.5 text-xs text-(--gc-text-2)">
                                     <Toggle
                                         checked={row.recurring}
                                         onChange={(v) =>
@@ -589,7 +703,7 @@ function ProductsForm({ products }: { products: Product[] }) {
                                     {tr('Підписка')}
                                 </span>
                             )}
-                            <span className="flex items-center gap-1.5 text-xs text-white/55">
+                            <span className="flex items-center gap-1.5 text-xs text-(--gc-text-2)">
                                 <Toggle
                                     checked={row.enabled}
                                     onChange={(v) => update(i, { enabled: v })}
@@ -600,7 +714,8 @@ function ProductsForm({ products }: { products: Product[] }) {
                             <span className="ml-auto flex items-center">
                                 <button
                                     type="button"
-                                    className="p-1.5 text-white/40 hover:text-white"
+                                    className="rounded-lg p-3 text-(--gc-text-2) hover:text-(--gc-text) disabled:opacity-30"
+                                    disabled={Boolean(needle) || i === 0}
                                     onClick={() => move(i, -1)}
                                     aria-label={tr('Вище')}
                                 >
@@ -608,7 +723,10 @@ function ProductsForm({ products }: { products: Product[] }) {
                                 </button>
                                 <button
                                     type="button"
-                                    className="p-1.5 text-white/40 hover:text-white"
+                                    className="rounded-lg p-3 text-(--gc-text-2) hover:text-(--gc-text) disabled:opacity-30"
+                                    disabled={
+                                        Boolean(needle) || i === rows.length - 1
+                                    }
                                     onClick={() => move(i, 1)}
                                     aria-label={tr('Нижче')}
                                 >
@@ -617,7 +735,7 @@ function ProductsForm({ products }: { products: Product[] }) {
                                 {row.custom && (
                                     <button
                                         type="button"
-                                        className="p-1.5 text-white/40 hover:text-red-400"
+                                        className="rounded-lg p-3 text-(--gc-text-2) hover:text-red-400 disabled:opacity-30"
                                         onClick={() =>
                                             setRows((list) =>
                                                 list.filter((_, j) => j !== i),
@@ -642,7 +760,7 @@ function ProductsForm({ products }: { products: Product[] }) {
                             ))}
                     </div>
                 ))}
-            </div>
+            </fieldset>
         </form>
     );
 }
@@ -663,7 +781,7 @@ function NumberField({
     min?: number;
 }) {
     return (
-        <label className="block text-sm text-white/80">
+        <label className="block text-sm text-(--gc-text)">
             {label}
             <input
                 type="number"
@@ -673,7 +791,7 @@ function NumberField({
                 value={value}
                 onChange={(e) => onChange(Number(e.target.value))}
             />
-            {hint && <span className="text-xs text-white/40">{hint}</span>}
+            {hint && <span className="text-xs text-(--gc-text-2)">{hint}</span>}
         </label>
     );
 }
@@ -696,7 +814,7 @@ function RulesForm({ rules }: { rules: Rules }) {
             }}
             className="gc-solid space-y-3 rounded-2xl p-3.5"
         >
-            <h2 className="font-display text-lg font-bold text-white">
+            <h2 className="font-display text-lg font-bold text-(--gc-text)">
                 {tr('Правила підписок')}
             </h2>
             <div className="grid gap-3 sm:grid-cols-2">
@@ -736,14 +854,14 @@ function RulesForm({ rules }: { rules: Rules }) {
                     max={30}
                 />
             </div>
-            <label className="flex items-center gap-3 text-sm text-white/80">
+            <label className="flex items-center gap-3 text-sm text-(--gc-text)">
                 <Toggle
                     checked={form.data.card_renewals}
                     onChange={(v) => form.setData('card_renewals', v)}
                 />
                 {tr('Автопродовження збереженою карткою')}
             </label>
-            <label className="flex items-center gap-3 text-sm text-white/80">
+            <label className="flex items-center gap-3 text-sm text-(--gc-text)">
                 <Toggle
                     checked={form.data.offer_save_card}
                     onChange={(v) => form.setData('offer_save_card', v)}
@@ -751,12 +869,12 @@ function RulesForm({ rules }: { rules: Rules }) {
                 {tr('Пропонувати зберегти картку під час оплати')}
             </label>
             <div>
-                <p className="text-sm text-white/80">
+                <p className="text-sm text-(--gc-text)">
                     {tr('Значки оплати внизу сайту')}
                 </p>
-                <p className="text-xs text-white/40">
+                <p className="text-xs text-(--gc-text-2)">
                     {tr(
-                        'Вмикайте лише ті, що приймає ваш договір еквайрингу monobank.',
+                        'Виберіть способи оплати, які підтримує ваш договір еквайрингу.',
                     )}
                 </p>
                 <div className="mt-2 flex flex-wrap gap-2">
@@ -765,12 +883,13 @@ function RulesForm({ rules }: { rules: Rules }) {
                             <button
                                 key={key}
                                 type="button"
+                                aria-pressed={form.data.badges.includes(key)}
                                 onClick={() => toggleBadge(key)}
                                 className={cn(
-                                    'rounded-lg px-2.5 py-1 text-xs transition',
+                                    'min-h-10 rounded-xl px-3 py-2 text-sm transition',
                                     form.data.badges.includes(key)
-                                        ? 'border-indigo-400/50 bg-indigo-500/15 text-white'
-                                        : 'text-white/50 hover:text-white',
+                                        ? 'bg-primary text-primary-foreground'
+                                        : 'text-(--gc-text-2) hover:text-(--gc-text)',
                                 )}
                             >
                                 {BADGE_LABELS[key]}
@@ -814,19 +933,19 @@ function GooglePayForm({
             className="gc-solid space-y-3 rounded-2xl p-3.5"
         >
             <div className="flex items-center gap-3">
-                <h2 className="flex-1 font-display text-lg font-bold text-white">
+                <h2 className="flex-1 font-display text-lg font-bold text-(--gc-text)">
                     Google Pay
                 </h2>
                 <Pill tone={settings.ready ? 'green' : 'default'}>
                     {settings.ready ? tr('Працює') : tr('Не налаштовано')}
                 </Pill>
             </div>
-            <p className="text-sm text-white/45">
+            <p className="text-sm text-(--gc-text-2)">
                 {tr(
                     'На сторінці оплати monobank Google Pay і Apple Pay працюють і без цього. Тут — власна кнопка Google Pay у вікні оплати: потрібні Merchant ID з Google Pay & Wallet Console і gatewayMerchantId від monobank.',
                 )}
             </p>
-            <label className="flex items-center gap-3 text-sm text-white/80">
+            <label className="flex items-center gap-3 text-sm text-(--gc-text)">
                 <Toggle
                     checked={form.data.enabled}
                     onChange={(v) => form.setData('enabled', v)}
@@ -834,7 +953,7 @@ function GooglePayForm({
                 {tr('Показувати кнопку Google Pay')}
             </label>
             <div className="grid gap-3 sm:grid-cols-2">
-                <label className="text-sm text-white/80">
+                <label className="text-sm text-(--gc-text)">
                     {tr('Середовище')}
                     <select
                         className={cn(field, 'mt-1')}
@@ -850,7 +969,7 @@ function GooglePayForm({
                         <option value="PRODUCTION">PRODUCTION</option>
                     </select>
                 </label>
-                <label className="text-sm text-white/80">
+                <label className="text-sm text-(--gc-text)">
                     {tr('Назва продавця')}
                     <Input
                         className="mt-1"
@@ -860,7 +979,7 @@ function GooglePayForm({
                         }
                     />
                 </label>
-                <label className="text-sm text-white/80">
+                <label className="text-sm text-(--gc-text)">
                     Merchant ID (Google)
                     <Input
                         className="mt-1"
@@ -871,7 +990,7 @@ function GooglePayForm({
                         placeholder="BCR2DN…"
                     />
                 </label>
-                <label className="text-sm text-white/80">
+                <label className="text-sm text-(--gc-text)">
                     gatewayMerchantId (monobank)
                     <Input
                         className="mt-1"
@@ -888,9 +1007,9 @@ function GooglePayForm({
             <button type="submit" className={button} disabled={form.processing}>
                 {tr('Зберегти')}
             </button>
-            <p className="pt-3 text-xs text-white/40">
+            <p className="pt-3 text-xs text-(--gc-text-2)">
                 {tr('Адреса вебхука monobank (підставляється автоматично):')}{' '}
-                <code className="font-mono break-all text-white/70">
+                <code className="font-mono break-all text-(--gc-text-2)">
                     {webhook}
                 </code>
             </p>
@@ -909,15 +1028,15 @@ function LegacySection({
 }) {
     return (
         <section className="gc-solid rounded-2xl p-3.5">
-            <h2 className="font-display text-lg font-bold text-white">
+            <h2 className="font-display text-lg font-bold text-(--gc-text)">
                 {tr('Старий баланс')}
             </h2>
-            <p className="mt-1 text-sm text-white/45">
+            <p className="mt-1 text-sm text-(--gc-text-2)">
                 {tr(
                     'Поповнення рахунку вимкнено. Залишки автоматично зараховуються в ціну наступної оплати людини; їх можна скоригувати вручну.',
                 )}
             </p>
-            <div className="mt-4 grid gap-3.5 lg:grid-cols-2">
+            <div className="mt-4 grid gap-3.5 xl:grid-cols-2">
                 <div>
                     <AdjustForm />
                     {balances.length > 0 && (
@@ -929,11 +1048,11 @@ function LegacySection({
                                 >
                                     <Link
                                         href={`/${u.username}`}
-                                        className="min-w-0 flex-1 truncate text-white hover:underline"
+                                        className="min-w-0 flex-1 truncate text-(--gc-text) hover:underline"
                                     >
                                         {u.name}
                                     </Link>
-                                    <span className="text-white/80 tabular-nums">
+                                    <span className="text-(--gc-text) tabular-nums">
                                         {money(u.balance)}
                                     </span>
                                 </li>
@@ -942,7 +1061,7 @@ function LegacySection({
                     )}
                 </div>
                 <div>
-                    <h3 className="text-sm font-semibold text-white/80">
+                    <h3 className="text-sm font-semibold text-(--gc-text)">
                         {tr('Покупки з балансу')}
                     </h3>
                     <ul className="mt-2 divide-y divide-white/[0.06]">
@@ -951,15 +1070,15 @@ function LegacySection({
                                 key={p.id}
                                 className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-sm"
                             >
-                                <span className="min-w-0 flex-1 text-white">
+                                <span className="min-w-0 flex-1 text-(--gc-text)">
                                     {PRODUCT_LABELS()[p.product] ?? p.product}
                                     {p.user && (
-                                        <span className="ml-1.5 text-white/50">
+                                        <span className="ml-1.5 text-(--gc-text-2)">
                                             {p.user.name}
                                         </span>
                                     )}
                                 </span>
-                                <span className="text-white/80 tabular-nums">
+                                <span className="text-(--gc-text) tabular-nums">
                                     {money(p.amount)}
                                 </span>
                                 {p.status === 'refunded' ? (
@@ -968,7 +1087,7 @@ function LegacySection({
                                     <button
                                         type="button"
                                         title={tr('Повернути на баланс')}
-                                        className="text-white/40 transition hover:text-amber-200"
+                                        className="text-(--gc-text-2) transition hover:text-(--gc-text)"
                                         onClick={() => {
                                             if (
                                                 window.confirm(
@@ -988,20 +1107,20 @@ function LegacySection({
                                         <RotateCcw className="size-4" />
                                     </button>
                                 )}
-                                <span className="text-xs text-white/40">
+                                <span className="text-xs text-(--gc-text-2)">
                                     {formatDate(p.created_at)}
                                 </span>
                             </li>
                         ))}
                         {payments.length === 0 && (
-                            <li className="py-2 text-sm text-white/40">
+                            <li className="py-2 text-sm text-(--gc-text-2)">
                                 {tr('Поки немає.')}
                             </li>
                         )}
                     </ul>
                     {transactions.length > 0 && (
                         <>
-                            <h3 className="mt-3.5 text-sm font-semibold text-white/80">
+                            <h3 className="mt-3.5 text-sm font-semibold text-(--gc-text)">
                                 {tr('Корекції й повернення')}
                             </h3>
                             <ul className="mt-2 divide-y divide-white/[0.06]">
@@ -1010,7 +1129,7 @@ function LegacySection({
                                         key={t.id}
                                         className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-xs"
                                     >
-                                        <span className="min-w-0 flex-1 text-white/80">
+                                        <span className="min-w-0 flex-1 text-(--gc-text)">
                                             {t.user.name} ·{' '}
                                             {formatText(t.description)}
                                         </span>
@@ -1018,14 +1137,14 @@ function LegacySection({
                                             className={cn(
                                                 'tabular-nums',
                                                 t.amount > 0
-                                                    ? 'text-emerald-200'
+                                                    ? 'text-(--gc-text)'
                                                     : 'text-red-400',
                                             )}
                                         >
                                             {t.amount > 0 ? '+' : ''}
                                             {money(t.amount)}
                                         </span>
-                                        <span className="text-white/40">
+                                        <span className="text-(--gc-text-2)">
                                             {t.by ?? ''}{' '}
                                             {formatDate(t.created_at)}
                                         </span>
@@ -1052,7 +1171,7 @@ function AdjustForm() {
 
     return (
         <form onSubmit={submit} className="space-y-2">
-            <h3 className="text-sm font-semibold text-white/80">
+            <h3 className="text-sm font-semibold text-(--gc-text)">
                 {tr('Корекція залишку')}
             </h3>
             <Input
@@ -1087,12 +1206,12 @@ function AdjustForm() {
 /** Кнопка-довідка для адміна: як додати платний товар у Google Play, щоб його купували в застосунку. */
 function PlayGuide({ play }: { play: PlayHelp }) {
     const code =
-        'rounded bg-white/10 px-1.5 py-0.5 font-mono text-[12px] text-white';
+        'rounded bg-(--gc-l2) px-1.5 py-0.5 font-mono text-[12px] text-(--gc-text)';
     const steps: { title: string; body: React.ReactNode }[] = [
         {
             title: tr('Підготуйте товар на сайті'),
             body: tr(
-                'Адмінка → Білінг → Товари: товар має бути ввімкнений. Його ключ (напр. studio_month) — це і є ID товару в Google Play. Ціну на сайті Google не бере: у застосунку діє ціна з Play Console.',
+                'Адмінка → Білінг → Товари: товар має бути ввімкнений. Його ключ (напр. studio_month) — це і є ID товару в Google Play. Ціну на сайті Google не бере: у версії з Google Play діє ціна з Play Console.',
             ),
         },
         {
@@ -1149,7 +1268,7 @@ function PlayGuide({ play }: { play: PlayHelp }) {
                 <DialogTitle>{tr('Товар у Google Play')}</DialogTitle>
                 <DialogDescription>
                     {tr(
-                        'У застосунку все платне продається лише через Google Play Billing. Сервер перевіряє кожну покупку в Google і сам видає товар.',
+                        'У версії з Google Play покупки проходять через Google Play Billing. Сервер перевіряє кожну покупку в Google і видає товар.',
                     )}
                 </DialogDescription>
                 <ol className="mt-2 grid gap-3">
@@ -1159,10 +1278,10 @@ function PlayGuide({ play }: { play: PlayHelp }) {
                                 {i + 1}
                             </span>
                             <div className="text-sm">
-                                <p className="font-semibold text-white">
+                                <p className="font-semibold text-(--gc-text)">
                                     {step.title}
                                 </p>
-                                <p className="mt-0.5 text-white/65">
+                                <p className="mt-0.5 text-(--gc-text-2)">
                                     {step.body}
                                 </p>
                             </div>
@@ -1170,7 +1289,7 @@ function PlayGuide({ play }: { play: PlayHelp }) {
                     ))}
                 </ol>
                 <div className="mt-3 grid gap-2 text-sm">
-                    <p className="font-semibold text-white">
+                    <p className="font-semibold text-(--gc-text)">
                         {tr('Разові товари для Play Console')}{' '}
                         <Pill tone={play.items_on ? 'green' : 'default'}>
                             {play.items_on
@@ -1182,14 +1301,14 @@ function PlayGuide({ play }: { play: PlayHelp }) {
                         {play.items.map((item) => (
                             <li
                                 key={item.key}
-                                className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white/5 px-3 py-2"
+                                className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-(--gc-l2) px-3 py-2"
                             >
-                                <span className="text-white/80">
+                                <span className="text-(--gc-text)">
                                     {item.name}
                                 </span>
                                 <span className="flex items-center gap-2">
                                     <code className={code}>{item.key}</code>
-                                    <span className="text-white/50">
+                                    <span className="text-(--gc-text-2)">
                                         {tr('{n} ₴ на сайті', {
                                             n: item.price,
                                         })}
@@ -1198,7 +1317,7 @@ function PlayGuide({ play }: { play: PlayHelp }) {
                             </li>
                         ))}
                     </ul>
-                    <p className="mt-1 font-semibold text-white">
+                    <p className="mt-1 font-semibold text-(--gc-text)">
                         {tr('Номери телефону')}{' '}
                         <Pill tone={play.phones_on ? 'green' : 'default'}>
                             {play.phones_on
@@ -1213,7 +1332,7 @@ function PlayGuide({ play }: { play: PlayHelp }) {
                             </code>
                         ))}
                     </p>
-                    <p className="mt-1 font-semibold text-white">
+                    <p className="mt-1 font-semibold text-(--gc-text)">
                         {tr('Підписка GameCon+')}{' '}
                         <Pill
                             tone={play.subscriptions_on ? 'green' : 'default'}
