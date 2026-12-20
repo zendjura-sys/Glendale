@@ -33,9 +33,6 @@ export default function Android({
                 )}
             />
             <AndroidCarousel choices={cards} selected={carousel} />
-            <h2 className="mt-6 mb-3 text-lg font-bold">
-                {tr('Магазини Android і файл APK')}
-            </h2>
             <AppLinksCard
                 android
                 links={appLinks}
@@ -43,21 +40,18 @@ export default function Android({
                 types={appFileTypes}
             />
             {providers.map((provider) => (
-                <section key={provider.key} className="mt-6">
-                    <h2 className="mb-3 text-lg font-bold">
-                        {provider.key === 'push'
-                            ? tr('Push-сповіщення')
-                            : tr('Google Play Billing і посилання застосунку')}
-                    </h2>
-                    <IntegrationCard integration={provider} />
+                <section key={provider.key} className="mt-5">
+                    <IntegrationCard integration={provider} heading="h2" />
+                    {provider.key === 'google_play' && (
+                        <a
+                            href="/admin/billing"
+                            className="gc-solid-2 mt-3 inline-flex min-h-11 items-center rounded-xl px-4 text-sm font-semibold hover:underline"
+                        >
+                            {tr('Товари та платежі')} →
+                        </a>
+                    )}
                 </section>
             ))}
-            <a
-                href="/admin/billing"
-                className="my-4 inline-flex rounded-xl bg-primary/15 px-4 py-3 font-semibold"
-            >
-                {tr('Товари та платежі')} →
-            </a>
         </>
     );
 }

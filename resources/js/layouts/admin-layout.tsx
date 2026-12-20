@@ -780,70 +780,74 @@ function AdminContent({ children }: PropsWithChildren) {
     }, []);
     return (
         <>
-            <div className="mb-5 flex flex-wrap items-center gap-3 border-b border-white/10 pb-3">
-                {group && !active('/admin', true) && (
-                    <nav
-                        aria-label={tr('Розділи групи')}
-                        className="min-w-0 flex-1 basis-72"
-                    >
-                        <div className="mb-2 text-xs font-semibold text-white/60">
-                            {group.title}
-                        </div>
-                        <div className="flex flex-wrap gap-1.5">
-                            {group.items.map(
-                                ({ href, icon: Icon, label, exact }) => {
-                                    const selected = active(href, exact);
-                                    return (
-                                        <Link
-                                            key={href}
-                                            href={href}
-                                            aria-current={
-                                                selected ? 'page' : undefined
-                                            }
-                                            className={cn(
-                                                'inline-flex min-h-9 items-center gap-2 rounded-xl px-3 text-sm',
-                                                selected
-                                                    ? 'bg-sky-400/15 font-semibold text-sky-200 ring-1 ring-sky-300/30'
-                                                    : 'bg-white/5 text-white/75 hover:bg-white/10',
-                                            )}
-                                        >
-                                            <Icon className="size-4" />
-                                            {label}
-                                        </Link>
-                                    );
-                                },
-                            )}
-                        </div>
-                    </nav>
-                )}
-                {headings.length > 1 && (
-                    <select
-                        aria-label={tr('Перейти до підрозділу')}
-                        className="h-10 max-w-full rounded-xl border border-white/15 bg-[var(--vkui--color_field_background)] px-3 text-sm text-white sm:max-w-64"
-                        value=""
-                        onChange={(event) => {
-                            const heading =
-                                headings[Number(event.target.value)];
-                            if (!heading) return;
-                            heading.tabIndex = -1;
-                            heading.focus({ preventScroll: true });
-                            heading.scrollIntoView({
-                                block: 'start',
-                                behavior: reduce ? 'instant' : 'smooth',
-                            });
-                        }}
-                    >
-                        <option value="" disabled>
-                            {tr('На цій сторінці')} ({headings.length})
-                        </option>
-                        {headings.map((el, i) => (
-                            <option key={i} value={i}>
-                                {el.textContent?.trim()}
+            {((group && !active('/admin', true)) || headings.length > 1) && (
+                <div className="gc-solid mb-5 grid min-w-0 items-end gap-4 rounded-2xl p-3 text-(--gc-text) xl:grid-cols-[minmax(0,1fr)_auto]">
+                    {group && !active('/admin', true) && (
+                        <nav
+                            aria-label={tr('Розділи групи')}
+                            className="min-w-0"
+                        >
+                            <div className="mb-2 text-xs font-semibold text-(--gc-text-2)">
+                                {group.title}
+                            </div>
+                            <div className="grid grid-cols-2 gap-1.5 sm:flex sm:flex-wrap">
+                                {group.items.map(
+                                    ({ href, icon: Icon, label, exact }) => {
+                                        const selected = active(href, exact);
+                                        return (
+                                            <Link
+                                                key={href}
+                                                href={href}
+                                                aria-current={
+                                                    selected
+                                                        ? 'page'
+                                                        : undefined
+                                                }
+                                                className={cn(
+                                                    'inline-flex min-h-11 min-w-0 items-center gap-2 rounded-xl px-2.5 py-2 text-sm wrap-anywhere',
+                                                    selected
+                                                        ? 'bg-primary font-semibold text-primary-foreground'
+                                                        : 'gc-solid-2 hover:underline',
+                                                )}
+                                            >
+                                                <Icon className="size-4 shrink-0" />
+                                                {label}
+                                            </Link>
+                                        );
+                                    },
+                                )}
+                            </div>
+                        </nav>
+                    )}
+                    {headings.length > 1 && (
+                        <select
+                            aria-label={tr('Перейти до підрозділу')}
+                            className="gc-solid-2 h-11 w-full max-w-full min-w-0 rounded-xl px-3 text-sm font-medium xl:w-56"
+                            value=""
+                            onChange={(event) => {
+                                const heading =
+                                    headings[Number(event.target.value)];
+                                if (!heading) return;
+                                heading.tabIndex = -1;
+                                heading.focus({ preventScroll: true });
+                                heading.scrollIntoView({
+                                    block: 'start',
+                                    behavior: reduce ? 'instant' : 'smooth',
+                                });
+                            }}
+                        >
+                            <option value="" disabled>
+                                {tr('На цій сторінці')} ({headings.length})
                             </option>
-                        ))}
-                    </select>
-                )}
-            </div>
+                            {headings.map((el, i) => (
+                                <option key={i} value={i}>
+                                    {el.textContent?.trim()}
+                                </option>
+                            ))}
+                        </select>
+                    )}
+                </div>
+            )}
             <div
                 ref={region}
                 className="min-w-0 [overflow-wrap:anywhere] [&_fieldset]:min-w-0 [&_h2]:scroll-mt-24 [&_h2]:focus-visible:outline-sky-400 [&_section]:min-w-0 [&_select]:max-w-full [&_textarea]:max-w-full"

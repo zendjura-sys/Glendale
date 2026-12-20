@@ -20,7 +20,7 @@ class AndroidController extends Controller
         return Inertia::render('admin/android', [
             'carousel' => AndroidCarousel::selected(),
             'cards' => AndroidCarousel::CARDS,
-            'appLinks' => (object) array_intersect_key($settings->appLinks(), array_flip(AndroidCarousel::STORES)),
+            'appLinks' => (object) array_intersect_key($settings->configuredAppLinks(), array_flip(AndroidCarousel::STORES)),
             'appFiles' => (object) array_intersect_key(AppFiles::all(), ['apk' => true]),
             'appFileTypes' => AppFiles::PLATFORMS,
             'providers' => $integrations->androidCards(),

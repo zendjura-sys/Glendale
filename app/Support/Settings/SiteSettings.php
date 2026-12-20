@@ -312,7 +312,7 @@ class SiteSettings
      *
      * @return array<string, string>
      */
-    public function appLinks(): array
+    public function configuredAppLinks(): array
     {
         $stored = $this->get('app_links');
         $stored = is_array($stored) ? $stored : [];
@@ -326,6 +326,13 @@ class SiteSettings
                 $links[$store] = $url;
             }
         }
+        return $links;
+    }
+
+    /** @return array<string, string> */
+    public function appLinks(): array
+    {
+        $links = $this->configuredAppLinks();
         // Завантажений в адмінці файл має перевагу над посиланням.
         foreach (AppFiles::all($this) as $platform => $file) {
             $links[$platform] = $file['url'];

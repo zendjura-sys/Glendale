@@ -1112,109 +1112,155 @@ export function AppLinksCard({
             ...data,
             scope: android ? 'android' : 'other',
         }));
-        form.put('/admin/design/app-links', { preserveScroll: true });
+        form.put('/admin/design/app-links', {
+            preserveScroll: true,
+            onSuccess: () => form.setDefaults(form.data),
+        });
     };
     const isDirect = (key: StoreKey): key is DirectKey => key in types;
-    const field = (key: StoreKey) => (
-        <div key={key} className="grid content-start gap-1.5">
-            <label
-                htmlFor={`app-${key}`}
-                className="flex items-center gap-2 text-sm font-medium text-white/85"
-            >
-                {STORES[key].mark()}
-                {STORES[key].name}
-            </label>
-            {isDirect(key) && files[key] ? (
-                <p className="text-xs text-white/45">
-                    {tr(
-                        'Використовується завантажений файл; посилання не потрібне.',
+    const field = (key: StoreKey) => {
+        const direct = isDirect(key);
+        const file = direct ? files[key] : null;
+        return (
+            <div key={key} className="grid min-w-0 content-start gap-2">
+                <label
+                    htmlFor={`app-${key}`}
+                    className="flex items-center gap-2 text-sm font-semibold"
+                >
+                    {STORES[key].mark()}
+                    {STORES[key].name}
+                    {file && (
+                        <span className="text-xs font-normal text-(--gc-text-2)">
+                            {tr('Резервне посилання')}
+                        </span>
                     )}
-                </p>
-            ) : (
-                <Input
+                </label>
+                <input
                     id={`app-${key}`}
                     type="url"
                     inputMode="url"
+                    dir="ltr"
+                    className="gc-solid-2 h-11 w-full min-w-0 rounded-xl px-3 text-base text-(--gc-text) outline-none focus-visible:ring-2 focus-visible:ring-primary sm:text-sm"
                     value={form.data[key]}
                     onChange={(e) => form.setData(key, e.target.value)}
-                    placeholder={
-                        isDirect(key)
-                            ? tr('Посилання або завантажте файл нижче')
-                            : (hints[key] ?? 'https://…')
+                    aria-invalid={!!form.errors[key]}
+                    aria-describedby={
+                        form.errors[key] ? `app-error-${key}` : undefined
                     }
+                    placeholder={hints[key] ?? 'https://…'}
                     maxLength={500}
                 />
-            )}
-            <InputError message={form.errors[key]} />
-            {isDirect(key) && (
-                <AppFileUpload
-                    platform={key}
-                    file={files[key] ?? null}
-                    accept={types[key]}
+                <InputError
+                    id={`app-error-${key}`}
+                    message={form.errors[key]}
                 />
-            )}
-        </div>
-    );
+                {direct && (
+                    <AppFileUpload
+                        platform={key}
+                        file={file ?? null}
+                        accept={types[key]}
+                    />
+                )}
+            </div>
+        );
+    };
 
     return (
-        <form onSubmit={submit} className="gc-solid mb-3.5 rounded-2xl p-4">
-            <div className="flex items-center gap-3">
-                <span className="gc-solid-2 flex size-11 items-center justify-center rounded-2xl text-white">
+        <form
+            onSubmit={submit}
+            className="gc-solid grid min-w-0 gap-5 rounded-2xl p-4 text-(--gc-text) sm:p-5"
+        >
+            <header className="flex items-start gap-3">
+                <span className="gc-solid-2 grid size-11 shrink-0 place-items-center rounded-xl">
                     <Smartphone className="size-5" />
                 </span>
-                <div className="min-w-0 flex-1">
-                    <h3 className="font-display text-base font-bold text-white">
-                        {tr('Застосунок і магазини')}
-                    </h3>
-                    <p className="text-xs text-white/45">
+                <div>
+                    {android ? (
+                        <h2 className="font-display text-lg font-bold">
+                            {tr('Магазини Android і файл APK')}
+                        </h2>
+                    ) : (
+                        <h3 className="font-display text-base font-bold">
+                            {tr('Застосунок і магазини')}
+                        </h3>
+                    )}
+                    <p className="mt-1 text-sm text-(--gc-text-2)">
                         {tr(
-                            'Посилання для сторінки /app і картки «Офіційний застосунок» у меню. Порожнє поле — кнопки не видно.',
+                            'Додайте HTTPS-посилання для сторінки застосунку й меню. Порожнє поле приховує кнопку магазину.',
                         )}
                     </p>
                 </div>
-            </div>
-            <p className="mt-4 mb-2 text-xs font-semibold text-white/50">
-                {tr('Телефон і планшет')}
-            </p>
-            <div className="grid gap-3 sm:grid-cols-2">{mobile.map(field)}</div>
-            {!android && (
-                <>
-                    <a href="/admin/android" className="text-sm text-primary">
+            </header>
+            <fieldset
+                disabled={form.processing}
+                className="grid min-w-0 gap-4 sm:grid-cols-2"
+            >
+                {mobile.filter((key) => key !== 'apk').map(field)}
+                {!android && (
+                    <a
+                        href="/admin/android"
+                        className="self-end py-3 text-sm font-medium text-primary hover:underline"
+                    >
                         {tr('Налаштування Android')} →
                     </a>
-                    <p className="mt-3.5 mb-2 text-xs font-semibold text-white/50">
-                        {tr('Комп’ютер: магазин і пряме завантаження')}
+                )}
+            </fieldset>
+            <section className="grid min-w-0 gap-4">
+                <div>
+                    <h3 className="font-semibold">
+                        {android
+                            ? tr('Пряме завантаження')
+                            : tr('Версії для комп’ютера')}
+                    </h3>
+                    <p className="mt-1 text-sm text-(--gc-text-2)">
+                        {tr(
+                            'Файл публікується одразу й має пріоритет. Після видалення файла діятиме збережене посилання.',
+                        )}
                     </p>
-                    <div className="grid gap-3 sm:grid-cols-2">
-                        {DESKTOP_STORES.map(field)}
-                    </div>
-                </>
-            )}
-            <div className="mt-4 flex flex-wrap items-center gap-3">
+                </div>
+                <div
+                    className={cn(
+                        'grid min-w-0 gap-4',
+                        !android && 'sm:grid-cols-2',
+                    )}
+                >
+                    {android ? field('apk') : DESKTOP_STORES.map(field)}
+                </div>
+            </section>
+            <div className="flex flex-wrap items-center gap-2">
                 <button
                     type="submit"
-                    disabled={form.processing}
-                    className="flex h-10 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-white disabled:opacity-50"
+                    disabled={form.processing || !form.isDirty}
+                    className="min-h-11 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-50"
                 >
                     {tr('Зберегти посилання')}
                 </button>
+                {form.isDirty && (
+                    <button
+                        type="button"
+                        disabled={form.processing}
+                        className="gc-solid-2 min-h-11 rounded-xl px-4 text-sm font-semibold"
+                        onClick={() => {
+                            form.reset();
+                            form.clearErrors();
+                        }}
+                    >
+                        {tr('Скасувати зміни')}
+                    </button>
+                )}
                 <a
                     href="/app"
                     target="_blank"
                     rel="noreferrer"
-                    className="text-sm text-sky-400 hover:underline"
+                    className="py-2 text-sm font-semibold text-primary hover:underline sm:ml-auto"
                 >
-                    {tr('Відкрити сторінку застосунку')}
+                    {tr('Відкрити сторінку застосунку')} ↗
                 </a>
             </div>
         </form>
     );
 }
 
-/**
- * Файл для прямого завантаження: вантажимо частинами по 4 МБ (до 1 ГБ), сервер складає й перевіряє файл
- * і віддає його на сторінці /app замість посилання. Показує прогрес, розмір, дату й SHA-256.
- */
 function AppFileUpload({
     platform,
     file,
@@ -1227,6 +1273,7 @@ function AppFileUpload({
     const input = useRef<HTMLInputElement>(null);
     const [progress, setProgress] = useState<number | null>(null);
     const [error, setError] = useState<string | null>(null);
+    const [removing, setRemoving] = useState(false);
 
     const sendChunk = (
         body: FormData,
@@ -1250,30 +1297,47 @@ function AppFileUpload({
                 } catch {
                     // відповідь не JSON (наприклад, 413 від nginx)
                 }
-                if (xhr.status >= 200 && xhr.status < 300) {
-                    return resolve({ done: Boolean(payload.done) });
+                if (
+                    xhr.status >= 200 &&
+                    xhr.status < 300 &&
+                    typeof payload?.done === 'boolean'
+                ) {
+                    return resolve({ done: payload.done });
                 }
-                const first = payload.errors
+                const first = payload?.errors
                     ? Object.values(payload.errors)[0]?.[0]
                     : undefined;
                 reject(
                     new Error(
                         first ??
-                            payload.message ??
+                            payload?.message ??
                             tr('Не вдалося завантажити файл.'),
                     ),
                 );
             };
-            xhr.onerror = () => reject(new Error(tr('Немає з’єднання.')));
+            xhr.onerror = () => reject(new TypeError(tr('Немає з’єднання.')));
             xhr.send(body);
         });
 
     const upload = async (picked: File) => {
         setError(null);
+        if (
+            !picked.size ||
+            picked.size > 1024 ** 3 ||
+            !accept.some((ext) => picked.name.toLowerCase().endsWith(ext))
+        ) {
+            setError(
+                tr('Оберіть непорожній файл до 1 ГБ у форматі {types}.', {
+                    types: accept.join(', '),
+                }),
+            );
+            if (input.current) input.current.value = '';
+            return;
+        }
         setProgress(0);
         const total = Math.max(1, Math.ceil(picked.size / CHUNK_BYTES));
-        const id = crypto.randomUUID();
         try {
+            const id = crypto.randomUUID();
             for (let i = 0; i < total; i++) {
                 const body = new FormData();
                 body.append('upload_id', id);
@@ -1288,26 +1352,29 @@ function AppFileUpload({
                 // Одна частина може не дійти через мережу — пробуємо ще двічі.
                 for (let attempt = 0; ; attempt++) {
                     try {
-                        await sendChunk(body, (loaded) =>
+                        const { done } = await sendChunk(body, (loaded) =>
                             setProgress(
                                 Math.min(
-                                    1,
+                                    0.99,
                                     (i * CHUNK_BYTES + loaded) / picked.size,
                                 ),
                             ),
                         );
+                        if (done !== (i === total - 1))
+                            throw new Error(
+                                tr(
+                                    'Сервер не підтвердив завантаження. Перевірте файл і повторіть спробу.',
+                                ),
+                            );
                         break;
                     } catch (e) {
-                        if (
-                            attempt >= 2 ||
-                            (e as Error).message !== tr('Немає з’єднання.')
-                        ) {
+                        if (attempt >= 2 || !(e instanceof TypeError)) {
                             throw e;
                         }
                     }
                 }
             }
-            router.reload({ only: ['appFiles', 'appLinks'] });
+            router.reload({ only: ['appFiles'] });
         } catch (e) {
             setError((e as Error).message);
         } finally {
@@ -1319,9 +1386,11 @@ function AppFileUpload({
     const remove = () => {
         if (!confirm(tr('Видалити файл? Кнопка зникне, якщо немає посилання.')))
             return;
+        setRemoving(true);
         router.delete(`/admin/design/app-files/${platform}`, {
             preserveScroll: true,
-            only: ['appFiles', 'appLinks', 'flash'],
+            only: ['appFiles', 'flash'],
+            onFinish: () => setRemoving(false),
         });
     };
 
@@ -1329,21 +1398,21 @@ function AppFileUpload({
         <div className="gc-solid-2 mt-1 rounded-xl p-3">
             {file ? (
                 <div className="flex items-start gap-2">
-                    <Download className="mt-0.5 size-4 shrink-0 text-sky-400" />
+                    <Download className="mt-0.5 size-4 shrink-0 text-primary" />
                     <div className="min-w-0 flex-1 text-xs">
                         <a
                             href={file.url}
-                            className="block font-medium break-all text-white hover:underline"
+                            className="block font-medium break-all text-(--gc-text) hover:underline"
                         >
                             {file.name}
                         </a>
-                        <p className="mt-0.5 text-white/50 tabular-nums">
+                        <p className="mt-0.5 text-(--gc-text-2) tabular-nums">
                             {formatBytes(file.size)}
                             {file.uploaded_at &&
                                 ` · ${new Date(file.uploaded_at).toLocaleString()}`}
                         </p>
                         <p
-                            className="mt-0.5 font-mono text-[11px] break-all text-white/40"
+                            className="mt-0.5 font-mono text-[11px] break-all text-(--gc-text-2)"
                             title="SHA-256"
                         >
                             SHA-256 {file.sha256}
@@ -1352,14 +1421,15 @@ function AppFileUpload({
                     <button
                         type="button"
                         onClick={remove}
+                        disabled={progress !== null || removing}
                         aria-label={tr('Видалити файл')}
-                        className="grid size-8 shrink-0 place-items-center rounded-lg text-white/60 hover:bg-[var(--gc-l3)] hover:text-rose-400"
+                        className="grid size-11 shrink-0 place-items-center rounded-lg text-(--gc-text-2) hover:bg-[var(--gc-l3)] hover:text-rose-400"
                     >
                         <Trash2 className="size-4" />
                     </button>
                 </div>
             ) : (
-                <p className="text-xs text-white/45">
+                <p className="text-xs text-(--gc-text-2)">
                     {tr('Файл не завантажено. Підходять: {types}, до 1 ГБ.', {
                         types: accept.join(', '),
                     })}
@@ -1367,20 +1437,29 @@ function AppFileUpload({
             )}
             {progress !== null && (
                 <div className="mt-2">
-                    <div className="h-1.5 overflow-hidden rounded-full bg-white/10">
+                    <div
+                        role="progressbar"
+                        aria-label={tr('Завантаження файла')}
+                        aria-valuenow={Math.round(progress * 100)}
+                        className="h-1.5 overflow-hidden rounded-full bg-(--gc-surface-card)"
+                    >
                         <div
                             className="h-full rounded-full bg-sky-500 transition-[width]"
                             style={{ width: `${Math.round(progress * 100)}%` }}
                         />
                     </div>
-                    <p className="mt-1 text-xs text-white/50 tabular-nums">
+                    <p className="mt-1 text-xs text-(--gc-text-2) tabular-nums">
                         {tr('Завантаження {percent}%', {
                             percent: Math.round(progress * 100),
                         })}
                     </p>
                 </div>
             )}
-            {error && <p className="mt-2 text-xs text-rose-400">{error}</p>}
+            {error && (
+                <p role="alert" className="mt-2 text-sm text-destructive">
+                    {error}
+                </p>
+            )}
             <input
                 ref={input}
                 type="file"
@@ -1393,9 +1472,9 @@ function AppFileUpload({
             />
             <button
                 type="button"
-                disabled={progress !== null}
+                disabled={progress !== null || removing}
                 onClick={() => input.current?.click()}
-                className="mt-2 flex h-9 items-center gap-2 rounded-lg px-3 text-sm font-medium text-sky-400 transition hover:bg-[var(--gc-l3)] disabled:opacity-50"
+                className="mt-2 flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm font-medium text-primary transition hover:bg-[var(--gc-l3)] disabled:opacity-50"
             >
                 <Upload className="size-4" />
                 {file ? tr('Замінити файл') : tr('Завантажити файл')}

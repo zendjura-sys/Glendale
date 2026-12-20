@@ -57,7 +57,7 @@ class DesignController extends Controller
                 ->map(fn (VideoBackground $video) => [...$video->card(), 'is_active' => $video->is_active]),
             'authImages' => AuthImages::urls(),
             // Разом зі старим посиланням Google Play із загальних налаштувань (якщо нове ще не задане).
-            'appLinks' => (object) app(SiteSettings::class)->appLinks(),
+            'appLinks' => (object) app(SiteSettings::class)->configuredAppLinks(),
             'appFiles' => (object) AppFiles::all(),
             'appFileTypes' => AppFiles::PLATFORMS,
         ]);

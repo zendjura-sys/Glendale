@@ -85,8 +85,10 @@ function initialValues(fields: IntegrationField[]) {
 
 export function IntegrationCard({
     integration,
+    heading: Heading = 'h3',
 }: {
     integration: CinemaIntegration;
+    heading?: 'h2' | 'h3';
 }) {
     const form = useForm(initialValues(integration.fields));
     const [reveal, setReveal] = useState<Record<string, boolean>>({});
@@ -108,25 +110,26 @@ export function IntegrationCard({
         });
 
     return (
-        <section className="glass relative flex flex-col overflow-hidden rounded-2xl p-5">
-            <div
-                className={cn(
-                    'pointer-events-none absolute -top-20 -right-16 size-56 rounded-full bg-gradient-to-br opacity-15 blur-3xl',
-                    tones[integration.key],
-                )}
-            />
-            <header className="relative mb-4 flex items-start gap-3">
+        <section className="gc-solid @container relative flex min-w-0 flex-col rounded-2xl p-4 text-(--gc-text) sm:p-5">
+            <header className="mb-4 flex items-start gap-3">
                 <span
                     className={cn(
-                        'flex size-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br',
-                        tones[integration.key],
+                        'grid size-11 shrink-0 place-items-center rounded-xl',
+                        tones[integration.key]
+                            ? [
+                                  'bg-gradient-to-br text-white',
+                                  tones[integration.key],
+                              ]
+                            : 'gc-solid-2',
                     )}
                 >
-                    <Icon className="size-5 text-white" />
+                    <Icon className="size-5" />
                 </span>
                 <div className="min-w-0 flex-1">
-                    <h3 className="flex flex-wrap items-center gap-2 font-display text-base font-semibold text-white">
-                        {integration.label}
+                    <div className="flex flex-wrap items-center gap-2">
+                        <Heading className="font-display text-base font-bold">
+                            {integration.label}
+                        </Heading>
                         {integration.configured ? (
                             <Pill tone="green">
                                 <CheckCircle2 className="size-3" />{' '}
@@ -136,8 +139,8 @@ export function IntegrationCard({
                             <Pill tone="gold">{tr('Не налаштовано')}</Pill>
                         )}
                         {fromEnv && <Pill tone="blue">{tr('з .env')}</Pill>}
-                    </h3>
-                    <p className="mt-0.5 text-[13px] leading-snug text-white/50">
+                    </div>
+                    <p className="mt-0.5 text-[13px] leading-snug text-(--gc-text-2)">
                         {formatText(integration.description)}
                     </p>
                 </div>
@@ -146,7 +149,7 @@ export function IntegrationCard({
                         href={integration.docs}
                         target="_blank"
                         rel="noreferrer"
-                        className="shrink-0 rounded-lg p-1.5 text-white/40 transition hover:bg-white/10 hover:text-white"
+                        className="shrink-0 rounded-lg p-1.5 text-(--gc-text-2) transition hover:bg-(--gc-surface-slot) hover:text-(--gc-text)"
                         title={tr('Відкрити сайт сервісу')}
                     >
                         <ExternalLink className="size-4" />
@@ -154,7 +157,7 @@ export function IntegrationCard({
                 )}
             </header>
 
-            <div className="relative grid flex-1 content-start gap-3">
+            <div className="grid min-w-0 flex-1 content-start gap-4 @2xl:grid-cols-2">
                 {integration.fields.map((f) => {
                     const id = `${integration.key}-${f.name}`;
                     const error = form.errors[f.name];
@@ -163,7 +166,7 @@ export function IntegrationCard({
                         return (
                             <label
                                 key={f.name}
-                                className="flex items-center justify-between gap-3 rounded-xl bg-white/[0.03] px-3.5 py-2.5 text-sm text-white/75"
+                                className="gc-solid-2 flex items-center justify-between gap-3 rounded-xl px-3.5 py-2.5 text-sm text-(--gc-text-2)"
                             >
                                 {f.label}
                                 <Toggle
@@ -176,7 +179,15 @@ export function IntegrationCard({
                     }
 
                     return (
-                        <div key={f.name} className="grid gap-1.5">
+                        <div
+                            key={f.name}
+                            className={cn(
+                                'grid min-w-0 content-start gap-1.5',
+                                (f.type === 'textarea' ||
+                                    f.type === 'secret') &&
+                                    'col-span-full',
+                            )}
+                        >
                             <div className="flex items-center gap-1.5">
                                 <Label htmlFor={id} className="text-xs">
                                     {f.label}
@@ -216,7 +227,7 @@ export function IntegrationCard({
                                     placeholder={f.placeholder ?? ''}
                                     rows={4}
                                     spellCheck={false}
-                                    className="input-glass w-full resize-y rounded-xl px-3.5 py-2.5 text-[13px] leading-relaxed text-white outline-none placeholder:text-white/35"
+                                    className="gc-solid-2 w-full resize-y rounded-xl px-3.5 py-2.5 text-[13px] leading-relaxed text-(--gc-text) outline-none placeholder:text-(--gc-text-2) focus-visible:ring-2"
                                 />
                             ) : f.type === 'url' ? (
                                 <textarea
@@ -234,7 +245,7 @@ export function IntegrationCard({
                                     autoComplete="off"
                                     autoCapitalize="off"
                                     spellCheck={false}
-                                    className="input-glass [field-sizing:content] min-h-[4.25rem] w-full resize-y rounded-xl px-3.5 py-2.5 font-mono text-[13px] leading-relaxed break-all text-white outline-none placeholder:text-white/35"
+                                    className="gc-solid-2 [field-sizing:content] min-h-[4.25rem] w-full resize-y rounded-xl px-3.5 py-2.5 font-mono text-[13px] leading-relaxed break-all text-(--gc-text) outline-none placeholder:text-(--gc-text-2) focus-visible:ring-2"
                                 />
                             ) : (
                                 <div className="relative">
@@ -250,7 +261,9 @@ export function IntegrationCard({
                                         onChange={(e) =>
                                             form.setData(
                                                 f.name,
-                                                e.target.value.trim(),
+                                                f.type === 'text'
+                                                    ? e.target.value
+                                                    : e.target.value.trim(),
                                             )
                                         }
                                         placeholder={
@@ -282,8 +295,13 @@ export function IntegrationCard({
                                                     [f.name]: !r[f.name],
                                                 }))
                                             }
-                                            className="absolute top-1/2 right-2 -translate-y-1/2 rounded-lg p-1.5 text-white/40 hover:text-white"
-                                            aria-label={tr('Показати')}
+                                            className="absolute top-1/2 right-2 -translate-y-1/2 rounded-lg p-1.5 text-(--gc-text-2) hover:text-(--gc-text)"
+                                            aria-label={
+                                                reveal[f.name]
+                                                    ? tr('Сховати')
+                                                    : tr('Показати')
+                                            }
+                                            aria-pressed={!!reveal[f.name]}
                                         >
                                             {reveal[f.name] ? (
                                                 <EyeOff className="size-4" />
@@ -298,7 +316,7 @@ export function IntegrationCard({
                                 <p className="text-xs text-rose-300">{error}</p>
                             ) : (
                                 (f.help || (f.type === 'secret' && f.hint)) && (
-                                    <p className="text-xs text-white/40">
+                                    <p className="text-xs text-(--gc-text-2)">
                                         {f.help ??
                                             tr(
                                                 'Залиште порожнім, щоб не змінювати.',
@@ -310,19 +328,19 @@ export function IntegrationCard({
                     );
                 })}
 
-                <ol className="mt-1 list-decimal space-y-1 pl-4 text-xs leading-relaxed text-white/45">
+                <ol className="col-span-full mt-1 list-decimal space-y-1 pl-4 text-xs leading-relaxed text-(--gc-text-2)">
                     {integration.steps.map((step) => (
                         <li key={step}>{step}</li>
                     ))}
                 </ol>
             </div>
 
-            <footer className="relative mt-4 flex flex-wrap items-center gap-2 border-t border-white/[0.06] pt-4">
+            <footer className="relative mt-4 flex flex-wrap items-center gap-2 pt-1">
                 <button
                     type="button"
                     onClick={save}
                     disabled={form.processing}
-                    className="btn-glow inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold disabled:opacity-50"
+                    className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50"
                 >
                     <KeyRound className="size-4" /> {tr('Зберегти')}
                 </button>
@@ -336,7 +354,7 @@ export function IntegrationCard({
                         )
                     }
                     disabled={!integration.configured}
-                    className="inline-flex items-center gap-2 rounded-xl bg-white/[0.06] px-3.5 py-2 text-sm text-white/80 transition hover:bg-white/10 disabled:opacity-40"
+                    className="gc-solid-2 inline-flex min-h-11 items-center gap-2 rounded-xl px-3.5 py-2 text-sm text-(--gc-text-2) transition hover:bg-(--gc-surface-slot) disabled:opacity-40"
                 >
                     <PlugZap className="size-4" /> {tr('Перевірити')}
                 </button>
@@ -361,7 +379,7 @@ export function IntegrationCard({
                     </button>
                 )}
                 {integration.stat && (
-                    <span className="ml-auto text-xs text-white/40">
+                    <span className="ml-auto text-xs text-(--gc-text-2)">
                         {integration.stat}
                     </span>
                 )}

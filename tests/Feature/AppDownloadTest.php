@@ -86,6 +86,29 @@ class AppDownloadTest extends TestCase
         $this->assertArrayNotHasKey('apk', app(SiteSettings::class)->appLinks());
     }
 
+    public function test_saving_stores_with_an_active_upload_preserves_the_fallback_url(): void
+    {
+        Storage::fake('public');
+        Storage::fake('local');
+        $fallback = 'https://cdn.example.org/backup.apk';
+        $this->actingAs(User::factory()->admin()->create());
+        $this->put('/admin/design/app-links', ['scope' => 'android', 'apk' => $fallback])->assertSessionHasNoErrors();
+        $this->postJson('/admin/design/app-files/apk', [
+            'upload_id' => (string) Str::uuid(), 'index' => 0, 'total' => 1, 'name' => 'current.apk',
+            'chunk' => UploadedFile::fake()->createWithContent('blob', 'PK'.str_repeat('x', 3000)),
+        ])->assertOk()->assertJsonPath('done', true);
+        $this->get('/admin/android')->assertInertia(fn (Assert $page) => $page
+            ->where('appLinks.apk', $fallback)
+            ->where('appFiles.apk.name', 'current.apk'));
+        $this->get('/admin/design')->assertInertia(fn (Assert $page) => $page->where('appLinks.apk', $fallback));
+        $this->put('/admin/design/app-links', [
+            'scope' => 'android', 'apk' => $fallback, 'google_play' => 'https://play.google.com/store/apps/details?id=online.gamecon.app',
+        ])->assertSessionHasNoErrors();
+        $this->assertStringEndsWith('/downloads/apk/current.apk', app(SiteSettings::class)->appLinks()['apk']);
+        $this->delete('/admin/design/app-files/apk')->assertRedirect();
+        $this->assertSame($fallback, app(SiteSettings::class)->appLinks()['apk']);
+    }
+
     public function test_apk_upload_rejects_non_zip_file(): void
     {
         Storage::fake('public');
