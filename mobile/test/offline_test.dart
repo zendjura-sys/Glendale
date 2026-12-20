@@ -22,6 +22,17 @@ void main() {
 
   tearDown(() => tmp.deleteSync(recursive: true));
 
+  test('читання чекає останній запис своєї стрічки, інший акаунт ізольовано', () async {
+    const path = '/api/v1/feed';
+    final first = OfflineCache.save(path, {'id': 1});
+    final second = OfflineCache.save(path, {'id': 2});
+    final read = OfflineCache.read(path);
+    OfflineCache.setOwner('token-b');
+    expect(await OfflineCache.read(path), isNull);
+    expect((await read)?['id'], 2);
+    await Future.wait([first, second]);
+  });
+
   test('стрічка, чати й сім’я кешуються, решта — ні', () {
     expect(OfflineCache.cacheable('/api/v1/feed?page=1'), isTrue);
     expect(OfflineCache.cacheable('/api/v1/messages/5'), isTrue);

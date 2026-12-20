@@ -52,10 +52,10 @@ class OfflineCache {
 
   static void setOwner(String? token) => owner = token == null || token.isEmpty ? 'guest' : fingerprint(token);
 
-  static Future<Directory?> _root() async {
+  static Future<Directory?> _root(String account) async {
     try {
       final base = dir ?? Directory('${(await getApplicationSupportDirectory()).path}/offline');
-      final mine = Directory('${base.path}/$owner');
+      final mine = Directory('${base.path}/$account');
       if (!mine.existsSync()) mine.createSync(recursive: true);
       return mine;
     } catch (_) {
@@ -65,7 +65,23 @@ class OfflineCache {
 
   static Future<void> save(String path, Map<String, dynamic> json) async {
     if (!cacheable(path)) return;
-    final root = await _root();
+    final key = (owner, path);
+    final pending = _pending[key];
+    final write = _write(key.$1, path, json, pending);
+    _pending[key] = write;
+    try {
+      await write;
+    } finally {
+      if (identical(_pending[key], write)) _pending.remove(key);
+    }
+  }
+
+  // Не затримуємо відображення відповіді мережі. Лише операції з одним файлом чекають одна на одну.
+  static final _pending = <(String, String), Future<void>>{};
+
+  static Future<void> _write(String account, String path, Map<String, dynamic> json, Future<void>? previous) async {
+    if (previous != null) await previous;
+    final root = await _root(account);
     if (root == null) return;
     try {
       await File('${root.path}/${fingerprint(path)}.json').writeAsString(jsonEncode({'at': DateTime.now().toIso8601String(), 'data': json}));
@@ -75,7 +91,9 @@ class OfflineCache {
 
   static Future<Map<String, dynamic>?> read(String path) async {
     if (!cacheable(path)) return null;
-    final root = await _root();
+    final account = owner;
+    await _pending[(account, path)];
+    final root = await _root(account);
     if (root == null) return null;
     try {
       final file = File('${root.path}/${fingerprint(path)}.json');
@@ -101,7 +119,9 @@ class OfflineCache {
 
   /// Вихід з акаунта — кеш цього акаунта стирається.
   static Future<void> clear() async {
-    final root = await _root();
+    final account = owner;
+    await Future.wait([for (final entry in _pending.entries) if (entry.key.$1 == account) entry.value]);
+    final root = await _root(account);
     try {
       if (root != null && root.existsSync()) root.deleteSync(recursive: true);
     } catch (_) {}

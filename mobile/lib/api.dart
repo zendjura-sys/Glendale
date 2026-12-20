@@ -160,6 +160,7 @@ class Api {
   }
 
   Future<Map<String, dynamic>> _send(String method, String path, [Map<String, dynamic>? body, Map<String, String>? extra]) async {
+    final bearer = token();
     final uri = Uri.parse('$root$path');
     final headers = {
       'Accept': 'application/json',
@@ -167,7 +168,7 @@ class Api {
       'X-Locale': I18n.requested,
       'X-GameCon-Device': device,
       if (body != null) 'Content-Type': 'application/json',
-      if (token() != null) 'Authorization': 'Bearer ${token()}',
+      if (bearer != null) 'Authorization': 'Bearer ${bearer}',
       ...?extra,
     };
     final encoded = body == null ? null : jsonEncode(body);
@@ -185,8 +186,8 @@ class Api {
       if (e is ApiException) rethrow;
       online.value = false;
       // Без мережі — останнє збережене (стрічка, чати, сім’я) з позначкою `_offline`.
-      if (method == 'GET') {
-        OfflineCache.setOwner(token());
+      if (method == 'GET' && bearer == token()) {
+        OfflineCache.setOwner(bearer);
         final cached = await OfflineCache.read(path);
         if (cached != null) return cached;
       }
@@ -199,9 +200,9 @@ class Api {
     if (response.body.isEmpty) return {};
     final decoded = jsonDecode(response.body);
     final json = decoded is Map<String, dynamic> ? decoded : (decoded is Map ? Map<String, dynamic>.from(decoded) : <String, dynamic>{});
-    if (method == 'GET' && OfflineCache.cacheable(path)) {
-      OfflineCache.setOwner(token());
-      await OfflineCache.save(path, json);
+    if (method == 'GET' && bearer == token() && OfflineCache.cacheable(path)) {
+      OfflineCache.setOwner(bearer);
+      unawaited(OfflineCache.save(path, json));
     }
     return json;
   }
