@@ -89,7 +89,7 @@ function Preview({ item }: { item: Item }) {
 }
 
 /**
- * Магазин оформлення (№255): рамки, кольори ніку, значки й ефекти шапки — назавжди, оплата карткою через банк.
+ * Магазин оформлення (№255): рамки, кольори ніку, значки й ефекти шапки — назавжди, оплата карткою через plata by mono.
  * Куплене одразу вдягається; знімати й міняти — тут або в інвентарі сезону.
  */
 export default function Shop({ items }: { items: Item[] }) {
@@ -117,7 +117,7 @@ export default function Shop({ items }: { items: Item[] }) {
                     </h1>
                     <p className="mt-1 max-w-2xl text-sm text-white/60">
                         {tr(
-                            'Рамки, кольори ніку, значки й ефекти шапки — назавжди, без підписки. Оплата карткою через банк.',
+                            'Рамки, кольори ніку, значки й ефекти шапки — назавжди, без підписки. Оплата карткою через plata by mono.',
                         )}
                     </p>
                     <label className="mt-3 flex items-start gap-2 text-sm text-white/70">
@@ -183,30 +183,35 @@ export default function Shop({ items }: { items: Item[] }) {
                                                 )}
                                             </button>
                                         ) : (
-                                            <button
-                                                type="button"
-                                                disabled={
-                                                    busy !== null || !agree
-                                                }
-                                                title={
-                                                    agree
-                                                        ? undefined
-                                                        : tr(
-                                                              'Поставте галочку згоди вгорі сторінки.',
-                                                          )
-                                                }
-                                                onClick={() =>
-                                                    post('/shop/buy', {
-                                                        key: item.key,
-                                                        consent: true,
-                                                    })
-                                                }
-                                                className="gc-pill-primary w-full"
-                                            >
-                                                {tr('{n} ₴', {
-                                                    n: item.price,
-                                                })}
-                                            </button>
+                                            <div className="space-y-2">
+                                                <p className="text-center text-sm tabular-nums">
+                                                    {tr('{n} ₴', {
+                                                        n: item.price,
+                                                    })}
+                                                </p>
+                                                <button
+                                                    type="button"
+                                                    disabled={
+                                                        busy !== null || !agree
+                                                    }
+                                                    title={
+                                                        agree
+                                                            ? undefined
+                                                            : tr(
+                                                                  'Поставте галочку згоди вгорі сторінки.',
+                                                              )
+                                                    }
+                                                    onClick={() =>
+                                                        post('/shop/buy', {
+                                                            key: item.key,
+                                                            consent: true,
+                                                        })
+                                                    }
+                                                    className="gc-pill-primary w-full"
+                                                >
+                                                    {tr('Купити')}
+                                                </button>
+                                            </div>
                                         )}
                                     </article>
                                 ))}

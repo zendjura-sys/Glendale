@@ -1,13 +1,6 @@
 import { router, usePage } from '@inertiajs/react';
 import { Sk, TextSkeleton } from '@/components/gc/skeletons';
-import {
-    CheckCircle2,
-    CreditCard,
-    Loader2,
-    ShieldCheck,
-    Tag,
-    X,
-} from 'lucide-react';
+import { CheckCircle2, Loader2, ShieldCheck, Tag, X } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { toast } from 'sonner';
@@ -23,8 +16,8 @@ import type { PaymentOrderCard, Quote } from '@/types/billing';
 
 const btn =
     'inline-flex h-11 items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold transition disabled:opacity-40';
-const primary = cn(btn, 'bg-primary text-white hover:opacity-90');
-const secondary = cn(btn, 'gc-solid-2 text-white/85 hover:bg-white/10');
+const primary = cn(btn, 'bg-primary text-primary-foreground hover:opacity-90');
+const secondary = cn(btn, 'gc-solid-2 text-(--gc-text) hover:opacity-80');
 
 /** Вікно оплати для всього сайту: карткою через monobank (Visa, Mastercard, Apple Pay, Google Pay). */
 export function BillingHost() {
@@ -77,18 +70,18 @@ function Modal({
             {/* Затемнення — окремим шаром, щоб скло картки розмивало сторінку під собою. */}
             <div
                 aria-hidden
-                className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+                className="absolute inset-0 bg-black/60"
                 onClick={onClose}
             />
-            <div className="glass-strong relative flex max-h-[92dvh] w-full max-w-md animate-rise flex-col overflow-hidden rounded-t-2xl sm:rounded-2xl">
+            <div className="relative flex max-h-[92dvh] w-full max-w-md animate-rise flex-col overflow-hidden rounded-t-2xl bg-(--gc-l1) text-(--gc-text) sm:rounded-2xl">
                 <header className="flex items-center gap-3 px-5 py-4">
                     <PlusBadge className="size-7 rounded-lg [&_svg]:size-5" />
                     <span className="min-w-0 flex-1">
-                        <span className="block truncate font-display text-base font-bold text-white">
+                        <span className="block truncate font-display text-base font-bold text-(--gc-text)">
                             {title}
                         </span>
                         {subtitle && (
-                            <span className="block truncate text-xs text-white/45">
+                            <span className="block truncate text-xs text-(--gc-text-2)">
                                 {subtitle}
                             </span>
                         )}
@@ -96,7 +89,7 @@ function Modal({
                     <button
                         type="button"
                         onClick={onClose}
-                        className="rounded-xl p-2 text-white/50 transition hover:bg-white/10 hover:text-white"
+                        className="rounded-xl p-2 text-(--gc-text-2) transition hover:text-(--gc-text) hover:opacity-80"
                         aria-label={tr('Закрити')}
                     >
                         <X className="size-5" />
@@ -126,6 +119,18 @@ function PurchaseDialog({
     const title =
         product?.name ?? PRODUCT_LABELS()[request.product] ?? 'GameCon+';
     const renewable = Boolean(product?.recurring);
+    const gift = product?.kind === 'gift' || request.extra?.gift_to != null;
+    const subscription =
+        product?.kind === 'plus' ||
+        product?.kind === 'family' ||
+        product?.kind === 'household';
+    const action = gift
+        ? tr('Подарувати')
+        : product?.kind === 'balance'
+          ? tr('Поповнити')
+          : subscription
+            ? tr('Підписатися')
+            : tr('Купити');
     const [quote, setQuote] = useState<Quote | null>(null);
     const [renew, setRenew] = useState(true);
     const [saveCard, setSaveCard] = useState(billing.save_card);
@@ -246,16 +251,20 @@ function PurchaseDialog({
     return (
         <Modal
             title={title}
-            subtitle={tr('Оплата карткою · Visa / Mastercard')}
+            subtitle={
+                quote && quote.amount > 0
+                    ? 'plata by mono · Visa / Mastercard'
+                    : undefined
+            }
             onClose={onClose}
         >
             {done ? (
                 <div className="flex flex-col items-center gap-3 py-6 text-center">
-                    <CheckCircle2 className="size-12 text-emerald-300" />
-                    <p className="font-display text-xl font-bold text-white">
+                    <CheckCircle2 className="size-12 text-emerald-500" />
+                    <p className="font-display text-xl font-bold text-(--gc-text)">
                         {tr('Готово!')}
                     </p>
-                    <p className="max-w-xs text-sm text-white/55">
+                    <p className="max-w-xs text-sm text-(--gc-text-2)">
                         {tr('Оплату зараховано, усе вже ввімкнено.')}
                     </p>
                     <button
@@ -278,11 +287,11 @@ function PurchaseDialog({
                 <div className="space-y-4">
                     <dl className="gc-solid-2 space-y-2 rounded-2xl p-4 text-sm">
                         <div className="flex justify-between gap-3">
-                            <dt className="text-white/55">{tr('Ціна')}</dt>
-                            <dd className="text-white tabular-nums">
+                            <dt className="text-(--gc-text-2)">{tr('Ціна')}</dt>
+                            <dd className="text-(--gc-text) tabular-nums">
                                 {product?.old_price &&
                                     product.old_price > product.price && (
-                                        <s className="mr-2 text-white/35">
+                                        <s className="mr-2 text-(--gc-text-2)">
                                             {money(product.old_price * 100)}
                                         </s>
                                     )}
@@ -291,36 +300,36 @@ function PurchaseDialog({
                         </div>
                         {quote.discount > 0 && (
                             <div className="flex justify-between gap-3">
-                                <dt className="text-white/55">
+                                <dt className="text-(--gc-text-2)">
                                     {tr('Знижка за промокодом')}
                                 </dt>
-                                <dd className="text-emerald-200 tabular-nums">
+                                <dd className="text-(--gc-text) tabular-nums">
                                     −{money(quote.discount)}
                                 </dd>
                             </div>
                         )}
                         {quote.credit > 0 && (
                             <div className="flex justify-between gap-3">
-                                <dt className="text-white/55">
+                                <dt className="text-(--gc-text-2)">
                                     {tr('Залишок балансу')}
                                 </dt>
-                                <dd className="text-emerald-200 tabular-nums">
+                                <dd className="text-(--gc-text) tabular-nums">
                                     −{money(quote.credit)}
                                 </dd>
                             </div>
                         )}
                         <div className="flex justify-between gap-3 pt-2">
-                            <dt className="font-medium text-white">
+                            <dt className="font-medium text-(--gc-text)">
                                 {tr('До сплати')}
                             </dt>
-                            <dd className="font-display text-lg font-bold text-white tabular-nums">
+                            <dd className="font-display text-lg font-bold text-(--gc-text) tabular-nums">
                                 {money(quote.amount)}
                             </dd>
                         </div>
                     </dl>
 
                     {quote.promo && (
-                        <p className="flex items-center gap-2 text-xs text-emerald-200/80">
+                        <p className="flex items-center gap-2 text-xs text-(--gc-text)/80">
                             <Tag className="size-3.5" /> {quote.promo}
                         </p>
                     )}
@@ -333,7 +342,7 @@ function PurchaseDialog({
                             }
                             placeholder={tr('Промокод')}
                             maxLength={32}
-                            className="gc-solid-2 h-11 min-w-0 flex-1 rounded-xl px-3 text-sm text-white uppercase placeholder:text-white/35 placeholder:normal-case focus:outline-none"
+                            className="gc-solid-2 h-11 min-w-0 flex-1 rounded-xl px-3 text-sm text-(--gc-text) uppercase placeholder:text-(--gc-text-2) placeholder:normal-case focus:outline-none"
                         />
                         <button
                             type="button"
@@ -354,10 +363,10 @@ function PurchaseDialog({
                                 className="mt-0.5 size-4 accent-primary"
                             />
                             <span className="text-sm">
-                                <span className="font-medium text-white">
+                                <span className="font-medium text-(--gc-text)">
                                     {tr('Автопродовження')}
                                 </span>
-                                <span className="mt-0.5 block text-xs text-white/50">
+                                <span className="mt-0.5 block text-xs text-(--gc-text-2)">
                                     {tr(
                                         'Перед кінцем періоду оплата спишеться зі збереженої картки. Вимкнути можна будь-коли в GameCon+ → Оплата.',
                                     )}
@@ -369,7 +378,7 @@ function PurchaseDialog({
                         renew &&
                         billing.save_card &&
                         quote.amount > 0 && (
-                            <label className="flex cursor-pointer items-center gap-3 px-1 text-xs text-white/60">
+                            <label className="flex cursor-pointer items-center gap-3 px-1 text-xs text-(--gc-text-2)">
                                 <input
                                     type="checkbox"
                                     checked={saveCard}
@@ -385,14 +394,14 @@ function PurchaseDialog({
                         )}
 
                     {quote.amount > 0 && (
-                        <label className="flex cursor-pointer items-start gap-3 rounded-2xl bg-white/[0.04] p-3.5">
+                        <label className="flex cursor-pointer items-start gap-3 rounded-2xl bg-(--gc-l2) p-3.5">
                             <input
                                 type="checkbox"
                                 checked={consent}
                                 onChange={(e) => setConsent(e.target.checked)}
                                 className="mt-0.5 size-4 shrink-0 accent-primary"
                             />
-                            <span className="text-xs leading-relaxed text-white/70">
+                            <span className="text-xs leading-relaxed text-(--gc-text-2)">
                                 {renewable
                                     ? tr(
                                           'Прошу почати надання послуги одразу. Розумію, що підписку можна повернути лише протягом 24 годин від оплати, а після цього — тільки вимкнути продовження.',
@@ -405,7 +414,7 @@ function PurchaseDialog({
                     )}
 
                     {!quote.available && quote.amount > 0 ? (
-                        <p className="rounded-2xl bg-amber-500/10 p-3 text-sm text-amber-100">
+                        <p className="rounded-2xl bg-amber-500/10 p-3 text-sm text-(--gc-text)">
                             {tr(
                                 'Оплата карткою тимчасово недоступна. Спробуйте пізніше.',
                             )}
@@ -420,16 +429,10 @@ function PurchaseDialog({
                                 }
                                 onClick={pay}
                             >
-                                {busy ? (
+                                {busy && (
                                     <Loader2 className="size-4 animate-spin" />
-                                ) : (
-                                    <CreditCard className="size-4" />
                                 )}
-                                {quote.amount > 0
-                                    ? tr('Оплатити {sum}', {
-                                          sum: money(quote.amount),
-                                      })
-                                    : tr('Отримати')}
+                                {action}
                             </button>
                             {billing.google_pay && quote.amount > 0 && (
                                 <GooglePayButton
@@ -442,17 +445,17 @@ function PurchaseDialog({
                         </div>
                     )}
 
-                    <p className="flex items-start gap-2 text-[11px] leading-relaxed text-white/40">
+                    <p className="flex items-start gap-2 text-[11px] leading-relaxed text-(--gc-text-2)">
                         <ShieldCheck className="mt-0.5 size-3.5 shrink-0" />
                         <span>
                             {tr(
-                                'Оплата на захищеній сторінці банку: Visa, Mastercard, Apple Pay, Google Pay. Натискаючи «Оплатити», ви приймаєте публічну оферту. Повернення — лише підписки протягом 24 годин; подвійне списання чи збій повертаємо завжди.',
+                                'Підтверджуючи замовлення, ви приймаєте публічну оферту. Повернення — лише підписки протягом 24 годин; подвійне списання чи збій повертаємо завжди.',
                             )}{' '}
                             <a
                                 href="/terms"
                                 target="_blank"
                                 rel="noreferrer"
-                                className="underline hover:text-white"
+                                className="underline hover:text-(--gc-text)"
                             >
                                 {tr('Оферта')}
                             </a>
@@ -461,7 +464,7 @@ function PurchaseDialog({
                                 href="/refund-policy"
                                 target="_blank"
                                 rel="noreferrer"
-                                className="underline hover:text-white"
+                                className="underline hover:text-(--gc-text)"
                             >
                                 {tr('Повернення коштів')}
                             </a>

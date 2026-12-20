@@ -263,7 +263,7 @@ export function PackPlus({ title, pack, input = {}, onBought }: { title: string;
                 <div>
                     <p className="text-lg font-bold">{title}</p>
                     <p className="text-xs text-white/50">
-                        {active ? (pack.by_partner ? 'Діє за партнерською програмою' : until ? `Діє до ${until}` : 'Діє') : `${pack.price} ₴ за ${pack.days} днів · Visa / Mastercard`}
+                        {active ? (pack.by_partner ? 'Діє за партнерською програмою' : until ? `Діє до ${until}` : 'Діє') : `${pack.price} ₴ за ${pack.days} днів · plata by mono`}
                     </p>
                 </div>
             </div>
@@ -288,7 +288,7 @@ export function PackPlus({ title, pack, input = {}, onBought }: { title: string;
                     </button>
                 ) : (
                     <Button tone="primary" disabled={!pack.enabled || !agree || busy} onClick={() => void buy()}>
-                        {pack.enabled ? `Підключити за ${pack.price} ₴` : 'Зараз не продається'}
+                        {pack.enabled ? 'Купити' : 'Зараз не продається'}
                     </Button>
                 )}
             </div>

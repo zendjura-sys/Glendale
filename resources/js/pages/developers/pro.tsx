@@ -273,10 +273,8 @@ export default function DeveloperPro({ pro }: { pro: Pro }) {
                                     className="w-full rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
                                 >
                                     {pro.active
-                                        ? tr('Продовжити на {days} днів', {
-                                              days: pro.days,
-                                          })
-                                        : tr('Підключити Dev Pro')}
+                                        ? tr('Продовжити')
+                                        : tr('Купити')}
                                 </button>
                             </>
                         ) : (
@@ -289,7 +287,7 @@ export default function DeveloperPro({ pro }: { pro: Pro }) {
                         )}
                         <p className="text-xs leading-relaxed text-white/45">
                             {tr(
-                                'Разова оплата карткою через банк, без автосписань. Продовження додає {days} днів до поточного строку.',
+                                'Разова оплата карткою через plata by mono, без автосписань. Продовження додає {days} днів до поточного строку.',
                                 { days: pro.days },
                             )}
                         </p>

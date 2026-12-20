@@ -80,7 +80,7 @@ export function PackPlus({
                                     })
                                   : tr('Діє')
                             : tr(
-                                  '{price} ₴ за {days} днів · карткою через банк',
+                                  '{price} ₴ за {days} днів · карткою через plata by mono',
                                   {
                                       price: pack.price,
                                       days: pack.days,
@@ -129,7 +129,7 @@ export function PackPlus({
                     {active
                         ? tr('Активно')
                         : pack.enabled
-                          ? tr('Підключити за {price} ₴', { price: pack.price })
+                          ? tr('Купити')
                           : tr('Зараз не продається')}
                 </button>
             </div>

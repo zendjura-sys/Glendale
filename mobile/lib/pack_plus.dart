@@ -119,15 +119,17 @@ class _PackPlusPanelState extends State<PackPlusPanel> {
           )
         else if (directApk && text(p['product']) != null)
           PrimaryButton(
-            label: tr('Переглянути вартість'),
+            label: tr('Купити'),
             onPressed: () => directCheckout(context, text(p['product'])!, input: widget.input, onPaid: _load),
           )
-        else if (details != null && PlayBilling.supported)
+        else if (details != null && PlayBilling.supported) ...[
+          Text(details.price, style: body(15, weight: FontWeight.w600)),
+          const SizedBox(height: 8),
           PrimaryButton(
-            label: tr('Підключити · {price}', {'price': details.price}),
+            label: tr('Купити'),
             onPressed: (_billing?.busy ?? false) ? null : () => _billing!.buyItem(text(p['product']) ?? '', input: widget.input),
-          )
-        else
+          ),
+        ] else
           Text(tr('Зараз не продається в застосунку.'), style: body(12.5, color: muted)),
       ]),
     );

@@ -65,8 +65,8 @@ void main() {
         expect(requests.single.url.path, '/api/v1/direct/billing/plans/plus_month/quote');
         expect(requests.single.headers['X-GameCon-Distribution'], 'direct-apk');
         expect(find.text('GameCon+ · місяць'), findsOneWidget);
-        expect(find.text('Сплатити карткою'), findsOneWidget);
-        expect(find.text('Visa / Mastercard'), findsOneWidget);
+        expect(find.text('Підписатися'), findsOneWidget);
+        expect(find.text('plata by mono · Visa / Mastercard'), findsOneWidget);
         expect(find.textContaining(RegExp('monobank', caseSensitive: false)), findsNothing);
         expect(find.textContaining('129,00'), findsOneWidget);
         expect(tester.widget<PrimaryButton>(find.byType(PrimaryButton)).onPressed, isNull);
@@ -77,7 +77,7 @@ void main() {
             final boundary = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
             final image = await boundary.toImage(pixelRatio: 2);
             final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-            File('$out/card-payment.png').writeAsBytesSync(bytes!.buffer.asUint8List());
+            File('$out/plata-checkout.png').writeAsBytesSync(bytes!.buffer.asUint8List());
             image.dispose();
           });
         }

@@ -827,7 +827,7 @@ class _BuyNumberState extends State<_BuyNumber> {
               ),
               if (directApk) ...[
                 PrimaryButton(
-                  label: tr('Переглянути вартість'),
+                  label: giftTo == null ? tr('Купити') : tr('Подарувати'),
                   onPressed: !available || tier == null ? null : () => directCheckout(context, 'phone_$tier',
                     input: {'phone_operator': operator.text, 'phone_digits': digits.text,
                       if (giftTo != null) 'gift_to': intOf(giftTo!['id'])},
@@ -837,7 +837,7 @@ class _BuyNumberState extends State<_BuyNumber> {
               ] else ...[
                 if (billing.error != null) Padding(padding: EdgeInsets.only(bottom: 8), child: Text(billing.error!, style: body(13, color: dangerSoft))),
                 PrimaryButton(
-                  label: price == null || !available ? tr('Купити номер') : tr('Купити за {price}', {'price': price}),
+                  label: giftTo == null ? tr('Купити') : tr('Подарувати'),
                   icon: LucideIcons.shoppingBag,
                   busy: billing.busy,
                   onPressed: !available || price == null || billing.busy

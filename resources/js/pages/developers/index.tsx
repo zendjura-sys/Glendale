@@ -196,7 +196,7 @@ function ProCard({ pro, signedIn }: { pro: Pro; signedIn: boolean }) {
                                   ).toLocaleDateString(),
                               })
                             : tr(
-                                  '{price} ₴ за {days} днів, оплата карткою через банк',
+                                  '{price} ₴ за {days} днів, оплата карткою через plata by mono',
                                   {
                                       price: pro.price,
                                       days: pro.days,
@@ -212,6 +212,14 @@ function ProCard({ pro, signedIn }: { pro: Pro; signedIn: boolean }) {
                 </div>
                 {signedIn && pro.offered && (
                     <div className="flex flex-col items-end gap-2">
+                        {pro.active && (
+                            <span className="text-sm tabular-nums">
+                                {tr('{price} ₴ за {days} днів', {
+                                    price: pro.price,
+                                    days: pro.days,
+                                })}
+                            </span>
+                        )}
                         <label className="flex max-w-xs items-start gap-2 text-xs text-muted-foreground">
                             <input
                                 type="checkbox"
@@ -239,13 +247,7 @@ function ProCard({ pro, signedIn }: { pro: Pro; signedIn: boolean }) {
                             }
                             className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
                         >
-                            {pro.active
-                                ? tr('Продовжити · {price} ₴', {
-                                      price: pro.price,
-                                  })
-                                : tr('Купити · {price} ₴', {
-                                      price: pro.price,
-                                  })}
+                            {pro.active ? tr('Продовжити') : tr('Купити')}
                         </button>
                     </div>
                 )}

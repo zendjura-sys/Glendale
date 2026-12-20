@@ -507,20 +507,7 @@ function BuyCard({
                     disabled={!check?.available || (gift && !giftTo)}
                     className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-primary text-[15px] font-semibold text-white transition hover:opacity-90 disabled:opacity-40"
                 >
-                    {gift ? (
-                        <Gift className="size-4" />
-                    ) : (
-                        <ShoppingBag className="size-4" />
-                    )}
-                    {check?.available
-                        ? gift
-                            ? tr('Подарувати за {price}', {
-                                  price: money(check.price),
-                              })
-                            : tr('Купити за {price}', {
-                                  price: money(check.price),
-                              })
-                        : tr('Купити номер')}
+                    {gift ? tr('Подарувати') : tr('Купити')}
                 </button>
                 <p className="mt-2 text-center text-xs text-white/40">
                     {tr(

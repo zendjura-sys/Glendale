@@ -1,6 +1,6 @@
 import { formatText } from '@/components/gc/inline-format';
 import { Link } from '@inertiajs/react';
-import { Check, HeartHandshake, Wallet } from 'lucide-react';
+import { HeartHandshake, Wallet } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import {
@@ -127,12 +127,9 @@ export function SupportAuthorButton({
                                                     }
                                                     className="btn-glow inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl px-4 text-sm font-semibold disabled:opacity-40"
                                                 >
-                                                    {current && (
-                                                        <Check className="size-4" />
-                                                    )}
                                                     {current
                                                         ? tr('Продовжити')
-                                                        : tr('Обрати')}
+                                                        : tr('Підписатися')}
                                                 </button>
                                             </div>
                                             {tier.perks && (

@@ -96,7 +96,7 @@ export default function BillingPage({
                 <section className="gc-solid rounded-2xl p-3.5 sm:p-7">
                     <p className="flex items-center gap-2 text-sm text-white/55">
                         <CreditCard className="size-4 text-indigo-300" />
-                        {tr('Оплата карткою')}
+                        {tr('Оплата карткою')} · plata by mono
                     </p>
                     <p className="mt-2 text-sm leading-relaxed text-white/70">
                         {available
@@ -464,18 +464,25 @@ function BalanceTopUp({
             {packs.length > 0 && (
                 <div className="mt-3 flex flex-wrap gap-2">
                     {packs.map(([key, product]) => (
-                        <button
+                        <div
                             key={key}
-                            type="button"
-                            disabled={!enabled}
-                            onClick={() => openPurchase({ product: key })}
-                            className={cn(secondary, 'h-9 px-3.5')}
+                            className="flex min-w-0 flex-col gap-1.5"
                         >
-                            {tr('+{n} од. · {price} ₴', {
-                                n: product.price,
-                                price: product.price,
-                            })}
-                        </button>
+                            <span className="text-sm text-(--gc-text-2) tabular-nums">
+                                {tr('+{n} од. · {price} ₴', {
+                                    n: product.price,
+                                    price: product.price,
+                                })}
+                            </span>
+                            <button
+                                type="button"
+                                disabled={!enabled}
+                                onClick={() => openPurchase({ product: key })}
+                                className={cn(secondary, 'h-9 px-3.5')}
+                            >
+                                {tr('Поповнити')}
+                            </button>
+                        </div>
                     ))}
                 </div>
             )}

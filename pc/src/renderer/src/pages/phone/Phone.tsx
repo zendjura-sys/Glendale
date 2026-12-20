@@ -1,4 +1,4 @@
-import { Copy, Delete, Dices, ExternalLink, Gift, MessageSquare, Phone as PhoneIcon, PhoneIncoming, PhoneMissed, PhoneOutgoing, Search, Send, Shield, Sparkles } from 'lucide-react';
+import { Copy, Delete, Dices, Gift, MessageSquare, Phone as PhoneIcon, PhoneIncoming, PhoneMissed, PhoneOutgoing, Search, Send, Shield, Sparkles } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Button, Card, Field, Input, Loading, PageHeader, Select, StatTile, useAction, useSite, useToast, when } from '@/components/kit';
 import { Avatar } from '@/components/ui';
@@ -383,7 +383,7 @@ function NumberPicker({ d }: { d: Page }) {
                     </p>
                     {check.available && (
                         <a href="https://gamecon.online/phone" target="_blank" rel="noreferrer" className="mt-2 inline-flex items-center gap-1 text-sm text-neon-cyan hover:underline">
-                            Купити за {uah(check.price)} <ExternalLink size={12} />
+                            Купити
                         </a>
                     )}
                 </div>

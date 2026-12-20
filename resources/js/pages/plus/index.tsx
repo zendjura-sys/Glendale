@@ -263,7 +263,7 @@ export default function PlusPage({
                                 >
                                     {state.active
                                         ? tr('Продовжити')
-                                        : tr('Оформити')}
+                                        : tr('Підписатися')}
                                 </button>
                             </div>
                         ))}
@@ -275,7 +275,7 @@ export default function PlusPage({
                     </div>
                     <p className="mt-3 text-xs text-white/40">
                         {tr(
-                            'Оплата карткою Visa / Mastercard, Apple Pay чи Google Pay. Автопродовження вмикаєте ви самі: ціна списується зі збереженої картки за добу до кінця періоду, вимкнути можна будь-коли в «Оплата й підписки». Дні нової покупки додаються після чинного періоду. Повернення — див. «Повернення коштів».',
+                            'Оплата через plata by mono карткою Visa або Mastercard, Apple Pay чи Google Pay. Автопродовження вмикаєте ви самі: ціна списується зі збереженої картки за добу до кінця періоду, вимкнути можна будь-коли в «Оплата й підписки». Дні нової покупки додаються після чинного періоду. Повернення — див. «Повернення коштів».',
                         )}
                     </p>
                 </section>
@@ -934,25 +934,32 @@ function GiftForm({
                     </p>
                     <div className="flex flex-wrap gap-2">
                         {gifts.map(([product, plan]) => (
-                            <button
+                            <div
                                 key={product}
-                                type="button"
-                                className={secondary}
-                                disabled={!ready}
-                                onClick={() =>
-                                    buy(product, {
-                                        username: username.trim(),
-                                        gift_message: message.trim(),
-                                        gift_theme: theme,
-                                        ...(later && date
-                                            ? { gift_at: date }
-                                            : {}),
-                                    })
-                                }
+                                className="flex min-w-0 flex-col gap-1.5"
                             >
-                                {periodLabel(plan)} ·{' '}
-                                {plan.price.toLocaleString('uk-UA')} ₴
-                            </button>
+                                <span className="text-sm text-(--gc-text-2) tabular-nums">
+                                    {periodLabel(plan)} ·{' '}
+                                    {plan.price.toLocaleString('uk-UA')} ₴
+                                </span>
+                                <button
+                                    type="button"
+                                    className={secondary}
+                                    disabled={!ready}
+                                    onClick={() =>
+                                        buy(product, {
+                                            username: username.trim(),
+                                            gift_message: message.trim(),
+                                            gift_theme: theme,
+                                            ...(later && date
+                                                ? { gift_at: date }
+                                                : {}),
+                                        })
+                                    }
+                                >
+                                    {tr('Подарувати')}
+                                </button>
+                            </div>
                         ))}
                     </div>
                 </div>
@@ -1286,16 +1293,24 @@ function HouseholdPlans({
             {plans.length > 0 && (
                 <div className="mt-3 flex flex-wrap gap-2">
                     {plans.map(([key, plan]) => (
-                        <button
+                        <div
                             key={key}
-                            type="button"
-                            onClick={() => buy(key)}
-                            className="gc-ghost-btn"
+                            className="flex min-w-0 flex-col gap-1.5"
                         >
-                            {state.until ? tr('Продовжити') : tr('Оформити')} ·{' '}
-                            {plan.price.toLocaleString('uk-UA')} ₴{' '}
-                            {perPeriod(plan.days)}
-                        </button>
+                            <span className="text-sm text-(--gc-text-2) tabular-nums">
+                                {plan.price.toLocaleString('uk-UA')} ₴{' '}
+                                {perPeriod(plan.days)}
+                            </span>
+                            <button
+                                type="button"
+                                onClick={() => buy(key)}
+                                className="gc-ghost-btn"
+                            >
+                                {state.until
+                                    ? tr('Продовжити')
+                                    : tr('Підписатися')}
+                            </button>
+                        </div>
                     ))}
                 </div>
             )}
@@ -1431,15 +1446,26 @@ function FamilyRow({
                     </span>
                 </span>
                 {plans.map(([product, plan]) => (
-                    <button
+                    <div
                         key={product}
-                        type="button"
-                        className={cn(primary, 'h-9')}
-                        disabled={busy !== null}
-                        onClick={() => buy(product, { family_id: family.id })}
+                        className="flex min-w-0 flex-col gap-1.5"
                     >
-                        {periodLabel(plan)}
-                    </button>
+                        <span className="text-sm text-(--gc-text-2) tabular-nums">
+                            {periodLabel(plan)}
+                        </span>
+                        <button
+                            type="button"
+                            className={cn(primary, 'h-9')}
+                            disabled={busy !== null}
+                            onClick={() =>
+                                buy(product, { family_id: family.id })
+                            }
+                        >
+                            {family.state.active
+                                ? tr('Продовжити')
+                                : tr('Підписатися')}
+                        </button>
+                    </div>
                 ))}
             </div>
             {family.state.active && (

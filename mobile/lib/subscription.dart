@@ -507,10 +507,11 @@ class _StoreSection extends StatelessWidget {
         for (final plan in ['plus_month', 'plus_year'])
           Padding(
             padding: const EdgeInsets.only(top: 10),
-            child: PrimaryButton(
-              label: plan == 'plus_month' ? tr('GameCon+ на місяць') : tr('GameCon+ на рік'),
-              onPressed: () => directCheckout(context, plan),
-            ),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text(plan == 'plus_month' ? tr('GameCon+ на місяць') : tr('GameCon+ на рік'), style: body(15, weight: FontWeight.w600)),
+              const SizedBox(height: 6),
+              PrimaryButton(label: tr('Підписатися'), onPressed: () => directCheckout(context, plan)),
+            ]),
           ),
       ]);
     }

@@ -222,7 +222,7 @@ export default function PlusCompare(props: Props) {
         [
             tr('Чи можна оплатити в застосунку?'),
             tr(
-                'У версії з Google Play ціни й оплату надає Google Play. На сайті та у версії із сайту можна платити карткою Visa або Mastercard.',
+                'У версії з Google Play ціни й оплату надає Google Play. На сайті та у версії із сайту можна платити через plata by mono карткою Visa або Mastercard.',
             ),
         ],
     ];
@@ -283,7 +283,7 @@ export default function PlusCompare(props: Props) {
                                   ? tr('Спробувати {n} днів безкоштовно', {
                                         n: props.trial_days,
                                     })
-                                  : tr('Оформити')}
+                                  : tr('Підписатися')}
                         </Link>
                     </div>
                     <div className="gc-solid flex flex-col rounded-2xl p-3.5">

@@ -12,7 +12,7 @@ export type Promotion = {
     listed: boolean;
 };
 
-/** Для керівників: просування спільноти в каталозі — оплата карткою через банк. */
+/** Для керівників: просування спільноти в каталозі — оплата карткою через plata by mono. */
 export function CommunityPromoteCard({
     slug,
     promotion,
@@ -62,7 +62,7 @@ export function CommunityPromoteCard({
                 <p className="text-xs text-white/50">
                     {promotion.listed
                         ? tr(
-                              '{days} днів угорі «Огляду» за {price} · карткою через банк.',
+                              '{days} днів угорі «Огляду» за {price} · карткою через plata by mono.',
                               {
                                   days: promotion.days,
                                   price: promotion.price,

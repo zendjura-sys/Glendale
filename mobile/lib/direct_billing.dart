@@ -167,7 +167,7 @@ class _DirectPaymentState extends State<DirectPayment> with WidgetsBindingObserv
             Text(tr('До сплати · {sum}', {'sum': _uah(data['amount'])}), style: body(16)),
             const SizedBox(height: 12),
             if (order == null) ...[
-              if (data['amount'] > 0) Text('Visa / Mastercard', style: body(14, color: muted)),
+              if (data['amount'] > 0) Text('plata by mono · Visa / Mastercard', style: body(14, color: muted)),
               CheckboxListTile(
                 contentPadding: EdgeInsets.zero,
                 controlAffinity: ListTileControlAffinity.leading,
@@ -179,7 +179,11 @@ class _DirectPaymentState extends State<DirectPayment> with WidgetsBindingObserv
                 ),
               ),
               PrimaryButton(
-                label: data['amount'] == 0 ? tr('Підтвердити покупку') : tr('Сплатити карткою'),
+                label: widget.input['gift_to'] != null
+                    ? tr('Подарувати')
+                    : widget.product.startsWith('plus_')
+                    ? tr('Підписатися')
+                    : tr('Купити'),
                 busy: busy,
                 onPressed: !consent || busy ? null : () => _run(_buy),
               ),
