@@ -78,6 +78,14 @@ class BillingTest extends TestCase
         $this->postJson($phone.'/purchase', $data + ['phone_digits' => '9182736'])->assertOk()->assertJsonPath('status', 'pending');
     }
 
+    public function test_payment_badges_exclude_provider_brand_in_defaults_and_saved_settings(): void
+    {
+        $catalog = app(Catalog::class);
+        $this->assertNotContains('plata', $catalog->rules()['badges']);
+        app(SiteSettings::class)->put(['billing_rules' => ['badges' => ['plata', 'visa', 'mastercard']]]);
+        $this->assertSame(['visa', 'mastercard'], $catalog->rules()['badges']);
+    }
+
     protected function setUp(): void
     {
         parent::setUp();

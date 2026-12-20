@@ -96,12 +96,12 @@ export default function BillingPage({
                 <section className="gc-solid rounded-2xl p-3.5 sm:p-7">
                     <p className="flex items-center gap-2 text-sm text-white/55">
                         <CreditCard className="size-4 text-indigo-300" />
-                        {tr('Оплата карткою через monobank')}
+                        {tr('Оплата карткою')}
                     </p>
                     <p className="mt-2 text-sm leading-relaxed text-white/70">
                         {available
                             ? tr(
-                                  'GameCon+, подарунки й просування серверів оплачуються карткою Visa чи Mastercard, через Apple Pay, Google Pay або в застосунку monobank — на захищеній сторінці банку.',
+                                  'GameCon+, подарунки й просування серверів оплачуються карткою Visa чи Mastercard, через Apple Pay або Google Pay на захищеній сторінці банку.',
                               )
                             : tr(
                                   'Оплата карткою тимчасово недоступна — адміністрація підключає еквайринг.',
@@ -146,7 +146,7 @@ export default function BillingPage({
                     {cards.length === 0 ? (
                         <p className="mt-2 text-sm text-white/50">
                             {tr(
-                                'Карток немає. Під час оплати з автопродовженням можна зберегти картку — її токен зберігає monobank, номер картки ми не бачимо.',
+                                'Карток немає. Під час оплати з автопродовженням можна зберегти картку — її токен зберігає банк. Ми не бачимо повного номера картки.',
                             )}
                         </p>
                     ) : (

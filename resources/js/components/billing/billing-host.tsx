@@ -246,7 +246,7 @@ function PurchaseDialog({
     return (
         <Modal
             title={title}
-            subtitle={tr('Оплата карткою · monobank')}
+            subtitle={tr('Оплата карткою · Visa / Mastercard')}
             onClose={onClose}
         >
             {done ? (
@@ -379,7 +379,7 @@ function PurchaseDialog({
                                     className="size-4 accent-primary"
                                 />
                                 {tr(
-                                    'Зберегти картку в monobank для автопродовження (номер картки ми не бачимо й не зберігаємо)',
+                                    'Зберегти картку для автопродовження (номер картки ми не бачимо й не зберігаємо)',
                                 )}
                             </label>
                         )}
@@ -446,7 +446,7 @@ function PurchaseDialog({
                         <ShieldCheck className="mt-0.5 size-3.5 shrink-0" />
                         <span>
                             {tr(
-                                'Оплата на захищеній сторінці monobank: Visa, Mastercard, Apple Pay, Google Pay. Натискаючи «Оплатити», ви приймаєте публічну оферту. Повернення — лише підписки протягом 24 годин; подвійне списання чи збій повертаємо завжди.',
+                                'Оплата на захищеній сторінці банку: Visa, Mastercard, Apple Pay, Google Pay. Натискаючи «Оплатити», ви приймаєте публічну оферту. Повернення — лише підписки протягом 24 годин; подвійне списання чи збій повертаємо завжди.',
                             )}{' '}
                             <a
                                 href="/terms"

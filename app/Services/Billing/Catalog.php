@@ -64,11 +64,11 @@ class Catalog
         // Пробний період GameCon+ на сайті, днів (0 — вимкнено). Один раз на акаунт, без картки.
         'trial_days' => 7,
         // Значки способів оплати внизу сайту (лише ті, що реально приймає еквайринг).
-        'badges' => ['plata', 'visa', 'mastercard', 'apple_pay', 'google_pay'],
+        'badges' => ['visa', 'mastercard', 'apple_pay', 'google_pay'],
     ];
 
     /** Значки, які можна показати: Visa, Mastercard, Maestro, ПРОСТІР, Apple Pay, Google Pay. */
-    public const BADGES = ['plata', 'visa', 'mastercard', 'maestro', 'prostir', 'apple_pay', 'google_pay'];
+    public const BADGES = ['visa', 'mastercard', 'maestro', 'prostir', 'apple_pay', 'google_pay'];
 
     public function __construct(private readonly SiteSettings $settings) {}
 

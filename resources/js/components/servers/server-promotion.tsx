@@ -61,7 +61,7 @@ export function ServerPromotion({
             </h2>
             <p className="mt-1 text-sm text-white/50">
                 {tr(
-                    'Платні місця позначаються «Реклама» і не впливають на голоси та рейтинг. Оплата карткою через monobank.',
+                    'Платні місця позначаються «Реклама» і не впливають на голоси та рейтинг. Оплата карткою Visa або Mastercard.',
                 )}
             </p>
             <div className="mt-4 grid gap-3 md:grid-cols-3">

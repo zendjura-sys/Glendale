@@ -222,7 +222,7 @@ export default function PlusCompare(props: Props) {
         [
             tr('Чи можна оплатити в застосунку?'),
             tr(
-                'У застосунку оплата — лише через Google Play, ціни там показує Google Play. На сайті — карткою через monobank.',
+                'У версії з Google Play ціни й оплату надає Google Play. На сайті та у версії із сайту можна платити карткою Visa або Mastercard.',
             ),
         ],
     ];

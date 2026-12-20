@@ -110,8 +110,9 @@ class Checkout
                 $order->save_card ? $this->walletId($payer) : null,
             );
         } catch (Throwable $e) {
-            $order->update(['status' => PaymentOrder::CANCELLED, 'failure' => $this->reason($e)]);
-            throw ValidationException::withMessages(['product' => $this->reason($e)]);
+            $reason = $this->reason($e);
+            $order->update(['status' => PaymentOrder::CANCELLED, 'failure' => $reason]);
+            throw ValidationException::withMessages(['product' => $reason]);
         }
         $order->update(['invoice_id' => $invoice['invoiceId'], 'page_url' => $invoice['pageUrl']]);
 
@@ -485,7 +486,9 @@ class Checkout
 
     private function reason(Throwable $e): string
     {
-        return $e instanceof MonobankException ? $e->getMessage() : 'Не вдалося зв’язатися з monobank. Спробуйте пізніше.';
+        Log::warning('billing.checkout', ['exception' => $e::class, 'code' => $e->getCode()]);
+
+        return 'Не вдалося зв’язатися з платіжним сервісом. Спробуйте пізніше.';
     }
 
     private function newCode(): string

@@ -120,9 +120,9 @@ class _DirectPaymentState extends State<DirectPayment> with WidgetsBindingObserv
     try {
       if (await launchUrl(bank!, mode: LaunchMode.externalApplication)) return;
     } on PlatformException {
-      throw ApiException(tr('Не вдалося відкрити monobank.'));
+      throw ApiException(tr('Не вдалося відкрити сторінку оплати.'));
     }
-    throw ApiException(tr('Не вдалося відкрити monobank.'));
+    throw ApiException(tr('Не вдалося відкрити сторінку оплати.'));
   }
 
   bool _pending(Map<String, dynamic> data) {
@@ -167,6 +167,7 @@ class _DirectPaymentState extends State<DirectPayment> with WidgetsBindingObserv
             Text(tr('До сплати · {sum}', {'sum': _uah(data['amount'])}), style: body(16)),
             const SizedBox(height: 12),
             if (order == null) ...[
+              if (data['amount'] > 0) Text('Visa / Mastercard', style: body(14, color: muted)),
               CheckboxListTile(
                 contentPadding: EdgeInsets.zero,
                 controlAffinity: ListTileControlAffinity.leading,
@@ -178,7 +179,7 @@ class _DirectPaymentState extends State<DirectPayment> with WidgetsBindingObserv
                 ),
               ),
               PrimaryButton(
-                label: data['amount'] == 0 ? tr('Підтвердити покупку') : tr('Сплатити через monobank'),
+                label: data['amount'] == 0 ? tr('Підтвердити покупку') : tr('Сплатити карткою'),
                 busy: busy,
                 onPressed: !consent || busy ? null : () => _run(_buy),
               ),

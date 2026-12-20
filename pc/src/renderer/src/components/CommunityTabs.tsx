@@ -231,7 +231,7 @@ export function PartnerCard() {
 export type PackState = { label: string; product: string; price: number; days: number; enabled: boolean; features: string[]; active?: boolean; until?: string | null; by_partner?: boolean };
 
 /**
- * Вкладка «Назва+» розділу («Студія+», «Клан+»): покупка карткою через monobank (сторінка банку в браузері).
+ * Вкладка «Назва+» розділу («Студія+», «Клан+»): покупка карткою (сторінка банку в браузері).
  * Пакет уже діє — сіра неактивна кнопка «Активно».
  */
 export function PackPlus({ title, pack, input = {}, onBought }: { title: string; pack: PackState; input?: Record<string, unknown>; onBought?: () => void }) {
@@ -245,7 +245,7 @@ export function PackPlus({ title, pack, input = {}, onBought }: { title: string;
             const r = await api<{ redirect: string | null; message: string | null }>('POST', '/api/v1/pc/billing/purchase', { product: pack.product, consent: true, ...input });
             if (r.redirect) {
                 window.open(r.redirect, '_blank');
-                toast('Сторінка оплати monobank відкрилась у браузері. Після оплати пакет увімкнеться сам.');
+                toast('Сторінка оплати відкрилась у браузері. Після оплати пакет увімкнеться сам.');
             } else if (r.message) {
                 toast(r.message);
                 onBought?.();
@@ -263,7 +263,7 @@ export function PackPlus({ title, pack, input = {}, onBought }: { title: string;
                 <div>
                     <p className="text-lg font-bold">{title}</p>
                     <p className="text-xs text-white/50">
-                        {active ? (pack.by_partner ? 'Діє за партнерською програмою' : until ? `Діє до ${until}` : 'Діє') : `${pack.price} ₴ за ${pack.days} днів · карткою через monobank`}
+                        {active ? (pack.by_partner ? 'Діє за партнерською програмою' : until ? `Діє до ${until}` : 'Діє') : `${pack.price} ₴ за ${pack.days} днів · Visa / Mastercard`}
                     </p>
                 </div>
             </div>

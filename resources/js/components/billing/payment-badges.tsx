@@ -6,7 +6,7 @@ import type { PaymentBadge } from '@/types/billing';
 
 /**
  * Значки способів оплати (футер, сторінка оплати). Visa, Mastercard, Apple Pay, Google Pay
- * і plata by mono — офіційні логотипи з бренд-кіту monobank (public/images/payments, світла й
+ * — офіційні логотипи (public/images/payments, світла й
  * темна версії під тему); Maestro й ПРОСТІР — власні спрощені позначки.
  * Список вмикає адміністратор (Адмінка → Білінг → Правила): показуємо лише те,
  * що справді приймає еквайринг monobank.
@@ -38,10 +38,6 @@ function Logo({ name, className }: { name: string; className: string }) {
 }
 
 const MARKS: Record<PaymentBadge, { label: string; mark: () => ReactNode }> = {
-    plata: {
-        label: 'plata by mono',
-        mark: () => <Logo name="plata" className="h-3.5 w-auto" />,
-    },
     visa: {
         label: 'Visa',
         mark: () => <Logo name="visa" className="h-3 w-auto" />,
