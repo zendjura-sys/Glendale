@@ -14,6 +14,7 @@ use App\Services\Billing\Shop;
 use App\Services\Billing\Wallet;
 use App\Services\Families\FamilyService;
 use App\Services\Plus\Plus;
+use App\Support\Settings\SiteSettings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -124,6 +125,22 @@ class GameconPlusTest extends TestCase
             ->where('servers.1.slug', 'stake'));
         $this->actingAs($leader)->get(route('servers.show', $server))
             ->assertInertia(fn (Assert $page) => $page->has('promotion.active', 1));
+    }
+
+    public function test_trial_codes_require_one_duration_and_an_eligible_plan(): void
+    {
+        $this->actingAs(User::factory()->admin()->create());
+        $url = '/admin/plus/codes';
+        $trial = ['type' => 'trial', 'max_uses' => 1, 'code' => 'TRIAL7'];
+        $this->post($url, $trial)->assertSessionHasErrors('months');
+        $this->post($url, $trial + ['months' => 1, 'days' => 7])->assertSessionHasErrors('months');
+        $this->post($url, $trial + ['days' => 7, 'products' => ['phone_regular']])->assertSessionHasErrors('products.0');
+        app(SiteSettings::class)->put(['billing_products' => ['plus_month' => ['recurring' => false]]]);
+        $this->post($url, $trial + ['days' => 7, 'products' => ['plus_month']])->assertSessionHasErrors('products.0');
+        $this->post($url, $trial + ['days' => 7, 'months' => 0, 'products' => ['plus_year']])->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('plus_codes', ['code' => 'TRIAL7', 'days' => 7, 'months' => 0]);
+        app(SiteSettings::class)->put(['plus_disabled' => ['plus_month', 'plus_year']]);
+        $this->post($url, ['code' => 'NONE7', 'days' => 7] + $trial)->assertSessionHasErrors('products');
     }
 
     public function test_admin_grants_codes_and_sees_payments(): void

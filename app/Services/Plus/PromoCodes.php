@@ -147,13 +147,20 @@ class PromoCodes
         return 'Промокод активовано: '.mb_strtolower(self::describe($row)).'. Знижка врахується під час оплати.';
     }
 
+    /** @return list<string> */
+    public function trialKeys(): array
+    {
+        return array_keys(array_filter($this->catalog->products(),
+            fn (array $plan) => $plan['kind'] === 'plus' && $plan['enabled'] && $plan['recurring'],
+        ));
+    }
+
     /** Безкоштовний період: GameCon+ одразу, після нього — автопродовження обраного тарифу (збереженою карткою). */
     private function trial(User $user, PlusCode $row, ?string $product): string
     {
         $allowed = array_values(array_filter(
-            $this->catalog->renewable(),
-            fn (string $key) => ($this->catalog->get($key)['kind'] ?? null) === 'plus' && $this->catalog->enabled($key)
-                && ($row->products === null || $row->products === [] || in_array($key, $row->products, true)),
+            $this->trialKeys(),
+            fn (string $key) => $row->products === null || $row->products === [] || in_array($key, $row->products, true),
         ));
         $product = in_array($product, $allowed, true) ? $product : ($allowed[0] ?? null);
         if ($product === null) {
