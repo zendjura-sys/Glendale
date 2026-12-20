@@ -2,14 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'api.dart';
+import 'direct_billing.dart';
 import 'i18n.dart';
 import 'play_billing.dart';
 import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-/// Вкладка «Назва+» у розділі («Студія+», «Клан+»): що дає пакет і покупка лише через Google Play Billing.
-/// Пакет уже діє — сіра неактивна кнопка «Активно». Ціну показує Google Play, а не сайт.
+/// Вкладка «Назва+» у розділі («Студія+», «Клан+»): що дає пакет і покупка для поточної збірки.
+/// Пакет уже діє — сіра неактивна кнопка «Активно».
 class PackPlusPanel extends StatefulWidget {
   const PackPlusPanel({required this.title, this.pack, this.input = const {}, this.icon = LucideIcons.sparkles, super.key});
 
@@ -115,6 +116,11 @@ class _PackPlusPanelState extends State<PackPlusPanel> {
             onPressed: null,
             style: FilledButton.styleFrom(disabledBackgroundColor: raised, disabledForegroundColor: muted, minimumSize: const Size.fromHeight(44)),
             child: Text(tr('Активно')),
+          )
+        else if (directApk && text(p['product']) != null)
+          PrimaryButton(
+            label: tr('Переглянути вартість'),
+            onPressed: () => directCheckout(context, text(p['product'])!, input: widget.input, onPaid: _load),
           )
         else if (details != null && PlayBilling.supported)
           PrimaryButton(

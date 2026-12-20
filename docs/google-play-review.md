@@ -1,9 +1,21 @@
 # Google Play: GameCon+ в приложении и проверка модераторами
 
+## Каналы распространения
+
+Правила ниже относятся к сборке Google Play. В CI телефонный AAB и Wear OS собираются без флага прямой оплаты. Для APK с сайта команда сборки — `flutter build apk --release --flavor phone --dart-define=GC_DIRECT_APK=true`. Эту сборку нельзя отправлять в Google Play.
+
+Прямой APK использует разовую оплату monobank для GameCon+ на месяц или год, Студія+, Клан+ и номеров. Сначала разверните сервер и настройте эквайринг monobank и вебхук как для сайта. Карты и автопродление в APK не подключаются.
+
+Внутренний API требует токен пользователя. Заголовок `X-GameCon-Distribution: direct-apk` обозначает канал и не удостоверяет происхождение приложения. Методы не входят в публичный Web SDK.
+
+- `POST /api/v1/direct/billing/{plans|phone}/{product}/quote` возвращает название, скидку, расход с баланса и остаток к оплате в копейках.
+- `POST /api/v1/direct/billing/{plans|phone}/{product}/purchase` принимает согласие, ожидаемую сумму и расход с баланса, а также данные клана или номера для соответствующего товара. Если сумма изменилась, пользователь должен подтвердить её заново.
+- `POST /api/v1/direct/billing/orders/{order}` сверяет свой заказ с банком. Доступ выдаёт сервер. Возврат из браузера сам по себе покупку не подтверждает.
+
 ## Как устроено (мультиплатформенный аккаунт)
 
 - GameCon+ привязан к **аккаунту GameCon**: купленный на сайте или в приложении, он действует везде.
-- В приложении GameCon+ покупается **только через Google Play Billing** (`mobile/lib/play_billing.dart`,
+- В сборке Google Play GameCon+ покупается **только через Google Play Billing** (`mobile/lib/play_billing.dart`,
   пакет `in_app_purchase` 3.3 + `in_app_purchase_android` 0.5.4 = **Play Billing Library 8**). Цены, периоды
   и пробные периоды показывает Google Play (ProductDetails); сервер отдаёт только ID подписок и `account_id`
   (`GET /api/v1/google-play` → obfuscatedAccountId).

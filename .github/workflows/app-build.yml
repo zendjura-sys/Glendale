@@ -113,7 +113,7 @@ jobs:
         run: |
           for i in 1 2 3; do
             set +e
-            flutter build apk --release --flavor phone --build-name=${{ steps.version.outputs.gv }} 2>&1 | tee "$RUNNER_TEMP/apk.log"
+            flutter build apk --release --flavor phone --dart-define=GC_DIRECT_APK=true --build-name=${{ steps.version.outputs.gv }} 2>&1 | tee "$RUNNER_TEMP/apk.log"
             code=${PIPESTATUS[0]}
             set -e
             [ "$code" -eq 0 ] && exit 0

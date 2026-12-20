@@ -4,6 +4,7 @@ namespace App\Services\Billing;
 
 use App\Models\PaymentCard;
 use App\Models\PaymentOrder;
+use App\Models\PlusCodeRedemption;
 use App\Models\PlusPayment;
 use App\Models\PlusRenewal;
 use App\Models\User;
@@ -39,6 +40,18 @@ class Checkout
         return $this->monobank->configured();
     }
 
+    /** @return array{price:int,promo:array{redemption: PlusCodeRedemption|null,amount:int},credit:int,amount:int} */
+    public function totals(User $payer, string $product): array
+    {
+        $price = $this->catalog->priceFor($payer, $product);
+        // Поповнення балансу оплачується лише карткою: сам баланс у нього не зараховується.
+        $topup = ($this->catalog->get($product)['kind'] ?? null) === 'balance';
+        $promo = app(PromoCodes::class)->discountFor($payer, $product, $price);
+        $credit = $topup || ! $this->catalog->payableWithPoints($product) ? 0 : min(max(0, (int) $payer->balance), $price - $promo['amount']);
+
+        return ['price' => $price, 'promo' => $promo, 'credit' => $credit, 'amount' => $price - $promo['amount'] - $credit];
+    }
+
     /**
      * Почати покупку: замовлення й сторінка оплати monobank. Якщо ціну повністю покриває старий баланс —
      * товар вмикається одразу.
@@ -50,13 +63,12 @@ class Checkout
         if (! $this->catalog->enabled($product)) {
             throw ValidationException::withMessages(['product' => 'Цей товар зараз не продається.']);
         }
+        ['price' => $price, 'promo' => $promo, 'credit' => $credit, 'amount' => $amount] = $this->totals($payer, $product);
+        if (isset($input['expected_amount']) && ($amount !== (int) $input['expected_amount'] || $credit !== (int) $input['expected_credit'])) {
+            throw ValidationException::withMessages(['product' => 'Сума змінилася. Перегляньте вартість ще раз.']);
+        }
         $target = $this->shop->target($payer, $product, $input);
         $recurring = (bool) ($this->catalog->get($product)['recurring'] ?? false);
-        $price = $this->catalog->priceFor($payer, $product);
-        // Поповнення балансу оплачується лише карткою: сам баланс у нього не зараховується.
-        $topup = ($this->catalog->get($product)['kind'] ?? null) === 'balance';
-        $promo = app(PromoCodes::class)->discountFor($payer, $product, $price);
-        $credit = $topup || ! $this->catalog->payableWithPoints($product) ? 0 : min(max(0, (int) $payer->balance), $price - $promo['amount']);
         $renew = $renew && $recurring;
 
         $order = PaymentOrder::query()->create([
@@ -72,7 +84,7 @@ class Checkout
             'discount' => $promo['amount'],
             'promo_redemption_id' => $promo['redemption']?->id,
             'credit_used' => $credit,
-            'amount' => $price - $promo['amount'] - $credit,
+            'amount' => $amount,
             'status' => PaymentOrder::PENDING,
             'method' => $price - $promo['amount'] === 0 ? 'promo' : ($credit > 0 && $credit === $price - $promo['amount'] ? 'balance' : 'card'),
             'expires_at' => now()->addHours(max(1, $this->catalog->rules()['order_hours'])),

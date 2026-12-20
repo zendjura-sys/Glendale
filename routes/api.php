@@ -376,7 +376,20 @@ Route::prefix('v1')->group(function () {
         });
         // GameCon+ у застосунку: лише статус доступу, без жодних цін і посилань на оплату.
         Route::get('user/subscription-status', SubscriptionStatusController::class)->middleware('throttle:60,1');
-        // Покупка GameCon+ у застосунку — лише через Google Play Billing; сервер перевіряє токен у Google.
+        // APK із сайту. Збірки Play використовують окрему перевірку покупок Google.
+        Route::prefix('direct/billing')->controller(BillingController::class)->group(function () {
+            Route::post('orders/{order}', 'directStatus')->middleware('throttle:30,1');
+            $products = [
+                'plans' => ['plus_month', 'plus_year', 'studio_month', 'clan_month'],
+                'phone' => ['phone_regular', 'phone_bronze', 'phone_silver', 'phone_gold', 'phone_platinum', 'phone_diamond'],
+            ];
+            foreach ($products as $prefix => $keys) {
+                Route::prefix($prefix)->middleware($prefix === 'phone' ? ['module:phone'] : [])->group(function () use ($keys) {
+                    Route::post('{product}/quote', 'directQuote')->whereIn('product', $keys)->middleware('throttle:30,1');
+                    Route::post('{product}/purchase', 'directPurchase')->whereIn('product', $keys)->middleware('throttle:10,1');
+                });
+            }
+        });
         Route::get('google-play', [GooglePlayController::class, 'show'])->middleware('throttle:60,1');
         Route::post('google-play/verify', [GooglePlayController::class, 'verify'])->middleware('throttle:30,1');
         Route::post('google-play/phone/hold', [GooglePlayController::class, 'phoneHold'])->middleware(['throttle:20,1', 'module:phone']);
@@ -909,7 +922,7 @@ Route::prefix('v1')->group(function () {
             // «Вигляд профілю»: тема за грою (порядок блоків — у settings/appearance).
             Route::put('settings/game-theme', [GameThemeController::class, 'update'])->middleware('throttle:20,1');
             // GameCon+: оформлення (колір і анімація ніку, рамка, кольори сторінки, ефект шапки).
-            // Купівля в застосунку — лише Google Play (BillingController), ціни сайту тут не показуються.
+            // Ціни залежать від каналу дистрибуції, тут їх не показуємо.
             Route::get('plus', [PlusController::class, 'index']);
             Route::get('plus/gifts/{gift}', [PlusController::class, 'gift'])->whereNumber('gift');
             Route::get('plus/compare', [PlusController::class, 'compare']);
@@ -971,7 +984,7 @@ Route::prefix('v1')->group(function () {
                 Route::put('settings/inventory', 'inventoryVisibility')->middleware('throttle:20,1');
             });
             // «Телефон»: свій номер, набирач, дзвінки й повідомлення за номером, подарунки й передача.
-            // Купити номер у застосунку можна лише через Google Play Billing (google-play/phone/*).
+            // Для покупок є маршрути google-play/phone та direct/billing/phone.
             Route::prefix('phone')->middleware('module:phone')->controller(PhoneController::class)->group(function () {
                 Route::get('/', 'index');
                 Route::post('random', 'random')->middleware('throttle:10,1');

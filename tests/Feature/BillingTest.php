@@ -10,6 +10,7 @@ use App\Models\PlusRenewal;
 use App\Models\User;
 use App\Notifications\BillingNotice;
 use App\Notifications\PlusGifted;
+use App\Services\Auth\ApiTokens;
 use App\Services\Billing\Catalog;
 use App\Services\Billing\Wallet;
 use App\Services\Plus\Plus;
@@ -35,6 +36,47 @@ class BillingTest extends TestCase
 
     /** @var list<array<string, mixed>> */
     private array $walletResults = [];
+
+    public function test_direct_apk_confirms_the_quote_and_fulfils_only_once(): void
+    {
+        Notification::fake();
+        $user = User::factory()->create();
+        $base = '/api/v1/direct/billing';
+        $plan = $base.'/plans/plus_month';
+        $this->postJson($plan.'/quote')->assertUnauthorized();
+        $this->withToken(app(ApiTokens::class)->issue($user, 'android'));
+        $this->postJson($plan.'/quote')->assertForbidden();
+        $this->withHeader('X-GameCon-Distribution', 'direct-apk');
+        $this->postJson($plan.'/quote')->assertOk()->assertJsonPath('amount', 14900)->assertJsonMissingPath('cards');
+        $this->postJson($base.'/plans/topup/quote')->assertNotFound();
+        $body = ['expected_amount' => 14900, 'expected_credit' => 0];
+        $this->postJson($plan.'/purchase', $body)->assertUnprocessable();
+        $body['consent'] = true;
+        $this->postJson($plan.'/purchase', ['expected_amount' => 1] + $body)->assertUnprocessable();
+        $this->postJson($plan.'/purchase', ['expected_credit' => 100] + $body)->assertUnprocessable();
+        $this->assertDatabaseCount('payment_orders', 0);
+        $id = $this->postJson($plan.'/purchase', $body)->assertOk()->assertJsonPath('redirect', 'https://pay.mbnk.biz/p1')->json('id');
+        $url = $base.'/orders/'.$id;
+        $this->postJson($url)->assertOk()->assertJsonPath('status', 'paid');
+        $this->postJson($url)->assertOk()->assertJsonPath('status', 'paid');
+        $this->assertTrue($user->fresh()->isPlus());
+        $this->assertSame(1, PlusPayment::query()->where('provider', 'monobank')->count());
+        $this->withToken(app(ApiTokens::class)->issue(User::factory()->create(), 'android'));
+        $this->postJson($url)->assertNotFound();
+    }
+
+    public function test_direct_phone_uses_its_own_catalog_and_server_tier(): void
+    {
+        $this->withToken(app(ApiTokens::class)->issue(User::factory()->create(), 'android'));
+        $this->withHeader('X-GameCon-Distribution', 'direct-apk');
+        $base = '/api/v1/direct/billing';
+        $this->postJson($base.'/plans/phone_regular/quote')->assertNotFound();
+        $phone = $base.'/phone/phone_regular';
+        $amount = $this->postJson($phone.'/quote')->assertOk()->json('amount');
+        $data = ['consent' => true, 'expected_amount' => $amount, 'expected_credit' => 0, 'phone_operator' => '12'];
+        $this->postJson($phone.'/purchase', $data + ['phone_digits' => '7777777'])->assertUnprocessable();
+        $this->postJson($phone.'/purchase', $data + ['phone_digits' => '9182736'])->assertOk()->assertJsonPath('status', 'pending');
+    }
 
     protected function setUp(): void
     {

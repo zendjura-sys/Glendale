@@ -95,7 +95,7 @@ class PlayBilling extends ChangeNotifier {
   int itemVersion = 0;
 
   /// Справжня платформа пристрою (не defaultTargetPlatform, який тести підміняють на Android).
-  static bool get supported => debugSupported ?? (!kIsWeb && Platform.isAndroid);
+  static bool get supported => !directApk && (debugSupported ?? (!kIsWeb && Platform.isAndroid));
 
   /// Лише для тестів: вдавати Android (щоб показати блок покупки в знімках).
   @visibleForTesting

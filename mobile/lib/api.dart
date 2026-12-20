@@ -7,6 +7,9 @@ import 'package:http/http.dart' as http;
 import 'i18n.dart';
 import 'offline.dart';
 
+// Увімкнено тільки для телефонного APK з сайту. Play і Wear не одержують цей прапорець.
+const directApk = bool.fromEnvironment('GC_DIRECT_APK') && !bool.fromEnvironment('GC_WEAR');
+
 class ApiException implements Exception {
   ApiException(this.message, [this.status, this.hiddenSection]);
   final String message;
@@ -167,6 +170,7 @@ class Api {
       'User-Agent': 'GameCon/1.0 (Flutter)',
       'X-Locale': I18n.requested,
       'X-GameCon-Device': device,
+      if (directApk && path.startsWith('/api/v1/direct/billing/')) 'X-GameCon-Distribution': 'direct-apk',
       if (body != null) 'Content-Type': 'application/json',
       if (bearer != null) 'Authorization': 'Bearer $bearer',
       ...?extra,

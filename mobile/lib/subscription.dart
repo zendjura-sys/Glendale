@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'api.dart';
+import 'direct_billing.dart';
 import 'i18n.dart';
 import 'play_billing.dart';
 import 'core/widgets/arctic_glass/arctic_glass.dart' show ArcticPressable;
@@ -18,12 +19,7 @@ import 'widgets.dart';
 
 // GameCon+ у застосунку — модель мультиплатформного акаунта.
 //
-// Купити GameCon+ у застосунку можна ЛИШЕ через Google Play Billing (play_billing.dart): ціни й плани —
-// з Google Play, кожну покупку перевіряє сервер. Правила Google Play (Payments policy, anti-steering)
-// забороняють посилання, ціни чи WebView сторінок оплати сайту й заклики «купіть на сайті».
-// Тут: статус з GET /api/v1/user/subscription-status, шторка з перевагами, плани Google Play,
-// «Відновити покупки» й «Керувати підпискою» (сторінка Google Play).
-// Не додавайте сюди посилань на /plus, /pricing, /plus/billing чи сторінки оплати сайту.
+// У збірці Play доступні тільки ціни й оплата Google Play. Спосіб оплати визначає збірка.
 
 /// Статус GameCon+ поточного акаунта: кешується локально й оновлюється при старті, вході
 /// й поверненні в застосунок (не частіше ніж раз на 5 хвилин).
@@ -498,7 +494,7 @@ class _Swatches extends StatelessWidget {
   }
 }
 
-/// Плани Google Play або керування підпискою. Ціни — лише ті, що показує Google Play.
+/// Плани для поточної збірки або керування чинною підпискою Google Play.
 class _StoreSection extends StatelessWidget {
   const _StoreSection({required this.plus});
   final SubscriptionController plus;
@@ -506,7 +502,19 @@ class _StoreSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final billing = plus.billing;
-    if (!PlayBilling.supported) return const SizedBox.shrink();
+    if (directApk && !plus.isPro) {
+      return Column(children: [
+        for (final plan in ['plus_month', 'plus_year'])
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: PrimaryButton(
+              label: plan == 'plus_month' ? tr('GameCon+ на місяць') : tr('GameCon+ на рік'),
+              onPressed: () => directCheckout(context, plan),
+            ),
+          ),
+      ]);
+    }
+    if (!directApk && !PlayBilling.supported) return const SizedBox.shrink();
     final manage = plus.manageUrl;
     if (plus.isPro) {
       if (manage == null) return const SizedBox.shrink();

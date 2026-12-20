@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'api.dart';
+import 'direct_billing.dart';
 import 'play_billing.dart';
 import 'i18n.dart';
 import 'state.dart';
@@ -17,8 +18,7 @@ import 'widgets.dart';
 
 // «Телефон» — як на сайті (pages/phone/index.tsx): свій внутрішній номер, набирач, дзвінок і повідомлення
 // за номером, подарунки й передача номера друзям, приватність і останні дзвінки. Усе через міст /site/phone.
-// Купити гарний номер можна лише через Google Play Billing (play_billing.dart): ціна — за рівнем номера
-// з Google Play, сервер бронює номер на час оплати й сам перевіряє покупку.
+// Ціна залежить від рівня номера й каналу збірки. Сервер бронює номер і перевіряє оплату.
 
 const phoneTiers = ['regular', 'bronze', 'silver', 'gold', 'platinum', 'diamond'];
 
@@ -630,8 +630,8 @@ Future<Map<String, dynamic>?> pickFriend(BuildContext context, List<Map<String, 
 
 // ───────────────────────── Купити гарний номер ─────────────────────────
 
-/// «Купити гарний номер»: код оператора й 7 цифр або «Підібрати» за рівнем; ціна рівня — з Google Play.
-/// Показується лише в збірці з Google Play, коли продаж номерів увімкнено в адмінці.
+/// «Купити гарний номер»: код оператора й 7 цифр або «Підібрати» за рівнем.
+/// Ціну й доступність визначає магазин поточної збірки.
 class _BuyNumber extends StatefulWidget {
   const _BuyNumber({required this.data, required this.reload});
   final Map<String, dynamic> data;
@@ -677,6 +677,11 @@ class _BuyNumberState extends State<_BuyNumber> {
     if (message == null || !mounted) return;
     _billing!.phoneMessage = null;
     toast(context, message);
+    _numberPaid();
+  }
+
+  void _numberPaid() {
+    if (!mounted) return;
     setState(() {
       check = null;
       giftTo = null;
@@ -737,7 +742,7 @@ class _BuyNumberState extends State<_BuyNumber> {
     return ListenableBuilder(
       listenable: billing,
       builder: (context, _) {
-        if (!PlayBilling.supported || !billing.phonesAvailable) return SizedBox.shrink();
+        if (!directApk && (!PlayBilling.supported || !billing.phonesAvailable)) return SizedBox.shrink();
         final premium = text((widget.data['codes'] as Map?)?['premium']) ?? '777';
         final tier = text(check?['tier']);
         final price = tier == null ? null : billing.phonePrices[tier]?.price;
@@ -772,7 +777,7 @@ class _BuyNumberState extends State<_BuyNumber> {
                         Text(available ? (price ?? '') : (text(check!['reason']) ?? ''), style: body(13.5, color: available ? ink : dangerSoft, weight: FontWeight.w600)),
                       ]),
               ),
-              if (check != null && available && price == null && tier != null)
+              if (!directApk && check != null && available && price == null && tier != null)
                 Padding(
                   padding: EdgeInsets.only(top: 6),
                   child: Text(tr('Рівень «{tier}» зараз не продається в Google Play — оберіть інший номер.', {'tier': labels[tier] ?? tier}), style: body(12, color: dangerSoft)),
@@ -820,17 +825,28 @@ class _BuyNumberState extends State<_BuyNumber> {
                   if (friend != null && mounted) setState(() => giftTo = friend);
                 },
               ),
-              if (billing.error != null) Padding(padding: EdgeInsets.only(bottom: 8), child: Text(billing.error!, style: body(13, color: dangerSoft))),
-              PrimaryButton(
-                label: price == null || !available ? tr('Купити номер') : tr('Купити за {price}', {'price': price}),
-                icon: LucideIcons.shoppingBag,
-                busy: billing.busy,
-                onPressed: !available || price == null || billing.busy
-                    ? null
-                    : () => billing.buyPhone(operator: operator.text, digits: digits.text, giftTo: giftTo == null ? null : intOf(giftTo!['id'])),
-              ),
-              SizedBox(height: 8),
-              Text(tr('Оплата через Google Play. Номер одразу ваш на сайті й у застосунку; попередній звільниться.'), style: body(11.5, color: faint)),
+              if (directApk) ...[
+                PrimaryButton(
+                  label: tr('Переглянути вартість'),
+                  onPressed: !available || tier == null ? null : () => directCheckout(context, 'phone_$tier',
+                    input: {'phone_operator': operator.text, 'phone_digits': digits.text,
+                      if (giftTo != null) 'gift_to': intOf(giftTo!['id'])},
+                    onPaid: _numberPaid),
+                ),
+                if (giftTo == null) Text(tr('Після оплати попередній номер звільниться.'), style: body(12, color: muted)),
+              ] else ...[
+                if (billing.error != null) Padding(padding: EdgeInsets.only(bottom: 8), child: Text(billing.error!, style: body(13, color: dangerSoft))),
+                PrimaryButton(
+                  label: price == null || !available ? tr('Купити номер') : tr('Купити за {price}', {'price': price}),
+                  icon: LucideIcons.shoppingBag,
+                  busy: billing.busy,
+                  onPressed: !available || price == null || billing.busy
+                      ? null
+                      : () => billing.buyPhone(operator: operator.text, digits: digits.text, giftTo: giftTo == null ? null : intOf(giftTo!['id'])),
+                ),
+                SizedBox(height: 8),
+                Text(tr('Оплата через Google Play. Номер одразу ваш на сайті й у застосунку; попередній звільниться.'), style: body(11.5, color: faint)),
+              ],
             ]),
           ),
         );
