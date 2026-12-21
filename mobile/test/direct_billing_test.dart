@@ -115,7 +115,9 @@ void main() {
           find.textContaining(RegExp('monobank', caseSensitive: false)),
           findsNothing,
         );
-        expect(find.textContaining('129,00'), findsOneWidget);
+        expect(find.text('149,00 ₴'), findsOneWidget);
+        expect(find.text('−10,00 ₴'), findsNWidgets(2));
+        expect(find.text('129,00 ₴'), findsOneWidget);
         expect(
           tester.widget<PrimaryButton>(find.byType(PrimaryButton)).onPressed,
           isNull,

@@ -1,12 +1,22 @@
 import { TermsConsent } from '@/components/billing/terms-consent';
 import { router, usePage } from '@inertiajs/react';
 import { Sk, TextSkeleton } from '@/components/gc/skeletons';
-import { CheckCircle2, Loader2, ShieldCheck, Tag, X } from 'lucide-react';
+import {
+    CreditCard,
+    Gift,
+    ReceiptText,
+    Wallet,
+    CheckCircle2,
+    Loader2,
+    ShieldCheck,
+    Tag,
+    X,
+} from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { toast } from 'sonner';
 import { GooglePayButton } from '@/components/billing/google-pay-button';
-import { PlusBadge } from '@/components/gc/plus';
+
 import { api } from '@/lib/api';
 import { money, PURCHASE_EVENT, useProducts } from '@/lib/billing';
 import type { PurchaseRequest } from '@/lib/billing';
@@ -41,11 +51,13 @@ export function BillingHost() {
 
 function Modal({
     title,
+    icon,
     subtitle,
     onClose,
     children,
 }: {
     title: string;
+    icon: ReactNode;
     subtitle?: string;
     onClose: () => void;
     children: ReactNode;
@@ -68,7 +80,6 @@ function Modal({
             aria-label={title}
             className="fixed inset-0 z-[80] flex items-end justify-center sm:items-center sm:p-4"
         >
-            {/* Затемнення — окремим шаром, щоб скло картки розмивало сторінку під собою. */}
             <div
                 aria-hidden
                 className="absolute inset-0 bg-black/60"
@@ -76,13 +87,16 @@ function Modal({
             />
             <div className="relative flex max-h-[92dvh] w-full max-w-md animate-rise flex-col overflow-hidden rounded-t-2xl bg-(--gc-l1) text-(--gc-text) sm:rounded-2xl">
                 <header className="flex items-center gap-3 px-5 py-4">
-                    <PlusBadge className="size-7 rounded-lg [&_svg]:size-5" />
+                    <span className="gc-solid-2 grid size-11 shrink-0 place-items-center rounded-2xl">
+                        {icon}
+                    </span>
                     <span className="min-w-0 flex-1">
-                        <span className="block truncate font-display text-base font-bold text-(--gc-text)">
+                        <span className="block font-display text-lg font-bold break-words text-(--gc-text)">
                             {title}
                         </span>
                         {subtitle && (
-                            <span className="block truncate text-xs text-(--gc-text-2)">
+                            <span className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-(--gc-text-2)">
+                                <CreditCard className="size-4" />
                                 {subtitle}
                             </span>
                         )}
@@ -96,7 +110,7 @@ function Modal({
                         <X className="size-5" />
                     </button>
                 </header>
-                <div className="flex-1 overflow-y-auto px-5 py-5">
+                <div className="flex-1 overflow-y-auto px-4 pb-5 sm:px-5">
                     {children}
                 </div>
             </div>
@@ -251,6 +265,15 @@ function PurchaseDialog({
     return (
         <Modal
             title={title}
+            icon={
+                gift ? (
+                    <Gift />
+                ) : product?.kind === 'balance' ? (
+                    <Wallet />
+                ) : (
+                    <ReceiptText />
+                )
+            }
             subtitle={
                 quote && quote.amount > 0
                     ? 'plata by mono · Visa / Mastercard'
@@ -285,7 +308,7 @@ function PurchaseDialog({
                 </div>
             ) : (
                 <div className="space-y-4">
-                    <dl className="gc-solid-2 space-y-2 rounded-2xl p-4 text-sm">
+                    <dl className="gc-solid-2 space-y-2.5 rounded-2xl p-4 text-sm">
                         <div className="flex justify-between gap-3">
                             <dt className="text-(--gc-text-2)">{tr('Ціна')}</dt>
                             <dd className="text-(--gc-text) tabular-nums">
@@ -303,7 +326,7 @@ function PurchaseDialog({
                                 <dt className="text-(--gc-text-2)">
                                     {tr('Знижка за промокодом')}
                                 </dt>
-                                <dd className="text-(--gc-text) tabular-nums">
+                                <dd className="font-medium whitespace-nowrap text-emerald-700 tabular-nums dark:text-emerald-300">
                                     −{money(quote.discount)}
                                 </dd>
                             </div>
@@ -313,16 +336,16 @@ function PurchaseDialog({
                                 <dt className="text-(--gc-text-2)">
                                     {tr('Залишок балансу')}
                                 </dt>
-                                <dd className="text-(--gc-text) tabular-nums">
+                                <dd className="font-medium whitespace-nowrap text-emerald-700 tabular-nums dark:text-emerald-300">
                                     −{money(quote.credit)}
                                 </dd>
                             </div>
                         )}
-                        <div className="flex justify-between gap-3 pt-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
                             <dt className="font-medium text-(--gc-text)">
                                 {tr('До сплати')}
                             </dt>
-                            <dd className="font-display text-lg font-bold text-(--gc-text) tabular-nums">
+                            <dd className="font-display text-3xl font-bold tracking-tight whitespace-nowrap text-(--gc-text) tabular-nums">
                                 {money(quote.amount)}
                             </dd>
                         </div>
@@ -340,9 +363,10 @@ function PurchaseDialog({
                             onChange={(e) =>
                                 setCode(e.target.value.toUpperCase())
                             }
+                            aria-label={tr('Промокод')}
                             placeholder={tr('Промокод')}
                             maxLength={32}
-                            className="gc-solid-2 h-11 min-w-0 flex-1 rounded-xl px-3 text-sm text-(--gc-text) uppercase placeholder:text-(--gc-text-2) placeholder:normal-case focus:outline-none"
+                            className="gc-solid-2 h-11 min-w-0 flex-1 rounded-xl px-3 text-sm text-(--gc-text) uppercase placeholder:text-(--gc-text-2) placeholder:normal-case focus-visible:outline-primary"
                         />
                         <button
                             type="button"
@@ -355,12 +379,12 @@ function PurchaseDialog({
                     </div>
 
                     {renewable && (
-                        <label className="flex cursor-pointer items-start gap-3 rounded-2xl p-3.5">
+                        <label className="flex cursor-pointer items-start gap-3 px-1">
                             <input
                                 type="checkbox"
                                 checked={renew}
                                 onChange={(e) => setRenew(e.target.checked)}
-                                className="mt-0.5 size-4 accent-primary"
+                                className="mt-0.5 size-4 shrink-0 accent-primary"
                             />
                             <span className="text-sm">
                                 <span className="font-medium text-(--gc-text)">
@@ -385,7 +409,7 @@ function PurchaseDialog({
                                     onChange={(e) =>
                                         setSaveCard(e.target.checked)
                                     }
-                                    className="size-4 accent-primary"
+                                    className="size-4 shrink-0 accent-primary"
                                 />
                                 {tr(
                                     'Зберегти картку для автопродовження (номер картки ми не бачимо й не зберігаємо)',
@@ -393,14 +417,14 @@ function PurchaseDialog({
                             </label>
                         )}
 
-                    <label className="flex cursor-pointer items-start gap-3 rounded-2xl bg-(--gc-l2) p-3.5">
+                    <label className="flex cursor-pointer items-start gap-3 px-1">
                         <input
                             type="checkbox"
                             checked={consent}
                             onChange={(e) => setConsent(e.target.checked)}
                             className="mt-0.5 size-4 shrink-0 accent-primary"
                         />
-                        <span className="text-xs leading-relaxed text-(--gc-text-2)">
+                        <span className="text-sm leading-snug text-(--gc-text)">
                             <TermsConsent />
                         </span>
                     </label>
@@ -414,7 +438,10 @@ function PurchaseDialog({
                         <div className="space-y-2">
                             <button
                                 type="button"
-                                className={cn(primary, 'w-full')}
+                                className={cn(
+                                    primary,
+                                    'h-12 w-full rounded-2xl text-base',
+                                )}
                                 disabled={busy || !consent}
                                 onClick={pay}
                             >

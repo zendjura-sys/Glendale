@@ -62,16 +62,16 @@ export function PackPlus({
     const active = !!pack.active;
 
     return (
-        <section className="gc-solid rounded-2xl p-4">
-            <div className="flex items-center gap-2.5">
-                <span className="grid size-10 place-items-center rounded-xl bg-indigo-500/15 text-indigo-300">
+        <section className="gc-solid rounded-2xl p-5">
+            <div className="flex flex-wrap items-center gap-2.5">
+                <span className="gc-solid-2 grid size-11 place-items-center rounded-xl text-(--gc-text)">
                     {icon}
                 </span>
                 <div className="min-w-0">
-                    <h2 className="font-display text-lg font-bold text-white">
+                    <h2 className="font-display text-lg font-bold text-(--gc-text)">
                         {title ?? pack.label}
                     </h2>
-                    <p className="text-xs text-white/55 tabular-nums">
+                    <p className="text-xs text-(--gc-text-2) tabular-nums">
                         {active
                             ? pack.by_partner
                                 ? tr('Діє за партнерською програмою')
@@ -80,32 +80,36 @@ export function PackPlus({
                                         date: date(pack.until),
                                     })
                                   : tr('Діє')
-                            : tr(
-                                  '{price} ₴ за {days} днів · карткою через plata by mono',
-                                  {
-                                      price: pack.price,
-                                      days: pack.days,
-                                  },
-                              )}
+                            : 'plata by mono'}
                     </p>
                 </div>
+                {!active && (
+                    <div className="ml-auto flex flex-wrap items-baseline gap-1.5 tabular-nums">
+                        <strong className="font-display text-2xl text-(--gc-text)">
+                            {pack.price.toLocaleString('uk-UA')} ₴
+                        </strong>
+                        <span className="text-sm text-(--gc-text-2)">
+                            {tr('за {days} днів', { days: pack.days })}
+                        </span>
+                    </div>
+                )}
             </div>
-            <ul className="mt-3 grid gap-1.5 text-sm text-white/80">
+            <ul className="mt-3 grid gap-1.5 text-sm text-(--gc-text-2)">
                 {pack.features.map((f) => (
                     <li key={f} className="flex gap-2">
-                        <Check className="mt-0.5 size-4 shrink-0 text-indigo-300" />
+                        <Check className="mt-0.5 size-4 shrink-0 text-(--gc-text-2)" />
                         {tr(f)}
                     </li>
                 ))}
             </ul>
-            <div className="mt-4 flex flex-wrap items-center justify-end gap-3 border-t border-[var(--gc-hairline)] pt-3">
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
                 {!active && pack.enabled && (
-                    <label className="flex items-start gap-2 text-xs text-white/55">
+                    <label className="flex cursor-pointer items-start gap-2 text-sm text-(--gc-text-2)">
                         <input
                             type="checkbox"
                             checked={agree}
                             onChange={(e) => setAgree(e.target.checked)}
-                            className="mt-0.5"
+                            className="mt-0.5 size-4 shrink-0 accent-primary"
                         />
                         <TermsConsent />
                     </label>
@@ -119,10 +123,10 @@ export function PackPlus({
                         setBusy(false);
                     }}
                     className={cn(
-                        'h-10 rounded-xl px-4 text-sm font-semibold',
+                        'h-12 w-full rounded-xl px-6 text-sm font-semibold sm:w-auto',
                         active
-                            ? 'cursor-default bg-white/10 text-white/50'
-                            : 'bg-indigo-500 text-white hover:bg-indigo-400 disabled:opacity-50',
+                            ? 'cursor-default bg-white/10 text-(--gc-text-2)'
+                            : 'bg-primary text-primary-foreground hover:opacity-90 disabled:opacity-50',
                     )}
                 >
                     {active

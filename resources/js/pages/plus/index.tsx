@@ -1,6 +1,7 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { m, useReducedMotion } from 'motion/react';
 import {
+    CalendarDays,
     Check,
     Gift,
     Image as ImageIcon,
@@ -143,7 +144,7 @@ const PERKS = (): { icon: LucideIcon; title: string; text: string }[] => [
 
 const btn =
     'inline-flex h-10 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition disabled:opacity-40';
-const primary = cn(btn, 'bg-primary text-white hover:opacity-90');
+const primary = cn(btn, 'bg-primary text-primary-foreground hover:opacity-90');
 const secondary = cn(btn, 'gc-solid-2 text-white/85 hover:bg-white/10');
 
 export default function PlusPage({
@@ -172,17 +173,17 @@ export default function PlusPage({
             <div className="mx-auto max-w-4xl space-y-3.5">
                 <PlusTabs current="plus" />
                 <section className="gc-solid rounded-2xl p-3.5 sm:p-7">
-                    <h1 className="flex items-center gap-2.5 font-display text-xl font-bold text-white sm:text-2xl sm:text-3xl">
+                    <h1 className="flex items-center gap-2.5 font-display text-xl font-bold text-(--gc-text) sm:text-3xl">
                         <PlusBadge className="size-7 rounded-lg [&_svg]:size-5" />
                         GameCon+
                     </h1>
-                    <p className="mt-2 max-w-2xl text-sm text-white/60">
+                    <p className="mt-2 max-w-2xl text-sm text-(--gc-text-2)">
                         {tr(
                             'Підтримайте GameCon і отримайте оформлення, більше місця й зручності. Усе, що вже безкоштовне, лишається безкоштовним.',
                         )}{' '}
                         <Link
                             href="/plus/compare"
-                            className="font-semibold text-sky-400 hover:underline"
+                            className="font-semibold text-sky-700 hover:underline dark:text-sky-300"
                         >
                             {tr('Порівняти тарифи й часті питання')}
                         </Link>
@@ -190,7 +191,7 @@ export default function PlusPage({
                     {state.active && (
                         <div className="gc-solid-2 mt-3 flex flex-wrap items-center gap-3 rounded-2xl px-4 py-3">
                             <Check className="size-5 text-emerald-300" />
-                            <span className="text-sm text-white">
+                            <span className="text-sm text-(--gc-text)">
                                 {state.until
                                     ? tr('GameCon+ активний до {date}', {
                                           date: formatDate(state.until),
@@ -200,7 +201,7 @@ export default function PlusPage({
                                     className={cn(
                                         state.renewal?.failed
                                             ? 'text-amber-200'
-                                            : 'text-white/50',
+                                            : 'text-(--gc-text-2)',
                                     )}
                                 >
                                     {' · '}
@@ -220,45 +221,43 @@ export default function PlusPage({
                         <TrialOffer days={trial.days} />
                     )}
 
-                    <div className="mt-3.5 grid gap-3 sm:grid-cols-2">
-                        {plans.map(([product, plan], i) => (
+                    <div className="mt-6 grid gap-3 sm:grid-cols-[repeat(auto-fit,minmax(16rem,1fr))]">
+                        {plans.map(([product, plan]) => (
                             <div
                                 key={product}
-                                className={cn(
-                                    'flex flex-col gap-3 rounded-2xl p-4',
-                                    plan.badge ||
-                                        (plans.length > 1 &&
-                                            i === plans.length - 1)
-                                        ? 'border-indigo-400/40 bg-indigo-500/[0.07]'
-                                        : 'gc-solid-2',
-                                )}
+                                className="gc-solid-2 flex flex-col gap-4 rounded-2xl p-5"
                             >
-                                <div className="flex items-baseline justify-between gap-2">
-                                    <span className="font-semibold text-white">
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <span className="flex items-center gap-2 font-semibold text-(--gc-text)">
+                                        <CalendarDays className="size-5 text-(--gc-text-2)" />
                                         {periodLabel(plan)}
                                     </span>
                                     {plan.badge && (
-                                        <span className="rounded-chip bg-indigo-500/20 px-2 py-0.5 text-[11px] font-semibold text-indigo-200">
+                                        <span className="rounded-chip bg-primary px-2 py-0.5 text-[11px] font-semibold text-primary-foreground">
                                             {plan.badge}
                                         </span>
                                     )}
                                 </div>
-                                <p className="font-display text-3xl font-bold text-white">
-                                    {plan.old_price && (
-                                        <span className="mr-2 text-lg text-white/35 line-through">
-                                            {plan.old_price.toLocaleString(
-                                                'uk-UA',
-                                            )}
-                                        </span>
-                                    )}
+                                <p className="font-display text-3xl font-bold tracking-tight text-(--gc-text) tabular-nums">
+                                    {plan.old_price != null &&
+                                        plan.old_price > plan.price && (
+                                            <span className="mr-2 text-lg text-(--gc-text-2) line-through">
+                                                {plan.old_price.toLocaleString(
+                                                    'uk-UA',
+                                                )}
+                                            </span>
+                                        )}
                                     {plan.price.toLocaleString('uk-UA')} ₴
-                                    <span className="ml-1 text-sm font-medium text-white/45">
+                                    <span className="ml-1 text-sm font-medium text-(--gc-text-2)">
                                         {perPeriod(plan.days)}
                                     </span>
                                 </p>
                                 <button
                                     type="button"
-                                    className={primary}
+                                    className={cn(
+                                        primary,
+                                        'mt-auto h-12 w-full rounded-xl',
+                                    )}
                                     onClick={() => buy(product)}
                                 >
                                     {state.active

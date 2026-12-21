@@ -501,15 +501,27 @@ class _StoreSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final billing = plus.billing;
     if (directApk && !plus.isPro) {
-      return Column(children: [
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 8, 4, 2),
+          child: Text(tr('Оберіть термін'), style: display(17)),
+        ),
         for (final plan in ['plus_month', 'plus_year'])
           Padding(
             padding: const EdgeInsets.only(top: 10),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text(plan == 'plus_month' ? tr('GameCon+ на місяць') : tr('GameCon+ на рік'), style: body(15, weight: FontWeight.w600)),
-              const SizedBox(height: 6),
-              PrimaryButton(label: tr('Підписатися'), onPressed: () => directCheckout(context, plan)),
-            ]),
+            child: FlatFrostedGlass(
+              padding: const EdgeInsets.all(14),
+              child: LayoutBuilder(builder: (context, box) {
+                final stacked = box.maxWidth < 320 || MediaQuery.textScalerOf(context).scale(14) > 16;
+                final title = Text(plan == 'plus_month' ? tr('GameCon+ на місяць') : tr('GameCon+ на рік'), style: body(15, weight: FontWeight.w600));
+                final action = PrimaryButton(
+                  label: tr('Підписатися'), compact: !stacked, expand: stacked, onPressed: () => directCheckout(context, plan),
+                );
+                return stacked
+                    ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [title, const SizedBox(height: 12), action])
+                    : Row(children: [Expanded(child: title), const SizedBox(width: 8), action]);
+              }),
+            ),
           ),
       ]);
     }

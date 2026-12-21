@@ -48,19 +48,19 @@ export function CommunityPromoteCard({
     };
 
     return (
-        <section className="gc-solid flex flex-wrap items-center gap-3 rounded-2xl p-4">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-gc-indigo/20">
-                <Megaphone className="size-5 text-sky-400" />
+        <section className="gc-solid flex flex-wrap items-center gap-3 rounded-2xl p-5">
+            <span className="gc-solid-2 flex size-10 shrink-0 items-center justify-center rounded-xl">
+                <Megaphone className="size-5 text-sky-700 dark:text-sky-300" />
             </span>
             <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold text-white">
+                <p className="text-sm font-semibold text-(--gc-text)">
                     {until
                         ? tr('Просувається до {date}', {
                               date: formatDate(until, false),
                           })
                         : tr('Просування в каталозі')}
                 </p>
-                <p className="text-xs text-white/50">
+                <p className="text-xs text-(--gc-text-2)">
                     {promotion.listed
                         ? tr(
                               '{days} днів угорі «Огляду» за {price} · карткою через plata by mono.',
@@ -73,12 +73,12 @@ export function CommunityPromoteCard({
                 </p>
             </div>
             {promotion.listed && (
-                <label className="flex w-full items-start gap-2 text-xs text-white/55 sm:w-auto">
+                <label className="flex w-full cursor-pointer items-start gap-2 text-sm text-(--gc-text-2) sm:w-auto">
                     <input
                         type="checkbox"
                         checked={agree}
                         onChange={(e) => setAgree(e.target.checked)}
-                        className="mt-0.5"
+                        className="mt-0.5 size-4 shrink-0 accent-primary"
                     />
                     <TermsConsent />
                 </label>
@@ -87,7 +87,7 @@ export function CommunityPromoteCard({
                 type="button"
                 disabled={busy || !promotion.listed || !agree}
                 onClick={buy}
-                className="btn-glow h-10 shrink-0 rounded-xl px-4 text-sm font-semibold disabled:opacity-40"
+                className="h-12 w-full shrink-0 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-40 sm:w-auto"
             >
                 {until ? tr('Продовжити') : tr('Просувати')}
             </button>

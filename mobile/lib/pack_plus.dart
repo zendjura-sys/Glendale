@@ -86,6 +86,7 @@ class _PackPlusPanelState extends State<PackPlusPanel> {
     final details = _billing?.itemPrices[text(p['product']) ?? ''];
     final until = text(p['until']);
     return Glass(
+      padding: const EdgeInsets.all(18),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         CardTitle(widget.title, icon: widget.icon),
         const SizedBox(height: 4),
@@ -99,10 +100,14 @@ class _PackPlusPanelState extends State<PackPlusPanel> {
               : tr('Пакет на {days} днів', {'days': '${intOf(p['days'])}'}),
           style: body(12.5, color: muted),
         ),
-        const SizedBox(height: 10),
+        if (!active && directApk && p['enabled'] == true && p['price'] is int) ...[
+          const SizedBox(height: 10),
+          Text("${p['price']} ₴", style: display(26)),
+        ],
+        const SizedBox(height: 16),
         for (final f in (p['features'] as List? ?? const []))
           Padding(
-            padding: const EdgeInsets.only(bottom: 6),
+            padding: const EdgeInsets.only(bottom: 10),
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Icon(LucideIcons.check, size: 16, color: accent),
               const SizedBox(width: 8),
@@ -117,7 +122,7 @@ class _PackPlusPanelState extends State<PackPlusPanel> {
             style: FilledButton.styleFrom(disabledBackgroundColor: raised, disabledForegroundColor: muted, minimumSize: const Size.fromHeight(44)),
             child: Text(tr('Активно')),
           )
-        else if (directApk && text(p['product']) != null)
+        else if (directApk && p['enabled'] != false && text(p['product']) != null)
           PrimaryButton(
             label: tr('Купити'),
             onPressed: () => directCheckout(context, text(p['product'])!, input: widget.input, onPaid: _load),

@@ -10,13 +10,23 @@ import 'widgets.dart';
 
 const _base = '/api/v1/direct/billing';
 
-Future<void> directCheckout(BuildContext context, String product, {Map<String, Object> input = const {}, VoidCallback? onPaid}) async {
+Future<void> directCheckout(
+  BuildContext context,
+  String product, {
+  Map<String, Object> input = const {},
+  VoidCallback? onPaid,
+}) async {
   if (!directApk) return;
   final session = AppScope.read(context).session;
   final paid = await showGcSheet<bool>(
     context,
     title: tr('Підтвердження покупки'),
-    builder: (_) => DirectPayment(gender: text(session.me?['gender']), api: session.api, product: product, input: input),
+    builder: (_) => DirectPayment(
+      gender: text(session.me?['gender']),
+      api: session.api,
+      product: product,
+      input: input,
+    ),
   );
   if (paid != true) return;
   if (context.mounted) {
@@ -26,10 +36,17 @@ Future<void> directCheckout(BuildContext context, String product, {Map<String, O
   await session.subscription.refreshSubscriptionStatus();
 }
 
-String _uah(int value) => '${value ~/ 100},${(value % 100).toString().padLeft(2, '0')} ₴';
+String _uah(int value) =>
+    '${value ~/ 100},${(value % 100).toString().padLeft(2, '0')} ₴';
 
 class DirectPayment extends StatefulWidget {
-  const DirectPayment({required this.api, required this.product, required this.input, this.gender, super.key});
+  const DirectPayment({
+    required this.api,
+    required this.product,
+    required this.input,
+    this.gender,
+    super.key,
+  });
   final String? gender;
   final Api api;
   final String product;
@@ -39,8 +56,10 @@ class DirectPayment extends StatefulWidget {
   State<DirectPayment> createState() => _DirectPaymentState();
 }
 
-class _DirectPaymentState extends State<DirectPayment> with WidgetsBindingObserver {
-  String get path => '$_base/${widget.product.startsWith("phone_") ? "phone" : "plans"}/${widget.product}';
+class _DirectPaymentState extends State<DirectPayment>
+    with WidgetsBindingObserver {
+  String get path =>
+      '$_base/${widget.product.startsWith("phone_") ? "phone" : "plans"}/${widget.product}';
   Map<String, dynamic>? quote;
   int? order;
   Uri? bank;
@@ -87,7 +106,10 @@ class _DirectPaymentState extends State<DirectPayment> with WidgetsBindingObserv
 
   Future<void> _quote() async {
     final data = await widget.api.post('$path/quote');
-    if (data['name'] is! String || data['amount'] is! int || data['credit'] is! int || data['discount'] is! int) {
+    if (data['name'] is! String ||
+        data['amount'] is! int ||
+        data['credit'] is! int ||
+        data['discount'] is! int) {
       throw ApiException(tr('Не вдалося отримати вартість.'));
     }
     quote = data;
@@ -102,7 +124,9 @@ class _DirectPaymentState extends State<DirectPayment> with WidgetsBindingObserv
       'expected_credit': quote!['credit'],
     });
     if (!mounted) return;
-    if (data['id'] is! int) throw ApiException(tr('Не вдалося отримати номер замовлення.'));
+    if (data['id'] is! int) {
+      throw ApiException(tr('Не вдалося отримати номер замовлення.'));
+    }
     order = data['id'] as int;
     if (!_pending(data)) return;
     final uri = Uri.tryParse(data['redirect'] as String? ?? '');
@@ -129,7 +153,9 @@ class _DirectPaymentState extends State<DirectPayment> with WidgetsBindingObserv
   bool _pending(Map<String, dynamic> data) {
     if (data['status'] == 'pending') return true;
     if (data['status'] == 'paid') {
-      if (ModalRoute.of(context)?.isCurrent == true) Navigator.pop(context, true);
+      if (ModalRoute.of(context)?.isCurrent == true) {
+        Navigator.pop(context, true);
+      }
     } else {
       order = null;
       bank = null;
@@ -143,11 +169,37 @@ class _DirectPaymentState extends State<DirectPayment> with WidgetsBindingObserv
     if (mounted) _pending(data);
   }
 
+  Widget _amount(String label, String value, {bool total = false}) => Padding(
+    padding: EdgeInsets.only(top: total ? 8 : 0, bottom: total ? 0 : 6),
+    child: Row(
+      children: [
+        Expanded(
+          child: Text(
+            label,
+            style: body(total ? 15 : 13, color: total ? ink : muted),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Flexible(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              value,
+              style: total ? display(26) : body(14, weight: FontWeight.w600),
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     if (!directApk) return const SizedBox.shrink();
     final data = quote;
-    return Padding(
+    final gift =
+        widget.input['gift_to'] != null || widget.product.startsWith('gift_');
+    return SingleChildScrollView(
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -159,30 +211,90 @@ class _DirectPaymentState extends State<DirectPayment> with WidgetsBindingObserv
               child: Text(error!, style: body(14, color: dangerSoft)),
             ),
           if (data == null)
-            PrimaryButton(label: tr('Перевірити вартість'), busy: busy, onPressed: busy ? null : () => _run(_quote))
+            PrimaryButton(
+              label: tr('Перевірити вартість'),
+              busy: busy,
+              onPressed: busy ? null : () => _run(_quote),
+            )
           else ...[
-            Text(data['name'] as String, style: body(18, weight: FontWeight.w600)),
-            const SizedBox(height: 8),
-            if (data['discount'] > 0) Text(tr('Знижка · {sum}', {'sum': _uah(data['discount'])}), style: body(14, color: muted)),
-            if (data['credit'] > 0) Text(tr('З балансу · {sum}', {'sum': _uah(data['credit'])}), style: body(14, color: muted)),
-            Text(tr('До сплати · {sum}', {'sum': _uah(data['amount'])}), style: body(16)),
-            const SizedBox(height: 12),
+            Glass(
+              padding: const EdgeInsets.all(18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(
+                        gift
+                            ? Icons.card_giftcard_outlined
+                            : Icons.receipt_long_outlined,
+                        color: ink,
+                        size: 21,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          data['name'] as String,
+                          style: body(16, weight: FontWeight.w700),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 18),
+                  if (data['discount'] > 0 || data['credit'] > 0)
+                    _amount(
+                      tr('Ціна'),
+                      _uah(data['amount'] + data['discount'] + data['credit']),
+                    ),
+                  if (data['discount'] > 0)
+                    _amount(tr('Знижка'), '−${_uah(data['discount'])}'),
+                  if (data['credit'] > 0)
+                    _amount(tr('З балансу'), '−${_uah(data['credit'])}'),
+                  _amount(tr('До сплати'), _uah(data['amount']), total: true),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
             if (order == null) ...[
-              if (data['amount'] > 0) Text('plata by mono · Visa / Mastercard', style: body(14, color: muted)),
+              if (data['amount'] > 0)
+                Row(
+                  children: [
+                    Icon(Icons.credit_card_rounded, color: muted, size: 19),
+                    const SizedBox(width: 9),
+                    Expanded(
+                      child: Text(
+                        'plata by mono · Visa / Mastercard',
+                        style: body(13, color: muted),
+                      ),
+                    ),
+                  ],
+                ),
               CheckboxListTile(
                 contentPadding: EdgeInsets.zero,
                 controlAffinity: ListTileControlAffinity.leading,
                 value: consent,
-                onChanged: busy ? null : (v) => setState(() => consent = v == true),
-                title: Text(genderForm(
-                  widget.gender,
-                  male: tr('Згоден з умовами та правилами використання GameCon.'),
-                  female: tr('Згодна з умовами та правилами використання GameCon.'),
-                  neutral: tr('Погоджуюся з умовами та правилами використання GameCon.'),
-                ), style: body(14)),
+                onChanged: busy
+                    ? null
+                    : (v) => setState(() => consent = v == true),
+                title: Text(
+                  genderForm(
+                    widget.gender,
+                    male: tr(
+                      'Згоден з умовами та правилами використання GameCon.',
+                    ),
+                    female: tr(
+                      'Згодна з умовами та правилами використання GameCon.',
+                    ),
+                    neutral: tr(
+                      'Погоджуюся з умовами та правилами використання GameCon.',
+                    ),
+                  ),
+                  style: body(14),
+                ),
               ),
+              const SizedBox(height: 8),
               PrimaryButton(
-                label: widget.input['gift_to'] != null
+                label: gift
                     ? tr('Подарувати')
                     : widget.product.startsWith('plus_')
                     ? tr('Підписатися')
@@ -191,10 +303,21 @@ class _DirectPaymentState extends State<DirectPayment> with WidgetsBindingObserv
                 onPressed: !consent || busy ? null : () => _run(_buy),
               ),
             ] else ...[
-              Text(tr('Очікуємо підтвердження банку'), style: body(14, color: muted)),
+              Text(
+                tr('Очікуємо підтвердження банку'),
+                style: body(14, color: muted),
+              ),
               const SizedBox(height: 12),
-              PrimaryButton(label: tr('Перевірити оплату'), busy: busy, onPressed: busy ? null : () => _run(_check)),
-              if (bank != null) TextButton(onPressed: busy ? null : () => _run(_open), child: Text(tr('Відкрити рахунок'))),
+              PrimaryButton(
+                label: tr('Перевірити оплату'),
+                busy: busy,
+                onPressed: busy ? null : () => _run(_check),
+              ),
+              if (bank != null)
+                TextButton(
+                  onPressed: busy ? null : () => _run(_open),
+                  child: Text(tr('Відкрити рахунок')),
+                ),
             ],
           ],
         ],
