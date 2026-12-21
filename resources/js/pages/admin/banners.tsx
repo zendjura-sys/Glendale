@@ -1,5 +1,13 @@
 import { Head, router, useForm } from '@inertiajs/react';
-import { Crown, FlaskConical, Pause, Play, Plus, Trash2 } from 'lucide-react';
+import {
+    Check,
+    Crown,
+    FlaskConical,
+    Pause,
+    Play,
+    Plus,
+    Trash2,
+} from 'lucide-react';
 import type { FormEvent } from 'react';
 import { PageHeader } from '@/components/gc/admin';
 import { EmptyState } from '@/components/gc/widget';
@@ -48,7 +56,7 @@ type DraftVariant = {
     cta: string;
     url: string;
     tone: Tone;
-    weight: number;
+    weight: number | '';
 };
 
 const TONE_DOT: Record<Tone, string> = {
@@ -60,12 +68,12 @@ const TONE_DOT: Record<Tone, string> = {
 };
 
 const STATUS: Record<Banner['status'], { label: string; className: string }> = {
-    draft: { label: 'Чернетка', className: 'bg-white/[0.08] text-white/70' },
+    draft: { label: 'Чернетка', className: 'gc-solid-2 text-(--gc-text-2)' },
     running: {
         label: 'Іде тест',
-        className: 'bg-emerald-500/15 text-emerald-300',
+        className: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300',
     },
-    stopped: { label: 'Зупинено', className: 'bg-white/[0.08] text-white/50' },
+    stopped: { label: 'Зупинено', className: 'gc-solid-2 text-(--gc-text-2)' },
 };
 
 const blank = (tone: Tone): DraftVariant => ({
@@ -106,6 +114,10 @@ export default function Banners({ banners, placements, tones }: Props) {
             ),
         );
 
+    const totalWeight = form.data.variants.reduce(
+        (sum, v) => sum + Number(v.weight),
+        0,
+    );
     const submit = (e: FormEvent) => {
         e.preventDefault();
         form.post('/admin/banners', {
@@ -147,139 +159,233 @@ export default function Banners({ banners, placements, tones }: Props) {
             <PageHeader
                 title={tr('Банери й A/B-тести')}
                 description={tr(
-                    'Кожна людина стабільно бачить один варіант. Показ рахується раз на добу, клік — один на людину. Обирайте переможця, коли упевненість 95% і більше.',
+                    'Показ у вебстрічці вимкнено. Можна готувати чернетки й порівнювати варіанти без запису показів і кліків.',
                 )}
             />
 
             <form
                 onSubmit={submit}
-                className="gc-solid mb-6 space-y-3 rounded-2xl p-4"
+                className="mb-6 min-w-0 space-y-4 text-(--gc-text)"
             >
-                <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
-                    <Input
-                        value={form.data.name}
-                        onChange={(e) => form.setData('name', e.target.value)}
-                        placeholder={tr('Назва тесту (бачить лише команда)')}
-                        maxLength={80}
-                        className="h-10"
-                    />
-                    <select
-                        value={form.data.placement}
-                        onChange={(e) =>
-                            form.setData('placement', e.target.value)
-                        }
-                        className="input-glass h-10 rounded-xl px-3 text-sm text-white"
-                    >
-                        {Object.entries(placements).map(([k, label]) => (
-                            <option key={k} value={k}>
-                                {tr(label)}
-                            </option>
-                        ))}
-                    </select>
-                </div>
-                <div className="grid gap-3 lg:grid-cols-2">
-                    {form.data.variants.map((v, i) => (
-                        <fieldset
-                            key={i}
-                            className="gc-solid-2 space-y-2 rounded-2xl p-3"
-                        >
-                            <legend className="px-1 text-xs font-bold text-white/60">
-                                {tr('Варіант {label}', {
-                                    label: String.fromCharCode(65 + i),
-                                })}
-                            </legend>
+                <section className="gc-solid space-y-3 rounded-2xl p-4">
+                    <h2 className="font-display text-lg font-bold">
+                        {tr('Новий тест')}
+                    </h2>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                        <label className="grid min-w-0 gap-1 text-sm">
+                            {tr('Назва для команди')}
                             <Input
-                                value={v.title}
-                                onChange={(e) =>
-                                    setVariant(i, { title: e.target.value })
-                                }
-                                placeholder={tr('Заголовок')}
+                                required
+                                minLength={3}
                                 maxLength={80}
-                                className="h-9 border border-white/10"
-                            />
-                            <Input
-                                value={v.text}
+                                value={form.data.name}
                                 onChange={(e) =>
-                                    setVariant(i, { text: e.target.value })
+                                    form.setData('name', e.target.value)
                                 }
-                                placeholder={tr('Текст (необов’язково)')}
-                                maxLength={200}
-                                className="h-9 border border-white/10"
+                                className="text-(--gc-text)"
                             />
-                            <div className="grid grid-cols-2 gap-2">
-                                <Input
-                                    value={v.cta}
-                                    onChange={(e) =>
-                                        setVariant(i, { cta: e.target.value })
-                                    }
-                                    placeholder={tr('Кнопка')}
-                                    maxLength={30}
-                                    className="h-9 border border-white/10"
-                                />
-                                <Input
-                                    value={v.url}
-                                    onChange={(e) =>
-                                        setVariant(i, { url: e.target.value })
-                                    }
-                                    placeholder="/pricing"
-                                    className="h-9 border border-white/10"
-                                />
-                            </div>
-                            <div className="flex items-center gap-3">
-                                <div className="flex gap-1.5">
-                                    {tones.map((t) => (
-                                        <button
-                                            key={t}
-                                            type="button"
-                                            aria-label={t}
-                                            onClick={() =>
-                                                setVariant(i, { tone: t })
-                                            }
-                                            className={cn(
-                                                'size-6 rounded-full ring-offset-2 ring-offset-[#0b1020]',
-                                                TONE_DOT[t],
-                                                v.tone === t &&
-                                                    'ring-2 ring-white',
-                                            )}
-                                        />
-                                    ))}
-                                </div>
-                                <label className="ml-auto flex items-center gap-2 text-xs text-white/55">
-                                    {tr('Вага')}
-                                    <input
-                                        type="number"
-                                        min={1}
-                                        max={100}
-                                        value={v.weight}
-                                        onChange={(e) =>
-                                            setVariant(i, {
-                                                weight:
-                                                    Number(e.target.value) || 1,
-                                            })
-                                        }
-                                        className="input-glass h-8 w-16 rounded-lg px-2 text-sm text-white"
-                                    />
-                                </label>
-                                {form.data.variants.length > 1 && (
-                                    <button
-                                        type="button"
-                                        onClick={() =>
-                                            form.setData(
-                                                'variants',
-                                                form.data.variants.filter(
-                                                    (_, k) => k !== i,
-                                                ),
-                                            )
-                                        }
-                                        aria-label={tr('Прибрати варіант')}
-                                        className="text-white/40 hover:text-white"
-                                    >
-                                        <Trash2 className="size-4" />
-                                    </button>
+                        </label>
+                        <label className="grid min-w-0 gap-1 text-sm">
+                            {tr('Місце показу')}
+                            <select
+                                value={form.data.placement}
+                                onChange={(e) =>
+                                    form.setData('placement', e.target.value)
+                                }
+                                className="gc-solid-2 h-11 w-full min-w-0 rounded-xl px-3 text-base sm:text-sm"
+                            >
+                                {Object.entries(placements).map(
+                                    ([k, label]) => (
+                                        <option key={k} value={k}>
+                                            {tr(label)}
+                                        </option>
+                                    ),
                                 )}
-                            </div>
-                        </fieldset>
-                    ))}
+                            </select>
+                        </label>
+                    </div>
+                </section>
+                <div className="grid gap-4 xl:grid-cols-2">
+                    {form.data.variants.map((v, i) => {
+                        const label = String.fromCharCode(65 + i);
+                        const share =
+                            totalWeight && v.weight
+                                ? Math.round((v.weight * 1000) / totalWeight) /
+                                  10
+                                : null;
+                        return (
+                            <fieldset
+                                key={i}
+                                className="gc-solid min-w-0 space-y-3 rounded-2xl p-4"
+                            >
+                                <legend className="sr-only">
+                                    {tr('Варіант {label}', { label })}
+                                </legend>
+                                <div className="flex items-center gap-2">
+                                    <span
+                                        className={cn(
+                                            'size-3 rounded-full',
+                                            TONE_DOT[v.tone],
+                                        )}
+                                    />
+                                    <h3 className="font-display text-lg font-bold">
+                                        {tr('Варіант {label}', { label })}
+                                    </h3>
+                                    {form.data.variants.length > 1 && (
+                                        <button
+                                            type="button"
+                                            aria-label={tr(
+                                                'Прибрати варіант {label}',
+                                                { label },
+                                            )}
+                                            onClick={() => {
+                                                form.clearErrors();
+                                                form.setData(
+                                                    'variants',
+                                                    form.data.variants.filter(
+                                                        (_, k) => k !== i,
+                                                    ),
+                                                );
+                                            }}
+                                            className="ml-auto grid size-10 place-items-center rounded-xl text-(--gc-text-2) hover:text-destructive"
+                                        >
+                                            <Trash2 className="size-4" />
+                                        </button>
+                                    )}
+                                </div>
+                                {(
+                                    [
+                                        ['title', tr('Заголовок'), 3, 80],
+                                        [
+                                            'text',
+                                            tr('Текст (необов’язково)'),
+                                            0,
+                                            200,
+                                        ],
+                                        ['cta', tr('Текст кнопки'), 2, 30],
+                                        ['url', tr('Посилання'), 1, 300],
+                                    ] as const
+                                ).map(([key, title, min, max]) => (
+                                    <label
+                                        key={key}
+                                        className="grid min-w-0 gap-1 text-sm"
+                                    >
+                                        {title}
+                                        <Input
+                                            value={v[key]}
+                                            required={min > 0}
+                                            minLength={min}
+                                            maxLength={max}
+                                            placeholder={
+                                                key === 'url'
+                                                    ? '/pricing'
+                                                    : undefined
+                                            }
+                                            pattern={
+                                                key === 'url'
+                                                    ? String.raw`(?:/[^\/\s][^\s]*|/|https://[^\s]+)`
+                                                    : undefined
+                                            }
+                                            onChange={(e) =>
+                                                setVariant(i, {
+                                                    [key]: e.target.value,
+                                                })
+                                            }
+                                            className="text-(--gc-text)"
+                                        />
+                                    </label>
+                                ))}
+                                <div className="flex flex-wrap items-end justify-between gap-3">
+                                    <div>
+                                        <p className="text-sm">
+                                            {tr('Колір кнопки')}
+                                        </p>
+                                        <div className="flex flex-wrap">
+                                            {tones.map((t) => (
+                                                <button
+                                                    type="button"
+                                                    key={t}
+                                                    aria-label={t}
+                                                    aria-pressed={v.tone === t}
+                                                    onClick={() =>
+                                                        setVariant(i, {
+                                                            tone: t,
+                                                        })
+                                                    }
+                                                    className="grid size-10 place-items-center rounded-full"
+                                                >
+                                                    <span
+                                                        className={cn(
+                                                            'grid size-7 place-items-center rounded-full',
+                                                            TONE_DOT[t],
+                                                        )}
+                                                    >
+                                                        {v.tone === t && (
+                                                            <Check className="size-5 text-black" />
+                                                        )}
+                                                    </span>
+                                                </button>
+                                            ))}
+                                        </div>
+                                    </div>
+                                    <label className="grid gap-1 text-sm">
+                                        {tr('Вага')}
+                                        <Input
+                                            type="number"
+                                            required
+                                            min={1}
+                                            max={100}
+                                            value={v.weight}
+                                            onChange={(e) =>
+                                                setVariant(i, {
+                                                    weight:
+                                                        e.target.value === ''
+                                                            ? ''
+                                                            : Number(
+                                                                  e.target
+                                                                      .value,
+                                                              ),
+                                                })
+                                            }
+                                            className="h-10 w-24 text-(--gc-text)"
+                                        />
+                                    </label>
+                                </div>
+                                <div className="flex flex-wrap justify-between gap-1 text-xs text-(--gc-text-2)">
+                                    <span>{tr('Попередній перегляд')}</span>
+                                    <span aria-live="polite">
+                                        {share === null
+                                            ? '—'
+                                            : tr(
+                                                  'Частка аудиторії · {share}%',
+                                                  { share },
+                                              )}
+                                    </span>
+                                </div>
+                                <div className="gc-solid-2 rounded-xl p-4 wrap-anywhere">
+                                    <p className="font-display font-bold">
+                                        {v.title || tr('Заголовок')}
+                                    </p>
+                                    {v.text && (
+                                        <p className="mt-1 text-sm text-(--gc-text-2)">
+                                            {v.text}
+                                        </p>
+                                    )}
+                                    <span
+                                        className={cn(
+                                            'mt-3 inline-block max-w-full rounded-xl px-3 py-2 text-sm font-semibold',
+                                            TONE_DOT[v.tone],
+                                            v.tone === 'indigo'
+                                                ? 'text-white'
+                                                : 'text-black',
+                                        )}
+                                    >
+                                        {v.cta || tr('Кнопка')} ↗
+                                    </span>
+                                </div>
+                            </fieldset>
+                        );
+                    })}
                 </div>
                 <div className="flex flex-wrap gap-2">
                     {form.data.variants.length < 4 && (
@@ -296,7 +402,7 @@ export default function Banners({ banners, placements, tones }: Props) {
                                     ),
                                 ])
                             }
-                            className="gc-solid-2 inline-flex h-10 items-center gap-2 rounded-xl px-3.5 text-sm font-medium text-white/80"
+                            className="gc-solid-2 inline-flex h-10 items-center gap-2 rounded-xl px-3.5 text-sm font-medium text-(--gc-text-2)"
                         >
                             <Plus className="size-4" />
                             {tr('Ще варіант')}
@@ -305,14 +411,14 @@ export default function Banners({ banners, placements, tones }: Props) {
                     <button
                         type="submit"
                         disabled={form.processing || !form.data.name.trim()}
-                        className="inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-white disabled:opacity-50"
+                        className="inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-50"
                     >
                         <FlaskConical className="size-4" />
                         {tr('Створити тест')}
                     </button>
                 </div>
                 {Object.values(form.errors).length > 0 && (
-                    <p className="text-sm text-rose-300">
+                    <p className="text-sm text-rose-700 dark:text-rose-300">
                         {Object.values(form.errors)[0]}
                     </p>
                 )}
@@ -332,7 +438,7 @@ export default function Banners({ banners, placements, tones }: Props) {
                             className="gc-solid rounded-2xl p-4"
                         >
                             <div className="mb-3 flex flex-wrap items-center gap-2">
-                                <h2 className="min-w-0 flex-1 truncate font-display text-lg font-bold text-white">
+                                <h2 className="min-w-0 basis-full font-display text-lg font-bold wrap-anywhere text-(--gc-text) sm:flex-1">
                                     {b.name}
                                 </h2>
                                 <span
@@ -343,14 +449,14 @@ export default function Banners({ banners, placements, tones }: Props) {
                                 >
                                     {tr(STATUS[b.status].label)}
                                 </span>
-                                <span className="text-xs text-white/40">
+                                <span className="text-xs text-(--gc-text-2)">
                                     {formatDate(b.created_at)}
                                 </span>
                                 {b.status !== 'running' ? (
                                     <button
                                         type="button"
                                         onClick={() => status(b, 'running')}
-                                        className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-emerald-500 px-3 text-sm font-semibold text-white"
+                                        className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-emerald-700 px-3 text-sm font-semibold text-white"
                                     >
                                         <Play className="size-4" />
                                         {tr('Запустити')}
@@ -359,7 +465,7 @@ export default function Banners({ banners, placements, tones }: Props) {
                                     <button
                                         type="button"
                                         onClick={() => status(b, 'stopped')}
-                                        className="gc-solid-2 inline-flex h-9 items-center gap-1.5 rounded-xl px-3 text-sm font-medium text-white/80"
+                                        className="gc-solid-2 inline-flex h-9 items-center gap-1.5 rounded-xl px-3 text-sm font-medium text-(--gc-text-2)"
                                     >
                                         <Pause className="size-4" />
                                         {tr('Зупинити')}
@@ -369,15 +475,20 @@ export default function Banners({ banners, placements, tones }: Props) {
                                     type="button"
                                     onClick={() => remove(b)}
                                     aria-label={tr('Видалити')}
-                                    className="grid size-9 place-items-center rounded-xl text-white/40 hover:bg-white/[0.06] hover:text-white"
+                                    className="grid size-9 place-items-center rounded-xl text-(--gc-text-2) hover:bg-white/[0.06] hover:text-(--gc-text)"
                                 >
                                     <Trash2 className="size-4" />
                                 </button>
                             </div>
-                            <div className="overflow-x-auto">
+                            <div
+                                className="overflow-x-auto"
+                                tabIndex={0}
+                                role="region"
+                                aria-label={b.name}
+                            >
                                 <table className="w-full min-w-[640px] text-sm">
                                     <thead>
-                                        <tr className="text-left text-xs text-white/45">
+                                        <tr className="text-left text-xs text-(--gc-text-2)">
                                             <th className="pb-2 font-medium">
                                                 {tr('Варіант')}
                                             </th>
@@ -415,30 +526,30 @@ export default function Banners({ banners, placements, tones }: Props) {
                                                             {v.label}
                                                         </span>
                                                         <span className="min-w-0">
-                                                            <span className="block truncate font-semibold text-white">
+                                                            <span className="block truncate font-semibold text-(--gc-text)">
                                                                 {v.title}
                                                             </span>
-                                                            <span className="block truncate text-xs text-white/45">
+                                                            <span className="block truncate text-xs text-(--gc-text-2)">
                                                                 {v.cta} →{' '}
                                                                 {v.url}
                                                             </span>
                                                         </span>
                                                         {b.winner_id ===
                                                             v.id && (
-                                                            <Crown className="size-4 shrink-0 text-amber-300" />
+                                                            <Crown className="size-4 shrink-0 text-amber-700 dark:text-amber-300" />
                                                         )}
                                                     </span>
                                                 </td>
-                                                <td className="px-3 py-2.5 text-right text-white/60 tabular-nums">
+                                                <td className="px-3 py-2.5 text-right text-(--gc-text-2) tabular-nums">
                                                     {v.weight}
                                                 </td>
-                                                <td className="px-3 py-2.5 text-right text-white/80 tabular-nums">
+                                                <td className="px-3 py-2.5 text-right text-(--gc-text-2) tabular-nums">
                                                     {v.impressions}
                                                 </td>
-                                                <td className="px-3 py-2.5 text-right text-white/80 tabular-nums">
+                                                <td className="px-3 py-2.5 text-right text-(--gc-text-2) tabular-nums">
                                                     {v.clicks}
                                                 </td>
-                                                <td className="px-3 py-2.5 text-right font-semibold text-white tabular-nums">
+                                                <td className="px-3 py-2.5 text-right font-semibold text-(--gc-text) tabular-nums">
                                                     {v.ctr}%
                                                 </td>
                                                 <td className="px-3 py-2.5 text-right text-xs">
@@ -448,8 +559,8 @@ export default function Banners({ banners, placements, tones }: Props) {
                                                                 className={cn(
                                                                     'font-semibold tabular-nums',
                                                                     v.lift >= 0
-                                                                        ? 'text-emerald-300'
-                                                                        : 'text-rose-300',
+                                                                        ? 'text-emerald-700 dark:text-emerald-300'
+                                                                        : 'text-rose-700 dark:text-rose-300',
                                                                 )}
                                                             >
                                                                 {v.lift > 0
@@ -457,7 +568,7 @@ export default function Banners({ banners, placements, tones }: Props) {
                                                                     : ''}
                                                                 {v.lift}%
                                                             </span>
-                                                            <span className="block text-white/45">
+                                                            <span className="block text-(--gc-text-2)">
                                                                 {(v.confidence ??
                                                                     0) >= 99
                                                                     ? tr(
@@ -475,7 +586,7 @@ export default function Banners({ banners, placements, tones }: Props) {
                                                             </span>
                                                         </span>
                                                     ) : (
-                                                        <span className="text-white/30">
+                                                        <span className="text-(--gc-text-2)">
                                                             —
                                                         </span>
                                                     )}
@@ -489,7 +600,7 @@ export default function Banners({ banners, placements, tones }: Props) {
                                                                 onClick={() =>
                                                                     winner(b, v)
                                                                 }
-                                                                className="gc-solid-2 inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-white/80 hover:text-white"
+                                                                className="gc-solid-2 inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-(--gc-text-2) hover:text-(--gc-text)"
                                                             >
                                                                 <Crown className="size-3.5" />
                                                                 {tr(
