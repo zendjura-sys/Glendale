@@ -2,6 +2,14 @@
 
 use Laravel\Fortify\Features;
 
+// Only explicit release certificates may authenticate Android passkeys.
+$androidFingerprints = array_values(array_unique(array_filter(
+    preg_split('/[\s,]+/', strtoupper((string) env('ANDROID_PASSKEY_SHA256', ''))) ?: [],
+    static fn (string $value): bool => preg_match('/^[0-9A-F]{2}(:[0-9A-F]{2}){31}$/D', $value) === 1,
+)));
+$androidOrigins = array_map(static fn (string $fingerprint): string => 'android:apk-key-hash:'.rtrim(strtr(base64_encode(hex2bin(str_replace(':', '', $fingerprint))), '+/', '-_'), '='),
+    $androidFingerprints);
+
 return [
 
     /*
@@ -144,7 +152,8 @@ return [
 
     'passkeys' => [
         'relying_party_id' => parse_url(config('app.url'), PHP_URL_HOST),
-        'allowed_origins' => [config('app.url')],
+        'allowed_origins' => [config('app.url'), ...$androidOrigins],
+        'android_fingerprints' => $androidFingerprints,
         'user_handle_secret' => env('PASSKEYS_USER_HANDLE_SECRET', config('app.key')),
         'timeout' => 60000,
     ],

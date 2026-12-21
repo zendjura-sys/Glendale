@@ -80,6 +80,8 @@ flutter {
 }
 
 dependencies {
+    add("phoneImplementation", "androidx.credentials:credentials:1.5.0")
+    add("phoneImplementation", "androidx.credentials:credentials-play-services-auth:1.5.0")
     add("wearImplementation", "androidx.wear.tiles:tiles:1.4.1")
     add("wearImplementation", "androidx.wear.protolayout:protolayout:1.2.1")
     add("wearImplementation", "com.google.guava:guava:33.4.8-android")

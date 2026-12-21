@@ -30,6 +30,13 @@ class MainActivity : AudioServiceActivity() {
         super.onNewIntent(intent)
     }
 
+    private val passkeys = AppPasskeys()
+
+    override fun onDestroy() {
+        passkeys.cancel()
+        super.onDestroy()
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         // Скрипт плеєра в iframe балансера (див. FrameScriptPlugin).
@@ -37,6 +44,8 @@ class MainActivity : AudioServiceActivity() {
         // SHA-1 підпису встановленого застосунку — для діагностики входу через Google (DEVELOPER_ERROR).
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "gamecon/app").setMethodCallHandler { call, result ->
             when (call.method) {
+                "passkeyAvailable" -> result.success(passkeys.available)
+                "passkeyLogin" -> passkeys.login(this, call.arguments as? String, result)
                 "wearTiles" -> {
                     WearTiles.update(this, call.arguments<Map<String, String>>() ?: emptyMap())
                     result.success(null)

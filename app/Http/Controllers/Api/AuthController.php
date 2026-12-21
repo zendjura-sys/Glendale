@@ -23,7 +23,14 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Laravel\Fortify\Contracts\TwoFactorAuthenticationProvider;
+use Laravel\Fortify\Features;
 use Laravel\Fortify\Fortify;
+use Laravel\Passkeys\Actions\GenerateVerificationOptions;
+use Laravel\Passkeys\Actions\VerifyPasskey;
+use Laravel\Passkeys\Http\Requests\PasskeyVerificationRequest;
+use Laravel\Passkeys\Passkeys;
+use Laravel\Passkeys\Support\WebAuthn;
+use Webauthn\PublicKeyCredentialRequestOptions;
 
 class AuthController extends ApiController
 {
@@ -33,6 +40,43 @@ class AuthController extends ApiController
         private readonly FirebaseAuth $firebase,
         private readonly DiscordOAuth $discord,
     ) {}
+
+    public function passkeyStatus(): JsonResponse
+    {
+        return response()->json(['enabled' => Features::canManagePasskeys() && ! empty(config('fortify.passkeys.android_fingerprints'))]);
+    }
+
+    private function requireAndroidPasskeys(): void
+    {
+        abort_unless(Features::canManagePasskeys() && config('fortify.passkeys.android_fingerprints'), 404);
+    }
+
+    public function passkeyOptions(GenerateVerificationOptions $generate): JsonResponse
+    {
+        $this->requireAndroidPasskeys();
+        $options = $generate();
+        $id = Str::random(48);
+        Cache::put('android-passkey:'.$id, WebAuthn::toJson($options), 90);
+
+        return response()->json(['ticket' => $id, 'options' => WebAuthn::toBrowserArray($options)])->header('Cache-Control', 'no-store');
+    }
+
+    public function passkeyVerify(PasskeyVerificationRequest $request, VerifyPasskey $verify): JsonResponse
+    {
+        $this->requireAndroidPasskeys();
+        $id = $request->validate(['ticket' => ['required', 'string', 'alpha_num:ascii', 'size:48']])['ticket'];
+        $key = 'android-passkey:'.$id;
+        $serialized = Cache::lock($key.':lock', 10)->get(fn () => Cache::pull($key));
+        if (! is_string($serialized)) {
+            throw ValidationException::withMessages(['ticket' => 'Повторіть вхід із ключем доступу.']);
+        }
+        $options = WebAuthn::fromJson($serialized, PublicKeyCredentialRequestOptions::class);
+        $passkey = $verify($request->credential(), $options);
+        $user = $passkey->user;
+        abort_unless($user instanceof User && Passkeys::allowsLogin($request, $passkey), 403);
+
+        return $this->issue($request, $user);
+    }
 
     public function login(Request $request): JsonResponse
     {

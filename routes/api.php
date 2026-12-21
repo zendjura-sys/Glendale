@@ -349,6 +349,9 @@ Route::prefix('v1')->group(function () {
     });
     Route::prefix('auth')->middleware('throttle:20,1')->group(function () {
         Route::post('login', [AuthController::class, 'login']);
+        Route::get('passkey/status', [AuthController::class, 'passkeyStatus']);
+        Route::post('passkey/options', [AuthController::class, 'passkeyOptions']);
+        Route::post('passkey/verify', [AuthController::class, 'passkeyVerify']);
         Route::post('password/code', [PasswordCodeController::class, 'send'])->middleware('throttle:5,1,password-code');
         Route::post('password/reset', [PasswordCodeController::class, 'reset']);
         Route::post('register', [AuthController::class, 'register']);

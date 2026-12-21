@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'ui/flat_glass.dart';
 import 'ui/gc_id_auth_shell.dart';
 
@@ -54,11 +55,45 @@ class _AuthScreenState extends State<AuthScreen> {
   bool busy = false;
   String? error;
   String? ticket;
+  static const _channel = MethodChannel('gamecon/app');
+  bool passkeys = false;
+
+  Future<void> _checkPasskeys() async {
+    try {
+      if (await _channel.invokeMethod<bool>('passkeyAvailable') != true || !mounted) return;
+      final status = await widget.session.api.get('/api/v1/auth/passkey/status');
+      if (mounted && status['enabled'] == true) setState(() => passkeys = true);
+    } on MissingPluginException {
+      return; // Non-Android client.
+    } on PlatformException {
+      return;
+    } on ApiException {
+      return; // Older server or offline.
+    }
+  }
+
+  Future<void> _passkey() => _run(() async {
+    final api = widget.session.api;
+    final start = await api.post('/api/v1/auth/passkey/options');
+    if (!mounted) return {};
+    try {
+      final assertion = await _channel.invokeMethod<String>('passkeyLogin', jsonEncode(start['options']));
+      if (assertion == null) throw ApiException(tr('Вхід скасовано.'));
+      return await api.post('/api/v1/auth/passkey/verify', {
+        'ticket': start['ticket'],
+        'credential': jsonDecode(assertion),
+        'device': 'GameCon Android',
+      });
+    } on PlatformException {
+      throw ApiException(tr('Ключ доступу недоступний. Спробуйте інший спосіб входу.'));
+    }
+  });
 
   @override
   void initState() {
     super.initState();
     widget.session.addListener(_onLink);
+    _checkPasskeys();
     final preview = widget.previewRegistration;
     if (preview != null) WidgetsBinding.instance.addPostFrameCallback((_) => _startRegistration('preview', preview));
   }
@@ -449,6 +484,10 @@ class _AuthScreenState extends State<AuthScreen> {
           Expanded(child: Divider(color: line)),
         ]),
         const SizedBox(height: 10),
+        if (passkeys && !register) ...[
+          GhostButton(label: tr('Увійти з ключем доступу'), icon: LucideIcons.keyRound, onPressed: busy ? null : _passkey),
+          const SizedBox(height: 10),
+        ],
         Row(children: [
           Expanded(child: GhostButton(label: 'Google', leading: const ProviderMark('google', size: 20), onPressed: busy ? null : _google)),
           const SizedBox(width: 12),
@@ -473,7 +512,10 @@ class _AuthScreenState extends State<AuthScreen> {
   Future<void> _recoverPassword() async {
     final address = await showGcSheet<String>(context,
       title: tr('Відновлення пароля'),
-      builder: (_) => PasswordResetForm(api: widget.session.api, email: email.text),
+      builder: (_) => SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+        child: PasswordResetForm(api: widget.session.api, email: email.text),
+      ),
     );
     if (!mounted || address == null) return;
     email.text = address;

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Services\Billing\GooglePlay;
 use App\Support\Settings\SiteSettings;
 use Illuminate\Http\JsonResponse;
+use Laravel\Fortify\Features;
 
 /**
  * /.well-known/assetlinks.json для Android App Links: відбитки підпису задають в Адмінка → Інтеграції
@@ -20,15 +21,31 @@ class AppLinksController extends Controller
             ->unique()
             ->values()
             ->all();
-        abort_if($fingerprints === [], 404);
+        $statements = [];
+        if ($fingerprints !== []) {
 
-        return response()->json([[
-            'relation' => ['delegate_permission/common.handle_all_urls'],
-            'target' => [
-                'namespace' => 'android_app',
-                'package_name' => $play->package(),
-                'sha256_cert_fingerprints' => $fingerprints,
-            ],
-        ]])->header('Cache-Control', 'public, max-age=3600');
+            $statements[] = [
+                'relation' => ['delegate_permission/common.handle_all_urls'],
+                'target' => [
+                    'namespace' => 'android_app',
+                    'package_name' => $play->package(),
+                    'sha256_cert_fingerprints' => $fingerprints,
+                ],
+            ];
+        }
+        $keys = config('fortify.passkeys.android_fingerprints', []);
+        if ($keys !== [] && Features::canManagePasskeys()) {
+            $statements[] = [
+                'relation' => ['delegate_permission/common.get_login_creds'],
+                'target' => [
+                    'namespace' => 'android_app',
+                    'package_name' => $play->package(),
+                    'sha256_cert_fingerprints' => $keys,
+                ],
+            ];
+        }
+        abort_if($statements === [], 404);
+
+        return response()->json($statements)->header('Cache-Control', 'public, max-age=3600');
     }
 }

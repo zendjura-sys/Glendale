@@ -236,8 +236,9 @@ Path notchedCardPath(
 }) {
   final R = radius.clamp(0, r.shortestSide / 2).toDouble();
   final p = Path();
-  if (notch.isEmpty)
+  if (notch.isEmpty) {
     return p..addRRect(RRect.fromRectAndRadius(r, Radius.circular(R)));
+  }
   final nw = notch.width.clamp(0, r.width - R * 2).toDouble();
   // Глибина вирізу не стискається під висоту картки (її гарантує minHeight); лише лишаємо місце під нижній кут.
   final nh = notch.height
