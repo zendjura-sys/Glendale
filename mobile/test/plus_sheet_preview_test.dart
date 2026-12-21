@@ -26,6 +26,7 @@ var _pro = true;
 
 Map<String, dynamic> _respond(http.Request request) {
   final p = request.url.path;
+  if (p.endsWith('/quote')) return {'amount': p.endsWith('/plus_year/quote') ? 127000 : 12900, 'discount': 1000, 'credit': 1000};
   if (p.endsWith('/google-play')) return {'enabled': true, 'products': ['gamecon_plus']};
   if (p.endsWith('/user/subscription-status')) {
     if (!_pro) return {'is_pro': false};
@@ -55,6 +56,13 @@ Map<String, dynamic> _respond(http.Request request) {
 }
 
 void main() {
+  test('вигода за 12 місяців', () {
+    expect(yearSaving(14900, 129000), (amount: 49800, percent: 28));
+    expect(yearSaving(14900, 178800), isNull);
+    expect(yearSaving(14900, 190000), isNull);
+    expect(yearSaving(0, 129000), isNull);
+    expect(yearSaving(null, 129000), isNull);
+  });
   final out = Platform.environment['GC_SHOTS'];
 
   setUpAll(() async {
@@ -171,6 +179,8 @@ void main() {
       await tester.pump(const Duration(seconds: 9));
       await tester.pump(const Duration(milliseconds: 300));
       if (directApk) {
+        expect(find.text('−28%'), findsOneWidget);
+        expect(find.text('Економія за рік — 498 ₴'), findsOneWidget);
         expect(find.text('GameCon+ на місяць'), findsOneWidget);
         expect(find.text('Підписатися'), findsNWidgets(2));
         expect(find.textContaining('Google Play'), findsNothing);

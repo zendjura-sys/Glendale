@@ -10,6 +10,29 @@ import 'widgets.dart';
 
 const _base = '/api/v1/direct/billing';
 
+/// Каталожна ціна до застосування особистого балансу та промокоду.
+Future<int?> directPlanPrice(Api api, String product) async {
+  if (!directApk) return null;
+  try {
+    final data = await api.post('$_base/plans/$product/quote');
+    final amount = data['amount'],
+        credit = data['credit'],
+        discount = data['discount'];
+    if (amount is int &&
+        credit is int &&
+        discount is int &&
+        amount >= 0 &&
+        credit >= 0 &&
+        discount >= 0) {
+      return amount + credit + discount;
+    }
+  } on ApiException {
+    // Кінцева ціна все одно перевіряється заново при підтвердженні.
+    return null;
+  }
+  return null;
+}
+
 Future<void> directCheckout(
   BuildContext context,
   String product, {

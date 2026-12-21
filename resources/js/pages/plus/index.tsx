@@ -25,7 +25,7 @@ import { FamilyLogo } from '@/components/families/family-logo';
 import { loadNameFont, PlusBadge, plusNameProps } from '@/components/gc/plus';
 import { titleColor, UserTitle } from '@/components/gc/user-title';
 import { UserAvatar } from '@/components/gc/user-avatar';
-import { perPeriod, periodLabel, useKind } from '@/lib/billing';
+import { money, perPeriod, periodLabel, useKind } from '@/lib/billing';
 import { formatDate } from '@/lib/format';
 import { tr } from '@/lib/i18n';
 import { buyProduct, PRODUCT_LABELS } from '@/lib/plus';
@@ -160,6 +160,14 @@ export default function PlusPage({
     trial,
 }: Props) {
     const plans = useKind('plus');
+    const monthly = plans.find(([key]) => key === 'plus_month')?.[1].price;
+    const annual = plans.find(([key]) => key === 'plus_year')?.[1].price;
+    const fullYear =
+        monthly && monthly > 0 ? Math.round(monthly * 100) * 12 : 0;
+    const saved =
+        annual && annual > 0 ? fullYear - Math.round(annual * 100) : 0;
+    const savings =
+        saved > 0 ? Math.min(99, Math.round((100 * saved) / fullYear)) : 0;
     const user = usePage().props.auth.user;
     const busy: string | null = null;
     const buy = (
@@ -231,12 +239,23 @@ export default function PlusPage({
                                     <span className="flex items-center gap-2 font-semibold text-(--gc-text)">
                                         <CalendarDays className="size-5 text-(--gc-text-2)" />
                                         {periodLabel(plan)}
+                                        {product === 'plus_year' &&
+                                            savings > 0 && (
+                                                <span className="rounded-full bg-primary px-2.5 py-1 text-xs font-bold text-primary-foreground tabular-nums">
+                                                    −{savings}%
+                                                </span>
+                                            )}
                                     </span>
-                                    {plan.badge && (
-                                        <span className="rounded-chip bg-primary px-2 py-0.5 text-[11px] font-semibold text-primary-foreground">
-                                            {plan.badge}
-                                        </span>
-                                    )}
+                                    {plan.badge &&
+                                        !(
+                                            product === 'plus_year' &&
+                                            savings > 0 &&
+                                            plan.badge.includes('%')
+                                        ) && (
+                                            <span className="rounded-chip bg-primary px-2 py-0.5 text-[11px] font-semibold text-primary-foreground">
+                                                {plan.badge}
+                                            </span>
+                                        )}
                                 </div>
                                 <p className="font-display text-3xl font-bold tracking-tight text-(--gc-text) tabular-nums">
                                     {plan.old_price != null &&
@@ -252,6 +271,13 @@ export default function PlusPage({
                                         {perPeriod(plan.days)}
                                     </span>
                                 </p>
+                                {product === 'plus_year' && saved > 0 && (
+                                    <p className="-mt-2 text-sm font-medium text-(--gc-text-2)">
+                                        {tr('Економія за рік — {sum}', {
+                                            sum: money(saved),
+                                        })}
+                                    </p>
+                                )}
                                 <button
                                     type="button"
                                     className={cn(

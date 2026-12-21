@@ -176,7 +176,24 @@ class _ProFeaturesState extends State<_ProFeatures> {
   @override
   void initState() {
     super.initState();
-    unawaited(AppScope.read(context).session.subscription.billing.load());
+    final session = AppScope.read(context).session;
+    unawaited(session.subscription.billing.load());
+    if (directApk && !session.subscription.isPro) {
+      unawaited(_loadPrices(session.api));
+    }
+  }
+
+  int? monthly;
+  int? annual;
+
+  Future<void> _loadPrices(Api api) async {
+    final prices = await Future.wait([directPlanPrice(api, 'plus_month'), directPlanPrice(api, 'plus_year')]);
+    if (mounted) {
+      setState(() {
+        monthly = prices.first;
+        annual = prices.last;
+      });
+    }
   }
 
   @override
@@ -209,7 +226,7 @@ class _ProFeaturesState extends State<_ProFeatures> {
                   ),
                 ),
               if (plus.isPro) const _StyleEditor(),
-              _StoreSection(plus: plus),
+              _StoreSection(plus: plus, monthly: monthly, annual: annual),
               const SizedBox(height: 14),
               Text(
                 tr('GameCon+ прив’язаний до вашого акаунта GameCon. Якщо GameCon+ уже активний у вашому акаунті, просто увійдіть у нього в застосунку — усі функції відкриються автоматично.'),
@@ -494,7 +511,9 @@ class _Swatches extends StatelessWidget {
 
 /// Плани для поточної збірки або керування чинною підпискою Google Play.
 class _StoreSection extends StatelessWidget {
-  const _StoreSection({required this.plus});
+  const _StoreSection({required this.plus, required this.monthly, required this.annual});
+  final int? monthly;
+  final int? annual;
   final SubscriptionController plus;
 
   @override
@@ -513,7 +532,13 @@ class _StoreSection extends StatelessWidget {
               padding: const EdgeInsets.all(14),
               child: LayoutBuilder(builder: (context, box) {
                 final stacked = box.maxWidth < 320 || MediaQuery.textScalerOf(context).scale(14) > 16;
-                final title = Text(plan == 'plus_month' ? tr('GameCon+ на місяць') : tr('GameCon+ на рік'), style: body(15, weight: FontWeight.w600));
+                final yearly = plan == 'plus_year';
+                final price = yearly ? annual : monthly;
+                final title = _PlanTitle(
+                  label: yearly ? tr('GameCon+ на рік') : tr('GameCon+ на місяць'),
+                  price: price == null ? null : _priceText(price, 2, '₴'),
+                  saving: yearly ? yearSaving(monthly, annual) : null,
+                );
                 final action = PrimaryButton(
                   label: tr('Підписатися'), compact: !stacked, expand: stacked, onPressed: () => directCheckout(context, plan),
                 );
@@ -560,6 +585,7 @@ class _StoreSection extends StatelessWidget {
         ]),
       );
     }
+    final month = billing.plans.where((p) => p.period == 'P1M').firstOrNull;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -567,7 +593,8 @@ class _StoreSection extends StatelessWidget {
         for (final plan in billing.plans)
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
-            child: _PlanTile(plan: plan, busy: billing.busy, onTap: () => billing.buy(plan)),
+            child: _PlanTile(plan: plan, saving: (plan.period == 'P1Y' || plan.period == 'P12M') && month != null && month.currency == plan.currency
+                ? yearSaving(month.micros, plan.micros) : null, busy: billing.busy, onTap: () => billing.buy(plan)),
           ),
         if (billing.error != null)
           Padding(
@@ -591,8 +618,49 @@ class _StoreSection extends StatelessWidget {
   }
 }
 
+typedef YearSaving = ({int amount, int percent});
+
+YearSaving? yearSaving(int? month, int? year) {
+  if (month == null || year == null || month <= 0 || year <= 0 || year >= month * 12) return null;
+  final amount = month * 12 - year;
+  return (amount: amount, percent: (100 * amount / (month * 12)).round().clamp(0, 99));
+}
+
+String _priceText(int value, int digits, String currency) {
+  final raw = value.toString().padLeft(digits + 1, '0');
+  final fraction = raw.substring(raw.length - digits).replaceFirst(RegExp(r'0+$'), '');
+  final whole = raw.substring(0, raw.length - digits);
+  return fraction.isEmpty ? '$whole $currency' : '$whole,$fraction $currency';
+}
+
+class _PlanTitle extends StatelessWidget {
+  const _PlanTitle({required this.label, required this.saving, this.price, this.currency = '₴', this.digits = 2});
+  final String label;
+  final String? price;
+  final YearSaving? saving;
+  final String currency;
+  final int digits;
+
+  @override
+  Widget build(BuildContext context) {
+    final benefit = saving;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Wrap(spacing: 6, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+        Text(label, style: body(15, weight: FontWeight.w600)),
+        if (benefit != null && benefit.percent > 0)
+          FlatFrostedGlass(radius: 999, active: true, padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            child: Text('−${benefit.percent}%', style: body(12, weight: FontWeight.w700))),
+      ]),
+      if (price != null) Text(price!, style: display(19)),
+      if (benefit != null)
+        Text(tr('Економія за рік — {sum}', {'sum': _priceText(benefit.amount, digits, currency)}), style: body(12, color: soft)),
+    ]);
+  }
+}
+
 class _PlanTile extends StatelessWidget {
-  const _PlanTile({required this.plan, required this.busy, required this.onTap});
+  final YearSaving? saving;
+  const _PlanTile({required this.saving, required this.plan, required this.busy, required this.onTap});
   final PlayPlan plan;
   final bool busy;
   final VoidCallback onTap;
@@ -614,7 +682,7 @@ class _PlanTile extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(tr('GameCon+ на {period}', {'period': plan.periodLabel}), style: body(15, weight: FontWeight.w600)),
+                    _PlanTitle(label: tr('GameCon+ на {period}', {'period': plan.periodLabel}), saving: saving, digits: 6, currency: plan.currency),
                     if (trial != null) ...[
                       const SizedBox(height: 2),
                       Text(tr('Перші {period} безкоштовно', {'period': playPeriod(trial)}), style: body(12, color: green)),

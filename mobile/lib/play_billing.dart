@@ -17,7 +17,9 @@ import 'media_pick.dart';
 
 /// План підписки з Google Play: базовий план (місяць, рік) або пропозиція з пробним періодом.
 class PlayPlan {
-  PlayPlan(this.details, this.period, this.price, this.trial);
+  PlayPlan(this.details, this.period, this.price, this.trial, this.micros, this.currency);
+  final int micros;
+  final String currency;
 
   final ProductDetails details;
 
@@ -399,7 +401,7 @@ class PlayBilling extends ChangeNotifier {
       if (phases.isEmpty) continue;
       final recurring = phases.last;
       final free = phases.length > 1 && phases.first.priceAmountMicros == 0 ? phases.first.billingPeriod : null;
-      plans.add(PlayPlan(product, recurring.billingPeriod, recurring.formattedPrice, free));
+      plans.add(PlayPlan(product, recurring.billingPeriod, recurring.formattedPrice, free, recurring.priceAmountMicros, recurring.priceCurrencyCode));
     }
     // Спершу коротші періоди; для одного періоду — пропозиція з пробним періодом.
     plans.sort((a, b) {
