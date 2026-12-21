@@ -1,5 +1,5 @@
 {{-- Child Safety Standards — English translation. Master version: uk.blade.php. --}}
-<p>These standards apply to the <strong>{{ $legal['name'] }}</strong> social network — the website <a href="{{ $legal['site'] }}">{{ $legal['site'] }}</a> and the <strong>{{ $legal['name'] }}</strong> Android app on Google Play (developer: <strong>{{ $legal['developer'] }}</strong>). They are part of our <a href="/terms?lang=en">Terms of Use</a> and are binding for every user.</p>
+<p>These standards apply to the <strong>{{ $legal['name'] }}</strong> social network — the website <a href="{{ $legal['site'] }}">{{ $legal['site'] }}</a> and the <strong>{{ $legal['name'] }}</strong> Android app from Google Play or the GameCon website (developer: <strong>{{ $legal['developer'] }}</strong>). They are part of our <a href="/terms?lang=en">Terms of Use</a> and are binding for every user.</p>
 
 <h2>1. Zero tolerance for child sexual abuse and exploitation</h2>
 <p>{{ $legal['name'] }} <strong>strictly prohibits</strong> any child sexual abuse and exploitation (CSAE), including:</p>

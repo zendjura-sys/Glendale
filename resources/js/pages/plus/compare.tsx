@@ -4,6 +4,7 @@ import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import { useState } from 'react';
 import { PlusTabs } from '@/components/billing/plus-tabs';
 import { PlusBadge } from '@/components/gc/plus';
+import { annualSavings, money } from '@/lib/billing';
 import { tr } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
@@ -59,16 +60,10 @@ export default function PlusCompare(props: Props) {
     const { products, limits, reactions, frames, themes, state } = props;
     const reduce = useReducedMotion();
     const [open, setOpen] = useState<number | null>(0);
-    const month = products.find((p) => p.kind === 'plus' && p.days < 60);
-    const year = products.find((p) => p.kind === 'plus' && p.days >= 300);
+    const month = products.find((p) => p.key === 'plus_month');
+    const year = products.find((p) => p.key === 'plus_year');
     const family = products.find((p) => p.kind === 'family');
-    const saving =
-        month && year
-            ? Math.round(
-                  (1 - year.price / ((month.price * year.days) / month.days)) *
-                      100,
-              )
-            : 0;
+    const { saved, percent: saving } = annualSavings(month?.price, year?.price);
     const lim = (key: string, i: 0 | 1): Cell => {
         const v = limits[key]?.[i];
 
@@ -186,7 +181,7 @@ export default function PlusCompare(props: Props) {
         [
             tr('Як скасувати підписку?'),
             tr(
-                'У «Оплата й підписки» вимкніть автопродовження — GameCon+ діятиме до кінця оплаченого періоду, потім просто вимкнеться.',
+                'На сайті вимкніть автопродовження в розділі «Оплата й підписки». Підпискою з Google Play керуйте в Google Play. У прямій версії Android оплата разова. Доступ діятиме до кінця оплаченого періоду.',
             ),
         ],
         [
@@ -216,7 +211,7 @@ export default function PlusCompare(props: Props) {
         [
             tr('Як повернути кошти?'),
             tr(
-                'Підписку GameCon+ повертаємо повністю протягом 24 годин від оплати. Подвійне списання чи збій — завжди. Деталі — у «Політиці повернення коштів».',
+                'Для добровільного повернення GameCon+ зверніться до підтримки протягом 24 годин після оплати. Програма доступна раз на 90 днів. Законні вимоги розглядаємо окремо. Для покупок у Google Play дивіться розділ 10 політики повернення.',
             ),
         ],
         [
@@ -269,6 +264,13 @@ export default function PlusCompare(props: Props) {
                                 {saving > 0 && (
                                     <span className="ml-1.5 rounded-md bg-emerald-500/15 px-1.5 py-0.5 text-xs font-semibold text-emerald-300">
                                         {tr('−{n}%', { n: saving })}
+                                    </span>
+                                )}
+                                {saved > 0 && (
+                                    <span className="mt-1 block">
+                                        {tr('Економія за рік — {sum}', {
+                                            sum: money(saved),
+                                        })}
                                     </span>
                                 )}
                             </p>

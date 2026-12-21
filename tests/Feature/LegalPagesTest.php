@@ -79,7 +79,7 @@ class LegalPagesTest extends TestCase
     public function test_documents_follow_ukrainian_law_for_card_payments(): void
     {
         $this->get('/terms?lang=uk')->assertInertia(fn (Assert $page) => $page
-            ->where('html', fn (string $html) => str_contains($html, 'публічною офертою') && str_contains($html, 'monobank')
+            ->where('html', fn (string $html) => str_contains($html, 'публічною офертою') && str_contains($html, 'plata by mono')
                 && str_contains($html, 'Автопродовження') && ! str_contains($html, 'Donatello'))
         );
         $this->get('/refund-policy?lang=uk')->assertInertia(fn (Assert $page) => $page
@@ -90,6 +90,42 @@ class LegalPagesTest extends TestCase
         );
         $this->get('/privacy?lang=uk')->assertInertia(fn (Assert $page) => $page
             ->where('html', fn (string $html) => str_contains($html, 'Про захист персональних даних') && str_contains($html, 'замаскований номер картки'))
+        );
+    }
+
+    public function test_refund_limits_and_checkout_channels_match_in_both_languages(): void
+    {
+        foreach (['uk', 'en'] as $lang) {
+            foreach (['terms', 'refund-policy'] as $path) {
+                $this->get("/$path?lang=$lang")->assertOk()->assertInertia(fn (Assert $page) => $page
+                    ->where('html', function (string $html) use ($lang) {
+                        foreach (['plata by mono', 'Google Play', '1023-12#Text', '3321-20#Text', $lang === 'uk' ? 'неістотна' : 'not material'] as $text) {
+                            $this->assertStringContainsString($text, $html);
+                        }
+                        $this->assertStringNotContainsString($lang === 'uk' ? 'втрачає право на відмову' : 'lose the right to withdraw', $html);
+
+                        return true;
+                    })
+                    ->where('sections', function ($sections) use ($page) {
+                        $this->assertGreaterThan(5, count($sections));
+                        foreach ($sections as $section) {
+                            $this->assertStringContainsString('id="'.$section['id'].'"', $page->toArray()['props']['html']);
+                        }
+
+                        return true;
+                    })
+                );
+            }
+        }
+    }
+
+    public function test_pricing_respects_disabled_promotions_and_global_renewal_switch(): void
+    {
+        app(SiteSettings::class)->put(['plus_disabled' => ['community_promo_7'], 'billing_rules' => ['card_renewals' => false]]);
+        $this->get('/pricing')->assertInertia(fn (Assert $page) => $page
+            ->where('community_promo', null)
+            ->where('products', fn ($products) => ! collect($products)->contains('recurring', true)
+                && ! collect($products)->contains('key', 'community_promo_7'))
         );
     }
 

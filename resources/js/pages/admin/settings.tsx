@@ -1,5 +1,6 @@
 import { Head, router, useForm, usePage } from '@inertiajs/react';
 import {
+    ExternalLink,
     FileText,
     Globe,
     Scale,
@@ -139,13 +140,13 @@ function Section({
     description: string;
 }>) {
     return (
-        <section className="gc-solid grid grid-cols-1 gap-6 rounded-2xl p-6 md:grid-cols-[260px_1fr]">
+        <section className="gc-solid grid grid-cols-1 gap-6 rounded-2xl p-4 sm:p-6 lg:grid-cols-[230px_minmax(0,1fr)]">
             <div>
                 <span className="gc-solid-2 mb-3 flex size-10 items-center justify-center rounded-xl">
                     <Icon className="size-[18px] text-sky-400" />
                 </span>
-                <h2 className="font-semibold text-white">{title}</h2>
-                <p className="mt-1 text-[13px] leading-relaxed text-white/45">
+                <h2 className="font-semibold text-(--gc-text)">{title}</h2>
+                <p className="mt-1 text-[13px] leading-relaxed text-(--gc-text-2)">
                     {description}
                 </p>
             </div>
@@ -168,8 +169,10 @@ function SwitchRow({
     return (
         <div className="gc-solid-2 flex items-start gap-4 rounded-2xl p-4">
             <div className="flex-1">
-                <div className="text-sm font-medium text-white">{title}</div>
-                <div className="mt-0.5 text-xs text-white/45">{text}</div>
+                <div className="text-sm font-medium text-(--gc-text)">
+                    {title}
+                </div>
+                <div className="mt-0.5 text-xs text-(--gc-text-2)">{text}</div>
             </div>
             <Toggle checked={checked} onChange={onChange} label={title} />
         </div>
@@ -208,21 +211,21 @@ function MailSection({ mail }: { mail: MailStatus }) {
                 className={cn(
                     'rounded-2xl px-4 py-3 text-sm',
                     mail.ready
-                        ? 'text-white/70'
+                        ? 'text-(--gc-text-2)'
                         : 'bg-amber-400/10 text-amber-100',
                 )}
             >
                 {mail.ready ? (
                     <>
                         {tr('Надсилання:')}{' '}
-                        <b className="text-white">{mail.mailer}</b>
+                        <b className="text-(--gc-text)">{mail.mailer}</b>
                         <span className="mt-1 block">
                             {tr('Оповіщення:')}{' '}
-                            <b className="text-white">{mail.from}</b>
+                            <b className="text-(--gc-text)">{mail.from}</b>
                         </span>
                         <span className="mt-1 block">
                             {tr('Соцмережі:')}{' '}
-                            <b className="text-white">{mail.social}</b>
+                            <b className="text-(--gc-text)">{mail.social}</b>
                         </span>
                     </>
                 ) : (
@@ -291,6 +294,22 @@ export default function AdminSettings({
         legal_phone: settings.legal_phone ?? '',
         legal_tax_status: settings.legal_tax_status ?? '',
     });
+    const legalGroups: [string, LegalKey[]][] = [
+        [
+            tr('Відомості про продавця'),
+            [
+                'legal_operator',
+                'legal_tax_id',
+                'legal_registry',
+                'legal_tax_status',
+            ],
+        ],
+        [
+            tr('Контакти'),
+            ['legal_email', 'legal_phone', 'legal_address', 'legal_country'],
+        ],
+        [tr('Редакція документів'), ['legal_updated']],
+    ];
     const { data, setData, errors, processing } = form;
 
     const submit = (e: FormEvent) => {
@@ -360,7 +379,7 @@ export default function AdminSettings({
                             rows={3}
                             maxLength={300}
                             placeholder={tr('Коротко, чим є GameCon')}
-                            className="input-glass w-full resize-y rounded-xl px-3.5 py-3 text-sm text-white placeholder:text-white/30"
+                            className="gc-solid-2 w-full resize-y rounded-xl px-3.5 py-3 text-sm text-(--gc-text) placeholder:text-(--gc-text-2)"
                         />
                         <InputError message={errors.seo_description} />
                     </div>
@@ -380,9 +399,9 @@ export default function AdminSettings({
                             placeholder={
                                 'https://t.me/gamecon\nhttps://www.instagram.com/gamecon'
                             }
-                            className="input-glass w-full resize-y rounded-xl px-3.5 py-3 text-sm text-white placeholder:text-white/30"
+                            className="gc-solid-2 w-full resize-y rounded-xl px-3.5 py-3 text-sm text-(--gc-text) placeholder:text-(--gc-text-2)"
                         />
-                        <p className="text-xs text-white/45">
+                        <p className="text-xs text-(--gc-text-2)">
                             {tr(
                                 'По одній адресі в рядку: Telegram, Instagram, TikTok, YouTube, Discord. Пошуковики пов’язують їх із сайтом.',
                             )}
@@ -400,9 +419,9 @@ export default function AdminSettings({
                                 setData('analytics_ga_id', e.target.value)
                             }
                             placeholder="G-XXXXXXXXXX"
-                            className="input-glass h-11 rounded-xl"
+                            className="gc-solid-2 h-11 rounded-xl"
                         />
-                        <p className="text-xs text-white/45">
+                        <p className="text-xs text-(--gc-text-2)">
                             {tr(
                                 'Ідентифікатор потоку з analytics.google.com → Адміністратор → Потоки даних. Аналітика вмикається лише тим, хто погодився на cookie.',
                             )}
@@ -425,52 +444,95 @@ export default function AdminSettings({
                         'Реквізити продавця в умовах використання, політиці конфіденційності й політиці повернення коштів. Їх бачать покупці й платіжні сервіси під час перевірки сайту.',
                     )}
                 >
-                    {LEGAL_FIELDS().map((field) => (
-                        <div key={field.key} className="grid gap-2">
-                            <Label htmlFor={field.key}>{field.label}</Label>
-                            <Input
-                                id={field.key}
-                                type={field.type ?? 'text'}
-                                value={data[field.key]}
-                                onChange={(e) =>
-                                    setData(field.key, e.target.value)
-                                }
-                                placeholder={legal_defaults[field.key]}
-                                maxLength={250}
-                            />
-                            <p className="text-xs text-white/45">
-                                {field.hint}
-                                {field.type === 'date' &&
-                                    !data[field.key] &&
-                                    legal_defaults[field.key] &&
-                                    ` ${tr('Зараз')}: ${legal_defaults[field.key]}.`}
-                            </p>
-                            <InputError message={errors[field.key]} />
-                        </div>
+                    {legalGroups.map(([heading, keys]) => (
+                        <fieldset key={heading} className="min-w-0">
+                            <legend className="mb-3 text-sm font-semibold text-(--gc-text)">
+                                {heading}
+                            </legend>
+                            <div className="grid gap-4 xl:grid-cols-2">
+                                {LEGAL_FIELDS()
+                                    .filter((field) => keys.includes(field.key))
+                                    .map((field) => (
+                                        <div
+                                            key={field.key}
+                                            className="grid min-w-0 content-start gap-2"
+                                        >
+                                            <Label htmlFor={field.key}>
+                                                {field.label}
+                                            </Label>
+                                            <Input
+                                                id={field.key}
+                                                type={field.type ?? 'text'}
+                                                value={data[field.key]}
+                                                onChange={(e) =>
+                                                    setData(
+                                                        field.key,
+                                                        e.target.value,
+                                                    )
+                                                }
+                                                placeholder={
+                                                    legal_defaults[field.key]
+                                                }
+                                                maxLength={250}
+                                                aria-invalid={
+                                                    !!errors[field.key]
+                                                }
+                                                aria-describedby={
+                                                    field.key + '-details'
+                                                }
+                                                className="gc-solid-2 text-(--gc-text) placeholder:text-(--gc-text-2) focus-visible:ring-2 focus-visible:ring-primary"
+                                            />
+                                            <div id={field.key + '-details'}>
+                                                <p className="text-xs leading-relaxed text-(--gc-text-2)">
+                                                    {field.hint}
+                                                    {field.type === 'date' &&
+                                                        !data[field.key] &&
+                                                        legal_defaults[
+                                                            field.key
+                                                        ] &&
+                                                        ' ' +
+                                                            legal_defaults[
+                                                                field.key
+                                                            ]}
+                                                </p>
+                                                <InputError
+                                                    message={errors[field.key]}
+                                                />
+                                            </div>
+                                        </div>
+                                    ))}
+                            </div>
+                        </fieldset>
                     ))}
-                    <p className="text-xs text-white/45">
+                    <p className="text-xs leading-relaxed text-(--gc-text-2)">
                         {tr(
-                            'Порожнє поле — значення з .env (показане сірим). Сторінки:',
-                        )}{' '}
-                        {[
-                            '/terms',
-                            '/privacy',
-                            '/refund-policy',
-                            '/pricing',
-                        ].map((href, i) => (
-                            <span key={href}>
-                                {i > 0 && ' · '}
-                                <a
-                                    href={href}
-                                    target="_blank"
-                                    rel="noreferrer"
-                                    className="text-sky-400 hover:underline"
-                                >
-                                    {href}
-                                </a>
-                            </span>
-                        ))}
+                            'Для порожніх полів діють типові значення. Посилання відкривають опубліковані сторінки без незбережених змін.',
+                        )}
                     </p>
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                        {[
+                            ['/terms', tr('Публічна оферта')],
+                            ['/privacy', tr('Конфіденційність')],
+                            ['/refund-policy', tr('Повернення коштів')],
+                            ['/pricing', tr('Тарифи')],
+                            ['/child-safety', tr('Безпека дітей')],
+                            ['/contacts', tr('Контакти')],
+                        ].map(([href, label]) => (
+                            <a
+                                key={href}
+                                href={href}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="gc-solid-2 flex min-h-11 items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm font-medium text-(--gc-text) hover:underline"
+                            >
+                                {label}
+                                <ExternalLink
+                                    aria-hidden="true"
+                                    className="size-4 shrink-0 text-(--gc-text-2)"
+                                />
+                            </a>
+                        ))}
+                    </div>
                 </Section>
 
                 <Section
@@ -622,20 +684,20 @@ export default function AdminSettings({
                             rows={3}
                             maxLength={500}
                             placeholder={tr('Порожньо — банер не показується')}
-                            className="input-glass w-full resize-y rounded-xl px-3.5 py-3 text-sm text-white placeholder:text-white/30"
+                            className="gc-solid-2 w-full resize-y rounded-xl px-3.5 py-3 text-sm text-(--gc-text) placeholder:text-(--gc-text-2)"
                         />
                         <InputError message={errors.maintenance_message} />
                     </div>
                 </Section>
 
-                <div className="glass-strong sticky bottom-4 z-10 flex items-center justify-end gap-3 rounded-2xl p-3">
+                <div className="gc-solid sticky bottom-4 z-10 flex items-center justify-end gap-3 rounded-2xl p-3">
                     {form.recentlySuccessful && (
                         <span className="text-sm text-emerald-300">
                             {tr('Збережено')}
                         </span>
                     )}
                     {form.isDirty && (
-                        <span className="mr-auto pl-2 text-xs text-amber-200/70">
+                        <span className="mr-auto pl-2 text-xs text-(--gc-text-2)">
                             {tr('Є незбережені зміни')}
                         </span>
                     )}

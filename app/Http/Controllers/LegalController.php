@@ -58,15 +58,18 @@ class LegalController extends Controller
     {
         $locale = $this->locale($request, null);
 
+        $catalog = app(Catalog::class);
+        $renewals = $catalog->rules()['card_renewals'];
+
         return Inertia::render('legal/pricing', [
             ...$this->chrome($locale),
             // Динамічно: лише товари в продажу (каталог config/plus.php мінус зняті в Адмінка → Білінг).
             'products' => collect(Shop::catalog())->filter(fn (array $p) => $p['available'])
-                ->map(fn (array $p, string $key) => ['key' => $key, ...$p])->values(),
+                ->map(fn (array $p, string $key) => ['key' => $key, ...$p, 'recurring' => $renewals && $p['recurring']])->values(),
             'reactions' => count((array) config('plus.reactions')),
-            'family_plus_discount' => app(Catalog::class)->familyPlusDiscount(),
+            'family_plus_discount' => $catalog->familyPlusDiscount(),
             // Просування спільноти оплачується карткою (ціна в копійках → ₴).
-            'community_promo' => ['price' => intdiv(app(CommunityPromotion::class)->price(), 100), 'days' => CommunityPromotion::DAYS],
+            'community_promo' => ! $catalog->enabled(CommunityPromotion::PRODUCT) ? null : ['price' => intdiv(app(CommunityPromotion::class)->price(), 100), 'days' => CommunityPromotion::DAYS],
             'limits' => config('plus.limits'),
         ]);
     }
@@ -78,12 +81,22 @@ class LegalController extends Controller
         $view = View::exists("legal.{$document}.{$locale}") ? "legal.{$document}.{$locale}" : "legal.{$document}.{$master}";
         $actual = $view === "legal.{$document}.{$master}" ? $master : $locale;
         $legal = $this->details();
+        $html = View::file(View::getFinder()->find($view), ['legal' => $legal])->render();
+        $sections = [];
+        // Заголовки у власних шаблонах. Ті самі посилання працюють в обох мовах.
+        $html = preg_replace_callback('~<h([23])>(.*?)</h\1>~s', static function (array $match) use (&$sections): string {
+            $id = 'section-'.(count($sections) + 1);
+            $sections[] = ['id' => $id, 'label' => html_entity_decode(strip_tags($match[2]), ENT_QUOTES | ENT_HTML5, 'UTF-8'), 'level' => (int) $match[1]];
+
+            return '<h'.$match[1].' id="'.$id.'" tabindex="-1">'.$match[2].'</h'.$match[1].'>';
+        }, $html);
 
         return Inertia::render('legal/show', [
             ...$this->chrome($actual),
             'document' => $document,
             'title' => __('ui.'.str_replace('-', '_', $document), [], $actual),
-            'html' => View::file(View::getFinder()->find($view), ['legal' => $legal])->render(),
+            'html' => $html,
+            'sections' => $sections,
             'is_master' => $actual === $master,
             'master' => $master,
             'translations' => $this->translations($document),

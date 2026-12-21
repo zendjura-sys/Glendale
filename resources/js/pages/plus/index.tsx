@@ -25,7 +25,13 @@ import { FamilyLogo } from '@/components/families/family-logo';
 import { loadNameFont, PlusBadge, plusNameProps } from '@/components/gc/plus';
 import { titleColor, UserTitle } from '@/components/gc/user-title';
 import { UserAvatar } from '@/components/gc/user-avatar';
-import { money, perPeriod, periodLabel, useKind } from '@/lib/billing';
+import {
+    annualSavings,
+    money,
+    perPeriod,
+    periodLabel,
+    useKind,
+} from '@/lib/billing';
 import { formatDate } from '@/lib/format';
 import { tr } from '@/lib/i18n';
 import { buyProduct, PRODUCT_LABELS } from '@/lib/plus';
@@ -162,12 +168,7 @@ export default function PlusPage({
     const plans = useKind('plus');
     const monthly = plans.find(([key]) => key === 'plus_month')?.[1].price;
     const annual = plans.find(([key]) => key === 'plus_year')?.[1].price;
-    const fullYear =
-        monthly && monthly > 0 ? Math.round(monthly * 100) * 12 : 0;
-    const saved =
-        annual && annual > 0 ? fullYear - Math.round(annual * 100) : 0;
-    const savings =
-        saved > 0 ? Math.min(99, Math.round((100 * saved) / fullYear)) : 0;
+    const { saved, percent: savings } = annualSavings(monthly, annual);
     const user = usePage().props.auth.user;
     const busy: string | null = null;
     const buy = (
