@@ -14,6 +14,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -94,7 +95,9 @@ class BroadcastController extends Controller
             ...$this->filterRules(),
         ]);
         $filters = $this->filters($data);
-        abort_if(SendBroadcast::audience($data['audience'], $filters)->count() === 0, 422, 'У сегменті нікого немає.');
+        if (SendBroadcast::audience($data['audience'], $filters)->doesntExist()) {
+            throw ValidationException::withMessages(['audience' => 'У сегменті нікого немає.']);
+        }
         $broadcast = Broadcast::query()->create([...array_diff_key($data, $filters), 'email' => $request->boolean('email'), 'filters' => $filters ?: null, 'user_id' => $request->user()?->id]);
         SendBroadcast::dispatch($broadcast->id);
         Log::info('broadcast: queued', ['broadcast' => $broadcast->id, 'audience' => $broadcast->audience, 'filters' => $filters, 'email' => $broadcast->email, 'by' => $request->user()?->id]);

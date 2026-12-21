@@ -61,6 +61,21 @@ class StatusBroadcastOgTest extends TestCase
         $this->actingAs($user)->post('/admin/broadcasts', ['title' => 'Привіт', 'body' => 'Текст', 'audience' => 'all'])->assertForbidden();
     }
 
+    public function test_empty_audience_after_preview_returns_a_form_error_without_queueing(): void
+    {
+        Queue::fake();
+        $admin = User::factory()->admin()->create();
+        $recipient = User::factory()->create(['plus_until' => now()->addDay()]);
+        $this->actingAs($admin)->getJson('/admin/broadcasts/count?audience=plus')->assertJsonPath('count', 1);
+
+        $recipient->forceFill(['plus_until' => null])->save();
+        $this->from('/admin/broadcasts')->post('/admin/broadcasts', [
+            'title' => 'Оновлення', 'body' => 'Нові функції', 'audience' => 'plus',
+        ])->assertRedirect('/admin/broadcasts')->assertSessionHasErrors('audience');
+        $this->assertDatabaseCount('broadcasts', 0);
+        Queue::assertNotPushed(SendBroadcast::class);
+    }
+
     public function test_broadcast_reaches_chosen_audience(): void
     {
         Queue::fake();
