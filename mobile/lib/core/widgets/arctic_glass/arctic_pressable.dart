@@ -43,8 +43,8 @@ class _ArcticPressableState extends State<ArcticPressable> {
       onTapCancel: enabled ? () => _set(false) : null,
       onTap: widget.onTap,
       onLongPress: widget.onLongPress,
-      child: AnimatedScale(
-        scale: down && !still ? widget.scale : 1,
+      child: still || !enabled ? widget.child : AnimatedScale(
+        scale: down ? widget.scale : 1,
         // Lucian UX: 150 мс на стиск, 220 мс на повернення, cubic-bezier(0.22, 1, 0.36, 1) — без «желе».
         duration: Duration(milliseconds: down ? 150 : 220),
         curve: const Cubic(0.22, 1, 0.36, 1),

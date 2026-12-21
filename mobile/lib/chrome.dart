@@ -190,7 +190,7 @@ class TopBar extends StatelessWidget {
 
 /// Кругла скляна кнопка шапки (пошук, дзвіночок): оптичне скло 44 dp з обідком, лічильник у куті.
 class GlassCircleButton extends StatelessWidget {
-  const GlassCircleButton({required this.icon, required this.label, required this.onTap, this.badge = 0, this.size = 44, super.key});
+  const GlassCircleButton({required this.icon, required this.label, required this.onTap, this.badge = 0, this.size = 48, super.key});
   final IconData icon;
   final String label;
   final VoidCallback onTap;
@@ -201,9 +201,13 @@ class GlassCircleButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Tooltip(
       message: label,
+      excludeFromSemantics: true,
       child: Semantics(
         button: true,
         label: label,
+        value: badge > 0 ? badge.toString() : null,
+        excludeSemantics: true,
+        onTap: onTap,
         child: ArcticPressable(
           onTap: onTap,
           scale: 0.97,
