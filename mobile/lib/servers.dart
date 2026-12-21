@@ -281,8 +281,7 @@ class ServerCard extends StatelessWidget {
           Row(children: [
             Container(width: 8, height: 8, decoration: BoxDecoration(color: green, shape: BoxShape.circle)),
             const SizedBox(width: 6),
-            Text(tr('{v} онлайн', {'v': compact(online)}), style: body(12.5, color: green, weight: FontWeight.w600)),
-            const Spacer(),
+            Expanded(child: Text(tr('{v} онлайн', {'v': compact(online)}), style: body(12.5, color: green, weight: FontWeight.w600))),
             if (max > 0) Text(tr('з {v}', {'v': compact(max)}), style: body(12, color: muted)),
           ]),
           if (progress != null) ...[
@@ -294,7 +293,7 @@ class ServerCard extends StatelessWidget {
         const SizedBox(height: 10),
         Row(children: [
           if (text(server['connect']) != null)
-            Flexible(
+            Expanded(
               child: GestureDetector(
                 onTap: () {
                   Clipboard.setData(ClipboardData(text: text(server['connect'])!));
@@ -312,8 +311,7 @@ class ServerCard extends StatelessWidget {
               ),
             )
           else
-            Text('${server['families_count'] ?? 0} ${plural(intOf(server['families_count']), 'сім’я', 'сім’ї', 'сімей')}', style: body(12, color: muted)),
-          const Spacer(),
+            Expanded(child: Text('${server['families_count'] ?? 0} ${plural(intOf(server['families_count']), 'сім’я', 'сім’ї', 'сімей')}', style: body(12, color: muted))),
           if (text(server['website']) != null) RoundIcon(icon: LucideIcons.globe, size: 34, onTap: () => launchUrl(Uri.parse(text(server['website'])!), mode: LaunchMode.externalApplication)),
           if (text(server['discord']) != null) RoundIcon(icon: LucideIcons.messagesSquare, size: 34, onTap: () => launchUrl(Uri.parse(text(server['discord'])!), mode: LaunchMode.externalApplication)),
         ]),

@@ -307,13 +307,15 @@ class PosterGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GridView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, mainAxisSpacing: 14, crossAxisSpacing: 10, childAspectRatio: cellAspect(context, 0.52)),
-      itemCount: movies.length,
-      itemBuilder: (_, i) => PosterCard(movie: movies[i], footer: footer?.call(movies[i])),
-    );
+    return LayoutBuilder(builder: (context, box) {
+      // Висота ряду залежить від підписів, постер завжди зберігає пропорції 2:3.
+      final columns = box.maxWidth < 360 && MediaQuery.textScalerOf(context).scale(13) > 17 ? 2 : 3;
+      final width = (box.maxWidth - 10 * (columns - 1)) / columns;
+      return Wrap(spacing: 10, runSpacing: 14, children: [
+        for (final movie in movies)
+          SizedBox(width: width, child: PosterCard(movie: movie, footer: footer?.call(movie))),
+      ]);
+    });
   }
 }
 

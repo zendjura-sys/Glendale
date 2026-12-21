@@ -76,13 +76,13 @@ class ChatLinkCard extends StatelessWidget {
                 ]),
               ),
             const SizedBox(height: 8),
-            GestureDetector(
-              onTap: href == null ? null : () => context.push(appPathFor(href)),
+            if (href != null) InkWell(
+              onTap: () => context.push(appPathFor(href)),
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
                 decoration: BoxDecoration(color: accent, borderRadius: BorderRadius.circular(20)),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Text(tr('Відкрити'), style: body(12, color: Colors.white, weight: FontWeight.w700)),
+                  Flexible(child: Text(tr('Відкрити'), style: body(12, color: Colors.white, weight: FontWeight.w700))),
                   const SizedBox(width: 4),
                   const Icon(LucideIcons.arrowUpRight, size: 14, color: Colors.white),
                 ]),
