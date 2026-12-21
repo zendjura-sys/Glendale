@@ -61,7 +61,6 @@ class FlatFrostedGlass extends StatelessWidget {
     this.focused = false,
     this.grouped = false,
     this.floating = false,
-    this.clipper,
     super.key,
   });
   final Widget child;
@@ -69,7 +68,6 @@ class FlatFrostedGlass extends StatelessWidget {
   final BorderRadius? shape;
   final EdgeInsetsGeometry? padding;
   final bool active, pressed, secondary, blur, grouped, focused, floating;
-  final CustomClipper<Path>? clipper;
   static ImageFilter _blur(double sigma) =>
       ImageFilter.blur(sigmaX: sigma, sigmaY: sigma, tileMode: TileMode.clamp);
   static final filter = _blur(FrostedGlassTheme.sigmaMedium);
@@ -97,11 +95,7 @@ class FlatFrostedGlass extends StatelessWidget {
     };
     final material = Material(type: MaterialType.transparency, child: child);
     final layer = nested ? material : _Layer(child: material);
-    Widget content = Container(
-      padding: padding,
-      color: fill,
-      child: clipper == null ? layer : null,
-    );
+    Widget content = Container(padding: padding, color: fill, child: layer);
     if (apply) {
       content = grouped && !floating
           ? BackdropFilter.grouped(filter: filter, child: content)
@@ -110,18 +104,8 @@ class FlatFrostedGlass extends StatelessWidget {
               child: content,
             );
     }
-    content = clipper == null
-        ? ClipRRect(borderRadius: corners, child: content)
-        : ClipPath(clipper: clipper, child: content);
-    if (apply) content = RepaintBoundary(child: content);
-    return clipper == null
-        ? content
-        : Stack(
-            children: [
-              Positioned.fill(child: content),
-              layer,
-            ],
-          );
+    content = ClipRRect(borderRadius: corners, child: content);
+    return apply ? RepaintBoundary(child: content) : content;
   }
 }
 
