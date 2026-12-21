@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\AccountApiController;
 use App\Http\Controllers\Api\AppErrorController;
 use App\Http\Controllers\Api\AppLoginApiController;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\PasswordCodeController;
 use App\Http\Controllers\Api\ChatApiController;
 use App\Http\Controllers\Api\FeedApiController;
 use App\Http\Controllers\Api\GooglePlayController;
@@ -348,6 +349,8 @@ Route::prefix('v1')->group(function () {
     });
     Route::prefix('auth')->middleware('throttle:20,1')->group(function () {
         Route::post('login', [AuthController::class, 'login']);
+        Route::post('password/code', [PasswordCodeController::class, 'send'])->middleware('throttle:5,1,password-code');
+        Route::post('password/reset', [PasswordCodeController::class, 'reset']);
         Route::post('register', [AuthController::class, 'register']);
         Route::post('google', [AuthController::class, 'google']);
         Route::post('discord', [AuthController::class, 'discordStart']);

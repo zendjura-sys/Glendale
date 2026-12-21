@@ -8,6 +8,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'account_store.dart';
+import 'password_reset.dart';
 import 'accounts.dart';
 import 'api.dart';
 import 'gcid.dart';
@@ -469,11 +470,25 @@ class _AuthScreenState extends State<AuthScreen> {
     ];
   }
 
+  Future<void> _recoverPassword() async {
+    final address = await showGcSheet<String>(context,
+      title: tr('Відновлення пароля'),
+      builder: (_) => PasswordResetForm(api: widget.session.api, email: email.text),
+    );
+    if (!mounted || address == null) return;
+    email.text = address;
+    password.clear();
+    setState(() => error = null);
+    toast(context, tr('Пароль змінено. Увійдіть із новим паролем.'));
+  }
+
   Widget _recoveryLink(String label, String path, int flex) => Expanded(
     flex: flex,
     child: TextButton(
       style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 5), minimumSize: const Size(0, 48)),
-      onPressed: () => launchUrl(Uri.parse('${Api.root}$path'), mode: LaunchMode.externalApplication),
+      onPressed: busy ? null : path == '/forgot-password'
+          ? _recoverPassword
+          : () => launchUrl(Uri.parse('${Api.root}$path'), mode: LaunchMode.externalApplication),
       child: FittedBox(
         fit: BoxFit.scaleDown,
         child: Text(label, maxLines: 1, style: body(13, color: ink, weight: FontWeight.w500)),
