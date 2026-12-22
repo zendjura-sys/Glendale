@@ -108,6 +108,8 @@ export default defineConfig({
             'mobile/**',
             'pc/**',
             // Файли Impeccable (дизайн-система): мають свій формат, їх пише сам інструмент.
+            // Зібраний веб-SDK пише npm run sdk:build.
+            'resources/sdk/gamecon-sdk.js',
             '.impeccable/**',
             'DESIGN.md',
             'PRODUCT.md',

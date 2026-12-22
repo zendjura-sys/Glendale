@@ -326,6 +326,7 @@ class SiteSettings
                 $links[$store] = $url;
             }
         }
+
         return $links;
     }
 

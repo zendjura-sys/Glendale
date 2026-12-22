@@ -4,6 +4,7 @@ import {
     AppWindow,
     Bot,
     Check,
+    Clock,
     Copy,
     KeyRound,
     Layers,
@@ -47,6 +48,9 @@ type DevApp = {
     blocked: boolean;
     blocked_reason: string | null;
     needs_2fa: boolean;
+    previous_secret_until: string | null;
+    previous_bot_until: string | null;
+    secret_at: string | null;
     users: number;
     overlay: OverlayConfig;
     overlay_dirty: boolean;
@@ -604,6 +608,8 @@ function AppCard({
     const rotate = (what: 'secret' | 'bot' | 'public', ask: string) => {
         if (confirm(ask)) post(`/developers/apps/${app.id}/rotate`, { what });
     };
+    // Секрет і токен бота — з перехідним періодом: старий ще діє, поки ви оновлюєте сервер.
+    const [rotating, setRotating] = useState<'secret' | 'bot' | null>(null);
 
     if (editing)
         return (
@@ -766,14 +772,21 @@ function AppCard({
                                 : tr('Ще немає')
                         }
                         action={tr('Новий секрет')}
-                        onClick={() =>
-                            rotate(
-                                'secret',
-                                tr(
-                                    'Створити новий секрет? Старий перестане діяти одразу.',
-                                ),
-                            )
-                        }
+                        onClick={() => setRotating('secret')}
+                    />
+                )}
+                {app.previous_secret_until && (
+                    <GraceLine
+                        appId={app.id}
+                        what="secret"
+                        until={app.previous_secret_until}
+                    />
+                )}
+                {rotating === 'secret' && (
+                    <RotateChooser
+                        appId={app.id}
+                        what="secret"
+                        onClose={() => setRotating(null)}
                     />
                 )}
                 <Row
@@ -786,14 +799,27 @@ function AppCard({
                     }
                     action={app.has_bot ? tr('Новий токен') : tr('Створити')}
                     onClick={() =>
-                        rotate(
-                            'bot',
-                            tr(
-                                'Створити новий токен бота? Старий перестане діяти.',
-                            ),
-                        )
+                        app.has_bot
+                            ? setRotating('bot')
+                            : post(`/developers/apps/${app.id}/rotate`, {
+                                  what: 'bot',
+                              })
                     }
                 />
+                {app.previous_bot_until && (
+                    <GraceLine
+                        appId={app.id}
+                        what="bot"
+                        until={app.previous_bot_until}
+                    />
+                )}
+                {rotating === 'bot' && (
+                    <RotateChooser
+                        appId={app.id}
+                        what="bot"
+                        onClose={() => setRotating(null)}
+                    />
+                )}
                 <Row
                     icon={RotateCw}
                     title={tr('Публічний ключ')}
@@ -880,6 +906,121 @@ function AppCard({
                 </span>
             </p>
         </section>
+    );
+}
+
+/** Новий секрет чи токен бота: скільки ще діятиме старий (поки ви оновлюєте сервер). */
+function RotateChooser({
+    appId,
+    what,
+    onClose,
+}: {
+    appId: number;
+    what: 'secret' | 'bot';
+    onClose: () => void;
+}) {
+    const [grace, setGrace] = useState(24);
+    const options = [
+        { hours: 0, label: tr('Одразу') },
+        { hours: 1, label: tr('1 година') },
+        { hours: 24, label: tr('24 години') },
+        { hours: 168, label: tr('7 днів') },
+    ];
+
+    return (
+        <div className="space-y-2.5 rounded-xl bg-white/[0.05] p-3 ring-1 ring-white/10">
+            <p className="text-sm font-semibold text-white">
+                {what === 'secret'
+                    ? tr('Новий секрет: скільки ще діятиме старий?')
+                    : tr('Новий токен бота: скільки ще діятиме старий?')}
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+                {options.map((g) => (
+                    <button
+                        key={g.hours}
+                        type="button"
+                        aria-pressed={grace === g.hours}
+                        onClick={() => setGrace(g.hours)}
+                        className={cn(
+                            'rounded-full px-3 py-1 text-xs ring-1',
+                            grace === g.hours
+                                ? 'bg-primary/20 text-white ring-primary/50'
+                                : 'text-white/65 ring-white/10',
+                        )}
+                    >
+                        {g.label}
+                    </button>
+                ))}
+            </div>
+            <p className="text-xs text-white/50">
+                {grace === 0
+                    ? tr(
+                          'Старий ключ перестане діяти одразу — так роблять, якщо його вкрали.',
+                      )
+                    : tr(
+                          'Обидва ключі діятимуть разом — встигнете оновити сервер без простою. Вимкнути старий можна раніше.',
+                      )}
+            </p>
+            <div className="flex gap-2">
+                <button
+                    type="button"
+                    onClick={() =>
+                        router.post(
+                            `/developers/apps/${appId}/rotate`,
+                            { what, grace },
+                            { preserveScroll: true, onSuccess: onClose },
+                        )
+                    }
+                    className="rounded-xl bg-primary px-3 py-1.5 text-sm font-semibold text-white"
+                >
+                    {tr('Створити новий')}
+                </button>
+                <button
+                    type="button"
+                    onClick={onClose}
+                    className="rounded-xl px-3 py-1.5 text-sm text-white/60"
+                >
+                    {tr('Скасувати')}
+                </button>
+            </div>
+        </div>
+    );
+}
+
+/** Старий ключ ще діє до … — можна вимкнути раніше. */
+function GraceLine({
+    appId,
+    what,
+    until,
+}: {
+    appId: number;
+    what: 'secret' | 'bot';
+    until: string;
+}) {
+    return (
+        <p className="flex flex-wrap items-center gap-2 rounded-xl bg-amber-400/10 px-3 py-2 text-xs text-amber-200">
+            <Clock className="size-3.5" />
+            {what === 'secret'
+                ? tr('Старий секрет ще діє до {time}', {
+                      time: new Date(until).toLocaleString(),
+                  })
+                : tr('Старий токен бота ще діє до {time}', {
+                      time: new Date(until).toLocaleString(),
+                  })}
+            <button
+                type="button"
+                onClick={() =>
+                    router.post(
+                        `/developers/apps/${appId}/rotate/expire`,
+                        { what },
+                        { preserveScroll: true },
+                    )
+                }
+                className="ml-auto rounded-lg px-2 py-0.5 font-semibold text-amber-100 hover:bg-white/[0.08]"
+            >
+                {tr('Вимкнути зараз')}
+            </button>
+        </p>
     );
 }
 

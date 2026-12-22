@@ -7,8 +7,10 @@ $androidFingerprints = array_values(array_unique(array_filter(
     preg_split('/[\s,]+/', strtoupper((string) env('ANDROID_PASSKEY_SHA256', ''))) ?: [],
     static fn (string $value): bool => preg_match('/^[0-9A-F]{2}(:[0-9A-F]{2}){31}$/D', $value) === 1,
 )));
-$androidOrigins = array_map(static fn (string $fingerprint): string => 'android:apk-key-hash:'.rtrim(strtr(base64_encode(hex2bin(str_replace(':', '', $fingerprint))), '+/', '-_'), '='),
-    $androidFingerprints);
+$androidOrigins = array_map(
+    static fn (string $fingerprint): string => 'android:apk-key-hash:'.rtrim(strtr(base64_encode(pack('H*', str_replace(':', '', $fingerprint))), '+/', '-_'), '='),
+    $androidFingerprints,
+);
 
 return [
 

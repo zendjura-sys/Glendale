@@ -14,6 +14,7 @@ final class AppPasswordCode extends Notification implements ShouldBeEncrypted, S
 
     public function __construct(public readonly string $code) {}
 
+    /** @return list<string> */
     public function via(object $notifiable): array
     {
         return ['mail'];

@@ -69,6 +69,7 @@
             "npm run check",
             "npm run types:check",
             "npm run i18n:check",
+            "npm run sdk:check",
             "@test"
         ],
         "types:check": [
@@ -78,7 +79,12 @@
             "@php artisan config:clear --ansi",
             "@lint:check",
             "@types:check",
-            "@php artisan test"
+            "@test:fast"
+        ],
+        "test:fast": [
+            "Composer\\Config::disableProcessTimeout",
+            "@php artisan config:clear --ansi",
+            "scripts/test-parallel.sh"
         ],
         "post-autoload-dump": [
             "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",

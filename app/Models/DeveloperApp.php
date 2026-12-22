@@ -33,6 +33,11 @@ use Illuminate\Support\Facades\Storage;
  * @property array<string, mixed>|null $bot_builder конструктор ботів без коду
  * @property Carbon|null $bot_gateway_at коли бот востаннє підключався до шлюзу
  * @property bool $bot_listed показувати в каталозі ботів
+ * @property string|null $previous_client_secret хеш старого секрету (перехідний період)
+ * @property Carbon|null $previous_client_secret_until
+ * @property string|null $previous_bot_token хеш старого токена бота (перехідний період)
+ * @property Carbon|null $previous_bot_token_until
+ * @property Carbon|null $client_secret_at
  * @property int|null $sandbox_community_id тестова група бота (BotSandbox)
  * @property string|null $bot_description опис для каталогу
  * @property string|null $bot_category категорія каталогу (BotCatalog::CATEGORIES)
@@ -134,7 +139,7 @@ class DeveloperApp extends Model
 
     protected $fillable = ['user_id', 'name', 'description', 'website', 'client_id', 'client_secret', 'public_key', 'bot_token', 'bot_token_at', 'confidential', 'redirect_uris', 'scopes', 'blocked_at', 'blocked_reason', 'overlay', 'overlay_draft', 'overlay_versions', 'overlay_published_at', 'webhook_url', 'webhook_secret', 'webhook_events', 'rate_limit', 'bot_enabled', 'bot_name', 'bot_avatar_path', 'bot_public', 'interactions_url', 'bot_public_key', 'bot_signing_key', 'bot_message_content', 'bot_builder'];
 
-    protected $hidden = ['client_secret', 'bot_token', 'webhook_secret', 'bot_signing_key'];
+    protected $hidden = ['client_secret', 'bot_token', 'previous_client_secret', 'previous_bot_token', 'webhook_secret', 'bot_signing_key'];
 
     protected function casts(): array
     {
@@ -158,6 +163,9 @@ class DeveloperApp extends Model
             'bot_builder' => 'array',
             'bot_gateway_at' => 'datetime',
             'bot_listed' => 'boolean',
+            'previous_client_secret_until' => 'datetime',
+            'previous_bot_token_until' => 'datetime',
+            'client_secret_at' => 'datetime',
             'protect_seal_webhooks' => 'boolean',
             'bot_unlisted_at' => 'datetime',
         ];

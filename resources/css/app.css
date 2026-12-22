@@ -7057,7 +7057,11 @@ textarea.input-glass {
 
 /* Content cards — Spotify elevation */
 html:root.gc-vk[data-theme]
-    :is(.gc-post, .gc-solid, [data-slot='card']):not(.am *, .gc-admin, .gc-admin *) {
+    :is(.gc-post, .gc-solid, [data-slot='card']):not(
+        .am *,
+        .gc-admin,
+        .gc-admin *
+    ) {
     box-shadow:
         inset 0 0 0 1px rgb(255 255 255 / 0.06),
         0 8px 24px rgb(0 0 0 / 0.45) !important;

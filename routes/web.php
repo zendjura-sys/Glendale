@@ -1639,6 +1639,7 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
         Route::delete('apps/{app}/overlay', [Developer\DeveloperPortalController::class, 'discardOverlay'])->whereNumber('app')->name('apps.overlay.discard');
         Route::put('apps/{app}/overlay', [Developer\DeveloperPortalController::class, 'overlay'])->whereNumber('app')->middleware('throttle:30,1')->name('apps.overlay');
         Route::post('apps/{app}/rotate', [Developer\DeveloperPortalController::class, 'rotate'])->whereNumber('app')->middleware(['throttle:10,1', 'developer.2fa'])->name('apps.rotate');
+        Route::post('apps/{app}/rotate/expire', [Developer\DeveloperPortalController::class, 'expirePrevious'])->whereNumber('app')->middleware(['throttle:10,1', 'developer.2fa'])->name('apps.rotate.expire');
         Route::post('apps/{app}/personal-token', [Developer\DeveloperPortalController::class, 'personal'])->whereNumber('app')->middleware(['throttle:10,1', 'developer.2fa'])->name('apps.personal');
         Route::put('apps/{app}/webhook', [Developer\DeveloperPortalController::class, 'webhook'])->whereNumber('app')->middleware(['throttle:20,1', 'developer.2fa'])->name('apps.webhook');
         Route::post('apps/{app}/webhook/secret', [Developer\DeveloperPortalController::class, 'webhookSecret'])->whereNumber('app')->middleware(['throttle:10,1', 'developer.2fa'])->name('apps.webhook.secret');

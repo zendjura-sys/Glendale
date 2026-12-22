@@ -220,20 +220,36 @@ class DeveloperPortalController extends Controller
     public function rotate(Request $request, DeveloperApp $app): RedirectResponse
     {
         $this->mine($request, $app);
-        $what = $request->validate(['what' => ['required', Rule::in(['secret', 'bot', 'public'])]])['what'];
+        $data = $request->validate([
+            'what' => ['required', Rule::in(['secret', 'bot', 'public'])],
+            'grace' => ['nullable', 'integer', Rule::in(OAuthServer::GRACE_HOURS)],
+        ]);
+        $what = $data['what'];
+        $grace = (int) ($data['grace'] ?? 0);
         $reveal = ['app' => $app->id];
         match ($what) {
-            'secret' => $reveal['client_secret'] = $this->oauth->newSecret($app),
-            'bot' => $reveal['bot_token'] = $this->oauth->newBotToken($app),
+            'secret' => $reveal['client_secret'] = $this->oauth->newSecret($app, $grace),
+            'bot' => $reveal['bot_token'] = $this->oauth->newBotToken($app, $grace),
             default => $app->forceFill(['public_key' => $this->oauth->newPublicKey()])->save(),
         };
-        Log::info('developer.app.rotate', ['by' => $request->user()->id, 'app' => $app->id, 'what' => $what]);
+        Log::info('developer.app.rotate', ['by' => $request->user()->id, 'app' => $app->id, 'what' => $what, 'grace_hours' => $grace]);
 
         return back()->with('developer_reveal', $reveal)->with('success', match ($what) {
             'secret' => 'Новий секретний ключ — скопіюйте зараз.',
             'bot' => 'Новий токен бота — скопіюйте зараз.',
             default => 'Новий публічний ключ.',
         });
+    }
+
+    /** Вимкнути старий секрет чи токен бота раніше кінця перехідного періоду. */
+    public function expirePrevious(Request $request, DeveloperApp $app): RedirectResponse
+    {
+        $this->mine($request, $app);
+        $what = $request->validate(['what' => ['required', Rule::in(['secret', 'bot'])]])['what'];
+        $this->oauth->expirePrevious($app, $what);
+        Log::info('developer.app.rotate_expire', ['by' => $request->user()->id, 'app' => $app->id, 'what' => $what]);
+
+        return back()->with('success', $what === 'secret' ? 'Старий секрет вимкнено.' : 'Старий токен бота вимкнено.');
     }
 
     /** Особистий OAuth-токен на свій акаунт для перевірки API (без браузерного входу). */
@@ -347,6 +363,10 @@ class DeveloperPortalController extends Controller
         return [
             'id' => $app->id,
             'name' => $app->name,
+            // Ротація: до коли ще діють старі ключі; вік чинних (нагадування оновити).
+            'previous_secret_until' => $app->previous_client_secret_until?->isFuture() ? $app->previous_client_secret_until->toIso8601String() : null,
+            'previous_bot_until' => $app->previous_bot_token_until?->isFuture() ? $app->previous_bot_token_until->toIso8601String() : null,
+            'secret_at' => $app->client_secret_at?->toIso8601String(),
             // Бойовий застосунок без 2FA власника: ключі й вебхук заблоковані до увімкнення.
             'needs_2fa' => ($viewer = auth()->user()) instanceof User && SecurityCheck::developerNeeds2fa($viewer, $app),
             'description' => $app->description,

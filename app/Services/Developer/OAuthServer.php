@@ -63,20 +63,42 @@ class OAuthServer
         return 'gcp_'.Str::lower(Str::random(40));
     }
 
-    /** Новий токен бота застосунку: показуємо один раз, зберігаємо хеш. */
-    public function newBotToken(DeveloperApp $app): string
+    /** Перехідні періоди ротації (години): старий ключ ще діє, поки ви оновлюєте сервер. */
+    public const GRACE_HOURS = [0, 1, 24, 168];
+
+    /**
+     * Новий токен бота застосунку: показуємо один раз, зберігаємо хеш.
+     *
+     * @param  int  $graceHours  скільки годин ще діє старий токен (0 — вимкнути одразу)
+     */
+    public function newBotToken(DeveloperApp $app, int $graceHours = 0): string
     {
         $plain = 'gcb_'.$app->id.'_'.Str::random(48);
-        $app->forceFill(['bot_token' => hash('sha256', $plain), 'bot_token_at' => now()])->save();
+        $keep = $graceHours > 0 && $app->bot_token !== null;
+        $app->forceFill([
+            'bot_token' => hash('sha256', $plain), 'bot_token_at' => now(),
+            'previous_bot_token' => $keep ? $app->bot_token : null,
+            'previous_bot_token_until' => $keep ? now()->addHours($graceHours) : null,
+        ])->save();
 
         return $plain;
+    }
+
+    /** Вимкнути старий ключ раніше строку («я вже все оновив»). */
+    public function expirePrevious(DeveloperApp $app, string $what): void
+    {
+        $app->forceFill($what === 'secret'
+            ? ['previous_client_secret' => null, 'previous_client_secret_until' => null]
+            : ['previous_bot_token' => null, 'previous_bot_token_until' => null])->save();
     }
 
     /** Застосунок за токеном бота або публічним ключем (для запитів без людини). */
     public function appByKey(string $value): ?DeveloperApp
     {
+        $hash = hash('sha256', $value);
         $app = str_starts_with($value, 'gcb_')
-            ? DeveloperApp::query()->where('bot_token', hash('sha256', $value))->first()
+            ? (DeveloperApp::query()->where('bot_token', $hash)->first()
+                ?? DeveloperApp::query()->where('previous_bot_token', $hash)->where('previous_bot_token_until', '>', now())->first())
             : (str_starts_with($value, 'gcp_') ? DeveloperApp::query()->where('public_key', $value)->first() : null);
 
         return $app !== null && ! $app->blocked() ? $app : null;
@@ -93,11 +115,20 @@ class OAuthServer
         return $this->issueTokens($app, $user->id, $scopes);
     }
 
-    /** Новий секрет: показуємо один раз, зберігаємо хеш. */
-    public function newSecret(DeveloperApp $app): string
+    /**
+     * Новий секрет: показуємо один раз, зберігаємо хеш.
+     *
+     * @param  int  $graceHours  скільки годин ще діє старий секрет (0 — вимкнути одразу)
+     */
+    public function newSecret(DeveloperApp $app, int $graceHours = 0): string
     {
         $plain = 'gcs_'.Str::random(48);
-        $app->forceFill(['client_secret' => hash('sha256', $plain)])->save();
+        $keep = $graceHours > 0 && $app->client_secret !== null;
+        $app->forceFill([
+            'client_secret' => hash('sha256', $plain), 'client_secret_at' => now(),
+            'previous_client_secret' => $keep ? $app->client_secret : null,
+            'previous_client_secret_until' => $keep ? now()->addHours($graceHours) : null,
+        ])->save();
 
         return $plain;
     }
@@ -327,11 +358,23 @@ class OAuthServer
         if ($app === null || $app->blocked()) {
             return null;
         }
-        if ($app->confidential && ($secret === null || $app->client_secret === null || ! hash_equals($app->client_secret, hash('sha256', $secret)))) {
+        if ($app->confidential && ! self::secretMatches($app, $secret)) {
             return null;
         }
 
         return $app;
+    }
+
+    /** Чинний секрет або попередній у перехідний період після ротації. */
+    public static function secretMatches(DeveloperApp $app, ?string $secret): bool
+    {
+        if ($secret === null || $app->client_secret === null) {
+            return false;
+        }
+        $hash = hash('sha256', $secret);
+
+        return hash_equals($app->client_secret, $hash)
+            || ($app->previous_client_secret !== null && $app->previous_client_secret_until?->isFuture() && hash_equals($app->previous_client_secret, $hash));
     }
 
     public static function verifyPkce(string $verifier, string $challenge): bool
