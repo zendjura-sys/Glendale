@@ -14,8 +14,9 @@ class I18nTranslate extends Command
 
     public function handle(CatalogTranslator $translator, Locales $locales): int
     {
-        $codes = $this->argument('locale') !== null
-            ? [Locales::normalize((string) $this->argument('locale'))]
+        $locale = $this->argument('locale');
+        $codes = is_string($locale)
+            ? [Locales::normalize($locale)]
             : array_column($locales->configured(), 'code');
         foreach (array_filter($codes) as $code) {
             $result = $translator->run((string) $code, (bool) $this->option('all'));

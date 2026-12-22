@@ -19,13 +19,16 @@ class BackupDecrypt extends Command
 
     public function handle(): int
     {
-        $file = (string) $this->argument('file');
-        if (! is_file($file)) {
-            $this->error('Файл не знайдено: '.$file);
+        $file = $this->argument('file');
+        if (! is_string($file) || ! is_file($file)) {
+            $this->error('Файл не знайдено: '.(is_string($file) ? $file : ''));
 
             return self::FAILURE;
         }
-        $out = (string) ($this->option('out') ?: preg_replace('/\.enc$/', '', $file));
+        $out = $this->option('out');
+        if (! is_string($out) || $out === '') {
+            $out = (string) preg_replace('/\.enc$/', '', $file);
+        }
         if ($out === $file) {
             $out .= '.dec';
         }

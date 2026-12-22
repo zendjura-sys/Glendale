@@ -27,7 +27,12 @@ class PlusReviewAccount extends Command
 
     public function handle(Plus $plus): int
     {
-        $email = (string) $this->option('email');
+        $email = $this->option('email');
+        if (! is_string($email) || $email === '') {
+            $this->error('Вкажіть пошту: --email=');
+
+            return self::FAILURE;
+        }
         $days = max(30, (int) $this->option('days'));
         $user = User::query()->where('email', $email)->first();
         $password = null;
