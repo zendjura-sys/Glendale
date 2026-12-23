@@ -18,7 +18,7 @@ import {
     Wallet,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import { PlusTabs } from '@/components/billing/plus-tabs';
 import { FamilyLogo } from '@/components/families/family-logo';
@@ -38,6 +38,8 @@ import { buyProduct, PRODUCT_LABELS } from '@/lib/plus';
 import { cn } from '@/lib/utils';
 import { api } from '@/lib/api';
 import { toast } from 'sonner';
+import { GiftToTabs, GroupGift } from '@/components/billing/group-gift';
+import type { GiftGroups } from '@/components/billing/group-gift';
 import { GiftCardArt, GIFT_THEMES } from '@/components/plus/gift-card';
 import type { GiftTheme } from '@/components/plus/gift-card';
 import type { FamilyCard, PlusMark, UserCard } from '@/types';
@@ -91,10 +93,11 @@ type Props = {
     };
     trial?: { days: number; available: boolean; used: boolean };
     friends?: { username: string; name: string; avatar_url: string | null }[];
+    gift_groups?: GiftGroups;
     sent_gifts?: {
         id: number;
         days: number;
-        status: 'scheduled' | 'delivered';
+        status: 'scheduled' | 'delivered' | 'cancelled';
         deliver_at: string | null;
         delivered_at: string | null;
         recipient: { name: string; username: string } | null;
@@ -129,7 +132,7 @@ const PERKS = (): { icon: LucideIcon; title: string; text: string }[] => [
         icon: Layers,
         title: tr('Більше місця'),
         text: tr(
-            'До 25 персонажів RP і 20 фото в кожного, 3 закріплені записи, файли в чатах до 200 МБ, 5 оголошень у «Пошук паті».',
+            'До 25 персонажів RP і 20 фото в кожного, 5 закріплених записів, файли в чатах до 200 МБ, 5 оголошень у «Пошук паті».',
         ),
     },
     {
@@ -163,6 +166,7 @@ export default function PlusPage({
     title,
     friends,
     sent_gifts,
+    gift_groups,
     trial,
 }: Props) {
     const plans = useKind('plus');
@@ -194,7 +198,7 @@ export default function PlusPage({
                             href="/plus/compare"
                             className="font-semibold text-sky-700 hover:underline dark:text-sky-300"
                         >
-                            {tr('Порівняти тарифи й часті питання')}
+                            {tr('Порівняти всі підписки')}
                         </Link>
                     </p>
                     {state.active && (
@@ -335,6 +339,7 @@ export default function PlusPage({
                     busy={busy}
                     friends={friends ?? []}
                     sent={sent_gifts ?? []}
+                    groups={gift_groups}
                 />
                 <RedeemForm />
 
@@ -808,15 +813,31 @@ function GiftForm({
     busy,
     friends,
     sent,
+    groups,
 }: {
     buy: (product: string, extra?: Record<string, string | number>) => void;
     busy: string | null;
     friends: NonNullable<Props['friends']>;
     sent: NonNullable<Props['sent_gifts']>;
+    groups?: GiftGroups;
 }) {
+    // Посилання «Подарувати» з профілю чи клану відкриває форму вже заповненою.
+    const [params] = useState(
+        () => new URLSearchParams(window.location.search),
+    );
+    const [to, setTo] = useState<'friend' | 'family' | 'clan'>(() => {
+        const wanted = params.get('to');
+
+        return wanted === 'family' || wanted === 'clan' ? wanted : 'friend';
+    });
+    // Сторінка будується вже після переходу, тож до форми за #gift прокручуємо самі.
+    useEffect(() => {
+        if (window.location.hash === '#gift')
+            document.getElementById('gift')?.scrollIntoView();
+    }, []);
     const me = usePage().props.auth.user;
     const gifts = useKind('gift');
-    const [username, setUsername] = useState('');
+    const [username, setUsername] = useState(() => params.get('gift') ?? '');
     const [message, setMessage] = useState('');
     const [theme, setTheme] = useState<GiftTheme>('ice');
     const [later, setLater] = useState(false);
@@ -840,11 +861,23 @@ function GiftForm({
 
     return (
         <section className="gc-solid flex flex-col gap-4 rounded-2xl p-3.5">
-            <h2 className="flex items-center gap-2 font-display text-lg font-bold text-white">
+            <h2
+                id="gift"
+                className="flex scroll-mt-28 items-center gap-2 font-display text-lg font-bold text-white"
+            >
                 <Gift className="size-5 text-indigo-300" />
-                {tr('Подарувати другу')}
+                {tr('Подарувати підписку')}
             </h2>
-            <div className="grid gap-4 lg:grid-cols-[1fr_280px]">
+            <GiftToTabs value={to} onChange={setTo} groups={groups} />
+            {to !== 'friend' && groups && (
+                <GroupGift key={to} kind={to} groups={groups} buy={buy} />
+            )}
+            <div
+                className={cn(
+                    'grid gap-4 lg:grid-cols-[1fr_280px]',
+                    to !== 'friend' && 'hidden',
+                )}
+            >
                 <div className="flex flex-col gap-3">
                     <div className="relative">
                         <input
@@ -1023,11 +1056,15 @@ function GiftForm({
                                     >
                                         {g.status === 'delivered'
                                             ? tr('вручено')
-                                            : tr('буде {date}', {
-                                                  date: new Date(
-                                                      g.deliver_at ?? '',
-                                                  ).toLocaleDateString('uk-UA'),
-                                              })}
+                                            : g.status === 'cancelled'
+                                              ? tr('кошти повернено')
+                                              : tr('буде {date}', {
+                                                    date: new Date(
+                                                        g.deliver_at ?? '',
+                                                    ).toLocaleDateString(
+                                                        'uk-UA',
+                                                    ),
+                                                })}
                                     </span>
                                 </Link>
                             </li>
@@ -1182,7 +1219,10 @@ function HouseholdPlans({
 
     return (
         <section className="gc-solid rounded-2xl p-3.5">
-            <h2 className="flex items-center gap-2 font-display text-lg font-bold text-white">
+            <h2
+                id="household"
+                className="flex scroll-mt-28 items-center gap-2 font-display text-lg font-bold text-white"
+            >
                 <UsersRound className="size-5 text-indigo-300" />
                 {tr('GameCon+ на 5 акаунтів')}
             </h2>
@@ -1366,7 +1406,10 @@ function FamilyPlans({
             : price;
     return (
         <section className="gc-solid rounded-2xl p-3.5">
-            <h2 className="flex items-center gap-2 font-display text-lg font-bold text-white">
+            <h2
+                id="family"
+                className="flex scroll-mt-28 items-center gap-2 font-display text-lg font-bold text-white"
+            >
                 <Users className="size-5 text-indigo-300" />
                 {tr('GameCon+ для сім’ї')}
             </h2>

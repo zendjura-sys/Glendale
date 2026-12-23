@@ -81,6 +81,7 @@ import {
     Coins,
     Link2,
     Flag,
+    Gift,
     Gamepad2,
     ChevronDown,
 } from 'lucide-react';
@@ -658,6 +659,14 @@ export default function ProfileShow({
                                                 </Link>
                                             </DropdownMenuItem>
                                         )}
+                                        <DropdownMenuItem asChild>
+                                            <Link
+                                                href={`/plus?gift=${profile.username}#gift`}
+                                            >
+                                                <Gift />
+                                                {tr('Подарувати GameCon+')}
+                                            </Link>
+                                        </DropdownMenuItem>
                                         <DropdownMenuItem
                                             onSelect={() =>
                                                 router.post(

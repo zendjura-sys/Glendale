@@ -26,6 +26,14 @@ class CommunityPromotion
         $community->forceFill(['promoted_until' => $from->addDays($days)])->save();
     }
 
+    /** Кошти повернули — відняти оплачені дні. */
+    public function shorten(Community $community, int $days): void
+    {
+        if ($community->promoted_until && $community->promoted_until->isFuture()) {
+            $community->forceFill(['promoted_until' => Carbon::parse($community->promoted_until)->subDays($days)->max(now())])->save();
+        }
+    }
+
     public function stop(Community $community): void
     {
         $community->forceFill(['promoted_until' => null])->save();

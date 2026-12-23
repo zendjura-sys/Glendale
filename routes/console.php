@@ -9,6 +9,7 @@ use App\Services\Analytics\ActivityMetrics;
 use App\Services\Analytics\PageAnalytics;
 use App\Services\Auth\AccessRecoveries;
 use App\Services\Billing\AuthorSubscriptions;
+use App\Services\Billing\Subscriptions;
 use App\Services\Broadcasts\LiveCastExtras;
 use App\Services\Broadcasts\LiveCastService;
 use App\Services\Cinema\MovieNights;
@@ -99,6 +100,8 @@ Schedule::command('digest:weekly')->weeklyOn(0, '17:47')->timezone('Europe/Kyiv'
 
 // Білінг: донати Donatello → поповнення; автопродовження GameCon+ з рахунку.
 Schedule::command('billing:tick')->hourly()->withoutOverlapping(30);
+// Нагадування про підписки: перед списанням, перед кінцем і коли строк минув (по одному на подію).
+Schedule::call(fn () => app(Subscriptions::class)->remind())->name('billing:remind')->dailyAt('11:20')->timezone('Europe/Kyiv')->withoutOverlapping(60);
 Schedule::command('posts:publish')->everyMinute()->withoutOverlapping(5);
 Schedule::command('messages:tick')->everyMinute()->withoutOverlapping(5);
 Schedule::command('events:remind')->everyFiveMinutes()->withoutOverlapping(10);

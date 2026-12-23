@@ -11,6 +11,8 @@ import {
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { PaymentBadges } from '@/components/billing/payment-badges';
+import { MySubscriptions } from '@/components/billing/my-subscriptions';
+import type { SubscriptionRow } from '@/components/billing/my-subscriptions';
 import { PlusTabs } from '@/components/billing/plus-tabs';
 import { Toggle } from '@/components/gc/admin';
 import { PlusBadge } from '@/components/gc/plus';
@@ -41,6 +43,7 @@ type Renewal = {
 };
 
 type Props = {
+    subscriptions: SubscriptionRow[];
     orders: PaymentOrderCard[];
     cards: SavedCard[];
     renewals: Renewal[];
@@ -56,6 +59,7 @@ const secondary = cn(btn, 'gc-solid-2 text-white/85 hover:bg-white/10');
 
 /** Оплата й підписки (лише сайт, вкладка GameCon+): автопродовження, збережені картки, історія оплат. */
 export default function BillingPage({
+    subscriptions,
     orders,
     cards,
     renewals,
@@ -94,6 +98,8 @@ export default function BillingPage({
 
                 {opened && <OrderResult order={opened} />}
 
+                <MySubscriptions rows={subscriptions} />
+
                 <section className="gc-solid rounded-2xl p-3.5 sm:p-7">
                     <p className="flex items-center gap-2 text-sm text-white/55">
                         <CreditCard className="size-4 text-indigo-300" />
@@ -113,7 +119,7 @@ export default function BillingPage({
                     <div className="mt-3.5 flex flex-wrap gap-2">
                         <Link href="/plus" className={secondary}>
                             <PlusBadge className="size-4" />
-                            {tr('Тарифи GameCon+')}
+                            GameCon+
                         </Link>
                     </div>
                 </section>

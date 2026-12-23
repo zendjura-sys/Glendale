@@ -92,4 +92,20 @@ class CosmeticsShop
         });
         $this->season->equip($user, $type, $value);
     }
+
+    /** Кошти повернули — предмет зникає з інвентаря й знімається. */
+    public function takeBack(User $user, string $product): void
+    {
+        $item = self::itemOf($product);
+        if ($item === null) {
+            return;
+        }
+        [$type, $value] = explode(':', $item, 2) + [1 => ''];
+        UserCosmetic::query()->where('user_id', $user->id)->where('type', $type)->where('value', $value)->where('source', 'shop')->delete();
+        $equipped = is_array($user->cosmetics) ? $user->cosmetics : [];
+        if (($equipped[$type] ?? null) === $value) {
+            unset($equipped[$type]);
+            $user->forceFill(['cosmetics' => $equipped ?: null])->save();
+        }
+    }
 }

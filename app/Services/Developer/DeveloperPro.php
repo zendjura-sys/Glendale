@@ -124,6 +124,16 @@ class DeveloperPro
         return $until;
     }
 
+    /** Кошти повернули — відняти оплачені дні. */
+    public function shorten(User $user, int $days): void
+    {
+        $until = $this->until($user);
+        if ($until !== null && $until->isFuture()) {
+            $user->mergePref(['dev_pro_until' => $until->copy()->subDays($days)->max(now())->toIso8601String()]);
+            Cache::forget("devpro.rate.{$user->id}");
+        }
+    }
+
     /**
      * Для порталу: що входить, ціна, чи діє й до коли.
      *

@@ -10,6 +10,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'api.dart';
 import 'direct_billing.dart';
+import 'gift_plus.dart';
 import 'i18n.dart';
 import 'play_billing.dart';
 import 'core/widgets/arctic_glass/arctic_glass.dart' show ArcticPressable;
@@ -143,7 +144,7 @@ List<_Perk> _perks() => [
   _Perk(LucideIcons.badgeCheck, tr('Значок і колір ніку'), tr('Позначка GameCon+ біля імені всюди, 8 кольорів і 3 градієнти ніку.')),
   _Perk(LucideIcons.wandSparkles, tr('Анімований нік'), tr('Перелив, відблиск, неон чи веселка; сяйво обкладинки або жива рамка шапки.')),
   _Perk(LucideIcons.image, tr('Анімований профіль'), tr('GIF-аватар і GIF-обкладинка, рамка аватара (сезонна змінюється щомісяця), власні кольори сторінки.')),
-  _Perk(LucideIcons.layers, tr('Більше місця'), tr('До 25 персонажів RP і 20 фото в кожного, 3 закріплені записи, файли в чатах до 200 МБ, 5 оголошень у «Пошук паті».')),
+  _Perk(LucideIcons.layers, tr('Більше місця'), tr('До 25 персонажів RP і 20 фото в кожного, 5 закріплених записів, файли в чатах до 200 МБ, 5 оголошень у «Пошук паті».')),
   _Perk(LucideIcons.users, tr('Увага й зручність'), tr('Раз на добу — підняти своє паті нагору на годину. Набори стікерів GameCon+ і ще 5 реакцій.')),
   _Perk(LucideIcons.shield, tr('Чесно для всіх'), tr('Бонусне 4-те завдання дня дає досвід у рівень, але не очки сезону — рейтинг лишається чесним.')),
 ];
@@ -178,6 +179,7 @@ class _ProFeaturesState extends State<_ProFeatures> {
     super.initState();
     final session = AppScope.read(context).session;
     unawaited(session.subscription.billing.load());
+    unawaited(session.subscription.billing.loadItems());
     if (directApk && !session.subscription.isPro) {
       unawaited(_loadPrices(session.api));
     }
@@ -227,6 +229,10 @@ class _ProFeaturesState extends State<_ProFeatures> {
                 ),
               if (plus.isPro) const _StyleEditor(),
               _StoreSection(plus: plus, monthly: monthly, annual: annual),
+              if (giftsOnSale(plus.billing)) ...[
+                const SizedBox(height: 10),
+                GhostButton(label: tr('Подарувати підписку'), icon: LucideIcons.gift, onPressed: () => openGiftPlus(context)),
+              ],
               const SizedBox(height: 14),
               Text(
                 tr('GameCon+ прив’язаний до вашого акаунта GameCon. Якщо GameCon+ уже активний у вашому акаунті, просто увійдіть у нього в застосунку — усі функції відкриються автоматично.'),

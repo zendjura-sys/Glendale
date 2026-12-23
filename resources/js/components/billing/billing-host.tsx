@@ -133,8 +133,10 @@ function PurchaseDialog({
     const product = useProducts()[request.product];
     const title =
         product?.name ?? PRODUCT_LABELS()[request.product] ?? 'GameCon+';
-    const renewable = Boolean(product?.recurring);
-    const gift = product?.kind === 'gift' || request.extra?.gift_to != null;
+    const forGroup = request.extra?.as_gift != null;
+    const renewable = Boolean(product?.recurring) && !forGroup;
+    const gift =
+        product?.kind === 'gift' || request.extra?.gift_to != null || forGroup;
     const subscription =
         product?.kind === 'plus' ||
         product?.kind === 'family' ||

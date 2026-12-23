@@ -77,6 +77,22 @@ class Packs
         return $until;
     }
 
+    /** Кошти повернули — відняти оплачені дні. */
+    public function shortenStudio(User $user, int $days): void
+    {
+        $until = self::studioUntil($user);
+        if ($until !== null && $until->isFuture()) {
+            $user->mergePref(['studio_plus_until' => $until->copy()->subDays($days)->max(now())->toIso8601String()]);
+        }
+    }
+
+    public function shortenClan(Clan $clan, int $days): void
+    {
+        if ($clan->plus_until !== null && $clan->plus_until->isFuture()) {
+            $clan->update(['plus_until' => $clan->plus_until->copy()->subDays($days)->max(now())]);
+        }
+    }
+
     /** @return array<string, mixed> */
     public static function studioCard(?User $user): array
     {

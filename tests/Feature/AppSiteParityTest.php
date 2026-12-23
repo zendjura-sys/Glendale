@@ -215,6 +215,7 @@ class AppSiteParityTest extends TestCase
         $user = User::factory()->create();
         $this->actingAs($user)->getJson('/plus/household')->assertOk()->assertJsonPath('until', null);
         $this->withToken($this->app_token($user))->getJson('/api/v1/site/plus/household')->assertOk()->assertJsonPath('max', 4);
+        $this->withToken($this->app_token($user))->getJson('/api/v1/site/plus/gift-targets')->assertOk()->assertJsonStructure(['friends', 'families', 'clans']);
     }
 
     public function test_app_bridge_has_day_recap_and_clip_showcase(): void

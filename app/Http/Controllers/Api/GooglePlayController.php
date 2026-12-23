@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\PhoneNumber;
+use App\Models\PlusGift;
 use App\Models\User;
 use App\Services\Billing\Catalog;
 use App\Services\Billing\GooglePlay;
@@ -11,6 +12,8 @@ use App\Services\Billing\GooglePlayException;
 use App\Services\Phones\PhoneNumbers;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
+use Illuminate\Validation\Rule;
 
 /**
  * Покупка GameCon+ у застосунку через Google Play Billing.
@@ -130,6 +133,11 @@ class GooglePlayController extends Controller
             'family_id' => ['nullable', 'integer'],
             'server_id' => ['nullable', 'integer'],
             'username' => ['nullable', 'string', 'max:64'],
+            // Подарунок: побажання й оформлення листівки, день вручення; «своїй сім’ї чи клану» — as_gift.
+            'gift_message' => ['nullable', 'string', 'max:200'],
+            'gift_theme' => ['nullable', Rule::in(PlusGift::THEMES)],
+            'gift_at' => ['nullable', 'date_format:Y-m-d'],
+            'as_gift' => ['nullable', 'boolean'],
         ]);
         /** @var User $user */
         $user = $request->user();
@@ -137,7 +145,7 @@ class GooglePlayController extends Controller
         try {
             $payment = $this->play->purchaseItem(
                 $data['purchase_token'], $data['product_id'], $user,
-                array_filter(['clan_id' => $data['clan_id'] ?? null, 'family_id' => $data['family_id'] ?? null, 'server_id' => $data['server_id'] ?? null, 'username' => $data['username'] ?? null], fn ($v) => $v !== null),
+                array_filter(Arr::only($data, ['clan_id', 'family_id', 'server_id', 'username', 'gift_message', 'gift_theme', 'gift_at', 'as_gift']), fn ($v) => $v !== null),
                 (int) ($data['amount_micros'] ?? 0), (string) ($data['currency'] ?? ''),
             );
         } catch (GooglePlayException $e) {

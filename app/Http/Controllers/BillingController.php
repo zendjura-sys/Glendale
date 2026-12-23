@@ -12,6 +12,7 @@ use App\Services\Billing\Catalog;
 use App\Services\Billing\Checkout;
 use App\Services\Billing\GooglePay;
 use App\Services\Billing\Shop;
+use App\Services\Billing\Subscriptions;
 use App\Services\Plus\Plus;
 use App\Services\Plus\PromoCodes;
 use Illuminate\Http\JsonResponse;
@@ -50,6 +51,8 @@ class BillingController extends Controller
             'cards' => $this->checkout->cards($user),
             'renewals' => $this->renewals($request),
             'plus' => $this->plus->state($user),
+            // Усі підписки: до коли, чи буде списання, що сховається після кінця.
+            'subscriptions' => app(Subscriptions::class)->for($user),
             'credit' => max(0, (int) $user->balance),
             'available' => $this->checkout->available(),
             'open' => $open,
@@ -73,6 +76,8 @@ class BillingController extends Controller
             'gift_message' => ['nullable', 'string', 'max:200'],
             'gift_theme' => ['nullable', Rule::in(PlusGift::THEMES)],
             'gift_at' => ['nullable', 'date_format:Y-m-d'],
+            // Учасник дарує підписку своїй сім’ї чи клану.
+            'as_gift' => ['nullable', 'boolean'],
             'renew' => ['boolean'],
             'save_card' => ['boolean'],
             'consent' => ['accepted'],

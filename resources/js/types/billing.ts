@@ -7,7 +7,12 @@ export type BillingProduct = {
         | 'gift'
         | 'promo'
         | 'phone'
-        | 'balance';
+        | 'balance'
+        | 'clan'
+        | 'studio'
+        | 'dev'
+        | 'community'
+        | 'cosmetic';
     /** Вид просування сервера (для kind = promo). */
     promo: 'top' | 'highlight' | 'banner' | null;
     name: string;

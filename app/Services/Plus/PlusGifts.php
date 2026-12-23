@@ -65,7 +65,7 @@ class PlusGifts
     {
         DB::transaction(function () use ($gift) {
             $fresh = PlusGift::query()->lockForUpdate()->find($gift->id);
-            if ($fresh === null || $fresh->status === 'delivered') {
+            if ($fresh === null || in_array($fresh->status, ['delivered', 'cancelled'], true)) {
                 return;
             }
             $payer = User::query()->find($fresh->payer_id);

@@ -19,7 +19,7 @@ use Illuminate\Support\Carbon;
  * @property string $theme
  * @property Carbon|null $deliver_at
  * @property int|null $payment_id
- * @property string $status draft | scheduled | delivered
+ * @property string $status draft | scheduled | delivered | cancelled (кошти повернено)
  * @property Carbon|null $delivered_at
  * @property Carbon|null $seen_at
  * @property Carbon $created_at

@@ -44,7 +44,7 @@ async function buy(product: string, extra: Record<string, unknown>) {
 
 /**
  * Вкладка «Назва+» у налаштуваннях розділу: що дає пакет і покупка карткою.
- * Якщо пакет уже діє — сіра неактивна кнопка «Активно».
+ * Якщо пакет уже діє — його можна продовжити наперед.
  */
 export function PackPlus({
     pack,
@@ -60,6 +60,8 @@ export function PackPlus({
     const [agree, setAgree] = useState(false);
     const [busy, setBusy] = useState(false);
     const active = !!pack.active;
+    // Оплачений пакет можна продовжити наперед, щоб не було перерви; партнерський — не продається.
+    const buyable = pack.enabled && !(active && pack.by_partner);
 
     return (
         <section className="gc-solid rounded-2xl p-5">
@@ -83,7 +85,7 @@ export function PackPlus({
                             : 'plata by mono'}
                     </p>
                 </div>
-                {!active && (
+                {buyable && (
                     <div className="ml-auto flex flex-wrap items-baseline gap-1.5 tabular-nums">
                         <strong className="font-display text-2xl text-(--gc-text)">
                             {pack.price.toLocaleString('uk-UA')} ₴
@@ -103,7 +105,7 @@ export function PackPlus({
                 ))}
             </ul>
             <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
-                {!active && pack.enabled && (
+                {buyable && (
                     <label className="flex cursor-pointer items-start gap-2 text-sm text-(--gc-text-2)">
                         <input
                             type="checkbox"
@@ -116,7 +118,7 @@ export function PackPlus({
                 )}
                 <button
                     type="button"
-                    disabled={active || !pack.enabled || !agree || busy}
+                    disabled={!buyable || !agree || busy}
                     onClick={async () => {
                         setBusy(true);
                         await buy(pack.product, input);
@@ -124,16 +126,18 @@ export function PackPlus({
                     }}
                     className={cn(
                         'h-12 w-full rounded-xl px-6 text-sm font-semibold sm:w-auto',
-                        active
+                        !buyable
                             ? 'cursor-default bg-white/10 text-(--gc-text-2)'
                             : 'bg-primary text-primary-foreground hover:opacity-90 disabled:opacity-50',
                     )}
                 >
-                    {active
-                        ? tr('Активно')
-                        : pack.enabled
-                          ? tr('Купити')
-                          : tr('Зараз не продається')}
+                    {!buyable
+                        ? active
+                            ? tr('Активно')
+                            : tr('Зараз не продається')
+                        : active
+                          ? tr('Продовжити на {n} днів', { n: pack.days })
+                          : tr('Купити')}
                 </button>
             </div>
         </section>

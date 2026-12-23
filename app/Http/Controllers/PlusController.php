@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Clan;
+use App\Models\ClanMember;
 use App\Models\Family;
 use App\Models\FamilyMember;
 use App\Models\PlusGift;
@@ -10,12 +12,15 @@ use App\Models\StaffRole;
 use App\Models\User;
 use App\Services\Billing\Catalog;
 use App\Services\Billing\Shop;
+use App\Services\Developer\DeveloperPro;
 use App\Services\FriendshipService;
 use App\Services\Moderation\ContentFilter;
+use App\Services\Partners\Packs;
 use App\Services\Plus\Plus;
 use App\Services\Plus\PlusHousehold;
 use App\Services\Plus\PlusTrial;
 use App\Services\Plus\PromoCodes;
+use App\Support\Modules\ModuleManager;
 use App\Support\PlusStyle;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -93,6 +98,8 @@ class PlusController extends Controller
             // Друзі для вибору в «Подарувати»; надіслані подарунки зі статусом.
             'friends' => app(FriendshipService::class)->friendsQuery($user)->orderBy('name')->limit(200)->get()
                 ->map(fn (User $f) => ['username' => $f->username, 'name' => $f->name, 'avatar_url' => $f->toCard()['avatar_url'] ?? null])->values(),
+            // Сім’ї й клани, яким можна подарувати підписку (людина в них учасник).
+            'gift_groups' => $this->giftGroups($user),
             'sent_gifts' => PlusGift::query()->with('recipient')->where('payer_id', $user->id)->where('status', '!=', 'draft')
                 ->latest('id')->limit(10)->get()->map(fn (PlusGift $g) => $g->toCard())->values(),
             'payments' => PlusPayment::query()->where('user_id', $user->id)->latest('id')->limit(20)->get()
@@ -108,13 +115,13 @@ class PlusController extends Controller
         ]);
     }
 
-    /** Порівняння тарифів: безкоштовно, GameCon+ (місяць/рік), GameCon+ для сім’ї — і часті питання. */
-    public function compare(Request $request, PlusTrial $trial): Response
+    /** Усі підписки поруч: GameCon+, Клан+, Гільдія+, Dev Pro та інші — кому яка, ціни, різниця й часті питання. */
+    public function compare(Request $request, PlusTrial $trial, DeveloperPro $dev): Response
     {
         $user = $request->user();
 
         return Inertia::render('plus/compare', [
-            'products' => collect(Shop::catalog())->filter(fn (array $p) => $p['available'] && in_array($p['kind'], ['plus', 'family'], true))
+            'products' => collect(Shop::catalog())->filter(fn (array $p) => $p['available'] && in_array($p['kind'], ['plus', 'family', 'household', 'clan', 'studio', 'dev'], true))
                 ->map(fn (array $p, string $key) => ['key' => $key, ...$p])->values(),
             'limits' => config('plus.limits'),
             'reactions' => count((array) config('plus.reactions')),
@@ -122,6 +129,13 @@ class PlusController extends Controller
             'themes' => count((array) config('plus.themes')),
             'family_discount' => app(Catalog::class)->familyPlusDiscount(),
             'trial_days' => $trial->days(),
+            // Клани людини — щоб підключити чи подарувати просто звідси.
+            'clans' => $this->giftGroups($user)['clans'],
+            'clan_members' => config('partners.limits.clan_members'),
+            'restream' => config('partners.limits.restream_platforms'),
+            'costream' => config('partners.limits.costream_guests'),
+            'dev' => $dev->offered() ? $dev->card($user) : null,
+            'studio' => Packs::studioCard($user)['active'],
             'state' => ['active' => $user->isPlus(), 'trial' => $trial->eligible($user)],
         ]);
     }
@@ -257,5 +271,33 @@ class PlusController extends Controller
             ->where(fn ($q) => $q->whereIn('id', $ids)->orWhere('owner_id', $user->id))
             ->whereIn('status', Family::WORKING)
             ->get();
+    }
+
+    /** Кому можна подарувати: друзі, свої сім’ї, свої клани й гільдії (для застосунку). */
+    public function giftTargets(Request $request, FriendshipService $friends): JsonResponse
+    {
+        $user = $request->user();
+
+        return response()->json([
+            'friends' => $friends->friendsQuery($user)->orderBy('name')->limit(200)->get()->map(fn (User $f) => $f->toCard())->values(),
+            ...$this->giftGroups($user),
+        ]);
+    }
+
+    /** @return array{families: list<array<string, mixed>>, clans: list<array<string, mixed>>} */
+    private function giftGroups(User $user): array
+    {
+        $modules = app(ModuleManager::class);
+        $families = ! $modules->enabled('families') ? collect() : Family::query()->whereIn('status', Family::WORKING)
+            ->whereHas('members', fn ($q) => $q->where('user_id', $user->id)->where('status', FamilyMember::STATUS_ACTIVE))->orderBy('name')->get();
+        $clans = ! $modules->enabled('clans') ? collect() : Clan::query()
+            ->where(fn ($q) => $q->where('owner_id', $user->id)
+                ->orWhereIn('id', ClanMember::query()->where('user_id', $user->id)->where('status', ClanMember::STATUS_ACTIVE)->select('clan_id')))
+            ->orderBy('name')->get();
+
+        return [
+            'families' => array_values($families->map(fn (Family $f) => ['id' => $f->id, 'name' => $f->name, 'tag' => $f->tag, 'until' => $f->isPlus() ? $f->plus_until?->toIso8601String() : null])->all()),
+            'clans' => array_values($clans->map(fn (Clan $c) => ['id' => $c->id, 'name' => $c->name, 'tag' => $c->tag, 'type' => $c->type, 'slug' => $c->slug, 'mine' => $c->owner_id === $user->id, 'until' => $c->plus_until?->isFuture() ? $c->plus_until->toIso8601String() : null])->all()),
+        ];
     }
 }

@@ -47,7 +47,9 @@ class Checkout
         // Поповнення балансу оплачується лише карткою: сам баланс у нього не зараховується.
         $topup = ($this->catalog->get($product)['kind'] ?? null) === 'balance';
         $promo = app(PromoCodes::class)->discountFor($payer, $product, $price);
-        $credit = $topup || ! $this->catalog->payableWithPoints($product) ? 0 : min(max(0, (int) $payer->balance), $price - $promo['amount']);
+        // Залишок, уже обіцяний іншому відкритому замовленню, вдруге не рахуємо.
+        $credit = $topup || ! $this->catalog->payableWithPoints($product) ? 0
+            : min(max(0, (int) $payer->balance - $this->reserved($payer)), $price - $promo['amount']);
 
         return ['price' => $price, 'promo' => $promo, 'credit' => $credit, 'amount' => $price - $promo['amount'] - $credit];
     }
@@ -63,13 +65,15 @@ class Checkout
         if (! $this->catalog->enabled($product)) {
             throw ValidationException::withMessages(['product' => 'Цей товар зараз не продається.']);
         }
+        $this->releaseCredit($payer);
         ['price' => $price, 'promo' => $promo, 'credit' => $credit, 'amount' => $amount] = $this->totals($payer, $product);
         if (isset($input['expected_amount']) && ($amount !== (int) $input['expected_amount'] || $credit !== (int) $input['expected_credit'])) {
             throw ValidationException::withMessages(['product' => 'Сума змінилася. Перегляньте вартість ще раз.']);
         }
         $target = $this->shop->target($payer, $product, $input);
         $recurring = (bool) ($this->catalog->get($product)['recurring'] ?? false);
-        $renew = $renew && $recurring;
+        // Подарунок сім’ї від учасника — разова оплата: списувати далі з нього не можна.
+        $renew = $renew && $recurring && ! filter_var($input['as_gift'] ?? false, FILTER_VALIDATE_BOOLEAN);
 
         $order = PaymentOrder::query()->create([
             'code' => $this->newCode(),
@@ -160,7 +164,7 @@ class Checkout
         // Ціна на момент продовження: якщо лідер досі з GameCon+ — сімейний тариф зі знижкою.
         $price = $this->catalog->priceFor($payer, $renewal->product);
         $promo = app(PromoCodes::class)->discountFor($payer, $renewal->product, $price);
-        $credit = min(max(0, (int) $payer->balance), $price - $promo['amount']);
+        $credit = min(max(0, (int) $payer->balance - $this->reserved($payer)), $price - $promo['amount']);
         $order = PaymentOrder::query()->create([
             'code' => $this->newCode(),
             'user_id' => $payer->id,
@@ -221,13 +225,30 @@ class Checkout
         if ($invoiceId === null || $status === null) {
             return null;
         }
-        $order = PaymentOrder::query()->where('invoice_id', $invoiceId)->first();
+        $order = PaymentOrder::query()->where('invoice_id', $invoiceId)->first() ?? $this->byReference($data, $invoiceId, $status);
         if ($order === null) {
             return null;
         }
-        if ($webhook && ! $this->firstTime($invoiceId, $status, (string) ($data['modifiedDate'] ?? ''))) {
+        $modified = (string) ($data['modifiedDate'] ?? '');
+        if ($webhook && ! $this->firstTime($invoiceId, $status, $modified)) {
             return $order;
         }
+        try {
+            return $this->applyStatus($order, $status, $data);
+        } catch (Throwable $e) {
+            // Не вийшло обробити — повтор від банку має спрацювати, а не вважатися дублем.
+            if ($webhook) {
+                DB::table('payment_webhooks')->where('event_key', $this->eventKey($invoiceId, $status, $modified))->delete();
+            }
+            throw $e;
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private function applyStatus(PaymentOrder $order, string $status, array $data): PaymentOrder
+    {
 
         $pan = data_get($data, 'paymentInfo.maskedPan');
         if (is_string($pan) && $pan !== '' && $order->masked_pan === null) {
@@ -236,7 +257,7 @@ class Checkout
 
         match ($status) {
             MonobankAcquiring::SUCCESS => $this->paid($order, $data),
-            MonobankAcquiring::FAILURE, MonobankAcquiring::EXPIRED => $this->failed($order, $this->failureText($data, $status)),
+            MonobankAcquiring::FAILURE, MonobankAcquiring::EXPIRED => $this->failed($order, $this->failureText($data, $status), $status === MonobankAcquiring::EXPIRED),
             MonobankAcquiring::REVERSED => $this->reversed($order, $data),
             default => null,
         };
@@ -247,7 +268,7 @@ class Checkout
     /** Людина повернулася зі сторінки оплати раніше за вебхук — питаємо банк самі. */
     public function sync(PaymentOrder $order): PaymentOrder
     {
-        if ($order->status === PaymentOrder::PENDING && $order->invoice_id !== null && $this->available()) {
+        if (in_array($order->status, [PaymentOrder::PENDING, PaymentOrder::FAILED], true) && $order->invoice_id !== null && $this->available()) {
             try {
                 $this->handle($this->monobank->status($order->invoice_id), false);
             } catch (Throwable $e) {
@@ -267,6 +288,64 @@ class Checkout
         }
         $order->update(['status' => PaymentOrder::CANCELLED]);
         $this->releasePhone($order);
+    }
+
+    /**
+     * Рахунок банку, якого ми не записали (обірвався зв’язок під час оплати) або який замінили новим:
+     * знаходимо замовлення за його кодом. Лише успішна оплата — старі невдачі замовлення не чіпають.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function byReference(array $data, string $invoiceId, string $status): ?PaymentOrder
+    {
+        $code = $data['reference'] ?? null;
+        if ($status !== MonobankAcquiring::SUCCESS || ! is_string($code) || $code === '') {
+            return null;
+        }
+        $order = PaymentOrder::query()->where('code', $code)->first();
+        if ($order === null) {
+            return null;
+        }
+        if ($order->paid_at !== null) {
+            // Те саме замовлення оплачено двічі різними рахунками — гроші має повернути людина.
+            app(AdminAlerts::class)->paymentFailed($order, 'Замовлення оплачено двічі: зайвий рахунок '.$invoiceId.' треба повернути в кабінеті monobank.');
+
+            return null;
+        }
+        $order->update(['invoice_id' => $invoiceId]);
+
+        return $order;
+    }
+
+    /** Скільки залишку балансу вже зараховано в інші незакриті замовлення. */
+    private function reserved(User $payer): int
+    {
+        return (int) PaymentOrder::query()->where('user_id', $payer->id)->where('status', PaymentOrder::PENDING)
+            ->where('credit_used', '>', 0)->sum('credit_used');
+    }
+
+    /**
+     * Нове замовлення замінює покинуті: старі рахунки, де вже враховано залишок балансу чи промокод, закриваються в банку.
+     * Якщо банк закрити не дав (оплата вже йде) — залишок лишається за тим замовленням.
+     */
+    private function releaseCredit(User $payer): void
+    {
+        $orders = PaymentOrder::query()->where('user_id', $payer->id)->where('status', PaymentOrder::PENDING)
+            ->where('kind', 'purchase')->where(fn ($q) => $q->where('credit_used', '>', 0)->orWhereNotNull('promo_redemption_id'))->limit(20)->get();
+        foreach ($orders as $order) {
+            if ($this->sync($order)->status !== PaymentOrder::PENDING) {
+                continue;
+            }
+            if ($order->invoice_id !== null) {
+                try {
+                    $this->monobank->remove($order->invoice_id);
+                } catch (Throwable) {
+                    continue;
+                }
+            }
+            $order->update(['status' => PaymentOrder::CANCELLED]);
+        }
+        $payer->refresh();
     }
 
     /** Неоплачений номер більше не тримаємо — його може взяти інший. */
@@ -291,12 +370,29 @@ class Checkout
                 throw ValidationException::withMessages(['order' => $this->reason($e)]);
             }
         }
-        DB::transaction(function () use ($order, $by, $left) {
-            $order->update(['status' => PaymentOrder::REFUNDED, 'refunded' => $order->refunded + max(0, $left)]);
-            if ($order->payment !== null) {
-                $this->shop->refund($order->payment, $by);
+        $this->settleRefund($order, $order->refunded + max(0, $left), $by);
+    }
+
+    /** Замовлення повернуто: товар знімається рівно один раз, хоч би хто встиг першим — ми чи вебхук банку. */
+    private function settleRefund(PaymentOrder $order, int $refunded, ?User $by): void
+    {
+        $done = DB::transaction(function () use ($order, $refunded, $by) {
+            $row = PaymentOrder::query()->lockForUpdate()->findOrFail($order->id);
+            if ($row->status !== PaymentOrder::PAID) {
+                return false;
             }
+            $row->update(['status' => PaymentOrder::REFUNDED, 'refunded' => $refunded]);
+            if ($row->payment !== null && $row->payment->status !== PlusPayment::REFUNDED) {
+                $this->shop->refund($row->payment, $by);
+            }
+
+            return true;
         });
+        $order->refresh();
+        if ($done) {
+            $order->user->notify(new BillingNotice('payment_refunded', 'Кошти повернено: '.$this->catalog->label($order->product).' · '
+                .Wallet::uah($refunded).'. На картку вони приходять за кілька днів.'));
+        }
     }
 
     /**
@@ -326,15 +422,25 @@ class Checkout
     {
         $done = DB::transaction(function () use ($order) {
             $row = PaymentOrder::query()->lockForUpdate()->find($order->id);
-            if ($row === null || $row->status !== PaymentOrder::PENDING) {
+            // Гроші прийшли після відмови чи закриття замовлення (людина спробувала ще раз на тій самій сторінці
+            // банку або банк відповів із запізненням) — це все одно оплата.
+            if ($row === null || ! in_array($row->status, [PaymentOrder::PENDING, PaymentOrder::FAILED, PaymentOrder::CANCELLED], true)) {
                 return false;
             }
             $row->update(['status' => PaymentOrder::PAID, 'paid_at' => now(), 'failure' => null]);
+            if (! $this->shop->deliverable($row)) {
+                return null;
+            }
             $this->shop->fulfil($row);
             app(PromoCodes::class)->consume($row->promo_redemption_id);
 
             return true;
         });
+        if ($done === null) {
+            $this->undeliverable($order->refresh());
+
+            return;
+        }
         if (! $done) {
             return;
         }
@@ -350,13 +456,36 @@ class Checkout
         ));
     }
 
-    private function failed(PaymentOrder $order, string $reason): void
+    /** Гроші взяли, а видати вже нема кому чи чого (номер встиг забрати інший, клан видалено) — повертаємо самі. */
+    private function undeliverable(PaymentOrder $order): void
+    {
+        $name = $this->catalog->label($order->product);
+        try {
+            if ($order->invoice_id !== null) {
+                $this->monobank->cancel($order->invoice_id, $order->amount, $order->code);
+            }
+            $order->update(['status' => PaymentOrder::REFUNDED, 'refunded' => $order->amount, 'failure' => 'Товар уже недоступний — кошти повернено.']);
+            $order->user->notify(new BillingNotice('payment_refunded', $name.' уже недоступно, тож ми повернули '.Wallet::uah($order->amount).' на вашу картку.'));
+        } catch (Throwable $e) {
+            Log::error('billing: undeliverable order is not refunded', ['order' => $order->id, 'exception' => $e::class]);
+            $order->update(['failure' => 'Товар уже недоступний — кошти поверне підтримка.']);
+            app(AdminAlerts::class)->paymentFailed($order, 'Оплачено, але видати нема кому, і автоматичне повернення не вдалося. Поверніть кошти вручну.');
+            $order->user->notify(new BillingNotice('payment_failed', $name.' уже недоступно. Кошти поверне підтримка — ми вже знаємо про це.'));
+        }
+    }
+
+    private function failed(PaymentOrder $order, string $reason, bool $expired = false): void
     {
         $changed = PaymentOrder::query()->whereKey($order->id)->where('status', PaymentOrder::PENDING)
             ->update(['status' => PaymentOrder::FAILED, 'failure' => mb_substr($reason, 0, 255)]);
         if ($changed > 0) {
-            $this->releasePhone($order);
-            app(AdminAlerts::class)->paymentFailed($order, $reason);
+            // Покинута сторінка оплати — не збій: адміністраторів не турбуємо, номер звільняємо.
+            // Після відмови банку людина може спробувати іншою карткою, тож номер ще тримаємо.
+            if ($expired) {
+                $this->releasePhone($order);
+            } else {
+                app(AdminAlerts::class)->paymentFailed($order, $reason);
+            }
         }
         if ($changed === 0 || $order->kind !== 'renewal' || $order->renewal_id === null) {
             return;
@@ -367,9 +496,13 @@ class Checkout
         }
         $renewal->update(['failed_at' => now(), 'attempts' => $renewal->attempts + 1]);
         $last = $renewal->attempts >= max(1, $this->catalog->rules()['retry_max']);
+        if ($last) {
+            // Інакше сторінка показувала б «автопродовження ввімкнено», хоча списань уже не буде.
+            $renewal->update(['active' => false]);
+        }
         $order->user->notify(new BillingNotice(
             'plus_renewal_failed',
-            'Не вдалося продовжити '.$this->catalog->label($order->product).' карткою '.($order->masked_pan ?? '').': '.$reason.'. '
+            'Не вдалося продовжити '.$this->catalog->label($order->product).' карткою '.($order->masked_pan ?? '').': '.rtrim($reason, '. ').'. '
                 .($last ? 'Автоматичних спроб більше не буде — оплатіть вручну в GameCon+.' : 'Спробуємо ще раз пізніше.'),
         ));
     }
@@ -385,10 +518,13 @@ class Checkout
             return;
         }
         $refunded = collect((array) ($data['cancelList'] ?? []))->filter(fn ($op) => ($op['status'] ?? null) === 'success')->sum(fn ($op) => (int) ($op['amount'] ?? 0));
-        $order->update(['status' => PaymentOrder::REFUNDED, 'refunded' => max($order->refunded, (int) $refunded ?: $order->amount)]);
-        if ($order->payment !== null && $order->payment->status !== PlusPayment::REFUNDED) {
-            $this->shop->refund($order->payment, null);
+        // Частину суми повернули з кабінету банку — товар лишається, записуємо лише повернену суму.
+        if ($refunded > 0 && $refunded < $order->amount) {
+            $order->update(['refunded' => max($order->refunded, (int) $refunded)]);
+
+            return;
         }
+        $this->settleRefund($order, max($order->refunded, (int) $refunded ?: $order->amount), null);
     }
 
     /**
@@ -415,13 +551,18 @@ class Checkout
         );
     }
 
+    private function eventKey(string $invoiceId, string $status, string $modified): string
+    {
+        return hash('sha256', $invoiceId.'|'.$status.'|'.$modified);
+    }
+
     /** Перша поява цієї події (invoiceId + статус + час зміни)? Повтори банку й підроблені повтори — ні. */
     private function firstTime(string $invoiceId, string $status, string $modified): bool
     {
         try {
             DB::table('payment_webhooks')->insert([
                 'provider' => 'monobank',
-                'event_key' => hash('sha256', $invoiceId.'|'.$status.'|'.$modified),
+                'event_key' => $this->eventKey($invoiceId, $status, $modified),
                 'invoice_id' => $invoiceId,
                 'status' => $status,
                 'created_at' => now(),

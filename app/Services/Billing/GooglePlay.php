@@ -403,8 +403,10 @@ class GooglePlay
     {
         $payment = PlusPayment::query()->where('provider', PlusSubscription::GOOGLE_PLAY)->where('provider_id', PlusSubscription::hashToken($token))->first();
         if ($payment !== null) {
-            $payment->update(['status' => PlusPayment::REFUNDED]);
-            app(PhoneNumbers::class)->revoke($payment->id);
+            // Сповіщення може прийти двічі — знімаємо куплене один раз.
+            if ($payment->status !== PlusPayment::REFUNDED) {
+                app(Shop::class)->refund($payment, null);
+            }
 
             return;
         }

@@ -1,22 +1,31 @@
 import { Head, Link } from '@inertiajs/react';
-import { Check, ChevronDown, Minus } from 'lucide-react';
-import { AnimatePresence, m, useReducedMotion } from 'motion/react';
+import { Check, ChevronDown, Minus, Radio } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { useState } from 'react';
+import type { GiftClan } from '@/components/billing/group-gift';
 import { PlusTabs } from '@/components/billing/plus-tabs';
-import { PlusBadge } from '@/components/gc/plus';
-import { annualSavings, money } from '@/lib/billing';
+import { SubscriptionMark } from '@/components/gc/subscription-mark';
+import type { Subscription } from '@/components/gc/subscription-mark';
+import { annualSavings, openPurchase } from '@/lib/billing';
+import { formatDate } from '@/lib/format';
 import { tr } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
+type Kind = 'plus' | 'family' | 'household' | 'clan' | 'studio' | 'dev';
 type Product = {
     key: string;
-    kind: 'plus' | 'family';
+    kind: Kind;
     name: string;
     price: number;
     days: number;
-    recurring: boolean;
 };
 type Pair = [number | null, number | null];
+type Bots = {
+    commands: number;
+    keywords: number;
+    schedule: number;
+    filter: number;
+};
 
 type Props = {
     products: Product[];
@@ -27,185 +36,397 @@ type Props = {
     family_discount: number;
     trial_days: number;
     state: { active: boolean; trial: boolean };
+    clans: GiftClan[];
+    clan_members: Pair;
+    restream: Pair;
+    costream: Pair;
+    dev: {
+        active: boolean;
+        apps: number | null;
+        rate: number | null;
+        ai_quota: number | null;
+        free: { apps: number; rate: number; bots: Bots };
+        bots: Bots | null;
+    } | null;
+    studio: boolean;
 };
 
 type Cell = boolean | string;
-type Row = { label: string; free: Cell; plus: Cell; family?: Cell };
+type Row = [label: string, free: Cell, paid: Cell];
+type Block = {
+    id: string;
+    mark: ReactNode;
+    name: string;
+    rows: Row[];
+};
 
 const uah = (n: number) => `${n.toLocaleString('uk-UA')} ₴`;
+const cta =
+    'inline-flex min-h-11 w-full items-center justify-center rounded-xl px-4 text-sm font-semibold transition';
+const solid = cn(cta, 'bg-primary text-primary-foreground hover:opacity-90');
+const quiet = cn(cta, 'gc-solid-2 text-(--gc-text) hover:bg-(--gc-l3)');
 
 function Value({ v }: { v: Cell }) {
-    if (v === true) {
+    if (v === true)
         return (
             <Check
-                className="mx-auto size-4 text-emerald-400"
+                className="mx-auto size-5 text-emerald-600 dark:text-emerald-400"
                 aria-label={tr('Так')}
             />
         );
-    }
-    if (v === false) {
+    if (v === false)
         return (
             <Minus
-                className="mx-auto size-4 text-white/25"
+                className="mx-auto size-4 text-(--gc-text-2) opacity-50"
                 aria-label={tr('Ні')}
             />
         );
-    }
 
-    return <span className="font-semibold text-white tabular-nums">{v}</span>;
+    return <span className="font-semibold tabular-nums">{v}</span>;
 }
 
-/** GameCon+ → «Тарифи»: що дає кожен варіант, ціни з каталогу й часті питання. */
+function Plan({
+    mark,
+    name,
+    who,
+    price,
+    note,
+    gives,
+    children,
+}: {
+    mark: Subscription;
+    name: string;
+    who: string;
+    price: number | null;
+    note?: ReactNode;
+    gives: string[];
+    children: ReactNode;
+}) {
+    return (
+        <section className="gc-solid flex flex-col rounded-2xl p-5">
+            <SubscriptionMark kind={mark} detail className="size-12" />
+            <h2 className="mt-3 font-display text-xl font-bold text-(--gc-text)">
+                {name}
+            </h2>
+            <p className="mt-1 text-sm text-(--gc-text-2)">{who}</p>
+            <p className="mt-4 font-display text-3xl font-bold text-(--gc-text) tabular-nums">
+                {price === null ? '—' : uah(price)}
+                <span className="ml-1.5 text-sm font-medium text-(--gc-text-2)">
+                    {tr('/ місяць')}
+                </span>
+            </p>
+            <div className="min-h-6 text-sm text-(--gc-text-2)">{note}</div>
+            <ul className="mt-3 mb-5 space-y-2 text-sm text-(--gc-text)">
+                {gives.map((line) => (
+                    <li key={line} className="flex gap-2">
+                        <Check className="mt-0.5 size-4 shrink-0 text-(--gc-text-2)" />
+                        {line}
+                    </li>
+                ))}
+            </ul>
+            <div className="mt-auto space-y-2">{children}</div>
+        </section>
+    );
+}
+
+/** Кнопка для клану чи гільдії: свій — підключити, чужий — подарувати, немає — подивитися каталог. */
+function GroupAction({ list, type }: { list: GiftClan[]; type: Subscription }) {
+    const [id, setId] = useState(
+        (list.find((c) => c.mine) ?? list[0])?.id ?? 0,
+    );
+    const picked = list.find((c) => c.id === id);
+    if (!picked) {
+        return (
+            <Link href="/clans" className={quiet}>
+                {type === 'guild'
+                    ? tr('Знайти гільдію')
+                    : tr('Знайти або створити клан')}
+            </Link>
+        );
+    }
+
+    return (
+        <>
+            {list.length > 1 ? (
+                <select
+                    value={id}
+                    onChange={(e) => setId(Number(e.target.value))}
+                    aria-label={tr('Для кого')}
+                    className="gc-solid-2 h-11 w-full rounded-xl px-3 text-sm text-(--gc-text)"
+                >
+                    {list.map((c) => (
+                        <option key={c.id} value={c.id}>
+                            {c.name}
+                        </option>
+                    ))}
+                </select>
+            ) : (
+                <p className="truncate text-sm text-(--gc-text-2)">
+                    {picked.name}
+                    {picked.until &&
+                        ` · ${tr('діє до {date}', { date: formatDate(picked.until) })}`}
+                </p>
+            )}
+            <button
+                type="button"
+                className={solid}
+                onClick={() =>
+                    openPurchase({
+                        product: 'clan_month',
+                        extra: {
+                            clan_id: picked.id,
+                            ...(picked.mine ? {} : { as_gift: 1 }),
+                        },
+                    })
+                }
+            >
+                {!picked.mine
+                    ? tr('Подарувати')
+                    : picked.until
+                      ? tr('Продовжити')
+                      : tr('Підключити')}
+            </button>
+        </>
+    );
+}
+
+/** «Усі підписки»: кому яка, скільки коштує й що змінює — простими словами, без дрібного шрифту. */
 export default function PlusCompare(props: Props) {
-    const { products, limits, reactions, frames, themes, state } = props;
-    const reduce = useReducedMotion();
-    const [open, setOpen] = useState<number | null>(0);
-    const month = products.find((p) => p.key === 'plus_month');
-    const year = products.find((p) => p.key === 'plus_year');
-    const family = products.find((p) => p.kind === 'family');
-    const { saved, percent: saving } = annualSavings(month?.price, year?.price);
-    const lim = (key: string, i: 0 | 1): Cell => {
+    const { products, limits, state, dev } = props;
+    const price = (key: string) =>
+        products.find((p) => p.key === key)?.price ?? null;
+    const has = (kind: Kind) => products.some((p) => p.kind === kind);
+    const month = price('plus_month');
+    const year = price('plus_year');
+    const { percent } = annualSavings(month ?? undefined, year ?? undefined);
+    const lim = (key: string, i: 0 | 1): string => {
         const v = limits[key]?.[i];
 
-        return v === null || v === undefined
-            ? i === 0
-                ? tr('стандарт')
-                : '—'
-            : String(v);
+        return v === null || v === undefined ? tr('стандарт') : String(v);
     };
+    const pair = (label: string, p: Pair): Row => [
+        label,
+        tr('до {n}', { n: p[0] ?? 0 }),
+        tr('до {n}', { n: p[1] ?? 0 }),
+    ];
+    const members = props.clan_members;
+    const clans = props.clans.filter((c) => c.type === 'clan');
+    const guilds = props.clans.filter((c) => c.type === 'guild');
+    const groupGives = [
+        tr('До {a} учасників замість {b}', {
+            a: members[1] ?? 0,
+            b: members[0] ?? 0,
+        }),
+        tr('Значок на картці в каталозі'),
+        tr('Діє для всіх учасників одразу'),
+    ];
 
-    const rows: { group: string; items: Row[] }[] = [
+    const blocks: Block[] = [
         {
-            group: tr('Вигляд'),
-            items: [
-                {
-                    label: tr('Значок GameCon+ біля імені'),
-                    free: false,
-                    plus: true,
-                    family: tr('значок сім’ї'),
-                },
-                { label: tr('Колір і анімація ніку'), free: false, plus: true },
-                {
-                    label: tr('Рамки аватара (з рухом)'),
-                    free: false,
-                    plus: String(frames),
-                },
-                {
-                    label: tr('Ексклюзивні теми профілю'),
-                    free: false,
-                    plus: String(themes),
-                },
-                {
-                    label: tr('GIF-аватар і відеообкладинка'),
-                    free: false,
-                    plus: true,
-                },
-                {
-                    label: tr('Власна роль-підпис біля ніку'),
-                    free: false,
-                    plus: true,
-                },
-            ],
-        },
-        {
-            group: tr('Більше місця'),
-            items: [
-                {
-                    label: tr('Персонажі RP'),
-                    free: lim('characters', 0),
-                    plus: lim('characters', 1),
-                },
-                {
-                    label: tr('Фото в персонажа'),
-                    free: lim('character_photos', 0),
-                    plus: lim('character_photos', 1),
-                },
-                {
-                    label: tr('Закріплені записи'),
-                    free: lim('pinned_posts', 0),
-                    plus: lim('pinned_posts', 1),
-                },
-                {
-                    label: tr('Файли в чатах, МБ'),
-                    free: lim('message_file_mb', 0),
-                    plus: lim('message_file_mb', 1),
-                },
-                {
-                    label: tr('Оголошення «Пошук паті»'),
-                    free: lim('party_open', 0),
-                    plus: lim('party_open', 1),
-                },
-                {
-                    label: tr('Голосові кімнати сім’ї'),
-                    free: lim('family_voice_rooms', 0),
-                    plus: '—',
-                    family: lim('family_voice_rooms', 1),
-                },
-            ],
-        },
-        {
-            group: tr('Зручність'),
-            items: [
-                {
-                    label: tr('Додаткові реакції'),
-                    free: false,
-                    plus: `+${reactions}`,
-                },
-                {
-                    label: tr('Підняти своє паті нагору'),
-                    free: false,
-                    plus: tr('раз на добу'),
-                },
-                {
-                    label: tr('Набори стікерів GameCon+'),
-                    free: false,
-                    plus: true,
-                },
-                {
-                    label: tr('Усе, що безкоштовне зараз'),
-                    free: true,
-                    plus: true,
-                    family: true,
-                },
+            id: 'gamecon',
+            mark: <SubscriptionMark detail className="size-7" />,
+            name: 'GameCon+',
+            rows: [
+                [tr('Значок біля імені'), false, true],
+                [tr('Колір і анімація ніку'), false, true],
+                [tr('Рамки аватара (з рухом)'), false, String(props.frames)],
+                [tr('Ексклюзивні теми профілю'), false, String(props.themes)],
+                [tr('GIF-аватар і відеообкладинка'), false, true],
+                [tr('Власна роль-підпис біля ніку'), false, true],
+                [
+                    tr('Персонажі RP'),
+                    lim('characters', 0),
+                    lim('characters', 1),
+                ],
+                [
+                    tr('Фото в персонажа'),
+                    lim('character_photos', 0),
+                    lim('character_photos', 1),
+                ],
+                [
+                    tr('Закріплені записи'),
+                    lim('pinned_posts', 0),
+                    lim('pinned_posts', 1),
+                ],
+                [
+                    tr('Файли в чатах, МБ'),
+                    lim('message_file_mb', 0),
+                    lim('message_file_mb', 1),
+                ],
+                [
+                    tr('Оголошення «Пошук паті»'),
+                    lim('party_open', 0),
+                    lim('party_open', 1),
+                ],
+                [tr('Підняти своє паті нагору'), false, tr('раз на добу')],
+                [tr('Додаткові реакції'), false, `+${props.reactions}`],
+                [tr('Набори стікерів GameCon+'), false, true],
             ],
         },
     ];
+    if (has('clan')) {
+        blocks.push({
+            id: 'clan',
+            mark: (
+                <span className="flex gap-1">
+                    <SubscriptionMark kind="clan" detail className="size-7" />
+                    <SubscriptionMark kind="guild" detail className="size-7" />
+                </span>
+            ),
+            name: tr('Клан+ і Гільдія+'),
+            rows: [
+                pair(tr('Учасники'), members),
+                [tr('Значок на картці в каталозі'), false, true],
+                [tr('Чат, голосові кімнати, заходи, ліга'), true, true],
+            ],
+        });
+    }
+    if (dev) {
+        const b = dev.bots;
+        blocks.push({
+            id: 'dev',
+            mark: <SubscriptionMark kind="dev" detail className="size-7" />,
+            name: 'Dev Pro',
+            rows: [
+                ...(b
+                    ? ([
+                          [
+                              tr('Команди бота'),
+                              String(dev.free.bots.commands),
+                              String(b.commands),
+                          ],
+                          [
+                              tr('Автовідповіді бота'),
+                              String(dev.free.bots.keywords),
+                              String(b.keywords),
+                          ],
+                          [
+                              tr('Пости бота за розкладом'),
+                              dev.free.bots.schedule
+                                  ? String(dev.free.bots.schedule)
+                                  : false,
+                              String(b.schedule),
+                          ],
+                      ] as Row[])
+                    : []),
+                ...(dev.apps !== null
+                    ? ([
+                          [
+                              tr('Застосунки'),
+                              String(dev.free.apps),
+                              String(dev.apps),
+                          ],
+                      ] as Row[])
+                    : []),
+                ...(dev.rate !== null
+                    ? ([
+                          [
+                              tr('Запити до API за хвилину'),
+                              String(dev.free.rate),
+                              String(dev.rate),
+                          ],
+                      ] as Row[])
+                    : []),
+                ...(dev.ai_quota !== null
+                    ? ([
+                          [
+                              tr('ШІ-відповіді на місяць'),
+                              false,
+                              String(dev.ai_quota),
+                          ],
+                      ] as Row[])
+                    : []),
+            ],
+        });
+    }
+    if (has('family')) {
+        blocks.push({
+            id: 'family',
+            mark: <SubscriptionMark detail className="size-7" />,
+            name: tr('GameCon+ для сім’ї'),
+            rows: [
+                [tr('Виділена картка сім’ї в каталозі'), false, true],
+                [tr('Власні кольори сторінки сім’ї'), false, true],
+                [
+                    tr('Голосові кімнати сім’ї'),
+                    lim('family_voice_rooms', 0),
+                    lim('family_voice_rooms', 1),
+                ],
+            ],
+        });
+    }
+    if (has('studio')) {
+        blocks.push({
+            id: 'studio',
+            mark: <Radio className="size-6 text-(--gc-text)" />,
+            name: tr('Студія+'),
+            rows: [
+                pair(tr('Платформи для рестріму'), props.restream),
+                pair(tr('Стримери в спільному ефірі'), [
+                    (props.costream[0] ?? 0) + 1,
+                    (props.costream[1] ?? 0) + 1,
+                ]),
+            ],
+        });
+    }
+
+    const more = (
+        [
+            has('household') && [
+                tr('GameCon+ на 5 акаунтів'),
+                tr('Для вас і чотирьох друзів. Дешевше, ніж п’ять окремих.'),
+                price('household_month'),
+                '/plus#household',
+            ],
+            has('family') && [
+                tr('GameCon+ для сім’ї'),
+                props.family_discount > 0
+                    ? tr(
+                          'Для RP-сім’ї, підключає лідер. З власним GameCon+ — на {n}% дешевше.',
+                          { n: props.family_discount },
+                      )
+                    : tr('Для RP-сім’ї, підключає лідер.'),
+                price('family_month'),
+                '/plus#family',
+            ],
+            has('studio') && [
+                tr('Студія+'),
+                tr('Для стримерів: ефір одразу на кілька платформ.'),
+                price('studio_month'),
+                '/livecast?tab=plus',
+            ],
+        ] as (false | [string, string, number | null, string])[]
+    ).filter((row) => row !== false);
 
     const faq: [string, string][] = [
         [
-            tr('Чи стане щось платним, якщо я не оформлю GameCon+?'),
+            tr('Чи стане щось платним, якщо нічого не купувати?'),
             tr(
-                'Ні. Стрічка, чати, сім’ї, клани, кіно й музика лишаються безкоштовними. GameCon+ — це оформлення, більше місця й зручності.',
+                'Ні. Стрічка, чати, дзвінки, сім’ї, клани, кіно й музика лишаються безкоштовними. Підписки додають оформлення, місце й зручності.',
             ),
         ],
         [
-            tr('Як скасувати підписку?'),
+            tr('Чи спишуться гроші самі?'),
             tr(
-                'На сайті вимкніть автопродовження в розділі «Оплата й підписки». Підпискою з Google Play керуйте в Google Play. У прямій версії Android оплата разова. Доступ діятиме до кінця оплаченого періоду.',
+                'Лише якщо ви самі ввімкнули автопродовження GameCon+ і зберегли картку. За 3 дні до списання напишемо, скільки й коли. Клан+, Гільдія+, Студія+ і Dev Pro — завжди разова оплата.',
             ),
         ],
         [
-            tr('Що буде з оформленням після кінця підписки?'),
+            tr('Як скасувати?'),
             tr(
-                'Рамка, колір ніку й тема ховаються, але налаштування зберігаються — повернуться, щойно знову оформите GameCon+.',
+                'Вимкніть автопродовження у вкладці «Оплата й підписки» — один перемикач. Підпискою з Google Play керуйте в Google Play. Доступ діятиме до кінця оплаченого строку.',
             ),
         ],
         [
-            tr('Як працює пробний період?'),
+            tr('Що буде, коли підписка закінчиться?'),
             tr(
-                'Один раз на акаунт, без картки й без автоматичного списання. Наприкінці нагадаємо — продовжите, лише якщо сподобається.',
+                'Оформлення сховається, ліміти стануть звичайними. Створене вами не видаляється, а налаштування повернуться з новою підпискою.',
             ),
         ],
         [
-            tr('Чим GameCon+ для сім’ї відрізняється від особистого?'),
+            tr('Чи можна подарувати?'),
             tr(
-                'Його оформлює лідер для всієї сім’ї: значок і кольори сім’ї, більше голосових кімнат. Особистий GameCon+ — для вашого профілю.',
-            ),
-        ],
-        [
-            tr('Можна подарувати GameCon+ другові?'),
-            tr(
-                'Так: на сторінці GameCon+ оберіть друга, напишіть побажання й день вручення. Оплата разова, без підписки.',
+                'Так: другу — з листівкою й датою вручення, своїй сім’ї, клану чи гільдії — одразу для всіх. Оплата разова.',
             ),
         ],
         [
@@ -214,145 +435,187 @@ export default function PlusCompare(props: Props) {
                 'Для добровільного повернення GameCon+ зверніться до підтримки протягом 24 годин після оплати. Програма доступна раз на 90 днів. Законні вимоги розглядаємо окремо. Для покупок у Google Play дивіться розділ 10 політики повернення.',
             ),
         ],
-        [
-            tr('Чи можна оплатити в застосунку?'),
-            tr(
-                'У версії з Google Play ціни й оплату надає Google Play. На сайті та у версії із сайту можна платити через plata by mono карткою Visa або Mastercard.',
-            ),
-        ],
     ];
 
     return (
         <>
-            <Head title={tr('Тарифи GameCon+')} />
-            <h1 className="sr-only">{tr('Тарифи GameCon+')}</h1>
-            <div className="mx-auto max-w-5xl space-y-3.5">
-                <PlusTabs current="plus" />
+            <Head title={tr('Усі підписки GameCon')} />
+            <div className="mx-auto max-w-6xl space-y-5">
+                <PlusTabs current="compare" />
 
-                <section className="grid gap-3 md:grid-cols-3">
-                    <div className="gc-solid flex flex-col rounded-2xl p-3.5">
-                        <p className="font-display text-lg font-bold text-white">
-                            {tr('Безкоштовно')}
-                        </p>
-                        <p className="mt-1 text-sm text-white/55">
-                            {tr(
-                                'Усе головне: стрічка, чати, сім’ї, кіно, музика.',
-                            )}
-                        </p>
-                        <p className="mt-4 font-display text-3xl font-bold text-white">
-                            0 ₴
-                        </p>
-                    </div>
-                    <div className="gc-solid relative flex flex-col rounded-2xl p-3.5 ring-2 ring-primary/60">
-                        <p className="flex items-center gap-2 font-display text-lg font-bold text-white">
-                            <PlusBadge className="size-6" />
-                            GameCon+
-                        </p>
-                        <p className="mt-1 text-sm text-white/55">
-                            {tr('Оформлення, більше місця й зручності.')}
-                        </p>
-                        <p className="mt-4 font-display text-3xl font-bold text-white">
-                            {month ? uah(month.price) : '—'}
-                            <span className="ml-1 text-sm font-medium text-white/45">
-                                {tr('/ місяць')}
-                            </span>
-                        </p>
-                        {year && (
-                            <p className="mt-1 text-sm text-white/60">
-                                {tr('або {price} на рік', {
-                                    price: uah(year.price),
-                                })}
-                                {saving > 0 && (
-                                    <span className="ml-1.5 rounded-md bg-emerald-500/15 px-1.5 py-0.5 text-xs font-semibold text-emerald-300">
-                                        {tr('−{n}%', { n: saving })}
-                                    </span>
-                                )}
-                                {saved > 0 && (
-                                    <span className="mt-1 block">
-                                        {tr('Економія за рік — {sum}', {
-                                            sum: money(saved),
-                                        })}
-                                    </span>
-                                )}
-                            </p>
+                <header className="px-1">
+                    <h1 className="font-display text-2xl font-bold text-balance text-(--gc-text) sm:text-3xl">
+                        {tr('Яка підписка для чого')}
+                    </h1>
+                    <p className="mt-2 max-w-2xl text-(--gc-text-2)">
+                        {tr(
+                            'Кожна відповідає за своє, купувати всі не треба. Усе головне на GameCon працює безкоштовно.',
                         )}
-                        <Link
-                            href="/plus"
-                            className="mt-4 inline-flex h-10 items-center justify-center rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground"
-                        >
+                    </p>
+                </header>
+
+                <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                    <Plan
+                        mark="gamecon"
+                        name="GameCon+"
+                        who={tr('Для вас і вашого профілю')}
+                        price={month}
+                        note={
+                            year !== null &&
+                            tr('або {price} на рік', { price: uah(year) }) +
+                                (percent > 0
+                                    ? `, ${tr('на {n}% дешевше', { n: percent })}`
+                                    : '')
+                        }
+                        gives={[
+                            tr('Колір ніку, рамки, теми, GIF-аватар'),
+                            tr('Більше персонажів, фото й файлів'),
+                            tr('Додаткові реакції та стікери'),
+                        ]}
+                    >
+                        <Link href="/plus" className={solid}>
                             {state.active
                                 ? tr('Мій GameCon+')
                                 : state.trial
                                   ? tr('Спробувати {n} днів безкоштовно', {
                                         n: props.trial_days,
                                     })
-                                  : tr('Підписатися')}
+                                  : tr('Обрати')}
                         </Link>
-                    </div>
-                    <div className="gc-solid flex flex-col rounded-2xl p-3.5">
-                        <p className="font-display text-lg font-bold text-white">
-                            {tr('GameCon+ для сім’ї')}
-                        </p>
-                        <p className="mt-1 text-sm text-white/55">
-                            {tr('Оформлює лідер для всієї сім’ї.')}
-                        </p>
-                        <p className="mt-4 font-display text-3xl font-bold text-white">
-                            {family ? uah(family.price) : '—'}
-                            <span className="ml-1 text-sm font-medium text-white/45">
-                                {tr('/ місяць')}
-                            </span>
-                        </p>
-                        {props.family_discount > 0 && (
-                            <p className="mt-1 text-sm text-white/60">
-                                {tr('−{n}% лідерам з власним GameCon+', {
-                                    n: props.family_discount,
-                                })}
-                            </p>
-                        )}
-                    </div>
-                </section>
+                    </Plan>
+                    {has('clan') && (
+                        <>
+                            <Plan
+                                mark="clan"
+                                name={tr('Клан+')}
+                                who={tr('Для клану, який росте')}
+                                price={price('clan_month')}
+                                note={tr('Одна оплата на весь клан')}
+                                gives={groupGives}
+                            >
+                                <GroupAction list={clans} type="clan" />
+                            </Plan>
+                            <Plan
+                                mark="guild"
+                                name={tr('Гільдія+')}
+                                who={tr('Те саме, але для гільдії')}
+                                price={price('clan_month')}
+                                note={tr('Одна оплата на всю гільдію')}
+                                gives={groupGives}
+                            >
+                                <GroupAction list={guilds} type="guild" />
+                            </Plan>
+                        </>
+                    )}
+                    {dev && (
+                        <Plan
+                            mark="dev"
+                            name="Dev Pro"
+                            who={tr('Для тих, хто робить ботів і застосунки')}
+                            price={price('dev_pro_month')}
+                            gives={[
+                                ...(dev.bots
+                                    ? [
+                                          tr('{n} команд бота замість {m}', {
+                                              n: dev.bots.commands,
+                                              m: dev.free.bots.commands,
+                                          }),
+                                      ]
+                                    : []),
+                                ...(dev.ai_quota !== null
+                                    ? [tr('ШІ-відповіді для бота')]
+                                    : []),
+                                ...(dev.rate !== null
+                                    ? [tr('Більше запитів до API')]
+                                    : []),
+                            ]}
+                        >
+                            <Link
+                                href="/developers/pro"
+                                className={dev.active ? quiet : solid}
+                            >
+                                {dev.active ? tr('Мій Dev Pro') : tr('Обрати')}
+                            </Link>
+                        </Plan>
+                    )}
+                </div>
 
-                <section className="gc-solid overflow-x-auto rounded-2xl">
-                    <table className="w-full min-w-[560px] text-sm">
+                {more.length > 0 && (
+                    <ul className="gc-solid divide-y divide-(--gc-hairline) rounded-2xl px-5">
+                        {more.map(([name, text, cost, href]) => (
+                            <li key={href}>
+                                <Link
+                                    href={href}
+                                    className="group flex flex-wrap items-baseline gap-x-4 gap-y-0.5 py-3.5"
+                                >
+                                    <span className="font-semibold text-(--gc-text) underline-offset-4 group-hover:underline sm:w-56">
+                                        {name}
+                                    </span>
+                                    <span className="order-last w-full text-sm text-(--gc-text-2) sm:order-none sm:w-auto sm:flex-1">
+                                        {text}
+                                    </span>
+                                    {cost !== null && (
+                                        <span className="ml-auto font-semibold text-(--gc-text) tabular-nums">
+                                            {uah(cost)}
+                                            <span className="ml-1 text-sm font-normal text-(--gc-text-2)">
+                                                {tr('/ місяць')}
+                                            </span>
+                                        </span>
+                                    )}
+                                </Link>
+                            </li>
+                        ))}
+                    </ul>
+                )}
+
+                <section className="gc-solid rounded-2xl p-3.5 sm:p-5">
+                    <h2 className="px-1.5 font-display text-xl font-bold text-(--gc-text)">
+                        {tr('Безкоштовно й з підпискою')}
+                    </h2>
+                    <table className="mt-3 w-full table-fixed text-sm text-(--gc-text)">
                         <thead>
-                            <tr className="text-xs text-white/45">
-                                <th className="px-4 py-3 text-left font-medium">
+                            <tr className="text-left text-(--gc-text-2)">
+                                <th className="px-1.5 py-2 font-medium">
                                     {tr('Можливість')}
                                 </th>
-                                <th className="w-28 px-2 py-3 font-medium">
-                                    {tr('Безкоштовно')}
+                                <th className="w-[5.5rem] py-2 text-center font-medium sm:w-36">
+                                    {tr('Без неї')}
                                 </th>
-                                <th className="w-28 px-2 py-3 font-semibold text-white">
-                                    GameCon+
-                                </th>
-                                <th className="w-28 px-2 py-3 font-medium">
-                                    {tr('Сім’я')}
+                                <th className="w-[5.5rem] py-2 text-center font-medium sm:w-36">
+                                    {tr('З нею')}
                                 </th>
                             </tr>
                         </thead>
-                        {rows.map((g) => (
-                            <tbody key={g.group}>
+                        {blocks.map((block) => (
+                            <tbody key={block.id}>
                                 <tr>
                                     <th
-                                        colSpan={4}
-                                        className="bg-white/[0.03] px-4 py-2 text-left text-xs font-semibold text-white/55"
+                                        colSpan={3}
+                                        scope="colgroup"
+                                        className="px-1.5 pt-6 pb-2 text-left"
                                     >
-                                        {g.group}
+                                        <span className="flex items-center gap-2.5 text-base font-bold">
+                                            {block.mark}
+                                            {block.name}
+                                        </span>
                                     </th>
                                 </tr>
-                                {g.items.map((r) => (
-                                    <tr key={r.label}>
-                                        <td className="px-4 py-2.5 text-white/80">
-                                            {r.label}
+                                {block.rows.map(([label, free, paid]) => (
+                                    <tr
+                                        key={label}
+                                        className="border-t border-(--gc-hairline)"
+                                    >
+                                        <th
+                                            scope="row"
+                                            className="px-1.5 py-2.5 text-left font-normal"
+                                        >
+                                            {label}
+                                        </th>
+                                        <td className="py-2.5 text-center text-(--gc-text-2)">
+                                            <Value v={free} />
                                         </td>
-                                        <td className="px-2 py-2.5 text-center text-white/60">
-                                            <Value v={r.free} />
-                                        </td>
-                                        <td className="bg-primary/[0.06] px-2 py-2.5 text-center">
-                                            <Value v={r.plus} />
-                                        </td>
-                                        <td className="px-2 py-2.5 text-center text-white/60">
-                                            <Value v={r.family ?? false} />
+                                        <td className="py-2.5 text-center">
+                                            <Value v={paid} />
                                         </td>
                                     </tr>
                                 ))}
@@ -361,68 +624,35 @@ export default function PlusCompare(props: Props) {
                     </table>
                 </section>
 
-                <section className="gc-solid rounded-2xl p-3.5">
-                    <h2 className="mb-3 font-display text-lg font-bold text-white">
+                <section className="gc-solid rounded-2xl p-3.5 sm:p-5">
+                    <h2 className="px-1.5 font-display text-xl font-bold text-(--gc-text)">
                         {tr('Часті питання')}
                     </h2>
-                    <ul className="space-y-1">
+                    <div className="mt-2 divide-y divide-(--gc-hairline)">
                         {faq.map(([q, a], i) => (
-                            <li key={q}>
-                                <button
-                                    type="button"
-                                    aria-expanded={open === i}
-                                    onClick={() =>
-                                        setOpen(open === i ? null : i)
-                                    }
-                                    className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold text-white hover:bg-white/[0.04]"
-                                >
+                            <details key={q} open={i === 0} className="group">
+                                <summary className="flex cursor-pointer list-none items-center gap-3 rounded-lg px-1.5 py-3.5 font-semibold text-(--gc-text)">
                                     <span className="flex-1">{q}</span>
-                                    <ChevronDown
-                                        className={cn(
-                                            'size-4 shrink-0 text-white/50 transition-transform',
-                                            open === i && 'rotate-180',
-                                        )}
-                                    />
-                                </button>
-                                <AnimatePresence initial={false}>
-                                    {open === i && (
-                                        <m.p
-                                            initial={
-                                                reduce
-                                                    ? false
-                                                    : { height: 0, opacity: 0 }
-                                            }
-                                            animate={{
-                                                height: 'auto',
-                                                opacity: 1,
-                                            }}
-                                            exit={
-                                                reduce
-                                                    ? { opacity: 0 }
-                                                    : { height: 0, opacity: 0 }
-                                            }
-                                            transition={{ duration: 0.2 }}
-                                            className="overflow-hidden px-3 pb-3 text-sm leading-relaxed text-white/65"
-                                        >
-                                            {a}
-                                        </m.p>
-                                    )}
-                                </AnimatePresence>
-                            </li>
+                                    <ChevronDown className="size-4 shrink-0 text-(--gc-text-2) transition-transform group-open:rotate-180" />
+                                </summary>
+                                <p className="max-w-3xl px-1.5 pb-4 leading-relaxed text-(--gc-text-2)">
+                                    {a}
+                                </p>
+                            </details>
                         ))}
-                    </ul>
-                    <p className="mt-3 px-3 text-xs text-white/45">
-                        {tr('Ціни й умови оплати —')}{' '}
+                    </div>
+                    <p className="mt-3 px-1.5 text-sm text-(--gc-text-2)">
+                        {tr('Докладно:')}{' '}
                         <Link
                             href="/pricing"
-                            className="text-sky-400 hover:underline"
+                            className="underline underline-offset-4"
                         >
-                            {tr('сторінка «Ціни»')}
+                            {tr('ціни')}
                         </Link>
                         {', '}
                         <Link
                             href="/refund-policy"
-                            className="text-sky-400 hover:underline"
+                            className="underline underline-offset-4"
                         >
                             {tr('повернення коштів')}
                         </Link>
