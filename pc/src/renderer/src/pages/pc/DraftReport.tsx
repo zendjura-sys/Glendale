@@ -49,8 +49,8 @@ export function DraftReportPage({ family }: { family: string | null }) {
     }, [load]);
 
     const picked = useMemo(() => frames.filter((f) => !off.includes(f.id)), [frames, off]);
-    if (plugins?.family_report_drafts === false || (sections && !sections.includes('families'))) return <Loading error="Чернетки звітів зараз вимкнено." />;
-    if (!families.data) return <Loading error={families.error} />;
+    if (plugins?.family_report_drafts === false || (sections && !sections.includes('families'))) return <Loading id="pc-report-off" like="form" error="Чернетки звітів зараз вимкнено." />;
+    if (!families.data) return <Loading id="pc-report" like="form" error={families.error} />;
 
     const config = page.data?.config;
     const drafts = page.data?.drafts ?? [];
@@ -143,7 +143,7 @@ export function DraftReportPage({ family }: { family: string | null }) {
                                     </Field>
                                 )}
                                 {!config ? (
-                                    <Loading error={page.error} />
+                                    <Loading id="pc-report-page" like="form" error={page.error} />
                                 ) : (
                                     <>
                                         {drafts.length > 0 && (
