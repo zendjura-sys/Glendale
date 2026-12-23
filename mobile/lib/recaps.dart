@@ -4,13 +4,17 @@ import 'package:flutter/material.dart';
 import 'skeletons.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
+
 import 'api.dart';
 import 'i18n.dart';
 import 'state.dart';
 import 'theme.dart';
+import 'web_links.dart';
 import 'widgets.dart';
 
-/// Розумні сповіщення: зведення раз на день, «Що пропустили», «Цього дня», «Мій тиждень» — як на сайті.
+/// Розумні сповіщення: зведення раз на день, «Що пропустили», «Цього дня», «Мій тиждень», «Підсумок дня» — як на сайті.
 class SmartNotifySettings extends StatefulWidget {
   const SmartNotifySettings({super.key});
 
@@ -54,6 +58,7 @@ class _SmartNotifySettingsState extends State<SmartNotifySettings> {
       _switch('missed_you', tr('Що пропустили'), tr('Після тижня без GameCon — push і лист з головним, не частіше разу на тиждень.')),
       _switch('memories_notify', tr('Цього дня'), tr('Нагадування про ваші записи цього дня минулих років.')),
       _switch('my_week', tr('Мій тиждень'), tr('Щонеділі ввечері — коротка історія тижня: ігри, друзі, моменти, XP.')),
+      if (AppScope.read(context).session.pluginOn('day_recap')) _switch('day_recap', tr('Підсумок дня'), tr('Після 19:00 у лобі коротка картка: друзі, сім’я, повідомлення, серія й плани на завтра.')),
     ]);
   }
 }
@@ -65,6 +70,179 @@ void showSmartNotifySettings(BuildContext context) => showModalBottomSheet<void>
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
       builder: (_) => ArcticGlassSheetSurface(child: SafeArea(child: Padding(padding: const EdgeInsets.fromLTRB(18, 16, 18, 12), child: const SmartNotifySettings()))),
     );
+
+/// Адреса підсумку дня: застосунок знає лише зсув годинника пристрою, пояс добирає сервер.
+String dayRecapPath() => '/day-recap?offset=${DateTime.now().timeZoneOffset.inMinutes}';
+
+const _dayIcons = {
+  'new_friends': LucideIcons.userPlus,
+  'friend_posts': LucideIcons.newspaper,
+  'responses': LucideIcons.heart,
+  'group_members': LucideIcons.usersRound,
+  'family_reports': LucideIcons.clipboardList,
+  'messages': LucideIcons.mailOpen,
+  'unread': LucideIcons.mail,
+  'achievements': LucideIcons.award,
+  'quests': LucideIcons.listChecks,
+  'games': LucideIcons.gamepad2,
+  'streak': LucideIcons.flame,
+  'event': LucideIcons.calendarDays,
+  'shift': LucideIcons.calendarClock,
+  'birthdays': LucideIcons.cake,
+};
+
+String daySectionTitle(String key) => switch (key) {
+      'friends' => tr('Друзі'),
+      'groups' => tr('Сім’я і клан'),
+      'messages' => tr('Повідомлення'),
+      'progress' => tr('Твій день'),
+      _ => tr('Завтра'),
+    };
+
+/// Рядок підсумку: головне й уточнення (імена, година, XP).
+(String, String?) dayRowText(Map<String, dynamic> row) {
+  final n = intOf(row['n']);
+  final list = row['names'];
+  final names = list is List && list.isNotEmpty ? list.join(', ') : null;
+  final at = DateTime.tryParse(text(row['at']) ?? '')?.toLocal();
+  final time = at == null ? null : '${'${at.hour}'.padLeft(2, '0')}:${'${at.minute}'.padLeft(2, '0')}';
+  return switch (text(row['kind'])) {
+    'new_friends' => ('$n ${plural(n, 'новий друг', 'нові друзі', 'нових друзів')}', names),
+    'friend_posts' => ('$n ${plural(n, 'запис друзів', 'записи друзів', 'записів друзів')}', null),
+    'responses' => ('$n ${plural(n, 'відгук на твоє', 'відгуки на твоє', 'відгуків на твоє')}', null),
+    'group_members' => ('$n ${plural(n, 'новий учасник', 'нові учасники', 'нових учасників')}', text(row['name'])),
+    'family_reports' => ('$n ${plural(n, 'звіт за день', 'звіти за день', 'звітів за день')}', text(row['name'])),
+    'messages' => ('$n ${plural(n, 'повідомлення за день', 'повідомлення за день', 'повідомлень за день')}', null),
+    'unread' => ('$n ${plural(n, 'непрочитана розмова', 'непрочитані розмови', 'непрочитаних розмов')}', null),
+    'achievements' => ('$n ${plural(n, 'нове досягнення', 'нові досягнення', 'нових досягнень')}', names),
+    'quests' => ('$n ${plural(n, 'завдання виконано', 'завдання виконано', 'завдань виконано')}', intOf(row['xp']) > 0 ? '+${intOf(row['xp'])} XP' : null),
+    'games' => ('$n ${plural(n, 'гра сьогодні', 'гри сьогодні', 'ігор сьогодні')}', names),
+    'streak' => ('${tr('Серія')}: $n ${plural(n, 'день', 'дні', 'днів')}', intOf(row['best']) > n ? tr('Найкраща: {n}', {'n': intOf(row['best'])}) : null),
+    'birthdays' => ('$n ${plural(n, 'день народження', 'дні народження', 'днів народження')}', names),
+    _ => (text(row['name']) ?? '', time),
+  };
+}
+
+/// Сторінка сайту з підсумку: свій екран застосунку, а якщо такого немає — сайт у вбудованому браузері.
+void openRecapLink(BuildContext context, String href) {
+  final me = text(AppScope.read(context).session.me?['username']);
+  if (me != null && href == '/$me') {
+    context.push('/u/$me');
+    return;
+  }
+  final uri = Uri.parse(absolute(href)!);
+  final route = appRouteForSiteLink(GoRouter.of(context), uri);
+  if (route != null) {
+    context.push(route);
+  } else {
+    launchUrl(uri, mode: LaunchMode.inAppBrowserView);
+  }
+}
+
+class DayRecapRow extends StatelessWidget {
+  const DayRecapRow({required this.row, this.onOpen, super.key});
+  final Map<String, dynamic> row;
+  final void Function(String href)? onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final (title, note) = dayRowText(row);
+    final href = text(row['href']);
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: href == null ? null : () => onOpen != null ? onOpen!(href) : openRecapLink(context, href),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 48),
+        child: Row(children: [
+          Icon(_dayIcons[row['kind']] ?? LucideIcons.calendarDays, size: 20, color: muted),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(title, style: body(14, weight: FontWeight.w600), maxLines: 2, overflow: TextOverflow.ellipsis),
+              if (note != null) Text(note, style: body(12.5, color: muted), maxLines: 1, overflow: TextOverflow.ellipsis),
+            ]),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+/// Коротка картка лобі: по одному рядку з розділу (до чотирьох) і кнопки «Увесь підсумок» та «Сховати».
+class DayRecapCard extends StatelessWidget {
+  const DayRecapCard({required this.day, required this.onHide, this.onOpen, super.key});
+  final Map<String, dynamic> day;
+  final VoidCallback onHide;
+  final void Function(String href)? onOpen;
+
+  /// Чи є що показувати: сервер зібрав підсумок і людина не сховала його на сьогодні.
+  static bool visible(Map<String, dynamic> day) => day['ready'] == true && day['hidden'] != true && maps(day['sections']).isNotEmpty;
+
+  @override
+  Widget build(BuildContext context) {
+    final sections = [for (final s in maps(day['sections'])) maps(s['rows'])];
+    final rows = [for (final r in sections) ...r.take(1), for (final r in sections) ...r.skip(1)].take(4);
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      for (final row in rows) DayRecapRow(row: row, onOpen: onOpen),
+      const SizedBox(height: 8),
+      Row(children: [
+        Expanded(child: GhostButton(label: tr('Увесь підсумок'), compact: true, onPressed: () => onOpen != null ? onOpen!('/day-recap') : context.push('/day-recap'))),
+        const SizedBox(width: 8),
+        RoundIcon(icon: LucideIcons.x, tooltip: tr('Сховати на сьогодні'), onTap: onHide),
+      ]),
+    ]);
+  }
+}
+
+/// «Підсумок дня» повністю: друзі, сім’я й клан, повідомлення, свій день і завтра.
+class DayRecapView extends StatelessWidget {
+  const DayRecapView({required this.day, this.onOpen, super.key});
+  final Map<String, dynamic> day;
+  final void Function(String href)? onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    if (day['enabled'] == false) {
+      return EmptyState(icon: LucideIcons.moonStar, title: tr('Підсумок дня вимкнено'), text: tr('Увімкнути його можна в налаштуваннях сповіщень.'));
+    }
+    if (day['ready'] != true) {
+      return EmptyState(
+        icon: LucideIcons.moonStar,
+        title: tr('Підсумку поки немає'),
+        text: tr('Він збирається після {h}:00, якщо за день сталося щось нове.', {'h': intOf(day['from_hour'])}),
+      );
+    }
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      for (final section in maps(day['sections'])) ...[
+        Glass(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text(daySectionTitle(text(section['key']) ?? ''), style: display(16)),
+            const SizedBox(height: 4),
+            for (final row in maps(section['rows'])) DayRecapRow(row: row, onOpen: onOpen),
+          ]),
+        ),
+        const SizedBox(height: 12),
+      ],
+    ]);
+  }
+}
+
+class DayRecapScreen extends StatelessWidget {
+  const DayRecapScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final api = AppScope.read(context).session.api;
+    return Remote(
+      load: () => api.get(Api.site(dayRecapPath())),
+      builder: (d, reload) => ScreenScroll(onRefresh: reload, children: [
+        PageTitle(tr('Підсумок дня'), trailing: RoundIcon(icon: LucideIcons.settings2, tooltip: tr('Розумні сповіщення'), onTap: () => showSmartNotifySettings(context))),
+        DayRecapView(day: d.containsKey('day') ? mapOf(d['day']) : d),
+      ]),
+    );
+  }
+}
 
 /// «Мій тиждень»: дні в грі, нові друзі, моменти, записи, XP і ігри тижня.
 class MyWeekScreen extends StatelessWidget {
@@ -91,7 +269,10 @@ class MyWeekScreen extends StatelessWidget {
             );
         final gained = week['xp_gained'];
         return ScreenScroll(onRefresh: reload, children: [
-          PageTitle(tr('Мій тиждень')),
+          PageTitle(
+            tr('Мій тиждень'),
+            trailing: AppScope.read(context).session.pluginOn('day_recap') ? RoundIcon(icon: LucideIcons.moonStar, tooltip: tr('Підсумок дня'), onTap: () => context.push('/day-recap')) : null,
+          ),
           Row(children: [
             tile(LucideIcons.gamepad2, intOf(week['play_days']), tr('Днів у грі')),
             const SizedBox(width: 8),

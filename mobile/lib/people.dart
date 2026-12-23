@@ -35,6 +35,7 @@ import 'site_parity.dart';
 import 'widgets.dart';
 import 'i18n.dart';
 import 'profile_skins.dart';
+import 'clip_showcase.dart';
 import 'profile_social.dart';
 import 'extras.dart';
 import 'skeletons.dart';
@@ -1091,6 +1092,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
         ),
         if (open) ProfileSocialBlocks(username: name, isSelf: self),
+        if (open && data['clipShowcase'] is List) ClipShowcasePanel(clips: maps(data['clipShowcase']), isSelf: self, onSaved: _load),
         if (open) StreamSchedulePanel(username: name, isSelf: self),
         if (open && recordingsOn(context) && intOf(profile['id']) > 0) ...[
           const SizedBox(height: 12),

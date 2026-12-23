@@ -17,6 +17,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'api.dart';
 import 'i18n.dart';
+import 'recaps.dart';
 import 'state.dart';
 import 'streamer_media.dart';
 import 'theme.dart';
@@ -41,6 +42,8 @@ class _LobbyBlocksState extends State<LobbyBlocks> {
   bool ready = false;
   bool busy = false;
   Map<String, dynamic> party = const {};
+  Map<String, dynamic> day = const {};
+  DateTime? _dayAt;
   Timer? timer;
 
   /// Ключ віджета на сайті → модуль, без якого блоку немає.
@@ -74,6 +77,7 @@ class _LobbyBlocksState extends State<LobbyBlocks> {
   Future<void> _load() async {
     final session = AppScope.read(context).session;
     if (session.token == null) return;
+    unawaited(_loadDay());
     // Чотири незалежні запити — паралельно: блок оновлюється за час найповільнішого, а не їх суми.
     Future<T> optional<T>(bool on, T fallback, Future<T> Function() load) async {
       if (!on) return fallback;
@@ -106,6 +110,33 @@ class _LobbyBlocksState extends State<LobbyBlocks> {
     }
   }
 
+  /// «Підсумок дня»: лише ввечері (решту вирішує сервер) і не частіше разу на 15 хвилин.
+  Future<void> _loadDay() async {
+    final session = AppScope.read(context).session;
+    final now = DateTime.now();
+    if (session.token == null || !session.pluginOn('day_recap')) return;
+    if (now.hour < 19) {
+      if (day.isNotEmpty) setState(() => day = const {});
+      _dayAt = null;
+      return;
+    }
+    if (_dayAt != null && now.difference(_dayAt!).inMinutes < 15) return;
+    _dayAt = now;
+    try {
+      final next = await session.api.get(Api.site(dayRecapPath()));
+      if (mounted) setState(() => day = mapOf(next));
+    } catch (_) {
+      _dayAt = null;
+    }
+  }
+
+  Future<void> _hideDay() async {
+    final api = AppScope.read(context).session.api;
+    final before = day;
+    setState(() => day = const {});
+    if (!await attempt(context, () => api.post(Api.site('/day-recap/hide'))) && mounted) setState(() => day = before);
+  }
+
   Future<void> _toggleReady() async {
     final api = AppScope.read(context).session.api;
     setState(() => busy = true);
@@ -134,6 +165,12 @@ class _LobbyBlocksState extends State<LobbyBlocks> {
       widget.composer,
       if (widget.showWidgets) ...[
         ?_partyBlock(context),
+        if (DayRecapCard.visible(day))
+          _LobbyCard(
+            badge: tr('Підсумок дня'),
+            tone: _Tone.accent,
+            child: DayRecapCard(day: day, onHide: _hideDay),
+          ),
         ...[
           for (final key in order)
             if (allowed(key)) _block(context, key),

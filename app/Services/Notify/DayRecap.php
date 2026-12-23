@@ -63,6 +63,22 @@ class DayRecap
     }
 
     /**
+     * Застосунок знає лише зсув годинника пристрою (хвилини від UTC), а не назву поясу:
+     * лишаємо відомий пояс, якщо він збігається, інакше київський або перший із таким зсувом.
+     */
+    public function zoneFor(User $user, int $offset): string
+    {
+        $fits = fn (string $tz) => CarbonImmutable::now($tz)->utcOffset() === $offset;
+        foreach ([$this->zone($user), self::TZ] as $tz) {
+            if ($fits($tz)) {
+                return $tz;
+            }
+        }
+
+        return collect(DateTimeZone::listIdentifiers())->first($fits) ?? self::TZ;
+    }
+
+    /**
      * @return array{enabled: bool, ready: bool, hidden: bool, from_hour: int, date: string, tz: string, sections: list<array{key: string, rows: list<array<string, mixed>>}>}
      */
     public function for(User $user, ?string $tz = null): array

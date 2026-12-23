@@ -188,6 +188,19 @@ class AppSiteParityTest extends TestCase
         $this->withToken($this->app_token($user))->getJson('/api/v1/site/plus/household')->assertOk()->assertJsonPath('max', 4);
     }
 
+    public function test_app_bridge_has_day_recap_and_clip_showcase(): void
+    {
+        $routes = collect(Route::getRoutes()->getRoutes())->map(fn ($r) => $r->methods()[0].' '.$r->uri());
+        foreach (['GET day-recap', 'POST day-recap/hide', 'GET profile/clips', 'PUT profile/clips', 'PATCH moments/{moment}/visibility'] as $route) {
+            $this->assertTrue($routes->contains($route), $route);
+            $this->assertTrue($routes->contains(str_replace(' ', ' api/v1/site/', $route)), 'bridge: '.$route);
+        }
+        $user = User::factory()->create();
+        $token = $this->app_token($user);
+        $this->withToken($token)->getJson('/api/v1/site/profile/clips')->assertOk()->assertJsonStructure(['max', 'pinned', 'clips']);
+        $this->withToken($token)->getJson('/api/v1/site/u/'.$user->username)->assertOk()->assertJsonPath('clipShowcase', []);
+    }
+
     public function test_app_bridge_has_match_predictions(): void
     {
         $routes = collect(Route::getRoutes()->getRoutes())->map(fn ($r) => $r->methods()[0].' '.$r->uri());

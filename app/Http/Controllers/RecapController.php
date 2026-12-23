@@ -44,8 +44,11 @@ class RecapController extends Controller
     public function day(Request $request, DayRecap $recap): JsonResponse|Response
     {
         app(Plugins::class)->ensure('day_recap');
-        $data = $request->validate(['tz' => ['nullable', 'string', 'max:64']]);
+        $data = $request->validate(['tz' => ['nullable', 'string', 'max:64'], 'offset' => ['nullable', 'integer', 'between:-840,840']]);
         $user = $request->user();
+        if (! isset($data['tz']) && isset($data['offset'])) {
+            $data['tz'] = $recap->zoneFor($user, (int) $data['offset']);
+        }
         $tz = $recap->zone($user, $data['tz'] ?? null);
         // Пам’ятаємо пояс: вечірнє зведення у фоні теж має знати, чи настав вечір у людини.
         if (isset($data['tz']) && $data['tz'] === $tz && $user->pref('tz', DayRecap::TZ) !== $tz) {

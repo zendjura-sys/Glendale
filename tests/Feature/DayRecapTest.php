@@ -83,6 +83,22 @@ class DayRecapTest extends TestCase
         $this->getJson('/day-recap?tz=Nowhere/Town')->assertOk()->assertJsonPath('tz', 'America/New_York');
     }
 
+    public function test_app_sends_only_the_clock_offset(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-23 19:05', 'America/New_York'));
+        $me = User::factory()->create();
+        $this->actingAs($me);
+
+        // Невідомий пояс: перший зі зсувом пристрою, і день рахується за ним.
+        $tz = $this->getJson('/day-recap?offset=-300')->assertOk()->assertJsonPath('date', '2026-12-23')->json('tz');
+        $this->assertSame(-300, now($tz)->utcOffset());
+        // Київський зсув — Київ; відомий точний пояс із тим самим зсувом не губиться.
+        $this->getJson('/day-recap?offset=120')->assertJsonPath('tz', DayRecap::TZ);
+        $this->getJson('/day-recap?tz=Europe/Helsinki')->assertJsonPath('tz', 'Europe/Helsinki');
+        $this->getJson('/day-recap?offset=120')->assertJsonPath('tz', 'Europe/Helsinki');
+        $this->getJson('/day-recap?offset=9999')->assertStatus(422);
+    }
+
     public function test_quiet_day_shows_nothing(): void
     {
         $this->travelTo(Carbon::parse('2026-12-23 20:00', DayRecap::TZ));
