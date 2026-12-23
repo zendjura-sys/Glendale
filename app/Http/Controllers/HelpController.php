@@ -152,10 +152,42 @@ class HelpController extends Controller
         }
 
         return Inertia::render($component, $props)->withViewData([
+            'seoText' => $this->text($title, $description, $props, $seo['seoBreadcrumbs'] ?? []),
             ...$seo,
             'seoTitle' => $t->line($title),
             'seoDescription' => $t->line($description),
         ]);
+    }
+
+    /**
+     * Текст сторінки звичайним HTML — для пошуковиків і браузерів без JavaScript.
+     *
+     * @param  array<string, mixed>  $props
+     * @param  list<array{0: string, 1: string}>  $crumbs
+     * @return array<string, mixed>
+     */
+    private function text(string $title, string $lead, array $props, array $crumbs): array
+    {
+        $plain = fn (string $text): string => (string) preg_replace('/\[([^\]]+)\]\([^)]*\)/u', '$1', $this->line($text));
+        $links = fn (string $category, array $articles): array => array_map(fn (array $a) => [
+            'title' => $this->line($a['title']), 'href' => '/help/'.$category.'/'.$a['slug'],
+        ], $articles);
+        $groups = isset($props['article']) ? [] : (isset($props['category']) ? [$props['category']] : ($props['categories'] ?? []));
+
+        return [
+            'h1' => $this->line($title),
+            'lead' => $this->line($lead),
+            'crumbs' => $crumbs,
+            'blocks' => array_map(fn (array $block) => [
+                'type' => $block['type'],
+                'text' => isset($block['text']) ? $plain($block['text']) : null,
+                'items' => array_map($plain, $block['items'] ?? []),
+            ], $props['article']['blocks'] ?? []),
+            'sections' => array_map(fn (array $group) => [
+                'title' => $this->line($group['title']),
+                'links' => $links($group['slug'], $group['articles'] ?? []),
+            ], $groups),
+        ];
     }
 
     /** Рядок мовою відвідувача (для розмітки пошуковиків). */

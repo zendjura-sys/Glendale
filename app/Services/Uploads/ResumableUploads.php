@@ -151,6 +151,7 @@ class ResumableUploads
     public function prune(): int
     {
         $count = 0;
+        clearstatcache();
         foreach (glob($this->root().'/*/*') ?: [] as $path) {
             if (is_file($path) && filemtime($path) < now()->subHours(self::KEEP_HOURS)->getTimestamp()) {
                 $this->files->delete($path);

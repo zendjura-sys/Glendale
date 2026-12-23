@@ -101,7 +101,7 @@ class LegalController extends Controller
             'master' => $master,
             'translations' => $this->translations($document),
             'updated' => $legal['updated'],
-        ]);
+        ])->withViewData(['seoText' => ['h1' => __('ui.'.str_replace('-', '_', $document), [], $actual), 'html' => $html]]);
     }
 
     /**

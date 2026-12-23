@@ -22,6 +22,23 @@
             @endforeach
         </dl>
     @endif
+    {{-- Готовий HTML з наших шаблонів (правові документи): не текст людей. --}}
+    @if (! empty($text['html']))
+        {!! $text['html'] !!}
+    @endif
+    @foreach ($text['blocks'] ?? [] as $block)
+        @if ($block['type'] === 'h')
+            <h2>{{ $block['text'] ?? '' }}</h2>
+        @elseif (! empty($block['items']))
+            <ul>
+                @foreach ($block['items'] as $item)
+                    <li>{{ $item }}</li>
+                @endforeach
+            </ul>
+        @elseif (! empty($block['text']))
+            <p>{{ $block['text'] }}</p>
+        @endif
+    @endforeach
     @foreach ($text['sections'] ?? [] as $section)
         <section>
             <h2>{{ $section['title'] }}</h2>

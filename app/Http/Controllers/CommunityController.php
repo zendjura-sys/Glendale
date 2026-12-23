@@ -135,7 +135,16 @@ class CommunityController extends Controller
             'promoted' => $tab === 'discover' && $term === '' && app(Plugins::class)->on('community_promotion')
                 ? Community::query()->where('is_listed', true)->where('promoted_until', '>', now())->inRandomOrder()->limit(4)->get()->map($card)->values()->all()
                 : [],
-        ]);
+        ])->withViewData($user ? [] : ['seoText' => [
+            'h1' => 'Спільноти',
+            'lead' => 'Спільноти GameCon за інтересами: новини, обговорення, голосові канали й події.',
+            'sections' => [[
+                'title' => 'Відкриті спільноти',
+                // Гість може зайти лише в ті, що мають сторінку для гостей.
+                'links' => Community::query()->where('guest_view', true)->where('is_listed', true)->where('privacy', Community::PRIVACY_OPEN)->orderByDesc('members_count')->limit(60)->get()
+                    ->map(fn (Community $c) => ['title' => $c->name, 'href' => '/c/'.$c->slug.'/guest', 'text' => 'учасників: '.$c->members_count])->values()->all(),
+            ]],
+        ]]);
     }
 
     /** Шаблони для форми нової спільноти (сайт і застосунок). */

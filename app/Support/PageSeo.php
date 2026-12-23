@@ -97,6 +97,7 @@ class PageSeo
             'seoImage' => app(Plugins::class)->on('og_cards') ? app(OgCards::class)->profileUrl($user, $open) : ($user->avatar_path ? $user->avatar_url : null),
             'seoImageSize' => app(Plugins::class)->on('og_cards'),
             'seoType' => 'profile',
+            'seoText' => ['h1' => $user->name.' (@'.$user->username.')', 'lead' => $description, 'crumbs' => []],
             'seoEntity' => [
                 '@type' => 'ProfilePage',
                 '@id' => url('/'.$user->username).'#profile',
@@ -129,6 +130,22 @@ class PageSeo
             'seoDescription' => $about !== '' ? Str::limit(preg_replace('/\s+/u', ' ', $about) ?? $about, 200) : $community->name.' — спільнота в GameCon.',
             'seoImage' => $cards ? app(OgCards::class)->communityUrl($community) : $community->avatar_url,
             'seoImageSize' => $cards,
+            'seoEntity' => array_filter([
+                '@type' => 'Organization',
+                '@id' => url('/c/'.$community->slug.'/guest').'#community',
+                'name' => $community->name,
+                'url' => url('/c/'.$community->slug.'/guest'),
+                'description' => $about !== '' ? Str::limit($about, 300) : null,
+                'logo' => $community->avatar_url ?: null,
+                'foundingDate' => $community->created_at->toDateString(),
+                'interactionStatistic' => ['@type' => 'InteractionCounter', 'interactionType' => 'https://schema.org/JoinAction', 'userInteractionCount' => $community->members_count],
+            ], fn ($value) => $value !== null),
+            'seoText' => [
+                'h1' => $community->name,
+                'lead' => $about !== '' ? $about : $community->name.' — спільнота в GameCon.',
+                'crumbs' => [['GameCon', url('/')], ['Спільноти', url('/communities')], [$community->name, url('/c/'.$community->slug.'/guest')]],
+                'facts' => [['label' => 'Учасників', 'value' => (string) $community->members_count]],
+            ],
         ];
     }
 

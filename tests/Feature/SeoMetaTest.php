@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Community;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -53,6 +54,28 @@ class SeoMetaTest extends TestCase
         $this->assertCount(4, $crumbs['itemListElement']);
         $this->assertSame(url('/help'), $crumbs['itemListElement'][1]['item']);
         $this->assertSame($article['title'], $graph->firstWhere('@type', 'TechArticle')['headline']);
+    }
+
+    public function test_open_pages_have_plain_text_without_javascript(): void
+    {
+        $category = $this->getJson('/help')->json('categories.0');
+        $article = $category['articles'][0];
+        $this->get('/help/'.$category['slug'])->assertOk()->assertSee('<h1>'.$category['title'].'</h1>', false)->assertSee('/help/'.$category['slug'].'/'.$article['slug'].'">', false);
+        $this->get('/help/'.$category['slug'].'/'.$article['slug'])->assertOk()->assertSee('<h1>'.$article['title'].'</h1>', false)->assertDontSee('](/', false);
+        $this->get('/terms')->assertOk()->assertSee('id="section-1"', false)->assertSee('seo-static', false);
+
+        $user = User::factory()->create(['username' => 'seo.user', 'about' => 'Граю <b>щодня</b>']);
+        $this->get('/seo.user')->assertOk()->assertSee('<p>Граю &lt;b&gt;щодня&lt;/b&gt;</p>', false);
+        $user->update(['is_private' => true]);
+        $this->get('/seo.user')->assertDontSee('щодня');
+
+        $owner = User::factory()->create();
+        $open = Community::query()->create(['owner_id' => $owner->id, 'name' => 'Відкрита', 'slug' => 'vidkryta', 'privacy' => 'open', 'category' => 'games', 'is_listed' => true, 'guest_view' => true]);
+        Community::query()->create(['owner_id' => $owner->id, 'name' => 'Лише для своїх', 'slug' => 'svoi', 'privacy' => 'open', 'category' => 'games', 'is_listed' => true, 'guest_view' => false]);
+        $html = $this->get('/communities')->assertOk()->getContent();
+        $this->assertStringContainsString('/c/vidkryta/guest">', $html);
+        $this->assertStringNotContainsString('/c/svoi/guest">', $html);
+        $this->assertSame('Відкрита', collect($this->graph($this->get('/c/'.$open->slug.'/guest')->assertOk()->getContent()))->where('@type', 'Organization')->last()['name']);
     }
 
     public function test_sitemap_lists_public_parts_only(): void
