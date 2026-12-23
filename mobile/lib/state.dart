@@ -783,11 +783,17 @@ class TrackPlayer extends ChangeNotifier {
       notifyListeners();
     });
     _player.positionStream.listen((value) {
+      if (_resumeAt != null) return;
       position = value;
       _fadeTick();
+      _prepareNext();
       notifyListeners();
     });
+    _player.currentIndexStream.listen((value) {
+      if (value == 1 && _ready != null) _advanced();
+    });
     _player.durationStream.listen((value) {
+      if (_resumeAt != null) return;
       duration = value ?? Duration.zero;
       notifyListeners();
     });
@@ -796,12 +802,128 @@ class TrackPlayer extends ChangeNotifier {
   }
 
   int _retries = 0;
+  int _skipped = 0;
+
+  /// Наступний трек, уже доданий у рушій: перехід на нього йде без паузи.
+  QueueTrack? _ready;
+  Future<void> _preparing = Future.value();
+  static const _prepareAt = Duration(seconds: 25);
+
+  /// Перемішування: що вже звучало в цьому колі, обраний наперед наступний і шлях назад.
+  final _heard = <String>{};
+  String? _planned;
+  final _trail = <String>[];
+  String? _extendedFor;
+
+  /// З якого місця почати трек, який ще не відкривали (продовження з минулого разу чи іншого пристрою).
+  Duration? _resumeAt;
+  bool get waitingToResume => _resumeAt != null;
+
+  /// Місце наступного треку; [auto] — попередній сам дограв, тоді кінець черги справді кінець (null).
+  /// З перемішуванням кожен трек грає один раз, поки не зіграють усі.
+  @visibleForTesting
+  int? upcoming({required bool auto}) {
+    if (queue.isEmpty) return null;
+    final again = repeatMode == 'all' || !auto;
+    if (!shuffle || queue.length == 1) return index + 1 < queue.length ? index + 1 : (again ? 0 : null);
+    final planned = _planned == null ? -1 : queue.indexWhere((t) => t.key == _planned);
+    if (planned >= 0 && planned != index) return planned;
+    final others = [for (var i = 0; i < queue.length; i++) if (i != index) i];
+    var pool = [for (final i in others) if (!_heard.contains(queue[i].key)) i];
+    if (pool.isEmpty) {
+      if (!again) return null;
+      _heard.clear();
+      pool = others;
+    }
+    final pick = pool[_random.nextInt(pool.length)];
+    _planned = queue[pick].key;
+    return pick;
+  }
+
+  /// Останні секунди треку: додаємо наступний у рушій; черга змінилась — прибираємо й обираємо знову.
+  void _prepareNext() {
+    final now = current;
+    final near = now != null && !now.live && _player.audioSources.isNotEmpty && duration > Duration.zero && duration - position <= _prepareAt;
+    final at = !near || repeat || sleepAfterTrack ? null : upcoming(auto: true);
+    final next = at == null || queue[at].live ? null : queue[at];
+    if (identical(next, _ready)) {
+      if (near && at == null && !repeat && !sleepAfterTrack && _extendedFor != now.key) {
+        _extendedFor = now.key;
+        unawaited(_extend());
+      }
+      return;
+    }
+    final had = _ready != null;
+    _ready = next;
+    // По черзі: швидкі зміни черги не переплутають, що вже додано в рушій.
+    _preparing = _preparing.then((_) async {
+      try {
+        if (had && _player.audioSources.length > 1) await _player.removeAudioSourceAt(1);
+        if (next != null && identical(_ready, next)) await _player.addAudioSource(AudioSource.uri(Uri.parse(sourceFor(next))));
+      } catch (_) {
+        // Не вийшло підготувати — трек відкриється звичайно, коли цей дограє.
+        if (identical(_ready, next)) _ready = null;
+      }
+    });
+  }
+
+  /// Рушій сам перейшов на підготовлений трек.
+  void _advanced() {
+    final next = _ready!;
+    _ready = null;
+    final at = queue.indexOf(next);
+    if (at < 0) return;
+    _leaveTrail();
+    _enter(at, fadeIn: crossfade > 0);
+    duration = _player.duration ?? Duration(seconds: next.seconds);
+    notifyListeners();
+    unawaited(_player.removeAudioSourceAt(0).catchError((_) {}));
+  }
+
+  void _leaveTrail() {
+    final now = current;
+    if (now == null) return;
+    _trail.add(now.key);
+    if (_trail.length > 200) _trail.removeAt(0);
+  }
+
+  void _resetOrder() {
+    _heard.clear();
+    _trail.clear();
+    _planned = null;
+  }
+
+  /// Показати чергу на паузі з місця, де людина зупинилася: нічого не вантажиться, поки не натиснуть «Грати».
+  void restore(List<Map<String, dynamic>> tracks, int start, Duration at, {PlayFrom? from}) {
+    if (current != null || start < 0 || start >= tracks.length) return;
+    final items = [for (final t in tracks) ?QueueTrack.fromJson(t)];
+    final target = items.indexWhere((t) => t.key == trackKey(tracks[start]));
+    if (target < 0) return;
+    _resetOrder();
+    _extendable = true;
+    queue = items;
+    index = target;
+    station = null;
+    this.from = from;
+    position = at;
+    duration = Duration(seconds: items[target].seconds);
+    _resumeAt = at;
+    notifyListeners();
+  }
 
   /// Перепідключення до поточного треку з того самого місця (ефір — наживо): до 5 спроб із паузою.
   Future<void> _recover() async {
     final track = current;
     if (track == null) return;
     if (_retries >= 5) {
+      // Одна зламана пісня не зупиняє чергу: інтернет є — йдемо далі.
+      final next = _skipped < 3 ? upcoming(auto: true) : null;
+      if (next != null && next != index) {
+        _skipped++;
+        _leaveTrail();
+        return _start(next);
+      }
+      _skipped = 0;
       // Не вийшло — пауза (сервіс відпускає WakeLock), а не нескінченна «буферизація».
       await _player.pause().catchError((_) {});
       return;
@@ -810,10 +932,12 @@ class TrackPlayer extends ChangeNotifier {
     final at = track.live ? Duration.zero : position;
     await Future<void>.delayed(Duration(seconds: 2 * _retries));
     if (!identical(current, track)) return;
+    _ready = null;
     try {
       await _player.setUrl(sourceFor(track), initialPosition: at);
       unawaited(_player.play());
       _retries = 0;
+      _skipped = 0;
     } catch (_) {
       unawaited(_recover());
     }
@@ -951,6 +1075,7 @@ class TrackPlayer extends ChangeNotifier {
       await toggle();
       return;
     }
+    _resetOrder();
     queue = items;
     this.station = station;
     this.from = from;
@@ -979,7 +1104,23 @@ class TrackPlayer extends ChangeNotifier {
   }
 
   /// [fadeIn] — новий трек з’являється з тиші (плавний перехід після попереднього).
-  Future<void> _start(int i, {bool fadeIn = false}) async {
+  Future<void> _start(int i, {bool fadeIn = false, Duration? at}) async {
+    _ready = null;
+    _resumeAt = null;
+    _enter(i, fadeIn: fadeIn);
+    final track = queue[i];
+    if (at != null) position = at;
+    try {
+      await _player.setUrl(sourceFor(track), initialPosition: at);
+      unawaited(_player.play());
+    } catch (_) {
+      // Трек не відкрився (мережа) — пробуємо ще, а не обриваємо сесію у фоні.
+      if (identical(current, track)) unawaited(_recover());
+    }
+  }
+
+  /// Новий поточний трек: історія, позначки, звіт «зараз грає».
+  void _enter(int i, {bool fadeIn = false}) {
     final previous = current;
     if (previous != null && i != index) {
       history.remove(previous);
@@ -996,15 +1137,10 @@ class TrackPlayer extends ChangeNotifier {
     // Черга добігає кінця — заздалегідь дописуємо наступну порцію станції чи ∞.
     if (queue.length - i <= 3) unawaited(_extend());
     _retries = 0;
-    try {
-      await _player.setUrl(sourceFor(track));
-      unawaited(_player.play());
-      if (track.local) {
-        unawaited(session?.api.post('/api/v1/music/now-playing', {'track_id': track.id}).catchError((_) => <String, dynamic>{}));
-      }
-    } catch (_) {
-      // Трек не відкрився (мережа) — пробуємо ще, а не обриваємо сесію у фоні.
-      if (identical(current, track)) unawaited(_recover());
+    _heard.add(track.key);
+    _planned = null;
+    if (track.local) {
+      unawaited(session?.api.post('/api/v1/music/now-playing', {'track_id': track.id}).catchError((_) => <String, dynamic>{}));
     }
   }
 
@@ -1041,6 +1177,8 @@ class TrackPlayer extends ChangeNotifier {
   Future<void> toggle({bool forcePlay = false}) async {
     if (_player.playing && !forcePlay) {
       await _player.pause();
+    } else if (_resumeAt != null) {
+      await _start(index, at: _resumeAt);
     } else if (current != null) {
       await _player.play();
     }
@@ -1071,30 +1209,41 @@ class TrackPlayer extends ChangeNotifier {
     if (queue.isEmpty) return;
     if (auto && repeat) return _start(index);
     final fade = auto && crossfade > 0;
-    var n = shuffle && queue.length > 1 ? _random.nextInt(queue.length - 1) : index + 1;
-    if (shuffle && queue.length > 1 && n >= index) n++;
-    if (n >= queue.length) {
-      // Кінець черги: станція чи ∞ дописують нові треки, «повторювати все» — з початку.
-      if (repeatMode != 'all' && await _extend() && index + 1 < queue.length) return _start(index + 1, fadeIn: fade);
-      if (auto && repeatMode != 'all') {
+    var n = upcoming(auto: auto || repeatMode != 'all' && !shuffle);
+    if (n == null) {
+      // Кінець черги: станція чи ∞ дописують нові треки, «Далі» — з початку.
+      if (await _extend()) n = upcoming(auto: true);
+      if (n == null && auto) {
         await _player.pause();
         await _player.seek(Duration.zero);
         return;
       }
-      n = 0;
+      n ??= 0;
     }
+    _leaveTrail();
     await _start(n, fadeIn: fade);
   }
 
   Future<void> prev() async {
     if (queue.isEmpty) return;
     if (position.inSeconds > 3 && current?.live != true) return seek(Duration.zero);
-    await _start(index <= 0 ? queue.length - 1 : index - 1);
+    // Назад — туди, звідки прийшли (важливо для перемішування).
+    var back = -1;
+    while (_trail.isNotEmpty && back < 0) {
+      final key = _trail.removeLast();
+      back = queue.indexWhere((t) => t.key == key);
+    }
+    await _start(back >= 0 ? back : (index <= 0 ? queue.length - 1 : index - 1));
   }
 
   Future<void> seek(Duration to) async {
     // Пряму трансляцію не перемотати.
     if (current?.live == true) return;
+    if (_resumeAt != null) {
+      _resumeAt = position = to;
+      notifyListeners();
+      return;
+    }
     await _player.seek(to);
     onSeek?.call(to);
   }
@@ -1105,6 +1254,7 @@ class TrackPlayer extends ChangeNotifier {
   Future<void> playAt(int i) async {
     if (i < 0 || i >= queue.length) return;
     if (i == index) return toggle();
+    _leaveTrail();
     await _start(i);
   }
 
@@ -1205,6 +1355,10 @@ class TrackPlayer extends ChangeNotifier {
 
   void toggleShuffle() {
     shuffle = !shuffle;
+    _planned = null;
+    _heard
+      ..clear()
+      ..addAll([?current?.key]);
     unawaited(session?.prefs.setBool('music.shuffle', shuffle));
     notifyListeners();
   }
@@ -1338,6 +1492,9 @@ class TrackPlayer extends ChangeNotifier {
   }
 
   Future<void> stop() async {
+    _ready = null;
+    _resumeAt = null;
+    _resetOrder();
     await _player.stop();
     queue = [];
     index = -1;

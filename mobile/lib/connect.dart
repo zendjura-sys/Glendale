@@ -164,7 +164,22 @@ class GameConnect extends ChangeNotifier with WidgetsBindingObserver {
     session.addListener(_onSession);
     player.addListener(_onPlayer);
     WidgetsBinding.instance.addObserver(this);
-    if (session.token != null) unawaited(heartbeat());
+    if (session.token != null) {
+      unawaited(heartbeat());
+      unawaited(resumeSaved());
+    }
+  }
+
+  /// Відкрили застосунок — плеєр на паузі там, де людина зупинилася на будь-якому пристрої.
+  Future<void> resumeSaved() async {
+    try {
+      final saved = mapOf((await session.api.get(Api.site('/music/connect/resume')))['resume']);
+      if (saved.isEmpty || player.current != null) return;
+      final position = Duration(milliseconds: (_number(saved['position']) * 1000).round());
+      player.restore(maps(saved['queue']), intOf(saved['index']), position, from: PlayFrom(text(saved['device_name']) ?? ''));
+    } catch (_) {
+      // Без мережі чи на старому сервері — просто порожній плеєр.
+    }
   }
 
   @override
