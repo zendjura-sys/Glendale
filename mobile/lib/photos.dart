@@ -13,6 +13,7 @@ import 'posts.dart';
 import 'shell.dart';
 import 'state.dart';
 import 'theme.dart';
+import 'zoom_photo.dart';
 import 'widgets.dart';
 import 'i18n.dart';
 import 'skeletons.dart';
@@ -773,19 +774,18 @@ class _PhotoScreenState extends State<PhotoScreen> {
           ? const ListSkeleton(id: 'photo', like: SkeletonLike.map)
           : Column(children: [
               Expanded(
-                child: GestureDetector(
-                  onTap: () => setState(() => showInfo = !showInfo),
-                  onHorizontalDragEnd: (details) {
-                    final v = details.primaryVelocity ?? 0;
-                    if (v < -200) _go(next);
-                    if (v > 200) _go(prev);
-                  },
-                  child: Stack(children: [
-                    Positioned.fill(child: InteractiveViewer(maxScale: 4, child: Center(child: NetImage(text(photo['url']), fit: BoxFit.contain)))),
+                child: Stack(children: [
+                    Positioned.fill(
+                      child: ZoomPhoto(
+                        text(photo['url']),
+                        key: ValueKey('photo-$id'),
+                        onTap: () => setState(() => showInfo = !showInfo),
+                        onSwipe: (delta) => _go(delta > 0 ? next : prev),
+                      ),
+                    ),
                     if (prev != null) Positioned(left: 4, top: 0, bottom: 0, child: Center(child: IconButton(tooltip: tr('Попереднє'), onPressed: () => _go(prev), icon: NeonIcon(LucideIcons.chevronLeft, size: 34, color: fgSoft)))),
                     if (next != null) Positioned(right: 4, top: 0, bottom: 0, child: Center(child: IconButton(tooltip: tr('Наступне'), onPressed: () => _go(next), icon: NeonIcon(LucideIcons.chevronRight, size: 34, color: fgSoft)))),
-                  ]),
-                ),
+                ]),
               ),
               if (showInfo)
                 Container(

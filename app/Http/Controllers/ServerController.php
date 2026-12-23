@@ -28,6 +28,7 @@ use App\Services\Moderation\ContentFilter;
 use App\Services\Plus\ServerPromotions;
 use App\Services\Presence\PlayingStatus;
 use App\Services\SavedItems;
+use App\Services\Search\SmartSearch;
 use App\Services\Servers\DiscordInvites;
 use App\Services\Servers\ServerAnalytics;
 use App\Services\Servers\ServerCommunity;
@@ -87,7 +88,7 @@ class ServerController extends Controller
         $servers = GtaServer::query()->published()->tap($byLanguage)
             ->withCount(['families' => fn (Builder $q) => $q->whereIn('status', Family::WORKING)])
             ->when($filters['platform'] ?? null, fn (Builder $q, string $p) => $q->where('platform', $p))
-            ->when($filters['q'] ?? null, fn (Builder $q, string $term) => $q->where('name', 'like', '%'.str_replace(['%', '_'], ['\%', '\_'], $term).'%'))
+            ->when($filters['q'] ?? null, fn (Builder $q, string $term) => SmartSearch::apply($q, ['name'], $term))
             ->when($savedOnly, fn (Builder $q) => $q->whereIn('id', $favoriteIds))
             ->when($filters['tag'] ?? null, fn (Builder $q, string $tag) => $q->where('tags->mode', $tag))
             ->get();

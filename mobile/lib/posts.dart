@@ -16,6 +16,7 @@ import 'package:video_player/video_player.dart';
 import 'affiliation_badges.dart';
 import 'api.dart';
 import 'core/widgets/arctic_glass/arctic_glass.dart';
+import 'feed_less.dart';
 import 'player_view.dart';
 import 'plus.dart';
 import 'shell.dart';
@@ -23,6 +24,7 @@ import 'screenshot_editor.dart';
 import 'state.dart';
 import 'theme.dart';
 import 'track_edit.dart';
+import 'zoom_photo.dart';
 import 'widgets.dart';
 import 'i18n.dart';
 import 'language_picker.dart';
@@ -58,6 +60,7 @@ class _PostCardState extends State<PostCard> {
   // Спойлер прихований, доки людина не торкнеться.
   bool revealed = false;
   bool deleted = false;
+  bool hidden = false;
 
   Map<String, dynamic> get post => widget.post;
 
@@ -240,9 +243,8 @@ class _PostCardState extends State<PostCard> {
       return;
     }
     if (choice == 'hide') {
-      if (await attempt(context, () => api.post(Api.site('/posts/${post['id']}/hide')), success: tr('Більше не покажемо цей запис.'))) {
-        setState(() => deleted = true);
-        widget.onDeleted?.call();
+      if (await attempt(context, () => api.post(Api.site('/posts/${post['id']}/hide'), {'scope': 'post'}))) {
+        setState(() => hidden = true);
       }
       return;
     }
@@ -298,6 +300,7 @@ class _PostCardState extends State<PostCard> {
   @override
   Widget build(BuildContext context) {
     if (deleted) return SizedBox.shrink();
+    if (hidden) return HiddenPost(post: post, onRestore: () => setState(() => hidden = false));
     final author = mapOf(post['author']);
     final publisher = post['publisher'] is Map ? mapOf(post['publisher']) : null;
     final wall = post['wall'] is Map ? mapOf(post['wall']) : null;

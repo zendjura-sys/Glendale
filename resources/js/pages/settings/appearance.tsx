@@ -1,3 +1,4 @@
+import { FeedLess, type FeedLessItem } from '@/components/settings/feed-less';
 import { ProfileSkinPicker } from '@/components/settings/profile-skin-picker';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import {
@@ -173,6 +174,7 @@ export default function Appearance({
     notify,
     notifySections = [],
     muteWords,
+    feedLess,
     hideSpoilers,
     background,
     videos = [],
@@ -203,6 +205,7 @@ export default function Appearance({
     notify: NotifyPrefs;
     notifySections?: { key: string; label: string; on: boolean }[];
     muteWords: string[];
+    feedLess: FeedLessItem[];
     hideSpoilers: boolean;
     background: SiteBackgroundPrefs;
     videos?: VideoBackground[];
@@ -1170,6 +1173,8 @@ export default function Appearance({
                         )}
                     </SettingsCard>
                 )}
+
+                <FeedLess initial={feedLess} />
 
                 {(groupOn || visitorsOn || languagesOn) && (
                     <SettingsCard

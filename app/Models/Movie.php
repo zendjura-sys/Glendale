@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Jobs\GenerateTitleCards;
+use App\Services\Search\SmartSearch;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -177,13 +178,7 @@ class Movie extends Model
      */
     public function scopeSearch(Builder $query, ?string $term): void
     {
-        $term = trim((string) $term);
-        if ($term === '') {
-            return;
-        }
-
-        $like = '%'.str_replace(['%', '_'], ['\%', '\_'], $term).'%';
-        $query->where(fn (Builder $q) => $q->where('title', 'like', $like)->orWhere('title_original', 'like', $like));
+        SmartSearch::apply($query, ['title', 'title_original'], $term);
     }
 
     /**

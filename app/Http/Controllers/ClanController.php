@@ -24,6 +24,7 @@ use App\Services\Clans\ClanTeamStats;
 use App\Services\Clans\GuildRaids;
 use App\Services\Families\FamilyAi;
 use App\Services\Partners\Packs;
+use App\Services\Search\SmartSearch;
 use App\Support\Plugins\Plugins;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -62,7 +63,7 @@ class ClanController extends Controller
             ->values();
 
         $discover = Clan::query()->with('game')
-            ->when($filters['q'] ?? null, fn (Builder $q, string $t) => $q->where(fn (Builder $w) => $w->where('name', 'like', "%{$t}%")->orWhere('tag', 'like', "%{$t}%")))
+            ->when($filters['q'] ?? null, fn (Builder $q, string $t) => SmartSearch::apply($q, ['name', 'tag'], $t))
             ->when($filters['type'] ?? null, fn (Builder $q, string $t) => $q->where('type', $t))
             ->when($game, fn (Builder $q) => $q->where('game_id', $game?->id))
             ->orderByDesc('members_count')

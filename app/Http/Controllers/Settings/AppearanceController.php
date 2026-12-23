@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Settings;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\Feed\FeedTaste;
 use App\Services\FriendshipService;
 use App\Support\Backgrounds;
 use App\Support\GameTheme;
@@ -69,6 +70,7 @@ class AppearanceController extends Controller
             'notifySections' => collect(NotifyPrefs::sections($user))
                 ->filter(fn (bool $on, string $key) => in_array($key, app(NetworkModes::class)->modulesFor($user), true))
                 ->map(fn (bool $on, string $key) => ['key' => $key, 'label' => NotifyPrefs::SECTIONS[$key], 'on' => $on])->values(),
+            'feedLess' => app(FeedTaste::class)->all($user),
             'muteWords' => MutedWords::phrases($user),
             'hideSpoilers' => (bool) $user->pref('hide_spoilers'),
             'gameThemeOn' => app(ModuleManager::class)->enabled('games'),

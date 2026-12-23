@@ -24,6 +24,7 @@ use App\Services\Families\MemberStats;
 use App\Services\Families\WeeklyGoals;
 use App\Services\ImageStorage;
 use App\Services\InviteLinks;
+use App\Services\Search\SmartSearch;
 use App\Support\Modules\ModuleManager;
 use App\Support\Plugins\Plugins;
 use Illuminate\Database\Eloquent\Builder;
@@ -71,7 +72,7 @@ class FamilyController extends FamilyBaseController
             ->with('server')
             ->whereIn('status', Family::WORKING)
             ->when($server, fn (Builder $q, GtaServer $s) => $q->where('server_id', $s->id))
-            ->when($filters['q'] ?? null, fn (Builder $q, string $t) => $q->where(fn (Builder $q) => $q->where('name', 'like', "%{$t}%")->orWhere('tag', 'like', "%{$t}%")))
+            ->when($filters['q'] ?? null, fn (Builder $q, string $t) => SmartSearch::apply($q, ['name', 'tag'], $t))
             // «Шукаємо»: лише сім’ї з відкритим набором — свіжіші вище.
             ->when($tab === 'recruiting', fn (Builder $q) => $q->where('is_recruiting', true)->orderByDesc('updated_at'))
             ->orderByDesc('members_count')

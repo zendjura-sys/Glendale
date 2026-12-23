@@ -51,6 +51,7 @@ export function QuickSearch({ className }: { className?: string }) {
     const [suggest, setSuggest] = useState<string[]>([]);
     // Набрано не в тій розкладці: показуємо, за яким словом насправді шукали.
     const [fixed, setFixed] = useState<string | null>(null);
+    const [near, setNear] = useState(false);
     const [open, setOpen] = useState(false);
     const [active, setActive] = useState(0);
     const inputRef = useRef<HTMLInputElement>(null);
@@ -135,10 +136,12 @@ export function QuickSearch({ className }: { className?: string }) {
                 hits?: Hit[];
                 suggest?: string[];
                 fixed?: string | null;
+                near?: boolean;
             }>('GET', `/search/quick?q=${encodeURIComponent(query.trim())}`)
                 .then((response) => {
                     setSuggest(response.suggest ?? []);
                     setFixed(response.fixed ?? null);
+                    setNear(response.near ?? false);
                     const hits = response.hits ?? [];
                     setResults(
                         hits.length > 0
@@ -350,6 +353,11 @@ export function QuickSearch({ className }: { className?: string }) {
                             {tr('Показано результати для «{fixed}»', {
                                 fixed,
                             })}
+                        </p>
+                    )}
+                    {near && results.length > 0 && (
+                        <p className="px-3 pt-1 pb-2 text-xs text-white/55">
+                            {tr('Точних збігів немає. Ось схожі.')}
                         </p>
                     )}
                     {results.length === 0 ? (

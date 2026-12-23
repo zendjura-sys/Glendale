@@ -17,6 +17,7 @@ import { plural, timeAgo } from '@/lib/format';
 import { fitTextarea } from '@/lib/textarea';
 import { splitQuotes } from '@/components/gc/quote-selection';
 import { cn } from '@/lib/utils';
+import { commentThreads, type CommentSort } from '@/lib/comment-threads';
 import type { CommentItem } from '@/types';
 import { LikeButton } from './like-button';
 import { UserAvatar } from './user-avatar';
@@ -38,7 +39,8 @@ import { AffiliationBadges } from '@/components/gc/affiliation-badges';
 import { UserRoles, UserTitle } from '@/components/gc/user-title';
 import { tr } from '@/lib/i18n';
 
-type CommentSort = 'old' | 'new' | 'reactions';
+/** Скільки відповідей видно, доки гілку не розгорнули. */
+const VISIBLE_REPLIES = 2;
 
 type Props = {
     /** Базовий URL коментарів, напр. `/posts/1/comments`. */
@@ -77,6 +79,9 @@ export function Comments({
     useDraft(draftsOn ? `comment:${endpoint}` : null, body, setBody);
     const [spoiler, setSpoiler] = useState(false);
     const [replyTo, setReplyTo] = useState<CommentItem | null>(null);
+    const [openThreads, setOpenThreads] = useState<Set<number>>(
+        () => new Set(),
+    );
     const [sending, setSending] = useState(false);
     const [sort, setSort] = useState<CommentSort>('old');
     const [sticker, setSticker] = useState<string | null>(null);
@@ -158,12 +163,7 @@ export function Comments({
             'DELETE',
             `/comments/${comment.id}`,
         );
-        setComments((list) =>
-            list.filter(
-                (item) =>
-                    item.id !== comment.id && item.parent_id !== comment.id,
-            ),
-        );
+        setComments((list) => list.filter((item) => item.id !== comment.id));
         onCountChange(response.comments_count);
     };
 
@@ -247,6 +247,197 @@ export function Comments({
 
     const byId = new Map(comments.map((c) => [c.id, c]));
 
+    const row = (comment: CommentItem, root?: CommentItem) => {
+        const isReply = root !== undefined;
+        const isDeep = isReply && comment.parent_id !== root.id;
+        const parent = comment.parent_id ? byId.get(comment.parent_id) : null;
+
+        return (
+            <div
+                key={comment.id}
+                className={cn(
+                    'group flex animate-rise gap-2.5',
+                    isReply && 'pl-8 sm:pl-10',
+                )}
+            >
+                <Link href={`/${comment.user.username}`}>
+                    <UserAvatar user={comment.user} size="sm" />
+                </Link>
+                <div className="min-w-0 flex-1">
+                    <div className="inline-block max-w-full rounded-2xl rounded-tl-md bg-white/[0.045] px-3.5 py-2">
+                        {comment.is_pinned && (
+                            <span className="mb-1 flex items-center gap-1 text-[11px] font-semibold text-sky-400">
+                                <Pin className="size-3" /> {tr('Закріплено')}
+                            </span>
+                        )}
+                        <div className="flex flex-wrap items-center gap-1">
+                            <Link
+                                href={`/${comment.user.username}`}
+                                className="flex items-center gap-1 text-[13px] font-semibold text-white hover:underline"
+                            >
+                                <span
+                                    {...nameDisplayProps(
+                                        comment.user.plus,
+                                        cosmeticNameStyle(
+                                            comment.user.cosmetics,
+                                        ),
+                                    )}
+                                >
+                                    {comment.user.name}
+                                </span>
+                                {comment.badge && (
+                                    <RoleBadge
+                                        title={comment.badge.title}
+                                        color={comment.badge.color}
+                                    />
+                                )}
+                                {comment.user.is_verified && (
+                                    <VerifiedBadge
+                                        kind={comment.user.verified_kind}
+                                        className="size-3"
+                                    />
+                                )}
+                                {comment.user.plus && (
+                                    <PlusBadge className="size-3.5" />
+                                )}
+                                <CosmeticBadge
+                                    cosmetics={comment.user.cosmetics}
+                                    className="size-3.5"
+                                />
+                            </Link>
+                            <UserTitle user={comment.user} />
+                            <UserRoles roles={comment.user.roles} limit={1} />
+                            <AffiliationBadges
+                                badges={comment.user.badges}
+                                size={15}
+                            />
+                        </div>
+                        {comment.hidden && !shown.has(comment.id) ? (
+                            <p className="flex flex-wrap items-center gap-x-2 text-[13px] text-white/50">
+                                <EyeOff className="size-3.5" />
+                                {tr('Коментар приховано')}
+                                {comment.hidden.reason && (
+                                    <span className="text-white/35">
+                                        · {comment.hidden.reason}
+                                    </span>
+                                )}
+                                <button
+                                    type="button"
+                                    className="font-medium text-sky-400 hover:underline"
+                                    onClick={() =>
+                                        setShown((set) =>
+                                            new Set(set).add(comment.id),
+                                        )
+                                    }
+                                >
+                                    {tr('Показати')}
+                                </button>
+                            </p>
+                        ) : (
+                            <p className="text-[14px] leading-snug break-words whitespace-pre-line text-white/85">
+                                {comment.parent_id !== null &&
+                                    !parent &&
+                                    loadedAll && (
+                                        <span className="mb-0.5 block text-xs text-white/40">
+                                            {tr(
+                                                'У відповідь на видалений коментар',
+                                            )}
+                                        </span>
+                                    )}
+                                {parent && isDeep && (
+                                    <span className="mr-1 text-sky-400">
+                                        {parent.user.first_name},
+                                    </span>
+                                )}
+                                {comment.sticker && (
+                                    <span className="mr-1 text-2xl leading-none">
+                                        {comment.sticker}
+                                    </span>
+                                )}
+                                {comment.spoiler ? (
+                                    <SpoilerText text={comment.body} />
+                                ) : (
+                                    comment.body && (
+                                        <CommentText
+                                            id={comment.id}
+                                            body={comment.body}
+                                        />
+                                    )
+                                )}
+                            </p>
+                        )}
+                    </div>
+                    <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 pl-2 text-xs text-white/40">
+                        <span className="whitespace-nowrap">
+                            {timeAgo(comment.created_at)}
+                        </span>
+                        {canComment && (
+                            <button
+                                type="button"
+                                className="font-medium hover:text-white"
+                                onClick={() => {
+                                    setReplyTo(comment);
+                                    inputRef.current?.focus();
+                                }}
+                            >
+                                {tr('Відповісти')}
+                            </button>
+                        )}
+                        {comment.can_pin && (
+                            <button
+                                type="button"
+                                className="font-medium hover:text-white"
+                                onClick={() => void pin(comment)}
+                            >
+                                {comment.is_pinned
+                                    ? tr('Відкріпити')
+                                    : tr('Закріпити')}
+                            </button>
+                        )}
+                        {comment.can_moderate && (
+                            <button
+                                type="button"
+                                className="font-medium hover:text-white"
+                                onClick={() =>
+                                    void setHidden(comment, !comment.hidden)
+                                }
+                            >
+                                {comment.hidden
+                                    ? tr('Повернути')
+                                    : tr('Приховати')}
+                            </button>
+                        )}
+                        {comment.can_thank && (
+                            <ThanksButton
+                                kind="comment"
+                                id={comment.id}
+                                thanked={comment.thanked ?? false}
+                            />
+                        )}
+                        {comment.can_delete && (
+                            <button
+                                type="button"
+                                className="opacity-0 transition group-hover:opacity-100 hover:text-red-400 [@media(hover:none)]:opacity-100"
+                                onClick={() => remove(comment)}
+                                aria-label={tr('Видалити коментар')}
+                            >
+                                <Trash2 className="size-3.5" />
+                            </button>
+                        )}
+                        <span className="ml-auto">
+                            <LikeButton
+                                size="sm"
+                                liked={comment.liked}
+                                count={comment.likes_count}
+                                onToggle={() => toggleLike(comment)}
+                            />
+                        </span>
+                    </div>
+                </div>
+            </div>
+        );
+    };
+
     return (
         <div className={cn('space-y-3 pt-3', className)}>
             {!loadedAll && total > comments.length && (
@@ -286,214 +477,41 @@ export function Comments({
                 </div>
             )}
 
-            {[...comments]
-                .sort((a, b) => {
-                    const pin = Number(!!b.is_pinned) - Number(!!a.is_pinned);
-                    if (pin !== 0) return pin;
-                    if (sort === 'new') return b.id - a.id;
-                    if (sort === 'reactions') {
-                        return b.likes_count - a.likes_count || b.id - a.id;
-                    }
-                    return a.id - b.id;
-                })
-                .map((comment) => {
-                    const parent = comment.parent_id
-                        ? byId.get(comment.parent_id)
-                        : null;
+            {commentThreads(comments, sort).map(({ root, replies }) => {
+                const open = openThreads.has(root.id);
+                // Згорнута гілка показує найновіші відповіді: там триває розмова.
+                const extra = open ? 0 : replies.length - VISIBLE_REPLIES;
+                const visible = extra > 0 ? replies.slice(extra) : replies;
 
-                    return (
-                        <div
-                            key={comment.id}
-                            className={cn(
-                                'group flex animate-rise gap-2.5',
-                                comment.parent_id && 'pl-10',
-                            )}
-                        >
-                            <Link href={`/${comment.user.username}`}>
-                                <UserAvatar user={comment.user} size="sm" />
-                            </Link>
-                            <div className="min-w-0 flex-1">
-                                <div className="inline-block max-w-full rounded-2xl rounded-tl-md bg-white/[0.045] px-3.5 py-2">
-                                    {comment.is_pinned && (
-                                        <span className="mb-1 flex items-center gap-1 text-[11px] font-semibold text-sky-400">
-                                            <Pin className="size-3" />{' '}
-                                            {tr('Закріплено')}
-                                        </span>
-                                    )}
-                                    <div className="flex flex-wrap items-center gap-1">
-                                        <Link
-                                            href={`/${comment.user.username}`}
-                                            className="flex items-center gap-1 text-[13px] font-semibold text-white hover:underline"
-                                        >
-                                            <span
-                                                {...nameDisplayProps(
-                                                    comment.user.plus,
-                                                    cosmeticNameStyle(
-                                                        comment.user.cosmetics,
-                                                    ),
-                                                )}
-                                            >
-                                                {comment.user.name}
-                                            </span>
-                                            {comment.badge && (
-                                                <RoleBadge
-                                                    title={comment.badge.title}
-                                                    color={comment.badge.color}
-                                                />
-                                            )}
-                                            {comment.user.is_verified && (
-                                                <VerifiedBadge
-                                                    kind={
-                                                        comment.user
-                                                            .verified_kind
-                                                    }
-                                                    className="size-3"
-                                                />
-                                            )}
-                                            {comment.user.plus && (
-                                                <PlusBadge className="size-3.5" />
-                                            )}
-                                            <CosmeticBadge
-                                                cosmetics={
-                                                    comment.user.cosmetics
-                                                }
-                                                className="size-3.5"
-                                            />
-                                        </Link>
-                                        <UserTitle user={comment.user} />
-                                        <UserRoles
-                                            roles={comment.user.roles}
-                                            limit={1}
-                                        />
-                                        <AffiliationBadges
-                                            badges={comment.user.badges}
-                                            size={15}
-                                        />
-                                    </div>
-                                    {comment.hidden &&
-                                    !shown.has(comment.id) ? (
-                                        <p className="flex flex-wrap items-center gap-x-2 text-[13px] text-white/50">
-                                            <EyeOff className="size-3.5" />
-                                            {tr('Коментар приховано')}
-                                            {comment.hidden.reason && (
-                                                <span className="text-white/35">
-                                                    · {comment.hidden.reason}
-                                                </span>
-                                            )}
-                                            <button
-                                                type="button"
-                                                className="font-medium text-sky-400 hover:underline"
-                                                onClick={() =>
-                                                    setShown((set) =>
-                                                        new Set(set).add(
-                                                            comment.id,
-                                                        ),
-                                                    )
-                                                }
-                                            >
-                                                {tr('Показати')}
-                                            </button>
-                                        </p>
-                                    ) : (
-                                        <p className="text-[14px] leading-snug break-words whitespace-pre-line text-white/85">
-                                            {parent && (
-                                                <span className="mr-1 text-sky-400">
-                                                    {parent.user.first_name},
-                                                </span>
-                                            )}
-                                            {comment.sticker && (
-                                                <span className="mr-1 text-2xl leading-none">
-                                                    {comment.sticker}
-                                                </span>
-                                            )}
-                                            {comment.spoiler ? (
-                                                <SpoilerText
-                                                    text={comment.body}
-                                                />
-                                            ) : (
-                                                comment.body && (
-                                                    <CommentText
-                                                        id={comment.id}
-                                                        body={comment.body}
-                                                    />
-                                                )
-                                            )}
-                                        </p>
-                                    )}
-                                </div>
-                                <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 pl-2 text-xs text-white/40">
-                                    <span className="whitespace-nowrap">
-                                        {timeAgo(comment.created_at)}
-                                    </span>
-                                    {canComment && (
-                                        <button
-                                            type="button"
-                                            className="font-medium hover:text-white"
-                                            onClick={() => {
-                                                setReplyTo(comment);
-                                                inputRef.current?.focus();
-                                            }}
-                                        >
-                                            {tr('Відповісти')}
-                                        </button>
-                                    )}
-                                    {comment.can_pin && (
-                                        <button
-                                            type="button"
-                                            className="font-medium hover:text-white"
-                                            onClick={() => void pin(comment)}
-                                        >
-                                            {comment.is_pinned
-                                                ? tr('Відкріпити')
-                                                : tr('Закріпити')}
-                                        </button>
-                                    )}
-                                    {comment.can_moderate && (
-                                        <button
-                                            type="button"
-                                            className="font-medium hover:text-white"
-                                            onClick={() =>
-                                                void setHidden(
-                                                    comment,
-                                                    !comment.hidden,
-                                                )
-                                            }
-                                        >
-                                            {comment.hidden
-                                                ? tr('Повернути')
-                                                : tr('Приховати')}
-                                        </button>
-                                    )}
-                                    {comment.can_thank && (
-                                        <ThanksButton
-                                            kind="comment"
-                                            id={comment.id}
-                                            thanked={comment.thanked ?? false}
-                                        />
-                                    )}
-                                    {comment.can_delete && (
-                                        <button
-                                            type="button"
-                                            className="opacity-0 transition group-hover:opacity-100 hover:text-red-400 [@media(hover:none)]:opacity-100"
-                                            onClick={() => remove(comment)}
-                                            aria-label={tr('Видалити коментар')}
-                                        >
-                                            <Trash2 className="size-3.5" />
-                                        </button>
-                                    )}
-                                    <span className="ml-auto">
-                                        <LikeButton
-                                            size="sm"
-                                            liked={comment.liked}
-                                            count={comment.likes_count}
-                                            onToggle={() => toggleLike(comment)}
-                                        />
-                                    </span>
-                                </div>
-                            </div>
-                        </div>
-                    );
-                })}
+                return (
+                    <div key={root.id} className="space-y-2.5">
+                        {row(root)}
+                        {extra > 0 && (
+                            <button
+                                type="button"
+                                aria-expanded={false}
+                                onClick={() =>
+                                    setOpenThreads((set) =>
+                                        new Set(set).add(root.id),
+                                    )
+                                }
+                                className="ml-8 inline-flex min-h-8 items-center gap-1.5 text-[13px] font-medium text-sky-400 hover:text-white sm:ml-10"
+                            >
+                                <CornerDownRight className="size-3.5" />
+                                {tr('Ще {n} {word}', {
+                                    n: extra,
+                                    word: plural(extra, [
+                                        'відповідь',
+                                        'відповіді',
+                                        'відповідей',
+                                    ]),
+                                })}
+                            </button>
+                        )}
+                        {visible.map((reply) => row(reply, root))}
+                    </div>
+                );
+            })}
 
             {(slow || slowModeEndpoint) && (
                 <div

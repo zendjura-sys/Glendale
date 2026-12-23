@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\FriendshipService;
 use App\Services\Search\QuickActions;
 use App\Services\Search\SiteSearch;
+use App\Services\Search\SmartSearch;
 use App\Support\Modules\ModuleManager;
 use App\Support\Plugins\Plugins;
 use App\Support\RecentSearches;
@@ -107,6 +108,7 @@ class PeopleController extends Controller
             'hits' => $found['hits'],
             // Набрано не в тій розкладці («ghbdsn»): шукали «привіт» — підказка «Можливо, ви мали на увазі».
             'fixed' => $found['fixed'],
+            'near' => $found['near'],
             'recent' => $recent,
             'suggest' => RecentSearches::trending($q, 4),
             'actions' => app(QuickActions::class)->for($q),
@@ -164,20 +166,7 @@ class PeopleController extends Controller
     {
         return TeenMode::hideFrom(User::query(), request()->user())
             ->whereNull('banned_at')->whereNull('frozen_at')
-            ->when($filters['q'] ?? null, function (Builder $query, string $q) {
-                $words = preg_split('/\s+/', trim($q));
-                if ($words === false) {
-                    return $query;
-                }
-                foreach ($words as $word) {
-                    $query->where(fn (Builder $w) => $w
-                        ->where('first_name', 'like', "{$word}%")
-                        ->orWhere('last_name', 'like', "{$word}%")
-                        ->orWhere('username', 'like', "{$word}%"));
-                }
-
-                return $query;
-            })
+            ->when($filters['q'] ?? null, fn (Builder $query, string $q) => SmartSearch::apply($query, ['name', 'first_name', 'last_name', 'username'], $q))
             ->when($filters['city'] ?? null, fn (Builder $q, string $city) => $q->where('city', 'like', "{$city}%"))
             ->when($filters['gender'] ?? null, fn (Builder $q, string $gender) => $q->where('gender', $gender))
             ->when($filters['online'] ?? false, fn (Builder $q) => $q->where('last_seen_at', '>=', now()->subMinutes(5)))

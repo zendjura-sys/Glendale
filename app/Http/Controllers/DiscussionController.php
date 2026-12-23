@@ -7,6 +7,7 @@ use App\Models\DiscussionReply;
 use App\Models\User;
 use App\Services\Discussions\DiscussionSubjects;
 use App\Services\Moderation\ContentFilter;
+use App\Services\Search\SmartSearch;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -72,7 +73,7 @@ class DiscussionController extends Controller
             $query->where(fn (Builder $q) => $q->whereNull('subject_type')->orWhereIn('subject_type', $types));
         }
         if (! empty($data['q'])) {
-            $query->where('title', 'like', '%'.$data['q'].'%');
+            SmartSearch::apply($query, ['title'], $data['q']);
         }
         if (! empty($data['mine'])) {
             $query->where('user_id', $user->id);

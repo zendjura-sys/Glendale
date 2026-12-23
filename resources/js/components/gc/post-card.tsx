@@ -39,7 +39,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { MovieCardEmbed } from '@/components/cinema/movie-card';
 import { MusicCard } from '@/components/music/music-card';
-import { api } from '@/lib/api';
+import { api, ApiError } from '@/lib/api';
 import { compactNumber, languageName, timeAgo } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import type { PostItem } from '@/types';
@@ -67,6 +67,7 @@ import {
     TranslateToggle,
     useContentTranslation,
 } from '@/components/gc/translate';
+import { HiddenPost } from './hidden-post';
 import { tr } from '@/lib/i18n';
 
 const visibilityMeta = {
@@ -164,8 +165,27 @@ export function PostCard({
         toast.success(tr('Посилання скопійовано.'));
     };
 
+    // «Не цікаво»: запис згортається одразу, а поруч — чого ще показувати менше.
+    const [hidden, setHidden] = useState(false);
+    const hide = async () => {
+        setHidden(true);
+        try {
+            await api('POST', `/posts/${post.id}/hide`, { scope: 'post' });
+        } catch (error) {
+            setHidden(false);
+            toast.error(
+                error instanceof ApiError
+                    ? error.message
+                    : tr('Не вдалося. Спробуйте ще раз.'),
+            );
+        }
+    };
+
     if (deleted) {
         return null;
+    }
+    if (hidden) {
+        return <HiddenPost post={post} onRestore={() => setHidden(false)} />;
     }
 
     return (
@@ -394,13 +414,7 @@ export function PostCard({
                         {post.can.hide && (
                             <DropdownMenuItem
                                 className="rounded-lg focus:bg-white/[0.06]"
-                                onSelect={() =>
-                                    router.post(
-                                        `/posts/${post.id}/hide`,
-                                        {},
-                                        { preserveScroll: true },
-                                    )
-                                }
+                                onSelect={() => void hide()}
                             >
                                 <EyeOff /> {tr('Не цікаво')}
                             </DropdownMenuItem>

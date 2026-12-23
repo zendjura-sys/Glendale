@@ -7,6 +7,7 @@ use App\Models\Like;
 use App\Models\Movie;
 use App\Models\Photo;
 use App\Models\Post;
+use App\Models\UserBlock;
 use App\Notifications\PostInteraction;
 use App\Services\CommunityWall;
 use App\Services\Feed\SlowMode;
@@ -101,6 +102,15 @@ class CommentController extends Controller
             $excerpt = $comment->spoiler ? 'Спойлер' : ($comment->body !== '' ? Str::limit($comment->body, 80) : Stickers::emoji($comment->sticker));
             // Кілька коментарів до того самого запису — одне сповіщення «N людей прокоментували».
             app(ReactionDigest::class)->record($post->author, new PostInteraction(PostInteraction::COMMENT, $user, $post, $excerpt));
+        }
+
+        // Людині, якій відповіли, — окреме сповіщення; автор запису вже отримав своє, згаданому через @ прийде згадка.
+        $parent = $parentId === null ? null : Comment::query()->with('user')->whereKey($parentId)->first();
+        if ($parent && $comment->hidden_at === null && ! in_array($parent->user_id, [$user->id, $post->author_id], true)
+            && ! app(Mentions::class)->people($comment->body, $user)->contains('id', $parent->user_id)
+            && ! UserBlock::between($parent->user, $user)) {
+            $excerpt = $comment->spoiler ? 'Спойлер' : ($comment->body !== '' ? Str::limit($comment->body, 80) : Stickers::emoji($comment->sticker));
+            $parent->user->notify(new PostInteraction(PostInteraction::REPLY, $user, $post, $excerpt));
         }
 
         app(Mentions::class)->notify($user, $comment->body, route('posts.show', $post, absolute: false));

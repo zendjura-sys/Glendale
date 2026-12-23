@@ -18,6 +18,7 @@ use App\Models\UserMute;
 use App\Notifications\PostInteraction;
 use App\Services\CommunityService;
 use App\Services\CommunityWall;
+use App\Services\Feed\FeedTaste;
 use App\Services\FriendshipService;
 use App\Services\ImageStorage;
 use App\Services\Media\GifSearch;
@@ -397,19 +398,50 @@ class PostController extends Controller
         return back();
     }
 
-    public function hide(Request $request, Post $post): RedirectResponse
+    public function hide(Request $request, Post $post): RedirectResponse|JsonResponse
     {
         app(Plugins::class)->ensure('not_interested');
         $user = $request->user();
         $this->authorizeView($user, $post);
         abort_if($post->author_id === $user->id, 422);
 
+        $data = $request->validate([
+            'scope' => ['sometimes', Rule::in(['post', ...FeedTaste::KINDS])],
+            'value' => ['sometimes', 'string', 'max:80'],
+        ]);
+        $scope = $data['scope'] ?? 'author';
         PostHide::query()->firstOrCreate(
             ['user_id' => $user->id, 'post_id' => $post->id],
-            ['author_id' => $post->author_id],
+            ['author_id' => $post->author_id, 'scope' => $scope === 'author' ? 'author' : 'post'],
         );
+        if ($scope !== 'post') {
+            app(FeedTaste::class)->less($user, $post, $scope, (string) ($data['value'] ?? ''));
+        }
 
-        return back();
+        return $request->wantsJson() ? response()->json(['hidden' => true]) : back();
+    }
+
+    /** «Повернути» одразу після «Не цікаво». */
+    public function unhide(Request $request, Post $post): JsonResponse
+    {
+        PostHide::query()->where('user_id', $request->user()->id)->where('post_id', $post->id)->delete();
+
+        return response()->json(['hidden' => false]);
+    }
+
+    /** Знову показувати автора, тему чи гру (налаштування стрічки). */
+    public function restoreTaste(Request $request, FeedTaste $taste): JsonResponse
+    {
+        $data = $request->validate(['kind' => ['required', Rule::in(FeedTaste::KINDS)], 'value' => ['required', 'string', 'max:80']]);
+        $taste->restore($request->user(), $data['kind'], $data['value']);
+
+        return response()->json(['less' => $taste->all($request->user())]);
+    }
+
+    /** Що людина просила показувати рідше. */
+    public function taste(Request $request, FeedTaste $taste): JsonResponse
+    {
+        return response()->json(['less' => $taste->all($request->user())]);
     }
 
     public function mute(Request $request, Post $post): RedirectResponse

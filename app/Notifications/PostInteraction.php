@@ -14,6 +14,8 @@ class PostInteraction extends Notification
 
     public const COMMENT = 'post_comment';
 
+    public const REPLY = 'comment_reply';
+
     public const WALL = 'wall_post';
 
     public const SHARE = 'post_share';
@@ -51,6 +53,7 @@ class PostInteraction extends Notification
             'text' => match ($this->kind) {
                 self::LIKE => $this->actor->genderForm('оцінив ваш запис', 'оцінила ваш запис', '— нова оцінка вашого запису'),
                 self::COMMENT => $this->actor->genderForm('прокоментував ваш запис', 'прокоментувала ваш запис', '— новий коментар до вашого запису'),
+                self::REPLY => $this->actor->genderForm('відповів на ваш коментар', 'відповіла на ваш коментар', '— відповідь на ваш коментар'),
                 self::SHARE => $this->actor->genderForm('поділився вашим записом', 'поділилася вашим записом', '— поширення вашого запису'),
                 self::QUOTE => $this->actor->genderForm('процитував ваш запис', 'процитувала ваш запис', '— цитата з вашого запису'),
                 default => $this->actor->genderForm('залишив запис на вашій стіні', 'залишила запис на вашій стіні', '— новий запис на вашій стіні'),

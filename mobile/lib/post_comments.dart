@@ -1,5 +1,26 @@
 part of 'posts.dart';
 
+/// Коментарі гілками: відповідь на відповідь — у тій самій гілці, за часом. Порядок гілок — як прийшов із сервера.
+List<(Map<String, dynamic>, List<Map<String, dynamic>>)> commentThreads(List<Map<String, dynamic>> comments) {
+  final byId = {for (final c in comments) '${c['id']}': c};
+  final threads = <String, (Map<String, dynamic>, List<Map<String, dynamic>>)>{};
+  for (final comment in comments) {
+    var top = comment;
+    final seen = <String>{};
+    while (top['parent_id'] != null && seen.add('${top['id']}')) {
+      final parent = byId['${top['parent_id']}'];
+      if (parent == null) break;
+      top = parent;
+    }
+    final thread = threads.putIfAbsent('${top['id']}', () => (top, []));
+    if (!identical(top, comment)) thread.$2.add(comment);
+  }
+  for (final (_, replies) in threads.values) {
+    replies.sort((a, b) => intOf(a['id']).compareTo(intOf(b['id'])));
+  }
+  return threads.values.toList();
+}
+
 class CommentsThread extends StatefulWidget {
   const CommentsThread({required this.endpoint, required this.initial, required this.total, required this.canComment, required this.onCount, this.deletePath, this.likePath, super.key});
 
@@ -23,6 +44,8 @@ class _CommentsThreadState extends State<CommentsThread> {
   final focus = FocusNode();
   Map<String, dynamic>? replyTo;
   bool sending = false;
+  final open = <String>{};
+  static const _visibleReplies = 2;
 
   @override
   void initState() {
@@ -75,7 +98,7 @@ class _CommentsThreadState extends State<CommentsThread> {
     try {
       final path = widget.deletePath?.call(comment['id']) ?? Api.site('/comments/${comment['id']}');
       final data = await api.delete(path);
-      setState(() => comments.removeWhere((c) => '${c['id']}' == '${comment['id']}' || '${c['parent_id']}' == '${comment['id']}'));
+      setState(() => comments.removeWhere((c) => '${c['id']}' == '${comment['id']}'));
       widget.onCount(intOf(data['comments_count'], comments.length));
     } catch (e) {
       if (mounted) toast(context, e);
@@ -124,7 +147,24 @@ class _CommentsThreadState extends State<CommentsThread> {
               style: body(13, color: const Color(0xFF9AA8FF), weight: FontWeight.w600),
             ),
           ),
-        for (final comment in comments) _comment(comment, byId[text(comment['parent_id']) ?? '']),
+        for (final (root, replies) in commentThreads(comments)) ...[
+          _comment(root, null, orphan: root['parent_id'] != null && loadedAll),
+          // Згорнута гілка показує найновіші відповіді: там триває розмова.
+          if (!open.contains('${root['id']}') && replies.length > _visibleReplies)
+            Padding(
+              padding: const EdgeInsets.only(left: 28, bottom: 6),
+              child: TextButton.icon(
+                onPressed: () => setState(() => open.add('${root['id']}')),
+                icon: const Icon(LucideIcons.cornerDownRight, size: 15),
+                label: Text(
+                  tr('Ще {n} {word}', {'n': replies.length - _visibleReplies, 'word': plural(replies.length - _visibleReplies, 'відповідь', 'відповіді', 'відповідей')}),
+                  style: body(13, color: const Color(0xFF9AA8FF), weight: FontWeight.w600),
+                ),
+              ),
+            ),
+          for (final reply in open.contains('${root['id']}') || replies.length <= _visibleReplies ? replies : replies.sublist(replies.length - _visibleReplies))
+            _comment(reply, '${reply['parent_id']}' == '${root['id']}' ? null : byId['${reply['parent_id']}'], isReply: true),
+        ],
         if (widget.canComment) ...[
           if (replyTo != null)
             Padding(
@@ -173,11 +213,11 @@ class _CommentsThreadState extends State<CommentsThread> {
     );
   }
 
-  Widget _comment(Map<String, dynamic> comment, Map<String, dynamic>? parent) {
+  Widget _comment(Map<String, dynamic> comment, Map<String, dynamic>? parent, {bool isReply = false, bool orphan = false}) {
     final user = mapOf(comment['user']);
     final name = text(user['name']) ?? tr('Гравець');
     return Padding(
-      padding: EdgeInsets.only(bottom: 10, left: comment['parent_id'] != null ? 36 : 0),
+      padding: EdgeInsets.only(bottom: 10, left: isReply ? 36 : 0),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -201,6 +241,7 @@ class _CommentsThreadState extends State<CommentsThread> {
                     children: [
                       Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 4, children: [Text(name, style: body(13, weight: FontWeight.w700)), AffiliationBadges(user: user, size: 15)]),
                       const SizedBox(height: 2),
+                      if (orphan) Text(tr('У відповідь на видалений коментар'), style: body(11.5, color: faint)),
                       Translatable(
                         api: AppScope.read(context).session.api,
                         type: 'comment',

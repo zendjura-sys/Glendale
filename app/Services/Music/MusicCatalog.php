@@ -9,6 +9,7 @@ use App\Models\Track;
 use App\Models\User;
 use App\Services\FriendshipService;
 use App\Services\MusicService;
+use App\Services\Search\SmartSearch;
 use App\Support\Plugins\Plugins;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -867,12 +868,12 @@ class MusicCatalog
             ? $user->library()->getQuery()->where('tracks.processing', false)
             : $this->ready();
 
-        $tracks = $base()->where(fn ($w) => $w->where('tracks.title', 'like', $like)->orWhere('tracks.artist', 'like', $like)->orWhere('tracks.album', 'like', $like))
+        $tracks = $base()->tap(fn (Builder $w) => SmartSearch::apply($w, ['tracks.title', 'tracks.artist', 'tracks.album'], $q))
             ->orderByDesc('tracks.plays_count')->limit(25)->get(['tracks.*']);
         $lyrics = $base()->where('tracks.lyrics', 'like', $like)->whereNotIn('tracks.id', $tracks->pluck('id'))
             ->orderByDesc('tracks.plays_count')->limit(10)->get(['tracks.*']);
 
-        $artists = $base()->where('tracks.artist', 'like', $like)->groupBy('tracks.artist')
+        $artists = $base()->tap(fn (Builder $w) => SmartSearch::apply($w, ['tracks.artist'], $q))->groupBy('tracks.artist')
             ->selectRaw('tracks.artist as artist, COUNT(*) as total, MAX(tracks.cover_path) as cover')
             ->orderByDesc('total')->limit(8)->get()
             ->map(fn (Track $row) => $this->artistRowCard($row))->values()->all();
@@ -880,17 +881,18 @@ class MusicCatalog
         $playlists = $scope === 'library'
             ? $this->libraryPlaylistsQuery($user)
             : Playlist::query()->where(fn (Builder $w) => $w->where('is_public', true)->orWhere('user_id', $user->id));
-        $playlists = $playlists->where('title', 'like', $like)->with(['tracks' => fn ($w) => $w->limit(4)])->limit(10)->get();
+        SmartSearch::apply($playlists, ['title'], $q);
+        $playlists = $playlists->with(['tracks' => fn ($w) => $w->limit(4)])->limit(10)->get();
 
         return [
             'tracks' => $this->cards($tracks, $user),
             'lyrics' => collect($this->cards($lyrics, $user))
                 ->map(fn (array $card, int $i) => [...$card, 'lyric' => $this->lyricLine((string) $lyrics[$i]->lyrics, $q)])->values()->all(),
             'artists' => $artists,
-            'albums' => $this->albums($base()->whereNotNull('tracks.album')->where(fn ($w) => $w->where('tracks.album', 'like', $like)->orWhere('tracks.artist', 'like', $like)), 10),
+            'albums' => $this->albums($base()->whereNotNull('tracks.album')->tap(fn (Builder $w) => SmartSearch::apply($w, ['tracks.album', 'tracks.artist'], $q)), 10),
             'playlists' => $playlists->map(fn (Playlist $p) => $this->playlistCard($p))->values()->all(),
             'stations' => $scope === 'library' ? [] : RadioStation::query()->where('is_active', true)
-                ->where(fn ($w) => $w->where('name', 'like', $like)->orWhere('genre', 'like', $like))->limit(6)->get()
+                ->tap(fn (Builder $w) => SmartSearch::apply($w, ['name', 'genre'], $q))->limit(6)->get()
                 ->map(fn (RadioStation $s) => $s->toCard())->values()->all(),
         ];
     }

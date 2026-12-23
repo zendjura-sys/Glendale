@@ -9,6 +9,7 @@ use App\Services\Auth\SocialLogin;
 use App\Services\FriendshipService;
 use App\Services\Phones\PhoneNumbers;
 use App\Services\PostPresenter;
+use App\Services\Search\SmartSearch;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
@@ -38,7 +39,7 @@ class SocialApiController extends ApiController
         };
 
         if ($search !== '') {
-            $query->where(fn (Builder $q) => $q->where('name', 'like', "%{$search}%")->orWhere('username', 'like', "%{$search}%"));
+            SmartSearch::apply($query, ['name', 'username'], $search);
         }
 
         $relation = match ($tab) {
@@ -96,7 +97,7 @@ class SocialApiController extends ApiController
         $users = User::query()
             ->whereNull('banned_at')->whereNull('frozen_at')
             ->whereKeyNot($viewer->id)
-            ->when($q !== '', fn (Builder $query) => $query->where(fn (Builder $w) => $w->where('name', 'like', "%{$q}%")->orWhere('username', 'like', "%{$q}%")))
+            ->when($q !== '', fn (Builder $query) => SmartSearch::apply($query, ['name', 'username', 'first_name', 'last_name'], $q))
             ->when($city !== '', fn (Builder $query) => $query->where('city', 'like', "%{$city}%"))
             ->when(
                 is_string($request->query('gender')) && in_array($request->query('gender'), ['male', 'female'], true),
@@ -127,7 +128,7 @@ class SocialApiController extends ApiController
         $users = User::query()
             ->whereNull('banned_at')->whereNull('frozen_at')
             ->whereKeyNot($viewer->id)
-            ->where(fn (Builder $w) => $w->where('name', 'like', "%{$q}%")->orWhere('username', 'like', "%{$q}%"))
+            ->tap(fn (Builder $query) => SmartSearch::apply($query, ['name', 'username', 'first_name', 'last_name'], $q))
             ->orderByDesc('last_seen_at')
             ->limit(8)
             ->get()

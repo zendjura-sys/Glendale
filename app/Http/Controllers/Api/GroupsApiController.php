@@ -36,6 +36,7 @@ use App\Services\Families\ReportService;
 use App\Services\Families\WeeklyDigest;
 use App\Services\Families\WeeklyGoals;
 use App\Services\PostPresenter;
+use App\Services\Search\SmartSearch;
 use App\Services\Servers\ServerVotes;
 use App\Support\Money;
 use App\Support\Plugins\Plugins;
@@ -194,7 +195,7 @@ class GroupsApiController extends ApiController
         $discover = Family::query()
             ->with('server')
             ->whereIn('status', Family::WORKING)
-            ->when($q !== '', fn (Builder $query) => $query->where(fn (Builder $w) => $w->where('name', 'like', "%{$q}%")->orWhere('tag', 'like', "%{$q}%")))
+            ->when($q !== '', fn (Builder $query) => SmartSearch::apply($query, ['name', 'tag'], $q))
             ->orderByDesc('members_count')
             ->paginate(24);
 
@@ -765,7 +766,7 @@ class GroupsApiController extends ApiController
         $servers = GtaServer::query()->published()
             ->withCount(['families' => fn (Builder $query) => $query->whereIn('status', Family::WORKING)])
             ->when(is_string($platform) && $platform !== '', fn (Builder $query) => $query->where('platform', $platform))
-            ->when($q !== '', fn (Builder $query) => $query->where('name', 'like', '%'.str_replace(['%', '_'], ['\%', '\_'], $q).'%'))
+            ->when($q !== '', fn (Builder $query) => SmartSearch::apply($query, ['name'], $q))
             ->get()
             ->sortBy(fn (GtaServer $s) => [$s->is_featured ? 0 : 1, -1 * ($s->players_online ?? -1)])
             ->values()

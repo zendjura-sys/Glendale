@@ -17,6 +17,7 @@ use App\Services\Games\GameLeaderboard;
 use App\Services\Games\PosterPalette;
 use App\Services\Presence\PlayingStatus;
 use App\Services\SavedItems;
+use App\Services\Search\SmartSearch;
 use App\Services\Seo\PublicCatalog;
 use App\Services\Seo\RelatedLinks;
 use App\Services\Thanks;
@@ -402,10 +403,7 @@ class GameController extends Controller
         $q = trim((string) ($filters['q'] ?? ''));
 
         return Game::query()->published()
-            ->when($q !== '', fn (Builder $query) => $query->where(fn (Builder $w) => $w
-                ->where('name', 'like', '%'.str_replace(['%', '_'], ['\%', '\_'], $q).'%')
-                ->orWhere('slug', 'like', '%'.str_replace(['%', '_', ' '], ['\%', '\_', '-'], mb_strtolower($q)).'%')
-                ->when($aliases, fn (Builder $a) => $a->orWhere('aliases', 'like', '%'.str_replace(['%', '_'], ['\%', '\_'], $q).'%'))))
+            ->when($q !== '', fn (Builder $query) => SmartSearch::apply($query, $aliases ? ['name', 'slug', 'aliases'] : ['name', 'slug'], $q))
             ->when($filters['genre'] ?? null, fn (Builder $query, string $g) => $query->whereJsonContains('genres', $g))
             ->when($filters['mode'] ?? null, fn (Builder $query, string $m) => $query->whereJsonContains('modes', $m))
             ->when($filters['category'] ?? null, fn (Builder $query, string $c) => $query->where('category', $c))

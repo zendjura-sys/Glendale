@@ -452,6 +452,7 @@ class _AppShellState extends State<AppShell> {
 final _noticeKinds = <String, (IconData, Color)>{
   'post_like': (LucideIcons.heart, Color(0xFFF43F5E)),
   'post_comment': (LucideIcons.messageCircle, neonBlue),
+  'comment_reply': (LucideIcons.messageCircle, neonBlue),
   'wall_post': (LucideIcons.squarePen, violet),
   'friend_request': (LucideIcons.userRoundPlus, Color(0xFF10B981)),
   'friend_accepted': (LucideIcons.userRoundCheck, Color(0xFF10B981)),

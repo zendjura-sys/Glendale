@@ -73,6 +73,8 @@ class PhotoController extends Controller
             ->flip();
 
         $position = $album->photos()->where('id', '>', $photo->id)->count();
+        $previous = $album->photos()->where('id', '>', $photo->id)->orderBy('id')->first();
+        $next = $album->photos()->where('id', '<', $photo->id)->orderByDesc('id')->first();
 
         return response()->json([
             'photo' => [
@@ -90,8 +92,11 @@ class PhotoController extends Controller
                     ...$this->photos->albumCard($album),
                     'owner' => $this->photos->ownerCard($album->owner),
                 ],
-                'prev_id' => $album->photos()->where('id', '>', $photo->id)->orderBy('id')->value('id'),
-                'next_id' => $album->photos()->where('id', '<', $photo->id)->orderByDesc('id')->value('id'),
+                'prev_id' => $previous?->id,
+                'next_id' => $next?->id,
+                // Сусідні фото вантажаться наперед; чутливі — лише коли їх відкриють.
+                'prev_url' => $previous && ! $previous->is_sensitive ? $previous->url : null,
+                'next_url' => $next && ! $next->is_sensitive ? $next->url : null,
                 'tags' => $photo->tags()->get()->map->toCard()->values(),
                 'can' => [
                     'edit' => $this->photos->canManage($album, $viewer) || $photo->user_id === $viewer->id,

@@ -28,6 +28,7 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { usePreload, ZoomImage } from '@/components/photos/zoom-image';
 import { api, ApiError } from '@/lib/api';
 import { compactNumber, timeAgo } from '@/lib/format';
 import type { CommentItem, PhotoDetails, PhotoShowResponse } from '@/types';
@@ -169,6 +170,7 @@ export function PhotoViewer({
     };
 
     const imageUrl = photo?.url ?? previewUrl ?? null;
+    usePreload([photo?.next_url, photo?.prev_url]);
     const owner = photo?.album.owner;
 
     return (
@@ -187,20 +189,27 @@ export function PhotoViewer({
                     </DialogPrimitive.Title>
 
                     <div
-                        className="relative flex min-h-[55vh] flex-1 items-center justify-center p-3 sm:p-6"
+                        className="relative flex min-h-[55vh] flex-1 items-center justify-center overflow-hidden p-3 sm:p-6"
                         onClick={(event) => {
                             if (event.target === event.currentTarget) onClose();
                         }}
                     >
                         {imageUrl ? (
                             <>
-                                <img
-                                    decoding="async"
+                                <ZoomImage
                                     key={imageUrl}
                                     src={imageUrl}
                                     alt={photo?.alt ?? ''}
+                                    onDismiss={onClose}
+                                    onSwipe={(delta) => {
+                                        const id =
+                                            delta > 0
+                                                ? photo?.next_id
+                                                : photo?.prev_id;
+                                        if (id) onNavigate(id);
+                                    }}
                                     className={cn(
-                                        'max-h-[calc(55vh-1.5rem)] max-w-full animate-in rounded-xl object-contain duration-300 fade-in-0 zoom-in-95 lg:max-h-[calc(100vh-3rem)]',
+                                        'max-h-[calc(55vh-1.5rem)] animate-in rounded-xl duration-300 fade-in-0 zoom-in-95 lg:max-h-[calc(100vh-3rem)]',
                                         photo?.is_sensitive &&
                                             !revealed &&
                                             'scale-105 blur-3xl',
@@ -224,7 +233,7 @@ export function PhotoViewer({
                             <button
                                 type="button"
                                 onClick={() => onNavigate(photo.prev_id!)}
-                                className="gc-solid-2 absolute top-1/2 left-3 flex size-12 -translate-y-1/2 items-center justify-center rounded-full text-white/80 backdrop-blur transition hover:bg-white/15 hover:text-white sm:left-6"
+                                className="gc-solid-2 absolute top-1/2 left-3 z-20 flex size-12 -translate-y-1/2 items-center justify-center rounded-full text-white/80 backdrop-blur transition hover:bg-white/15 hover:text-white sm:left-6"
                                 aria-label={tr('Попереднє фото')}
                             >
                                 <ChevronLeft className="size-6" />
@@ -234,7 +243,7 @@ export function PhotoViewer({
                             <button
                                 type="button"
                                 onClick={() => onNavigate(photo.next_id!)}
-                                className="gc-solid-2 absolute top-1/2 right-3 flex size-12 -translate-y-1/2 items-center justify-center rounded-full text-white/80 backdrop-blur transition hover:bg-white/15 hover:text-white sm:right-6"
+                                className="gc-solid-2 absolute top-1/2 right-3 z-20 flex size-12 -translate-y-1/2 items-center justify-center rounded-full text-white/80 backdrop-blur transition hover:bg-white/15 hover:text-white sm:right-6"
                                 aria-label={tr('Наступне фото')}
                             >
                                 <ChevronRight className="size-6" />
@@ -256,7 +265,7 @@ export function PhotoViewer({
                             )}
                         </div>
                         <DialogPrimitive.Close
-                            className="gc-solid-2 absolute top-3 right-3 flex size-10 items-center justify-center rounded-full text-white/80 backdrop-blur transition hover:bg-white/15 hover:text-white sm:top-5 sm:right-6 lg:hidden"
+                            className="gc-solid-2 absolute top-3 right-3 z-20 flex size-10 items-center justify-center rounded-full text-white/80 backdrop-blur transition hover:bg-white/15 hover:text-white sm:top-5 sm:right-6 lg:hidden"
                             aria-label={tr('Закрити')}
                         >
                             <X className="size-5" />

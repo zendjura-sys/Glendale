@@ -51,6 +51,7 @@ import { tr } from '@/lib/i18n';
 const kindIcon: Record<string, { icon: typeof Bell; className: string }> = {
     post_like: { icon: Heart, className: 'bg-red-500' },
     post_comment: { icon: MessageSquare, className: 'bg-gc-blue' },
+    comment_reply: { icon: MessageSquare, className: 'bg-gc-blue' },
     wall_post: { icon: PenSquare, className: 'bg-gc-purple' },
     friend_request: { icon: UserPlus, className: 'bg-emerald-500' },
     friend_accepted: { icon: UserCheck, className: 'bg-emerald-500' },

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Game;
 use App\Models\Post;
 use App\Models\User;
 use App\Services\Auth\ApiTokens;
@@ -67,5 +68,35 @@ class GlobalSearchTest extends TestCase
                 ->where('kinds', ['user', 'post'])
                 ->where('type', null)
                 ->has('hits', 2));
+    }
+
+    public function test_search_understands_cases_nicknames_transliteration_and_typos(): void
+    {
+        foreach (['Minecraft', 'Counter-Strike 2', 'Grand Theft Auto V', 'Valorant', 'Гвинт'] as $i => $name) {
+            Game::query()->create(['name' => $name, 'slug' => 'g'.$i, 'letter' => mb_substr($name, 0, 1), 'category' => 'game', 'is_published' => true, 'popularity' => 100 - $i]);
+        }
+        User::factory()->create(['username' => 'petrenko', 'name' => 'Олена Петренко', 'first_name' => 'Олена', 'last_name' => 'Петренко']);
+        $titles = fn (string $q) => array_column(app(SiteSearch::class)->search($q)['hits'], 'title');
+
+        $this->assertSame(['Minecraft'], $titles('майнкрафт'));
+        $this->assertSame(['Minecraft'], $titles('minecaft'), 'пропущена буква');
+        $this->assertSame(['Valorant'], $titles('valroant'), 'переставлені букви');
+        $this->assertSame(['Valorant'], $titles('vallorant'), 'зайва буква');
+        $this->assertContains('Counter-Strike 2', $titles('кс'));
+        $this->assertContains('Grand Theft Auto V', $titles('гта'));
+        $this->assertContains('Олена Петренко', $titles('олени'), 'відмінок');
+        $this->assertContains('Олена Петренко', $titles('петренко олена'), 'слова в іншому порядку');
+        $this->assertContains('Гвинт', $titles('hvynt'), 'латиницею');
+        $this->assertTrue(app(SiteSearch::class)->search('vallorant')['near']);
+        $this->assertFalse(app(SiteSearch::class)->search('valorant')['near']);
+        $this->assertSame([], $titles('зовсімніщотаке'));
+        $this->assertSame([], $titles('%%%'));
+    }
+
+    public function test_catalog_search_uses_the_same_rules(): void
+    {
+        Game::query()->create(['name' => 'Minecraft', 'slug' => 'minecraft', 'letter' => 'M', 'category' => 'game', 'is_published' => true, 'popularity' => 5]);
+        $this->actingAs(User::factory()->create())->get('/games?q=minecarft')->assertOk()
+            ->assertSee('Minecraft');
     }
 }

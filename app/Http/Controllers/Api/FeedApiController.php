@@ -8,6 +8,7 @@ use App\Http\Controllers\PostController;
 use App\Models\Post;
 use App\Models\User;
 use App\Services\CommunityService;
+use App\Services\Feed\DiscoverRank;
 use App\Services\FeedSignals;
 use App\Services\FriendshipService;
 use App\Services\NightFeed;
@@ -65,9 +66,7 @@ class FeedApiController extends ApiController
         } elseif ($tab === 'country') {
             $query->whereRaw('1 = 0');
         } else {
-            $query->where('visibility', Post::VISIBILITY_PUBLIC)
-                ->where('created_at', '>=', now()->subDays(30))
-                ->orderByDesc('likes_count');
+            $query->where('visibility', Post::VISIBILITY_PUBLIC);
         }
 
         $rawLang = $request->query('lang');
@@ -76,10 +75,12 @@ class FeedApiController extends ApiController
             $query->where('lang', $lang);
         }
 
-        $this->signals->apply($query, $user, $tab === 'discover');
+        $this->signals->apply($query, $user, $tab === 'discover', in_array($tab, ['discover', 'country'], true));
         MutedWords::hidePosts($query, $user);
 
-        $posts = $query->orderByDesc('id')->paginate(10);
+        $posts = $tab === 'discover'
+            ? app(DiscoverRank::class)->page($query, $user, $request->integer('page', 1), 10, (string) $lang)
+            : $query->orderByDesc('id')->paginate(10);
         $items = $this->presenter->many(new Collection($posts->items()), $user);
 
         $firstPage = $request->integer('page', 1) <= 1;

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Services\Music\AudioProbe;
+use App\Services\Search\SmartSearch;
 use App\Support\Plugins\Plugins;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -145,13 +146,7 @@ class Track extends Model
      */
     public function scopeSearch(Builder $query, ?string $term): void
     {
-        $term = trim((string) $term);
-        if ($term === '') {
-            return;
-        }
-
-        $like = '%'.str_replace(['%', '_'], ['\%', '\_'], $term).'%';
-        $query->where(fn (Builder $q) => $q->where('title', 'like', $like)->orWhere('artist', 'like', $like)->orWhere('album', 'like', $like));
+        SmartSearch::apply($query, ['title', 'artist', 'album'], $term);
     }
 
     /**

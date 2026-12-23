@@ -11,6 +11,7 @@ import 'state.dart';
 import 'skeletons.dart';
 import 'theme.dart';
 import 'widgets.dart';
+import 'feed_less.dart';
 import 'i18n.dart';
 
 /// Налаштування → Акаунт: пристрої й сесії, журнал входів, образливі слова, оскарження, заморожування.
@@ -29,6 +30,7 @@ class AccountSettings extends StatelessWidget {
         _Logins(logins: maps(data['logins'])),
         SizedBox(height: 12),
         _Profanity(initial: data['hide_profanity'] == true),
+        const FeedLessCard(),
         SizedBox(height: 12),
         _Appeals(data: data, reload: reload),
         SizedBox(height: 12),

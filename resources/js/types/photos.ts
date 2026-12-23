@@ -55,6 +55,8 @@ export type PhotoDetails = PhotoThumb & {
     position: number;
     album: PhotoAlbumDetails;
     prev_id: number | null;
+    prev_url?: string | null;
+    next_url?: string | null;
     next_id: number | null;
     can: { edit: boolean; delete: boolean; cover: boolean; comment: boolean };
     tags: { id: number; username: string; name: string }[];

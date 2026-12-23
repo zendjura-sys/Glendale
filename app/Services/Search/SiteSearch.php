@@ -19,6 +19,7 @@ use App\Services\FriendshipService;
 use App\Support\Modules\ModuleManager;
 use App\Support\Plugins\Plugins;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 
 /**
  * Один пошук по людях, записах, іграх, кіно, музиці, серверах, спільнотах, кланах і сім’ях (№233: ще
@@ -54,24 +55,21 @@ class SiteSearch
     ];
 
     /**
-     * Пошук із виправленням розкладки: якщо за запитом нічого, а в іншій розкладці є — віддаємо те.
+     * Від точного до приблизного (SmartSearch): перший рівень, на якому щось знайшлося.
+     * `fixed` — запит в іншій розкладці, `near` — точних збігів немає, це схожі.
      *
-     * @return array{q: string, fixed: string|null, hits: list<array{kind: string, title: string, hint: string, href: string}>}
+     * @return array{q: string, fixed: string|null, near: bool, hits: list<array{kind: string, title: string, hint: string, href: string}>}
      */
     public function search(string $q, ?User $viewer = null, int $per = 3, ?string $only = null): array
     {
-        $hits = $this->hits($q, $viewer, $per, $only);
-        if ($hits === []) {
-            $swapped = self::swapLayout($q);
-            if ($swapped !== null && $swapped !== $q) {
-                $alt = $this->hits($swapped, $viewer, $per, $only);
-                if ($alt !== []) {
-                    return ['q' => $q, 'fixed' => $swapped, 'hits' => $alt];
-                }
+        foreach (SmartSearch::levels($q) as $level) {
+            $hits = $this->find($level['fixed'] ?? $q, $level['phrases'], $viewer, $per, $only, $level['near']);
+            if ($hits !== []) {
+                return ['q' => $q, 'fixed' => $level['fixed'], 'near' => $level['near'], 'hits' => $hits];
             }
         }
 
-        return ['q' => $q, 'fixed' => null, 'hits' => $hits];
+        return ['q' => $q, 'fixed' => null, 'near' => false, 'hits' => []];
     }
 
     /** Той самий набір клавіш в іншій розкладці (лише коли запит цілком в одній із них). */
@@ -92,105 +90,132 @@ class SiteSearch
     }
 
     /**
+     * Точні збіги, без виправлень.
+     *
      * @return list<array{kind: string, title: string, hint: string, href: string}>
      */
     public function hits(string $q, ?User $viewer = null, int $per = 3, ?string $only = null): array
     {
-        $like = '%'.str_replace(['%', '_'], ['\%', '\_'], $q).'%';
+        $levels = SmartSearch::levels($q);
+
+        return $levels === [] ? [] : $this->find($q, $levels[0]['phrases'], $viewer, $per, $only, false);
+    }
+
+    /**
+     * @param  list<list<list<string>>>  $phrases
+     * @return list<array{kind: string, title: string, hint: string, href: string}>
+     */
+    private function find(string $q, array $phrases, ?User $viewer, int $per, ?string $only, bool $near): array
+    {
         $hits = [];
         $wants = fn (string $kind) => ($only === null || $only === $kind) && $this->available($kind);
 
         if ($wants('user')) {
-            User::query()->whereNull('banned_at')->whereNull('frozen_at')->where(fn (Builder $w) => $w
-                ->where('username', 'like', $like)
-                ->orWhere('first_name', 'like', $like)
-                ->orWhere('last_name', 'like', $like)
-                ->orWhere('name', 'like', $like))
+            self::matched($phrases, $q, User::query()->whereNull('banned_at')->whereNull('frozen_at'), ['name', 'username', 'first_name', 'last_name'])
                 ->orderByDesc('last_seen_at')->limit($only === null ? $per + 2 : $per)->get()
                 ->each(function (User $user) use (&$hits) {
                     $hits[] = ['kind' => 'user', 'title' => $user->name, 'hint' => '@'.$user->username, 'href' => '/'.$user->username];
                 });
         }
         // Записи — лише ті, що людина й так бачить у стрічці (друзі, списки, закриті спільноти, блокування).
-        if ($wants('post') && mb_strlen($q) >= 3) {
+        // Схожі слова в довгих текстах дали б випадкові записи, тому тут лише точні.
+        if ($wants('post') && ! $near && mb_strlen($q) >= 3) {
             $friendIds = $viewer ? app(FriendshipService::class)->friendIds($viewer) : [];
-            Post::query()->visibleTo($viewer, $friendIds)
-                ->where(fn (Builder $w) => $w->where('subscribers_only', false)->when($viewer, fn ($w) => $w->orWhere('author_id', $viewer?->id)))
-                ->where('body', 'like', $like)->with('author')->latest('id')->limit($per)->get()
+            self::matched($phrases, $q, Post::query()->visibleTo($viewer, $friendIds)
+                ->where(fn (Builder $w) => $w->where('subscribers_only', false)->when($viewer, fn ($w) => $w->orWhere('author_id', $viewer?->id))), ['body'], false)
+                ->with('author')->latest('id')->limit($per)->get()
                 ->each(function (Post $post) use (&$hits, $q) {
                     $hits[] = ['kind' => 'post', 'title' => self::excerpt((string) $post->body, $q), 'hint' => $post->author->name ?? 'Запис', 'href' => '/posts/'.$post->id];
                 });
         }
         if ($wants('community')) {
-            Community::query()->where('is_listed', true)->where('name', 'like', $like)->orderByDesc('members_count')->limit($per)->get()
+            self::matched($phrases, $q, Community::query()->where('is_listed', true), ['name', 'slug'])->orderByDesc('members_count')->limit($per)->get()
                 ->each(function (Community $community) use (&$hits) {
                     $hits[] = ['kind' => 'community', 'title' => $community->name, 'hint' => 'Спільнота', 'href' => '/c/'.$community->slug];
                 });
         }
         if ($wants('game')) {
-            Game::query()->published()->where('name', 'like', $like)->orderByDesc('popularity')->limit($per)->get()
+            self::matched($phrases, $q, Game::query()->published(), ['name', 'aliases'])->orderByDesc('popularity')->limit($per)->get()
                 ->each(function (Game $game) use (&$hits) {
                     $hits[] = ['kind' => 'game', 'title' => $game->name, 'hint' => 'Гра', 'href' => '/games/'.$game->slug];
                 });
         }
         if ($wants('movie')) {
-            Movie::query()->published()->search($q)->limit($per)->get()
+            self::matched($phrases, $q, Movie::query()->published(), ['title', 'title_original'])->limit($per)->get()
                 ->each(function (Movie $movie) use (&$hits) {
                     $hits[] = ['kind' => 'movie', 'title' => $movie->title, 'hint' => 'Кіно', 'href' => '/cinema/'.$movie->slug];
                 });
         }
         if ($wants('track')) {
-            Track::query()->where('title', 'like', $like)->limit($per)->get()
+            self::matched($phrases, $q, Track::query(), ['title', 'artist'])->limit($per)->get()
                 ->each(function (Track $track) use (&$hits) {
                     $hits[] = ['kind' => 'track', 'title' => $track->title, 'hint' => 'Музика', 'href' => '/music?q='.urlencode($track->title)];
                 });
         }
         if ($wants('server')) {
-            GtaServer::query()->where('status', GtaServer::STATUS_PUBLISHED)->where('name', 'like', $like)->limit($per)->get()
+            self::matched($phrases, $q, GtaServer::query()->where('status', GtaServer::STATUS_PUBLISHED), ['name'])->limit($per)->get()
                 ->each(function (GtaServer $server) use (&$hits) {
                     $hits[] = ['kind' => 'server', 'title' => $server->name, 'hint' => 'Сервер', 'href' => '/servers/'.$server->slug];
                 });
         }
         if ($wants('clan')) {
-            Clan::query()->where('name', 'like', $like)->limit($per)->get()
+            self::matched($phrases, $q, Clan::query(), ['name', 'tag'])->limit($per)->get()
                 ->each(function (Clan $clan) use (&$hits) {
                     $hits[] = ['kind' => 'clan', 'title' => $clan->name, 'hint' => 'Клан', 'href' => '/clans/'.$clan->slug];
                 });
         }
         if ($wants('family')) {
-            Family::query()->where('name', 'like', $like)->limit($per)->get()
+            self::matched($phrases, $q, Family::query(), ['name', 'tag'])->limit($per)->get()
                 ->each(function (Family $family) use (&$hits) {
                     $hits[] = ['kind' => 'family', 'title' => $family->name, 'hint' => 'Сім’я', 'href' => '/f/'.$family->slug];
                 });
         }
 
         if ($wants('article')) {
-            Article::query()->published()->where(fn (Builder $w) => $w->where('title', 'like', $like)->orWhere('excerpt', 'like', $like))
+            self::matched($phrases, $q, Article::query()->published(), ['title', 'excerpt'])
                 ->latest('published_at')->limit($per)->get()
                 ->each(function (Article $article) use (&$hits) {
                     $hits[] = ['kind' => 'article', 'title' => $article->title, 'hint' => 'Стаття', 'href' => '/articles/'.$article->slug];
                 });
         }
         if ($wants('guide')) {
-            GameGuide::query()->where('title', 'like', $like)->whereHas('game', fn ($g) => $g->published())->with('game')->latest('id')->limit($per)->get()
+            self::matched($phrases, $q, GameGuide::query()->whereHas('game', fn ($g) => $g->published()), ['title'])->with('game')->latest('id')->limit($per)->get()
                 ->each(function (GameGuide $guide) use (&$hits) {
                     $hits[] = ['kind' => 'guide', 'title' => $guide->title, 'hint' => 'Гайд · '.$guide->game?->name, 'href' => '/games/'.$guide->game?->slug];
                 });
         }
         if ($wants('tournament')) {
-            Tournament::query()->where('status', '!=', Tournament::CANCELLED)->where('title', 'like', $like)->latest('id')->limit($per)->get()
+            self::matched($phrases, $q, Tournament::query()->where('status', '!=', Tournament::CANCELLED), ['title'])->latest('id')->limit($per)->get()
                 ->each(function (Tournament $tournament) use (&$hits) {
                     $hits[] = ['kind' => 'tournament', 'title' => $tournament->title, 'hint' => 'Турнір', 'href' => '/tournaments/'.$tournament->id];
                 });
         }
         if ($wants('podcast')) {
-            Podcast::query()->where('title', 'like', $like)->orderByDesc('subscribers_count')->limit($per)->get()
+            self::matched($phrases, $q, Podcast::query(), ['title'])->orderByDesc('subscribers_count')->limit($per)->get()
                 ->each(function (Podcast $podcast) use (&$hits) {
                     $hits[] = ['kind' => 'podcast', 'title' => $podcast->title, 'hint' => 'Подкаст', 'href' => '/podcasts/'.$podcast->id];
                 });
         }
 
         return $hits;
+    }
+
+    /**
+     * @template T of Model
+     *
+     * @param  list<list<list<string>>>  $phrases
+     * @param  Builder<T>  $query
+     * @param  non-empty-list<string>  $columns
+     * @return Builder<T>
+     */
+    private static function matched(array $phrases, string $q, Builder $query, array $columns, bool $rank = true): Builder
+    {
+        SmartSearch::where($query, $columns, $phrases);
+        if ($rank) {
+            SmartSearch::rank($query, in_array('name', $columns, true) ? 'name' : 'title', $q);
+        }
+
+        return $query;
     }
 
     /** Розділ є в режимі глядача: увімкнено модуль (або плагін для «plugin:…»). */

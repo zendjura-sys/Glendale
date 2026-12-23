@@ -8,6 +8,7 @@ import {
     useState,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { usePreload, ZoomImage } from '@/components/photos/zoom-image';
 import { useDataSaver } from '@/lib/data-saver';
 import { thumbSet } from '@/lib/thumb';
 import { tr } from '@/lib/i18n';
@@ -31,6 +32,13 @@ export function Lightbox({
             ),
         [items.length],
     );
+
+    const near = (delta: number) => {
+        const item = items[(current + delta + items.length) % items.length];
+
+        return item.type === 'image' ? item.url : null;
+    };
+    usePreload(items.length > 1 ? [near(1), near(-1)] : []);
 
     useEffect(() => {
         const onKey = (event: KeyboardEvent) => {
@@ -66,18 +74,18 @@ export function Lightbox({
                     onClick={(event) => event.stopPropagation()}
                 />
             ) : (
-                <img
-                    loading="lazy"
-                    decoding="async"
+                <ZoomImage
+                    key={items[current].id}
                     src={items[current].url}
                     alt=""
-                    className="max-h-[90vh] max-w-[92vw] animate-in rounded-xl object-contain zoom-in-95"
-                    onClick={(event) => event.stopPropagation()}
+                    onDismiss={onClose}
+                    onSwipe={items.length > 1 ? go : undefined}
+                    className="max-h-[90vh] max-w-[92vw] animate-in rounded-xl zoom-in-95"
                 />
             )}
             <button
                 type="button"
-                className="absolute top-4 right-4 rounded-full bg-white/10 p-2.5 text-white hover:bg-white/20"
+                className="absolute top-4 right-4 z-20 rounded-full bg-black/50 p-2.5 text-white hover:bg-white/20"
                 onClick={onClose}
                 aria-label={tr('Закрити')}
             >
@@ -88,7 +96,7 @@ export function Lightbox({
                     <button
                         type="button"
                         aria-label={tr('Попереднє')}
-                        className="absolute left-4 rounded-full bg-white/10 p-3 text-white hover:bg-white/20"
+                        className="absolute left-4 z-20 hidden rounded-full bg-black/50 p-3 text-white hover:bg-white/20 sm:block"
                         onClick={(event) => {
                             event.stopPropagation();
                             go(-1);
@@ -99,7 +107,7 @@ export function Lightbox({
                     <button
                         type="button"
                         aria-label={tr('Наступне')}
-                        className="absolute right-4 rounded-full bg-white/10 p-3 text-white hover:bg-white/20"
+                        className="absolute right-4 z-20 hidden rounded-full bg-black/50 p-3 text-white hover:bg-white/20 sm:block"
                         onClick={(event) => {
                             event.stopPropagation();
                             go(1);
@@ -107,7 +115,7 @@ export function Lightbox({
                     >
                         <ChevronRight className="size-6" />
                     </button>
-                    <div className="absolute bottom-6 rounded-chip bg-white/10 px-3 py-1 text-sm text-white/80">
+                    <div className="absolute bottom-6 z-20 rounded-chip bg-black/50 px-3 py-1 text-sm text-white/80">
                         {current + 1} / {items.length}
                     </div>
                 </>

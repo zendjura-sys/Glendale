@@ -51,12 +51,15 @@ export default function Search({
     q,
     type,
     fixed,
+    near,
     kinds,
     hits,
 }: {
     q: string;
     type: string | null;
     fixed: string | null;
+    /** Точних збігів немає — показано схожі. */
+    near: boolean;
     kinds: string[];
     hits: Hit[];
 }) {
@@ -111,6 +114,11 @@ export default function Search({
                             <span className="text-white/45">
                                 {tr('Схоже, запит набрано не в тій розкладці.')}
                             </span>
+                        </p>
+                    )}
+                    {near && hits.length > 0 && (
+                        <p className="mt-3 text-sm text-white/65">
+                            {tr('Точних збігів немає. Ось схожі.')}
                         </p>
                     )}
                     {kinds.length > 0 && (

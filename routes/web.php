@@ -629,6 +629,9 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
     Route::delete('posts/{post}', [PostController::class, 'destroy'])->name('posts.destroy');
     Route::post('posts/{post}/pin', [PostController::class, 'pin'])->name('posts.pin');
     Route::post('posts/{post}/hide', [PostController::class, 'hide'])->name('posts.hide');
+    Route::delete('posts/{post}/hide', [PostController::class, 'unhide'])->name('posts.unhide');
+    Route::get('feed/less', [PostController::class, 'taste'])->name('feed.less');
+    Route::delete('feed/less', [PostController::class, 'restoreTaste'])->middleware('throttle:60,1')->name('feed.less.restore');
     Route::post('posts/{post}/mute', [PostController::class, 'mute'])->name('posts.mute');
     Route::post('posts/{post}/share', [PostController::class, 'share'])->middleware('throttle:30,1')->name('posts.share');
     Route::post('posts/{post}/quote', [PostController::class, 'quote'])->middleware('throttle:30,1')->name('posts.quote');

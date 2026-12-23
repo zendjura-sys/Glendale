@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Services\CommunityService;
 use App\Services\EventCalendar;
 use App\Services\Families\ReportService;
+use App\Services\Feed\DiscoverRank;
 use App\Services\Feed\FriendActivity;
 use App\Services\Feed\SideWidgets;
 use App\Services\Feed\Topics;
@@ -93,9 +94,7 @@ class FeedController extends Controller
             $query->where('visibility', Post::VISIBILITY_PUBLIC);
             app(Topics::class)->apply($query, app(Topics::class)->of($user));
         } else {
-            $query->where('visibility', Post::VISIBILITY_PUBLIC)
-                ->where('created_at', '>=', now()->subDays(30))
-                ->orderByDesc('likes_count');
+            $query->where('visibility', Post::VISIBILITY_PUBLIC);
         }
 
         $rawLang = $request->query('lang');
@@ -104,14 +103,16 @@ class FeedController extends Controller
             $query->where('lang', $lang);
         }
 
-        $this->signals->apply($query, $user, $tab === 'discover');
+        $this->signals->apply($query, $user, $tab === 'discover', in_array($tab, ['discover', 'country'], true));
         MutedWords::hidePosts($query, $user);
 
-        $posts = $query->orderByDesc('id')->cursorPaginate(self::PER_PAGE)->withQueryString();
+        $posts = $tab === 'discover'
+            ? app(DiscoverRank::class)->page($query, $user, $request->integer('page', 1), self::PER_PAGE, (string) $lang)->withQueryString()
+            : $query->orderByDesc('id')->cursorPaginate(self::PER_PAGE)->withQueryString();
         $items = $this->presenter->many(new Collection($posts->items()), $user);
 
         // «Поки вас не було»: лише на першій сторінці й повному відкритті (не на догрузці).
-        $away = $request->query('cursor') === null && ! $request->header('X-Inertia-Partial-Data')
+        $away = $request->query('cursor') === null && $request->integer('page', 1) === 1 && ! $request->header('X-Inertia-Partial-Data')
             ? app(WhileAway::class)->take($user, true) : null;
 
         return Inertia::render('feed/index', [

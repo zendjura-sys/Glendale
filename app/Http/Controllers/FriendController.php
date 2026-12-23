@@ -7,7 +7,7 @@ use App\Models\FriendMark;
 use App\Models\User;
 use App\Services\FriendshipService;
 use App\Services\Presence\SteamPresence;
-use Illuminate\Database\Eloquent\Builder;
+use App\Services\Search\SmartSearch;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -39,10 +39,10 @@ class FriendController extends Controller
 
         if ($search !== '') {
             $nickIds = $marks->filter(fn (FriendMark $mark) => $mark->nickname !== null && str_contains(mb_strtolower($mark->nickname), mb_strtolower($search)))->pluck('friend_id');
-            $query->where(fn (Builder $q) => $q
-                ->where('name', 'like', "%{$search}%")
-                ->orWhere('username', 'like', "%{$search}%")
-                ->orWhereIn('id', $nickIds->all() ?: [0]));
+            // Знайшли за власним підписом друга — додаємо до знайдених за ім’ям.
+            $found = (clone $query)->reorder();
+            SmartSearch::apply($found, ['name', 'username', 'first_name', 'last_name'], $search);
+            $query->whereIn('id', [...$found->limit(200)->pluck('id')->all(), ...$nickIds->all()] ?: [0]);
         }
 
         $users = $query->orderByDesc('last_seen_at')->paginate(24)->withQueryString();

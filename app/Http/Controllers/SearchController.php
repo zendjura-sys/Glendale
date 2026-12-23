@@ -48,11 +48,11 @@ class SearchController extends Controller
         $q = trim((string) ($data['q'] ?? ''));
         $type = isset($data['type']) && $search->available($data['type']) ? $data['type'] : null;
 
-        $all = ['q' => $q, 'fixed' => null, 'hits' => []];
+        $all = ['q' => $q, 'fixed' => null, 'near' => false, 'hits' => []];
         $hits = [];
         if (mb_strlen($q) >= 2) {
             $all = $search->search($q, $request->user(), self::PER_ALL);
-            $hits = $type === null ? $all['hits'] : $search->hits($all['fixed'] ?? $q, $request->user(), self::PER_KIND, $type);
+            $hits = $type === null ? $all['hits'] : $search->search($q, $request->user(), self::PER_KIND, $type)['hits'];
         }
         // Вкладки — розділи, де щось знайшлося (порядок — як у SiteSearch::KINDS).
         $found = array_unique(array_column($all['hits'], 'kind'));
@@ -62,6 +62,7 @@ class SearchController extends Controller
             'q' => $q,
             'type' => $type,
             'fixed' => $all['fixed'],
+            'near' => $all['near'],
             'kinds' => $kinds,
             'hits' => $hits,
         ];

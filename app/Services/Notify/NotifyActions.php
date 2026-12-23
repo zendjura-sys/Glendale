@@ -11,7 +11,7 @@ use App\Models\Family;
  */
 class NotifyActions
 {
-    public const REPLY = ['post_comment', 'wall_post', 'post_quote', 'mention'];
+    public const REPLY = ['post_comment', 'comment_reply', 'wall_post', 'post_quote', 'mention'];
 
     /**
      * @param  array<string, mixed>  $data

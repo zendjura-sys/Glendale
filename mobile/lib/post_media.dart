@@ -260,6 +260,7 @@ class PhotoViewer extends StatefulWidget {
 class _PhotoViewerState extends State<PhotoViewer> {
   late final controller = PageController(initialPage: widget.initial);
   late int index = widget.initial;
+  bool zoomed = false;
 
   @override
   void dispose() {
@@ -279,11 +280,12 @@ class _PhotoViewerState extends State<PhotoViewer> {
           PageView.builder(
             controller: controller,
             itemCount: widget.urls.length,
-            onPageChanged: (value) => setState(() => index = value),
-            itemBuilder: (_, i) => InteractiveViewer(
-              maxScale: 4,
-              child: Center(child: NetImage(widget.urls[i], fit: BoxFit.contain)),
-            ),
+            onPageChanged: (value) => setState(() {
+              index = value;
+              zoomed = false;
+            }),
+            physics: zoomed ? const NeverScrollableScrollPhysics() : null,
+            itemBuilder: (_, i) => ZoomPhoto(widget.urls[i], onZoom: (on) => setState(() => zoomed = on)),
           ),
           if (caption != null && caption.isNotEmpty)
             Positioned(

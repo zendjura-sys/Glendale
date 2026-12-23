@@ -39,6 +39,7 @@ class NotifyPrefs
         'post_like' => 'likes',
         'photo_like' => 'likes',
         'post_comment' => 'comments',
+        'comment_reply' => 'comments',
         'photo_comment' => 'comments',
         'community_topic' => 'comments',
         'mention' => 'mentions',

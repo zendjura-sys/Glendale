@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Search\SmartSearch;
 use App\Support\FreesUniqueOnDelete;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -198,10 +199,7 @@ class Community extends Model
      */
     public function scopeSearch(Builder $query, string $term): void
     {
-        $query->where(fn (Builder $q) => $q
-            ->where('name', 'like', "%{$term}%")
-            ->orWhere('slug', 'like', "%{$term}%")
-            ->orWhere('status', 'like', "%{$term}%"));
+        SmartSearch::apply($query, ['name', 'slug', 'status'], $term);
     }
 
     /**
