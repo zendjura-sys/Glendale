@@ -154,6 +154,7 @@ use App\Http\Controllers\ServerCommunityController;
 use App\Http\Controllers\ServerController;
 use App\Http\Controllers\ServerFamiliesController;
 use App\Http\Controllers\ServerOwnerController;
+use App\Http\Controllers\ServerPartnershipController;
 use App\Http\Controllers\ServerStatusController;
 use App\Http\Controllers\Settings\AccountController as SettingsAccountController;
 use App\Http\Controllers\Settings\AccountTypeController;
@@ -960,6 +961,8 @@ Route::prefix('v1')->group(function () {
             Route::get('pc/focus', [PcController::class, 'focus']);
             Route::post('pc/focus', [PcController::class, 'setFocus'])->middleware('throttle:30,1');
             Route::put('pc/focus/settings', [PcController::class, 'focusSettings'])->middleware('throttle:30,1');
+            // Чати поверх гри: опитує лише ПК-програма, тому на сайті цього маршруту немає.
+            Route::get('pc/chat-overlay', [PcController::class, 'chatOverlay'])->middleware(['module:messages', 'throttle:40,1']);
             // Мій ПК для «чи потягне» і повна сторінка гри (ті самі дані, що й сайт).
             Route::get('games/pc', [GameDealsController::class, 'pcShow'])->middleware('module:games');
             Route::put('games/pc', [GameDealsController::class, 'pcSave'])->middleware(['module:games', 'throttle:30,1']);
@@ -1593,6 +1596,10 @@ Route::prefix('v1')->group(function () {
                 Route::get('{server}', [ServerController::class, 'show']);
                 Route::get('{server}/families', [ServerFamiliesController::class, 'index']);
                 Route::post('{server}/verify', [ServerController::class, 'verify'])->middleware('throttle:10,1');
+                Route::post('{server}/news', [ServerController::class, 'news'])->middleware('throttle:20,1');
+                Route::delete('{server}/news/{news}', [ServerController::class, 'destroyNews'])->whereNumber('news');
+                Route::post('{server}/partnership', [ServerPartnershipController::class, 'store'])->middleware('throttle:5,10');
+                Route::delete('{server}/partnership', [ServerPartnershipController::class, 'destroy']);
             });
 
             Route::post('servers/{server}/tournaments', [TournamentController::class, 'store'])->middleware(['module:servers', 'throttle:10,10']);
@@ -1768,6 +1775,11 @@ Route::prefix('v1')->group(function () {
                     Route::post('reports', [Families\FamilyReportController::class, 'store'])->middleware('throttle:30,1');
                     Route::post('reports/templates', [Families\FamilyReportController::class, 'saveTemplate'])->middleware('throttle:20,1');
                     Route::delete('reports/templates/{index}', [Families\FamilyReportController::class, 'deleteTemplate'])->whereNumber('index');
+                    Route::post('reports/drafts', [Families\FamilyReportDraftController::class, 'store'])->middleware('throttle:20,1');
+                    Route::post('reports/drafts/{draft}', [Families\FamilyReportDraftController::class, 'update'])->whereNumber('draft')->middleware('throttle:30,1');
+                    Route::delete('reports/drafts/{draft}', [Families\FamilyReportDraftController::class, 'destroy'])->whereNumber('draft');
+                    Route::get('reports/drafts/{draft}/shots/{shot}', [Families\FamilyReportDraftController::class, 'shot'])->whereNumber(['draft', 'shot']);
+                    Route::delete('reports/drafts/{draft}/shots/{shot}', [Families\FamilyReportDraftController::class, 'destroyShot'])->whereNumber(['draft', 'shot']);
                     Route::get('queue', [Families\FamilyReportController::class, 'queue']);
                     Route::post('reports/{report}/review', [Families\FamilyReportController::class, 'review'])->whereNumber('report');
                     Route::get('proofs/{proof}', [Families\FamilyReportController::class, 'proof'])->whereNumber('proof');

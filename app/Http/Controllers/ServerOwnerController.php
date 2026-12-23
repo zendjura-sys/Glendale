@@ -11,6 +11,7 @@ use App\Services\Ai\AiException;
 use App\Services\Servers\ServerAnalytics;
 use App\Services\Servers\ServerBackstory;
 use App\Services\Servers\ServerCommunity;
+use App\Services\Servers\ServerPartnerships;
 use App\Services\Servers\ServerQuests;
 use App\Services\Servers\ServerWhitelist;
 use App\Support\Plugins\Plugins;
@@ -41,6 +42,7 @@ class ServerOwnerController extends Controller
             'whitelist' => $plugins->on('server_whitelist') ? $this->whitelist->forManage($server) : null,
             'quests' => $plugins->on('server_quests') ? $this->quests->forManage($server) : null,
             'kinds' => ServerQuest::KINDS,
+            'partnership' => app(ServerPartnerships::class)->card($server, $user),
             'analytics' => app(ServerAnalytics::class)->summary($server),
             'tab' => $request->string('tab')->toString() ?: 'overview',
         ]);

@@ -24,6 +24,7 @@ use App\Services\EventCalendar;
 use App\Services\Families\FamilyRating;
 use App\Services\FollowAlerts;
 use App\Services\FriendshipService;
+use App\Services\Moderation\ContentFilter;
 use App\Services\Plus\ServerPromotions;
 use App\Services\Presence\PlayingStatus;
 use App\Services\SavedItems;
@@ -32,6 +33,7 @@ use App\Services\Servers\ServerAnalytics;
 use App\Services\Servers\ServerCommunity;
 use App\Services\Servers\ServerDirectory;
 use App\Services\Servers\ServerIconFetcher;
+use App\Services\Servers\ServerPartnerships;
 use App\Services\Servers\ServerVerification;
 use App\Services\Servers\ServerVotes;
 use App\Services\Servers\Tournaments;
@@ -43,6 +45,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -222,6 +225,8 @@ class ServerController extends Controller
                 'available' => collect(Shop::catalog())->filter(fn (array $p) => $p['kind'] === 'promo' && $p['available'])->keys()->values(),
             ] : null,
             'verification' => app(ServerVerification::class)->card($server, $request->user()),
+            // Партнерство бачить у подробицях лише власник; іншим досить знака в картці.
+            'partnership' => $server->owner_id === $request->user()->id ? app(ServerPartnerships::class)->card($server, $request->user()) : null,
             'verified' => [
                 'players' => ServerPlayer::query()->where('gta_server_id', $server->id)->count(),
                 'online' => ServerPlayer::query()->where('gta_server_id', $server->id)->where('online', true)->count(),
@@ -328,6 +333,7 @@ class ServerController extends Controller
         $data = $request->validate(['status' => ['required', Rule::in([ServerClaim::APPROVED, ServerClaim::REJECTED])]]);
         if ($data['status'] === ServerClaim::APPROVED) {
             $server->forceFill(['owner_id' => $claim->user_id])->save();
+            app(ServerPartnerships::class)->ownerChanged($server, $request->user());
             ServerClaim::query()->where('gta_server_id', $server->id)->whereKeyNot($claim->id)->where('status', ServerClaim::PENDING)->update(['status' => ServerClaim::REJECTED]);
         }
         $claim->update(['status' => $data['status']]);
@@ -340,13 +346,35 @@ class ServerController extends Controller
     {
         app(Plugins::class)->ensure('server_news');
         abort_unless($server->owner_id === $request->user()->id, 403);
-        $data = $request->validate(['body' => ['required', 'string', 'max:1000']]);
+        $partner = $server->isPartner();
+        $data = $request->validate([
+            // Заголовок і довший текст має офіційна новина партнера.
+            'title' => ['nullable', 'string', 'max:120'],
+            'body' => ['required', 'string', $partner ? 'max:2000' : 'max:1000'],
+        ]);
+        $filter = app(ContentFilter::class);
+        $filter->ensureCanPost($request->user());
         ServerNews::query()->create([
             'gta_server_id' => $server->id,
             'user_id' => $request->user()->id,
-            'body' => trim($data['body']),
+            'title' => $partner ? ($filter->clean(trim((string) ($data['title'] ?? ''))) ?: null) : null,
+            'body' => (string) $filter->clean(trim($data['body'])),
+            'is_official' => $partner,
         ]);
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Новину опубліковано.']);
+
+        return back();
+    }
+
+    /** Прибрати новину: власник сервера або персонал GameCon (модерація). */
+    public function destroyNews(Request $request, GtaServer $server, ServerNews $news): RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless($news->gta_server_id === $server->id, 404);
+        abort_unless($server->owner_id === $user->id || $user->isStaff(), 403);
+        $news->delete();
+        Log::info('admin: server news deleted', ['server' => $server->id, 'news' => $news->id, 'by' => $user->id]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Новину видалено.']);
 
         return back();
     }
@@ -564,14 +592,17 @@ class ServerController extends Controller
         return [
             'owner' => $server->owner?->toCard(),
             'is_owner' => $server->owner_id === $viewer->id,
+            'can_moderate' => $server->owner_id === $viewer->id || $viewer->isStaff(),
             'can_tag' => $plugins->on('server_tags') && ($server->owner_id === $viewer->id || $viewer->isStaff()),
             'claim' => $mine?->status,
             'news' => $plugins->on('server_news')
                 ? array_values(ServerNews::query()->with('user')->where('gta_server_id', $server->id)->latest('id')->limit(5)->get()
                     ->map(fn (ServerNews $item) => [
                         'id' => $item->id,
+                        'title' => $item->title,
                         'body' => $item->body,
                         'name' => $item->user->name,
+                        'official' => $item->is_official && $server->isPartner(),
                         'created_at' => $item->created_at->toIso8601String(),
                     ])->all())
                 : [],

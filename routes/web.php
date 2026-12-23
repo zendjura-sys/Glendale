@@ -153,6 +153,7 @@ use App\Http\Controllers\ServerCommunityController;
 use App\Http\Controllers\ServerController;
 use App\Http\Controllers\ServerFamiliesController;
 use App\Http\Controllers\ServerOwnerController;
+use App\Http\Controllers\ServerPartnershipController;
 use App\Http\Controllers\ServerStatusController;
 use App\Http\Controllers\Settings\BadgeOrderController;
 use App\Http\Controllers\Settings\NotifySoundController;
@@ -1330,6 +1331,9 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
         Route::post('{server}/verify', [ServerController::class, 'verify'])->middleware('throttle:10,1')->name('verify');
         Route::post('{server}/claims/{claim}', [ServerController::class, 'decideClaim'])->name('claims.decide');
         Route::post('{server}/news', [ServerController::class, 'news'])->middleware('throttle:20,1')->name('news.store');
+        Route::delete('{server}/news/{news}', [ServerController::class, 'destroyNews'])->whereNumber('news')->name('news.destroy');
+        Route::post('{server}/partnership', [ServerPartnershipController::class, 'store'])->middleware('throttle:5,10')->name('partnership.store');
+        Route::delete('{server}/partnership', [ServerPartnershipController::class, 'destroy'])->name('partnership.destroy');
         Route::post('{server}/tags', [ServerController::class, 'tags'])->name('tags');
         Route::get('{server}/families', [ServerFamiliesController::class, 'index'])->name('families');
         Route::post('{server}/reviews', [ServerController::class, 'review'])->middleware('throttle:20,1')->name('reviews.store');
@@ -1507,6 +1511,11 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
             Route::post('reports', [Families\FamilyReportController::class, 'store'])->middleware('throttle:30,1')->name('reports.store');
             Route::post('reports/templates', [Families\FamilyReportController::class, 'saveTemplate'])->middleware('throttle:20,1')->name('reports.templates.store');
             Route::delete('reports/templates/{index}', [Families\FamilyReportController::class, 'deleteTemplate'])->whereNumber('index')->name('reports.templates.destroy');
+            Route::post('reports/drafts', [Families\FamilyReportDraftController::class, 'store'])->middleware('throttle:20,1')->name('reports.drafts.store');
+            Route::post('reports/drafts/{draft}', [Families\FamilyReportDraftController::class, 'update'])->whereNumber('draft')->middleware('throttle:30,1')->name('reports.drafts.update');
+            Route::delete('reports/drafts/{draft}', [Families\FamilyReportDraftController::class, 'destroy'])->whereNumber('draft')->name('reports.drafts.destroy');
+            Route::get('reports/drafts/{draft}/shots/{shot}', [Families\FamilyReportDraftController::class, 'shot'])->whereNumber(['draft', 'shot'])->name('reports.drafts.shot');
+            Route::delete('reports/drafts/{draft}/shots/{shot}', [Families\FamilyReportDraftController::class, 'destroyShot'])->whereNumber(['draft', 'shot'])->name('reports.drafts.shot.destroy');
             Route::get('queue', [Families\FamilyReportController::class, 'queue'])->name('queue');
             Route::post('reports/bulk', [Families\FamilyReportController::class, 'bulk'])->name('reports.bulk');
             Route::post('reports/{report}/review', [Families\FamilyReportController::class, 'review'])->whereNumber('report')->name('reports.review');
@@ -1918,6 +1927,12 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
         Route::delete('communities/{community}', [Admin\CommunityController::class, 'destroy'])->whereNumber('community')->name('communities.destroy');
         Route::post('communities/{community:id}/promote', [Admin\CommunityController::class, 'promote'])->name('communities.promote');
         Route::post('communities/{community}/restore', [Admin\CommunityController::class, 'restore'])->whereNumber('community')->name('communities.restore');
+        Route::prefix('server-partners')->name('server-partners.')->whereNumber('partnership')->controller(Admin\ServerPartnershipController::class)->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::post('{partnership}/approve', 'approve')->name('approve');
+            Route::post('{partnership}/reject', 'reject')->name('reject');
+            Route::post('{partnership}/revoke', 'revoke')->name('revoke');
+        });
         Route::prefix('servers')->name('servers.')->group(function () {
             Route::get('/', [Admin\ServerController::class, 'index'])->name('index');
             Route::post('/', [Admin\ServerController::class, 'store'])->name('store');

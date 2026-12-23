@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Support\I18n\Locales;
+use App\Support\Plugins\Plugins;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -53,6 +54,7 @@ use Illuminate\Support\Facades\Storage;
  * @property-read string|null $icon
  * @property Carbon|null $verified_at
  * @property Carbon|null $verify_requested_at
+ * @property Carbon|null $partner_since
  * @property bool $whitelist_open
  * @property list<string>|null $whitelist_questions
  */
@@ -147,12 +149,19 @@ class GtaServer extends Model
             'discord_events_at' => 'datetime',
             'verified_at' => 'datetime',
             'verify_requested_at' => 'datetime',
+            'partner_since' => 'datetime',
             'tags' => 'array',
             'whitelist_open' => 'boolean',
             'is_up' => 'boolean',
             'up_changed_at' => 'datetime',
             'whitelist_questions' => 'array',
         ];
+    }
+
+    /** Партнер GameCon: рішення адміністрації діє, доки сервер підтверджений. */
+    public function isPartner(): bool
+    {
+        return $this->partner_since !== null && $this->verified_at !== null && app(Plugins::class)->on('server_partners');
     }
 
     public function getRouteKeyName(): string
@@ -233,6 +242,7 @@ class GtaServer extends Model
             'stats_updated_at' => $this->stats_updated_at?->toIso8601String(),
             'is_featured' => $this->is_featured,
             'is_verified' => $this->verified_at !== null,
+            'is_partner' => $this->isPartner(),
             'families_count' => (int) ($this->families_count ?? 0),
             'tags' => [
                 'mode' => is_array($this->tags) ? ($this->tags['mode'] ?? null) : null,

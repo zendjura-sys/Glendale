@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\PcFpsReport;
 use App\Models\PcGame;
 use App\Models\User;
+use App\Services\Pc\ChatOverlay;
 use App\Services\Pc\GameFocus;
 use App\Services\Pc\PcFps;
 use App\Services\Pc\PcLibrary;
@@ -39,6 +40,8 @@ class PcController extends Controller
                 ->map(fn (PcFpsReport $r) => [...$r->only(['title', 'gpu', 'avg_fps', 'low_fps', 'minutes']), 'day' => $r->day->toDateString()])->all() : [],
             'replay' => $this->plugins->on('pc_replay') && app(ModuleManager::class)->enabled('moments'),
             'hud' => $this->plugins->on('pc_hud'),
+            'chat_overlay' => $this->plugins->on('pc_chat_overlay') && app(ModuleManager::class)->enabled('messages'),
+            'report_shots' => $this->plugins->on('family_report_drafts') && app(ModuleManager::class)->enabled('families'),
         ]);
     }
 
@@ -108,6 +111,22 @@ class PcController extends Controller
         ]);
 
         return response()->json(['settings' => $focus->saveSettings($this->user($request), $data)]);
+    }
+
+    /** Нові повідомлення вибраних чатів для показу поверх гри (опитує ПК-програма, поки йде гра). */
+    public function chatOverlay(Request $request, ChatOverlay $overlay): JsonResponse
+    {
+        $this->plugins->ensure('pc_chat_overlay');
+        $data = $request->validate([
+            'kinds' => ['required', 'array', 'max:3'],
+            'kinds.*' => ['string', Rule::in(ChatOverlay::KINDS)],
+            'after' => ['nullable', 'integer', 'min:0'],
+            'during_focus' => ['nullable', 'boolean'],
+        ]);
+        /** @var list<string> $kinds */
+        $kinds = array_values(array_unique($data['kinds']));
+
+        return response()->json($overlay->poll($this->user($request), $kinds, isset($data['after']) ? (int) $data['after'] : null, $request->boolean('during_focus')));
     }
 
     private function user(Request $request): User
