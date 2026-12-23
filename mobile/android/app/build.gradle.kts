@@ -7,7 +7,8 @@ plugins {
 
 android {
     namespace = "online.gamecon.gamecon"
-    compileSdk = flutter.compileSdkVersion
+    // flutter_local_notifications і androidx.core 1.19 збираються лише з API 37; targetSdk це не змінює.
+    compileSdk = maxOf(flutter.compileSdkVersion, 37)
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
