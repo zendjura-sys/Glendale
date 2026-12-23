@@ -228,7 +228,7 @@ export default function PrivacyCheck(initial: State) {
                                         {card.link && (
                                             <Link
                                                 href={card.link.href}
-                                                className="mt-1 inline-flex min-h-11 items-center text-sm font-medium text-sky-500 hover:underline"
+                                                className="mt-1 inline-flex min-h-11 items-center text-sm font-medium text-sky-400 hover:underline"
                                             >
                                                 {card.link.label}
                                             </Link>

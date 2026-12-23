@@ -8,9 +8,8 @@ import {
     TriangleAlert,
 } from 'lucide-react';
 import { useId, useState } from 'react';
-import type { FormEvent } from 'react';
+import type { FormEvent, ReactNode } from 'react';
 import { PageHeader, Pill } from '@/components/gc/admin';
-import { GcSegmented } from '@/components/gc/gc-segmented';
 import { EmptyState } from '@/components/gc/widget';
 import { tr } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
@@ -83,6 +82,48 @@ function Stars({ value }: { value: number }) {
                 />
             ))}
         </span>
+    );
+}
+
+function Segmented({
+    label,
+    value,
+    options,
+    onChange,
+}: {
+    label: string;
+    value: string;
+    options: { key: string; label: ReactNode; count?: number }[];
+    onChange: (key: string) => void;
+}) {
+    return (
+        <div
+            role="group"
+            aria-label={label}
+            className="gc-solid-2 flex rounded-xl p-1 text-sm"
+        >
+            {options.map((option) => (
+                <button
+                    key={option.key}
+                    type="button"
+                    aria-pressed={value === option.key}
+                    onClick={() => onChange(option.key)}
+                    className={cn(
+                        'flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-lg px-3 font-medium whitespace-nowrap transition',
+                        value === option.key
+                            ? 'bg-sky-500 text-white'
+                            : 'text-white/70 hover:text-white',
+                    )}
+                >
+                    {option.label}
+                    {option.count !== undefined && (
+                        <span className="tabular-nums opacity-75">
+                            {option.count}
+                        </span>
+                    )}
+                </button>
+            ))}
+        </div>
     );
 }
 
@@ -289,8 +330,8 @@ export default function PlayReviews({
                     )}
 
                     <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-                        <GcSegmented
-                            className="w-full sm:w-80"
+                        <Segmented
+                            label={tr('Які відгуки показати')}
                             value={show}
                             onChange={(key) => visit({ show: key })}
                             options={[
@@ -306,8 +347,8 @@ export default function PlayReviews({
                                 },
                             ]}
                         />
-                        <GcSegmented
-                            className="w-full sm:w-80"
+                        <Segmented
+                            label={tr('Оцінка')}
                             value={String(stars ?? 0)}
                             onChange={(key) =>
                                 visit({ stars: Number(key) || null })
