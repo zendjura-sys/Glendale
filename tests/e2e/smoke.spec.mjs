@@ -50,7 +50,7 @@ test.describe('після входу', () => {
         await page.locator('[data-test=mobile-menu]').click();
         await sheet.getByRole('button', { name: 'Що нового' }).click();
         await expect(sheet).toHaveCount(0);
-        await expect(page.getByRole('dialog')).toBeVisible();
+        await expect(page.getByRole('dialog', { name: 'Що нового' })).toBeVisible();
         await page.keyboard.press('Escape');
         await page.locator('[data-test=mobile-menu]').click();
         await sheet.locator('.gc-sections__grid a').first().click();
