@@ -244,7 +244,7 @@ export default function PlusCompare(props: Props) {
                     </div>
                     <div className="gc-solid relative flex flex-col rounded-2xl p-3.5 ring-2 ring-primary/60">
                         <p className="flex items-center gap-2 font-display text-lg font-bold text-white">
-                            <PlusBadge className="size-6 rounded-md [&_svg]:size-4" />
+                            <PlusBadge className="size-6" />
                             GameCon+
                         </p>
                         <p className="mt-1 text-sm text-white/55">

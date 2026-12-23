@@ -19,10 +19,10 @@ import { NAV_CACHE, navPrefetch } from '@/lib/prefetch';
 import { playNavTick } from '@/lib/sound-fx';
 import { cn } from '@/lib/utils';
 
-/** Ширина значка в шапці з проміжком, px (для підрахунку, скільки вміщується). */
-const HEADER_SLOT = 44;
-/** Запас під назву активного розділу в шапці, px. */
-const HEADER_LABEL = 110;
+/** Кнопка «Меню» в шапці, px. */
+const HEADER_MENU = 48;
+/** Ширина пункту шапки: поля, значок і назва (≈8,4 px на літеру), px. */
+const headerWidth = (label: string) => 50 + label.length * 8.4;
 
 /** Віджет лобі → розділи, які він заміняє в навігації шапки. */
 export const WIDGET_SECTIONS: Record<string, string[]> = {
@@ -124,7 +124,7 @@ export function LiveChips() {
 
     return (
         <div
-            className="mt-4 flex flex-wrap gap-1.5"
+            className="flex flex-wrap gap-1.5"
             aria-label={tr('Що відбувається')}
         >
             {slots.map((slot) => (
@@ -251,23 +251,15 @@ export function LiveDock({
     // Розділ, чий віджет уже стоїть у лобі, з навігації зникає — місце бере наступний.
     const shown = items.filter((i) => !covered.includes(i.key));
     const wanted = dockKeys(auth.user.nav_tabs ?? [], nav);
-    // Шапка: стільки значків, скільки вміщується; решта — у меню.
-    const [fit, setFit] = useState(0);
+    // Шапка: стільки розділів із назвами, скільки вміщується; решта — у меню.
+    const [room, setRoom] = useState(0);
     const barRef = useRef<HTMLDivElement>(null);
     useEffect(() => {
         // Міряємо вільне місце в шапці (батьківський nav), а не саму капсулу — вона за вмістом.
         const el = barRef.current?.closest('nav');
         if (!header || !el) return;
         const measure = () =>
-            setFit(
-                Math.max(
-                    0,
-                    Math.floor(
-                        (el.clientWidth - HEADER_SLOT - HEADER_LABEL) /
-                            HEADER_SLOT,
-                    ),
-                ),
-            );
+            setRoom(Math.max(0, el.clientWidth - HEADER_MENU));
         measure();
         const observer = new ResizeObserver(measure);
         observer.observe(el);
@@ -286,6 +278,12 @@ export function LiveDock({
         .filter((i): i is DockItem => i !== undefined && !capsule.includes(i));
     const headerPool =
         chosen.length > 0 ? chosen : ordered.slice(capsule.length);
+    let taken = 0;
+    const fitting = headerPool.findIndex((i) => {
+        taken += headerWidth(i.label);
+        return taken > room;
+    });
+    const fit = fitting === -1 ? headerPool.length : fitting;
     const primary = header ? headerPool.slice(0, fit) : capsule;
     // Активний розділ, якого немає в капсулі, у шапці видно завжди.
     if (header && fit > 0) {
@@ -538,7 +536,7 @@ export function LiveDock({
                                             name={item.icon}
                                             active={active}
                                             animated
-                                            size={header ? 20 : 22}
+                                            size={header ? 18 : 22}
                                         />
                                         <Badge n={item.badge} />
                                     </span>

@@ -18,6 +18,7 @@ import {
     MessageCircle,
     MessagesSquare,
     Music,
+    LayoutGrid,
     Newspaper,
     Phone,
     Search,
@@ -61,8 +62,9 @@ import { cn } from '@/lib/utils';
 const icons: Record<string, LucideIcon> = {
     'user-round': UserRound,
     newspaper: Newspaper,
-    phone: Phone,
+    'layout-grid': LayoutGrid,
     'users-round': UsersRound,
+    phone: Phone,
     search: Search,
     'message-circle': MessageCircle,
     shield: Shield,

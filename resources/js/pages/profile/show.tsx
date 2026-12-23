@@ -647,7 +647,7 @@ export default function ProfileShow({
                                     title="GameCon+"
                                     className="shrink-0"
                                 >
-                                    <PlusBadge className="size-5 rounded-md [&_svg]:size-3.5" />
+                                    <PlusBadge className="size-5" />
                                 </Link>
                             )}
                         </div>
@@ -712,7 +712,7 @@ export default function ProfileShow({
                         )}
                     </div>
                     {(profile.skin_track?.url || isSelf) && (
-                        <div className="gc-web-tools flex shrink-0 flex-col items-center gap-1.5 self-start">
+                        <div className="gc-web-tools flex shrink-0 flex-col items-center gap-1.5 self-start sm:flex-row">
                             {profile.skin_track?.url && (
                                 <SkinMusic
                                     key={profile.skin_track.url}

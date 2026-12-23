@@ -280,6 +280,16 @@ class AppearanceController extends Controller
         return response()->json(['ok' => true, 'compact' => (bool) $data['compact']]);
     }
 
+    /** Падаючий сніг новорічного сезону: окремо від решти святкових прикрас. */
+    public function snow(Request $request): RedirectResponse|JsonResponse
+    {
+        $data = $request->validate(['snow' => ['required', 'boolean']]);
+        $user = $request->user();
+        $user->forceFill(['preferences' => [...($user->preferences ?? []), 'snow' => (bool) $data['snow']]])->save();
+
+        return $request->expectsJson() ? response()->json(['ok' => true, 'snow' => (bool) $data['snow']]) : back();
+    }
+
     /**
      * Режим «Простий» (№280): крупніший текст і кнопки, підписи під іконками, без анімацій і
      * другорядних прикрас — для тих, кому так зручніше (сайт і застосунок).

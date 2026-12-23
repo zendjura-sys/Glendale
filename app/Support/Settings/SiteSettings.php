@@ -298,7 +298,7 @@ class SiteSettings
         return is_string($url) && preg_match('#\Ahttps?://#i', $url) === 1 ? $url : null;
     }
 
-    /** Магазини застосунку для сторінки /app і картки «Офіційний застосунок» (Адмінка → Дизайн). */
+    /** Магазини застосунку для сторінки /app й підпису «Застосунок для …» (Адмінка → Дизайн). */
     public const APP_STORES = [
         // Магазини
         'google_play', 'app_store', 'app_gallery', 'galaxy_store', 'amazon', 'xiaomi', 'microsoft_store',
@@ -340,6 +340,30 @@ class SiteSettings
         }
 
         return $links;
+    }
+
+    /** Яку систему закриває кожен магазин чи файл. Порядок тут — порядок у підписах. */
+    private const APP_PLATFORMS = [
+        'Android' => ['google_play', 'apk', 'app_gallery', 'galaxy_store', 'amazon', 'xiaomi'],
+        'iPhone' => ['app_store'],
+        'Windows' => ['windows', 'microsoft_store'],
+        'macOS' => ['macos'],
+        'Linux' => ['linux'],
+    ];
+
+    /**
+     * Системи, для яких застосунок справді можна взяти: підпис «Застосунок для Android, Windows».
+     *
+     * @return list<string>
+     */
+    public function appPlatforms(): array
+    {
+        $links = $this->appLinks();
+
+        return array_keys(array_filter(
+            self::APP_PLATFORMS,
+            fn (array $stores): bool => array_intersect_key($links, array_flip($stores)) !== [],
+        ));
     }
 
     /** Офіційний значок Google Play: «Get it on» (застосунок опубліковано) або «Pre-register» (попередня реєстрація). */

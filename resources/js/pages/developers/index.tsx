@@ -1,3 +1,4 @@
+import { SubscriptionMark } from '@/components/gc/subscription-mark';
 import { TermsConsent } from '@/components/billing/terms-consent';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import {
@@ -11,7 +12,6 @@ import {
     Plus,
     RotateCw,
     ShieldCheck,
-    Sparkles,
     Trash2,
 } from 'lucide-react';
 import { useState } from 'react';
@@ -190,7 +190,7 @@ function ProCard({ pro, signedIn }: { pro: Pro; signedIn: boolean }) {
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
                     <h2 className="flex items-center gap-2 font-display text-lg font-bold text-white">
-                        <Sparkles className="size-5 text-primary" />
+                        <SubscriptionMark kind="dev" className="size-6" />
                         GameCon Dev Pro
                     </h2>
                     <p className="mt-1 text-sm text-white/60">

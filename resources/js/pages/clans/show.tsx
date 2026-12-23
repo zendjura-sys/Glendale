@@ -1,3 +1,4 @@
+import { SubscriptionMark } from '@/components/gc/subscription-mark';
 import { formatText } from '@/components/gc/inline-format';
 import { useChatHub } from '@/components/gc/space-navigation';
 import { Discussions } from '@/components/discussions/discussions';
@@ -789,7 +790,13 @@ export default function ClanShow(props: Props) {
                 <PackPlus
                     pack={props.plus_pack}
                     title={clan.type === 'guild' ? tr('Гільдія+') : tr('Клан+')}
-                    icon={<Sparkles className="size-5" />}
+                    icon={
+                        <SubscriptionMark
+                            kind={clan.type}
+                            detail
+                            className="size-9"
+                        />
+                    }
                     input={{ clan_id: clan.id }}
                 />
             )}
@@ -886,10 +893,6 @@ export default function ClanShow(props: Props) {
         voice: { value: '—', note: tr('Голосові кімнати {kind}', { kind }) },
         listen: { value: '—', note: tr('Музика разом у кімнаті') },
     };
-    const art: Record<string, string> = {
-        treasury: 'bank',
-        rules: 'charter',
-    };
     const live: [string, string, LucideIcon, ReactNode][] = [];
     if (me && clan.conversation_id) {
         live.push([
@@ -943,7 +946,6 @@ export default function ClanShow(props: Props) {
                 label,
                 href: `${base}?tab=${key}`,
                 icon,
-                art: art[key],
                 info: info[key],
                 wide: ['news', 'events', 'shifts', 'members'].includes(key),
                 content: <div className="space-y-4">{section(key)}</div>,
@@ -956,8 +958,14 @@ export default function ClanShow(props: Props) {
             <div className="gc-solid mb-4 flex flex-wrap items-center gap-4 rounded-2xl p-3.5 sm:p-4">
                 <ClanLogo clan={clan} size="lg" />
                 <div className="min-w-0 flex-1">
-                    <h1 className="truncate font-display text-xl font-semibold text-white sm:text-2xl">
-                        {clan.display_name}
+                    <h1 className="flex items-center gap-2 font-display text-xl font-semibold text-white sm:text-2xl">
+                        <span className="truncate">{clan.display_name}</span>
+                        {clan.plus && (
+                            <SubscriptionMark
+                                kind={clan.type}
+                                className="size-6"
+                            />
+                        )}
                     </h1>
                     <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-white/55">
                         <span className="font-mono text-sky-400">
@@ -1000,7 +1008,7 @@ export default function ClanShow(props: Props) {
                             type="button"
                             aria-pressed={props.follow.on}
                             onClick={() => post(`${base}/follow`)}
-                            className={props.follow.on ? ghost : btn}
+                            className={ghost}
                         >
                             {props.follow.on ? (
                                 <BellOff className="size-4" />

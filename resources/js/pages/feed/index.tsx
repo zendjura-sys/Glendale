@@ -64,7 +64,6 @@ import type { StreamInfo } from '@/components/streams/stream';
 import { WeeklyChallenges } from '@/components/quests/quest-list';
 import type { Quest } from '@/components/quests/quest-list';
 import { tr } from '@/lib/i18n';
-import { cn } from '@/lib/utils';
 import { useFeature, usePlugin } from '@/lib/plugins';
 import {
     LobbyInventory,
@@ -648,29 +647,31 @@ export default function Feed({
 
     const grid = (
         <>
-            <LiveBlock wide>
+            <LiveBlock full>
                 <div className="gc-lobby-hero-block">
                     <LobbyHero rail={rail} events={tomorrow ?? []} />
                     <MobileSections />
-                    <LiveChips />
-                    <CategoryPicker
-                        selected={selectedState}
-                        onChange={setSelected}
-                    />
+                    <div className="flex flex-wrap items-center gap-2">
+                        <LiveChips />
+                        <CategoryPicker
+                            selected={selectedState}
+                            onChange={setSelected}
+                        />
+                    </div>
                 </div>
             </LiveBlock>
             {night && (
-                <LiveBlock wide badge={tr('Ніч')} tone="accent">
+                <LiveBlock wide badge={tr('Ніч')} category="feed">
                     <NightFeedBanner night={night} />
                 </LiveBlock>
             )}
             {shownIn(selected, 'feed', 'while_away') && (
-                <LiveBlock wide badge={tr('Поки тебе не було')} tone="accent">
+                <LiveBlock wide badge={tr('Поки тебе не було')} category="feed">
                     <WhileAway data={whileAway} />
                 </LiveBlock>
             )}
             {shownIn(selected, 'events', 'soon') && (
-                <LiveBlock wide badge={tr('Подія')} tone="accent">
+                <LiveBlock wide badge={tr('Подія')} category="events">
                     <WrappedBanner />
                     <SiteEventBanner />
                 </LiveBlock>
@@ -678,13 +679,14 @@ export default function Feed({
             {modules.includes('families') &&
                 modules.includes('discussions') &&
                 shownIn(selected, 'families', 'forum') && (
-                    <LiveBlock>
+                    <LiveBlock category="families" badge={tr('Форум')}>
                         <FamilyForumLink />
                     </LiveBlock>
                 )}
             {blocks.map((b) => (
                 <LiveBlock
                     key={b.key}
+                    category={b.category}
                     badge={b.badge}
                     tone={b.tone}
                     wide={b.wide}
@@ -699,12 +701,7 @@ export default function Feed({
     return (
         <>
             <Head title={tr('Лобі')} />
-            <div
-                className={cn(
-                    'gc-lobby-wide space-y-4',
-                    night && 'gc-night-feed',
-                )}
-            >
+            <div className="gc-lobby-wide space-y-4">
                 {postsOn && tab !== 'activity' && posts.data.length > 0 ? (
                     <InfiniteScroll
                         data="posts"
@@ -715,11 +712,7 @@ export default function Feed({
                     >
                         {grid}
                         {posts.data.map((post) => (
-                            <BentoCell
-                                key={post.id}
-                                post={post}
-                                badge={tr('Допис')}
-                            >
+                            <BentoCell key={post.id} post={post}>
                                 {isMediaPost(post) ? (
                                     <MediaPostBlock post={post} />
                                 ) : (

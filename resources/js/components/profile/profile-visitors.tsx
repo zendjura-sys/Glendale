@@ -117,7 +117,7 @@ export function ProfileVisitorsCarousel({ visitors }: { visitors: Visitor[] }) {
                                 {visitor.is_online && (
                                     <span
                                         aria-hidden
-                                        className="absolute right-0.5 bottom-0.5 size-3 rounded-full bg-emerald-400 ring-2 ring-[#0D1017]"
+                                        className="absolute right-0.5 bottom-0.5 size-3 rounded-full bg-emerald-400 ring-2 ring-(--gc-l1)"
                                     />
                                 )}
                             </span>

@@ -244,7 +244,7 @@ export function ClanPage({ slug }: { slug: string }) {
                         ))}
                     </Card>
                 )}
-                {tab === 'plus' && d.plus_pack && <PackPlus title={c.type === 'guild' ? 'Гільдія+' : 'Клан+'} pack={d.plus_pack} input={{ clan_id: c.id }} onBought={() => void reload()} />}
+                {tab === 'plus' && d.plus_pack && <PackPlus mark={c.type === 'guild' ? 'guild' : 'clan'} title={c.type === 'guild' ? 'Гільдія+' : 'Клан+'} pack={d.plus_pack} input={{ clan_id: c.id }} onBought={() => void reload()} />}
                 {tab === 'league' && d.league && <ClanLeagueTab league={d.league} clanId={c.id} slug={slug} reload={reload} />}
                 {tab === 'stats' && d.team_stats && <ClanTeamStatsTab slug={slug} />}
                 {tab === 'raids' && d.raids && <GuildRaidsTab slug={slug} />}

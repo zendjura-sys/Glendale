@@ -1,3 +1,4 @@
+import { SubscriptionMark } from '@/components/gc/subscription-mark';
 import { ClanLogo } from '@/components/clans/clan-logo';
 import { SpaceNavigation } from '@/components/gc/space-navigation';
 import { Head, Link, router } from '@inertiajs/react';
@@ -29,8 +30,9 @@ export function ClanRow({ clan }: { clan: ClanCard }) {
         >
             <ClanLogo clan={clan} />
             <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-semibold text-white">
-                    {clan.display_name}
+                <span className="flex items-center gap-1.5 text-sm font-semibold text-white">
+                    <span className="truncate">{clan.display_name}</span>
+                    {clan.plus && <SubscriptionMark kind={clan.type} />}
                 </span>
                 <span className="block truncate text-xs text-white/50">
                     {clan.game?.name ?? '—'}

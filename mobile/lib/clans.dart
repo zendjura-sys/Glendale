@@ -26,6 +26,7 @@ import 'widgets.dart';
 import 'i18n.dart';
 import 'skeletons.dart';
 import 'pack_plus.dart';
+import 'subscription_mark.dart';
 
 String _num(dynamic value) {
   final digits = '${intOf(value).abs()}';
@@ -98,6 +99,14 @@ class ClanTile extends StatelessWidget {
 InlineSpan _clanTitle(Map<String, dynamic> clan) => TextSpan(children: [
       if (text(clan['tag']) != null) TextSpan(text: '[${clan['tag']}] ', style: body(15, color: gold, weight: FontWeight.w800)),
       TextSpan(text: text(clan['name']) ?? text(clan['display_name']) ?? '', style: body(15, weight: FontWeight.w700)),
+      if (clan['plus'] == true)
+        WidgetSpan(
+          alignment: PlaceholderAlignment.middle,
+          child: Padding(
+            padding: const EdgeInsets.only(left: 5),
+            child: SubscriptionMark(clan['type'] == 'guild' ? SubscriptionKind.guild : SubscriptionKind.clan, size: 16),
+          ),
+        ),
     ]);
 
 /// Картка клану в каталозі — як картка сім’ї: обкладинка гри, логотип, опис, склад і набір.
@@ -664,6 +673,7 @@ class _ClanScreenState extends State<ClanScreen> {
               PackPlusPanel(
                 key: ValueKey('plus-${clan['id']}'),
                 title: clan['type'] == 'guild' ? tr('Гільдія+') : tr('Клан+'),
+                mark: clan['type'] == 'guild' ? SubscriptionKind.guild : SubscriptionKind.clan,
                 pack: mapOf(d['plus_pack']),
                 input: {'clan_id': intOf(clan['id'])},
               ),

@@ -20,6 +20,9 @@
       "@/components/icons/animated/*": [
         "../resources/js/components/icons/animated/*"
       ],
+      "@/components/gc/subscription-mark": [
+        "../resources/js/components/gc/subscription-mark.tsx"
+      ],
       "@/components/gc/module-icon": [
         "../resources/js/components/gc/module-icon.tsx"
       ],
@@ -49,6 +52,7 @@
     "src/main/encoders.ts",
     "src/main/record-pure.ts",
     "../resources/js/components/icons/animated/*.tsx",
-    "../resources/js/components/gc/module-icon.tsx"
+    "../resources/js/components/gc/module-icon.tsx",
+    "../resources/js/components/gc/subscription-mark.tsx"
   ]
 }

@@ -1,23 +1,16 @@
-import { Plus } from 'lucide-react';
 import type { CSSProperties } from 'react';
-import { cn } from '@/lib/utils';
+import { SubscriptionMark } from '@/components/gc/subscription-mark';
 import type { PlusMark } from '@/types';
 
-/** Позначка GameCon+ біля імені: плоский квадрат з плюсом в акцентному кольорі. */
-export function PlusBadge({ className }: { className?: string }) {
-    return (
-        <span
-            title="GameCon+"
-            role="img"
-            aria-label="GameCon+"
-            className={cn(
-                'inline-flex size-4 shrink-0 items-center justify-center rounded-[5px] bg-primary text-white',
-                className,
-            )}
-        >
-            <Plus className="size-3" strokeWidth={3} />
-        </span>
-    );
+/** Позначка GameCon+ біля імені. detail — повний знак для заголовків і карток (від 28 px). */
+export function PlusBadge({
+    className,
+    detail,
+}: {
+    className?: string;
+    detail?: boolean;
+}) {
+    return <SubscriptionMark detail={detail} className={className} />;
 }
 
 const loadedFonts = new Set<string>();

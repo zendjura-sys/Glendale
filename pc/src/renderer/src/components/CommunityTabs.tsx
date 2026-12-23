@@ -1,6 +1,7 @@
 import { BadgeCheck, Check, Send, Sparkles } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import { Button, Field, Input, Modal, TextArea, useSite, useToast } from '@/components/kit';
+import { type Subscription, SubscriptionMark } from '@/components/gc/subscription-mark';
 import { useMe } from '@/lib/me';
 import { api } from '@/lib/api';
 import type { SectionCard } from '@/pages/family/SectionCards';
@@ -235,7 +236,7 @@ export type PackState = { label: string; product: string; price: number; days: n
  * Вкладка «Назва+» розділу («Студія+», «Клан+»): покупка карткою (сторінка банку в браузері).
  * Пакет уже діє — сіра неактивна кнопка «Активно».
  */
-export function PackPlus({ title, pack, input = {}, onBought }: { title: string; pack: PackState; input?: Record<string, unknown>; onBought?: () => void }) {
+export function PackPlus({ title, pack, input = {}, onBought, mark }: { mark?: Subscription; title: string; pack: PackState; input?: Record<string, unknown>; onBought?: () => void }) {
     const toast = useToast();
     const gender = useMe().me?.gender;
     const [agree, setAgree] = useState(false);
@@ -261,7 +262,7 @@ export function PackPlus({ title, pack, input = {}, onBought }: { title: string;
     return (
         <div className="rounded-[22px] bg-[#13161d] p-5 ring-1 ring-white/[0.08]">
             <div className="flex items-center gap-3">
-                <Sparkles size={20} className="text-[#818cf8]" />
+                {mark ? <SubscriptionMark kind={mark} detail className="size-8" /> : <Sparkles size={20} className="text-[#818cf8]" />}
                 <div>
                     <p className="text-lg font-bold">{title}</p>
                     <p className="text-xs text-white/50">

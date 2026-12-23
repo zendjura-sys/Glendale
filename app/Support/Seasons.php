@@ -41,6 +41,12 @@ class Seasons
         return $setting === 'auto' ? self::byDate($now ?? CarbonImmutable::now('Europe/Kyiv')) : $setting;
     }
 
+    /** Чи падає сніг: лише в новорічний сезон, лише для своїх і поки людина його не вимкнула. */
+    public function snow(?User $user): bool
+    {
+        return $user !== null && $user->pref('snow') !== false && $this->for($user) === 'newyear';
+    }
+
     public static function byDate(CarbonImmutable $date): ?string
     {
         $md = (int) $date->format('md');

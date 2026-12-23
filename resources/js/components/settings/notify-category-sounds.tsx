@@ -112,7 +112,7 @@ export function NotifyCategorySounds() {
                             )
                         }
                         aria-label={label}
-                        className="h-9 rounded-control bg-white/[0.06] px-2 text-sm text-white ring-1 ring-white/10 [&>option]:bg-[#11141f]"
+                        className="h-9 rounded-control bg-white/[0.06] px-2 text-sm text-white ring-1 ring-white/10 [&>option]:bg-(--gc-l2)"
                     >
                         {options.map((sound) => (
                             <option key={sound} value={sound}>

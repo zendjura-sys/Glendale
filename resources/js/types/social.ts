@@ -309,6 +309,8 @@ export type GameCard = {
 
 export type ClanCard = {
     id: number;
+    /** Діє «Клан+» / «Гільдія+». */
+    plus?: boolean;
     slug: string;
     type: 'clan' | 'guild';
     type_label: string;

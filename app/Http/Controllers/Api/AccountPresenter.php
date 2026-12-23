@@ -110,7 +110,7 @@ class AccountPresenter
             // Рік «Підсумків року», коли їхній сезон (грудень — січень): банер у стрічці застосунку.
             'wrapped' => app(Plugins::class)->on('wrapped') ? app(YearInReview::class)->season() : null,
             'modes' => array_map(fn (array $mode) => ['id' => $mode['id'], 'name' => $mode['name'], 'description' => $mode['description'], 'icon' => $mode['icon']], $modes->available()),
-            // Тема, як на сайті: system (як на пристрої), dark («Неоновий синій») або light («Крижана Арктика»).
+            // Тема, як на сайті: system (як на пристрої), dark або light.
             'theme' => Skins::theme($user),
             'theme_schedule' => Skins::schedule($user),
             'two_factor' => $user->hasEnabledTwoFactorAuthentication(),

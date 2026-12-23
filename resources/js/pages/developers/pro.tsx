@@ -1,3 +1,4 @@
+import { SubscriptionMark } from '@/components/gc/subscription-mark';
 import { TermsConsent } from '@/components/billing/terms-consent';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
@@ -48,15 +49,13 @@ function Stat({ free, pro }: { free: string; pro: string }) {
     return (
         <div className="mt-4 grid grid-cols-2 overflow-hidden rounded-xl border border-white/10 text-sm">
             <div className="bg-white/[0.03] px-3 py-2">
-                <p className="text-[11px] tracking-wide text-white/45 uppercase">
+                <p className="text-xs font-semibold text-white/55">
                     {tr('Безкоштовно')}
                 </p>
                 <p className="font-medium text-white/70">{free}</p>
             </div>
             <div className="border-l border-white/10 bg-primary/10 px-3 py-2">
-                <p className="text-[11px] tracking-wide text-primary uppercase">
-                    Dev Pro
-                </p>
+                <p className="text-xs font-semibold text-primary">Dev Pro</p>
                 <p className="font-semibold text-white">{pro}</p>
             </div>
         </div>
@@ -93,7 +92,7 @@ function BotTable({ free, pro }: { free: BotLimits; pro: BotLimits }) {
     return (
         <table className="mt-4 w-full text-sm">
             <thead>
-                <tr className="text-left text-[11px] tracking-wide text-white/45 uppercase">
+                <tr className="text-left text-xs font-semibold text-white/55">
                     <th className="pb-1.5 font-medium">{tr('Конструктор')}</th>
                     <th className="w-24 pb-1.5 font-medium">
                         {tr('Безкоштовно')}
@@ -214,8 +213,12 @@ export default function DeveloperPro({ pro }: { pro: Pro }) {
 
                 <section className="grid gap-5 md:grid-cols-[1fr_300px] md:items-start">
                     <div className="space-y-3 pt-1">
-                        <p className="flex items-center gap-2 text-sm font-semibold text-primary">
-                            <Sparkles className="size-4" />
+                        <p className="flex items-center gap-3 text-lg font-semibold text-(--gc-text)">
+                            <SubscriptionMark
+                                kind="dev"
+                                detail
+                                className="size-12"
+                            />
                             GameCon Dev Pro
                         </p>
                         <h1 className="font-display text-3xl leading-tight font-bold text-balance text-white md:text-4xl">

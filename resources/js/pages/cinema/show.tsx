@@ -111,7 +111,7 @@ const ratingSources: {
 }[] = [
     { key: 'imdb', label: 'IMDb', tone: 'text-[#f5c518]' },
     { key: 'tmdb', label: 'TMDB', tone: 'text-[#01d277]' },
-    { key: 'shikimori', label: 'Shikimori', tone: 'text-[#8fb4ff]' },
+    { key: 'shikimori', label: 'Shikimori', tone: 'text-(--gc-accent)' },
 ];
 
 export default function CinemaShow({
@@ -920,7 +920,7 @@ function Soundtrack({
                                     className={cn(
                                         'flex items-center gap-2 text-[15px] font-medium',
                                         isCurrent
-                                            ? 'text-[#c3caff]'
+                                            ? 'text-(--gc-accent)'
                                             : 'text-white',
                                     )}
                                 >

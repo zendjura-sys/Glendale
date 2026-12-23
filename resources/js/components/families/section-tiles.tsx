@@ -7,6 +7,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { clockTime, dayLabel } from '@/lib/format';
 import { tr } from '@/lib/i18n';
+import { lineOfSection } from '@/lib/lines';
 import { uah } from '@/lib/money';
 import { cn } from '@/lib/utils';
 import type { FamilySection, FamilyShellProps } from '@/types';
@@ -18,12 +19,10 @@ import {
 
 /**
  * Картка розділу. Ті самі картки й для клану, гільдії та інших спільнот: свій [section],
- * картинка [art] з public/images/family-sections і готове «що зараз» [info].
+ * знак кольору своєї лінії (lib/lines.ts) і готове «що зараз» [info].
  */
 export type SectionTab<S extends string = FamilySection> = {
     section: S;
-    /** Назва картинки розділу (без -light/.webp), за замовчуванням — [section]. */
-    art?: string;
     /** Що зараз у розділі (для не-сімейних розділів). */
     info?: Live;
     /** Широка плитка — розділ, де щодня щось відбувається. */
@@ -162,31 +161,18 @@ function useColumns(compact: boolean) {
     return cols;
 }
 
-/** Картинка розділу: темна й світла (CSS показує потрібну). */
-function Art({ section }: { section: string }) {
+/** Знак розділу: піктограма на кружечку кольору своєї лінії. */
+function Mark({ icon: Icon }: { icon: LucideIcon }) {
     return (
-        <>
-            <img
-                src={`/images/family-sections/${section}.webp`}
-                alt=""
-                loading="lazy"
-                decoding="async"
-                className="gc-family-card__art is-dark"
-            />
-            <img
-                src={`/images/family-sections/${section}-light.webp`}
-                alt=""
-                loading="lazy"
-                decoding="async"
-                className="gc-family-card__art is-light"
-            />
-        </>
+        <span className="gc-family-card__mark" aria-hidden>
+            <Icon />
+        </span>
     );
 }
 
 /**
- * Розділи сім’ї як бенто з живих карток: картка залита картинкою розділу, внизу — назва
- * на розмитті, що плавно переходить у картинку; у куті — що зараз у розділі.
+ * Розділи сім’ї як бенто з живих карток: знак розділу, під ним назва
+ * й підказка; у куті — що зараз у розділі.
  * Ряди завжди повні: бракує плиток до кінця ряду — найважливіші стають ширшими.
  *
  * З [onToggle] картка розкривається в розділ просто тут, без переходу між сторінками:
@@ -343,6 +329,7 @@ export function SectionTiles<S extends string = FamilySection>({
                             !opened && wide.has(t.section) && 'is-wide',
                             isOpen && 'is-open',
                         )}
+                        data-line={lineOfSection(t.section)}
                         data-open-section={isOpen ? t.section : undefined}
                     >
                         {isOpen ? (
@@ -351,13 +338,9 @@ export function SectionTiles<S extends string = FamilySection>({
                                 aria-label={t.label}
                             >
                                 <div className="gc-family-card__banner">
-                                    <Art section={t.art ?? t.section} />
+                                    <Mark icon={t.icon} />
                                     <span className="gc-family-card__foot">
                                         <span className="gc-family-card__title">
-                                            <t.icon
-                                                className="size-5 shrink-0"
-                                                aria-hidden
-                                            />
                                             <span className="truncate">
                                                 {t.label}
                                             </span>
@@ -434,7 +417,7 @@ export function SectionTiles<S extends string = FamilySection>({
                                     active === t.section && 'is-active',
                                 )}
                             >
-                                <Art section={t.art ?? t.section} />
+                                <Mark icon={t.icon} />
                                 {pending === t.section && (
                                     <span
                                         className={cn(
@@ -452,10 +435,6 @@ export function SectionTiles<S extends string = FamilySection>({
                                 )}
                                 <span className="gc-family-card__foot">
                                     <span className="gc-family-card__title">
-                                        <t.icon
-                                            className="size-4 shrink-0"
-                                            aria-hidden
-                                        />
                                         <span className="truncate">
                                             {t.label}
                                         </span>

@@ -358,7 +358,9 @@ function GuestLine({ message }: { message: GuestMessage }) {
                     <span
                         className={cn(
                             'font-semibold',
-                            message.author ? 'text-[#9fb0ff]' : 'text-white/70',
+                            message.author
+                                ? 'text-(--gc-accent)'
+                                : 'text-white/70',
                         )}
                     >
                         {message.author?.name ??

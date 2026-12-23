@@ -35,7 +35,7 @@
 <meta http-equiv="refresh" content="60">
 <title>{{ $t['title'] }} · GameCon</title>
 <style>
-:root{--bg:#131313;--card:#22252c;--line:#2e333d;--text:#f2f3f5;--soft:#9aa0ab;--accent:#6b8afd;--win:#34d399}
+:root{--bg:#0d121c;--card:#161c29;--line:#2b3448;--text:#f1f4fa;--soft:#a6b0c6;--accent:#7ea2ff;--win:#34d399}
 @if($light):root{--bg:#f9fafc;--card:#ffffff;--line:#e4e7ee;--text:#14161a;--soft:#5d6470;--accent:#7678ed;--win:#059669}@endif
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 Onest,system-ui,-apple-system,"Segoe UI",sans-serif}

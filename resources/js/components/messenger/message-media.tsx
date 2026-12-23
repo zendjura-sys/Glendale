@@ -415,7 +415,7 @@ export function ContactAttachment({
                         'flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-semibold transition',
                         own
                             ? 'bg-white/15 hover:bg-white/25'
-                            : 'bg-gc-indigo/20 text-[#c7c0ff] hover:bg-gc-indigo/30',
+                            : 'bg-gc-indigo/20 text-(--gc-accent) hover:bg-gc-indigo/30',
                     )}
                 >
                     <MessageCircle className="size-3.5" /> {tr('Написати')}

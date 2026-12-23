@@ -96,7 +96,7 @@ export function SocialLogin({
                         className={tile}
                         data-test="discord-login"
                     >
-                        <DiscordIcon className="size-5 shrink-0 text-[#7983f5]" />
+                        <DiscordIcon className="size-5 shrink-0 text-(--gc-accent)" />
                         Discord
                     </a>
                 )}

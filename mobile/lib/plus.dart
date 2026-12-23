@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'api.dart';
+import 'subscription_mark.dart';
 import 'theme.dart';
 
 // Оформлення GameCon+ у застосунку — те саме, що на сайті (components/gc/plus.tsx):
@@ -129,24 +130,13 @@ List<Color> plusHeaderColors(Map<String, dynamic> profile) {
   return const [Color(0xFF6B8AFD), Color(0xFF8FA5FF), Color(0xFF22D3EE)];
 }
 
-/// Позначка GameCon+ біля імені: плоский квадрат з плюсом в акцентному кольорі.
+/// Позначка GameCon+ біля імені.
 class PlusBadge extends StatelessWidget {
   const PlusBadge({this.size = 16, super.key});
   final double size;
 
   @override
-  Widget build(BuildContext context) {
-    return Tooltip(
-      message: 'GameCon+',
-      child: Container(
-        width: size,
-        height: size,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(color: const Color(0xFF6B8AFD), borderRadius: BorderRadius.circular(size * 0.31)),
-        child: Icon(LucideIcons.plus, size: size * 0.75, color: Colors.white),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => SubscriptionMark(SubscriptionKind.gamecon, size: size);
 }
 
 /// Нік з кольором GameCon+. [animate] — показувати анімацію (профіль, меню); у списках нік статичний,

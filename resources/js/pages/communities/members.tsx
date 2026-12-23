@@ -59,7 +59,7 @@ type Props = {
 
 const roleStyle: Record<CommunityRole, string> = {
     owner: 'bg-gc-gold/10 text-gc-gold',
-    admin: 'bg-gc-blue/10 text-[#8fb4ff]',
+    admin: 'bg-gc-blue/10 text-(--gc-accent)',
     editor: 'bg-gc-purple/10 text-[#cfa8ff]',
     member: '',
 };

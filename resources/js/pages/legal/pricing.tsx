@@ -1,6 +1,8 @@
 import { Link, usePage } from '@inertiajs/react';
 import { Check } from 'lucide-react';
 import { PlusBadge } from '@/components/gc/plus';
+import { SubscriptionMark } from '@/components/gc/subscription-mark';
+import type { Subscription } from '@/components/gc/subscription-mark';
 import { LegalShell } from '@/components/legal/legal-shell';
 import type { LegalLabels } from '@/components/legal/legal-shell';
 import { annualSavings, money } from '@/lib/billing';
@@ -81,6 +83,15 @@ const perks = (limits: Props['limits'], reactions: number): string[] => {
 };
 
 /** Групи — лише ті, що є в каталозі зараз, у сталому порядку. */
+/** Знаки підписок біля назви групи цін. */
+const MARKS: Partial<Record<Product['kind'], Subscription>> = {
+    plus: 'gamecon',
+    household: 'gamecon',
+    family: 'gamecon',
+    clan: 'clan',
+    dev: 'dev',
+};
+
 const GROUPS = (): Record<Product['kind'], string> => ({
     plus: 'GameCon+',
     household: tr('GameCon+ на 5 акаунтів'),
@@ -126,7 +137,7 @@ export default function Pricing({
         >
             <section className="gc-solid rounded-2xl p-5 sm:p-9">
                 <h1 className="flex items-center gap-2.5 font-display text-xl font-bold text-(--gc-text) sm:text-3xl">
-                    <PlusBadge className="size-7 rounded-lg [&_svg]:size-5" />
+                    <PlusBadge detail className="size-7" />
                     {labels.pricing}
                 </h1>
                 <p className="mt-2 text-sm text-(--gc-text-2)">
@@ -167,7 +178,19 @@ export default function Pricing({
                             className="scroll-mt-6"
                             id={`prices-${group.kind}`}
                         >
-                            <h2 className="mb-2 font-display text-lg font-bold text-(--gc-text)">
+                            <h2 className="mb-2 flex items-center gap-2 font-display text-lg font-bold text-(--gc-text)">
+                                {MARKS[group.kind] && (
+                                    <SubscriptionMark
+                                        kind={MARKS[group.kind]}
+                                        className="size-5"
+                                    />
+                                )}
+                                {group.kind === 'clan' && (
+                                    <SubscriptionMark
+                                        kind="guild"
+                                        className="size-5"
+                                    />
+                                )}
                                 {group.title}
                             </h2>
                             <ul className="gc-solid-2 divide-y divide-current/10 rounded-2xl">

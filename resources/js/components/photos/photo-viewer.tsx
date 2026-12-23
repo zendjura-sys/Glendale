@@ -555,7 +555,7 @@ export function PhotoViewer({
                                             onToggle={toggleLike}
                                         />
                                         {photo.is_cover && (
-                                            <span className="rounded-chip bg-gc-indigo/15 px-3 py-1.5 text-xs font-medium text-[#b3bcff]">
+                                            <span className="rounded-chip bg-gc-indigo/15 px-3 py-1.5 text-xs font-medium text-(--gc-accent)">
                                                 {tr('Обкладинка альбому')}
                                             </span>
                                         )}

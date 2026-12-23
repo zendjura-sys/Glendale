@@ -92,7 +92,7 @@ function SpaceIcon({ item, active }: { item: RailItem; active: boolean }) {
             className={cn(
                 'flex size-12 items-center justify-center text-sm font-bold transition-all',
                 active
-                    ? 'rounded-2xl bg-[var(--gc-accent)] text-white'
+                    ? 'rounded-2xl bg-[var(--gc-accent-strong)] text-[#fff]'
                     : 'rounded-[24px] bg-white/[0.06] text-[var(--gc-text)] group-hover:rounded-2xl group-hover:bg-[var(--gc-accent)] group-hover:text-white',
             )}
         >
@@ -117,7 +117,7 @@ export function SpaceRail({
         <nav
             aria-label={tr('Простори')}
             className={cn(
-                'flex w-[72px] shrink-0 flex-col items-center gap-2 overflow-y-auto border-r border-[var(--gc-hairline)] bg-black/20 py-3',
+                'flex w-[72px] shrink-0 flex-col items-center gap-2 overflow-y-auto border-r border-[var(--gc-hairline)] bg-(--gc-l2) py-3',
                 !showList && 'max-md:hidden',
             )}
         >
@@ -131,7 +131,7 @@ export function SpaceRail({
                     className={cn(
                         'flex size-12 items-center justify-center transition-all',
                         !space
-                            ? 'rounded-2xl bg-[var(--gc-accent)] text-white'
+                            ? 'rounded-2xl bg-[var(--gc-accent-strong)] text-[#fff]'
                             : 'rounded-[24px] bg-white/[0.06] text-[var(--gc-text)] group-hover:rounded-2xl group-hover:bg-[var(--gc-accent)] group-hover:text-white',
                     )}
                 >

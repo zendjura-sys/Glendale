@@ -361,7 +361,7 @@ export default function FamilyMembers(props: Props) {
                                                 </span>
                                             )}
                                             {m.discord && (
-                                                <span className="text-[#aab2ff]">
+                                                <span className="text-(--gc-accent)">
                                                     <DiscordIcon className="mr-1 inline size-3 align-[-1px]" />
                                                     {m.discord} ·{' '}
                                                 </span>

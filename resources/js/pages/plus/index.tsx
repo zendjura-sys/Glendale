@@ -183,7 +183,7 @@ export default function PlusPage({
                 <PlusTabs current="plus" />
                 <section className="gc-solid rounded-2xl p-3.5 sm:p-7">
                     <h1 className="flex items-center gap-2.5 font-display text-xl font-bold text-(--gc-text) sm:text-3xl">
-                        <PlusBadge className="size-7 rounded-lg [&_svg]:size-5" />
+                        <PlusBadge detail className="size-7" />
                         GameCon+
                     </h1>
                     <p className="mt-2 max-w-2xl text-sm text-(--gc-text-2)">

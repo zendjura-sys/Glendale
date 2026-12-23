@@ -1,5 +1,5 @@
 /**
- * Тема сайту: «Неоновий синій» (темна) і «Крижана Арктика» (світла).
+ * Тема сайту: темна і світла.
  * Вибір: system (як на пристрої), dark, light. Світла тема є лише в стилі «gamecon» (App\Support\Skins);
  * у решті стилів сторінка лишається темною. Перший кадр ставить скрипт у app.blade.php, тут — зміни після.
  */
@@ -80,7 +80,7 @@ function setTheme(root: HTMLElement, pref: string, theme: 'light' | 'dark') {
     const meta = document.querySelector<HTMLMetaElement>(
         'meta[name=theme-color]',
     );
-    if (meta) meta.content = theme === 'light' ? '#f9fafc' : '#131313';
+    if (meta) meta.content = theme === 'light' ? '#edf0f6' : '#0d121c';
 
     // Токени VKUI — одразу, щоб у знімок нового стану потрапили й вони.
     if (root.classList.contains('gc-vk')) {

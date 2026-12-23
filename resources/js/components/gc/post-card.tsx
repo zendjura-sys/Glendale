@@ -278,7 +278,7 @@ export function PostCard({
                             </span>
                         )}
                         {post.is_pinned && (
-                            <span className="ml-1 inline-flex items-center gap-1 rounded-chip bg-gc-blue/15 px-2 py-0.5 text-xs font-medium text-[#9fb6ff]">
+                            <span className="ml-1 inline-flex items-center gap-1 rounded-chip bg-gc-blue/15 px-2 py-0.5 text-xs font-medium text-(--gc-accent)">
                                 <Pin className="size-3" /> {tr('Закріплено')}
                             </span>
                         )}

@@ -53,6 +53,7 @@ import { BADGE_ICONS } from '@/components/gc/achievements';
 import { UserAvatar } from '@/components/gc/user-avatar';
 import type { StreamInfo } from '@/components/streams/stream';
 import { api } from '@/lib/api';
+import { plural } from '@/lib/format';
 import { LOCALE, tr } from '@/lib/i18n';
 import { motionOr, SNAP } from '@/lib/motion';
 import { cn } from '@/lib/utils';
@@ -192,7 +193,8 @@ export function LobbyHero({
               ? tr('Друзі поруч.')
               : tr('Чим займемось сьогодні?');
     const facts = [
-        online > 0 && tr('{count} друзів онлайн', { count: online }),
+        online > 0 &&
+            `${online} ${plural(online, ['друг', 'друзі', 'друзів'])} ${tr('онлайн')}`,
         event &&
             tr('{title} о {time}', {
                 title: event.title,
@@ -201,7 +203,8 @@ export function LobbyHero({
                     minute: '2-digit',
                 }),
             }),
-        unread > 0 && tr('{count} нові повідомлення', { count: unread }),
+        unread > 0 &&
+            `${unread} ${plural(unread, ['нове повідомлення', 'нові повідомлення', 'нових повідомлень'])}`,
     ].filter(Boolean) as string[];
 
     return (
@@ -2010,7 +2013,7 @@ export function CategoryPicker({
         );
 
     return (
-        <div className="mt-5">
+        <div className={open ? 'w-full' : undefined}>
             <div className="flex flex-wrap gap-2">
                 <button
                     type="button"

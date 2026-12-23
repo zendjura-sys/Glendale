@@ -81,7 +81,7 @@ function Segmented<T extends string>({
                         className={cn(
                             'mt-0.5 size-4 shrink-0',
                             value === option.value
-                                ? 'text-[#a9b6ff]'
+                                ? 'text-(--gc-accent)'
                                 : 'text-white/40',
                         )}
                     />

@@ -81,7 +81,7 @@ function BadgeIcon({
         >
             <Icon className={icon} />
             {lvl === 0 && (
-                <Lock className="absolute -right-1 -bottom-1 size-3.5 rounded-full bg-[#0b1020] p-0.5 text-white/60" />
+                <Lock className="absolute -right-1 -bottom-1 size-3.5 rounded-full bg-(--gc-l1) p-0.5 text-white/60" />
             )}
         </span>
     );
@@ -119,7 +119,7 @@ export function BadgeStrip({
                     </span>
                 ))}
                 {shown.length === 0 && (
-                    <span className="px-1.5 text-xs text-white/60">
+                    <span className="!flex items-center px-1.5 text-xs text-white/60">
                         {tr('Значки')}
                     </span>
                 )}

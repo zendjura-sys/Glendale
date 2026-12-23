@@ -1,5 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
+import { ModuleIcon } from '@/components/gc/module-icon';
+import { CATEGORY_ICON, lineOf } from '@/lib/lines';
 import type { PostItem } from '@/types';
 import { cn } from '@/lib/utils';
 import { tr } from '@/lib/i18n';
@@ -100,8 +102,8 @@ export function BentoCell({
     );
 }
 
-/** Проміжок між картками бенто, px (мінімальний — як у макеті). */
-export const BENTO_GAP = 6;
+/** Проміжок між картками бенто, px (DESIGN.md, «Лобі»). */
+export const BENTO_GAP = 16;
 
 /**
  * Живий блок лобі: клітинка бенто з міткою в куті — що відбувається зараз
@@ -111,6 +113,8 @@ export function LiveBlock({
     badge,
     tone,
     wide = false,
+    full = false,
+    category,
     isNew = false,
     children,
 }: {
@@ -119,13 +123,22 @@ export function LiveBlock({
     isNew?: boolean;
     tone?: 'live' | 'alert' | 'accent';
     wide?: boolean;
+    /** Смуга на всю ширину сітки (привітання). */
+    full?: boolean;
+    /** Категорія лобі: дає колір лінії й піктограму знака. */
+    category?: string;
     children: ReactNode;
 }) {
     const { ref, style, rows } = useRowSpan();
 
     return (
         <div
-            className={cn('gc-bento-cell', wide && 'is-wide')}
+            data-line={category && lineOf(category)}
+            className={cn(
+                'gc-bento-cell',
+                wide && 'is-wide',
+                full && 'is-full',
+            )}
             // Порожній блок (у категорії зараз нічого не відбувається) не займає місця.
             // Лишається в розмітці поза потоком, щоб помітити, коли вміст з'явиться.
             style={
@@ -142,6 +155,15 @@ export function LiveBlock({
             <div ref={ref} className="gc-live-block">
                 {(badge || isNew) && (
                     <span className="gc-live-badge">
+                        {category && CATEGORY_ICON[category] && (
+                            <span className="gc-bullet" aria-hidden>
+                                <ModuleIcon
+                                    name={CATEGORY_ICON[category]}
+                                    size={13}
+                                    strokeWidth={2.5}
+                                />
+                            </span>
+                        )}
                         {/* «New!» на широких блоках; на вузьких — компактна червона крапка в мітці. */}
                         {isNew && (wide || !badge) && (
                             <span className="gc-new-tag">New!</span>
@@ -160,7 +182,8 @@ export function LiveBlock({
                                         aria-label={tr('Нове')}
                                     />
                                 )}
-                                {tone === 'live' || tone === 'alert' ? (
+                                {(tone === 'live' || tone === 'alert') &&
+                                !(isNew && !wide) ? (
                                     <span
                                         className="gc-live-badge__dot"
                                         aria-hidden

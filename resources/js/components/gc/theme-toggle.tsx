@@ -8,7 +8,7 @@ import { applyTheme, resolveTheme, saveGuestTheme } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 
 /**
- * Швидкий перемикач «Неоновий синій» ↔ «Крижана Арктика». Тема змінюється одразу,
+ * Швидкий перемикач темна ↔ світла. Тема змінюється одразу,
  * вибір зберігається в акаунті (або в браузері гостя). Повний вибір, зокрема «як на пристрої», —
  * Налаштування → Вигляд. У стилях без світлої теми перемикача немає.
  */
@@ -42,10 +42,7 @@ function useThemeToggle() {
 export function ThemeButton({ className }: { className?: string }) {
     const { available, current, toggle } = useThemeToggle();
     if (!available) return null;
-    const label =
-        current === 'light'
-            ? tr('Темна тема «Неоновий синій»')
-            : tr('Світла тема «Крижана Арктика»');
+    const label = current === 'light' ? tr('Темна тема') : tr('Світла тема');
 
     return (
         <button
@@ -101,9 +98,7 @@ export function ThemeRow() {
             ) : (
                 <Sun className="size-[18px] text-white/50" />
             )}
-            {current === 'light'
-                ? tr('Темна тема «Неоновий синій»')
-                : tr('Світла тема «Крижана Арктика»')}
+            {current === 'light' ? tr('Темна тема') : tr('Світла тема')}
         </button>
     );
 }

@@ -31,6 +31,7 @@ yarn-error.log
 /.amp
 /.claude/*
 !/.claude/skills/
+!/.claude/settings.json
 /.cursor/*
 !/.cursor/rules/
 /.factory
@@ -59,3 +60,4 @@ dump.rdb
 /mobile/android/local.properties
 /mobile/android/app/build/
 /public/voice/dfn3
+/strix_runs

@@ -4,6 +4,7 @@ export const rendererResolve = {
     dedupe: ['react', 'react-dom', 'lucide-react', 'motion'],
     alias: {
         '@/components/icons/animated': resolve('../resources/js/components/icons/animated'),
+        '@/components/gc/subscription-mark': resolve('../resources/js/components/gc/subscription-mark.tsx'),
         '@/components/gc/module-icon': resolve('../resources/js/components/gc/module-icon.tsx'),
         '@': resolve('src/renderer/src'),
     },

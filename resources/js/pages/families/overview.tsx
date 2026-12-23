@@ -130,26 +130,16 @@ function FamilyHero({ family, hero }: Props & { hero: HeroStats }) {
     ];
 
     return (
-        <section className="gc-family-hero" aria-label={tr('Сім’я за тиждень')}>
-            {family.cover_url ? (
+        <section
+            className={cn('gc-family-hero', family.cover_url && 'has-cover')}
+            aria-label={tr('Сім’я за тиждень')}
+        >
+            {family.cover_url && (
                 <img
                     src={family.cover_url}
                     alt=""
                     className="gc-family-hero__art"
                 />
-            ) : (
-                <>
-                    <img
-                        src="/images/family-sections/hero.webp"
-                        alt=""
-                        className="gc-family-hero__art is-dark"
-                    />
-                    <img
-                        src="/images/family-sections/hero-light.webp"
-                        alt=""
-                        className="gc-family-hero__art is-light"
-                    />
-                </>
             )}
             <div className="gc-family-hero__top">
                 <span className="gc-family-hero__chip">

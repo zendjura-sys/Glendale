@@ -112,7 +112,7 @@ export default function AdminCommunityVerifications({
                     {items.data.map((item) => (
                         <article
                             key={item.id}
-                            className="rounded-[20px] border border-white/[0.08] bg-[#13161D] p-4"
+                            className="rounded-[20px] border border-white/[0.08] bg-(--gc-l1) p-4"
                         >
                             <div className="flex items-start justify-between gap-3">
                                 <div className="min-w-0">

@@ -1,111 +1,114 @@
 ---
-version: 4
+version: 5
 name: GameCon
-direction: Лобі (Графіт і індиго)
-description: Соцмережа для гравців у форматі «лобі перед матчем» — тихий графіт, один акцент індиго, живий док замість структури ВК.
+direction: Лінії
+description: Соцмережа для гравців як мапа метро — шість розділів мають шість кольорів, дія завжди синя, поверхні суцільні й спокійні.
 skills:
     - impeccable
     - design-taste-frontend
     - frontend-design
 colors:
-    page: "#131313"
-    surface: "#22252c"
-    slot: "#2e333d"
-    raised: "#393f4b"
-    ink: "#ffffff"
-    mute: "#9aa1ad"
-    indigo: "#6b8afd"
-    indigo-text: "#8fa5ff"
-    ember: "#ff7a55"
-    live: "#3ee0a8"
-    paper: "#f9fafc"
+    page: "#0d121c"
+    surface: "#161c29"
+    slot: "#202838"
+    raised: "#2b3448"
+    ink: "#f1f4fa"
+    mute: "#a6b0c6"
+    action: "#2f5df0"
+    action-text: "#7ea2ff"
+    paper: "#edf0f6"
     paper-card: "#ffffff"
-    paper-slot: "#f0f1f8"
-    lavender: "#e4e5fb"
-    paper-ink: "#202022"
-    paper-mute: "#6b6d7a"
-    violet: "#7678ed"
-    violet-text: "#4f51d4"
+    paper-slot: "#f2f5fa"
+    paper-raised: "#e2e8f2"
+    line-home: "#7ea2ff"
+    line-talk: "#3cc6d6"
+    line-club: "#ff8f66"
+    line-play: "#4fce8c"
+    line-media: "#f58ac4"
+    line-event: "#f3c04b"
+    line-home-light: "#2350dd"
+    line-talk-light: "#0a7280"
+    line-club-light: "#bd4218"
+    line-play-light: "#0f7546"
+    line-media-light: "#ad2674"
+    line-event-light: "#855a00"
 typography:
     display:
-        fontFamily: "Onest Variable, Manrope Variable, ui-sans-serif, system-ui, sans-serif"
+        fontFamily: "Geologica, system-ui, sans-serif"
         fontWeight: 700
         letterSpacing: "-0.02em"
     title:
-        fontFamily: "Onest Variable, ui-sans-serif, system-ui, sans-serif"
+        fontFamily: "Geologica, system-ui, sans-serif"
         fontSize: "15.5px"
         fontWeight: 700
     body:
-        fontFamily: "Onest Variable, ui-sans-serif, system-ui, sans-serif"
+        fontFamily: "Geologica, system-ui, sans-serif"
         fontSize: "14px"
         fontWeight: 400
         lineHeight: 1.5
     label:
-        fontFamily: "Onest Variable, ui-sans-serif, system-ui, sans-serif"
-        fontSize: "11px"
-        fontWeight: 700
+        fontFamily: "Geologica, system-ui, sans-serif"
+        fontSize: "12px"
+        fontWeight: 600
 rounded:
-    chip: "9999px"
-    card: "16px"
-    post: "20px"
-    notch: "17px"
+    control: "12px"
+    card: "20px"
+    block: "24px"
+    round: "9999px"
 spacing:
-    gap: "6px"
-    card-pad: "14px"
-    content-max: "1180px"
+    gap: "12px"
+    card-pad: "20px"
+    content-max: "1240px"
 components:
     button-primary:
-        backgroundColor: "{colors.indigo}"
-        textColor: "{colors.ink}"
-        rounded: "{rounded.chip}"
-        height: "38px"
-        padding: "0 14px"
-    card-notched:
+        backgroundColor: "{colors.action}"
+        textColor: "#ffffff"
+        rounded: "{rounded.control}"
+        height: "40px"
+        padding: "0 16px"
+    card:
         backgroundColor: "{colors.surface}"
         textColor: "{colors.ink}"
         rounded: "{rounded.card}"
         padding: "{spacing.card-pad}"
-    notch-badge:
-        backgroundColor: "{colors.slot}"
-        textColor: "{colors.mute}"
-        typography: "{typography.label}"
-        rounded: "{rounded.chip}"
-        padding: "4px 9px"
     field:
         backgroundColor: "{colors.slot}"
         textColor: "{colors.ink}"
-        rounded: "{rounded.chip}"
+        rounded: "{rounded.control}"
     dock:
         backgroundColor: "{colors.surface}"
         textColor: "{colors.mute}"
-        rounded: "{rounded.chip}"
+        rounded: "{rounded.card}"
 ---
 
 # Design System: GameCon
 
 <!-- impeccable:design-map -->
 Name: GameCon
-Colors: primary: indigo #6b8afd; secondary: ember #ff7a55; neutral: page #131313; primary: indigo-text #8fa5ff; primary: violet #7678ed; secondary: live #3ee0a8; neutral: surface #22252c (+2 more in the sidecar)
-Fonts: Onest Variable (display, title, body, label)
-Spacing: gap 6px, card-pad 14px, content-max 1180px
-Radius: chip 9999px, card 16px, post 20px, notch 17px
-North Star: "Лобі перед матчем"
+Colors: primary: action #2f5df0 (текст #7ea2ff); neutral: page #0d121c, surface #161c29, slot #202838; secondary: шість ліній home, talk, club, play, media, event (+світлі пари)
+Fonts: Geologica (display, title, body, label); Unbounded лише в логотипі
+Spacing: gap 12px, card-pad 20px, content-max 1240px
+Radius: control 12px, card 20px, block 24px
+North Star: "Мапа ліній"
 Rules:
-- The One Voice Rule. На екрані — один акцентний колір.
-- The Contrast Fill Rule. Білий текст стоїть лише на затемненій заливці акценту; світлий акцент — лише для тексту на графіті.
+- The Line Rule. Колір лінії показує розділ, і нічого більше. Кнопки дії сині в усіх розділах.
+- The Contrast Fill Rule. Білий текст стоїть лише на `action`; світлий `action-text` призначено для тексту на темному. Текст на кольорі лінії бере `--line-on`.
 - The Tabular Numbers Rule. Цифри (лічильники, баланс, час) — `tabular-nums`, щоб не стрибали.
-- The Glass-Only-Where-Scrolled Rule. Розмиття — тільки там, де під ним рухається вміст (док, шапка).
-- The Classic Card Rule. Блоки всіх розділів (сайт і Android) — рівні заокруглені картки без вирізів і без елементів, що вилазять за край; мітка-капсула лежить усередині правого верхнього кута з рівним відступом (10px), заголовок резервує під неї місце.
+- The Solid Surface Rule. Поверхні суцільні. Глибину дає тон: сторінка → картка → слот → підйом. Тінь мають лише плаваючі панелі: док, меню, вікна.
+- The Classic Card Rule. Блоки всіх розділів (сайт і Android) — рівні заокруглені картки без вирізів і без елементів, що вилазять за край. Мітка лежить усередині.
 Don't:
 - Don't структура ВК: ліве меню з іконками, три колонки, таббар VKUI, сірі «блоки-стіни».
-- Don't градієнтний текст, «веселковий» глоу, декоративне скло на картках.
-- Don't кикери-надписи капслоком над заголовками, емодзі як іконки.
-- Don't більше одного акцентного кольору на екрані.
+- Don't градієнтний текст, глоу, декоративне скло на картках.
+- Don't надписи капслоком над заголовками, емодзі як іконки.
+- Don't колір лінії на кнопках дії; фіолетовий як колір проєкту.
 - Don't паралакс, «плаваючі» фони, анімації на скрол.
+- Don't вигадані цифри, відгуки й логотипи партнерів на головній.
 Do:
-- Do рух через бібліотеку motion для React з useReducedMotion: 160–240 мс, ease-out cubic-bezier(.2,.8,.2,1); пружина — лише для дока.
+- Do рух через motion для React з useReducedMotion: 160–240 мс, ease-out cubic-bezier(.2,.8,.2,1); пружина — лише для дока.
 - Do один авторський момент руху: живі кнопки «виростають» з дока, коли з’являється обставина.
-- Do значки — лише Lucide.
+- Do значки — лише Lucide; знак розділу стоїть у кружку кольору лінії (`gc-bullet`).
+- Do довгу форму ділити на кроки (`gc/steps.tsx`), заклик до дії збирати з `gc/cta-banner.tsx`.
+- Do на головній показувати справжні кадри сайту для обох тем (`public/images/home`).
 Full: .impeccable/design-full.md (read a section when you need its detail)
 
 ## Брендбук GameCon і GC ID Protect

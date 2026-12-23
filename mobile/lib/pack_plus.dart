@@ -5,6 +5,7 @@ import 'api.dart';
 import 'direct_billing.dart';
 import 'i18n.dart';
 import 'play_billing.dart';
+import 'subscription_mark.dart';
 import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -12,7 +13,7 @@ import 'widgets.dart';
 /// Вкладка «Назва+» у розділі («Студія+», «Клан+»): що дає пакет і покупка для поточної збірки.
 /// Пакет уже діє — сіра неактивна кнопка «Активно».
 class PackPlusPanel extends StatefulWidget {
-  const PackPlusPanel({required this.title, this.pack, this.input = const {}, this.icon = LucideIcons.sparkles, super.key});
+  const PackPlusPanel({required this.title, this.pack, this.input = const {}, this.icon = LucideIcons.sparkles, this.mark, super.key});
 
   final String title;
 
@@ -20,6 +21,9 @@ class PackPlusPanel extends StatefulWidget {
   final Map<String, dynamic>? pack;
   final Map<String, Object> input;
   final IconData icon;
+
+  /// Знак підписки замість піктограми (Клан+, Гільдія+).
+  final SubscriptionKind? mark;
 
   @override
   State<PackPlusPanel> createState() => _PackPlusPanelState();
@@ -88,7 +92,14 @@ class _PackPlusPanelState extends State<PackPlusPanel> {
     return Glass(
       padding: const EdgeInsets.all(18),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        CardTitle(widget.title, icon: widget.icon),
+        if (widget.mark case final mark?)
+          Row(children: [
+            SubscriptionMark(mark, size: 30),
+            const SizedBox(width: 10),
+            Expanded(child: CardTitle(widget.title)),
+          ])
+        else
+          CardTitle(widget.title, icon: widget.icon),
         const SizedBox(height: 4),
         Text(
           active

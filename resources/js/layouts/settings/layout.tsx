@@ -206,7 +206,7 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
                                 >
                                     <p
                                         className={cn(
-                                            'hidden px-2.5 pb-1 text-[11px] font-semibold tracking-wide text-white/35 uppercase md:block',
+                                            'hidden px-2.5 pb-1 text-[13px] font-semibold text-(--gc-text-2) md:block',
                                             gi > 0 ? 'pt-3' : 'pt-1',
                                         )}
                                     >

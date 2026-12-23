@@ -4,6 +4,7 @@ import { useState, useSyncExternalStore } from 'react';
 import { ModuleIcon } from '@/components/gc/module-icon';
 import { WhatsNewButton } from '@/components/gc/site-extras';
 import { tr } from '@/lib/i18n';
+import { lineOf } from '@/lib/lines';
 import { MOBILE_LABEL } from '@/lib/nav';
 import { usePlugin } from '@/lib/plugins';
 import type { NavEntry } from '@/types/social';
@@ -21,19 +22,6 @@ export function dockKeys(saved: string[], items: NavEntry[]) {
     return chosen.length ? chosen : available(defaultDock);
 }
 type Zone = 'quick' | 'more' | 'carousel';
-const artwork: Record<string, string> = {
-    games: 'league',
-    families: 'hero',
-    communities: 'talk',
-    music: 'listen',
-    clans: 'rating',
-    events: 'events',
-    party: 'chat',
-    servers: 'overview',
-    friends: 'members',
-    messages: 'chat',
-    discussions: 'news',
-};
 const quick = ['games', 'communities', 'music', 'families', 'tournaments'];
 const subscribe = (fn: () => void) => {
     window.addEventListener('storage', fn);
@@ -160,14 +148,11 @@ export function MobileSections() {
                         <Link
                             key={i.key}
                             href={i.href}
-                            style={{
-                                backgroundImage:
-                                    'linear-gradient(90deg,#0d1229ed,transparent),url(/images/family-sections/' +
-                                    (artwork[i.key] ?? 'overview') +
-                                    '.webp)',
-                            }}
+                            data-line={lineOf(i.key)}
                         >
-                            <ModuleIcon name={i.icon} size={21} />
+                            <span className="gc-bullet" aria-hidden>
+                                <ModuleIcon name={i.icon} size={20} />
+                            </span>
                             <strong>{i.label}</strong>
                             <span>
                                 {tr('Перейти')} <ArrowRight size={15} />

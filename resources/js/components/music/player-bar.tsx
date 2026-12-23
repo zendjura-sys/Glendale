@@ -140,7 +140,7 @@ export function PlayerBar({ standalone }: { standalone?: boolean }) {
                                                 className={cn(
                                                     'block truncate text-[13px] font-medium',
                                                     i === player.index
-                                                        ? 'text-[#b3bcff]'
+                                                        ? 'text-(--gc-accent)'
                                                         : 'text-white',
                                                 )}
                                             >
@@ -258,7 +258,7 @@ export function PlayerBar({ standalone }: { standalone?: boolean }) {
                                     className="size-11 rounded-xl"
                                 />
                                 {track.source === 'spotify' && (
-                                    <span className="absolute -right-1 -bottom-1 rounded-full bg-[#0b0d1d] p-0.5">
+                                    <span className="absolute -right-1 -bottom-1 rounded-full bg-(--gc-l1) p-0.5">
                                         <SpotifyLogo className="size-3.5" />
                                     </span>
                                 )}

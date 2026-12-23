@@ -19,6 +19,7 @@ import {
     Eye,
     MessageSquareHeart,
     Headset,
+    Snowflake,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { PropsWithChildren } from 'react';
@@ -51,11 +52,13 @@ import { useCurrentUrl } from '@/hooks/use-current-url';
 import { useUnreadMessages } from '@/lib/inbox';
 import { usePlayer } from '@/lib/player';
 import { usePlugin } from '@/lib/plugins';
+import { useSnow } from '@/lib/snow';
 import { cn } from '@/lib/utils';
 import { NavigationSkeleton } from '@/components/gc/navigation-skeleton';
 import { PageTransition } from '@/components/gc/page-transition';
 import { LanguageMenu } from '@/components/gc/language-switcher';
 import { tr } from '@/lib/i18n';
+import { lineOfUrl } from '@/lib/lines';
 import { CommandPalette } from '@/components/gc/command-palette';
 import { isPanelView, SplitPanel } from '@/components/gc/split-panel';
 import { PaletteSync } from '@/components/gc/palette-sync';
@@ -84,7 +87,10 @@ function useIsActive() {
         return (
             currentUrl === href ||
             currentUrl.startsWith(`${href}/`) ||
-            currentUrl.startsWith(`${href}?`)
+            currentUrl.startsWith(`${href}?`) ||
+            // Сторінки сімей і спільнот мають короткі адреси: /f/… і /c/….
+            (key === 'families' && currentUrl.startsWith('/f/')) ||
+            (key === 'communities' && currentUrl.startsWith('/c/'))
         );
     };
 }
@@ -96,6 +102,7 @@ export function UserMenu() {
     const statusOn = usePlugin('status_emoji');
     const supportOn = usePlugin('support_tickets');
     const [statusOpen, setStatusOpen] = useState(false);
+    const snow = useSnow();
 
     return (
         <>
@@ -197,6 +204,17 @@ export function UserMenu() {
                         <Keyboard /> {tr('Гарячі клавіші')}
                     </DropdownMenuItem>
                     <ThemeMenuItem />
+                    {snow.available && (
+                        <DropdownMenuItem
+                            className="rounded-lg focus:bg-white/[0.06]"
+                            onSelect={() => snow.set(!snow.on)}
+                        >
+                            <Snowflake />{' '}
+                            {snow.on
+                                ? tr('Вимкнути сніг')
+                                : tr('Увімкнути сніг')}
+                        </DropdownMenuItem>
+                    )}
                     <LanguageMenu />
                     <DropdownMenuSeparator className="bg-white/5" />
                     <AccountSwitcher variant="menu" />
@@ -229,8 +247,8 @@ function Topbar() {
                     />{' '}
                     GameCon
                 </Link>
-                <QuickSearch className="gc-lobby-search w-[200px] min-w-0 shrink xl:w-[380px]" />
-                <GameCastHeaderButton className="hidden md:flex" />
+                <QuickSearch className="gc-lobby-search w-[200px] min-w-0 shrink xl:w-[280px]" />
+                <GameCastHeaderButton className="hidden 2xl:flex" />
                 <HeaderSections />
                 <div className="ml-auto flex items-center gap-1">
                     <ThemeButton className="hidden sm:flex" />
@@ -304,7 +322,7 @@ function Announcement() {
         <div className="glass mb-4 flex items-start gap-3 rounded-2xl px-4 py-3 text-sm text-white/80">
             <Megaphone
                 aria-hidden
-                className="mt-0.5 size-4 shrink-0 text-[#8fa5ff]"
+                className="mt-0.5 size-4 shrink-0 text-[var(--gc-accent)]"
             />
             <p className="leading-relaxed whitespace-pre-line">
                 {formatText(site.announcement)}
@@ -404,6 +422,14 @@ export default function SocialLayout({ children }: PropsWithChildren) {
         phone &&
         url.startsWith('/hub') &&
         !new URLSearchParams(url.split('?')[1]).has('room');
+    // Лінія розділу: колір рейки в шапці, станції й активного пункту (resources/css/lines.css).
+    const line = lineOfUrl(url);
+    useEffect(() => {
+        document.documentElement.dataset.line = line;
+        return () => {
+            delete document.documentElement.dataset.line;
+        };
+    }, [line]);
     // Компактна стрічка (№297) — клас на <html>, діє на всі стрічки й картки.
     useEffect(() => {
         document.documentElement.classList.toggle(
@@ -458,7 +484,7 @@ export default function SocialLayout({ children }: PropsWithChildren) {
                 <Topbar />
                 <div
                     className={cn(
-                        'gc-lobby-shell mx-auto w-full max-w-[var(--gc-shell-max)] px-3 pt-[calc(76px+env(safe-area-inset-top))] sm:px-6',
+                        'gc-lobby-shell mx-auto w-full max-w-[var(--gc-shell-max)] px-3 pt-[calc(92px+env(safe-area-inset-top))] sm:px-6',
                         chatImmersive ? 'pb-2' : current ? 'pb-48' : 'pb-32',
                     )}
                 >
@@ -470,9 +496,7 @@ export default function SocialLayout({ children }: PropsWithChildren) {
                         <NavigationSkeleton>
                             <PageTransition>{children}</PageTransition>
                         </NavigationSkeleton>
-                        {!chatImmersive && (
-                            <SiteFooter className="glass-matte gc-footer-card mb-4" />
-                        )}
+                        {!chatImmersive && <SiteFooter className="mb-4" />}
                     </main>
                 </div>
                 {/* Є нижнє меню — панель розмови живе в його ряду (LiveDock). */}

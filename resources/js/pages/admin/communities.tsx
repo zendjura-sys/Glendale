@@ -197,7 +197,7 @@ export default function AdminCommunities({
                                     </Link>
                                 )}
                                 {c.is_verified && (
-                                    <BadgeCheck className="size-4 text-[#7fb0ff]" />
+                                    <BadgeCheck className="size-4 text-(--gc-accent)" />
                                 )}
                                 <Pill
                                     tone={

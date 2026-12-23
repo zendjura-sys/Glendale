@@ -111,7 +111,7 @@ export default function BillingPage({
                     <BalanceTopUp balance={credit} enabled={available} />
                     <div className="mt-3.5 flex flex-wrap gap-2">
                         <Link href="/plus" className={secondary}>
-                            <PlusBadge className="size-4 rounded [&_svg]:size-3" />
+                            <PlusBadge className="size-4" />
                             {tr('Тарифи GameCon+')}
                         </Link>
                     </div>

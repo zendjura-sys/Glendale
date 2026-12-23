@@ -250,7 +250,7 @@ export function MenuHub({ onClose }: { onClose: () => void }) {
                 {/* GameCon+: дві строки — назва й статус, нижче строк і кнопка (не стиснуто). */}
                 <div className="gc-solid-2 mt-3 rounded-xl p-3">
                     <div className="flex items-center gap-2.5">
-                        <PlusBadge className="size-8 rounded-lg [&_svg]:size-4" />
+                        <PlusBadge detail className="size-8" />
                         <span className="min-w-0 flex-1 text-[14px] font-semibold text-white">
                             GameCon+
                         </span>

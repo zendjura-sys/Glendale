@@ -42,7 +42,26 @@ class AppDownloadTest extends TestCase
             ->where('links.windows', 'https://gamecon.online/downloads/GameCon-Setup.exe')
             ->missing('links.linux')
             ->missing('links.app_store')
+            ->where('site.app_platforms', ['Android', 'Windows'])
             ->where('site.app_links.google_play', 'https://play.google.com/store/apps/details?id=online.gamecon.app'));
+    }
+
+    public function test_app_label_lists_only_published_platforms(): void
+    {
+        $settings = app(SiteSettings::class);
+        $this->assertSame([], $settings->appPlatforms());
+        $this->get('/app')->assertOk()->assertSee('Застосунок GameCon · GameCon')->assertDontSee('Застосунок GameCon для');
+
+        $settings->put(['app_links' => [
+            'linux' => 'https://gamecon.online/downloads/GameCon.deb',
+            'apk' => 'https://gamecon.online/downloads/GameCon.apk',
+            'google_play' => 'https://play.google.com/store/apps/details?id=online.gamecon.app',
+            'windows' => 'https://gamecon.online/downloads/GameCon-Setup.exe',
+        ]]);
+
+        // APK і Google Play — це один Android; Linux стає після коми в кінці.
+        $this->assertSame(['Android', 'Windows', 'Linux'], $settings->appPlatforms());
+        $this->get('/app')->assertOk()->assertSee('Застосунок GameCon для Android, Windows, Linux');
     }
 
     public function test_old_play_store_link_is_picked_up_until_design_links_are_saved(): void

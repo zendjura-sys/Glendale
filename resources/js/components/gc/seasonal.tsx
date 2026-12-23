@@ -4,7 +4,7 @@ import type { CSSProperties, ReactNode } from 'react';
 
 /**
  * Сезонні прикраси сайту (сезон приходить із сервера — App\Support\Seasons):
- *  newyear      — сніг, хвойна гірлянда й вогники під шапкою, ялинкові кути, шапка Санти на аватарах;
+ *  newyear      — сніг (вимикається окремо: SnowSwitch), вогники на шапці, ялинкові кути, шапка Санти на аватарах;
  *  valentine    — серця, що повільно спливають;
  *  easter       — писанки в кутах і пелюстки;
  *  independence — синьо-жовта стрічка під шапкою;
@@ -128,7 +128,7 @@ function Pumpkin({ className }: { className: string }) {
 }
 
 export function Seasonal() {
-    const season = usePage().props.season ?? null;
+    const { season = null, snow = false } = usePage().props;
 
     if (!season) return null;
 
@@ -157,17 +157,18 @@ export function Seasonal() {
             <div aria-hidden className={`season season--${season}`}>
                 {season === 'newyear' && (
                     <>
-                        <div className="season-pine" />
                         <img
                             src="/images/seasons/newyear/branch-baubles.webp"
                             alt=""
                             className="season-ny-branch"
                         />
-                        <Particles
-                            count={36}
-                            seed={7}
-                            className="season-snow"
-                        />
+                        {snow && (
+                            <Particles
+                                count={36}
+                                seed={7}
+                                className="season-snow"
+                            />
+                        )}
                     </>
                 )}
                 {season === 'valentine' && (

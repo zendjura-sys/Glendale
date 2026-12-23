@@ -35,7 +35,7 @@ export function ProfileSectionTabs({
             role="tablist"
             aria-label={tr('Розділи профілю')}
             className={cn(
-                'mt-4 grid gap-1 rounded-2xl border border-white/[0.07] bg-[#0D1017] p-1',
+                'mt-4 grid gap-1 rounded-2xl border border-white/[0.07] bg-(--gc-l1) p-1',
                 wishlist ? 'grid-cols-3' : 'grid-cols-2',
             )}
         >

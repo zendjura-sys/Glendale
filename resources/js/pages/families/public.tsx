@@ -99,7 +99,7 @@ export default function FamilyPublic({
                         <FamilyLogo
                             family={family}
                             size="xl"
-                            className="ring-4 ring-[#0a0d18]"
+                            className="ring-4 ring-(--gc-l1)"
                         />
                         <div className="min-w-0 flex-1">
                             <h1 className="flex flex-wrap items-center gap-2 font-display text-3xl font-bold text-white">

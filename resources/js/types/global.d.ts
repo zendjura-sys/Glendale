@@ -31,6 +31,8 @@ declare module '@inertiajs/core' {
                 name: string;
                 tagline: string | null;
                 description: string;
+                /** Системи, для яких викладено застосунок: «Android», «Windows»… */
+                app_platforms: string[];
                 /** Магазини застосунку з посиланнями (Адмінка → Дизайн). */
                 app_links: Partial<
                     Record<
@@ -86,6 +88,8 @@ declare module '@inertiajs/core' {
             features?: Record<string, boolean>;
             /** Сезонні прикраси (App\\Support\\Seasons): newyear, valentine, easter, independence, halloween. */
             season?: string | null;
+            /** Новорічний сніг: сезон активний і людина його не вимкнула. */
+            snow?: boolean;
             /** Поточна сезонна подія сайту (банер у стрічці). */
             siteEvent?: {
                 slug: string;

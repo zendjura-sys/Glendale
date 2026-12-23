@@ -1,5 +1,6 @@
-import { Head, useForm } from '@inertiajs/react';
+import { Head, Link, useForm } from '@inertiajs/react';
 import {
+    ArrowLeft,
     Check,
     Gamepad2,
     ImagePlus,
@@ -8,6 +9,13 @@ import {
     Swords,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import {
+    OptionCard,
+    StepActions,
+    Stepper,
+    StepTitle,
+} from '@/components/gc/steps';
+import { Field } from '@/components/servers/server-form';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import type { GameCard } from '@/types';
@@ -77,7 +85,7 @@ function GamePicker({
                         className={cn(
                             'flex items-center gap-2.5 rounded-xl p-2 text-left transition',
                             value?.id === g.id
-                                ? 'bg-[var(--accent)]/20 ring-[var(--accent)]'
+                                ? 'bg-(--gc-l3) ring-2 ring-(--gc-accent)'
                                 : 'gc-solid-2 hover:bg-[var(--gc-l3)]',
                         )}
                     >
@@ -144,6 +152,20 @@ export default function ClanCreate({
         logo: null,
     });
     const { data, setData, errors } = form;
+    const [step, setStep] = useState(0);
+    // Помилка сервера повертає на крок, де стоїть її поле.
+    const submit = () =>
+        form.post('/clans', {
+            forceFormData: true,
+            onError: (e) =>
+                setStep(
+                    e.type || e.game_id
+                        ? 0
+                        : e.name || e.tag || e.description || e.logo
+                          ? 1
+                          : 2,
+                ),
+        });
 
     const toggle = (key: string) =>
         setData(
@@ -156,218 +178,254 @@ export default function ClanCreate({
     return (
         <>
             <Head title={tr('Новий клан')} />
-            <h1 className="mb-4 flex items-center gap-2 font-display text-xl font-semibold text-white sm:text-2xl">
-                <Swords className="size-6 text-sky-400" />{' '}
-                {tr('Новий клан або гільдія')}
-            </h1>
-            <form
-                onSubmit={(e) => {
-                    e.preventDefault();
-                    form.post('/clans', { forceFormData: true });
-                }}
-                className="space-y-4"
-            >
-                <section className="gc-solid rounded-2xl p-3.5 sm:p-4">
-                    <h2 className="mb-3 text-sm font-semibold text-white/80">
-                        {tr('1. Тип')}
-                    </h2>
-                    <div className="grid grid-cols-2 gap-2">
-                        {(Object.keys(types) as ('clan' | 'guild')[]).map(
-                            (t) => (
-                                <button
-                                    key={t}
-                                    type="button"
-                                    onClick={() => setData('type', t)}
-                                    className={cn(
-                                        'rounded-2xl p-4 text-left transition',
-                                        data.type === t
-                                            ? 'bg-sky-500 text-white'
-                                            : 'gc-solid-2 text-white/70 hover:bg-[var(--gc-l3)]',
-                                    )}
-                                >
-                                    <span className="block font-display text-base font-semibold">
-                                        {types[t]}
-                                    </span>
-                                    <span className="block text-xs opacity-80">
-                                        {tr('Назва: [')}
-                                        {types[t]}] {data.name || tr('Назва')}
-                                    </span>
-                                </button>
-                            ),
-                        )}
-                    </div>
-                </section>
-
-                <section className="gc-solid rounded-2xl p-3.5 sm:p-4">
-                    <h2 className="mb-3 text-sm font-semibold text-white/80">
-                        {tr('2. Гра')}{' '}
-                        {game && (
-                            <span className="text-sky-400">— {game.name}</span>
-                        )}
-                    </h2>
-                    <GamePicker
-                        value={game}
-                        onChange={(g) => {
-                            setGame(g);
-                            setData('game_id', g.id);
-                        }}
-                    />
-                    {errors.game_id && (
-                        <p className="mt-1 text-xs text-red-400">
-                            {errors.game_id}
-                        </p>
-                    )}
-                </section>
-
-                <section className="gc-solid space-y-3 rounded-2xl p-3.5 sm:p-4">
-                    <h2 className="text-sm font-semibold text-white/80">
-                        {tr('3. Назва й опис')}
-                    </h2>
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_140px]">
-                        <div>
-                            <input
-                                value={data.name}
-                                maxLength={60}
-                                onChange={(e) =>
-                                    setData('name', e.target.value)
-                                }
-                                placeholder={tr('Назва')}
-                                className={input}
-                            />
-                            {errors.name && (
-                                <p className="mt-1 text-xs text-red-400">
-                                    {errors.name}
-                                </p>
-                            )}
-                        </div>
-                        <div>
-                            <input
-                                value={data.tag}
-                                maxLength={6}
-                                onChange={(e) =>
-                                    setData('tag', e.target.value.toUpperCase())
-                                }
-                                placeholder={tr('ТЕГ')}
-                                className={cn(input, 'uppercase')}
-                            />
-                            {errors.tag && (
-                                <p className="mt-1 text-xs text-red-400">
-                                    {errors.tag}
-                                </p>
-                            )}
-                        </div>
-                    </div>
-                    <textarea
-                        value={data.description}
-                        maxLength={1000}
-                        rows={3}
-                        onChange={(e) => setData('description', e.target.value)}
-                        placeholder={tr(
-                            'Про клан: чим займаєтесь, кого шукаєте',
-                        )}
-                        className="input-glass w-full rounded-xl px-3.5 py-2.5 text-sm text-white placeholder:text-white/30 focus:outline-none"
-                    />
-                    <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-white/70">
-                        <ImagePlus className="size-4" />{' '}
-                        {data.logo
-                            ? data.logo.name
-                            : tr('Логотип (необов’язково)')}
-                        <input
-                            type="file"
-                            accept="image/*"
-                            className="hidden"
-                            onChange={(e) =>
-                                setData('logo', e.target.files?.[0] ?? null)
-                            }
-                        />
-                    </label>
-                </section>
-
-                <section className="gc-solid rounded-2xl p-3.5 sm:p-4">
-                    <h2 className="mb-1 text-sm font-semibold text-white/80">
-                        {tr('4. Що буде в клані')}
-                    </h2>
-                    <p className="mb-3 text-xs text-white/45">
-                        {tr(
-                            'Розділи можна змінити пізніше в налаштуваннях клану. Склад, заявки, ранги й права є завжди.',
-                        )}
-                    </p>
-                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                        {Object.entries(features).map(([key, f]) => {
-                            const on = data.features.includes(key);
-
-                            return (
-                                <button
-                                    key={key}
-                                    type="button"
-                                    onClick={() => toggle(key)}
-                                    className={cn(
-                                        'flex items-start gap-3 rounded-2xl p-3 text-left transition',
-                                        on
-                                            ? 'bg-[var(--accent)]/15 ring-[var(--accent)]/60'
-                                            : 'gc-solid-2 hover:bg-[var(--gc-l3)]',
-                                    )}
-                                >
-                                    <span
-                                        className={cn(
-                                            'mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-md',
-                                            on
-                                                ? 'border-transparent bg-sky-500'
-                                                : '',
-                                        )}
-                                    >
-                                        {on && (
-                                            <Check className="size-3.5 text-white" />
-                                        )}
-                                    </span>
-                                    <span>
-                                        <span className="block text-sm font-semibold text-white">
-                                            {f.label}
-                                        </span>
-                                        <span className="block text-xs text-white/50">
-                                            {f.text}
-                                        </span>
-                                    </span>
-                                </button>
-                            );
-                        })}
-                    </div>
-                </section>
-
-                <section className="gc-solid rounded-2xl p-3.5 sm:p-4">
-                    <h2 className="mb-3 text-sm font-semibold text-white/80">
-                        {tr('5. Як вступати')}
-                    </h2>
-                    <div className="flex flex-wrap gap-2">
-                        {Object.entries(join_modes).map(([key, label]) => (
-                            <button
-                                key={key}
-                                type="button"
-                                onClick={() => setData('join_mode', key)}
-                                className={cn(
-                                    'rounded-xl px-4 py-2 text-sm transition',
-                                    data.join_mode === key
-                                        ? 'bg-sky-500 text-white'
-                                        : 'gc-solid-2 text-white/65 hover:text-white',
-                                )}
-                            >
-                                {label}
-                            </button>
-                        ))}
-                    </div>
-                </section>
-
-                <button
-                    type="submit"
-                    disabled={form.processing || !data.game_id}
-                    className="btn-glow inline-flex h-12 w-full items-center justify-center gap-2 rounded-2xl text-sm font-semibold disabled:opacity-50"
+            <div className="mx-auto max-w-3xl space-y-4">
+                <Link
+                    href="/clans"
+                    className="inline-flex min-h-10 items-center gap-1.5 text-sm text-(--gc-text-2) hover:text-(--gc-text)"
                 >
-                    {form.processing && (
-                        <Loader2 className="size-4 animate-spin" />
-                    )}
-                    {tr('Створити')} {types[data.type].toLowerCase()}
-                </button>
-            </form>
+                    <ArrowLeft className="size-4" /> {tr('До кланів')}
+                </Link>
+                <section className="gc-solid rounded-2xl p-4 sm:p-7">
+                    <h1 className="flex items-center gap-3 text-xl font-bold text-(--gc-text) sm:text-2xl">
+                        <span
+                            className="gc-bullet text-[1.4rem]"
+                            data-line="club"
+                            aria-hidden
+                        >
+                            <Swords className="size-5" />
+                        </span>
+                        {tr('Новий клан або гільдія')}
+                    </h1>
+                    <div className="mt-7">
+                        <Stepper
+                            steps={[
+                                tr('Гра'),
+                                tr('Назва й опис'),
+                                tr('Розділи'),
+                            ]}
+                            current={step}
+                            onGo={setStep}
+                        />
+                    </div>
+                    <form
+                        className="mt-8"
+                        onSubmit={(e) => {
+                            e.preventDefault();
+                            if (step < 2) {
+                                setStep(step + 1);
+                            } else {
+                                submit();
+                            }
+                        }}
+                    >
+                        {step === 0 && (
+                            <>
+                                <StepTitle
+                                    step={step}
+                                    title={tr('Хто ви й у що граєте')}
+                                />
+                                <div className="grid gap-3 sm:grid-cols-2">
+                                    {(
+                                        Object.keys(types) as (
+                                            | 'clan'
+                                            | 'guild'
+                                        )[]
+                                    ).map((t) => (
+                                        <OptionCard
+                                            key={t}
+                                            selected={data.type === t}
+                                            onSelect={() => setData('type', t)}
+                                        >
+                                            <span className="block font-semibold text-(--gc-text)">
+                                                {types[t]}
+                                            </span>
+                                            <span className="mt-1 block text-xs text-(--gc-text-2)">
+                                                {tr('Назва: [')}
+                                                {types[t]}]{' '}
+                                                {data.name || tr('Назва')}
+                                            </span>
+                                        </OptionCard>
+                                    ))}
+                                </div>
+                                <h3 className="mt-8 mb-3 font-semibold text-(--gc-text)">
+                                    {game
+                                        ? tr('Гра: {name}', { name: game.name })
+                                        : tr('Гра')}
+                                </h3>
+                                <GamePicker
+                                    value={game}
+                                    onChange={(g) => {
+                                        setGame(g);
+                                        setData('game_id', g.id);
+                                    }}
+                                />
+                                {errors.game_id && (
+                                    <p className="mt-1 text-xs text-red-400">
+                                        {errors.game_id}
+                                    </p>
+                                )}
+                            </>
+                        )}
+                        {step === 1 && (
+                            <div className="space-y-4">
+                                <StepTitle
+                                    step={step}
+                                    title={tr('Назва й опис')}
+                                    note={tr(
+                                        'Тег стоятиме біля назви в рейтингах і чатах.',
+                                    )}
+                                />
+                                <div className="grid gap-4 sm:grid-cols-[1fr_140px]">
+                                    <Field
+                                        label={tr('Назва')}
+                                        error={errors.name}
+                                    >
+                                        <input
+                                            value={data.name}
+                                            maxLength={60}
+                                            onChange={(e) =>
+                                                setData('name', e.target.value)
+                                            }
+                                            className={input}
+                                        />
+                                    </Field>
+                                    <Field label={tr('Тег')} error={errors.tag}>
+                                        <input
+                                            value={data.tag}
+                                            maxLength={6}
+                                            onChange={(e) =>
+                                                setData(
+                                                    'tag',
+                                                    e.target.value.toUpperCase(),
+                                                )
+                                            }
+                                            className={cn(input, 'uppercase')}
+                                        />
+                                    </Field>
+                                    <Field
+                                        label={tr('Опис')}
+                                        error={errors.description}
+                                        className="sm:col-span-2"
+                                    >
+                                        <textarea
+                                            value={data.description}
+                                            maxLength={1000}
+                                            rows={4}
+                                            onChange={(e) =>
+                                                setData(
+                                                    'description',
+                                                    e.target.value,
+                                                )
+                                            }
+                                            placeholder={tr(
+                                                'Про клан: чим займаєтесь, кого шукаєте',
+                                            )}
+                                            className="input-glass w-full rounded-xl px-3.5 py-2.5 text-sm text-white placeholder:text-white/30 focus:outline-none"
+                                        />
+                                    </Field>
+                                </div>
+                                <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-white/70">
+                                    <ImagePlus className="size-4" />{' '}
+                                    {data.logo
+                                        ? data.logo.name
+                                        : tr('Логотип (необов’язково)')}
+                                    <input
+                                        type="file"
+                                        accept="image/*"
+                                        className="hidden"
+                                        onChange={(e) =>
+                                            setData(
+                                                'logo',
+                                                e.target.files?.[0] ?? null,
+                                            )
+                                        }
+                                    />
+                                </label>
+                            </div>
+                        )}
+                        {step === 2 && (
+                            <>
+                                <StepTitle
+                                    step={step}
+                                    title={
+                                        data.type === 'guild'
+                                            ? tr('Що буде в гільдії')
+                                            : tr('Що буде в клані')
+                                    }
+                                    note={tr(
+                                        'Розділи можна змінити пізніше в налаштуваннях клану. Склад, заявки, ранги й права є завжди.',
+                                    )}
+                                />
+                                <div className="grid gap-3 sm:grid-cols-2">
+                                    {Object.entries(features).map(
+                                        ([key, f]) => (
+                                            <OptionCard
+                                                key={key}
+                                                multiple
+                                                selected={data.features.includes(
+                                                    key,
+                                                )}
+                                                onSelect={() => toggle(key)}
+                                            >
+                                                <span className="block text-sm font-semibold text-(--gc-text)">
+                                                    {f.label}
+                                                </span>
+                                                <span className="mt-1 block text-xs text-(--gc-text-2)">
+                                                    {f.text}
+                                                </span>
+                                            </OptionCard>
+                                        ),
+                                    )}
+                                </div>
+                                <h3 className="mt-8 mb-3 font-semibold text-(--gc-text)">
+                                    {tr('Як вступати')}
+                                </h3>
+                                <div className="grid gap-3 sm:grid-cols-3">
+                                    {Object.entries(join_modes).map(
+                                        ([key, label]) => (
+                                            <OptionCard
+                                                key={key}
+                                                selected={
+                                                    data.join_mode === key
+                                                }
+                                                onSelect={() =>
+                                                    setData('join_mode', key)
+                                                }
+                                            >
+                                                <span className="text-sm font-semibold text-(--gc-text)">
+                                                    {label}
+                                                </span>
+                                            </OptionCard>
+                                        ),
+                                    )}
+                                </div>
+                            </>
+                        )}
+                        <StepActions
+                            step={step}
+                            total={3}
+                            onBack={() => setStep(step - 1)}
+                        >
+                            <button
+                                type="submit"
+                                disabled={
+                                    form.processing ||
+                                    (step === 0 && !data.game_id) ||
+                                    (step === 1 && !data.name.trim())
+                                }
+                                className="btn-glow inline-flex items-center justify-center gap-2 px-6 text-sm font-semibold"
+                            >
+                                {form.processing && (
+                                    <Loader2 className="size-4 animate-spin" />
+                                )}
+                                {step < 2
+                                    ? tr('Далі')
+                                    : `${tr('Створити')} ${types[data.type].toLowerCase()}`}
+                            </button>
+                        </StepActions>
+                    </form>
+                </section>
+            </div>
         </>
     );
 }

@@ -137,7 +137,7 @@ export function QuestList({
                             )}
                             {quest.bonus && (
                                 <span className="mt-0.5 inline-flex items-center gap-1 text-[11px] text-indigo-200/80">
-                                    <PlusBadge className="size-3 rounded-[4px] [&_svg]:size-2.5" />
+                                    <PlusBadge className="size-3" />
                                     {tr('Бонус GameCon+ · без очок сезону')}
                                 </span>
                             )}

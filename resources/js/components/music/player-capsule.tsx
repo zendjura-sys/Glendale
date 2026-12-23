@@ -124,7 +124,7 @@ export function PlayerCapsule({
                                 className="size-12 rounded-full object-cover"
                             />
                             {track.source === 'spotify' && (
-                                <span className="absolute -right-0.5 -bottom-0.5 rounded-full bg-[#0b0d1d] p-0.5">
+                                <span className="absolute -right-0.5 -bottom-0.5 rounded-full bg-(--gc-l1) p-0.5">
                                     <SpotifyLogo className="size-3" />
                                 </span>
                             )}

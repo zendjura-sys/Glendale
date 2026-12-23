@@ -105,6 +105,7 @@ class HandleInertiaRequests extends Middleware
                 'description' => $this->settings->seoDescription(),
                 // Магазини застосунку (Адмінка → Дизайн): лише ті, де вказано посилання.
                 'app_links' => (object) $this->settings->appLinks(),
+                'app_platforms' => $this->settings->appPlatforms(),
                 'play_store' => transform($this->settings->playStoreUrl(), fn (string $url) => ['url' => $url, 'badge' => $this->settings->playStoreBadge()]),
                 'registration_open' => (bool) $this->settings->get('registration_open'),
                 // Фони входу й реєстрації (Адмінка → Дизайн): комп'ютер і планшет, телефон.
@@ -204,6 +205,7 @@ class HandleInertiaRequests extends Middleware
             'features' => fn () => app(NetworkModes::class)->featuresFor($user),
             // Сезонні прикраси (Новий рік, Великдень…) або null.
             'season' => fn () => app(Seasons::class)->for($user),
+            'snow' => fn () => app(Seasons::class)->snow($user),
             // Поточна сезонна подія сайту (банер у стрічці) або null.
             'siteEvent' => fn () => $user ? app(SiteEvents::class)->banner() : null,
             // Вікно «Отримайте номер» для акаунтів без номера (після онбордингу; «Пізніше» — більше не показуємо).

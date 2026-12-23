@@ -122,7 +122,11 @@ export default function Families({
                     </div>
                 </header>
 
-                {modules.includes('discussions') && <FamilyForumLink />}
+                {modules.includes('discussions') && (
+                    <div className="gc-solid rounded-2xl pt-3">
+                        <FamilyForumLink />
+                    </div>
+                )}
                 {mine.length > 0 && (
                     <section
                         aria-labelledby="my-families"
@@ -306,7 +310,7 @@ function FamilyTile({
                 )}
                 {f.plus && (
                     <span className="absolute top-2 right-2 inline-flex items-center gap-1 rounded-full bg-black/50 px-2 py-0.5 text-[11px] font-semibold text-white">
-                        <PlusBadge className="size-3.5 [&_svg]:size-2.5" />
+                        <PlusBadge className="size-3.5" />
                         GameCon+
                     </span>
                 )}

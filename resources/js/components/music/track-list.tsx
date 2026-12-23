@@ -216,7 +216,7 @@ export function TrackList({
                                     className={cn(
                                         'flex items-center gap-2 text-sm font-medium',
                                         isCurrent
-                                            ? 'text-[#c3caff]'
+                                            ? 'text-(--gc-accent)'
                                             : 'text-white',
                                     )}
                                 >

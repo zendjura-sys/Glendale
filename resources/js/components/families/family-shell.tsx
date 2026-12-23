@@ -330,7 +330,7 @@ export function FamilyShell({
                                     />
                                 )}
                                 {family.plus && (
-                                    <PlusBadge className="size-4 shrink-0 rounded-md" />
+                                    <PlusBadge className="size-4 shrink-0" />
                                 )}
                             </h1>
                             <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[13px] text-[var(--gc-text-2)]">

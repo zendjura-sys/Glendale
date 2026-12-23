@@ -1,7 +1,6 @@
 import { usePage } from '@inertiajs/react';
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import type { ReactNode } from 'react';
-import { HeroAurora } from '@/components/backgrounds/hero-aurora';
 import { SiteBackground } from '@/components/backgrounds/site-background';
 import { PaletteSync } from '@/components/gc/palette-sync';
 import { Seasonal } from '@/components/gc/seasonal';
@@ -99,12 +98,6 @@ export default function AuthLayout({
         <div className="relative min-h-dvh">
             <PaletteSync />
             <SiteBackground />
-            {/* Шовкова аврора GC ID — за карткою форми (на телефоні — по центру). */}
-            <HeroAurora
-                className="fixed"
-                focus={{ x: 0.72, y: 0.48, mobileX: 0.5 }}
-                scale={1.05}
-            />
             <Seasonal />
             <GuestHeader />
 
@@ -119,7 +112,7 @@ export default function AuthLayout({
                             <h2 className="mt-6 font-display text-[clamp(2.4rem,4.2vw,4rem)] leading-[1.02] font-semibold tracking-[-0.045em] text-balance text-white">
                                 {intro.title}
                             </h2>
-                            <p className="mt-4 max-w-[36ch] text-[17px] leading-relaxed text-[#a7a7a7]">
+                            <p className="mt-4 max-w-[36ch] text-[17px] leading-relaxed text-(--gc-text-2)">
                                 {intro.text}
                             </p>
                         </m.div>
@@ -128,10 +121,6 @@ export default function AuthLayout({
                 </section>
 
                 <section className="auth-form auth-card relative mx-auto w-full max-w-[440px] rounded-[28px] p-6 sm:p-9">
-                    <span
-                        aria-hidden
-                        className="pointer-events-none absolute inset-x-10 top-0 h-px bg-[linear-gradient(90deg,transparent,rgb(61_139_255/0.7),transparent)]"
-                    />
                     <AnimatePresence mode="wait" initial={false}>
                         <m.div key={component} {...fade}>
                             <div className="flex flex-col items-start gap-3">
@@ -150,7 +139,7 @@ export default function AuthLayout({
                     </AnimatePresence>
                 </section>
             </main>
-            <SiteFooter className="py-8" />
+            <SiteFooter className="px-5 pb-8" />
         </div>
     );
 }

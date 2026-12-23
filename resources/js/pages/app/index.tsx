@@ -18,6 +18,7 @@ import {
 import type { StoreKey } from '@/components/app-promo/store-buttons';
 import { InstallGuides } from '@/components/app-promo/install-guides';
 import type { DownloadFile } from '@/components/app-promo/install-guides';
+import { useAppLabel } from '@/lib/app-platforms';
 import { tr } from '@/lib/i18n';
 
 type Props = {
@@ -241,7 +242,7 @@ export default function AppDownload({ links, version, screens, files }: Props) {
 
     return (
         <>
-            <Head title={tr('Застосунок GameCon')} />
+            <Head title={useAppLabel()} />
             <div className="mx-auto max-w-5xl px-4 pt-4 pb-16 sm:px-6">
                 <section className="gc-solid relative overflow-hidden rounded-[28px] p-6 sm:p-10">
                     <div className="pointer-events-none absolute -top-24 -right-24 size-72 rounded-full bg-[radial-gradient(circle,rgba(37,99,235,0.25),transparent_70%)]" />

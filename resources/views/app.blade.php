@@ -30,11 +30,11 @@
                 d.style.colorScheme = t;
                 document.addEventListener('DOMContentLoaded', function () {
                     var m = document.querySelector('meta[name=theme-color]');
-                    if (m) m.content = light ? '#f9fafc' : '#131313';
+                    if (m) m.content = light ? '#edf0f6' : '#0d121c';
                 });
             })();
         </script>
-        <meta name="theme-color" content="#131313">
+        <meta name="theme-color" content="#0d121c">
         <meta name="color-scheme" content="dark light">
 
         @php
@@ -134,8 +134,8 @@
         </script>
 
         <style>
-            html { background-color: #05070f; }
-            html[data-theme='light'] { background-color: #e9f1f8; }
+            html { background-color: #0d121c; }
+            html[data-theme='light'] { background-color: #edf0f6; }
             /* Текст головної для пошуковиків і браузерів без JavaScript; з JavaScript його замінює сайт. */
             html.js .seo-static { display: none; }
         </style>

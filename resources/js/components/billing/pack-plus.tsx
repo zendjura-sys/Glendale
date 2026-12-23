@@ -64,7 +64,7 @@ export function PackPlus({
     return (
         <section className="gc-solid rounded-2xl p-5">
             <div className="flex flex-wrap items-center gap-2.5">
-                <span className="gc-solid-2 grid size-11 place-items-center rounded-xl text-(--gc-text)">
+                <span className="gc-solid-2 grid size-12 place-items-center rounded-xl text-(--gc-text)">
                     {icon}
                 </span>
                 <div className="min-w-0">

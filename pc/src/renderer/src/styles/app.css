@@ -393,3 +393,23 @@ html:is([data-cvd='protanopia'], [data-cvd='deuteranopia'], [data-cvd='tritanopi
         transform: none;
     }
 }
+
+/* Знаки підписок: кольори ліній сайту (resources/css/lines.css). */
+.gc-sub-mark {
+    color: #7ea2ff;
+}
+.gc-sub-mark[data-kind='clan'] {
+    color: #ff8f66;
+}
+.gc-sub-mark[data-kind='guild'] {
+    color: #f3c04b;
+}
+.gc-sub-mark[data-kind='dev'] {
+    color: #4fce8c;
+}
+.gc-sub-mark__light {
+    stop-color: color-mix(in oklab, currentColor 62%, white);
+}
+.gc-sub-mark__deep {
+    stop-color: color-mix(in oklab, currentColor 78%, black);
+}

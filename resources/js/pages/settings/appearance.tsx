@@ -63,6 +63,7 @@ import {
     videoSource,
 } from '@/lib/backgrounds';
 import { tr } from '@/lib/i18n';
+import { useSnow } from '@/lib/snow';
 import { EventFrameSwitch } from '@/components/gc/engagement';
 import type { NetworkMode } from '@/lib/modes';
 import { SKINS, THEMES } from '@/lib/skins';
@@ -413,7 +414,7 @@ export default function Appearance({
                                 )}
                             </p>
                             <div className="mt-3 flex flex-wrap items-center gap-2">
-                                <span className="inline-flex h-8 items-center rounded-chip bg-[color-mix(in_oklab,var(--primary)_72%,black)] px-3.5 text-xs font-semibold text-[#fff]">
+                                <span className="inline-flex h-8 items-center rounded-chip bg-(--gc-accent-strong) px-3.5 text-xs font-semibold text-[#fff]">
                                     {tr('Я в ділі')}
                                 </span>
                                 <span className="inline-flex h-8 items-center rounded-chip px-3.5 text-xs font-medium text-white/70">
@@ -464,7 +465,7 @@ export default function Appearance({
                     description={
                         form.data.skin === 'gamecon'
                             ? tr(
-                                  'Темна «Неоновий синій» чи світла «Крижана Арктика». Фон сайту підлаштовується під тему.',
+                                  'Темна чи світла. Фон сайту підлаштовується під тему.',
                               )
                             : tr(
                                   'Світла тема є в стилі GameCon. Цей стиль завжди темний.',
@@ -792,6 +793,7 @@ export default function Appearance({
                             checked={form.data.seasonal}
                             onChange={(on) => form.setData('seasonal', on)}
                         />
+                        <SnowSwitch />
                         <EventFrameSwitch />
                     </SettingsRows>
 
@@ -1664,5 +1666,20 @@ function SectionsSettings({
                 </button>
             </div>
         </div>
+    );
+}
+
+/** Сніг новорічного сезону: рядок є, лише поки сезон триває; діє одразу, без «Зберегти». */
+function SnowSwitch() {
+    const snow = useSnow();
+    if (!snow.available) return null;
+
+    return (
+        <SettingsSwitch
+            label={tr('Падаючий сніг')}
+            hint={tr('діє одразу; решта прикрас лишається')}
+            checked={snow.on}
+            onChange={snow.set}
+        />
     );
 }

@@ -50,7 +50,7 @@ export function GiftCardArt({
         >
             <div className="flex items-center justify-between">
                 <span className="flex items-center gap-2 font-display text-lg font-bold">
-                    <PlusBadge className="size-7 rounded-lg [&_svg]:size-5" />
+                    <PlusBadge detail className="size-7" />
                     GameCon+
                 </span>
                 <Gift className={cn('size-6', ACCENT[theme])} />

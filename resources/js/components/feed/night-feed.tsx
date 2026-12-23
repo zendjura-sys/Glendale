@@ -18,7 +18,7 @@ export function NightFeedBanner({ night }: { night: boolean }) {
     if (!night) return null;
 
     return (
-        <div className="flex items-start gap-3">
+        <div className="flex items-start gap-3 px-5 pt-3 pb-5">
             <span className="grid size-10 shrink-0 place-items-center rounded-full bg-[var(--gc-accent,#6b8afd)]/15 text-[var(--gc-accent,#6b8afd)]">
                 <Moon className="size-5" />
             </span>

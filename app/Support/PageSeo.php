@@ -267,21 +267,23 @@ class PageSeo
      * Сторінка застосунку: MobileApplication з посиланням на магазин.
      *
      * @param  array<string, string>  $links
+     * @param  list<string>  $platforms
      * @return array<string, mixed>
      */
-    public static function app(array $links, ?string $version): array
+    public static function app(array $links, ?string $version, array $platforms = []): array
     {
         $store = $links['google_play'] ?? null;
+        $for = $platforms === [] ? '' : ' для '.implode(', ', $platforms);
 
         return [
-            'seoTitle' => 'Застосунок GameCon для Android',
-            'seoDescription' => 'GameCon у телефоні: друзі, чати й голосові кімнати, спільноти й сім’ї — завжди поруч у застосунку для Android.',
+            'seoTitle' => 'Застосунок GameCon'.$for,
+            'seoDescription' => 'GameCon у телефоні: друзі, чати й голосові кімнати, спільноти й сім’ї — завжди поруч у застосунку'.$for.'.',
             'seoEntity' => array_filter([
                 '@type' => 'MobileApplication',
                 '@id' => url('/app').'#app',
                 'name' => 'GameCon',
                 'url' => url('/app'),
-                'operatingSystem' => 'Android',
+                'operatingSystem' => $platforms === [] ? null : implode(', ', $platforms),
                 'applicationCategory' => 'SocialNetworkingApplication',
                 'softwareVersion' => $version,
                 'downloadUrl' => $store,

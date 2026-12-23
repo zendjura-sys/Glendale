@@ -201,7 +201,7 @@ export default function ServerShow({
                                 <span className="gc-solid-2 rounded-chip px-2 py-0.5 text-white/65">
                                     {server.platform_label}
                                 </span>
-                                <span className="rounded-chip bg-gc-indigo/15 px-2 py-0.5 text-[#b9b0ff]">
+                                <span className="rounded-chip bg-gc-indigo/15 px-2 py-0.5 text-(--gc-accent)">
                                     {server.multiplayer_label}
                                 </span>
                                 <span className="rounded-chip bg-[#facc15]/10 px-2 py-0.5 text-[#fde68a]">

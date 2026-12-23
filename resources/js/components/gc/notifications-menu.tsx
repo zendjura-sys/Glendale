@@ -309,7 +309,7 @@ export function NotificationRow({
                                 user={item.actors![0]}
                                 size="sm"
                                 showOnline={false}
-                                className="absolute right-0 bottom-0 ring-2 ring-[#0d1222]"
+                                className="absolute right-0 bottom-0 ring-2 ring-(--gc-l1)"
                             />
                         </span>
                     ) : item.actor ? (
@@ -323,7 +323,7 @@ export function NotificationRow({
                     )}
                     <span
                         className={cn(
-                            'absolute -right-1 -bottom-1 flex size-5 items-center justify-center rounded-full ring-2 ring-[#0d1222]',
+                            'absolute -right-1 -bottom-1 flex size-5 items-center justify-center rounded-full ring-2 ring-(--gc-l1)',
                             meta.className,
                         )}
                     >

@@ -114,6 +114,23 @@ class SkinsAndSeasonsTest extends TestCase
         $this->actingAs($admin)->get('/feed')->assertInertia(fn (Assert $page) => $page->where('season', null));
     }
 
+    public function test_member_turns_off_only_the_snow(): void
+    {
+        app(SiteSettings::class)->put([Seasons::SETTING => 'newyear']);
+        $member = User::factory()->create();
+
+        $this->get('/login')->assertInertia(fn (Assert $page) => $page->where('season', 'newyear')->where('snow', false));
+        $this->actingAs($member)->get('/feed')->assertInertia(fn (Assert $page) => $page->where('snow', true));
+        $this->actingAs($member)->put('/settings/snow', ['snow' => 'так'])->assertSessionHasErrors('snow');
+        $this->actingAs($member)->put('/settings/snow', ['snow' => false])->assertSessionHasNoErrors();
+        $this->actingAs($member->fresh())->get('/feed')->assertInertia(fn (Assert $page) => $page->where('season', 'newyear')->where('snow', false));
+
+        // Поза зимовим сезоном снігу немає й тоді, коли він увімкнений.
+        $this->actingAs($member->fresh())->putJson('/settings/snow', ['snow' => true])->assertOk()->assertJson(['snow' => true]);
+        app(SiteSettings::class)->put([Seasons::SETTING => 'easter']);
+        $this->actingAs($member->fresh())->get('/feed')->assertInertia(fn (Assert $page) => $page->where('snow', false));
+    }
+
     public function test_admin_uploads_desktop_and_mobile_background(): void
     {
         Storage::fake('public');

@@ -416,7 +416,7 @@ export default function GamesIndex({
                             {tr('Усі')}
                         </Segment>
                         {(Object.keys(categories) as Category[]).map((c) => {
-                            const Icon = CATEGORY_ICONS[c];
+                            const Icon = CATEGORY_ICONS[c] ?? Gamepad2;
 
                             return (
                                 <Segment
@@ -587,7 +587,7 @@ export default function GamesIndex({
             ) : (
                 <div className="gc-compact-grid">
                     {games.data.map((g) => {
-                        const Icon = CATEGORY_ICONS[g.category];
+                        const Icon = CATEGORY_ICONS[g.category] ?? Gamepad2;
 
                         return (
                             <Link

@@ -185,7 +185,6 @@ export default function CommunityShow({
             ? [
                   {
                       section: 'channels',
-                      art: 'chat',
                       label: tr('Канали'),
                       href: chatHub
                           ? `/hub/community-${community.id}`
@@ -221,7 +220,6 @@ export default function CommunityShow({
             ? [
                   {
                       section: 'calendar',
-                      art: 'events',
                       label: tr('Календар'),
                       href: `${base}/calendar`,
                       icon: CalendarDays,
@@ -260,7 +258,6 @@ export default function CommunityShow({
             ? [
                   {
                       section: 'rules',
-                      art: 'charter',
                       label: tr('Правила'),
                       href: `${base}/rules`,
                       icon: Scale,
@@ -289,7 +286,6 @@ export default function CommunityShow({
             ? [
                   {
                       section: 'log',
-                      art: 'audit',
                       label: tr('Журнал'),
                       href: `${base}/log`,
                       icon: ScrollText,

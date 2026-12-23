@@ -55,7 +55,7 @@ function Preview({ conversation }: { conversation: ConversationSummary }) {
     return (
         <>
             {prefix && <span className="text-white/75">{prefix}: </span>}
-            <span className={cn(!last.body && 'text-[#9fb0ff]')}>
+            <span className={cn(!last.body && 'text-(--gc-accent)')}>
                 {messagePreview(last)}
             </span>
         </>

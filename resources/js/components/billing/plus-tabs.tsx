@@ -29,7 +29,7 @@ export function PlusTabs({
                         : 'text-white/60 hover:text-white',
                 )}
             >
-                <PlusBadge className="size-5 rounded-md [&_svg]:size-3.5" />
+                <PlusBadge className="size-5" />
                 GameCon+
             </Link>
             <Link

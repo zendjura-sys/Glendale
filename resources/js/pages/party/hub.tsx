@@ -222,7 +222,7 @@ function Avatar({ user, dim = false }: { user: Card; dim?: boolean }) {
             src={user.avatar_url ?? '/images/avatar.png'}
             alt={user.name}
             title={user.name}
-            className={`size-8 shrink-0 rounded-full object-cover ring-2 ring-[#131313] ${dim ? 'opacity-35 grayscale' : ''}`}
+            className={`size-8 shrink-0 rounded-full object-cover ring-2 ring-(--gc-l1) ${dim ? 'opacity-35 grayscale' : ''}`}
         />
     );
 }

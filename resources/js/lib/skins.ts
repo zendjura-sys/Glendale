@@ -40,13 +40,13 @@ export function THEMES(): {
     return [
         {
             id: 'dark',
-            name: tr('Неоновий синій'),
-            hint: tr('Темна, з неоновим світлом'),
+            name: tr('Темна'),
+            hint: tr('Глибока синя ніч'),
         },
         {
             id: 'light',
-            name: tr('Крижана Арктика'),
-            hint: tr('Світла, холодна й прозора'),
+            name: tr('Світла'),
+            hint: tr('Біле на прохолодному сірому'),
         },
         {
             id: 'system',
