@@ -33,6 +33,12 @@ import { timeAgo } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import type { UserCard } from '@/types';
 import { LOCALE, tr } from '@/lib/i18n';
+import {
+    BulkBar,
+    SelectBox,
+    UrgentMark,
+    useReportSelection,
+} from '@/components/admin/bulk-reports';
 import { MasterDetail } from '@/components/admin/master-detail';
 import { ModerationQueue } from '@/components/admin/moderation-queue';
 import type { QueueItem } from '@/components/admin/moderation-queue';
@@ -44,6 +50,7 @@ type Report = {
     comments: string[];
     reporters: string[];
     trusted?: boolean;
+    urgent?: boolean;
     ai: { severity: 'low' | 'medium' | 'high'; reason: string } | null;
     created_at: string;
     message: {
@@ -72,6 +79,7 @@ type Props = {
     muted: (UserCard & { muted_until: string; mute_reason: string | null })[];
     settings: Settings;
     mute_hours: number[];
+    bulk_limit: number;
     stats: {
         pending: number;
         resolved_week: number;
@@ -116,6 +124,7 @@ export default function AdminModeration({
     muted,
     settings,
     mute_hours,
+    bulk_limit,
     stats,
     people,
     appeals,
@@ -130,6 +139,7 @@ export default function AdminModeration({
         extra_words: settings.extra_words.join('\n'),
     });
     const [hours, setHours] = useState<Record<number, number>>({});
+    const selection = useReportSelection(reports, bulk_limit);
 
     const resolve = (report: Report, action: 'delete' | 'mute' | 'dismiss') =>
         router.post(
@@ -189,8 +199,29 @@ export default function AdminModeration({
                 <h2 className="mb-3 font-display text-lg font-semibold text-white">
                     {tr('Скарги')}
                 </h2>
+                <BulkBar
+                    type="reports"
+                    selection={selection}
+                    muteHours={mute_hours}
+                    hoursLabel={hoursLabel}
+                />
                 <MasterDetail
                     items={reports}
+                    renderSelect={
+                        reports.length > 1
+                            ? (r) => (
+                                  <SelectBox
+                                      selection={selection}
+                                      id={r.id}
+                                      label={tr('Вибрати скаргу: {name}', {
+                                          name:
+                                              r.message?.author?.name ??
+                                              tr('Видалений користувач'),
+                                      })}
+                                  />
+                              )
+                            : undefined
+                    }
                     getKey={(r) => r.id}
                     empty={tr('Нових скарг немає.')}
                     renderRow={(r) => (
@@ -229,6 +260,7 @@ export default function AdminModeration({
                                     {r.count}{' '}
                                     {r.count === 1 ? tr('скарга') : tr('скарг')}
                                 </span>
+                                {r.urgent && <UrgentMark />}
                                 {r.trusted && (
                                     <span className="rounded-md bg-emerald-500/15 px-2 py-0.5 text-emerald-200">
                                         {tr('Довірений скаржник')}
@@ -363,6 +395,7 @@ export default function AdminModeration({
                 people={people}
                 muteHours={mute_hours}
                 hoursLabel={hoursLabel}
+                bulkLimit={bulk_limit}
             />
 
             <ImageFlags flags={images} />

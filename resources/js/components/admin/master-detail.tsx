@@ -15,12 +15,15 @@ export function MasterDetail<T>({
     renderRow,
     renderDetail,
     empty,
+    renderSelect,
 }: {
     items: T[];
     getKey: (item: T) => number | string;
     renderRow: (item: T, active: boolean) => ReactNode;
     renderDetail: (item: T) => ReactNode;
     empty: string;
+    /** Прапорець перед рядком (масові дії). */
+    renderSelect?: (item: T) => ReactNode;
 }) {
     const reduce = useReducedMotion();
     const [selected, setSelected] = useState<number | string | null>(
@@ -41,27 +44,30 @@ export function MasterDetail<T>({
 
                     return (
                         <li key={key}>
-                            <button
-                                type="button"
-                                onClick={() => setSelected(key)}
-                                aria-pressed={active}
-                                className={cn(
-                                    'flex w-full items-center gap-2 rounded-xl p-3 text-left transition',
-                                    active
-                                        ? 'bg-primary/12 ring-1 ring-primary/40'
-                                        : 'gc-solid-2 hover:bg-white/[0.05]',
-                                )}
-                            >
-                                <span className="min-w-0 flex-1">
-                                    {renderRow(item, active)}
-                                </span>
-                                <ChevronRight
+                            <div className="flex items-center">
+                                {renderSelect?.(item)}
+                                <button
+                                    type="button"
+                                    onClick={() => setSelected(key)}
+                                    aria-pressed={active}
                                     className={cn(
-                                        'size-4 shrink-0 text-white/30 transition lg:block',
-                                        active && 'rotate-90 lg:rotate-0',
+                                        'flex w-full min-w-0 flex-1 items-center gap-2 rounded-xl p-3 text-left transition',
+                                        active
+                                            ? 'bg-primary/12 ring-1 ring-primary/40'
+                                            : 'gc-solid-2 hover:bg-white/[0.05]',
                                     )}
-                                />
-                            </button>
+                                >
+                                    <span className="min-w-0 flex-1">
+                                        {renderRow(item, active)}
+                                    </span>
+                                    <ChevronRight
+                                        className={cn(
+                                            'size-4 shrink-0 text-white/30 transition lg:block',
+                                            active && 'rotate-90 lg:rotate-0',
+                                        )}
+                                    />
+                                </button>
+                            </div>
                             {/* Телефон: деталі під рядком */}
                             <AnimatePresence initial={false}>
                                 {active && (

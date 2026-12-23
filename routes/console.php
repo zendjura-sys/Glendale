@@ -76,6 +76,8 @@ Schedule::command('games:release-alerts')->dailyAt('10:10')->timezone('Europe/Ky
 Schedule::call(fn () => app(Plugins::class)->on('movie_night') ? app(MovieNights::class)->tick() : 0)->name('cinema:movie-nights')->everyMinute()->withoutOverlapping(5);
 Schedule::call(fn () => app(Plugins::class)->on('waiting_list') ? app(Waiting::class)->releases() : 0)->name('cinema:waiting-releases')->dailyAt('10:15')->timezone('Europe/Kyiv')->withoutOverlapping(30);
 Schedule::command('games:wishlist-alerts')->cron('40 */6 * * *')->withoutOverlapping(120)->runInBackground();
+// Зведення дня для адміністраторів: сторінка /admin/digest і сповіщення.
+Schedule::command('admin:digest')->dailyAt('08:41')->timezone('Europe/Kyiv')->withoutOverlapping(30)->runInBackground();
 Schedule::command('digest:morning')->dailyAt('09:00')->timezone('Europe/Kyiv')->withoutOverlapping(60)->runInBackground();
 // Щотижневий дайджест: найкраще в друзів, нові серії, роздачі.
 Schedule::command('digest:weekly')->weeklyOn(0, '17:47')->timezone('Europe/Kyiv')->withoutOverlapping(60)->runInBackground();

@@ -2,6 +2,7 @@
 
 namespace App\Services\Moderation;
 
+use App\Enums\ReportOutcome;
 use App\Jobs\AssessUserReport;
 use App\Models\Appeal;
 use App\Models\User;
@@ -29,39 +30,30 @@ class PeopleModeration
         return $report;
     }
 
-    /** Найчастіша причина відкритих скарг — правило, яке побачить людина. */
-    private function topReason(User $target): ?string
-    {
-        $reason = UserReport::query()->where('user_id', $target->id)->where('status', UserReport::PENDING)
-            ->selectRaw('reason, count(*) as c')->groupBy('reason')->orderByDesc('c')->value('reason');
-
-        return is_string($reason) ? $reason : null;
-    }
-
     /**
-     * ban — заблокувати, mute — заборонити писати на $hours, dismiss — відхилити.
+     * ban — заблокувати, mute — заборонити писати на $hours, strike — страйк, dismiss — відхилити.
+     * Правило, яке побачить людина, — найчастіша причина відкритих скарг.
+     *
+     * @param  bool  $requirePending  Діяти лише за відкритими скаргами (захист від подвійного рішення)
      */
-    public function resolve(User $target, User $moderator, string $action, ?int $hours, ?string $reason): void
+    public function resolve(User $target, User $moderator, string $action, ?int $hours, ?string $reason, bool $requirePending = false, bool $bulk = false): ReportOutcome
     {
         $reasonText = $reason !== null && trim($reason) !== '' ? Str::limit(trim($reason), 200, '') : null;
-        if (! $target->isStaff()) {
+
+        return app(ReportDecisions::class)->decide(UserReport::class, 'user_id', $target->id, $moderator, $action, function (?string $rule) use ($target, $moderator, $action, $hours, $reasonText) {
+            if ($target->isStaff()) {
+                return;
+            }
             if ($action === 'ban') {
                 $target->forceFill(['banned_at' => now(), 'ban_reason' => $reasonText])->save();
                 app(AccountSecurity::class)->revoke($target, null, null, null);
             } elseif ($action === 'mute') {
                 $target->forceFill(['muted_until' => now()->addHours(max(1, (int) $hours)), 'mute_reason' => $reasonText])->save();
-                app(Strikes::class)->add($target, $moderator, $reasonText, 'user_report', $this->topReason($target));
+                app(Strikes::class)->add($target, $moderator, $reasonText, 'user_report', $rule);
             } elseif ($action === 'strike') {
-                app(Strikes::class)->add($target, $moderator, $reasonText, 'user_report', $this->topReason($target));
+                app(Strikes::class)->add($target, $moderator, $reasonText, 'user_report', $rule);
             }
-        }
-
-        UserReport::query()->where('user_id', $target->id)->where('status', UserReport::PENDING)->update([
-            'status' => $action === 'dismiss' ? UserReport::DISMISSED : UserReport::RESOLVED,
-            'resolved_by' => $moderator->id,
-            'resolution' => $action,
-            'updated_at' => now(),
-        ]);
+        }, $requirePending, $bulk);
     }
 
     /**

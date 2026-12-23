@@ -6,8 +6,12 @@ use App\Http\Controllers\Controller;
 use App\Models\SupportMessage;
 use App\Models\SupportTicket;
 use App\Models\User;
+use App\Services\Ai\AiException;
+use App\Services\Support\ReplyDraft;
 use App\Services\Support\SupportDesk;
+use App\Support\Plugins\Plugins;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -104,6 +108,7 @@ class SupportController extends Controller
             ],
             'staff' => User::query()->whereIn('role', [User::ROLE_ADMIN, User::ROLE_MODERATOR])->orderBy('name')->limit(50)->get()->map(fn (User $u) => ['id' => $u->id, 'name' => $u->name])->values()->all(),
             'templates' => self::TEMPLATES,
+            'ai_draft' => app(Plugins::class)->on('support_draft'),
             'categories' => SupportTicket::CATEGORIES,
         ]);
     }
@@ -125,6 +130,20 @@ class SupportController extends Controller
         Log::info('admin: support reply', ['ticket' => $ticket->id, 'internal' => (bool) ($data['internal'] ?? false), 'closed' => (bool) ($data['close'] ?? false), 'by' => $request->user()->id]);
 
         return back();
+    }
+
+    /** Чернетка відповіді від ШІ — лише текст для поля; надсилає завжди людина через reply(). */
+    public function draft(Request $request, SupportTicket $ticket, ReplyDraft $draft): JsonResponse
+    {
+        $this->staff($request);
+        app(Plugins::class)->ensure('support_draft');
+        try {
+            return response()->json(['text' => $draft->write($ticket, $request->user())]);
+        } catch (AiException $e) {
+            Log::info('admin: support ai draft failed', ['ticket' => $ticket->id, 'by' => $request->user()->id, 'error' => $e->getMessage()]);
+
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
     }
 
     public function update(Request $request, SupportTicket $ticket): RedirectResponse

@@ -2,6 +2,7 @@ import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { NavigationSkeleton } from '@/components/gc/navigation-skeleton';
 import { Link, router, usePage } from '@inertiajs/react';
 import {
+    ClipboardList,
     FlaskConical,
     Split,
     ChartLine,
@@ -103,6 +104,11 @@ function groups(): { title: string; description: string; items: Item[] }[] {
                     href: '/admin',
                     icon: LayoutDashboard,
                     exact: true,
+                },
+                {
+                    label: tr('Зведення дня'),
+                    href: '/admin/digest',
+                    icon: ClipboardList,
                 },
                 {
                     label: tr('Метрики'),
