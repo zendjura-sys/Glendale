@@ -113,7 +113,7 @@ class TournamentSpectator
      */
     public function moments(Tournament $tournament, string $host, ?int $userId = null, int $limit = 12): array
     {
-        return array_values(Moment::query()->with('user')->where('tournament_id', $tournament->id)->where('status', 'ready')
+        return array_values(Moment::query()->open()->with('user')->where('tournament_id', $tournament->id)->where('status', 'ready')
             ->when($userId !== null, fn ($q) => $q->where('user_id', $userId))
             ->latest('id')->limit($limit)->get()
             ->map(fn (Moment $m) => [

@@ -37,7 +37,7 @@ class ClipOfWeek
         $to = $week->addWeek()->utc();
         $row = DB::table('moment_likes as l')->join('moments as m', 'm.id', '=', 'l.moment_id')
             ->where('l.created_at', '>=', $from)->where('l.created_at', '<', $to)
-            ->whereColumn('l.user_id', '!=', 'm.user_id')
+            ->whereColumn('l.user_id', '!=', 'm.user_id')->where('m.visibility', Moment::VISIBLE_ALL)
             ->groupBy('l.moment_id')->selectRaw('l.moment_id, COUNT(*) as total, MIN(m.id) as first_id')
             ->orderByDesc('total')->orderBy('first_id')->first();
 
@@ -102,7 +102,7 @@ class ClipOfWeek
     {
         $week ??= self::weekStart();
 
-        return Moment::query()->where('game_id', $game->id)->where('status', 'ready')
+        return Moment::query()->open()->where('game_id', $game->id)->where('status', 'ready')
             ->where('created_at', '>=', $week->subWeek()->utc())->where('created_at', '<', $week->addWeek()->utc());
     }
 
@@ -165,7 +165,7 @@ class ClipOfWeek
                 continue;
             }
             $top = $group->first();
-            $moment = Moment::query()->with(['user', 'game'])->find((int) $top->moment_id);
+            $moment = Moment::query()->open()->with(['user', 'game'])->find((int) $top->moment_id);
             if (! $moment instanceof Moment) {
                 continue;
             }
@@ -191,7 +191,7 @@ class ClipOfWeek
         if ($winners === []) {
             return [];
         }
-        $moments = Moment::query()->with(['user', 'game'])->whereIn('id', array_column($winners, 'moment_id'))->get()->keyBy('id');
+        $moments = Moment::query()->open()->with(['user', 'game'])->whereIn('id', array_column($winners, 'moment_id'))->get()->keyBy('id');
 
         return array_values(array_filter(array_map(function (array $w) use ($moments) {
             $m = $moments->get($w['moment_id']);

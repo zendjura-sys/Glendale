@@ -4,6 +4,7 @@ import {
     CalendarClock,
     CalendarDays,
     Flame,
+    Globe,
     ClipboardList,
     DatabaseBackup,
     Download,
@@ -69,6 +70,7 @@ type Settings = {
     cashout: Record<string, number>;
     digest: Record<string, boolean>;
     sections: Record<string, boolean>;
+    public: Record<string, boolean>;
     shifts: Record<string, number | boolean>;
     newbies: Record<string, number | boolean>;
 };
@@ -204,6 +206,15 @@ const SECTION_TILES = () =>
             icon: Trophy,
             label: tr('Рейтинг'),
             text: tr('Таблиця учасників і сезони'),
+        },
+        {
+            group: 'public',
+            key: 'page',
+            icon: Globe,
+            label: tr('Сторінка для гостей'),
+            text: tr(
+                'Назва, опис, сервер і кількість учасників видно без входу й у пошуковиках. Імен там немає',
+            ),
         },
     ] as const;
 

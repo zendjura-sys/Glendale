@@ -2,58 +2,69 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Clan;
 use App\Models\Community;
-use App\Models\Game;
-use App\Models\GtaServer;
-use App\Models\Movie;
 use App\Models\User;
+use App\Services\Seo\PublicCatalog;
 use App\Support\Help\HelpCatalog;
 use App\Support\Modules\ModuleManager;
 use App\Support\Plugins\Plugins;
 use Illuminate\Http\Response;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 
 /**
- * Карта сайту для пошуковиків: /sitemap.xml — індекс, /sitemaps/{частина}.xml — сторінки, ігри, кіно, сервери,
- * клани, спільноти й відкриті профілі.
- * Розділи за входом сюди не входять — пошуковик їх однаково не побачить. Кеш — година.
+ * Карта сайту для пошуковиків: /sitemap.xml — індекс, /sitemaps/{частина}.xml — сторінки, ігри, сервери, сім’ї,
+ * клани, добірки, спільноти й відкриті профілі. Велика частина ділиться: servers.xml, servers-2.xml…
+ * Лише адреси, які справді індексуються (ті самі правила, що й на сторінках, — PublicCatalog). Кеш — година.
  */
 class SitemapController extends Controller
 {
-    /** Скільки профілів у карті (обмеження одного файла sitemap — 50 000 адрес). */
-    private const PROFILES = 40000;
+    /** Адрес в одному файлі: менше за обмеження 50 000, щоб файл віддавався швидко. */
+    public const CHUNK = 10000;
 
-    /** Скільки сторінок ігор у карті. */
-    private const GAMES = 5000;
+    /** Скільки адрес у частині щонайбільше. */
+    private const LIMIT = 100000;
 
-    /** Частини карти сайту: кожна — окремий файл (до 50 000 адрес у кожному). */
-    // Кіно й музика в карту не потрапляють: публічна частина сайту — про ігри й спільноти.
-    private const PARTS = ['pages', 'games', 'servers', 'clans', 'communities', 'profiles'];
+    private const COMMUNITIES = 5000;
 
-    /** Скільки тайтлів кіно, серверів і кланів у карті. */
-    private const TITLES = 20000;
+    /** Частини карти сайту. Кіно й музика в карту не потрапляють: публічна частина сайту — про ігри й спільноти. */
+    private const PARTS = ['pages', 'games', 'servers', 'families', 'clans', 'collections', 'communities', 'profiles'];
 
-    /** /sitemap.xml — індекс частин (лише ті, де є адреси). */
+    /** Адреса запису, як часто міняється й вага. */
+    private const CATALOG = ['games' => ['/games/', 'weekly', '0.7'], 'servers' => ['/servers/', 'daily', '0.7'], 'families' => ['/f/', 'weekly', '0.5'], 'clans' => ['/clans/', 'weekly', '0.5']];
+
+    public function __construct(private readonly PublicCatalog $catalog) {}
+
+    /** /sitemap.xml — індекс частин (лише ті, де є адреси) з датою останньої справжньої зміни. */
     public function __invoke(): Response
     {
         $xml = Cache::remember('sitemap.index', now()->addHour(), function () {
-            $parts = array_values(array_filter(self::PARTS, fn (string $part) => $this->urls($part) !== []));
+            $parts = [];
+            foreach (self::PARTS as $part) {
+                foreach (array_chunk($this->urls($part), self::CHUNK) as $i => $urls) {
+                    $dates = array_filter(array_column($urls, 'lastmod'));
+                    $parts[] = [
+                        'loc' => url('/sitemaps/'.$part.($i > 0 ? '-'.($i + 1) : '').'.xml'),
+                        'lastmod' => $dates !== [] ? max($dates) : null,
+                    ];
+                }
+            }
 
-            return view('seo.sitemap-index', ['parts' => array_map(fn (string $part) => [
-                'loc' => url('/sitemaps/'.$part.'.xml'),
-                'lastmod' => now()->startOfHour()->toAtomString(),
-            ], $parts)])->render();
+            return view('seo.sitemap-index', ['parts' => $parts])->render();
         });
 
         return response($xml, 200, ['Content-Type' => 'application/xml; charset=UTF-8']);
     }
 
-    /** /sitemaps/{part}.xml — одна частина. */
+    /** /sitemaps/{part}.xml — одна частина (або її продовження: servers-2). */
     public function part(string $part): Response
     {
-        abort_unless(in_array($part, self::PARTS, true), 404);
-        $xml = Cache::remember('sitemap.'.$part, now()->addHour(), fn () => view('seo.sitemap', ['urls' => $this->urls($part)])->render());
+        [$name, $number] = [...explode('-', $part), null];
+        $page = $number === null ? 1 : (int) $number;
+        abort_unless(in_array($name, self::PARTS, true) && ($number === null || $page > 1), 404);
+        $urls = array_slice($this->urls($name), ($page - 1) * self::CHUNK, self::CHUNK);
+        abort_if($page > 1 && $urls === [], 404);
+        $xml = view('seo.sitemap', ['urls' => $urls])->render();
 
         return response($xml, 200, ['Content-Type' => 'application/xml; charset=UTF-8']);
     }
@@ -65,10 +76,8 @@ class SitemapController extends Controller
     {
         return Cache::remember('sitemap.urls.'.$part, now()->addHour(), fn () => match ($part) {
             'pages' => $this->pages(),
-            'games' => $this->games(),
-            'cinema' => $this->cinema(),
-            'servers' => $this->servers(),
-            'clans' => $this->clans(),
+            'games', 'servers', 'families', 'clans' => $this->catalog($part),
+            'collections' => $this->collections(),
             'communities' => $this->communities(),
             'profiles' => $this->profiles(),
             default => [],
@@ -107,63 +116,43 @@ class SitemapController extends Controller
         return $urls;
     }
 
-    /** @return list<array<string, string|null>> */
-    private function games(): array
+    /**
+     * Розділ каталогу: сам список (якщо в ньому щось є) і варті індексу сторінки.
+     *
+     * @return list<array<string, string|null>>
+     */
+    private function catalog(string $kind): array
     {
-        if (! app(ModuleManager::class)->enabled('games')) {
+        if (! $this->catalog->on($kind)) {
             return [];
         }
-        $urls = [['loc' => url('/games'), 'changefreq' => 'daily', 'priority' => '0.8']];
-        Game::query()->published()->orderByDesc('popularity')->limit(self::GAMES)->get(['slug', 'updated_at'])
-            ->each(function (Game $game) use (&$urls) {
-                $urls[] = ['loc' => url('/games/'.$game->slug), 'lastmod' => $game->updated_at?->toAtomString(), 'changefreq' => 'weekly', 'priority' => '0.7'];
-            });
+        [$path, $freq, $priority] = self::CATALOG[$kind];
+        $urls = [];
+        $last = null;
+        foreach ($this->catalog->worthy($kind)->orderBy('id')->limit(self::LIMIT)->select(['slug', 'updated_at'])->toBase()->cursor() as $row) {
+            $lastmod = $row->updated_at !== null ? Carbon::parse((string) $row->updated_at)->toAtomString() : null;
+            $last = max($last, $lastmod);
+            $urls[] = ['loc' => url($path.$row->slug), 'lastmod' => $lastmod, 'changefreq' => $freq, 'priority' => $priority];
+        }
+
+        return $urls === [] ? [] : [['loc' => url('/'.$kind), 'lastmod' => $last, 'changefreq' => 'daily', 'priority' => '0.8'], ...$urls];
+    }
+
+    /**
+     * Добірки з власними адресами: жанри, сервери за мовою чи клієнтом, сім’ї сервера, клани гри.
+     *
+     * @return list<array<string, string|null>>
+     */
+    private function collections(): array
+    {
+        $urls = [];
+        foreach (PublicCatalog::KINDS as $kind) {
+            foreach ($this->catalog->collections($kind) as $collection) {
+                $urls[] = ['loc' => url($collection['path']), 'lastmod' => $collection['lastmod'], 'changefreq' => 'daily', 'priority' => '0.6'];
+            }
+        }
 
         return $urls;
-    }
-
-    /**
-     * Опубліковані тайтли кіно (сторінка відкрита гостям як картка).
-     *
-     * @return list<array<string, string|null>>
-     */
-    private function cinema(): array
-    {
-        if (! app(ModuleManager::class)->enabled('cinema')) {
-            return [];
-        }
-
-        return array_values(Movie::query()->published()->orderByDesc('updated_at')->limit(self::TITLES)->get(['slug', 'updated_at'])
-            ->map(fn (Movie $movie) => ['loc' => url('/cinema/'.$movie->slug), 'lastmod' => $movie->updated_at?->toAtomString(), 'changefreq' => 'weekly', 'priority' => '0.6'])
-            ->values()->all());
-    }
-
-    /** @return list<array<string, string|null>> */
-    private function servers(): array
-    {
-        if (! app(ModuleManager::class)->enabled('servers')) {
-            return [];
-        }
-
-        return array_values(GtaServer::query()->published()->orderBy('position')->limit(self::TITLES)->get(['slug', 'updated_at'])
-            ->map(fn (GtaServer $server) => ['loc' => url('/servers/'.$server->slug), 'lastmod' => $server->updated_at?->toAtomString(), 'changefreq' => 'daily', 'priority' => '0.7'])
-            ->values()->all());
-    }
-
-    /**
-     * Клани з учасниками (порожні — не варті індексу).
-     *
-     * @return list<array<string, string|null>>
-     */
-    private function clans(): array
-    {
-        if (! app(ModuleManager::class)->enabled('clans')) {
-            return [];
-        }
-
-        return array_values(Clan::query()->where('members_count', '>', 0)->orderByDesc('members_count')->limit(self::TITLES)->get(['slug', 'updated_at'])
-            ->map(fn (Clan $clan) => ['loc' => url('/clans/'.$clan->slug), 'lastmod' => $clan->updated_at?->toAtomString(), 'changefreq' => 'weekly', 'priority' => '0.5'])
-            ->values()->all());
     }
 
     /**
@@ -179,7 +168,7 @@ class SitemapController extends Controller
         $urls = [['loc' => url('/communities'), 'changefreq' => 'daily', 'priority' => '0.7']];
         if (app(Plugins::class)->on('community_access')) {
             Community::query()->where('guest_view', true)->where('is_listed', true)->where('privacy', Community::PRIVACY_OPEN)
-                ->orderByDesc('members_count')->limit(self::GAMES)->get(['slug', 'updated_at'])
+                ->orderByDesc('members_count')->limit(self::COMMUNITIES)->get(['slug', 'updated_at'])
                 ->each(function (Community $community) use (&$urls) {
                     $urls[] = ['loc' => url('/c/'.$community->slug.'/guest'), 'lastmod' => $community->updated_at?->toAtomString(), 'changefreq' => 'daily', 'priority' => '0.6'];
                 });
@@ -202,7 +191,7 @@ class SitemapController extends Controller
             ->whereNotNull('email_verified_at')
             ->whereNotNull('username')
             ->orderByDesc('updated_at')
-            ->limit(self::PROFILES)
+            ->limit(self::LIMIT)
             ->get(['username', 'updated_at'])
             ->map(fn (User $user) => ['loc' => url('/'.$user->username), 'lastmod' => $user->updated_at?->toAtomString(), 'changefreq' => 'weekly', 'priority' => '0.5'])
             ->values()->all());

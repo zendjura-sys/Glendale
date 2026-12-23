@@ -52,7 +52,8 @@
             // Сторінка може задати свою назву й опис (withViewData: seoTitle, seoDescription) — напр. довідка.
             $seoDescription = isset($seoDescription) && $seoDescription !== '' ? (string) $seoDescription : $seo->seoDescription();
             $seoPageTitle = isset($seoTitle) && $seoTitle !== '' ? $seoTitle.' · '.$seoName : $seoName;
-            $seoUrl = request()->url();
+            // Сторінка списку може задати свою канонічну адресу (seoCanonical): «?page=2» є окремою сторінкою.
+            $seoUrl = isset($seoCanonical) && is_string($seoCanonical) && $seoCanonical !== '' ? $seoCanonical : request()->url();
             // Сторінка може задати свою картинку й тип (seoImage, seoType) — напр. обкладинка гри.
             $seoImage = isset($seoImage) && is_string($seoImage) && $seoImage !== '' ? $seoImage : url('/og.jpg');
             $seoType = isset($seoType) && is_string($seoType) && $seoType !== '' ? $seoType : 'website';
@@ -138,6 +139,15 @@
             html[data-theme='light'] { background-color: #edf0f6; }
             /* Текст головної для пошуковиків і браузерів без JavaScript; з JavaScript його замінює сайт. */
             html.js .seo-static { display: none; }
+            .seo-page { max-width: 760px; margin: 0 auto; padding: 32px 20px; font-family: Geologica, system-ui, sans-serif; line-height: 1.6; color: #f1f4fa; }
+            .seo-page a { color: #7ea2ff; }
+            .seo-page h1 { font-size: 28px; font-weight: 700; margin: 12px 0; }
+            .seo-page h2 { font-size: 18px; font-weight: 700; margin: 24px 0 8px; }
+            .seo-page dt { opacity: .7; font-size: 14px; margin-top: 8px; }
+            .seo-page li { padding: 4px 0; }
+            .seo-page > p { margin-top: 16px; }
+            html[data-theme='light'] .seo-page { color: #131a2a; }
+            html[data-theme='light'] .seo-page a { color: #2350dd; }
         </style>
 
         <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -223,6 +233,8 @@
         <x-inertia::app />
         @if (($page['component'] ?? null) === 'welcome')
             @include('seo.home', ['name' => $seoName, 'description' => $seoDescription, 'email' => $seoEmail])
+        @elseif (! $gcUser && isset($seoText) && is_array($seoText))
+            @include('seo.page', ['text' => $seoText])
         @endif
     </body>
 </html>

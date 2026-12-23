@@ -74,10 +74,10 @@ class MediaKit
                 ->where('starts_at', '>', now())->orderBy('starts_at')->limit(3)->get()
                 ->map(fn (LivecastSchedule $s) => ['title' => $s->title, 'category' => $s->category, 'starts_at' => $s->starts_at->toIso8601String()])->all()),
             'moments' => $moments ? [
-                'total' => Moment::query()->where('user_id', $user->id)->where('status', 'ready')->count(),
-                'likes' => (int) Moment::query()->where('user_id', $user->id)->sum('likes_count'),
+                'total' => Moment::query()->open()->where('user_id', $user->id)->where('status', 'ready')->count(),
+                'likes' => (int) Moment::query()->open()->where('user_id', $user->id)->sum('likes_count'),
                 'clip_wins' => app(ClipOfWeek::class)->wins($user),
-                'top' => array_values(Moment::query()->with('game')->where('user_id', $user->id)->where('status', 'ready')
+                'top' => array_values(Moment::query()->open()->with('game')->where('user_id', $user->id)->where('status', 'ready')
                     ->orderByDesc('likes_count')->latest('id')->limit(6)->get()->map(fn (Moment $m) => [
                         'id' => $m->id,
                         'title' => $m->title,

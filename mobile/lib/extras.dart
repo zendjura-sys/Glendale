@@ -9,6 +9,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'api.dart';
+import 'clip_showcase.dart';
 import 'discussions.dart';
 import 'cinema.dart';
 import 'events.dart';
@@ -300,6 +301,7 @@ class _MomentCard extends StatelessWidget {
             ]),
           ]),
         ),
+        if (text(moment['visibility']) != null) ClipVisibilityPicker(api: AppScope.read(context).session.api, moment: moment),
         MomentMediaActions(api: AppScope.read(context).session.api, moment: moment),
       ]),
     );

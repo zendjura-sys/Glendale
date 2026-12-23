@@ -3,7 +3,9 @@
 @foreach ($parts as $part)
     <sitemap>
         <loc>{{ $part['loc'] }}</loc>
+@if ($part['lastmod'])
         <lastmod>{{ $part['lastmod'] }}</lastmod>
+@endif
     </sitemap>
 @endforeach
 </sitemapindex>

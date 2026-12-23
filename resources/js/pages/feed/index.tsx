@@ -40,6 +40,7 @@ import {
     useNowBlocks,
 } from '@/components/lobby/lobby';
 import type { LiveBlockData } from '@/components/lobby/lobby';
+import { DayRecapCard, useDayRecap } from '@/components/recaps/day-recap';
 import { BentoCell, LiveBlock } from '@/components/lobby/bento-feed';
 import { LobbyClipGames } from '@/components/moments/game-vote';
 import { LobbyRecordings } from '@/components/recordings/recordings-list';
@@ -374,6 +375,8 @@ export default function Feed({
         }
     };
 
+    const dayRecapOn = usePlugin('day_recap');
+    const dayRecap = useDayRecap(dayRecapOn && me !== null);
     const [selectedState, setSelected] = useState<string[]>(
         engagement?.categories ?? [],
     );
@@ -448,6 +451,17 @@ export default function Feed({
             node: () =>
                 widgets?.clip_games && widgets.clip_games.length > 0 ? (
                     <LobbyClipGames items={widgets.clip_games} />
+                ) : null,
+        },
+        {
+            key: 'day-recap',
+            category: 'profile',
+            sub: 'day_recap',
+            badge: tr('Вечір'),
+            tone: 'accent',
+            node: () =>
+                dayRecap.day ? (
+                    <DayRecapCard day={dayRecap.day} onHide={dayRecap.hide} />
                 ) : null,
         },
         {

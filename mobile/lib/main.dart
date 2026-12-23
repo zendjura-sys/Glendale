@@ -609,6 +609,7 @@ GoRouter buildRouter({required Session session, required TrackPlayer player, req
           GoRoute(path: '/journal', builder: (_, _) => const JournalScreen()),
           GoRoute(path: '/memories', builder: (_, _) => const MemoriesScreen()),
           GoRoute(path: '/my-week', builder: (_, _) => const MyWeekScreen()),
+          GoRoute(path: '/day-recap', builder: (_, _) => const DayRecapScreen()),
           GoRoute(path: '/capsules', builder: (_, _) => const CapsulesScreen()),
           GoRoute(path: '/map', builder: (_, _) => const PlayersMapScreen()),
           GoRoute(

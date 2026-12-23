@@ -132,6 +132,8 @@ import { AffiliationBadges } from '@/components/gc/affiliation-badges';
 import { UserRoles, UserTitle } from '@/components/gc/user-title';
 import { LOCALE, tr } from '@/lib/i18n';
 import { LiveBadge, ProfileStream } from '@/components/streams/stream';
+import { ClipShowcase } from '@/components/profile/clip-showcase';
+import type { ShowcaseClip } from '@/components/profile/clip-showcase';
 import { StreamerShowcase } from '@/components/streams/streamer-showcase';
 import type { StreamInfo } from '@/components/streams/stream';
 import { PlayerCard } from '@/components/party/player-card';
@@ -217,6 +219,7 @@ type Props = {
     compatibility?: Compatibility | null;
     setup?: SetupData | null;
     cardShowcase?: ShowcaseData | null;
+    clipShowcase?: ShowcaseClip[] | null;
     cinemaStats?: CinemaStatsData | null;
     profileTrack?: TrackCard | null;
     streamSchedule?: StreamSlot[] | null;
@@ -433,6 +436,7 @@ export default function ProfileShow({
     compatibility = null,
     setup = null,
     cardShowcase = null,
+    clipShowcase = null,
     cinemaStats = null,
     profileTrack = null,
     streamSchedule = null,
@@ -1353,6 +1357,15 @@ export default function ProfileShow({
                                 />
                             </ErrorBoundary>
                         </div>
+                    )}
+                    {section === 'main' && clipShowcase && (
+                        <ErrorBoundary fallback={null}>
+                            <ClipShowcase
+                                key={profile.id}
+                                clips={clipShowcase}
+                                isSelf={isSelf}
+                            />
+                        </ErrorBoundary>
                     )}
                     {section === 'main' && liveOn && recordingsOn && (
                         <div className="mt-4">

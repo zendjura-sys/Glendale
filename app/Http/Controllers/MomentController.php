@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -42,6 +43,7 @@ class MomentController extends Controller
         $query = Moment::query()->with(['user', 'game', 'server'])
             // Кліп у обробці чи з помилкою бачить лише автор.
             ->where(fn (Builder $q) => $q->where('status', 'ready')->orWhere('user_id', $request->user()->id))
+            ->visibleTo($user)
             ->when($game, fn (Builder $q, Game $g) => $q->where('game_id', $g->id))
             ->when($tab === 'week', fn (Builder $q) => $q->where('created_at', '>=', now()->subDays(7))->orderByDesc('likes_count'))
             ->when($tab === 'friends', fn (Builder $q) => $q->whereIn('user_id', $friendships->friendIds($user) ?: [0]))
@@ -55,7 +57,7 @@ class MomentController extends Controller
             'more' => $items->count() > 24,
             'filters' => ['tab' => $tab, 'game' => $game?->slug, 'page' => $page],
             'game' => $game ? ['slug' => $game->slug, 'name' => $game->name] : null,
-            'games' => array_values(Game::query()->published()->whereIn('id', Moment::query()->whereNotNull('game_id')->select('game_id'))
+            'games' => array_values(Game::query()->published()->whereIn('id', Moment::query()->open()->whereNotNull('game_id')->select('game_id'))
                 ->orderBy('name')->limit(60)->get(['slug', 'name'])->map(fn (Game $g) => ['slug' => $g->slug, 'name' => $g->name])->all()),
             'options' => [
                 'games' => array_values(Game::query()->published()->orderByDesc('popularity')->limit(100)->get(['slug', 'name'])
@@ -139,6 +141,7 @@ class MomentController extends Controller
 
     public function like(Request $request, Moment $moment): JsonResponse
     {
+        $this->ensureVisible($moment, $request->user());
         $userId = $request->user()->id;
         $liked = DB::transaction(function () use ($moment, $userId) {
             $deleted = MomentLike::query()->where('moment_id', $moment->id)->where('user_id', $userId)->delete();
@@ -179,7 +182,7 @@ class MomentController extends Controller
         $user = $request->user();
         if (($data['game'] ?? null) === null) {
             $week = ClipOfWeek::weekStart();
-            $games = Moment::query()->whereNotNull('game_id')->where('status', 'ready')
+            $games = Moment::query()->open()->whereNotNull('game_id')->where('status', 'ready')
                 ->where('created_at', '>=', $week->subWeek()->utc())
                 ->groupBy('game_id')->selectRaw('game_id, COUNT(*) as total')->orderByDesc('total')->limit(20)->pluck('total', 'game_id');
             $names = Game::query()->whereIn('id', $games->keys())->get(['id', 'slug', 'name'])->keyBy('id');
@@ -208,6 +211,23 @@ class MomentController extends Controller
         return response()->json($this->board($game, $request->user(), $request, $clips));
     }
 
+    /** Хто бачить кліп: усі, друзі чи лише автор. Прихований сам зникає зі стрічок, рейтингів і вітрини. */
+    public function visibility(Request $request, Moment $moment): JsonResponse
+    {
+        $data = $request->validate(['visibility' => ['required', Rule::in(array_keys(Moment::VISIBILITY))]]);
+        abort_unless($moment->user_id === $request->user()->id, 403, 'Хто бачить кліп, вирішує лише його автор.');
+        $moment->update(['visibility' => $data['visibility']]);
+        // Блок «Кліп тижня в іграх» у лобі спільний для всіх і кешується.
+        Cache::forget('widgets:clip-games');
+
+        return response()->json(['visibility' => $moment->visibility]);
+    }
+
+    private function ensureVisible(Moment $moment, User $viewer): void
+    {
+        abort_unless(Moment::query()->whereKey($moment->id)->visibleTo($viewer)->exists(), 404);
+    }
+
     /** Вертикальна версія 9:16 (TikTok, Shorts): автообрізка чи весь кадр на розмитому тлі, субтитри й посилання. */
     public function vertical(Request $request, Moment $moment): JsonResponse
     {
@@ -229,7 +249,7 @@ class MomentController extends Controller
     {
         $board = $clips->board($game, $user);
         $ids = array_values(array_filter([...$board['candidates'], $board['winner']['moment_id'] ?? null]));
-        $cards = collect($this->cards(Moment::query()->with(['user', 'game', 'server'])->whereIn('id', $ids)->get(), $user, $request))->keyBy('id');
+        $cards = collect($this->cards(Moment::query()->with(['user', 'game', 'server'])->visibleTo($user)->whereIn('id', $ids)->get(), $user, $request))->keyBy('id');
         $candidates = [];
         foreach ($board['candidates'] as $id) {
             $card = $cards->get($id);
@@ -262,7 +282,7 @@ class MomentController extends Controller
      */
     public static function forGame(Game $game, User $viewer, Request $request, int $limit = 6): array
     {
-        $items = Moment::query()->with(['user', 'game', 'server'])->where('game_id', $game->id)
+        $items = Moment::query()->with(['user', 'game', 'server'])->where('game_id', $game->id)->visibleTo($viewer)
             ->where('created_at', '>=', now()->subDays(30))->orderByDesc('likes_count')->latest('id')->limit($limit)->get();
 
         return (new self)->cards($items, $viewer, $request);
@@ -282,7 +302,7 @@ class MomentController extends Controller
         if ($ids === []) {
             return null;
         }
-        $cards = collect($this->cards(Moment::query()->with(['user', 'game', 'server'])->whereIn('id', $ids)->get(), $viewer, $request))->keyBy('id');
+        $cards = collect($this->cards(Moment::query()->with(['user', 'game', 'server'])->visibleTo($viewer)->whereIn('id', $ids)->get(), $viewer, $request))->keyBy('id');
         $past = array_values(array_filter(array_map(fn (array $h) => $h['moment_id'] !== null && $cards->has($h['moment_id'])
             ? ['week' => $h['week'], 'likes' => $h['likes'], 'moment' => $cards->get($h['moment_id'])]
             : null, $history)));
@@ -322,12 +342,13 @@ class MomentController extends Controller
             'liked' => in_array($m->id, $liked, true),
             'can_delete' => $m->user_id === $viewer->id || $viewer->isStaff(),
             'mine' => $m->user_id === $viewer->id,
+            'visibility' => $m->user_id === $viewer->id ? $m->visibility : null,
             'user' => $m->user->toCard(),
             'game' => $m->game ? ['id' => $m->game->id, 'slug' => $m->game->slug, 'name' => $m->game->name] : null,
             'vertical' => $this->verticalUrl($m),
             'vertical_status' => $m->vertical_status,
             'can_vertical' => $m->user_id === $viewer->id && $m->provider === 'upload' && $m->status === 'ready' && app(Plugins::class)->on('moment_vertical'),
-            'can_vote' => $m->game_id !== null && $m->user_id !== $viewer->id && app(Plugins::class)->on('clip_of_week_games'),
+            'can_vote' => $m->visibility === Moment::VISIBLE_ALL && $m->game_id !== null && $m->user_id !== $viewer->id && app(Plugins::class)->on('clip_of_week_games'),
             'server' => $m->server ? ['slug' => $m->server->slug, 'name' => $m->server->name] : null,
             'created_at' => $m->created_at->toIso8601String(),
         ])->all());

@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
+import { selectClass } from '@/components/gc/admin';
 import { UserAvatar } from '@/components/gc/user-avatar';
 import { api, ApiError } from '@/lib/api';
 import { shortNumber, timeAgo } from '@/lib/format';
@@ -39,6 +40,8 @@ export type MomentCardData = {
     server: { slug: string; name: string } | null;
     created_at: string;
     mine?: boolean;
+    /** Хто бачить кліп: лише у власних. */
+    visibility?: 'all' | 'friends' | 'me';
     /** Вертикальна версія 9:16 (TikTok, Shorts). */
     vertical?: string | null;
     vertical_status?: 'processing' | 'ready' | 'failed' | null;
@@ -84,6 +87,18 @@ export function MomentCard({
     const [playing, setPlaying] = useState(false);
     const [liked, setLiked] = useState(moment.liked);
     const [likes, setLikes] = useState(moment.likes);
+    const [visibility, setVisibility] = useState(moment.visibility);
+
+    const changeVisibility = (next: 'all' | 'friends' | 'me') => {
+        const before = visibility;
+        setVisibility(next);
+        api('PATCH', `/moments/${moment.id}/visibility`, {
+            visibility: next,
+        }).catch((e: unknown) => {
+            setVisibility(before);
+            failToast(e);
+        });
+    };
 
     const like = () => {
         setLiked(!liked);
@@ -205,6 +220,24 @@ export function MomentCard({
                         </Link>
                     )}
                 </div>
+                {visibility && (
+                    <label className="flex items-center gap-2 text-xs text-white/60">
+                        {tr('Хто бачить')}
+                        <select
+                            value={visibility}
+                            onChange={(e) =>
+                                changeVisibility(
+                                    e.target.value as 'all' | 'friends' | 'me',
+                                )
+                            }
+                            className={cn(selectClass, 'h-9 w-auto flex-1')}
+                        >
+                            <option value="all">{tr('Усі')}</option>
+                            <option value="friends">{tr('Лише друзі')}</option>
+                            <option value="me">{tr('Лише я')}</option>
+                        </select>
+                    </label>
+                )}
                 {(moment.can_vertical ||
                     (moment.mine && coversOn) ||
                     vertical.url ||
