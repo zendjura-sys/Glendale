@@ -25,7 +25,7 @@ import 'skeletons.dart';
 // Replay, розділи медіатеки й пошук. Дані — з мосту /api/v1/site/music/*.
 
 Widget _page(BuildContext context, String path, Widget Function(Map<String, dynamic> data, Future<void> Function() reload) builder) {
-  return Remote(id: 'music_page', like: SkeletonLike.shelves, load: () => AppScope.read(context).session.api.get(Api.site(path)), builder: builder);
+  return Remote(id: skeletonPath(path), like: SkeletonLike.shelves, load: () => AppScope.read(context).session.api.get(Api.site(path)), builder: builder);
 }
 
 String _songs(int n) => tr('{n} пісень', {'n': n});

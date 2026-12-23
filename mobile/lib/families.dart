@@ -214,7 +214,7 @@ class _FamiliesScreenState extends State<FamiliesScreen> {
   @override
   Widget build(BuildContext context) {
     final data = page;
-    if (data == null) return const ScreenSkeleton(id: 'families', like: SkeletonLike.catalog);
+    if (data == null) return const ScreenSkeleton(id: 'families', like: SkeletonLike.familyCatalog);
     final forum = AppScope.of(context).session.modules?.contains('discussions') ?? true;
     final mine = maps(data['mine']);
     final servers = maps(data['servers']);
@@ -286,12 +286,12 @@ class _FamiliesScreenState extends State<FamiliesScreen> {
         ),
         const SizedBox(height: 12),
         if (loading && families.isEmpty)
-          const ListSkeleton(id: 'families_list', like: SkeletonLike.groups)
+          const ListSkeleton(id: 'families_list', like: SkeletonLike.families)
         else if (families.isEmpty)
           EmptyState(icon: LucideIcons.crown, title: tr('Сімей не знайдено'), text: tr('Спробуйте інший запит або створіть свою.'))
         else ...[
           for (final family in families) Padding(padding: const EdgeInsets.only(bottom: 10), child: FamilyCard(family: family)),
-          LoadMore(more: more && !loading, onMore: _load, like: SkeletonLike.groups),
+          LoadMore(more: more && !loading, onMore: _load, like: SkeletonLike.families),
         ],
         ],
       ],

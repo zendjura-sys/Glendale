@@ -28,9 +28,9 @@ class SkeletonShape {
 /// Що з’явиться на місці скелетона. Потрібно лише для першого відкриття: далі малюємо запам’ятовану будову.
 enum SkeletonLike {
   // Частини екрана
-  people, conversations, rows, notes, groups, friends, persons, tracks, posters, shots, feed, activity, post, channels, chips, lines, avatars, switches, fields, map, board, numbers, canvas, confirm,
+  people, conversations, rows, notes, groups, friends, persons, tracks, posters, shots, feed, activity, post, channels, chips, lines, avatars, switches, fields, map, board, families, numbers, canvas, confirm,
   // Цілі екрани
-  catalog, listing, group, community, profile, settings, form, stats, table, article, chat, thread, movie, cinema, stage, player, shelves, album, season, quiz, game, server, phone, hub, gallery, feedPage, trailers,
+  catalog, familyCatalog, listing, group, community, profile, settings, form, stats, table, article, chat, thread, movie, cinema, stage, player, shelves, album, season, quiz, game, server, phone, hub, gallery, feedPage, trailers,
 }
 
 /// Малює будову [like] завширшки [width]; [scale] — збільшення тексту в системі, [count] — скільки повторів.
@@ -103,7 +103,7 @@ class _Pen {
   /// Рядок списку: картинка, два чи три рядки тексту й дія праворуч.
   void row({double size = 46, double radius = 99, int lines = 2, double action = 0, double after = 14, int i = 0}) {
     final x = left + (size > 0 ? size + 12 : 0);
-    final free = right - x - (action > 0 ? action + 12 : 0);
+    final free = math.min(right - x - (action > 0 ? action + 12 : 0), 340 * scale);
     final h = line(15) + 2 + (lines - 1) * line(12.5);
     final box = math.max(size, h);
     if (size > 0) bit(left, y + (box - size) / 2, size, size, radius);
@@ -255,6 +255,10 @@ class _Pen {
         for (var i = 0; i < (n ?? 4); i++) {
           coverCard();
         }
+      case SkeletonLike.families:
+        for (var i = 0; i < (n ?? 5); i++) {
+          card(() => row(size: 72, radius: 18, lines: 4, action: 16, after: 0, i: i), pad: 12, after: 10);
+        }
       case SkeletonLike.friends:
         for (var i = 0; i < (n ?? 7); i++) {
           card(() => row(size: 48, action: 40, after: 0, i: i), pad: 10, after: 8);
@@ -354,6 +358,22 @@ class _Pen {
         field();
         gap(2);
         draw(SkeletonLike.groups, 3);
+      case SkeletonLike.familyCatalog:
+        title(action: true, sub: false);
+        card(() {
+          bit(left, y, 22, 22);
+          gap(34);
+          text(18, .45);
+          gap(6);
+          paragraph(2, size: 13);
+          gap(8);
+          button(part: .48, h: 38);
+        }, pad: 16);
+        card(() => _numbers(3));
+        gap(4);
+        pills([.24, .28], h: 38);
+        gap(14);
+        draw(SkeletonLike.families, 5);
       case SkeletonLike.listing:
         title();
         segmented();
@@ -382,14 +402,30 @@ class _Pen {
           word(left + 100, y + 100, inner * .4, 21);
           word(left + 100, y + 104 + line(21), inner * .26, 14);
           gap(214);
-          text(13, .4);
-          gap(12);
-          pills([.3, .3, .2], h: 40);
+          text(13, .25);
+          gap(4);
+          text(14, .38);
           gap(14);
+          add(SkeletonShape.slot, left, y, inner, 38 + 40 * scale, 22);
+          gap(8);
           _numbers(4);
+          gap(14);
+          text(14, .8);
+          gap(10);
+          rows(2, size: 18, radius: 6, lines: 1, after: 10);
         }, radius: 26);
-        segmented(4);
-        post(media: false);
+        card(() {
+          cardTitle();
+          paragraph(2, size: 13);
+        });
+        card(() {
+          cardTitle();
+          for (var x = left; x + 56 <= math.min(right, left + 460); x += 76) {
+            bit(x, y, 56, 56, 28);
+            word(x + 6, y + 60, 44, 12);
+          }
+          gap(60 + line(12));
+        });
         post();
       case SkeletonLike.settings:
         title();
@@ -504,16 +540,9 @@ class _Pen {
           draw(SkeletonLike.tracks, 4);
         });
       case SkeletonLike.shelves:
+        segmented(4);
+        gap(10);
         title(action: true);
-        card(() {
-          row(size: 72, radius: 16, action: 48, after: 16);
-          bit(left, y, inner, 6, 3);
-          gap(24);
-          for (var i = 0; i < 5; i++) {
-            bit(left + inner * (.1 + .2 * i) - 21, y, 42, 42, 21);
-          }
-          gap(42);
-        });
         heading(more: true);
         draw(SkeletonLike.tracks, 4);
         heading();
@@ -676,11 +705,14 @@ class _Pen {
     segmented(4);
     card(() {
       cardTitle();
-      tiles(2, h: 84, center: false);
-      gap(10);
-      tiles(2, h: 84, center: false);
+      paragraph(2);
+      gap(4);
+      text(12, .4);
     });
-    draw(SkeletonLike.people, 4);
+    card(() {
+      cardTitle();
+      rows(4, size: 40);
+    });
   }
 
   /// Бесіда: шапка, бульбашки з обох боків і поле вводу внизу.

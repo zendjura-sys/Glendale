@@ -76,6 +76,9 @@ class SkeletonMemory {
   static String keyOf(String id, double width, double scale) => '$id|${width < 600 ? 'm' : 't'}|${(scale * 10).round()}';
 }
 
+/// Назва будови для екранів, що відрізняються лише адресою: «/music/artist?name=…» → «/music/artist».
+String skeletonPath(String path) => path.split('?').first.replaceAll(RegExp(r'/\d+'), '/*');
+
 /// Основа всіх скелетонів. [id] — під якою назвою пам’ятати будову; без нього лише запасний вигляд.
 class Skeleton extends StatefulWidget {
   const Skeleton({this.id, this.like = SkeletonLike.people, this.count, this.screen = false, super.key});
@@ -437,7 +440,8 @@ class SkeletonCamera {
     if (_stop || _out.length >= SkeletonMemory.maxShapes || ++_nodes > _maxNodes) return;
     final w = e.widget;
     if (w is Navigator || w is Overlay || (w is Offstage && w.offstage) || (w is Visibility && !w.visible) || (w is Opacity && w.opacity < .05)) return;
-    if (w is EmptyState || w is HiddenSection || w is ErrorWidget) {
+    // Порожньо майже одразу — на екрані нічого немає; порожній блок унизу повної сторінки не заважає.
+    if (((w is EmptyState || w is HiddenSection) && _out.length < 14) || w is ErrorWidget) {
       _stop = true;
       return;
     }
@@ -453,6 +457,12 @@ class SkeletonCamera {
         _add(s.kind, Rect.fromLTWH(s.x * inner!._span / 1000, s.y.toDouble(), s.w * inner!._span / 1000, s.h.toDouble()).shift(r.topLeft + inner!._shift), s.r.toDouble());
       }
       return;
+    }
+    if (w is IndexedStack) {
+      // Вкладки й випадні списки тримають усі варіанти один на одному: видно лише поточний.
+      final shown = w.index == null ? null : w.children.elementAtOrNull(w.index!);
+      void find(Element child) => identical(child.widget, shown) ? _walk(child, inside, clip) : child.visitChildren(find);
+      return e.visitChildren(find);
     }
     if (e is StatefulElement && e.state is ScrollableState) {
       final position = (e.state as ScrollableState).position;
