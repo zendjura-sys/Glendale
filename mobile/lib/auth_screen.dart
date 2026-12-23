@@ -12,6 +12,7 @@ import 'account_store.dart';
 import 'password_reset.dart';
 import 'accounts.dart';
 import 'api.dart';
+import 'app_integrity.dart';
 import 'gcid.dart';
 import 'state.dart';
 import 'theme.dart';
@@ -211,17 +212,20 @@ class _AuthScreenState extends State<AuthScreen> {
     }
     final consent = {'birthday': isoDate(birthday ?? DateTime(1900)), 'terms': true};
     if (regToken != null) {
-      _run(() => widget.session.api.post('/api/v1/auth/social/complete', {
-            'token': regToken,
+      final token = regToken!;
+      _run(() async => widget.session.api.post('/api/v1/auth/social/complete', {
+            'token': token,
             'username': username.text.trim(),
             'first_name': first.text.trim(),
             'last_name': last.text.trim(),
             ...consent,
             'device': 'GameCon Flutter',
+            'integrity': ?await integrityProof(widget.session.api, 'social', token),
           }));
       return;
     }
-    _run(() {
+    _run(() async {
+      final proof = await integrityProof(widget.session.api, register ? 'register' : 'login', email.text.trim());
       if (register) {
         return widget.session.api.post('/api/v1/auth/register', {
           if (username.text.trim().isNotEmpty) 'username': username.text.trim(),
@@ -232,12 +236,14 @@ class _AuthScreenState extends State<AuthScreen> {
           'password': password.text,
           'password_confirmation': confirmation.text,
           'device': 'GameCon Flutter',
+          'integrity': ?proof,
         });
       }
       return widget.session.api.post('/api/v1/auth/login', {
         'email': email.text.trim(),
         'password': password.text,
         'device': 'GameCon Flutter',
+        'integrity': ?proof,
       });
     });
   }

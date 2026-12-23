@@ -358,6 +358,8 @@ Route::prefix('v1')->group(function () {
         Route::post('passkey/verify', [AuthController::class, 'passkeyVerify']);
         Route::post('password/code', [PasswordCodeController::class, 'send'])->middleware('throttle:5,1,password-code');
         Route::post('password/reset', [PasswordCodeController::class, 'reset']);
+        // Play Integrity: одноразовий ключ перевірки застосунку (сигнал для антиспаму, вхід не блокує).
+        Route::post('integrity', [AuthController::class, 'integrity'])->withoutMiddleware('throttle:20,1')->middleware('throttle:30,1,play-integrity');
         Route::post('register', [AuthController::class, 'register']);
         Route::post('google', [AuthController::class, 'google']);
         Route::post('discord', [AuthController::class, 'discordStart']);

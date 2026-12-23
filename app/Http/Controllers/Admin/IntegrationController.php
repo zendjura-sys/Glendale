@@ -1067,6 +1067,9 @@ class IntegrationController extends Controller
                         'placeholder' => '14:6D:E9:…:B4', 'help' => 'Play Console → Цілісність застосунку → Підпис застосунку → SHA-256 (ключ підпису застосунку; для локальних збірок — ще й ключ завантаження). По одному в рядку. Публікуються в /.well-known/assetlinks.json для Android App Links; порожньо — App Links вимкнено. Не секрет.',
                         'rules' => ['nullable', 'string', 'max:2000', 'regex:/^\s*([0-9A-Fa-f]{2}(:[0-9A-Fa-f]{2}){31})(\s*[,\n]\s*[0-9A-Fa-f]{2}(:[0-9A-Fa-f]{2}){31})*\s*$/'],
                         'message' => 'Відбиток — 32 пари шістнадцяткових цифр через двокрапку; кілька — через кому або з нового рядка.'],
+                    ['name' => 'integrity_project', 'setting' => 'play_integrity_project', 'type' => 'text', 'label' => 'Номер проєкту Google Cloud (Play Integrity)', 'placeholder' => '123456789012',
+                        'help' => 'Google Cloud Console → Огляд → Номер проєкту. Потрібен для плагіна «Перевірка застосунку Google» (Адмінка → Плагіни → Безпека). Порожньо — перевірка не працює, вхід і реєстрація без змін.',
+                        'rules' => ['nullable', 'string', 'regex:/^[1-9][0-9]{5,18}$/'], 'message' => 'Номер проєкту складається лише з цифр.'],
                     ['name' => 'service_account', 'setting' => 'google_play_service_account', 'type' => 'secret', 'label' => 'Ключ сервісного акаунта (JSON)', 'placeholder' => '{"type": "service_account", …}',
                         'env' => config('services.google_play.credentials'), 'help' => 'Порожньо — ключ Firebase з блоку Push-сповіщень (якщо йому дано доступ у Play Console).',
                         'rules' => ['nullable', 'string', 'max:10000', fn (string $attribute, mixed $value, \Closure $fail) => is_string($value) && FcmClient::parse($value) === null

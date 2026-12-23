@@ -36,6 +36,7 @@ class SpamBlock extends Model
         'signup_disposable' => 'Одноразова пошта',
         'signup_fast' => 'Реєстрація ботом',
         'ban_evasion' => 'Можливий обхід бану',
+        'integrity' => 'Перевірка застосунку Google',
     ];
 
     protected $fillable = ['kind', 'user_id', 'conversation_id', 'ip_hash', 'detail', 'created_at'];

@@ -70,7 +70,7 @@ class FraudGuard
         if ($banned === []) {
             return false;
         }
-        $user->mergePref(['fraud_flags' => ['ban_evasion' => ['banned' => array_values(array_map('intval', $banned)), 'at' => now()->toIso8601String()]]]);
+        $user->mergePref(['fraud_flags' => [...(array) $user->pref('fraud_flags', []), 'ban_evasion' => ['banned' => array_values(array_map('intval', $banned)), 'at' => now()->toIso8601String()]]]);
         $this->record('ban_evasion', $user->id, $ip, 'Заблоковані з тієї ж адреси: #'.implode(', #', $banned));
         Log::warning('antifraud: possible ban evasion', ['user' => $user->id, 'banned' => $banned]);
 
