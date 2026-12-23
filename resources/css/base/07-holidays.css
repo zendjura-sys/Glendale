@@ -1,0 +1,466 @@
+/* ── Святковий фон: шар між фоном сайту (z −10) і інтерфейсом; пласкі градієнти, без 3D. ── */
+.season-bg {
+    position: fixed;
+    inset: 0;
+    z-index: -9;
+    pointer-events: none;
+}
+.season-bg::before,
+.season-bg::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+}
+/* ::after — «земля» чи світло сезону: лише м'які акценти по краях. Суцільний відтінок усього
+   фону (::before, mix-blend-mode) вимкнено: він фарбував екран у фіолетово-малиновий,
+   ламав палітру Arctic Ice і під скляними картками змушував браузер перемальовувати
+   весь екран — на планшетах текст блимав і зникав. */
+.season-bg::before {
+    display: none;
+}
+.season-bg--valentine::before {
+    background: linear-gradient(180deg, #be185d, #f472b6);
+}
+.season-bg--valentine::after {
+    background: radial-gradient(
+        80% 45% at 50% 100%,
+        rgb(251 113 133 / 0.3),
+        transparent 70%
+    );
+}
+.season-bg--easter::before {
+    background: linear-gradient(180deg, #7dd3fc, #86efac);
+    opacity: 0.3;
+}
+.season-bg--easter::after {
+    background:
+        radial-gradient(
+            130% 24% at 50% 104%,
+            rgb(134 239 172 / 0.4),
+            transparent 70%
+        ),
+        radial-gradient(
+            50% 30% at 80% 0%,
+            rgb(254 240 138 / 0.25),
+            transparent 70%
+        );
+}
+/* Небо й пшеничне поле — кольори прапора. */
+.season-bg--independence::before {
+    background: linear-gradient(
+        180deg,
+        #0057b7 0%,
+        #0057b7 35%,
+        #ffd700 75%,
+        #ffd700 100%
+    );
+    opacity: 0.3;
+}
+.season-bg--independence::after {
+    background: linear-gradient(
+        180deg,
+        transparent 40%,
+        rgb(255 215 0 / 0.12) 60%,
+        rgb(255 215 0 / 0.22)
+    );
+}
+.season-bg--halloween::before {
+    background: linear-gradient(180deg, #4c1d95, #c2410c);
+    opacity: 0.45;
+}
+.season-bg--halloween::after {
+    background:
+        radial-gradient(
+            60% 40% at 85% 0%,
+            rgb(254 215 170 / 0.18),
+            transparent 70%
+        ),
+        radial-gradient(
+            90% 30% at 50% 100%,
+            rgb(234 88 12 / 0.22),
+            transparent 70%
+        ),
+        linear-gradient(180deg, rgb(4 7 13 / 0.3), transparent 45%);
+}
+
+/* ── Сезонні прикраси (components/gc/seasonal.tsx). Плаский 2D-рух, лише transform/opacity. ── */
+.season {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    pointer-events: none;
+    overflow: hidden;
+    contain: strict;
+}
+.season-back {
+    position: fixed;
+    inset: 0;
+    z-index: -8;
+    pointer-events: none;
+    overflow: hidden;
+}
+/*
+ * Ширина макета за екраном: телефон — одна колонка; планшет (768+) — меню + вміст;
+ * 1280+ — три колонки; FHD (1920+) — ширше; 2K і більше (2400+) — чотири колонки.
+ */
+:root {
+    --gc-shell-max: 1320px;
+}
+@media (min-width: 1920px) {
+    :root {
+        --gc-shell-max: 1600px;
+    }
+}
+@media (min-width: 2400px) {
+    :root {
+        --gc-shell-max: 2000px;
+    }
+}
+.season-lights {
+    /* Над шапкою: дріт по верхньому краю екрана, лампочки звисають на край «острова». */
+    position: fixed;
+    z-index: 60;
+    pointer-events: none;
+    top: calc(env(safe-area-inset-top) - 9px);
+    left: 0;
+    width: 100%;
+    height: 40px;
+    background: url('/images/seasons/newyear/lights.webp') left top / auto 100%
+        repeat-x;
+    opacity: 0.95;
+    animation: season-twinkle 2.6s ease-in-out infinite alternate;
+}
+@keyframes season-twinkle {
+    from {
+        filter: brightness(0.8) saturate(0.9);
+    }
+    to {
+        filter: brightness(1.25) saturate(1.25)
+            drop-shadow(0 0 6px rgb(255 220 150 / 0.35));
+    }
+}
+.season-ny-corner {
+    position: absolute;
+    height: auto;
+    opacity: 0.95;
+    filter: drop-shadow(0 10px 24px rgb(0 0 0 / 0.35));
+}
+.season-ny-corner--bottom {
+    left: 0;
+    bottom: 0;
+    width: clamp(160px, 17vw, 300px);
+}
+.season-ny-corner--top {
+    right: 0;
+    top: calc(env(safe-area-inset-top) + 4.25rem);
+    width: clamp(140px, 14vw, 250px);
+}
+.season-ny-branch {
+    position: absolute;
+    right: -4px;
+    top: calc(env(safe-area-inset-top) + 3.6rem);
+    width: 92px;
+    height: auto;
+    transform-origin: 90% 0;
+    animation: season-sway 5s ease-in-out infinite alternate;
+    display: none;
+}
+@keyframes season-sway {
+    from {
+        transform: rotate(-2deg);
+    }
+    to {
+        transform: rotate(3deg);
+    }
+}
+/* Телефон: кути закрили б записи — лише гілка з кульками справа; вогники не поміщаються. */
+@media (max-width: 1023px) {
+    .season-ny-corner--top {
+        display: none;
+    }
+    .season-ny-corner--bottom {
+        width: 150px;
+        bottom: calc(env(safe-area-inset-bottom) + 4.5rem);
+    }
+    .season-lights {
+        height: 32px;
+        top: calc(env(safe-area-inset-top) - 7px);
+    }
+    .season-ny-branch {
+        display: block;
+    }
+}
+/* Вузький телефон: у цьому кутку кнопки «Додати» й «Запросити» — гілка менша й не закриває їх. */
+@media (max-width: 639px) {
+    .season-ny-branch {
+        width: 54px;
+        right: -10px;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .season-lights,
+    .season-ny-branch {
+        animation: none;
+    }
+}
+/* Шапка Санти на аватарі (Новий рік): сидить на маківці, трохи набік. */
+.santa-hat {
+    position: absolute;
+    left: -1%;
+    top: -43%;
+    width: 96%;
+    height: auto;
+    transform: rotate(-16deg);
+    pointer-events: none;
+    z-index: 2;
+    filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.35));
+}
+.season-snow,
+.season-petal,
+.season-leaf,
+.season-heart,
+.season-bat {
+    position: absolute;
+    top: -40px;
+    animation-name: season-fall;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+    will-change: transform;
+}
+.season-snow {
+    width: calc(var(--size) * 6px);
+    height: calc(var(--size) * 6px);
+    border-radius: 50%;
+    background: rgb(255 255 255 / 0.75);
+    opacity: 0.8;
+}
+.season-confetti {
+    position: absolute;
+    top: -40px;
+    width: calc(var(--size) * 7px);
+    height: calc(var(--size) * 11px);
+    border-radius: 2px;
+    background: var(--gc-accent);
+    opacity: 0.75;
+    animation-name: season-fall;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+    will-change: transform;
+}
+.season-confetti:nth-child(4n + 1) {
+    background: #ec4899;
+}
+.season-confetti:nth-child(4n + 2) {
+    background: #facc15;
+}
+.season-confetti:nth-child(4n + 3) {
+    background: #2dd4bf;
+}
+.season-bg--anniversary::after {
+    background:
+        radial-gradient(
+            70% 30% at 20% 105%,
+            color-mix(in oklab, var(--gc-accent) 22%, transparent),
+            transparent 70%
+        ),
+        radial-gradient(
+            60% 28% at 85% 105%,
+            rgb(236 72 153 / 0.18),
+            transparent 70%
+        );
+}
+.season-petal {
+    width: calc(var(--size) * 10px);
+    height: calc(var(--size) * 7px);
+    border-radius: 70% 0 70% 0;
+    background: #f9a8d4;
+    opacity: 0.7;
+}
+.season-heart {
+    top: auto;
+    bottom: -40px;
+    width: calc(var(--size) * 22px);
+    height: calc(var(--size) * 22px);
+    fill: #fb7185;
+    opacity: 0.55;
+    animation-name: season-rise;
+}
+.season-heart svg,
+.season-bat {
+    top: 22%;
+    width: calc(var(--size) * 64px);
+    height: calc(var(--size) * 28px);
+    filter: drop-shadow(0 0 6px rgb(249 115 22 / 0.35));
+    animation-name: season-fly;
+}
+/* Силует кажана (PNG як маска — колір задаємо тут), крила змахують. */
+.season-bat-wings {
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: rgb(18 14 26 / 0.88);
+    -webkit-mask: url('/images/seasons/halloween/bat.png') center / contain
+        no-repeat;
+    mask: url('/images/seasons/halloween/bat.png') center / contain no-repeat;
+    animation: season-flap 0.32s ease-in-out infinite alternate;
+    transform-origin: 50% 40%;
+}
+@keyframes season-flap {
+    to {
+        transform: scaleY(0.55) scaleX(0.92);
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .season-bat-wings {
+        animation: none;
+    }
+}
+@keyframes season-fall {
+    from {
+        transform: translate3d(0, 0, 0) rotate(0deg);
+    }
+    to {
+        transform: translate3d(var(--drift), 110vh, 0) rotate(240deg);
+    }
+}
+@keyframes season-rise {
+    from {
+        transform: translate3d(0, 0, 0);
+        opacity: 0;
+    }
+    15% {
+        opacity: 0.55;
+    }
+    to {
+        transform: translate3d(var(--drift), -110vh, 0);
+        opacity: 0;
+    }
+}
+@keyframes season-fly {
+    from {
+        transform: translate3d(-20vw, 0, 0);
+    }
+    50% {
+        transform: translate3d(50vw, 8vh, 0);
+    }
+    to {
+        transform: translate3d(120vw, -4vh, 0);
+    }
+}
+.season-corner {
+    position: absolute;
+    bottom: calc(env(safe-area-inset-bottom) + 1rem);
+    width: 64px;
+    height: auto;
+    opacity: 0.9;
+}
+.season-corner--left {
+    left: 1rem;
+    transform: rotate(-12deg);
+}
+.season-corner--right {
+    right: 1rem;
+    transform: rotate(10deg);
+}
+.season-pumpkin-eyes {
+    animation: season-blink 2.4s ease-in-out infinite alternate;
+}
+.season-ribbon {
+    position: absolute;
+    top: calc(env(safe-area-inset-top) + 4.1rem);
+    left: 50%;
+    width: min(var(--gc-shell-max), calc(100% - 1rem));
+    height: 4px;
+    transform: translateX(-50%);
+    border-radius: 999px;
+    background: linear-gradient(to bottom, #0057b7 50%, #ffd700 50%);
+    opacity: 0.85;
+}
+.season-leaf {
+    width: calc(var(--size) * 9px);
+    height: calc(var(--size) * 9px);
+    border-radius: 0 70% 0 70%;
+    background: #f97316;
+    opacity: 0.6;
+}
+/* Писанки й гарбузи — лише там, де збоку є вільне поле, щоб не закривати меню. */
+@media (max-width: 1499px) {
+    .season-corner {
+        display: none;
+    }
+}
+@media (max-width: 1023px) {
+    .season-snow:nth-child(2n),
+    .season-petal:nth-child(2n),
+    .season-leaf:nth-child(2n) {
+        display: none;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .season * {
+        animation: none !important;
+    }
+    .season-snow,
+    .season-petal,
+    .season-leaf,
+    .season-confetti {
+        top: calc(var(--size) * 40vh);
+    }
+    .season-heart,
+    .season-bat {
+        display: none;
+    }
+}
+
+/* Змінні каркаса за замовчуванням (стилі без власних значень — темні). */
+:root {
+    --gc-bar: rgb(8 12 24 / 0.78);
+    --gc-island: rgb(14 19 34 / 0.94);
+    --gc-island-shadow: 0 10px 30px -14px rgb(0 0 0 / 0.65);
+    --gc-hover: rgb(255 255 255 / 0.06);
+    --gc-active: color-mix(in oklab, var(--primary) 18%, transparent);
+    --gc-glow: transparent;
+    --gc-shadow: 0 12px 32px -18px rgb(0 0 0 / 0.8);
+    --gc-float: 0 24px 60px -24px rgb(0 0 0 / 0.75);
+}
+
+/* ============================================================================== * Стиль «GameCon» — основний (html[data-skin='gamecon'], app/Support/Skins.php).
+ * Розкладка класичної соцмережі, матове скло без рамок: усе, що позаду, розмивається,
+ * межі блоків не видно — їх відділяє тінь. Дві теми (html[data-theme], lib/theme.ts):
+ *   dark  — «Неоновий синій»: нічне тло, неоново-синій акцент і світіння;
+ *   light — «Крижана Арктика»: холодне біле скло, блакитний лід, чорнильний текст.
+ * Палітри учасника (html[data-palette]) і сезонні прикраси працюють поверх обох тем.
+ * ===================================================================================== */
+
+:root[data-skin='gamecon'] {
+    /* Arena Black — pill chrome, elevated charcoal cards. */
+    --radius: 1rem;
+    --radius-xl: 1rem;
+    --radius-2xl: 1.25rem;
+    --radius-3xl: 1.5rem;
+    --radius-chip: 9999px;
+    --radius-control: 9999px;
+    --radius-dialog: 1.25rem;
+    --radius-menu: 1rem;
+    --background: #131313;
+    --foreground: #ffffff;
+    --card: #22252c;
+    --card-foreground: #ffffff;
+    --popover: #181818;
+    --popover-foreground: #ffffff;
+    --muted-foreground: #a7a7a7;
+    --border: rgb(255 255 255 / 0.08);
+    --sidebar: #22252c;
+    --glass: rgb(24 24 24 / 0.78);
+    --glass-rim: rgb(255 255 255 / 0.1);
+    --matte: rgb(18 18 18 / 0.94);
+    --matte-solid: #181818;
+    --gc-shadow: 0 8px 24px rgb(0 0 0 / 0.5);
+    --gc-float: 0 12px 32px rgb(0 0 0 / 0.55);
+    --gc-glow: transparent;
+    --gc-bar: rgb(10 10 10 / 0.92);
+    --gc-island: rgb(18 18 18 / 0.94);
+    --gc-island-shadow: 0 8px 24px rgb(0 0 0 / 0.5);
+    --gc-hover: rgb(255 255 255 / 0.06);
+    --gc-active: color-mix(in oklab, var(--primary) 20%, transparent);
+}

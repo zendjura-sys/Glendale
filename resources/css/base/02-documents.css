@@ -1,0 +1,145 @@
+/* Юридичні документи (resources/views/legal/*): HTML з Blade у скляній картці. */
+.legal-doc {
+    color: rgb(255 255 255 / 0.78);
+    font-size: 15px;
+    line-height: 1.7;
+}
+.legal-doc h2 {
+    margin: 2rem 0 0.6rem;
+    font-family: var(--font-display, inherit);
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: #fff;
+}
+.legal-doc h3 {
+    margin: 1.25rem 0 0.4rem;
+    font-weight: 600;
+    color: #fff;
+}
+.legal-doc p {
+    margin: 0.6rem 0;
+}
+.legal-doc ul,
+.legal-doc ol {
+    margin: 0.6rem 0;
+    padding-left: 1.3rem;
+}
+.legal-doc ul {
+    list-style: disc;
+}
+.legal-doc ol {
+    list-style: decimal;
+}
+.legal-doc li {
+    margin: 0.3rem 0;
+}
+.legal-doc a {
+    color: #a5b4fc;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+.legal-doc strong {
+    color: #fff;
+}
+/* Світла тема: темний текст на світлому склі — оферта мусить читатися за будь-якої теми. */
+:root[data-theme='light'] .legal-doc {
+    color: rgb(13 27 46 / 0.82);
+}
+:root[data-theme='light'] :is(.legal-doc h2, .legal-doc h3, .legal-doc strong) {
+    color: #0d1b2e;
+}
+:root[data-theme='light'] .legal-doc a {
+    color: #0055ff;
+}
+
+/* GameCon+: анімований нік і ефекти шапки профілю — плоскі (лише зсув градієнта). */
+.plus-name-flow {
+    background-size: 200% auto;
+    animation: plus-name-flow 6s linear infinite;
+}
+@keyframes plus-name-flow {
+    from {
+        background-position: 0% center;
+    }
+    to {
+        background-position: 200% center;
+    }
+}
+.plus-name-neon {
+    animation: plus-name-neon 2.8s ease-in-out infinite;
+}
+@keyframes plus-name-neon {
+    0%,
+    100% {
+        filter: drop-shadow(0 0 1px var(--plus-glow));
+    }
+    50% {
+        filter: drop-shadow(0 0 6px var(--plus-glow));
+    }
+}
+.plus-name-rainbow {
+    animation: plus-name-rainbow 9s linear infinite;
+}
+@keyframes plus-name-rainbow {
+    from {
+        filter: hue-rotate(0deg);
+    }
+    to {
+        filter: hue-rotate(360deg);
+    }
+}
+.plus-name-shine {
+    background-size: 250% auto;
+    animation: plus-name-shine 4.5s ease-in-out infinite;
+}
+@keyframes plus-name-shine {
+    0% {
+        background-position: 100% center;
+    }
+    60%,
+    100% {
+        background-position: -50% center;
+    }
+}
+.profile-aurora {
+    background-size: 300% 100%;
+    animation: profile-glide 14s ease-in-out infinite alternate;
+}
+.profile-rim {
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+    border-radius: inherit;
+    padding: 1.5px;
+    background-size: 300% 300%;
+    animation: profile-glide 8s linear infinite alternate;
+    -webkit-mask:
+        linear-gradient(#000 0 0) content-box,
+        linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+}
+@keyframes profile-glide {
+    from {
+        background-position: 0% 50%;
+    }
+    to {
+        background-position: 100% 50%;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .plus-name-flow,
+    .plus-name-shine,
+    .plus-name-neon,
+    .plus-name-rainbow,
+    .profile-aurora,
+    .profile-rim {
+        animation: none;
+    }
+}
+
+/*
+ * Вхід і реєстрація (layouts/auth-layout.tsx). Поза шарами — щоб перекрити утиліти Input:
+ * матова панель форми й прозорі поля лише з нижньою лінією (біла при фокусі).
+ */

@@ -1,0 +1,183 @@
+/* ---------- Доробки лобі: щільний док, «⋯» під вирізом, червона крапка «нове» ---------- */
+html:root.gc-vk[data-theme] .gc-lobby-top__bar {
+    margin-top: 10px;
+    height: 60px;
+    padding: 0 10px 0 18px;
+    border-radius: 24px;
+}
+html:root.gc-vk[data-theme] .gc-dock-bar {
+    border-radius: 26px;
+}
+.gc-lobby-top::before {
+    display: none;
+}
+html:root.gc-vk[data-theme] .gc-lobby-search .ios-header-search,
+.gc-glass-input.gc-glass-m {
+    height: 44px;
+    padding-inline: 16px;
+    border-radius: 22px;
+}
+/* Меню «⋯» допису — під капсулою біля правого краю картки, не між автором і міткою. */
+.gc-lobby-bento .gc-live-block:has(> .gc-live-badge) .gc-post {
+    position: relative;
+}
+.gc-lobby-bento .gc-live-block:has(> .gc-live-badge) [data-post-menu] {
+    position: absolute;
+    top: 42px;
+    right: 10px;
+}
+.gc-new-dot {
+    width: 7px;
+    height: 7px;
+    flex-shrink: 0;
+    border-radius: 9999px;
+    background: #ef3b4d;
+    box-shadow: 0 0 0 2px var(--gc-l2);
+}
+
+/* ---------- Компактна стрічка (№297): щільніші картки, менші медіа, вужчі колонки ---------- */
+html.gc-compact .gc-bento {
+    grid-template-columns: repeat(auto-fill, minmax(0, 290px));
+}
+html.gc-compact .gc-post {
+    padding: 10px 12px !important;
+    font-size: 14px;
+}
+html.gc-compact .gc-post [data-media-grid] :is(img, video) {
+    max-height: 240px;
+}
+html.gc-compact .gc-media-block__caption {
+    -webkit-line-clamp: 2;
+    font-size: 13px;
+}
+html.gc-compact .gc-now-tile {
+    padding: 14px;
+}
+html.gc-compact .gc-now-tile__title {
+    font-size: 17px;
+}
+html.gc-compact .gc-lobby-hero__title {
+    font-size: clamp(26px, 3.6vw, 40px);
+}
+html.gc-compact .gc-glass-btn {
+    height: 30px;
+    padding: 0 10px;
+    font-size: 12px;
+}
+@media (max-width: 699px) {
+    html.gc-compact .gc-bento {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* ---------- Свій акцентний колір (№296): перекриває акцент стилю ---------- */
+html:root.gc-vk[data-theme][data-accent],
+html:root[data-accent] {
+    --gc-accent-strong: var(--user-accent);
+    --gc-accent: color-mix(in oklab, var(--user-accent) 72%, white);
+    --gc-active: color-mix(in oklab, var(--user-accent) 26%, var(--gc-l2));
+    --primary: var(--user-accent);
+    --ring: color-mix(in oklab, var(--user-accent) 72%, white);
+    --color-sky-400: color-mix(in oklab, var(--user-accent) 72%, white);
+    --color-sky-500: var(--user-accent);
+    --color-blue-500: var(--user-accent);
+    --color-gc-blue: var(--user-accent);
+    --color-gc-indigo: var(--user-accent);
+}
+html:root.gc-vk[data-theme='light'][data-accent] {
+    --gc-accent: color-mix(in oklab, var(--user-accent) 85%, black);
+}
+:root[data-accent]
+    :is(.btn-glow, .bg-gradient-brand):not(.am *):not(:disabled) {
+    background: var(--user-accent) !important;
+}
+
+html:root.gc-vk[data-theme] .gc-player-glass::before {
+    display: none !important;
+}
+/* Мініатюра «За розкладом» (№231): ніч і день по горизонталі. */
+.theme-thumb--schedule {
+    background: linear-gradient(
+        180deg,
+        var(--gc-page) 0 55%,
+        var(--gc-page) 55% 100%
+    );
+}
+.theme-thumb--schedule .theme-thumb__card {
+    background: linear-gradient(
+        180deg,
+        rgb(46 51 61 / 0.9) 0 55%,
+        rgb(255 255 255 / 0.9) 55% 100%
+    );
+}
+.theme-thumb--schedule .theme-thumb__line {
+    background: var(--gc-accent);
+}
+.theme-thumb--schedule .theme-thumb__button {
+    background: var(--gc-accent);
+}
+
+/* ---------- Контакти горизонтально (блок лобі) ---------- */
+.gc-contacts-row {
+    display: flex;
+    gap: 4px;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+    margin: 0 -4px;
+    padding: 0 4px 2px;
+}
+.gc-contacts-row::-webkit-scrollbar {
+    display: none;
+}
+.gc-contacts-row > li {
+    flex: 0 0 76px;
+    scroll-snap-align: start;
+}
+.gc-contacts-row__item {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 4px;
+    border-radius: 14px;
+    color: var(--gc-text);
+    transition: background-color 0.15s;
+}
+.gc-contacts-row__item:hover {
+    background: var(--gc-l2);
+}
+.gc-contacts-row__name {
+    display: block;
+    width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-align: center;
+    font-size: 12.5px;
+    font-weight: 600;
+}
+.gc-contacts-row__unread {
+    position: absolute;
+    top: -2px;
+    right: -4px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 9999px;
+    background: var(--gc-alert);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 18px;
+    text-align: center;
+    box-shadow: 0 0 0 2px var(--gc-l1);
+}
+.gc-contacts-row__listen {
+    position: absolute;
+    top: 6px;
+    left: 8px;
+    font-size: 12px;
+    color: var(--gc-accent);
+}

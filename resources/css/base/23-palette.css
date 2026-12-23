@@ -1,0 +1,393 @@
+/* ==========================================================================
+   iOS 27+ Achromatic Frosted Glass — семантична палітра + безшовне dark/light.
+   Палітра з референсів власника: світла #f9fafc, темна #131313 / #22252c / #2e333d. Кольорові заливки блоків заборонені —
+   лише кореневий background і непрозорі поверхні карток.
+   ========================================================================== */
+
+:root {
+    --gc-bg-root: #f9fafc;
+    --gc-surface-card: #ffffff;
+    --gc-surface-slot: #f0f1f8;
+    --gc-text-primary: #202022;
+    --gc-text-secondary: #6b6d7a;
+    --gc-border-subtle: rgba(32, 32, 34, 0.08);
+
+    --gc-glass-bg: rgba(255, 255, 255, 0.82);
+    --gc-glass-border: rgba(15, 23, 42, 0.09);
+    --gc-glass-highlight: rgba(255, 255, 255, 0.95);
+    --gc-glass-shadow: 0 14px 36px -6px rgba(15, 23, 42, 0.1);
+
+    --gc-scrim-top: linear-gradient(
+        to bottom,
+        var(--gc-page) 35%,
+        rgba(249, 250, 252, 0.82) 70%,
+        transparent 100%
+    );
+    --gc-scrim-bottom: linear-gradient(
+        to top,
+        var(--gc-page) 45%,
+        rgba(249, 250, 252, 0.88) 75%,
+        transparent 100%
+    );
+
+    --gc-theme-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dark,
+html.dark,
+html[data-theme='dark'] {
+    --gc-bg-root: #131313;
+    --gc-surface-card: #22252c;
+    --gc-surface-slot: #2e333d;
+    --gc-text-primary: #ffffff;
+    --gc-text-secondary: #9aa1ad;
+    --gc-border-subtle: rgba(255, 255, 255, 0.07);
+
+    --gc-glass-bg: rgba(34, 37, 44, 0.86);
+    --gc-glass-border: rgba(255, 255, 255, 0.12);
+    --gc-glass-highlight: rgba(255, 255, 255, 0.22);
+    --gc-glass-shadow: 0 14px 36px -6px rgba(0, 0, 0, 0.75);
+
+    --gc-scrim-top: linear-gradient(
+        to bottom,
+        var(--gc-page) 35%,
+        rgba(19, 19, 19, 0.82) 70%,
+        transparent 100%
+    );
+    --gc-scrim-bottom: linear-gradient(
+        to top,
+        var(--gc-page) 45%,
+        rgba(19, 19, 19, 0.88) 75%,
+        transparent 100%
+    );
+}
+
+html.light,
+html[data-theme='light'] {
+    --gc-bg-root: #f9fafc;
+    --gc-surface-card: #ffffff;
+    --gc-surface-slot: #f0f1f8;
+    --gc-text-primary: #202022;
+    --gc-text-secondary: #6b6d7a;
+    --gc-border-subtle: rgba(32, 32, 34, 0.08);
+    --gc-glass-bg: rgba(255, 255, 255, 0.82);
+    --gc-glass-border: rgba(15, 23, 42, 0.09);
+    --gc-glass-highlight: rgba(255, 255, 255, 0.95);
+    --gc-glass-shadow: 0 14px 36px -6px rgba(15, 23, 42, 0.1);
+    --gc-scrim-top: linear-gradient(
+        to bottom,
+        var(--gc-page) 35%,
+        rgba(249, 250, 252, 0.82) 70%,
+        transparent 100%
+    );
+    --gc-scrim-bottom: linear-gradient(
+        to top,
+        var(--gc-page) 45%,
+        rgba(249, 250, 252, 0.88) 75%,
+        transparent 100%
+    );
+}
+
+html,
+body {
+    background-color: var(--gc-bg-root);
+    color: var(--gc-text-primary);
+    transition:
+        background-color 0.45s var(--gc-theme-ease),
+        color 0.45s var(--gc-theme-ease);
+}
+
+/* Arctic / VK шари підхоплюють нову палітру без ривка. */
+html:root.gc-vk[data-theme='dark'] {
+    --gc-page: var(--gc-bg-root);
+    --gc-l1: var(--gc-surface-card);
+    --gc-l2: var(--gc-surface-slot);
+    --gc-l3: #393f4b;
+    --gc-text: var(--gc-text-primary);
+    --gc-text-2: var(--gc-text-secondary);
+    --gc-glass-bg: rgba(34, 37, 44, 0.86);
+}
+html:root.gc-vk[data-theme='light'] {
+    --gc-page: var(--gc-bg-root);
+    --gc-l1: var(--gc-surface-card);
+    --gc-l2: var(--gc-surface-slot);
+    --gc-l3: #e4e5fb;
+    --gc-text: var(--gc-text-primary);
+    --gc-text-2: var(--gc-text-secondary);
+    --gc-glass-bg: rgba(255, 255, 255, 0.82);
+}
+
+.gc-solid {
+    background: var(--gc-surface-card);
+    transition: background-color 0.45s var(--gc-theme-ease);
+}
+.gc-solid-2 {
+    background: var(--gc-surface-slot);
+    transition: background-color 0.45s var(--gc-theme-ease);
+}
+
+/* Матова капсула скла (хідер / док / прелоадер). */
+.gc-frosted-capsule {
+    background: var(--gc-glass-bg) !important;
+    border: 1px solid var(--gc-glass-border) !important;
+    box-shadow:
+        var(--gc-glass-shadow),
+        inset 0 1px 0 var(--gc-glass-highlight) !important;
+    -webkit-backdrop-filter: blur(40px) saturate(140%);
+    backdrop-filter: blur(40px) saturate(140%);
+    transition:
+        background-color 0.45s var(--gc-theme-ease),
+        border-color 0.45s var(--gc-theme-ease),
+        box-shadow 0.45s var(--gc-theme-ease);
+}
+
+.gc-scrim-top,
+.gc-scrim-bottom {
+    pointer-events: none;
+    position: fixed;
+    left: 0;
+    right: 0;
+    z-index: 40;
+}
+.gc-scrim-top {
+    top: 0;
+    height: calc(88px + env(safe-area-inset-top, 0px));
+    background: var(--gc-scrim-top);
+}
+.gc-scrim-bottom {
+    bottom: 0;
+    height: calc(88px + env(safe-area-inset-bottom, 0px));
+    background: var(--gc-scrim-bottom);
+}
+@media (min-width: 768px) {
+    .gc-scrim-bottom {
+        display: none;
+    }
+}
+
+/* Без спалаху при View Transition теми. */
+html.gc-theme-vt::view-transition-old(root),
+html.gc-theme-vt::view-transition-new(root) {
+    animation-duration: 0.45s;
+    animation-timing-function: var(--gc-theme-ease);
+    mix-blend-mode: normal;
+}
+@media (prefers-reduced-motion: reduce) {
+    html,
+    body,
+    .gc-solid,
+    .gc-solid-2,
+    .gc-frosted-capsule {
+        transition: none !important;
+    }
+}
+
+/* Boot preloader iOS 27 glass */
+#gc-boot-root {
+    position: fixed;
+    inset: 0;
+    z-index: 100000;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: rgba(10, 12, 16, 0.9);
+    -webkit-backdrop-filter: blur(48px) saturate(140%);
+    backdrop-filter: blur(48px) saturate(140%);
+    color: #f8fafc;
+}
+html[data-theme='light'] #gc-boot-root {
+    background: rgba(242, 244, 248, 0.92);
+    color: #0f172a;
+}
+#gc-boot-root.gc-boot-exit {
+    opacity: 0;
+    transform: scale(1.04);
+    filter: blur(0px);
+    pointer-events: none;
+    transition:
+        opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+        filter 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ---------- Палітра референсів: один акцент замість небесного/синього, чат як у «CH» ---------- */
+:root[data-skin='gamecon'] {
+    --color-sky-300: #b3c2ff;
+    --color-sky-400: #8fa5ff;
+    /* sky-500 — заливка під білий текст (активні вкладки, бейджі): трохи темніша за акцент, контраст ≥ 4.5:1. */
+    --color-sky-500: #4c66e6;
+    --color-sky-600: #4259d4;
+    --color-blue-300: #b3c2ff;
+    --color-blue-400: #8fa5ff;
+    --color-blue-500: #6b8afd;
+    --color-blue-600: #5b78ea;
+    --color-gc-blue: #6b8afd;
+    --color-gc-sky: #b3c2ff;
+    --color-gc-cyan: #8fa5ff;
+    --chat-bubble-incoming: var(--gc-l2);
+    --chat-bubble-outgoing: var(--gc-accent-strong);
+}
+:root[data-skin='gamecon'][data-theme='light'] {
+    --color-sky-300: #b9baf6;
+    --color-sky-400: #8f90f1;
+    --color-sky-500: #6264e0;
+    --color-sky-600: #5557d6;
+    --color-blue-300: #b9baf6;
+    --color-blue-400: #8f90f1;
+    --color-blue-500: #7678ed;
+    --color-blue-600: #6264e0;
+    --color-gc-blue: #7678ed;
+}
+:root[data-skin] .gc-bubble-out {
+    background: color-mix(
+        in oklab,
+        var(--gc-accent-strong) 78%,
+        black
+    ) !important;
+    color: #fff !important;
+}
+:root[data-skin] .gc-bubble-in {
+    background: var(--gc-l2) !important;
+    color: var(--gc-text) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}
+/* Кнопки дії й поза оболонкою (вхід, реєстрація, згода на cookie) — акцент палітри без градієнта й світіння. */
+:root[data-skin] :is(.btn-glow, .bg-gradient-brand):not(.am *):not(:disabled) {
+    background: var(--gc-accent) !important;
+    color: #fff !important;
+    box-shadow: none !important;
+}
+:root[data-skin][data-theme='light']
+    :is(.btn-glow, .bg-gradient-brand):not(.am *):not(:disabled) {
+    background: var(--gc-accent) !important;
+}
+
+/* ---------- Спільні елементи сторінок «Лобі»: заголовок, сегмент, поля, картки сімей, рейтинг ---------- */
+.gc-page-title {
+    font-size: clamp(30px, 4.4vw, 48px);
+    line-height: 1.05;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    color: var(--gc-text);
+}
+.gc-segment {
+    display: inline-flex;
+    gap: 2px;
+    padding: 4px;
+    border-radius: 9999px;
+    background: var(--gc-l1);
+    box-shadow: inset 0 0 0 1px var(--gc-hairline);
+}
+.gc-segment__item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 36px;
+    padding: 0 16px;
+    border-radius: 9999px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--gc-text-2);
+    transition:
+        background-color 0.18s,
+        color 0.18s;
+}
+.gc-segment__item:hover {
+    color: var(--gc-text);
+}
+.gc-segment__item.is-active {
+    background: var(--gc-l3);
+    color: var(--gc-text);
+}
+.gc-segment__item:focus-visible {
+    outline: 2px solid var(--gc-accent);
+    outline-offset: 2px;
+}
+.gc-segment__count {
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 9999px;
+    background: var(--gc-accent-strong);
+    color: #fff;
+    font-size: 11px;
+    line-height: 20px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+.gc-field {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 44px;
+    padding: 0 14px;
+    border-radius: 9999px;
+    background: var(--gc-l1);
+    box-shadow: inset 0 0 0 1px var(--gc-hairline);
+    color: var(--gc-text);
+    font-size: 14px;
+}
+.gc-field input {
+    min-width: 0;
+    flex: 1;
+    background: transparent;
+    outline: none;
+}
+.gc-field:focus-within,
+.gc-field--select:focus {
+    box-shadow: inset 0 0 0 1.5px var(--gc-accent);
+    outline: none;
+}
+.gc-family-grid {
+    display: grid;
+    gap: 6px;
+    grid-template-columns: repeat(auto-fill, minmax(0, 340px));
+    justify-content: start;
+}
+.gc-family-card {
+    border-radius: 8px;
+    background: var(--gc-l1);
+    box-shadow: inset 0 0 0 1px var(--gc-hairline);
+    color: var(--gc-text);
+    transition: background-color 0.18s;
+}
+.gc-family-card:hover {
+    background: var(--gc-l2);
+}
+.gc-top-list {
+    display: grid;
+    gap: 6px;
+}
+.gc-top-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 16px;
+    border-radius: 8px;
+    background: var(--gc-l1);
+    box-shadow: inset 0 0 0 1px var(--gc-hairline);
+    color: var(--gc-text);
+}
+.gc-top-row:hover {
+    background: var(--gc-l2);
+}
+.gc-top-place {
+    width: 32px;
+    flex-shrink: 0;
+    text-align: center;
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--gc-text-2);
+    font-variant-numeric: tabular-nums;
+}
+.gc-top-place.is-1 {
+    color: #ffc861;
+}
+.gc-top-place.is-2 {
+    color: #c9d1e0;
+}
+.gc-top-place.is-3 {
+    color: #ff9a6b;
+}

@@ -1,0 +1,411 @@
+/* Шрифт — фірмовий Montserrat і всередині компонентів VKUI. */
+:root.gc-vk {
+    --vkui--font_family_base: var(--font-sans), 'Montserrat', sans-serif;
+    --vkui--font_family_accent: var(--font-sans), 'Montserrat', sans-serif;
+}
+/* Без декоративного тла сторінки — суцільний колір, як у VK. */
+:root.gc-vk .site-bg {
+    display: none !important;
+}
+
+/* ---------- Шапка: острів — плаваюча суцільна панель з тінню VKUI ---------- */
+:root.gc-vk .app-header-wrapper {
+    padding: calc(env(safe-area-inset-top, 0px) + 10px) 12px 0 !important;
+    background: transparent !important;
+    pointer-events: none;
+}
+:root.gc-vk .ios-glass-bar.ios-header-pill {
+    pointer-events: auto;
+    height: 56px;
+    max-width: var(--gc-shell-max);
+    border-radius: 18px !important;
+    border: 0 !important;
+    background: var(--vkui--color_background_content) !important;
+    background-image: none !important;
+    box-shadow: var(
+        --vkui--elevation2,
+        0 2px 24px rgb(0 0 0 / 0.08)
+    ) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    padding: 0 10px 0 16px;
+}
+:root.gc-vk .ios-header-search {
+    height: 32px;
+    border: 0;
+    border-radius: 8px;
+    background: var(--vkui--color_field_background) !important;
+}
+:root.gc-vk .gc-icon-button {
+    color: var(--vkui--color_icon_secondary);
+    border-radius: 8px;
+}
+:root.gc-vk .gc-icon-button:hover {
+    color: var(--vkui--color_icon_accent);
+    background: var(--vkui--color_background_secondary_alpha);
+}
+
+/* ---------- Оболонка: ліве меню без картки, як на vk.com ---------- */
+:root.gc-vk .gc-vk-shell {
+    padding-top: calc(82px + env(safe-area-inset-top)) !important;
+    gap: 12px;
+}
+:root.gc-vk .gc-sidebar-glass {
+    top: calc(82px + env(safe-area-inset-top)) !important;
+    width: 200px !important;
+    padding: 0 !important;
+    background: transparent !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}
+:root.gc-vk .gc-side-link {
+    min-height: 32px !important;
+    padding: 0 8px !important;
+    gap: 10px !important;
+    border-radius: 8px !important;
+    font-size: 13px !important;
+    font-weight: 400 !important;
+    color: var(--vkui--color_text_primary);
+}
+:root.gc-vk .gc-side-link svg {
+    width: 20px;
+    height: 20px;
+    color: var(--vkui--color_icon_accent) !important;
+}
+:root.gc-vk .gc-side-link:hover,
+:root.gc-vk .gc-side-link[aria-current='page'] {
+    background: var(--vkui--color_background_secondary_alpha);
+    color: var(--vkui--color_text_primary);
+    font-weight: 400;
+}
+
+/* ---------- Картки: суцільні, радіус 12, без обвідки, скла й тіней ---------- */
+:root.gc-vk
+    :is(
+        .glass,
+        .liquid-glass,
+        .glass-matte,
+        [data-slot='card'],
+        .ios-arctic-card,
+        .gc-post
+    ):not(.gc-bar, .am *, .am, .app-footer-wrapper *) {
+    background: var(--vkui--color_background_content) !important;
+    background-image: none !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}
+:root.gc-vk
+    :is(
+        .glass,
+        .liquid-glass,
+        .glass-matte,
+        [data-slot='card'],
+        .ios-arctic-card,
+        .gc-post
+    ):not(.gc-bar, .am *, .am)::before {
+    display: none !important;
+}
+:root.gc-vk
+    :is(.glass, [data-slot='card'], .ios-arctic-card, .gc-post):not(.am *) {
+    border-radius: 12px;
+}
+/* Вкладена картка — плашка другорядного тла. */
+:root.gc-vk
+    :is(.glass, [data-slot='card'], .ios-arctic-card, .gc-post)
+    :is(.glass, [data-slot='card'], .ios-arctic-card):not(.am *) {
+    background: var(--vkui--color_background_secondary) !important;
+}
+@media (hover: hover) {
+    :root.gc-vk
+        a:is(.glass, [data-slot='card'], .ios-arctic-card):not(.am *):hover {
+        background: var(--vkui--color_background_content) !important;
+        transform: none;
+        box-shadow: inset 0 0 0 1px var(--vkui--color_separator_primary) !important;
+    }
+}
+/* Спливаючі елементи — суцільні, з тінню VKUI. */
+:root.gc-vk
+    :is(
+        .ios-float,
+        .glass-strong,
+        [data-slot='dropdown-menu-content'],
+        [data-slot='select-content'],
+        [data-slot='popover-content'],
+        [data-slot='dialog-content']
+    ):not(.am *) {
+    background: var(
+        --vkui--color_background_modal,
+        var(--vkui--color_background_content)
+    ) !important;
+    background-image: none !important;
+    border: 0 !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    box-shadow: var(
+        --vkui--elevation3,
+        0 4px 24px rgb(0 0 0 / 0.16)
+    ) !important;
+}
+
+/* ---------- Кнопки: неоновий синій градієнт із відблиском (як раніше), форма — VK ---------- */
+:root.gc-vk
+    :is(.btn-glow, button.bg-primary, a.bg-primary, .bg-gradient-brand):not(
+        .am *
+    ):not(:disabled) {
+    background: linear-gradient(135deg, #0f75ff 0%, #00b4ff 100%) !important;
+    border: 0 !important;
+    border-radius: 12px !important;
+    box-shadow:
+        0 0 22px -4px rgb(0 160 255 / 0.65),
+        0 8px 20px -10px rgb(15 117 255 / 0.8),
+        inset 0 1px 0 0 rgb(255 255 255 / 0.3) !important;
+    color: #fff !important;
+    font-weight: 600;
+    filter: none;
+    transition:
+        box-shadow 0.2s ease,
+        filter 0.2s ease,
+        transform 0.2s ease;
+}
+:root.gc-vk[data-theme='light']
+    :is(.btn-glow, button.bg-primary, a.bg-primary, .bg-gradient-brand):not(
+        .am *
+    ):not(:disabled) {
+    box-shadow:
+        0 0 16px -6px rgb(0 140 255 / 0.55),
+        0 6px 14px -8px rgb(15 117 255 / 0.6),
+        inset 0 1px 0 0 rgb(255 255 255 / 0.35) !important;
+}
+:root.gc-vk
+    :is(.btn-glow, button.bg-primary, a.bg-primary):not(.am *):not(
+        :disabled
+    ):hover {
+    filter: brightness(1.08);
+    box-shadow:
+        0 0 30px -2px rgb(0 170 255 / 0.8),
+        0 10px 24px -10px rgb(15 117 255 / 0.9),
+        inset 0 1px 0 0 rgb(255 255 255 / 0.35) !important;
+}
+:root.gc-vk [data-slot='button'] {
+    border-radius: 8px;
+    font-weight: 500;
+}
+:root.gc-vk .glow-ring::before,
+:root.gc-vk .gradient-border::before,
+:root.gc-vk .liquid-glass::after,
+:root.gc-vk .liquid-glass__glare {
+    display: none !important;
+}
+:root.gc-vk .animate-float {
+    animation: none;
+}
+
+/* ---------- Поля вводу: як Input VKUI ---------- */
+:root.gc-vk
+    :is(.input-glass, [data-slot='input'], textarea, select):not(.am *) {
+    background-color: var(--vkui--color_field_background) !important;
+    border: 1px solid var(--vkui--color_field_border_alpha) !important;
+    border-radius: 8px;
+    box-shadow: none;
+}
+:root.gc-vk
+    :is(.input-glass, [data-slot='input'], textarea, select):not(.am *):focus,
+:root.gc-vk .input-glass:focus-within {
+    border-color: var(
+        --vkui--color_stroke_accent,
+        var(--vkui--color_background_accent)
+    ) !important;
+    box-shadow: none !important;
+}
+
+/* ---------- Підвал: простий рядок сірих посилань під вмістом ---------- */
+:root.gc-vk .gc-footer-card {
+    background: transparent !important;
+    background-image: none !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    color: var(--vkui--color_text_secondary);
+}
+:root.gc-vk .gc-footer-card::before {
+    display: none !important;
+}
+
+/* ---------- Телефон: Tabbar VKUI — острів знизу, і шторка меню над ним ---------- */
+:root.gc-vk .gc-vk-tabbar {
+    --vkui_internal--tabbar_height: 64px;
+    left: 10px !important;
+    right: 10px !important;
+    bottom: calc(10px + env(safe-area-inset-bottom, 0px)) !important;
+    width: auto !important;
+    padding: 0 4px !important;
+    border-radius: 24px;
+    background: var(--vkui--color_background_content);
+    box-shadow: var(--vkui--elevation3, 0 4px 24px rgb(0 0 0 / 0.14));
+}
+:root.gc-vk .gc-vk-tabbar .vkuiTabbarItem__label {
+    font-size: 11px;
+    font-weight: 500;
+}
+/* Іконки дока — один розмір/stroke (lucide-animated SVG). */
+:root.gc-vk .gc-vk-tabbar .vkuiTabbarItem__in svg {
+    width: 26px;
+    height: 26px;
+    stroke-width: 2;
+    flex-shrink: 0;
+}
+:root.gc-vk .gc-vk-tabbar .vkuiTabbarItem--selected {
+    color: var(--vkui--color_text_accent, #3b82f6);
+}
+:root.gc-vk .gc-vk-sheet {
+    left: 10px !important;
+    right: 10px !important;
+    bottom: calc(82px + env(safe-area-inset-bottom, 0px)) !important;
+    border-radius: 24px;
+    background: var(--vkui--color_background_content);
+    box-shadow: var(--vkui--elevation3, 0 4px 24px rgb(0 0 0 / 0.16));
+}
+@media (max-width: 767px) {
+    :root.gc-vk .gc-vk-shell {
+        padding-left: 0 !important;
+        padding-right: 0 !important;
+        gap: 0;
+    }
+    :root.gc-vk :is(.glass, [data-slot='card'], .gc-post):not(.am *) {
+        border-radius: 12px;
+    }
+}
+
+/* Тексти тривог: на темному — пастельний відтінок типу, на світлому — насичений і затемнений. */
+.gc-alert-text {
+    color: var(--a-text);
+}
+:root[data-theme='light'] .gc-alert-text:not([data-on-dark] *) {
+    color: color-mix(in oklab, var(--a-hex) 58%, #000);
+}
+
+/* Кнопка дії під записом (реакція, коментарі, зберегти, поділитися) — пігулка VK. */
+.gc-vk-pill {
+    display: inline-flex;
+    height: 32px;
+    align-items: center;
+    gap: 6px;
+    border-radius: 9999px;
+    padding: 0 12px;
+    font-size: 13px;
+    font-weight: 500;
+    background: var(
+        --vkui--color_background_secondary_alpha,
+        rgb(255 255 255 / 0.06)
+    );
+    color: var(--vkui--color_text_subhead, rgb(255 255 255 / 0.7));
+    transition:
+        background 0.15s ease,
+        color 0.15s ease;
+}
+.gc-vk-pill:hover {
+    background: var(--vkui--color_background_secondary, rgb(255 255 255 / 0.1));
+    color: var(--vkui--color_text_accent, #fff);
+}
+.gc-vk-pill.is-on,
+.gc-vk-pill[aria-pressed='true'] {
+    color: var(--vkui--color_text_accent, #fff);
+    background: color-mix(
+        in oklab,
+        var(--vkui--color_background_accent, #2688eb) 14%,
+        transparent
+    );
+}
+/* Групи VKUI у вмісті — без зовнішніх відступів (між ними — space-y сторінки). */
+:root.gc-vk .gc-vk-group {
+    margin-inline: 0 !important;
+    margin-top: 0 !important;
+    padding: 0;
+}
+
+/* «Музика» у VKUI: кольори Apple-стилю (--am-*) беруться з токенів vk.com, шрифт — Montserrat. */
+html.gc-vk[data-theme] .am {
+    --am-bg: var(--vkui--color_background);
+    --am-bg2: var(--vkui--color_background_secondary);
+    --am-elevated: var(--vkui--color_background_content);
+    --am-label: var(--vkui--color_text_primary);
+    --am-label2: var(--vkui--color_text_secondary);
+    --am-label3: var(--vkui--color_text_tertiary);
+    --am-sep: var(--vkui--color_separator_primary);
+    --am-fill: var(--vkui--color_background_secondary_alpha);
+    --am-fill2: var(--vkui--color_background_secondary);
+    --am-accent: var(--vkui--color_text_accent);
+    --am-glass: var(--vkui--color_background_content);
+    --am-glass-rim: transparent;
+    --am-glass-shadow: var(--vkui--elevation2, 0 2px 24px rgb(0 0 0 / 0.08));
+    --am-tab-active: var(--vkui--color_background_secondary_alpha);
+    font-family: var(--font-sans);
+}
+html.gc-vk .am :is(.ios-glass, .ios-glass-bar) {
+    background: var(--vkui--color_background_content) !important;
+    background-image: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    border: 0 !important;
+    box-shadow: var(
+        --vkui--elevation2,
+        0 2px 24px rgb(0 0 0 / 0.08)
+    ) !important;
+}
+
+/* ==========================================================================
+   Темна тема як на референсі (ігровий дашборд): вугільне тло, трохи світліші картки з м'якою
+   об'ємною тінню, без ліній, великі заокруглення; акцент лишається неоновим.
+   ========================================================================== */
+html.gc-vk[data-theme='dark'] {
+    --vkui--color_background: #1c1d21;
+    --vkui--color_background_content: #25262b;
+    --vkui--color_background_secondary: #2d2e34;
+    --vkui--color_background_secondary_alpha: rgb(255 255 255 / 0.06);
+    --vkui--color_background_tertiary: #222327;
+    --vkui--color_background_modal: #2a2b31;
+    --vkui--color_field_background: #1f2025;
+    --vkui--color_field_border_alpha: rgb(255 255 255 / 0.05);
+    --vkui--color_separator_primary: rgb(255 255 255 / 0.06);
+    --vkui--color_text_secondary: #8d8f9a;
+    --vkui--color_text_subhead: #a3a5b0;
+    --vkui--color_icon_secondary: #8d8f9a;
+}
+html.gc-vk[data-theme='dark']
+    :is(
+        .glass,
+        [data-slot='card'],
+        .ios-arctic-card,
+        .gc-post,
+        .gc-vk-group
+    ):not(.am *):not(.glass .glass, [data-slot='card'] [data-slot='card']) {
+    border-radius: 20px !important;
+    box-shadow:
+        0 18px 40px -22px rgb(0 0 0 / 0.75),
+        inset 0 1px 0 0 rgb(255 255 255 / 0.03) !important;
+}
+html.gc-vk[data-theme='dark'] .vkuiGroup__modeCard {
+    background: #25262b !important;
+    border-radius: 20px !important;
+    box-shadow: 0 18px 40px -22px rgb(0 0 0 / 0.75) !important;
+}
+html.gc-vk[data-theme='dark'] .ios-glass-bar.ios-header-pill {
+    background: #25262b !important;
+    box-shadow: 0 18px 40px -22px rgb(0 0 0 / 0.8) !important;
+}
+html.gc-vk[data-theme='dark']
+    :is(.input-glass, [data-slot='input'], textarea, select):not(.am *) {
+    background-color: #1f2025 !important;
+    border-color: transparent !important;
+    box-shadow: inset 0 2px 6px rgb(0 0 0 / 0.35);
+}
+html.gc-vk[data-theme='dark'] .gc-vk-pill {
+    background: #2d2e34;
+    box-shadow: 0 6px 14px -10px rgb(0 0 0 / 0.8);
+}
