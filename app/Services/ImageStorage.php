@@ -6,16 +6,18 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Intervention\Image\Drivers\Gd\Driver;
+use Intervention\Image\Encoders\WebpEncoder;
 use Intervention\Image\ImageManager;
+use Intervention\Image\Interfaces\ImageManagerInterface;
 use RuntimeException;
 
 class ImageStorage
 {
-    private ImageManager $manager;
+    private ImageManagerInterface $manager;
 
     public function __construct()
     {
-        $this->manager = new ImageManager(new Driver);
+        $this->manager = ImageManager::usingDriver(Driver::class);
     }
 
     /**
@@ -43,7 +45,7 @@ class ImageStorage
             return ['path' => $path, 'mime' => 'image/gif', 'width' => $info[0], 'height' => $info[1], 'size' => $size];
         }
 
-        $image = $this->manager->read($file->getRealPath());
+        $image = $this->manager->decodePath($file->getRealPath());
 
         if ($cover !== null) {
             $image->cover($cover[0], $cover[1]);
@@ -51,7 +53,7 @@ class ImageStorage
             $image->scaleDown($maxSide, $maxSide);
         }
 
-        $encoded = $image->toWebp(quality: 84);
+        $encoded = $image->encode(new WebpEncoder(quality: 84));
         $path = $directory.'/'.Str::random(32).'.webp';
         $disk->put($path, (string) $encoded);
 

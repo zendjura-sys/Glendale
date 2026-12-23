@@ -54,7 +54,7 @@ use App\Support\Profile\GamerIds;
 use App\Support\Profile\ProfileTrack;
 use App\Support\ProfileBlocks;
 use App\Support\ProfileSkins;
-use chillerlan\QRCode\Output\QROutputInterface;
+use chillerlan\QRCode\Output\QRMarkupSVG;
 use chillerlan\QRCode\QRCode;
 use chillerlan\QRCode\QROptions;
 use Illuminate\Database\Eloquent\Collection;
@@ -403,7 +403,7 @@ class ProfileController extends Controller
 
         $url = route('profile.show', $user);
         $svg = (new QRCode(new QROptions([
-            'outputType' => QROutputInterface::MARKUP_SVG,
+            'outputInterface' => QRMarkupSVG::class,
             'outputBase64' => false,
             'quietzoneSize' => 2,
             'scale' => 6,

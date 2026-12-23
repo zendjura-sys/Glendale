@@ -5,6 +5,7 @@ namespace App\Services\Profile;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Intervention\Image\Drivers\Gd\Driver;
+use Intervention\Image\Encoders\WebpEncoder;
 use Intervention\Image\ImageManager;
 use Throwable;
 
@@ -29,9 +30,9 @@ class BadgeIcons
                 if (! $disk->exists($path)) {
                     return null;
                 }
-                $image = (new ImageManager(new Driver))->read($disk->get($path) ?? '');
+                $image = ImageManager::usingDriver(Driver::class)->decodeBinary($disk->get($path) ?? '');
                 $image->cover(self::SIZE, self::SIZE);
-                $disk->put($thumb, (string) $image->toWebp(quality: 88));
+                $disk->put($thumb, (string) $image->encode(new WebpEncoder(quality: 88)));
             } catch (Throwable $e) {
                 Log::warning('badges: thumbnail failed', ['path' => $path, 'error' => $e->getMessage()]);
 

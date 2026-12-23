@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Intervention\Image\Drivers\Gd\Driver;
+use Intervention\Image\Encoders\WebpEncoder;
 use Intervention\Image\ImageManager;
 use Throwable;
 
@@ -117,7 +118,7 @@ class GameLogoFetcher
     private function store(Game $game, string $binary, string $source): bool
     {
         try {
-            $image = (new ImageManager(new Driver))->read($binary);
+            $image = ImageManager::usingDriver(Driver::class)->decodeBinary($binary);
         } catch (Throwable) {
             return false;
         }
@@ -126,7 +127,7 @@ class GameLogoFetcher
         }
         $image->cover(min(self::SIZE, $image->width()), min(self::SIZE, $image->width()));
         $path = 'games/logos/'.Str::slug($game->slug).'-'.Str::random(8).'.webp';
-        Storage::disk('public')->put($path, (string) $image->toWebp(quality: 90));
+        Storage::disk('public')->put($path, (string) $image->encode(new WebpEncoder(quality: 90)));
         if ($game->logo_path) {
             Storage::disk('public')->delete($game->logo_path);
         }

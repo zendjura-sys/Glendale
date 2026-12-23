@@ -10,9 +10,9 @@
     "license": "MIT",
     "require": {
         "php": "^8.3",
-        "chillerlan/php-qrcode": "^5.0",
+        "chillerlan/php-qrcode": "^6.0",
         "inertiajs/inertia-laravel": "^3.0",
-        "intervention/image": "^3",
+        "intervention/image": "^4.4",
         "james-heinrich/getid3": "^1.9",
         "laravel/chisel": "^0.1.0",
         "laravel/fortify": "^1.37.2",

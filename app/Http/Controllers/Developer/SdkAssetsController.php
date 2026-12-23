@@ -6,7 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\DeveloperApp;
 use App\Support\I18n\Locales;
 use App\Support\I18n\Translations;
-use chillerlan\QRCode\Output\QROutputInterface;
+use chillerlan\QRCode\Output\QRMarkupSVG;
 use chillerlan\QRCode\QRCode;
 use chillerlan\QRCode\QROptions;
 use Illuminate\Http\Request;
@@ -115,7 +115,7 @@ class SdkAssetsController extends Controller
         $code = strtoupper((string) $request->query('code', ''));
         abort_unless(preg_match('/^[A-Z]{4}-?[A-Z]{4}$/', $code) === 1, 404);
         $svg = (new QRCode(new QROptions([
-            'outputType' => QROutputInterface::MARKUP_SVG,
+            'outputInterface' => QRMarkupSVG::class,
             'outputBase64' => false,
             'quietzoneSize' => 1,
             'scale' => 6,

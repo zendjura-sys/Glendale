@@ -7,6 +7,8 @@ use App\Models\FamilyReportProof;
 use Illuminate\Http\UploadedFile;
 use Intervention\Image\Drivers\Gd\Driver;
 use Intervention\Image\ImageManager;
+use Intervention\Image\Interfaces\ColorChannelInterface;
+use Intervention\Image\Interfaces\ColorInterface;
 use Throwable;
 
 /**
@@ -29,15 +31,15 @@ class ProofHasher
         $sha = (string) hash_file('sha256', $path);
 
         try {
-            $image = (new ImageManager(new Driver))->read($path);
+            $image = ImageManager::usingDriver(Driver::class)->decodePath($path);
             $width = $image->width();
             $height = $image->height();
-            $image->greyscale()->resize(9, 8);
+            $image->grayscale()->resize(9, 8);
 
             $bits = '';
             for ($y = 0; $y < 8; $y++) {
                 for ($x = 0; $x < 8; $x++) {
-                    $bits .= $this->luma($this->channels($image->pickColor($x, $y)->toArray())) > $this->luma($this->channels($image->pickColor($x + 1, $y)->toArray())) ? '1' : '0';
+                    $bits .= $this->luma($image->colorAt($x, $y)) > $this->luma($image->colorAt($x + 1, $y)) ? '1' : '0';
                 }
             }
             $phash = str_pad(base_convert(substr($bits, 0, 32), 2, 16), 8, '0', STR_PAD_LEFT)
@@ -103,32 +105,10 @@ class ProofHasher
         return ['duplicate' => null, 'similar' => array_values(array_unique($similar))];
     }
 
-    /**
-     * Channel values from Intervention Image color arrays are a list (R, G, B, …).
-     *
-     * @param  array<mixed>  $rgba
-     * @return list<int|float>
-     */
-    private function channels(array $rgba): array
+    /** Яскравість пікселя: перші три канали кольору — червоний, зелений, синій. */
+    private function luma(ColorInterface $color): float
     {
-        $channels = [];
-        foreach ($rgba as $value) {
-            if (is_int($value) || is_float($value)) {
-                $channels[] = $value;
-            }
-        }
-
-        return $channels;
-    }
-
-    /**
-     * @param  list<int|float>|array{0: int|float, 1: int|float, 2: int|float}  $rgba
-     */
-    private function luma(array $rgba): float
-    {
-        $red = array_key_exists(0, $rgba) ? (float) $rgba[0] : 0.0;
-        $green = array_key_exists(1, $rgba) ? (float) $rgba[1] : 0.0;
-        $blue = array_key_exists(2, $rgba) ? (float) $rgba[2] : 0.0;
+        [$red, $green, $blue] = array_map(fn (ColorChannelInterface $channel): float => (float) $channel->value(), array_values($color->channels()));
 
         return 0.299 * $red + 0.587 * $green + 0.114 * $blue;
     }
