@@ -17,6 +17,8 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 
 /**
+ * @property Carbon|null $raid_since
+ * @property Carbon|null $raid_until
  * @property int $id
  * @property string $slug
  * @property string $name
@@ -116,6 +118,8 @@ class Community extends Model
             'is_listed' => 'boolean',
             'guest_view' => 'boolean',
             'auto_join' => 'boolean',
+            'raid_since' => 'datetime',
+            'raid_until' => 'datetime',
             'join_password' => 'hashed',
         ];
     }

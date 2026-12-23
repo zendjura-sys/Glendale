@@ -18,6 +18,8 @@ import {
     RoleBadge,
     RoleTitleDialog,
 } from '@/components/communities/role-badge';
+import { RaidCard } from '@/components/communities/raid-card';
+import type { RaidState } from '@/components/communities/raid-card';
 import { roleLabels } from '@/components/communities/roles';
 import { CommunityAvatar } from '@/components/gc/community-avatar';
 import { UserAvatar } from '@/components/gc/user-avatar';
@@ -53,6 +55,8 @@ type Props = {
     isAdmin: boolean;
     /** Може розглядати заявки (адмін або роль із цим правом). */
     canReview: boolean;
+    /** Лише адміністраторам. */
+    raid: RaidState | null;
     counts: Record<Tab, number>;
     members: ScrollData<CommunityMemberItem>;
 };
@@ -71,6 +75,7 @@ export default function CommunityMembers({
     my,
     isAdmin,
     canReview,
+    raid,
     counts,
     members,
 }: Props) {
@@ -219,6 +224,8 @@ export default function CommunityMembers({
                         </label>
                     </div>
                 </section>
+
+                {raid && <RaidCard slug={community.slug} raid={raid} />}
 
                 {members.data.length === 0 ? (
                     <EmptyState

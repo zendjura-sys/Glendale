@@ -29,6 +29,7 @@ use App\Services\Chat\ChatStreaks;
 use App\Services\Chat\GroupStickers;
 use App\Services\Chat\LinkCards;
 use App\Services\Communities\CommunityChannels;
+use App\Services\Communities\RaidGuard;
 use App\Services\Communities\ReactionRoles;
 use App\Services\Communities\RoleMentions;
 use App\Services\Groups\GroupAudit;
@@ -932,6 +933,7 @@ class Messenger
         if ($conversation->community_channel_id !== null) {
             $channel = CommunityChannel::query()->with('community')->find($conversation->community_channel_id);
             abort_unless($channel !== null && app(CommunityChannels::class)->canPost($channel, $user), 403, 'У цьому каналі пишуть лише адміністратори.');
+            abort_if(app(RaidGuard::class)->silences($channel->community, $channel->community->membershipFor($user)), 403, 'У спільноті тимчасовий захист від нальоту — новачки зможуть писати трохи згодом.');
         }
         // Тайм-аут від адміністраторів: читати можна, писати — ні до вказаного часу.
         $me = $conversation->participantFor($user);

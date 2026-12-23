@@ -946,6 +946,8 @@ Route::middleware(['auth', 'verified.site', 'parental', 'uploads'])->group(funct
             Route::get('handbook', [CommunityController::class, 'page'])->defaults('page', 'handbook')->name('handbook');
             Route::post('queue/{post}', [CommunityController::class, 'approvePost'])->whereNumber('post')->name('queue.approve');
             Route::delete('queue/{post}', [CommunityController::class, 'rejectPost'])->whereNumber('post')->name('queue.reject');
+            Route::put('raid', [CommunityMemberController::class, 'raid'])->middleware('throttle:20,1')->name('raid');
+            Route::delete('raid/newcomers', [CommunityMemberController::class, 'clean'])->middleware('throttle:10,1')->name('raid.clean');
             Route::patch('members/{user}/title', [CommunityMemberController::class, 'title'])->name('members.title');
             Route::post('images/{field}', [CommunityController::class, 'updateImage'])->whereIn('field', ['avatar', 'cover'])->name('image');
             Route::post('join', [CommunityController::class, 'join'])->middleware('throttle:60,1')->name('join');

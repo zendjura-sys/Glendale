@@ -84,9 +84,7 @@ class MyReportsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final api = AppScope.read(context).session.api;
-    return Remote(
-      id: 'my_reports',
-      like: SkeletonLike.form,
+    return Remote(id: 'my_reports', like: SkeletonLike.table,
       load: () => api.get(Api.site('/settings/reports')),
       builder: (d, reload) {
         final rows = maps(d['reports']);

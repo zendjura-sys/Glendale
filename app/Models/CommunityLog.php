@@ -33,6 +33,9 @@ class CommunityLog extends Model
         'post.approve' => 'Схвалив запис',
         'post.reject' => 'Відхилив запис',
         'post.delete' => 'Видалив запис',
+        'raid.on' => 'Увімкнув захист від нальоту',
+        'raid.off' => 'Вимкнув захист від нальоту',
+        'raid.clean' => 'Прибрав людей після нальоту',
         'settings.update' => 'Змінив опис і налаштування',
         'settings.rules' => 'Змінив правила й модерацію',
         'settings.access' => 'Змінив доступ',
@@ -77,7 +80,7 @@ class CommunityLog extends Model
 
     /** Групи дій для фільтра журналу: назва → префікси дій. */
     public const GROUPS = [
-        'members' => ['label' => 'Учасники й ролі', 'prefixes' => ['member.', 'role.', 'points.']],
+        'members' => ['label' => 'Учасники й ролі', 'prefixes' => ['member.', 'role.', 'points.', 'raid.']],
         'content' => ['label' => 'Повідомлення й записи', 'prefixes' => ['message.', 'post.', 'wiki.', 'ama.']],
         'channels' => ['label' => 'Канали', 'prefixes' => ['channel.', 'category.', 'stickers.', 'topic.', 'template.']],
         'bots' => ['label' => 'Боти', 'prefixes' => ['bot.']],

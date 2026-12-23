@@ -7,6 +7,7 @@ use App\Models\CommunityLog;
 use App\Models\CommunityMember;
 use App\Models\User;
 use App\Services\Communities\CommunityPermissions;
+use App\Services\Communities\RaidGuard;
 use App\Services\CommunityService;
 use App\Services\FriendshipService;
 use Illuminate\Database\Eloquent\Builder;
@@ -68,6 +69,7 @@ class CommunityMemberController extends Controller
             'my' => $membership ? ['role' => $membership->role, 'status' => $membership->status] : null,
             'isAdmin' => $isAdmin,
             'canReview' => $canReview,
+            'raid' => $isAdmin ? app(RaidGuard::class)->state($community) : null,
             'counts' => [
                 'all' => $community->members_count,
                 'managers' => $community->activeMembers()->whereIn('role', CommunityMember::MANAGER_ROLES)->count(),
@@ -140,6 +142,27 @@ class CommunityMemberController extends Controller
         if ($request->user()->id !== $user->id) {
             CommunityLog::record($community, $request->user(), 'member.remove', $user);
         }
+
+        return back();
+    }
+
+    /** Захист від нальоту: увімкнути на годину чи вимкнути. */
+    public function raid(Request $request, Community $community, RaidGuard $guard): RedirectResponse
+    {
+        $this->authorizeAdmin($request, $community);
+        $on = $request->validate(['on' => ['required', 'boolean']])['on'];
+        $on ? $guard->start($community, $request->user()) : $guard->stop($community, $request->user());
+        Inertia::flash('toast', ['type' => 'success', 'message' => $on ? 'Захист увімкнено на годину.' : 'Захист вимкнено.']);
+
+        return back();
+    }
+
+    /** Прибрати всіх, хто зайшов під час нальоту. */
+    public function clean(Request $request, Community $community, RaidGuard $guard): RedirectResponse
+    {
+        $this->authorizeAdmin($request, $community);
+        $count = $guard->removeNewcomers($community, $request->user());
+        Inertia::flash('toast', ['type' => 'success', 'message' => "Прибрано людей: {$count}."]);
 
         return back();
     }

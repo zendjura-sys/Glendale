@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Notifications\CommunityActivity;
 use App\Services\Chat\ChatBots;
 use App\Services\Communities\CommunityChannels;
+use App\Services\Communities\RaidGuard;
 use App\Support\Plugins\Plugins;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
@@ -80,6 +81,8 @@ class CommunityService
     public function join(Community $community, User $user, bool $invited = false, ?string $password = null, array $answers = []): string
     {
         $existing = $community->membershipFor($user);
+        // Під час нальоту вступають лише за заявкою — навіть із посиланням чи паролем.
+        $raid = ! $community->auto_join && ! $user->isStaff() && app(RaidGuard::class)->active($community);
         // Правила при вступі: спершу «Погоджуюся з правилами» (позначка живе 2 години).
         if (! $existing && ! $invited && $community->rulesRequired() && ! $user->isStaff()
             && ! Cache::has(self::rulesKey($community, $user))) {
@@ -93,7 +96,7 @@ class CommunityService
         }
 
         if ($existing) {
-            if ($invited && $existing->status === CommunityMember::STATUS_PENDING) {
+            if ($invited && ! $raid && $existing->status === CommunityMember::STATUS_PENDING) {
                 $existing->update(['status' => CommunityMember::STATUS_ACTIVE]);
                 $this->recount($community);
                 app(CommunityWall::class)->welcome($community, $user);
@@ -103,7 +106,7 @@ class CommunityService
             return $existing->fresh()->status;
         }
 
-        $status = $invited || $byPassword || ! $community->isClosed() ? CommunityMember::STATUS_ACTIVE : CommunityMember::STATUS_PENDING;
+        $status = ! $raid && ($invited || $byPassword || ! $community->isClosed()) ? CommunityMember::STATUS_ACTIVE : CommunityMember::STATUS_PENDING;
 
         $community->memberships()->create([
             'user_id' => $user->id,
@@ -120,6 +123,7 @@ class CommunityService
         }
 
         $this->recount($community);
+        app(RaidGuard::class)->joined($community);
 
         return $status;
     }
@@ -235,7 +239,7 @@ class CommunityService
 
     public function canPost(Community $community, ?CommunityMember $membership): bool
     {
-        if (! $membership?->isActive()) {
+        if (! $membership?->isActive() || app(RaidGuard::class)->silences($community, $membership)) {
             return false;
         }
 

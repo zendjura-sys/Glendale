@@ -1459,6 +1459,8 @@ Route::prefix('v1')->group(function () {
                 Route::post('ai/description', [AiController::class, 'description'])->middleware('throttle:10,1');
                 Route::post('images/{field}', [CommunityController::class, 'updateImage'])->whereIn('field', ['avatar', 'cover']);
                 Route::get('members', [CommunityMemberController::class, 'index']);
+                Route::put('raid', [CommunityMemberController::class, 'raid'])->middleware('throttle:20,1');
+                Route::delete('raid/newcomers', [CommunityMemberController::class, 'clean'])->middleware('throttle:10,1');
                 Route::post('members/{user}/approve', [CommunityMemberController::class, 'approve']);
                 Route::delete('members/{user}/request', [CommunityMemberController::class, 'decline']);
                 Route::patch('members/{user}', [CommunityMemberController::class, 'role']);

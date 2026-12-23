@@ -1198,6 +1198,41 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
     if (await attempt(context, action)) _load(reset: true);
   }
 
+  /// Захист від нальоту: лише адміністраторам.
+  Widget _raidCard(Map<String, dynamic> raid) {
+    final active = raid['active'] == true;
+    final count = intOf(raid['newcomers']);
+    final until = DateTime.tryParse('${raid['until']}')?.toLocal();
+    final time = until == null ? '' : '${until.hour.toString().padLeft(2, '0')}:${until.minute.toString().padLeft(2, '0')}';
+    final path = Api.site('/c/${widget.slug}/raid');
+    return Glass(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        CardTitle(active ? tr('Захист від нальоту діє до {time}', {'time': time}) : tr('Захист від нальоту'), icon: active ? LucideIcons.shieldAlert : LucideIcons.shieldCheck),
+        const SizedBox(height: 4),
+        Text(
+          active
+              ? tr('Вступ лише за заявкою, новачки не пишуть. Зайшло під час нальоту: {count}.', {'count': count})
+              : tr('Вмикається сам, коли масово заходять чужі. Можна ввімкнути й вручну — на годину.'),
+          style: body(13, color: muted),
+        ),
+        const SizedBox(height: 10),
+        if (active && count > 0) ...[
+          GhostButton(
+            label: tr('Прибрати новачків'),
+            icon: LucideIcons.userRoundMinus,
+            color: dangerSoft,
+            onPressed: () async {
+              if (!await confirm(context, tr('Прибрати всіх, хто зайшов під час нальоту: {count}? Керівників це не зачепить.', {'count': count}), action: tr('Прибрати'), danger: true)) return;
+              await _act(() => api.delete('$path/newcomers'));
+            },
+          ),
+          const SizedBox(height: 8),
+        ],
+        GhostButton(label: active ? tr('Вимкнути') : tr('Увімкнути'), onPressed: () => _act(() => api.put(path, {'on': !active}))),
+      ]),
+    );
+  }
+
   Future<void> _memberMenu(Map<String, dynamic> member) async {
     final myRole = text(mapOf(page['my'])['role']);
     final username = member['username'];
@@ -1273,6 +1308,7 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
             ),
           ]),
         ),
+        if (page['raid'] is Map) ...[const SizedBox(height: 12), _raidCard(mapOf(page['raid']))],
         const SizedBox(height: 12),
         if (loading && items.isEmpty)
           const ListSkeleton(id: 'community_members', like: SkeletonLike.people, rows: 5)
