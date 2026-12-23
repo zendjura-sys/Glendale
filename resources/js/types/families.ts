@@ -21,6 +21,8 @@ export type GtaServerCard = {
     stats_updated_at: string | null;
     is_featured: boolean;
     is_verified?: boolean;
+    /** Безкоштовне партнерство з GameCon (не просування). */
+    is_partner?: boolean;
     families_count: number;
     votes_month?: number;
     /** Платне просування: top, highlight, banner. */
@@ -208,6 +210,35 @@ export type ReportConfig = {
     today: string;
     min_date: string;
     templates?: ReportTemplate[];
+};
+
+/** Чернетка звіту: бачить лише автор, доки сам не надішле. */
+export type ReportDraft = {
+    id: number;
+    type: ReportType;
+    type_label: string;
+    event_date: string;
+    data: Partial<{
+        for: 'self' | 'friend' | null;
+        beneficiary_id: number | string | null;
+        wins: number | string | null;
+        losses: number | string | null;
+        hours: (number | string)[] | null;
+        tier: 'light' | 'medium' | 'heavy' | null;
+        count: number | string | null;
+        amount: number | string | null;
+    }>;
+    description: string | null;
+    game: string | null;
+    source: 'site' | 'pc';
+    expired: boolean;
+    updated_at: string;
+    shots: {
+        id: number;
+        url: string;
+        width: number | null;
+        height: number | null;
+    }[];
 };
 
 /** Особистий шаблон звіту: усе, крім дати й доказів. */

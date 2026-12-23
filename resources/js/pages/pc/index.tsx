@@ -55,6 +55,8 @@ type Props = {
     }[];
     replay: boolean;
     hud: boolean;
+    chat_overlay: boolean;
+    report_shots: boolean;
 };
 
 function Toggle({
@@ -117,7 +119,15 @@ function Section({
 }
 
 /** «ПК-програма»: мої ігри з лаунчерів, «Не турбувати» в грі, мій FPS і гарячі клавіші. */
-export default function PcPage({ library, focus, fps, replay, hud }: Props) {
+export default function PcPage({
+    library,
+    focus,
+    fps,
+    replay,
+    hud,
+    chat_overlay,
+    report_shots,
+}: Props) {
     const [settings, setSettings] = useState(focus?.settings ?? null);
     const save = async (patch: Partial<FocusSettings>) => {
         if (!settings) return;
@@ -152,6 +162,22 @@ export default function PcPage({ library, focus, fps, replay, hud }: Props) {
                       tr(
                           'Показники в куті гри: FPS, пінг, процесор і відеокарта',
                       ),
+                  ],
+              ] as [string, string][])
+            : []),
+        ...(report_shots
+            ? ([
+                  [
+                      'Ctrl+Shift+D',
+                      tr('Кадр у чернетку звіту сім’ї, надсилаєте ви самі'),
+                  ],
+              ] as [string, string][])
+            : []),
+        ...(chat_overlay
+            ? ([
+                  [
+                      'Ctrl+Shift+Y',
+                      tr('Швидка відповідь у чат, не виходячи з гри'),
                   ],
               ] as [string, string][])
             : []),

@@ -5,6 +5,7 @@ import {
     BarChart3,
     Check,
     ClipboardCheck,
+    Handshake,
     Plus,
     Target,
     Users,
@@ -13,6 +14,8 @@ import {
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { ServerCommunityPanel } from '@/components/servers/server-community';
+import { ServerPartnershipPanel } from '@/components/servers/server-partner';
+import type { PartnershipData } from '@/components/servers/server-partner';
 import { api } from '@/lib/api';
 import { timeAgo } from '@/lib/format';
 import { tr } from '@/lib/i18n';
@@ -68,6 +71,7 @@ type Props = {
         totals: Record<string, number>;
         previous_views: number;
     };
+    partnership: PartnershipData | null;
     tab: string;
 };
 
@@ -84,6 +88,9 @@ export default function ServerManage(props: Props) {
             : []),
         ...(quests ? [['quests', tr('Квести'), Target] as const] : []),
         ['community', tr('Спільнота'), Users],
+        ...(props.partnership
+            ? [['partnership', tr('Партнерство'), Handshake] as const]
+            : []),
     ] as const;
     const [tab, setTab] = useState(
         tabs.some((t) => t[0] === props.tab) ? props.tab : 'overview',
@@ -155,6 +162,12 @@ export default function ServerManage(props: Props) {
                 )}
                 {tab === 'community' && (
                     <ServerCommunityPanel slug={server.slug} />
+                )}
+                {tab === 'partnership' && props.partnership && (
+                    <ServerPartnershipPanel
+                        slug={server.slug}
+                        data={props.partnership}
+                    />
                 )}
             </div>
         </>

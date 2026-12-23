@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
 import { ServerVerifiedBadge } from '@/components/servers/server-verified';
+import { ServerPartnerBadge } from '@/components/servers/server-partner';
 import {
     Check,
     Copy,
@@ -144,6 +145,7 @@ export function ServerCard({
                             {server.name}
                         </h3>
                         {server.is_verified && <ServerVerifiedBadge />}
+                        {server.is_partner && <ServerPartnerBadge />}
                         {server.is_featured && (
                             <Sparkles className="size-4 shrink-0 text-amber-300" />
                         )}
@@ -259,6 +261,9 @@ export function ServerRow({ server }: { server: GtaServerCard }) {
                     <span className="break-words">{server.name}</span>
                     {server.is_verified && (
                         <ServerVerifiedBadge className="size-3.5" />
+                    )}
+                    {server.is_partner && (
+                        <ServerPartnerBadge className="px-1.5 py-px text-[11px]" />
                     )}
                     {server.is_featured && (
                         <Sparkles className="size-3.5 shrink-0 text-amber-300" />

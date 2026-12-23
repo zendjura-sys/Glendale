@@ -205,6 +205,11 @@ function groups(): { title: string; description: string; items: Item[] }[] {
                     href: '/admin/servers',
                     icon: Server,
                 },
+                {
+                    label: tr('Сервери-партнери'),
+                    href: '/admin/server-partners',
+                    icon: Handshake,
+                },
                 { label: tr('Ігри'), href: '/admin/games', icon: Gamepad2 },
                 { label: tr('Фото'), href: '/admin/photos', icon: Images },
             ],
