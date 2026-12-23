@@ -164,6 +164,9 @@ type Props = {
     community_rating: CommunityRatingData | null;
     backlog?: BacklogStatus | null;
     backlog_on?: boolean;
+    page_title?: string;
+    /** Жанр → адреса його добірки (лише якщо така є). */
+    genre_links?: Record<string, string>;
     wallpapers?: string[];
     soundtracks?: Soundtrack[] | null;
     can_curate: boolean;
@@ -354,6 +357,8 @@ export default function GameShow({
     community_rating,
     backlog = null,
     backlog_on = false,
+    page_title,
+    genre_links = {},
     wallpapers = [],
     soundtracks = null,
     can_curate,
@@ -452,7 +457,7 @@ export default function GameShow({
                     }}
                 />
             )}
-            <Head title={game.name} />
+            <Head title={page_title ?? game.name} />
             <Link
                 href="/games"
                 className="mb-3 inline-flex items-center gap-1.5 text-sm text-white/55 hover:text-white"
@@ -584,7 +589,10 @@ export default function GameShow({
                             {game.genres.map((g) => (
                                 <Link
                                     key={g}
-                                    href={`/games?genre=${encodeURIComponent(g)}`}
+                                    href={
+                                        genre_links[g] ??
+                                        `/games?genre=${encodeURIComponent(g)}`
+                                    }
                                     className="gc-solid-2 rounded-lg px-2.5 py-1 text-xs text-white/70 hover:bg-white/10"
                                 >
                                     {g}

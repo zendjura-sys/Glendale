@@ -6,13 +6,16 @@ import {
     Server,
     ShieldHalf,
     UserPlus,
+    UsersRound,
 } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
 import { useState } from 'react';
+import { Crumbs, LinkGroups } from '@/components/public/catalog-links';
+import type { LinkGroup } from '@/components/public/catalog-links';
 import { tr } from '@/lib/i18n';
 
 type Entity = {
-    kind: 'movie' | 'server' | 'clan';
+    kind: 'movie' | 'server' | 'clan' | 'family';
     title: string;
     subtitle: string | null;
     image: string | null;
@@ -20,12 +23,20 @@ type Entity = {
     description: string | null;
     facts: { label: string; value: string }[];
     cta: string;
+    page_title?: string;
+    crumbs?: { title: string; href: string }[];
+    links?: LinkGroup[];
 };
 
-const ICONS = { movie: Clapperboard, server: Server, clan: ShieldHalf };
+const ICONS = {
+    movie: Clapperboard,
+    server: Server,
+    clan: ShieldHalf,
+    family: UsersRound,
+};
 
 /**
- * Тайтл кіно, сервер чи клан для гостя й пошуковика: назва, картинка, факти, опис і запрошення увійти.
+ * Тайтл кіно, сервер, сім’я чи клан для гостя й пошуковика: назва, картинка, факти, опис і запрошення увійти.
  * Учасник за тим самим адресом бачить повну сторінку.
  */
 export default function PublicEntity({ entity }: { entity: Entity }) {
@@ -36,12 +47,13 @@ export default function PublicEntity({ entity }: { entity: Entity }) {
 
     return (
         <>
-            <Head title={entity.title} />
+            <Head title={entity.page_title ?? entity.title} />
             <motion.article
                 initial={reduce ? false : { opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 className="mx-auto w-full max-w-4xl space-y-4 px-1 py-4"
             >
+                {entity.crumbs && <Crumbs items={entity.crumbs} />}
                 <section className="gc-solid relative overflow-hidden rounded-3xl">
                     {entity.cover && (
                         <div className="absolute inset-0">
@@ -132,6 +144,7 @@ export default function PublicEntity({ entity }: { entity: Entity }) {
                         </Link>
                     </div>
                 </section>
+                {entity.links && <LinkGroups groups={entity.links} />}
             </motion.article>
         </>
     );

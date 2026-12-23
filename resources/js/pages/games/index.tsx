@@ -29,6 +29,7 @@ import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Pagination } from '@/components/gc/admin';
 import { EmptyState } from '@/components/gc/widget';
+import { CollectionLinks } from '@/components/public/catalog-links';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -61,6 +62,8 @@ type Props = {
     platforms: Record<string, string>;
     letters: string[];
     total: number;
+    /** Жанри, що мають власну сторінку добірки. */
+    collections?: { title: string; href: string; count: number }[];
 };
 
 const ALPHABET = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split(''), '#'];
@@ -181,6 +184,7 @@ export default function GamesIndex({
     genres,
     letters,
     total,
+    collections = [],
 }: Props) {
     const [q, setQ] = useState(filters.q);
     const collectionsOn = usePlugin('game_collections');
@@ -620,6 +624,9 @@ export default function GamesIndex({
                 </div>
             )}
             <Pagination data={games} />
+            <div className="mt-6">
+                <CollectionLinks links={collections} />
+            </div>
             <p className="mt-6 text-center text-xs text-white/30">
                 {tr('Дані каталогу —')}{' '}
                 <a

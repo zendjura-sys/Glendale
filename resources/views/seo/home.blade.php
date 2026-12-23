@@ -40,6 +40,20 @@
         </ul>
     </section>
 
+    @php
+        $seoCatalogs = array_filter(['games' => 'Каталог ігор', 'servers' => 'Сервери GTA', 'families' => 'Сім’ї на серверах GTA', 'clans' => 'Клани й гільдії'], fn ($kind) => app(\App\Support\Modules\ModuleManager::class)->enabled($kind), ARRAY_FILTER_USE_KEY);
+    @endphp
+    @if ($seoCatalogs)
+        <section>
+            <h2>Відкриті каталоги</h2>
+            <ul>
+                @foreach ($seoCatalogs as $kind => $title)
+                    <li><a href="{{ url('/'.$kind) }}">{{ $title }}</a></li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
+
     <footer>
         <h2>Контакти</h2>
         <p>

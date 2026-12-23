@@ -225,6 +225,7 @@ const PUBLIC_PAGES = new Set([
     'transparency',
     'app/index',
     'public/entity',
+    'public/directory',
     // Розробникам: документація й плагіни відкриті гостям.
     'developers/index',
     'developers/oauth',

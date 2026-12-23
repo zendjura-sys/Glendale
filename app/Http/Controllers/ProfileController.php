@@ -94,7 +94,7 @@ class ProfileController extends Controller
         }
         $viewer = $request->user();
         if ($user->isFrozen() && ! $viewer?->is($user) && ! $viewer?->isStaff()) {
-            return Inertia::render('profile/frozen', ['name' => $user->name]);
+            return Inertia::render('profile/frozen', ['name' => $user->name])->withViewData(['seoNoindex' => true]);
         }
         if ($viewer && ! $viewer->is($user) && $user->pref('show_visitors')) {
             ProfileVisit::query()->updateOrCreate(

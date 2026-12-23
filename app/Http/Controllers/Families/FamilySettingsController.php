@@ -239,6 +239,7 @@ class FamilySettingsController extends FamilyBaseController
             'newbies.days' => ['sometimes', 'integer', 'min:0', 'max:90'],
             'newbies.probation_days' => ['sometimes', 'integer', 'min:0', 'max:60'],
             'sections.daily' => ['sometimes', 'boolean'],
+            'public.page' => ['sometimes', 'boolean'],
             'newbies.to_rank' => ['sometimes', 'integer', 'min:2', 'max:'.(Family::DEPUTY_RANK - 1)],
         ]);
 

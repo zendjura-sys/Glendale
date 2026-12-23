@@ -17,6 +17,8 @@ use App\Services\Games\GameLeaderboard;
 use App\Services\Games\PosterPalette;
 use App\Services\Presence\PlayingStatus;
 use App\Services\SavedItems;
+use App\Services\Seo\PublicCatalog;
+use App\Services\Seo\RelatedLinks;
 use App\Services\Thanks;
 use App\Support\Modules\ModuleManager;
 use App\Support\PageSeo;
@@ -127,10 +129,8 @@ class GameController extends Controller
 
         return $request->expectsJson() && ! $request->header('X-Inertia')
             ? response()->json($props)
-            : Inertia::render('games/index', $props)->withViewData([
-                'seoTitle' => 'Каталог ігор',
-                'seoDescription' => 'Каталог мультиплеєрних ігор на GameCon: ПК, консолі й телефони. Тімейти, клани, гайди, оцінки гравців і знижки.',
-            ]);
+            : Inertia::render('games/index', [...$props, 'collections' => array_map(fn (array $c) => ['title' => $c['value'], 'href' => $c['path'], 'count' => $c['count']], $collections = app(PublicCatalog::class)->collections('games'))])
+                ->withViewData(PageSeo::games(array_values($games->items()), $collections, $games->currentPage(), $games->lastPage(), $request));
     }
 
     /**
@@ -147,7 +147,7 @@ class GameController extends Controller
         return Inertia::defer(fn () => $palettes->resolve($poster), 'palette');
     }
 
-    public function show(Request $request, Game $game, PlayingStatus $playing, FriendshipService $friendships): Response|JsonResponse
+    public function show(Request $request, Game $game, PlayingStatus $playing, FriendshipService $friendships, RelatedLinks $related): Response|JsonResponse
     {
         abort_unless($game->is_published || $request->user()?->isStaff(), 404);
 
@@ -241,8 +241,9 @@ class GameController extends Controller
             return response()->json($props);
         }
 
-        return Inertia::render('games/show', $props)
-            ->withViewData(PageSeo::game($game, is_array($props['community_rating']) ? $props['community_rating'] : null));
+        $seo = PageSeo::game($game, is_array($props['community_rating']) ? $props['community_rating'] : null, $related->game($game));
+
+        return Inertia::render('games/show', [...$props, 'page_title' => $seo['seoTitle'], 'genre_links' => $related->genres($game)])->withViewData($seo);
     }
 
     public function collections(Request $request, Game $game): RedirectResponse

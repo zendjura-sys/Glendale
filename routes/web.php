@@ -136,6 +136,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProfileSocialController;
 use App\Http\Controllers\PromoController;
 use App\Http\Controllers\ProtectController;
+use App\Http\Controllers\PublicDirectoryController;
 use App\Http\Controllers\PublicPageController;
 use App\Http\Controllers\QuestController;
 use App\Http\Controllers\RailController;
@@ -258,7 +259,7 @@ Route::get('pricing', [LegalController::class, 'pricing'])->name('legal.pricing'
 // Журнал змін (№285) — відкритий усім.
 Route::inertia('changelog', 'changelog')->name('changelog');
 Route::get('sitemap.xml', SitemapController::class)->middleware('throttle:30,1')->name('sitemap');
-Route::get('sitemaps/{part}.xml', [SitemapController::class, 'part'])->where('part', '[a-z]+')->middleware('throttle:60,1')->name('sitemap.part');
+Route::get('sitemaps/{part}.xml', [SitemapController::class, 'part'])->where('part', '[a-z]+(-[0-9]+)?')->middleware('throttle:60,1')->name('sitemap.part');
 Route::get('contacts', [LegalController::class, 'contacts'])->name('legal.contacts');
 
 // Сторінка статусу й картки для прев’ю посилань — відкриті без входу.
@@ -320,6 +321,20 @@ Route::middleware('guest')->prefix('login/app')->name('login.app.')->group(funct
 });
 Route::get('app-login/{id}', [AppLoginController::class, 'open'])->whereUuid('id')->middleware('throttle:60,1')->name('app-login.open');
 Route::get('.well-known/assetlinks.json', AppLinksController::class)->middleware('throttle:60,1')->name('app-links');
+
+// Добірки з власними адресами: ігри за жанром, сервери за мовою чи клієнтом, сім’ї сервера, клани гри.
+// До груп за входом, щоб «servers/language/uk» не прочиталося як сторінка сервера «language».
+Route::middleware('throttle:120,1')->group(function () {
+    foreach (['games' => 'genre', 'servers' => 'language|client|platform|mode|region', 'families' => 'server', 'clans' => 'game'] as $kind => $types) {
+        Route::get($kind.'/{type}/{value}', [PublicDirectoryController::class, 'collection'])->defaults('kind', $kind)
+            ->where(['type' => $types, 'value' => '[A-Za-z0-9-]+'])->name('collections.'.$kind);
+    }
+});
+// Каталоги: учасник бачить свій розділ, гість і пошуковик — список відкритих сторінок.
+Route::get('servers', [PublicDirectoryController::class, 'servers'])->middleware(['parental', 'module:servers'])->name('servers.index');
+Route::get('families', [PublicDirectoryController::class, 'families'])->middleware(['parental', 'module:families'])->name('families.index');
+Route::get('clans', [PublicDirectoryController::class, 'clans'])->middleware(['parental', 'module:clans'])->name('clans.index');
+Route::get('f/{family}', [PublicPageController::class, 'family'])->middleware(['parental', 'module:families'])->name('families.show');
 
 Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
     // Обговорення: сторінка розділу й дії (той самий набір шляхів — у застосунку й мосту).
@@ -1184,7 +1199,6 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
 
     // Клани й гільдії мультиплеєрних ігор.
     Route::prefix('clans')->name('clans.')->middleware('module:clans')->group(function () {
-        Route::get('/', [ClanController::class, 'index'])->name('index');
         Route::get('create', [ClanController::class, 'create'])->name('create');
         Route::post('/', [ClanController::class, 'store'])->middleware('throttle:10,1')->name('store');
         // Ліга кланів: таблиця сезону; сезони й спірні матчі веде персонал.
@@ -1299,7 +1313,6 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
     });
 
     Route::prefix('servers')->name('servers.')->middleware('module:servers')->group(function () {
-        Route::get('/', [ServerController::class, 'index'])->name('index');
         Route::get('compare', [ServerController::class, 'compare'])->name('compare');
         Route::get('seek', [ServerCommunityController::class, 'seek'])->name('seek');
         Route::post('seek', [ServerCommunityController::class, 'seekPost'])->middleware('throttle:5,10')->name('seek.store');
@@ -1490,12 +1503,10 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
     });
 
     Route::middleware('module:families')->group(function () {
-        Route::get('families', [Families\FamilyController::class, 'index'])->name('families.index');
         Route::get('families/create', [Families\FamilyController::class, 'create'])->name('families.create');
         Route::post('families', [Families\FamilyController::class, 'store'])->middleware('throttle:5,10')->name('families.store');
 
         Route::prefix('f/{family}')->name('families.')->scopeBindings()->group(function () {
-            Route::get('/', [Families\FamilyController::class, 'show'])->name('show');
             Route::post('apply', [Families\FamilyController::class, 'apply'])->middleware('throttle:10,10')->name('apply');
             Route::post('block', [Families\FamilyController::class, 'block'])->middleware('throttle:20,1')->name('block');
             Route::delete('block/{user}', [Families\FamilyController::class, 'unblock'])->withoutScopedBindings()->name('unblock');
