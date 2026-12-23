@@ -85,7 +85,11 @@ class ChatOverlay
         ];
     }
 
-    /** Чому мовчимо: ручне «Не турбувати», автоматичне на час гри чи режим стримера. */
+    /**
+     * Чому мовчимо: ручне «Не турбувати», автоматичне на час гри чи режим стримера.
+     *
+     * @return 'dnd'|'focus'|'streamer'|null
+     */
     private function quiet(User $user, bool $duringFocus, bool $streaming): ?string
     {
         return match (true) {
