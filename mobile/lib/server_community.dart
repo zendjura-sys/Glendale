@@ -6,6 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'api.dart';
 import 'i18n.dart';
 import 'state.dart';
+import 'skeletons.dart';
 import 'theme.dart';
 import 'widgets.dart';
 import 'media_pick.dart';
@@ -589,7 +590,7 @@ class ServerSeekScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final api = AppScope.of(context).session.api;
-    return Remote(
+    return Remote(id: 'server_seek', like: SkeletonLike.listing,
       load: () => api.get(Api.site('/servers/seek')),
       builder: (data, reload) {
         final kinds = mapOf(data['kinds']);

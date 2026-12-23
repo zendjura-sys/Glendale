@@ -548,7 +548,7 @@ class _HallOfFameScreenState extends State<HallOfFameScreen> {
   Widget build(BuildContext context) {
     final d = data;
     if (d == null) {
-      return error == null ? const ScreenSkeleton() : Center(child: Padding(padding: const EdgeInsets.all(20), child: EmptyState(icon: LucideIcons.trophy, title: tr('Зал слави'), text: '$error')));
+      return error == null ? const ScreenSkeleton(id: 'hall_of_fame', like: SkeletonLike.table) : Center(child: Padding(padding: const EdgeInsets.all(20), child: EmptyState(icon: LucideIcons.trophy, title: tr('Зал слави'), text: '$error')));
     }
     final families = mapOf(d['families']);
     final current = maps(families['current']);

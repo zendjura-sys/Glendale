@@ -232,7 +232,7 @@ class _FamilyWidgetSettingsState extends State<FamilyWidgetSettings> {
           tr('Додайте віджет GameCon на головний екран телефона (довге натискання на екран → Віджети). Тут оберіть, що на ньому показувати.'),
           style: body(13, color: muted),
         ),
-        if (loading) const ListSkeleton(rows: 3),
+        if (loading) const ListSkeleton(id: 'family_widget', like: SkeletonLike.switches),
         if (!loading && families.length > 1) ...[
           const SizedBox(height: 12),
           Text(tr('Сім’я'), style: body(12.5, color: muted, weight: FontWeight.w700)),

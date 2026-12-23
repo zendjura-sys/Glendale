@@ -375,7 +375,7 @@ class _CommunityGrowthScreenState extends State<CommunityGrowthScreen> {
     if (roles == null) {
       return error != null
           ? ScreenScroll(onRefresh: _load, children: [EmptyState(icon: LucideIcons.lock, title: tr('Доступно учасникам спільноти'), text: '$error')])
-          : const LoadingSkeleton();
+          : const ScreenSkeleton(id: 'community_growth', like: SkeletonLike.settings);
     }
     return ScreenScroll(onRefresh: _load, children: [
       PageTitle(tr('Ролі й партнери'), subtitle: tr('Оберіть свої ролі, дивіться анонси дружніх спільнот.')),
@@ -393,7 +393,7 @@ class CommunitySeasonScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final api = AppScope.read(context).session.api;
-    return Remote(
+    return Remote(id: 'community_season', like: SkeletonLike.table,
       load: () => api.get(Api.site('/community-season')),
       builder: (data, reload) {
         Widget row(Map<String, dynamic> x) {

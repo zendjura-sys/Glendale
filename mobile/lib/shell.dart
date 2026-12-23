@@ -23,6 +23,7 @@ import 'seasonal.dart';
 import 'player_view.dart';
 import 'state.dart';
 import 'backgrounds.dart';
+import 'skeletons.dart';
 import 'theme.dart';
 import 'call_stage.dart';
 import 'voice_live.dart';
@@ -519,7 +520,7 @@ class _NotificationsListState extends State<NotificationsList> {
 
   @override
   Widget build(BuildContext context) {
-    return Remote(
+    return Remote(id: 'notifications', like: SkeletonLike.activity,
       watch: section,
       load: () => widget.session.api.get(section.isEmpty ? '/api/v1/notifications' : '/api/v1/notifications?section=${Uri.encodeQueryComponent(section)}'),
       builder: (data, reload) {

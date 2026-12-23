@@ -445,7 +445,7 @@ class _MovieScreenState extends State<MovieScreen> {
     final page = data;
     if (page == null) {
       return error == null
-          ? const ListSkeleton(rows: 6)
+          ? const ScreenSkeleton(id: 'movie', like: SkeletonLike.movie)
           : Center(child: Padding(padding: const EdgeInsets.all(20), child: EmptyState(icon: LucideIcons.film, title: tr('Фільм недоступний'), text: '$error')));
     }
     final movie = mapOf(page['movie']);

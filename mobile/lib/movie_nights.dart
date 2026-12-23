@@ -5,6 +5,7 @@ import 'api.dart';
 import 'cinema_ui.dart';
 import 'i18n.dart';
 import 'state.dart';
+import 'skeletons.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -41,7 +42,7 @@ class _MovieNightsScreenState extends State<MovieNightsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Remote(
+    return Remote(id: 'movie_nights', like: SkeletonLike.listing,
       watch: _version,
       load: () => api.get(Api.site('/cinema/nights')),
       builder: (data, reload) {

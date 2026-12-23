@@ -1022,7 +1022,7 @@ Future<void> showLyricsSheet(BuildContext context, Map<String, dynamic> track) {
     builder: (sheet) => FutureBuilder<Lyrics?>(
       future: future,
       builder: (context, snapshot) {
-        if (snapshot.connectionState != ConnectionState.done) return const LoadingSkeleton();
+        if (snapshot.connectionState != ConnectionState.done) return const LoadingSkeleton(id: 'lyrics', like: SkeletonLike.lines);
         final lyrics = snapshot.data;
         if (lyrics == null) return NoLyrics(color: muted);
         return SingleChildScrollView(

@@ -9,6 +9,7 @@ import 'api.dart';
 import 'cinema.dart';
 import 'i18n.dart';
 import 'state.dart';
+import 'skeletons.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -354,7 +355,7 @@ class _MovieListsScreenState extends State<MovieListsScreen> {
   @override
   Widget build(BuildContext context) {
     final api = AppScope.read(context).session.api;
-    return Remote(
+    return Remote(id: 'movie_lists', like: SkeletonLike.listing,
       watch: tab,
       load: () => api.get(Api.site('/cinema/lists?tab=$tab')),
       builder: (d, reload) {
@@ -385,7 +386,7 @@ class MovieListScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final api = AppScope.read(context).session.api;
-    return Remote(
+    return Remote(id: 'movie_list', like: SkeletonLike.listing,
       load: () => api.get(Api.site('/cinema/lists/$id')),
       builder: (d, reload) {
         final list = mapOf(d['list']);
@@ -575,7 +576,7 @@ class _MovieReviewsFeedScreenState extends State<MovieReviewsFeedScreen> {
   @override
   Widget build(BuildContext context) {
     final api = AppScope.read(context).session.api;
-    return Remote(
+    return Remote(id: 'movie_reviews', like: SkeletonLike.listing,
       watch: tab,
       load: () => api.get(Api.site('/cinema/reviews?tab=$tab')),
       builder: (d, reload) {

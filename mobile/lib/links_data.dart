@@ -43,7 +43,7 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
   @override
   Widget build(BuildContext context) {
     final api = AppScope.read(context).session.api;
-    return Remote(
+    return Remote(id: 'connections', like: SkeletonLike.settings,
       load: () => api.get(Api.site('/settings/account')),
       builder: (d, reload) {
         final connections = maps(d['connections']);
@@ -172,7 +172,7 @@ class _ProfileLookScreenState extends State<ProfileLookScreen> {
   @override
   Widget build(BuildContext context) {
     final d = base;
-    if (d == null) return const ScreenSkeleton();
+    if (d == null) return const ScreenSkeleton(id: 'profile_look', like: SkeletonLike.settings);
     final theme = mapOf(d['gameTheme']);
     final game = mapOf(theme['game']);
     return ScreenScroll(children: [

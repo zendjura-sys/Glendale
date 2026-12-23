@@ -99,7 +99,7 @@ class _PostCardState extends State<PostCard> {
       context,
       title: tr('Серія записів'),
       subtitle: tr('Записи серії йдуть по порядку — читачі гортають частини.'),
-      builder: (sheet) => Remote(
+      builder: (sheet) => Remote(id: 'post_series', like: SkeletonLike.fields,
         load: () => api.get(Api.site('/series/mine')),
         builder: (d, _) => SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
@@ -2187,7 +2187,7 @@ class _MusicPickerState extends State<_MusicPicker> {
           const SizedBox(height: 10),
           Expanded(
             child: loading
-                ? const ListSkeleton(rows: 5)
+                ? const ListSkeleton(id: 'music_picker', like: SkeletonLike.tracks, rows: 5)
                 : error != null
                 ? QuietEmpty(icon: LucideIcons.circleAlert, text: error!)
                 : tracks.isEmpty
@@ -2662,7 +2662,7 @@ class _GifPickerState extends State<_GifPicker> {
             child: error != null
                 ? QuietEmpty(icon: LucideIcons.wifiOff, text: tr('Не вдалося завантажити GIF.'))
                 : list == null
-                ? const GridSkeleton(aspect: 1)
+                ? const GridSkeleton(id: 'gif_picker', aspect: 1)
                 : !configured
                 ? QuietEmpty(icon: LucideIcons.sticker, text: tr('Пошук GIF ще не налаштовано.'))
                 : list.isEmpty
@@ -2695,7 +2695,7 @@ class SeriesScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final api = AppScope.read(context).session.api;
-    return Remote(
+    return Remote(id: 'series', like: SkeletonLike.listing,
       load: () => api.get(Api.site('/series/$id')),
       builder: (d, reload) {
         final series = mapOf(d['series']);

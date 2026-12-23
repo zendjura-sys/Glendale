@@ -7,6 +7,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'api.dart';
 import 'i18n.dart';
 import 'state.dart';
+import 'skeletons.dart';
 import 'theme.dart';
 import 'core/theme/arctic_glass_theme.dart';
 import 'widgets.dart';
@@ -150,7 +151,7 @@ class _SectionsPickerState extends State<SectionsPicker> {
   @override
   Widget build(BuildContext context) {
     final d = data;
-    if (d == null) return const Glass(child: SizedBox(height: 80, child: Center(child: CircularProgressIndicator(strokeWidth: 2))));
+    if (d == null) return const LoadingSkeleton(id: 'my_gamecon', like: SkeletonLike.board);
     final names = {for (final e in mapOf(d['module_names']).entries) if(e.key != 'cinema') e.key: '${e.value}'};
     final featureNames = {for (final e in mapOf(d['feature_names']).entries) e.key: '${e.value}'};
     final (baseModules, baseFeatures) = _base;

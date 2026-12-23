@@ -81,7 +81,7 @@ class _ConnectedAppsScreenState extends State<ConnectedAppsScreen> {
         PageTitle(tr('Підключені застосунки'), subtitle: tr('Сайти, боти й програми, яким ви дозволили доступ через «Увійти через GameCon».')),
         if (AppScope.read(context).session.myId != null) ...[GroupBotsCard(type: 'user', id: AppScope.read(context).session.myId!), const SizedBox(height: 10)],
         if (list == null)
-          const LoadingSkeleton()
+          const LoadingSkeleton(id: 'connected_apps', like: SkeletonLike.notes)
         else if (list.isEmpty)
           Glass(child: Text(tr('Ви ще не підключали жодного застосунку.'), style: body(14, color: muted)))
         else
@@ -564,7 +564,7 @@ class _OverlayCompanionSheetState extends State<OverlayCompanionSheet> {
 
   @override
   Widget build(BuildContext context) {
-    if (data == null) return const LoadingSkeleton();
+    if (data == null) return const LoadingSkeleton(id: 'overlay_companion', like: SkeletonLike.switches);
     final p = _prefs;
     final density = ((p['density'] ?? (data!['defaults'] as Map?)?['density'] ?? 84) as num).toDouble();
     return Padding(

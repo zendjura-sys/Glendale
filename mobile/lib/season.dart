@@ -85,7 +85,7 @@ class _SeasonScreenState extends State<SeasonScreen> {
           EmptyState(icon: LucideIcons.wifiOff, title: tr('Не вдалося завантажити'), text: '$error', action: tr('Спробувати ще'), onAction: load),
         ]);
       }
-      return const ScreenSkeleton();
+      return const ScreenSkeleton(id: 'season', like: SkeletonLike.season);
     }
     return SeasonPassView(
       data: d,

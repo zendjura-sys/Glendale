@@ -88,7 +88,7 @@ class _CommunityMeetupScreenState extends State<CommunityMeetupScreen> {
     if (d == null) {
       return error != null
           ? ScreenScroll(onRefresh: _load, children: [EmptyState(icon: LucideIcons.lock, title: tr('Зустріч доступна учасникам спільноти'), text: '$error')])
-          : const LoadingSkeleton();
+          : const ScreenSkeleton(id: 'community_meetup', like: SkeletonLike.server);
     }
     final event = mapOf(d['event']);
     final ticket = d['ticket'] is Map ? mapOf(d['ticket']) : null;

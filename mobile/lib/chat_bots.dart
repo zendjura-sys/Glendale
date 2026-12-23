@@ -594,7 +594,7 @@ class _BotInstallScreenState extends State<BotInstallScreen> {
     if (d == null) {
       return ScreenScroll(children: [
         PageTitle(tr('Додати бота')),
-        if (error != null) Glass(child: Text(tr('Цього бота не можна встановити.'), style: body(14, color: muted))) else const LoadingSkeleton(),
+        if (error != null) Glass(child: Text(tr('Цього бота не можна встановити.'), style: body(14, color: muted))) else const LoadingSkeleton(id: 'bot_install', like: SkeletonLike.fields),
       ]);
     }
     final bot = mapOf(d['bot']);
@@ -801,7 +801,7 @@ class _BotCatalogScreenState extends State<BotCatalogScreen> {
       ),
       const SizedBox(height: 12),
       if (d == null)
-        error != null ? Glass(child: Text(tr('Не вдалося завантажити каталог.'), style: body(14, color: muted))) : const LoadingSkeleton()
+        error != null ? Glass(child: Text(tr('Не вдалося завантажити каталог.'), style: body(14, color: muted))) : const LoadingSkeleton(id: 'bot_catalog', like: SkeletonLike.notes)
       else if (bots.isEmpty)
         EmptyState(
           icon: LucideIcons.bot,

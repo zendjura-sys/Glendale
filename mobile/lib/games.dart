@@ -313,7 +313,7 @@ class GameScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final api = AppScope.read(context).session.api;
-    return Remote(
+    return Remote(id: 'game', like: SkeletonLike.game,
       load: () => api.get('/api/v1/games/$slug'),
       builder: (data, reload) {
         final game = mapOf(data['game']);

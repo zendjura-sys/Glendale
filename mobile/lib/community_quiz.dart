@@ -90,7 +90,7 @@ class _CommunityQuizScreenState extends State<CommunityQuizScreen> {
     if (data == null) {
       return error != null
           ? ScreenScroll(onRefresh: _load, children: [EmptyState(icon: LucideIcons.lock, title: tr('Вікторина доступна учасникам спільноти'), text: '$error')])
-          : const LoadingSkeleton();
+          : const ScreenSkeleton(id: 'community_quiz', like: SkeletonLike.quiz);
     }
     final q = quiz;
     final host = data!['can_host'] == true;

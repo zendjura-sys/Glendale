@@ -103,11 +103,7 @@ Future<void> showAiSummary(BuildContext context, int conversation) {
                 return Text('${snap.error}'.replaceFirst(RegExp(r'^Exception: '), ''), style: body(14.5, color: dangerSoft));
               }
               if (!snap.hasData) {
-                return const SkeletonShimmer(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Sk(height: 12), SizedBox(height: 10), Sk(height: 12), SizedBox(height: 10), Sk(width: 220, height: 12),
-                  ]),
-                );
+                return const LoadingSkeleton(like: SkeletonLike.lines, rows: 3);
               }
               return SingleChildScrollView(
                 child: SelectableText(text(snap.data!['summary']) ?? tr('Поки нема про що розповісти.'), style: body(15, color: ink).copyWith(height: 1.5)),

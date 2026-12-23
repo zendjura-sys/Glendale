@@ -62,7 +62,7 @@ class _RecordingsListState extends State<RecordingsList> {
   Widget build(BuildContext context) {
     final list = items;
     if (list == null) {
-      return widget.hideEmpty ? const SizedBox.shrink() : const LoadingSkeleton();
+      return widget.hideEmpty ? const SizedBox.shrink() : const LoadingSkeleton(id: 'recordings', like: SkeletonLike.activity);
     }
     if (list.isEmpty) {
       return widget.hideEmpty
@@ -302,7 +302,7 @@ class _RecordingScreenState extends State<RecordingScreen> {
   @override
   Widget build(BuildContext context) {
     final data = page;
-    if (data == null) return const ScreenSkeleton();
+    if (data == null) return const ScreenSkeleton(id: 'recording', like: SkeletonLike.stage);
     final r = mapOf(data['recording']);
     final marks = maps(data['marks']);
     final controller = player;

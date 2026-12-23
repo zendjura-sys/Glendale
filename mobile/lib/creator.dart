@@ -356,7 +356,7 @@ class _StreamScheduleScreenState extends State<StreamScheduleScreen> {
         ),
       );
     }
-    if (list == null) return const ScreenSkeleton();
+    if (list == null) return const ScreenSkeleton(id: 'stream_schedule', like: SkeletonLike.form);
     final days = streamDays();
     return ScreenScroll(
       onRefresh: _load,
@@ -464,7 +464,7 @@ class AuthorStatsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final api = AppScope.of(context).session.api;
-    return Remote(
+    return Remote(id: 'author_stats', like: SkeletonLike.stats,
       load: () => api.get(Api.site('/me/author-stats')),
       builder: (data, reload) {
         final totals = mapOf(data['totals']);
@@ -831,7 +831,7 @@ class _AuthorTiersScreenState extends State<AuthorTiersScreen> {
         ),
       );
     }
-    if (list == null) return const ScreenSkeleton();
+    if (list == null) return const ScreenSkeleton(id: 'author_tiers', like: SkeletonLike.form);
     final fee = intOf(earnings['fee'], 10);
     return ScreenScroll(
       onRefresh: _load,

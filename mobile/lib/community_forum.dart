@@ -60,7 +60,7 @@ class _CommunityChannelScreenState extends State<CommunityChannelScreen> {
     if (error != null || chatId == 0) {
       return ScreenScroll(belowHeader: true, children: [EmptyState(icon: LucideIcons.lock, title: tr('Канал недоступний'), text: error == null ? tr('Канали — для учасників') : '$error')]);
     }
-    return const ScreenSkeleton();
+    return const ScreenSkeleton(id: 'community_channel', like: SkeletonLike.chat);
   }
 }
 
@@ -169,7 +169,7 @@ class _ForumScreenState extends State<ForumScreen> {
   Widget build(BuildContext context) {
     final d = data;
     if (d == null) {
-      return error == null ? const ScreenSkeleton() : ScreenScroll(belowHeader: true, onRefresh: _load, children: [EmptyState(icon: LucideIcons.lock, title: tr('Канал недоступний'), text: '$error')]);
+      return error == null ? const ScreenSkeleton(id: 'forum', like: SkeletonLike.listing) : ScreenScroll(belowHeader: true, onRefresh: _load, children: [EmptyState(icon: LucideIcons.lock, title: tr('Канал недоступний'), text: '$error')]);
     }
     final channel = mapOf(d['channel']);
     final page = mapOf(d['topics']);
@@ -344,7 +344,7 @@ class _ForumTopicScreenState extends State<ForumTopicScreen> {
   Widget build(BuildContext context) {
     final d = data;
     if (d == null) {
-      return error == null ? const ScreenSkeleton() : ScreenScroll(belowHeader: true, onRefresh: _load, children: [EmptyState(icon: LucideIcons.messagesSquare, title: tr('Тему не знайдено'), text: '$error')]);
+      return error == null ? const ScreenSkeleton(id: 'forum_topic', like: SkeletonLike.thread) : ScreenScroll(belowHeader: true, onRefresh: _load, children: [EmptyState(icon: LucideIcons.messagesSquare, title: tr('Тему не знайдено'), text: '$error')]);
     }
     final topic = mapOf(d['topic']);
     final page = mapOf(d['replies']);

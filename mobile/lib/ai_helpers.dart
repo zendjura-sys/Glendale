@@ -7,6 +7,7 @@ import 'i18n.dart';
 import 'shell.dart';
 import 'state.dart';
 import 'teammates.dart';
+import 'skeletons.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -38,7 +39,7 @@ class _TodayScreenState extends State<TodayScreen> {
   @override
   Widget build(BuildContext context) {
     final api = AppScope.read(context).session.api;
-    return Remote(
+    return Remote(id: 'today', like: SkeletonLike.listing,
       watch: _version,
       load: () {
         // «Оновити» переписує зведення один раз; звичайне потягування — з кешу.

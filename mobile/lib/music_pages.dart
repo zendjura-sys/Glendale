@@ -25,7 +25,7 @@ import 'skeletons.dart';
 // Replay, розділи медіатеки й пошук. Дані — з мосту /api/v1/site/music/*.
 
 Widget _page(BuildContext context, String path, Widget Function(Map<String, dynamic> data, Future<void> Function() reload) builder) {
-  return Remote(load: () => AppScope.read(context).session.api.get(Api.site(path)), builder: builder);
+  return Remote(id: 'music_page', like: SkeletonLike.shelves, load: () => AppScope.read(context).session.api.get(Api.site(path)), builder: builder);
 }
 
 String _songs(int n) => tr('{n} пісень', {'n': n});
@@ -589,7 +589,7 @@ class _LibrarySectionScreenState extends State<LibrarySectionScreen> {
     final title = widget.section == 'favorites' ? tr('Улюблені пісні') : label;
     if (data == null) {
       return error == null
-          ? const ListSkeleton(rows: 6)
+          ? ScreenSkeleton(id: 'music_library.${widget.section}', like: SkeletonLike.album)
           : Center(child: Padding(padding: const EdgeInsets.all(20), child: EmptyState(icon: icon, title: tr('Не вдалося завантажити'), text: '$error', action: tr('Спробувати знову'), onAction: () => _load(reset: true))));
     }
     final items = maps(data['items']);
@@ -642,7 +642,7 @@ class _LibrarySectionScreenState extends State<LibrarySectionScreen> {
           PlayShuffle(tracks: songs),
           const SizedBox(height: 6),
           if (loading && songs.isEmpty)
-            const ListSkeleton(rows: 5)
+            const ListSkeleton(id: 'music_library_songs', like: SkeletonLike.tracks, rows: 5)
           else if (songs.isEmpty)
             MusicEmpty(
               icon: widget.section == 'favorites' ? LucideIcons.star : LucideIcons.music,
@@ -652,7 +652,7 @@ class _LibrarySectionScreenState extends State<LibrarySectionScreen> {
           else ...[
             for (var i = 0; i < songs.length; i++)
               Padding(padding: const EdgeInsets.symmetric(horizontal: 6), child: LibraryTrack(key: ValueKey('ls-${songs[i]['id']}'), tracks: songs, index: i, onChanged: reload)),
-            LoadMore(more: more && !loading, onMore: _load),
+            LoadMore(more: more && !loading, onMore: _load, like: SkeletonLike.tracks),
           ],
         ]);
       case 'playlists':
@@ -782,7 +782,7 @@ class _MusicSearchScreenState extends State<MusicSearchScreen> {
         ),
         if (results != null) _filters(results),
       ],
-      if (loading && data == null) const ListSkeleton(rows: 6, square: true),
+      if (loading && data == null) const ListSkeleton(id: 'music_search', like: SkeletonLike.tracks, rows: 6),
       if (q.isEmpty && categories.isNotEmpty) ...[
         SectionHeader(tr('Перегляд за категоріями')),
         TileGrid(children: [for (var i = 0; i < categories.length; i++) GenreTile(genre: categories[i], index: i)]),

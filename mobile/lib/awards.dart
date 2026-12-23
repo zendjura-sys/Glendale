@@ -23,7 +23,7 @@ class AwardsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final api = AppScope.read(context).session.api;
-    return Remote(
+    return Remote(id: 'awards', like: SkeletonLike.listing,
       load: () => api.get(Api.site(year == null ? '/games/awards' : '/games/awards/$year')),
       builder: (d, reload) => _AwardsBody(data: d, reload: reload),
     );
@@ -247,7 +247,7 @@ class _PickerState extends State<_Picker> {
         const SizedBox(height: 8),
         Expanded(
           child: games == null
-              ? const LoadingSkeleton()
+              ? const LoadingSkeleton(id: 'awards_picker', like: SkeletonLike.tracks)
               : games!.isEmpty
                   ? QuietEmpty(icon: LucideIcons.search, text: tr('Нічого не знайдено.'))
                   : ListView(children: [

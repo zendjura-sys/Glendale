@@ -75,7 +75,7 @@ class _PartyBoardScreenState extends State<PartyBoardScreen> {
   @override
   Widget build(BuildContext context) {
     final data = page;
-    if (data == null) return const ScreenSkeleton();
+    if (data == null) return const ScreenSkeleton(id: 'party', like: SkeletonLike.board);
     final options = mapOf(data['options']);
     final parties = maps(data['parties']);
     return ScreenScroll(
@@ -360,7 +360,7 @@ class PartyScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final api = AppScope.of(context).session.api;
-    return Remote(
+    return Remote(id: 'party_room', like: SkeletonLike.server,
       load: () => api.get(Api.site('/party/$id')),
       builder: (data, reload) {
         final party = mapOf(data['party']);

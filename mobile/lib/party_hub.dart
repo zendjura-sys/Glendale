@@ -9,6 +9,7 @@ import 'package:share_plus/share_plus.dart';
 import 'api.dart';
 import 'i18n.dart';
 import 'state.dart';
+import 'skeletons.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -20,7 +21,7 @@ class PartyHubScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final api = AppScope.of(context).session.api;
-    return Remote(
+    return Remote(id: 'party_hub', like: SkeletonLike.settings,
       load: () => api.get(Api.site('/party/hub')),
       builder: (data, reload) {
         final features = (data['features'] as List? ?? const []).whereType<String>().toSet();
@@ -807,7 +808,7 @@ class RecruitsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final api = AppScope.of(context).session.api;
-    return Remote(
+    return Remote(id: 'recruits', like: SkeletonLike.listing,
       load: () async => {'hub': await api.get(Api.site('/party/hub')), 'list': await api.get(Api.site('/party/recruits'))},
       builder: (data, reload) {
         final targets = maps(mapOf(mapOf(data['hub'])['recruit'])['targets']);
@@ -882,9 +883,7 @@ class _PartyPassScreenState extends State<PartyPassScreen> {
   Widget build(BuildContext context) => ScreenScroll(
     children: [
       if (error == null)
-        const Center(
-          child: Padding(padding: EdgeInsets.all(40), child: CircularProgressIndicator()),
-        ),
+        const LoadingSkeleton(like: SkeletonLike.server),
       if (error != null) EmptyState(icon: LucideIcons.ticket, title: tr('Паті-пас не спрацював'), text: '$error', action: tr('До паті'), onAction: () => context.go('/party')),
     ],
   );
@@ -1062,7 +1061,7 @@ class PlayerCardPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final api = AppScope.of(context).session.api;
-    return Remote(
+    return Remote(id: 'player_card', like: SkeletonLike.rows,
       load: () => api.get(Api.site('/u/$username/player-card')),
       builder: (data, _) {
         final accounts = maps(data['accounts']);
@@ -1172,9 +1171,7 @@ class _TacticBoardScreenState extends State<TacticBoardScreen> {
           if (error != null)
             EmptyState(icon: LucideIcons.map, title: tr('Дошка недоступна'), text: '$error')
           else
-            const Center(
-              child: Padding(padding: EdgeInsets.all(40), child: CircularProgressIndicator()),
-            ),
+            const LoadingSkeleton(id: 'tactic_board', like: SkeletonLike.canvas),
         ],
       );
     }

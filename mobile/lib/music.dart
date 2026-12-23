@@ -166,7 +166,7 @@ class _MusicScreenState extends State<MusicScreen> {
   @override
   Widget build(BuildContext context) {
     final data = page;
-    if (data == null) return const ScreenSkeleton();
+    if (data == null) return ScreenSkeleton(id: 'music.${other ? 'other' : 'own'}', like: SkeletonLike.album);
     if (other) return _otherUser(data);
 
     final stats = mapOf(data['stats']);
@@ -257,7 +257,7 @@ class _MusicScreenState extends State<MusicScreen> {
         ),
         const SizedBox(height: 8),
         if (loading && tracks.isEmpty)
-          const ListSkeleton(rows: 5)
+          const ListSkeleton(id: 'music_tracks', like: SkeletonLike.tracks, rows: 5)
         else if (tracks.isEmpty)
           QuietEmpty(
             icon: LucideIcons.volumeOff,
@@ -265,7 +265,7 @@ class _MusicScreenState extends State<MusicScreen> {
           )
         else ...[
           for (var i = 0; i < tracks.length; i++) LibraryTrack(key: ValueKey('t-${tracks[i]['id']}'), tracks: tracks, index: i, playlists: playlists, onChanged: () => _load(reset: true)),
-          LoadMore(more: more && !loading, onMore: _load),
+          LoadMore(more: more && !loading, onMore: _load, like: SkeletonLike.tracks),
         ],
       ]),
     );
@@ -958,7 +958,7 @@ class _PlaylistScreenState extends State<PlaylistScreen> {
     final page = data;
     if (page == null) {
       return error == null
-          ? const ListSkeleton(rows: 6)
+          ? const ScreenSkeleton(id: 'playlist', like: SkeletonLike.album)
           : Center(child: Padding(padding: const EdgeInsets.all(20), child: EmptyState(icon: LucideIcons.listMusic, title: tr('Плейлист недоступний'), text: '$error')));
     }
     final playlist = mapOf(page['playlist']);
@@ -1180,7 +1180,7 @@ class _SpotifyPanelState extends State<SpotifyPanel> {
       builder: (sheet) => FutureBuilder<Map<String, dynamic>>(
         future: api.get(Api.site('/music/spotify/playlists/${playlist['id']}')),
         builder: (context, snapshot) {
-          if (!snapshot.hasData) return snapshot.hasError ? QuietEmpty(icon: LucideIcons.circleAlert, text: '${snapshot.error}') : const LoadingSkeleton();
+          if (!snapshot.hasData) return snapshot.hasError ? QuietEmpty(icon: LucideIcons.circleAlert, text: '${snapshot.error}') : const LoadingSkeleton(id: 'spotify_playlist', like: SkeletonLike.tracks);
           final tracks = maps(snapshot.data!['tracks']);
           return ListView(padding: const EdgeInsets.fromLTRB(10, 0, 10, 20), children: [
             for (var i = 0; i < tracks.length; i++) TrackRow(track: tracks[i], onTap: () => playTracks(context, tracks, i)),
@@ -1280,7 +1280,7 @@ class _SpotifyPanelState extends State<SpotifyPanel> {
           ],
           const SizedBox(height: 8),
           if (loading)
-            const LoadingSkeleton()
+            LoadingSkeleton(id: 'spotify.$section', like: SkeletonLike.tracks)
           else if (error != null)
             QuietEmpty(icon: LucideIcons.circleAlert, text: error!)
           else if (items.isEmpty)

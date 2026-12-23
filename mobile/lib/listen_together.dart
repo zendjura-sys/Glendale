@@ -244,7 +244,7 @@ class _ListenScreenState extends State<ListenScreen> {
   @override
   Widget build(BuildContext context) {
     final p = party;
-    if (p == null) return const ScreenSkeleton();
+    if (p == null) return const ScreenSkeleton(id: 'listen_together', like: SkeletonLike.player);
     final track = mapOf(state['track']);
     final playing = state['playing'] == true;
     final canControl = p['can_control'] == true && p['ended'] != true;

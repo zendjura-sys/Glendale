@@ -12,6 +12,7 @@ import 'i18n.dart';
 import 'posts.dart';
 import 'shell.dart';
 import 'state.dart';
+import 'skeletons.dart';
 import 'theme.dart';
 import 'widgets.dart';
 import 'media_pick.dart';
@@ -51,7 +52,7 @@ class HelpScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final api = AppScope.read(context).session.api;
-    return Remote(
+    return Remote(id: 'help', like: SkeletonLike.listing,
       load: () => api.get('/api/v1/help'),
       builder: (d, reload) => ScreenScroll(
         onRefresh: reload,
@@ -111,7 +112,7 @@ class HelpCategoryScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final api = AppScope.read(context).session.api;
-    return Remote(
+    return Remote(id: 'help_category', like: SkeletonLike.listing,
       load: () => api.get('/api/v1/help/$slug'),
       builder: (d, reload) {
         final c = mapOf(d['category']);
@@ -149,7 +150,7 @@ class HelpArticleScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final api = AppScope.read(context).session.api;
-    return Remote(
+    return Remote(id: 'help_article', like: SkeletonLike.article,
       load: () => api.get('/api/v1/help/$category/$slug'),
       builder: (d, reload) {
         final a = mapOf(d['article']);
@@ -308,7 +309,7 @@ class _SupportScreenState extends State<SupportScreen> {
   @override
   Widget build(BuildContext context) {
     final api = AppScope.read(context).session.api;
-    return Remote(
+    return Remote(id: 'support', like: SkeletonLike.table,
       watch: _version,
       load: () => api.get(Api.site('/support')),
       builder: (d, reload) {
@@ -471,7 +472,7 @@ class _SupportTicketScreenState extends State<SupportTicketScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Remote(
+    return Remote(id: 'support_ticket', like: SkeletonLike.thread,
       watch: _version,
       load: () => api.get(Api.site('/support/${widget.id}')),
       builder: (d, reload) {
@@ -593,7 +594,7 @@ class _ReadLaterScreenState extends State<ReadLaterScreen> {
   @override
   Widget build(BuildContext context) {
     final api = AppScope.read(context).session.api;
-    return Remote(
+    return Remote(id: 'read_later', like: SkeletonLike.feedPage,
       watch: _version,
       load: () => api.get(Api.site('/later')),
       builder: (d, reload) {
@@ -651,7 +652,7 @@ class _PostArchiveScreenState extends State<PostArchiveScreen> {
   @override
   Widget build(BuildContext context) {
     final api = AppScope.read(context).session.api;
-    return Remote(
+    return Remote(id: 'post_archive', like: SkeletonLike.feedPage,
       watch: _version,
       load: () => api.get(Api.site('/archive')),
       builder: (d, reload) {
@@ -727,7 +728,7 @@ class _KeywordAlertsScreenState extends State<KeywordAlertsScreen> {
   @override
   Widget build(BuildContext context) {
     final api = AppScope.read(context).session.api;
-    return Remote(
+    return Remote(id: 'keyword_alerts', like: SkeletonLike.form,
       watch: _version,
       load: () => api.get(Api.site('/settings/keyword-alerts')),
       builder: (d, reload) {
@@ -787,7 +788,7 @@ class PodcastsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final api = AppScope.read(context).session.api;
-    return Remote(
+    return Remote(id: 'podcasts', like: SkeletonLike.listing,
       load: () => api.get(Api.site('/podcasts')),
       builder: (d, reload) {
         final shows = maps(d['podcasts']);
@@ -838,7 +839,7 @@ class _PodcastScreenState extends State<PodcastScreen> {
   Widget build(BuildContext context) {
     final scope = AppScope.read(context);
     final api = scope.session.api;
-    return Remote(
+    return Remote(id: 'podcast', like: SkeletonLike.album,
       watch: _version,
       load: () => api.get(Api.site('/podcasts/${widget.id}')),
       builder: (d, reload) {

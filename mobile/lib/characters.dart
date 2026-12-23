@@ -92,7 +92,7 @@ class CharacterScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final api = AppScope.of(context).session.api;
-    return Remote(
+    return Remote(id: 'character', like: SkeletonLike.server,
       load: () => api.get(Api.site('/characters/$id')),
       builder: (data, reload) {
         final c = mapOf(data['character']);
@@ -322,7 +322,7 @@ class _CharacterEditScreenState extends State<CharacterEditScreen> {
   @override
   Widget build(BuildContext context) {
     final data = page;
-    if (data == null) return const ScreenSkeleton();
+    if (data == null) return const ScreenSkeleton(id: 'character_edit', like: SkeletonLike.form);
     final current = mapOf(data['character']);
     final families = maps(data['families']).where((f) => f['server'] == server).toList();
     return ScreenScroll(

@@ -7,6 +7,7 @@ import 'api.dart';
 import 'gcid.dart';
 import 'i18n.dart';
 import 'state.dart';
+import 'skeletons.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -24,7 +25,7 @@ class _SecurityCheckScreenState extends State<SecurityCheckScreen> {
   @override
   Widget build(BuildContext context) {
     final api = AppScope.of(context).session.api;
-    return Remote(
+    return Remote(id: 'security_check', like: SkeletonLike.table,
       load: () async => {
         'check': await api.get(Api.site('/settings/security-check')),
         'trusted': await api.get(Api.site('/settings/trusted-friends')),
@@ -131,7 +132,7 @@ class RecoveryVouchScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final api = AppScope.of(context).session.api;
-    return Remote(
+    return Remote(id: 'recovery_vouch', like: SkeletonLike.form,
       load: () => api.get(Api.site('/recovery/vouch/$id')),
       builder: (data, reload) {
         final user = data['user'] is Map ? mapOf(data['user']) : null;

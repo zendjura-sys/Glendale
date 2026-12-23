@@ -93,7 +93,7 @@ class _DiscussionsScreenState extends State<DiscussionsScreen> {
       PageTitle(widget.familyForum ? 'GameCon Family' : tr('Обговорення'), back: true),
       PrimaryButton(label: tr('Спробувати ще раз'), onPressed: load),
     ]); }
-    if (d == null) return const ScreenSkeleton();
+    if (d == null) return ScreenSkeleton(id: 'discussions.${widget.familyForum ? 'family' : 'all'}', like: SkeletonLike.listing);
     final topics = maps(mapOf(d['discussions'])['data']).where((topic) => !const {'cinema','movies','series','anime'}.contains(topic['category'])).toList();
     final categories = _mobileCategories(d['categories']);
     return ScreenScroll(
@@ -329,7 +329,7 @@ class _DiscussionThreadScreenState extends State<DiscussionThreadScreen> {
       backgroundColor: abyss,
       appBar: AppBar(backgroundColor: Colors.transparent, title: Text(tr('Обговорення'), style: body(16, weight: FontWeight.w600))),
       body: d == null
-          ? const ScreenSkeleton()
+          ? const ScreenSkeleton(id: 'discussion', like: SkeletonLike.thread)
           : Column(children: [
               Expanded(
                 child: RefreshIndicator(

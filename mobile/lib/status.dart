@@ -6,6 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'api.dart';
 import 'i18n.dart';
 import 'state.dart';
+import 'skeletons.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -89,7 +90,7 @@ class StatusScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final api = AppScope.read(context).session.api;
-    return Remote(
+    return Remote(id: 'status', like: SkeletonLike.table,
       load: () => api.get(Api.site('/status')),
       builder: (d, reload) {
         final overall = text(d['overall']) ?? 'operational';

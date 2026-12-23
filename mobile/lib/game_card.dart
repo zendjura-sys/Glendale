@@ -10,6 +10,7 @@ import 'package:share_plus/share_plus.dart';
 import 'api.dart';
 import 'i18n.dart';
 import 'state.dart';
+import 'skeletons.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -27,7 +28,7 @@ class GameCardScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final api = AppScope.of(context).session.api;
-    return Remote(
+    return Remote(id: 'game_card', like: SkeletonLike.player,
       load: () => api.get(Api.site('/u/$username/card')),
       builder: (data, reload) => GameCardView(data: data),
     );

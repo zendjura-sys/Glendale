@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'api.dart';
 import 'i18n.dart';
 import 'state.dart';
+import 'skeletons.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -15,7 +16,7 @@ class PcProgramScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final api = AppScope.of(context).session.api;
-    return Remote(
+    return Remote(id: 'pc_program', like: SkeletonLike.stats,
       load: () => api.get(Api.site('/pc')),
       builder: (data, reload) {
         final library = data['library'] is Map ? mapOf(data['library']) : null;

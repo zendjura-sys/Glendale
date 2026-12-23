@@ -392,7 +392,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
         ),
         const SizedBox(height: 12),
         if (loading && users.isEmpty)
-          const ListSkeleton(rows: 5)
+          const ListSkeleton(id: 'friends', like: SkeletonLike.friends)
         else if (users.isEmpty)
           EmptyState(
             icon: empty.$2,
@@ -412,7 +412,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
                     padding: const EdgeInsets.only(bottom: 8),
                     child: FriendListRow(key: ValueKey('friend-${user['id']}'), user: user, onChanged: (_) => _load(reset: true)),
                   ),
-                LoadMore(more: more && !loading, onMore: _load),
+                LoadMore(more: more && !loading, onMore: _load, like: SkeletonLike.friends),
               ],
             ),
           ),
@@ -556,14 +556,14 @@ class _PeopleScreenState extends State<PeopleScreen> {
         ),
         const SizedBox(height: 12),
         if (loading && users.isEmpty)
-          const ListSkeleton(rows: 5)
+          const ListSkeleton(id: 'people', like: SkeletonLike.persons)
         else if (users.isEmpty)
           EmptyState(icon: LucideIcons.userRoundSearch, title: tr('Нікого не знайдено'), text: tr('Спробуйте змінити запит або фільтри.'))
         else ...[
           TwoColumns(
             children: [for (final user in users) PersonCard(key: ValueKey('person-${user['id']}'), user: user)],
           ),
-          LoadMore(more: more && !loading, onMore: _load),
+          LoadMore(more: more && !loading, onMore: _load, like: SkeletonLike.persons),
         ],
       ],
     );
@@ -747,7 +747,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       );
     }
     final data = page;
-    if (data == null) return const ScreenSkeleton();
+    if (data == null) return ScreenSkeleton(id: 'profile.${name == AppScope.read(context).session.me?['username'] ? 'own' : 'other'}', like: SkeletonLike.profile);
 
     final profile = mapOf(data['profile']);
     final relation = text(data['relation']) ?? 'none';

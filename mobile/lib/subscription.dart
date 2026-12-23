@@ -376,7 +376,7 @@ class _StyleEditorState extends State<_StyleEditor> {
   @override
   Widget build(BuildContext context) {
     if (error != null) return Padding(padding: const EdgeInsets.only(top: 6), child: Text(error!, style: body(12, color: dangerSoft)));
-    if (options == null) return const LoadingSkeleton();
+    if (options == null) return const LoadingSkeleton(id: 'plus_style', like: SkeletonLike.chips);
     final names = _palette('names');
     final frames = _palette('frames');
     final accents = _palette('accents');
@@ -564,7 +564,7 @@ class _StoreSection extends StatelessWidget {
       );
     }
     if (billing.loading) {
-      return const LoadingSkeleton();
+      return const LoadingSkeleton(like: SkeletonLike.rows);
     }
     if (!billing.available) {
       // Тарифів немає — коротко чому (без посилань на інші способи оплати: правила Google Play).

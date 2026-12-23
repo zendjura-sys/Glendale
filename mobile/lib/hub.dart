@@ -6,6 +6,7 @@ import 'api.dart';
 import 'i18n.dart';
 import 'shell.dart' show appPathFor;
 import 'state.dart';
+import 'skeletons.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -27,7 +28,7 @@ class _HubScreenState extends State<HubScreen> {
   @override
   Widget build(BuildContext context) {
     final api = AppScope.of(context).session.api;
-    return Remote(
+    return Remote(id: 'hub', like: SkeletonLike.hub,
       load: () => api.get(Api.site('/hub/data')),
       builder: (data, reload) {
         final rail = maps(data['rail']);
@@ -178,7 +179,7 @@ class _Space extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final api = AppScope.of(context).session.api;
-    return Remote(
+    return Remote(id: 'hub_space', like: SkeletonLike.channels,
       load: () => api.get(Api.site('/hub/spaces/$space')),
       builder: (data, reload) {
         final tree = mapOf(data['space']);

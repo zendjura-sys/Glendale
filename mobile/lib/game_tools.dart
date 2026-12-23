@@ -7,6 +7,7 @@ import 'api.dart';
 import 'core/widgets/arctic_glass/arctic_glass.dart';
 import 'i18n.dart';
 import 'state.dart';
+import 'skeletons.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -174,7 +175,7 @@ class _ConfigsScreenState extends State<ConfigsScreen> {
   @override
   Widget build(BuildContext context) {
     final api = AppScope.read(context).session.api;
-    return Remote(
+    return Remote(id: 'configs', like: SkeletonLike.listing,
       watch: '$_query-$_version',
       load: () => api.get(Api.site('/configs?$_query')),
       builder: (d, reload) {
@@ -416,7 +417,7 @@ class _GameNightsScreenState extends State<GameNightsScreen> {
   @override
   Widget build(BuildContext context) {
     final api = AppScope.read(context).session.api;
-    return Remote(
+    return Remote(id: 'game_nights', like: SkeletonLike.listing,
       watch: _version,
       load: () => api.get(Api.site('/game-nights')),
       builder: (d, reload) {
@@ -494,7 +495,7 @@ class _GameNightScreenState extends State<GameNightScreen> {
   @override
   Widget build(BuildContext context) {
     final api = AppScope.read(context).session.api;
-    return Remote(
+    return Remote(id: 'game_night', like: SkeletonLike.settings,
       load: () => api.get(Api.site('/game-nights/${widget.id}')),
       builder: (d, reload) {
         final night = mapOf(d['night']);

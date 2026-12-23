@@ -6,6 +6,7 @@ import 'api.dart';
 import 'i18n.dart';
 import 'sections.dart';
 import 'state.dart';
+import 'skeletons.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -117,7 +118,7 @@ class _InterestsState extends State<_Interests> {
   @override
   Widget build(BuildContext context) {
     final api = AppScope.read(context).session.api;
-    return Remote(
+    return Remote(id: 'interests', like: SkeletonLike.chips,
       load: () => api.get(Api.site('/start')),
       builder: (d, _) {
         final gameList = maps(d['games']);
