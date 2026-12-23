@@ -68,7 +68,7 @@ export function FriendsPage() {
                 onChange={setTab}
             />
             <div className="min-h-0 flex-1 overflow-y-auto p-5">
-                {people === null && <Loading />}
+                {people === null && <Loading id="social.FriendsPage" like="people" />}
                 {people?.length === 0 && <p className="py-12 text-center text-sm text-white/45">{tab === 'requests' ? 'Нових заявок немає.' : tab === 'find' ? 'Введіть ім’я, щоб знайти людей.' : 'Тут поки порожньо.'}</p>}
                 <div className="grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-3">
                     {people?.map((u) => (

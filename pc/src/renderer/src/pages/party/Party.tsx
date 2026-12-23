@@ -130,7 +130,7 @@ export function PartyBoard() {
             ) : (
                 <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_320px] gap-5 overflow-y-auto p-5 max-[1100px]:grid-cols-1">
                     <div className="min-w-0">
-                        {!d && <Loading error={page.error} />}
+                        {!d && <Loading id="party.PartyBoard" like="groups" error={page.error} />}
                         {d && (
                             <>
                                 <div className="mb-4 flex flex-wrap items-center gap-2">
@@ -497,7 +497,7 @@ function Teammates() {
     const { run, busy } = useAction();
     const [form, setForm] = useState<MatchPage['profile'] | null>(null);
     const [invite, setInvite] = useState<Record<number, string>>({});
-    if (!page.data) return <Loading error={page.error} />;
+    if (!page.data) return <Loading id="party.Teammates" like="overview" error={page.error} />;
     const d = page.data;
     const p = form ?? d.profile;
     const toggle = (list: string[], v: string): string[] => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
@@ -711,7 +711,7 @@ export function PartyPage({ id }: { id: number }) {
     const { run, busy } = useAction();
     const nav = useNav();
     const [role, setRole] = useState('');
-    if (!page.data) return <Loading error={page.error} />;
+    if (!page.data) return <Loading id="party.PartyPage" like="headerSide" error={page.error} />;
     const { party: p, suggestions } = page.data;
     const free = p.roles.filter((r) => !p.taken_roles.includes(r));
     return (

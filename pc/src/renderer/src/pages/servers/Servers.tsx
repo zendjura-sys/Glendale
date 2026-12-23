@@ -50,7 +50,7 @@ export function ServersList() {
             />
             <Tabs tabs={[{ id: '', label: 'Усі' }, ...Object.entries(data?.platforms ?? {}).map(([k, v]) => ({ id: k, label: v }))]} value={platform} onChange={setPlatform} />
             <div className="min-h-0 flex-1 overflow-y-auto p-5">
-                {!data && <Loading error={error} />}
+                {!data && <Loading id="servers.ServersList" like="servers" error={error} />}
                 <div className="space-y-2">
                     {list.map((s, i) => (
                         <button key={s.id} type="button" onClick={() => nav.go(`/servers/${s.slug}`)} className={`grid w-full grid-cols-[40px_52px_minmax(0,1fr)_180px_110px_110px] items-center gap-4 rounded-2xl px-4 py-3 text-left ring-1 transition hover:ring-neon-cyan/40 ${s.is_featured ? 'bg-neon-violet/[0.07] ring-neon-violet/25' : 'bg-white/[0.035] ring-white/[0.07]'}`}>
@@ -103,7 +103,7 @@ export function ServerPage({ slug }: { slug: string }) {
     const { run } = useAction();
     const [tab, setTab] = useState<TabId>('overview');
     const [review, setReview] = useState<{ stars: number; body: string; rating_admin: number | null; rating_economy: number | null; rating_optimization: number | null }>({ stars: 5, body: '', rating_admin: null, rating_economy: null, rating_optimization: null });
-    if (!page.data) return <Loading error={page.error} />;
+    if (!page.data) return <Loading id="servers.ServerPage" like="headerStats" error={page.error} />;
     const d = page.data;
     const s = d.server;
     const maxVotes = Math.max(1, ...d.votes.daily.map((x) => x.votes));

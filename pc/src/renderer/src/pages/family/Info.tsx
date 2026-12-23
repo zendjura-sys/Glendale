@@ -25,7 +25,7 @@ type CharterPage = { text: string | null; quiz: { q: string; options: string[] }
 export function FamilyCharter({ slug, shell }: FamilyTabProps) {
     const page = useSite<CharterPage>(`/f/${slug}/charter`);
     const [editing, setEditing] = useState(false);
-    if (!page.data) return <Loading error={page.error} />;
+    if (!page.data) return <Loading id="family.FamilyCharter" like="panel" error={page.error} />;
     const d = page.data;
     const canEdit = !!shell.can['settings.manage'] && !!d.edit;
     return (
@@ -112,7 +112,7 @@ export function FamilyWiki({ slug }: FamilyTabProps) {
     const page = useSite<WikiPage>(`/f/${slug}/wiki${current ? `/${current}` : ''}`);
     const { run, busy } = useAction();
     const [edit, setEdit] = useState<{ slug: string | null; title: string; body: string } | null>(null);
-    if (!page.data) return <Loading error={page.error} />;
+    if (!page.data) return <Loading id="family.FamilyWiki" like="wiki" error={page.error} />;
     const d = page.data;
     return (
         <div className="grid grid-cols-[240px_1fr] gap-4">
@@ -177,7 +177,7 @@ export function FamilyRelations({ slug }: FamilyTabProps) {
     const page = useSite<RelationsPage>(`/f/${slug}/relations`);
     const { run, busy } = useAction();
     const [f, setF] = useState({ type: 'alliance', other_family_id: '', note: '' });
-    if (!page.data) return <Loading error={page.error} />;
+    if (!page.data) return <Loading id="family.FamilyRelations" like="listPanels" error={page.error} />;
     const d = page.data;
     return (
         <div className="space-y-4">
@@ -244,7 +244,7 @@ type HistoryPage = { events: { at: string; kind: string; text: string }[]; achie
 /** Історія сім’ї: віхи, досягнення й підсумки за весь час. */
 export function FamilyHistory({ slug }: FamilyTabProps) {
     const page = useSite<HistoryPage>(`/f/${slug}/history`);
-    if (!page.data) return <Loading error={page.error} />;
+    if (!page.data) return <Loading id="family.FamilyHistory" like="withSide" error={page.error} />;
     const d = page.data;
     return (
         <div className="grid grid-cols-[1fr_320px] gap-4">
@@ -297,7 +297,7 @@ export function FamilyAudit({ slug }: FamilyTabProps) {
     const [action, setAction] = useState('');
     const [p, setP] = useState(1);
     const page = useSite<AuditPage>(`/f/${slug}/audit?page=${p}${action ? `&action=${action}` : ''}`);
-    if (!page.data) return <Loading error={page.error} />;
+    if (!page.data) return <Loading id="family.FamilyAudit" like="panel" error={page.error} />;
     const d = page.data;
     return (
         <Card
@@ -352,7 +352,7 @@ export function FamilyShifts({ slug, shell }: FamilyTabProps) {
     const page = useSite<ShiftsPage>(`/f/${slug}/shifts?week=${offset}`);
     const { run, busy } = useAction();
     const [create, setCreate] = useState(false);
-    if (!page.data) return <Loading error={page.error} />;
+    if (!page.data) return <Loading id="family.FamilyShifts" like="panel" error={page.error} />;
     const d = page.data;
     const manage = !!shell.can['events.manage'];
     const act = (s: Shift, what: string, body: Record<string, unknown> = {}): void => void run('POST', `/f/${slug}/shifts/${s.id}/${what}`, body, undefined, page.reload);

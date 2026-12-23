@@ -8,6 +8,7 @@ import 'api.dart';
 import 'gcid.dart';
 import 'core/widgets/arctic_glass/arctic_glass.dart';
 import 'state.dart';
+import 'skeletons.dart';
 import 'theme.dart';
 import 'widgets.dart';
 import 'i18n.dart';
@@ -19,7 +20,7 @@ class AccountSettings extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final session = AppScope.read(context).session;
-    return Remote(
+    return Remote(id: 'account', like: SkeletonLike.settings,
       load: () => session.api.get('/api/v1/me/security'),
       builder: (data, reload) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         if (session.me?['gcid'] is Map) ...[GcIdCard(gcid: Map<String, dynamic>.from(session.me!['gcid'] as Map)), SizedBox(height: 12)],
@@ -46,7 +47,7 @@ class _DataExport extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final api = AppScope.read(context).session.api;
-    return Remote(
+    return Remote(id: 'data_export', like: SkeletonLike.fields,
       load: () => api.get(Api.site('/settings/account')),
       builder: (data, reload) {
         final exports = maps(data['exports']);

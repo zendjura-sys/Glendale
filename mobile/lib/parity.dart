@@ -51,7 +51,7 @@ class _TopicScreenState extends State<TopicScreen> {
   @override
   Widget build(BuildContext context) {
     final api = AppScope.read(context).session.api;
-    return Remote(
+    return Remote(id: 'topic', like: SkeletonLike.listing,
       load: () => api.get(Api.site('/t/${Uri.encodeComponent(widget.tag)}')),
       builder: (d, reload) {
         final posts = maps(mapOf(d['posts'])['data']);
@@ -98,7 +98,7 @@ class ArticlesScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final api = AppScope.read(context).session.api;
-    return Remote(
+    return Remote(id: 'articles', like: SkeletonLike.listing,
       load: () => api.get(Api.site('/articles')),
       builder: (d, reload) {
         final list = maps(mapOf(d['articles'])['data']);
@@ -172,7 +172,7 @@ class ArticleScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final api = AppScope.read(context).session.api;
-    return Remote(
+    return Remote(id: 'article', like: SkeletonLike.article,
       load: () => api.get(Api.site('/articles/$slug')),
       builder: (d, reload) {
         final a = mapOf(d['article']);
@@ -458,7 +458,7 @@ class _ArticleEditScreenState extends State<ArticleEditScreen> {
 
   @override
   Widget build(BuildContext context) {
-    if (!loaded) return const ScreenSkeleton();
+    if (!loaded) return const ScreenSkeleton(id: 'article_edit', like: SkeletonLike.form);
     return ScreenScroll(children: [
       PageTitle(widget.slug == null ? tr('Нова стаття') : tr('Редагування статті'), subtitle: tr('Markdown, HTML і BBCode. ## Заголовок, **жирний**, <i>курсив</i>, [u]підкреслення[/u], ||спойлер||.')),
       Glass(
@@ -525,7 +525,7 @@ class _DealsScreenState extends State<DealsScreen> {
   @override
   Widget build(BuildContext context) {
     final api = AppScope.read(context).session.api;
-    return Remote(
+    return Remote(id: 'deals', like: SkeletonLike.listing,
       load: () => api.get(Api.site('/games/deals')),
       builder: (d, reload) {
         final giveaways = maps(d['giveaways']);
@@ -648,7 +648,7 @@ class _BacklogScreenState extends State<BacklogScreen> {
   @override
   Widget build(BuildContext context) {
     final api = AppScope.read(context).session.api;
-    return Remote(
+    return Remote(id: 'backlog', like: SkeletonLike.listing,
       load: () => api.get(Api.site(widget.username == null ? '/games/backlog' : '/games/backlog/${widget.username}')),
       builder: (d, reload) {
         final board = mapOf(d['board']);
@@ -730,7 +730,7 @@ class CommunityWikiScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final api = AppScope.read(context).session.api;
-    return Remote(
+    return Remote(id: 'community_wiki.${page == null ? 'list' : 'page'}', like: page == null ? SkeletonLike.listing : SkeletonLike.article,
       load: () => api.get(Api.site(page == null ? '/c/$slug/wiki' : '/c/$slug/wiki/$page')),
       builder: (d, reload) {
         final pages = maps(d['pages']);
@@ -856,7 +856,7 @@ class CommunityCalendarScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final api = AppScope.read(context).session.api;
-    return Remote(
+    return Remote(id: 'community_calendar', like: SkeletonLike.listing,
       load: () => api.get(Api.site('/c/$slug/calendar')),
       builder: (d, reload) {
         final upcoming = maps(d['upcoming']);
@@ -1130,7 +1130,7 @@ class CommunityChannelsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final api = AppScope.read(context).session.api;
-    return Remote(
+    return Remote(id: 'community_channels', like: SkeletonLike.channels,
       // Без активного каналу — лише дерево (запит першого каналу сервер відповідає переходом).
       load: () => loadCommunityChannels(api, slug),
       builder: (d, reload) {
@@ -1331,7 +1331,7 @@ class _BioLinksScreenState extends State<BioLinksScreen> {
   @override
   Widget build(BuildContext context) {
     final list = rows;
-    if (list == null) return const ScreenSkeleton();
+    if (list == null) return const ScreenSkeleton(id: 'bio_links', like: SkeletonLike.form);
     return ScreenScroll(children: [
       PageTitle(tr('Посилання в профілі'), subtitle: tr('Одна адреса з усіма вашими посиланнями — Twitch, YouTube, Discord.')),
       if (url != null)
@@ -1389,7 +1389,7 @@ class _AccountTypeScreenState extends State<AccountTypeScreen> {
   @override
   Widget build(BuildContext context) {
     final api = AppScope.read(context).session.api;
-    return Remote(
+    return Remote(id: 'account_type', like: SkeletonLike.form,
       load: () => api.get(Api.site('/settings/account-type')),
       builder: (d, reload) {
         final types = maps(d['types']);

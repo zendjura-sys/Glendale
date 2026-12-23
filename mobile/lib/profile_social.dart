@@ -511,10 +511,7 @@ class _AlbumState extends State<_Album> {
   Widget build(BuildContext context) {
     final a = album;
     if (a == null) {
-      return const Padding(
-        padding: EdgeInsets.all(24),
-        child: Center(child: CircularProgressIndicator()),
-      );
+      return const LoadingSkeleton(id: 'card_album', like: SkeletonLike.posters);
     }
     final quota = mapOf(a['quota']);
     final available = intOf(quota['available']);
@@ -639,10 +636,7 @@ class _InboxState extends State<_Inbox> {
   Widget build(BuildContext context) {
     final l = list;
     if (l == null) {
-      return const Padding(
-        padding: EdgeInsets.all(24),
-        child: Center(child: CircularProgressIndicator()),
-      );
+      return const LoadingSkeleton(id: 'question_inbox', like: SkeletonLike.notes, rows: 3);
     }
     if (l.isEmpty) return Text(tr('Нових питань немає.'), style: body(13, color: muted));
     return Column(
@@ -831,7 +825,7 @@ class _SocialSettingsScreenState extends State<SocialSettingsScreen> {
   Widget build(BuildContext context) {
     final session = AppScope.of(context).session;
     final d = data;
-    if (d == null) return const ScreenSkeleton();
+    if (d == null) return const ScreenSkeleton(id: 'social_settings', like: SkeletonLike.form);
     final showcase = mapOf(d['showcase']);
     final available = [for (final b in (showcase['available'] as List? ?? const [])) '$b'];
     final max = intOf(showcase['max']) > 0 ? intOf(showcase['max']) : 6;

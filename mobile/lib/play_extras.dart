@@ -6,6 +6,7 @@ import 'api.dart';
 import 'core/widgets/arctic_glass/arctic_glass.dart';
 import 'i18n.dart';
 import 'state.dart';
+import 'skeletons.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -78,7 +79,7 @@ class _IdeasScreenState extends State<IdeasScreen> {
   @override
   Widget build(BuildContext context) {
     final api = AppScope.read(context).session.api;
-    return Remote(
+    return Remote(id: 'ideas', like: SkeletonLike.listing,
       watch: '$sort-$_version',
       load: () => api.get(Api.site('/ideas?sort=$sort')),
       builder: (d, reload) {
@@ -234,7 +235,7 @@ class _DuelsScreenState extends State<DuelsScreen> {
   Widget build(BuildContext context) {
     final session = AppScope.read(context).session;
     final api = session.api;
-    return Remote(
+    return Remote(id: 'duels', like: SkeletonLike.listing,
       watch: _version,
       load: () => api.get(Api.site('/duels')),
       builder: (d, reload) {
@@ -365,7 +366,7 @@ class _TierListsScreenState extends State<TierListsScreen> {
   @override
   Widget build(BuildContext context) {
     final api = AppScope.read(context).session.api;
-    return Remote(
+    return Remote(id: 'tier_lists', like: SkeletonLike.listing,
       watch: tab,
       load: () => api.get(Api.site('/tierlists?tab=$tab')),
       builder: (d, reload) {
@@ -439,7 +440,7 @@ class TierListScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final api = AppScope.read(context).session.api;
-    return Remote(
+    return Remote(id: 'tier_list', like: SkeletonLike.table,
       load: () => api.get(Api.site('/tierlists/$id')),
       builder: (d, reload) {
         final list = mapOf(d['list']);

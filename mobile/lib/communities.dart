@@ -195,7 +195,7 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
         ),
         const SizedBox(height: 12),
         if (loading && items.isEmpty)
-          const ListSkeleton(rows: 5)
+          const ListSkeleton(id: 'communities_list', like: SkeletonLike.groups)
         else if (items.isEmpty)
           EmptyState(
             icon: LucideIcons.searchX,
@@ -211,7 +211,7 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
           )
         else ...[
           for (final community in items) Padding(padding: const EdgeInsets.only(bottom: 10), child: CommunityCard(community: community, onChanged: () => _load(reset: true))),
-          LoadMore(more: more && !loading, onMore: _load),
+          LoadMore(more: more && !loading, onMore: _load, like: SkeletonLike.groups),
         ],
       ],
     );
@@ -785,7 +785,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
           future: api.get(Api.site('/c/${widget.slug}/$kind')),
           builder: (sheet, snap) {
             if (snap.hasError) return Padding(padding: const EdgeInsets.all(24), child: Text(tr('Не вдалося завантажити. Спробуйте ще раз.'), style: body(14.5, color: muted)));
-            if (!snap.hasData) return const ScreenSkeleton();
+            if (!snap.hasData) return ScreenSkeleton(id: 'community_text.$kind', like: SkeletonLike.lines);
             final lines = (text(snap.data!['text']) ?? '').split(RegExp(r'\r?\n'));
             return ListView(controller: controller, padding: const EdgeInsets.fromLTRB(20, 20, 20, 32), children: [
               Text(kind == 'rules' ? tr('Правила') : tr('Довідник'), style: display(20)),
@@ -834,7 +834,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
     final data = page;
     if (data == null) {
       return error == null
-          ? const ListSkeleton(rows: 6)
+          ? const ScreenSkeleton(id: 'community', like: SkeletonLike.community)
           : Center(child: Padding(padding: const EdgeInsets.all(20), child: EmptyState(icon: LucideIcons.usersRound, title: tr('Спільнота недоступна'), text: '$error', action: tr('Спробувати знову'), onAction: _load)));
     }
     final c = mapOf(data['community']);
@@ -1096,7 +1096,7 @@ class _CommunityChannelsCardState extends State<CommunityChannelsCard> {
   @override
   Widget build(BuildContext context) {
     final d = data;
-    if (d == null) return const ListSkeleton(rows: 3);
+    if (d == null) return const ListSkeleton(id: 'community_channels_card', like: SkeletonLike.channels);
     final groups = communityChannelGroups(d);
     final api = AppScope.read(context).session.api;
     return Glass(
@@ -1273,7 +1273,7 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
         ),
         const SizedBox(height: 12),
         if (loading && items.isEmpty)
-          const ListSkeleton(rows: 5)
+          const ListSkeleton(id: 'community_members', like: SkeletonLike.people, rows: 5)
         else if (items.isEmpty)
           QuietEmpty(icon: LucideIcons.usersRound, text: tab == 'requests' ? tr('Нових заявок немає') : tr('Нікого не знайдено'))
         else
@@ -1468,7 +1468,7 @@ class _CommunitySettingsScreenState extends State<CommunitySettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final data = page;
-    if (data == null) return const ScreenSkeleton();
+    if (data == null) return const ScreenSkeleton(id: 'community_settings', like: SkeletonLike.form);
     final c = mapOf(data['community']);
     final categories = mapOf(data['categories']);
     return ScreenScroll(
@@ -1595,7 +1595,7 @@ class _CommunityLogScreenState extends State<CommunityLogScreen> {
   Widget build(BuildContext context) {
     final api = AppScope.read(context).session.api;
     final slug = widget.slug;
-    return Remote(
+    return Remote(id: 'community_log', like: SkeletonLike.listing,
       watch: group,
       load: () => api.get(Api.site('/c/$slug/log${group.isEmpty ? '' : '?group=$group'}')),
       builder: (d, reload) {

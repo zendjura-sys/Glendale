@@ -42,7 +42,7 @@ export function FamilySettings({ slug, reloadShell }: FamilyTabProps) {
     const [profile, setProfile] = useState<SettingsPage['profile'] | null>(null);
     const [settings, setSettings] = useState<S | null>(null);
     const [logo, setLogo] = useState<File | null>(null);
-    if (!page.data) return <Loading error={page.error} />;
+    if (!page.data) return <Loading id="family.FamilySettings" like="form" error={page.error} />;
     const p = profile ?? page.data.profile;
     const s = settings ?? page.data.settings;
     const set = (group: keyof S, key: string, value: unknown): void => setSettings({ ...s, [group]: { ...(s[group] as object), [key]: value } } as S);

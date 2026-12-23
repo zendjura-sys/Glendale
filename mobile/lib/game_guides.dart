@@ -6,6 +6,7 @@ import 'api.dart';
 import 'core/widgets/arctic_glass/arctic_fit_text.dart';
 import 'i18n.dart';
 import 'state.dart';
+import 'skeletons.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -18,7 +19,7 @@ class GameGuidesScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final api = AppScope.read(context).session.api;
     final canWrite = AppScope.of(context).session.pluginOn('game_guides');
-    return Remote(
+    return Remote(id: 'game_guides', like: SkeletonLike.listing,
       load: () => api.get(Api.site('/games/$slug')),
       builder: (data, reload) {
         final guides = maps(data['guides']);
@@ -51,7 +52,7 @@ class GameGuideScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final api = AppScope.read(context).session.api;
-    return Remote(
+    return Remote(id: 'game_guide', like: SkeletonLike.article,
       load: () => api.get(Api.site('/games/$slug')),
       builder: (data, reload) {
         final guide = maps(data['guides']).where((g) => intOf(g['id']) == id).firstOrNull;

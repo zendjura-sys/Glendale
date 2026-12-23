@@ -157,7 +157,7 @@ export function MediaKitModal({ onClose }: { onClose: () => void }): React.JSX.E
     return (
         <Modal title="Медіакит стримера" onClose={onClose} wide>
             {!kit ? (
-                <Loading error={error ?? undefined} />
+                <Loading id="live.MediaKitModal" like="overview" error={error ?? undefined} />
             ) : (
                 <div className="space-y-4">
                     <Card>
@@ -269,7 +269,7 @@ export function GameVote<M extends { id: number }>({
             >
                 <p className="mb-3 text-sm text-white/55">Оберіть гру й віддайте голос найкращому «Моменту» тижня. Щопонеділка переможець кожної гри отримує бейдж і місце в лобі в усіх.</p>
                 {games === null ? (
-                    <Loading />
+                    <Loading id="live.GameVote" like="covers" />
                 ) : games.length === 0 ? (
                     <p className="text-sm text-white/45">Цього тижня ще немає кліпів з іграми</p>
                 ) : (

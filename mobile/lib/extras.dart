@@ -59,7 +59,7 @@ mixin _SitePage<T extends StatefulWidget> on State<T> {
         EmptyState(icon: LucideIcons.wifiOff, title: tr('Не вдалося завантажити'), text: '$error', action: tr('Спробувати ще'), onAction: load),
       ]);
     }
-    return const ScreenSkeleton();
+    return ScreenSkeleton(id: '${widget.runtimeType}', like: SkeletonLike.listing);
   }
 }
 

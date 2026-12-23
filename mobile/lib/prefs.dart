@@ -128,7 +128,7 @@ class _NotifyPrefsScreenState extends State<NotifyPrefsScreen> {
   @override
   Widget build(BuildContext context) {
     final d = base;
-    if (d == null) return const ScreenSkeleton();
+    if (d == null) return const ScreenSkeleton(id: 'notify_prefs', like: SkeletonLike.settings);
     final session = AppScope.of(context).session;
     final prefs = mapOf(session.me?['prefs']);
     final labels = {

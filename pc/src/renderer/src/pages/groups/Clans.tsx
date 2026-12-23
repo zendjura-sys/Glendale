@@ -44,7 +44,7 @@ export function ClansList() {
             <PageHeader title="Клани" subtitle="Клани й гільдії гравців" />
             <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_300px] gap-5 overflow-y-auto p-5 max-[1100px]:grid-cols-1">
 <div className="min-w-0 space-y-5">
-                {!page.data && <Loading error={page.error} />}
+                {!page.data && <Loading id="groups.ClansList" like="groups" error={page.error} />}
                 {page.data && page.data.mine.length > 0 && (
                     <Card title="Мої">
                         <div className="grid grid-cols-[repeat(auto-fill,minmax(340px,1fr))] gap-3">{page.data.mine.map(card)}</div>
@@ -142,7 +142,7 @@ export function ClanPage({ slug }: { slug: string }) {
     const tab: TabId = open ?? 'overview';
     const setTab = (id: TabId): void => setOpen(id === 'overview' ? null : id);
     const [joining, setJoining] = useState(false);
-    if (!page.data) return <Loading error={page.error} />;
+    if (!page.data) return <Loading id="groups.ClanPage" like="headerStats" error={page.error} />;
     const d = page.data;
     const c = d.clan;
     const can = d.me?.can ?? {};

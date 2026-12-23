@@ -14,7 +14,7 @@ export function FamilyEvents({ slug, shell }: FamilyTabProps) {
     const { run, busy } = useAction();
     const [create, setCreate] = useState(false);
     const [closing, setClosing] = useState<Event | null>(null);
-    if (!page.data) return <Loading error={page.error} />;
+    if (!page.data) return <Loading id="family.FamilyEvents" like="listPanels" error={page.error} />;
     const manage = !!shell.can['events.manage'];
     const reload = page.reload;
     return (
@@ -183,7 +183,7 @@ export function FamilyRating({ slug }: FamilyTabProps) {
     const [period, setPeriod] = useState('week');
     const page = useSite<RatingPage>(`/f/${slug}/rating?period=${period}`);
     const { run, busy } = useAction();
-    if (!page.data) return <Loading error={page.error} />;
+    if (!page.data) return <Loading id="family.FamilyRating" like="panel" error={page.error} />;
     const d = page.data;
     return (
         <Card
@@ -252,7 +252,7 @@ export function FamilyDiscipline({ slug, shell }: FamilyTabProps) {
     const page = useSite<DisciplinePage>(`/f/${slug}/discipline?scope=${scope}`);
     const { run, busy } = useAction();
     const [f, setF] = useState({ member_id: '', type: 'warn', reason: '', amount: '', hours: '' });
-    if (!page.data) return <Loading error={page.error} />;
+    if (!page.data) return <Loading id="family.FamilyDiscipline" like="listPanels" error={page.error} />;
     const d = page.data;
     return (
         <div className="space-y-4">
@@ -356,7 +356,7 @@ export function FamilyWarehouse({ slug, shell }: FamilyTabProps) {
     const { run, busy } = useAction();
     const [move, setMove] = useState<{ item: Item; action: 'take' | 'put' } | null>(null);
     const [edit, setEdit] = useState<Item | 'new' | null>(null);
-    if (!page.data) return <Loading error={page.error} />;
+    if (!page.data) return <Loading id="family.FamilyWarehouse" like="listPanels" error={page.error} />;
     const d = page.data;
     const manage = !!shell.can['warehouse.manage'];
     return (

@@ -52,7 +52,7 @@ export function FeedPage() {
                         {side?.night && <NightFeedCard onOff={() => void load(1)} />}
                         <SiteEventCard />
                         <Composer onPosted={() => void load(1)} />
-                        {posts === null && <Loading />}
+                        {posts === null && <Loading id="social.FeedPage" like="posts" />}
                         {posts?.length === 0 && <p className="py-10 text-center text-sm text-white/45">Тут поки тихо. Додайте друзів чи підпишіться на спільноти.</p>}
                         {posts?.map((p) => (
                             <PostCard key={p.id} post={p} onDeleted={() => setPosts((x) => x?.filter((y) => y.id !== p.id) ?? null)} />

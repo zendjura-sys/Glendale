@@ -46,7 +46,7 @@ class _SmartNotifySettingsState extends State<SmartNotifySettings> {
 
   @override
   Widget build(BuildContext context) {
-    if (data == null) return const LoadingSkeleton();
+    if (data == null) return const LoadingSkeleton(id: 'smart_notify', like: SkeletonLike.switches);
     return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text(tr('Розумні сповіщення'), style: display(17)),
       const SizedBox(height: 6),
@@ -73,7 +73,7 @@ class MyWeekScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final api = AppScope.read(context).session.api;
-    return Remote(
+    return Remote(id: 'my_week', like: SkeletonLike.stats,
       load: () => api.get(Api.site('/my-week')),
       builder: (d, reload) {
         final week = d.containsKey('week') ? mapOf(d['week']) : d;
@@ -378,7 +378,7 @@ class _CapsulesScreenState extends State<CapsulesScreen> {
   @override
   Widget build(BuildContext context) {
     final api = AppScope.read(context).session.api;
-    return Remote(
+    return Remote(id: 'capsules', like: SkeletonLike.form,
       load: () => api.get(Api.site('/capsules')),
       builder: (d, reload) {
         final friends = maps(d['friends']);

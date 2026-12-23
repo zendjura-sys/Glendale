@@ -81,7 +81,7 @@ class _ClanLeagueScreenState extends State<ClanLeagueScreen> {
   @override
   Widget build(BuildContext context) {
     final d = data;
-    if (d == null) return const ScreenSkeleton();
+    if (d == null) return const ScreenSkeleton(id: 'clan_league', like: SkeletonLike.season);
     final s = d['season'] is Map ? mapOf(d['season']) : null;
     final mine = maps(d['my_clans']);
     final active = mine.firstWhere((c) => intOf(c['id']) == clanId, orElse: () => mine.isEmpty ? <String, dynamic>{} : mine.first);
@@ -712,7 +712,7 @@ class _ClanTeamStatsPanelState extends State<ClanTeamStatsPanel> {
   Widget build(BuildContext context) {
     final d = data;
     if (d == null) {
-      return error != null ? QuietEmpty(icon: LucideIcons.chartColumn, text: tr('Не вдалося зібрати статистику. Спробуйте пізніше.')) : const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator()));
+      return error != null ? QuietEmpty(icon: LucideIcons.chartColumn, text: tr('Не вдалося зібрати статистику. Спробуйте пізніше.')) : const LoadingSkeleton(id: 'clan_team_stats', like: SkeletonLike.numbers);
     }
     final cs = d['game'] == 'cs2';
     final kd = cs ? 'K/D' : 'KDA';
@@ -835,7 +835,7 @@ class ClansFollowingScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final api = AppScope.of(context).session.api;
-    return Remote(
+    return Remote(id: 'clans_following', like: SkeletonLike.listing,
       load: () => api.get(Api.site('/clans/following')),
       builder: (d, reload) {
         final clans = maps(d['clans']);
@@ -946,7 +946,7 @@ class _MatchDiscussionState extends State<_MatchDiscussion> {
     final list = comments;
     return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       if (list == null)
-        const Center(child: Padding(padding: EdgeInsets.all(16), child: CircularProgressIndicator()))
+        const LoadingSkeleton(id: 'match_comments', like: SkeletonLike.lines, rows: 4)
       else if (list.isEmpty)
         Padding(padding: const EdgeInsets.symmetric(vertical: 12), child: Text(tr('Ще ніхто не писав — почніть розмову.'), style: body(13, color: muted)))
       else
@@ -1109,7 +1109,7 @@ class _GuildRaidsPanelState extends State<GuildRaidsPanel> {
   Widget build(BuildContext context) {
     final d = data;
     if (d == null) {
-      return error != null ? QuietEmpty(icon: LucideIcons.swords, text: tr('Не вдалося завантажити рейди.')) : const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator()));
+      return error != null ? QuietEmpty(icon: LucideIcons.swords, text: tr('Не вдалося завантажити рейди.')) : const LoadingSkeleton(id: 'clan_raids', like: SkeletonLike.notes);
     }
     final roles = mapOf(d['roles']);
     final manage = d['can_manage'] == true;

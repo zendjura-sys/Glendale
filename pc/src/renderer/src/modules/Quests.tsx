@@ -1,6 +1,7 @@
 import { Check, Flame, Target } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import { NotchBadge, NotchedCard } from '@/components/NotchedCard';
+import { Skeleton } from '@/components/Skeletons';
 import { Empty } from '@/components/ui';
 import { api, useLive } from '@/lib/api';
 
@@ -48,7 +49,7 @@ export function QuestsModule({ header }: { header?: ReactNode }) {
         ));
     return (
         <NotchedCard title="Завдання" subtitle="Щодня й щотижня — за XP сезону" glow="cyan" header={header} badge={<NotchBadge tone={done === daily.length && daily.length ? 'cyan' : 'muted'}>{`${done}/${daily.length}`}</NotchBadge>} badgeWidth={52}>
-            {!data && <Empty>{error ?? 'Завантажуємо…'}</Empty>}
+            {!data && (error ? <Empty>{error}</Empty> : <Skeleton id="widget.quests" like="quests" />)}
             {data && (
                 <>
                     <h3 className="mb-1 flex items-center gap-1.5 px-1 text-[11px] font-semibold tracking-wide text-white/45 uppercase">

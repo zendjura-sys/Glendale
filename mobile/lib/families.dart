@@ -214,7 +214,7 @@ class _FamiliesScreenState extends State<FamiliesScreen> {
   @override
   Widget build(BuildContext context) {
     final data = page;
-    if (data == null) return const ScreenSkeleton();
+    if (data == null) return const ScreenSkeleton(id: 'families', like: SkeletonLike.familyCatalog);
     final forum = AppScope.of(context).session.modules?.contains('discussions') ?? true;
     final mine = maps(data['mine']);
     final servers = maps(data['servers']);
@@ -286,12 +286,12 @@ class _FamiliesScreenState extends State<FamiliesScreen> {
         ),
         const SizedBox(height: 12),
         if (loading && families.isEmpty)
-          const ListSkeleton(rows: 5)
+          const ListSkeleton(id: 'families_list', like: SkeletonLike.families)
         else if (families.isEmpty)
           EmptyState(icon: LucideIcons.crown, title: tr('Сімей не знайдено'), text: tr('Спробуйте інший запит або створіть свою.'))
         else ...[
           for (final family in families) Padding(padding: const EdgeInsets.only(bottom: 10), child: FamilyCard(family: family)),
-          LoadMore(more: more && !loading, onMore: _load),
+          LoadMore(more: more && !loading, onMore: _load, like: SkeletonLike.families),
         ],
         ],
       ],
@@ -866,7 +866,7 @@ class _FamilyScreenState extends State<FamilyScreen> {
     final page = data;
     if (page == null) {
       return error == null
-          ? const ListSkeleton(rows: 6)
+          ? const ScreenSkeleton(id: 'family', like: SkeletonLike.group)
           : Center(child: Padding(padding: const EdgeInsets.all(20), child: EmptyState(icon: LucideIcons.crown, title: tr('Сім’я недоступна'), text: '$error', action: tr('Спробувати знову'), onAction: load)));
     }
     if (page['me'] == null) return FamilyPublic(slug: widget.slug, data: page, onChanged: load);
@@ -1720,7 +1720,7 @@ class _ReportFormState extends State<_ReportForm> {
   @override
   Widget build(BuildContext context) {
     final data = page;
-    if (data == null) return const ListSkeleton(rows: 4);
+    if (data == null) return const ListSkeleton(id: 'family_report', like: SkeletonLike.fields);
     final config = mapOf(data['config']);
     final types = mapOf(config['types']);
     final tiers = mapOf(config['tiers']);

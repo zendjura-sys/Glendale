@@ -30,5 +30,5 @@ export function IconButton({ label, onClick, children, active }: { label: string
 }
 
 export function Empty({ children }: { children: ReactNode }) {
-    return <div className="grid h-full min-h-24 place-items-center px-4 text-center text-sm text-white/45">{children}</div>;
+    return <div data-no-skeleton className="grid h-full min-h-24 place-items-center px-4 text-center text-sm text-white/45">{children}</div>;
 }

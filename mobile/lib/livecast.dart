@@ -144,7 +144,7 @@ class _LiveCastScreenState extends State<LiveCastScreen> {
   @override
   Widget build(BuildContext context) {
     final data = page;
-    if (data == null) return const ScreenSkeleton();
+    if (data == null) return const ScreenSkeleton(id: 'livecast', like: SkeletonLike.listing);
     final live = maps(data['live']);
     final pulse = mapOf(data['pulse']);
 
@@ -407,7 +407,7 @@ class _LiveCastShowScreenState extends State<LiveCastShowScreen> {
   @override
   Widget build(BuildContext context) {
     final data = state;
-    if (data == null) return const ScreenSkeleton();
+    if (data == null) return const ScreenSkeleton(id: 'livecast_show', like: SkeletonLike.stage);
     final stream = mapOf(data['broadcast']);
     final me = mapOf(data['me']);
     final messages = maps(data['messages']);

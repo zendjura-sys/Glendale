@@ -6,6 +6,7 @@ import 'api.dart';
 import 'i18n.dart';
 import 'server_community.dart';
 import 'state.dart';
+import 'skeletons.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -27,7 +28,7 @@ class _ServerManageScreenState extends State<ServerManageScreen> {
   @override
   Widget build(BuildContext context) {
     final api = AppScope.of(context).session.api;
-    return Remote(
+    return Remote(id: 'server_manage', like: SkeletonLike.stats,
       load: () => api.get(Api.site('$_base/manage')),
       builder: (data, reload) {
         final server = mapOf(data['server']);

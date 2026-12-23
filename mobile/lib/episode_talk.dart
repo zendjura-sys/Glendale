@@ -59,7 +59,7 @@ class _EpisodeTalkState extends State<EpisodeTalk> {
   Widget build(BuildContext context) {
     final api = AppScope.read(context).session.api;
     final s = state;
-    if (s == null) return const LoadingSkeleton();
+    if (s == null) return const LoadingSkeleton(id: 'episode_talk', like: SkeletonLike.activity);
     final mine = s['mine'] is int ? s['mine'] as int : null;
     final comments = s['comments'] is List ? maps(s['comments']) : null;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [

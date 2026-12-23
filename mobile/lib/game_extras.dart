@@ -63,7 +63,7 @@ class _GameExtrasState extends State<GameExtras> {
   @override
   Widget build(BuildContext context) {
     final d = data;
-    if (d == null) return const Padding(padding: EdgeInsets.only(top: 12), child: SkeletonShimmer(child: Sk(height: 120, radius: 20)));
+    if (d == null) return const Padding(padding: EdgeInsets.only(top: 12), child: LoadingSkeleton(id: 'game_extras', like: SkeletonLike.board));
     final rating = mapOf(d['community_rating']);
     final board = mapOf(d['leaderboard']);
     final soundtracks = maps(d['soundtracks']);
@@ -205,7 +205,7 @@ class _LazyState extends State<_Lazy> {
                     child: error != null
                         ? Text('$error'.replaceFirst(RegExp(r'^Exception: '), ''), style: body(13, color: muted))
                         : data == null
-                            ? const SkeletonShimmer(child: Column(children: [Sk(height: 12), SizedBox(height: 8), Sk(height: 12, width: 200)]))
+                            ? const LoadingSkeleton(like: SkeletonLike.lines, rows: 3)
                             : widget.builder(data!, _load),
                   ),
           ),
@@ -697,7 +697,7 @@ class _MyGameNewsScreenState extends State<MyGameNewsScreen> {
   @override
   Widget build(BuildContext context) {
     final d = data;
-    if (d == null) return const ScreenSkeleton();
+    if (d == null) return const ScreenSkeleton(id: 'my_game_news', like: SkeletonLike.listing);
     final mode = '${d['mode'] ?? 'playing'}';
     return ScreenScroll(
       onRefresh: _load,

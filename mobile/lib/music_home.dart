@@ -11,6 +11,7 @@ import 'music.dart';
 import 'music_ui.dart';
 import 'offline_music.dart';
 import 'state.dart';
+import 'skeletons.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -48,7 +49,7 @@ class MusicHub extends StatelessWidget {
 
 /// Завантаження сторінки розділу з мосту сайту.
 Widget _remote(BuildContext context, String path, Widget Function(Map<String, dynamic> data, Future<void> Function() reload) builder) {
-  return Remote(load: () => AppScope.read(context).session.api.get(Api.site(path)), builder: builder);
+  return Remote(id: skeletonPath(path), like: SkeletonLike.shelves, load: () => AppScope.read(context).session.api.get(Api.site(path)), builder: builder);
 }
 
 // ───────────────────────── Головна ─────────────────────────

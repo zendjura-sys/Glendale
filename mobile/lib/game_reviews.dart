@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'api.dart';
 import 'i18n.dart';
 import 'state.dart';
+import 'skeletons.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -154,7 +155,7 @@ class TrailersScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final api = AppScope.read(context).session.api;
-    return Remote(
+    return Remote(id: 'trailers', like: SkeletonLike.trailers,
       load: () => api.get(Api.site('/games/trailers')),
       builder: (d, reload) {
         final games = maps(mapOf(d['games'])['data']);

@@ -10,6 +10,7 @@ import 'api.dart';
 import 'game_tools.dart' show pickGame;
 import 'i18n.dart';
 import 'state.dart';
+import 'skeletons.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -126,7 +127,7 @@ class _RouletteScreenState extends State<RouletteScreen> {
   @override
   Widget build(BuildContext context) {
     final api = AppScope.read(context).session.api;
-    return Remote(
+    return Remote(id: 'roulette', like: SkeletonLike.form,
       load: () => api.get(Api.site('/cinema/roulette')),
       builder: (d, _) {
         final types = mapOf(d['types']);
@@ -294,7 +295,7 @@ class _MusicQuizScreenState extends State<MusicQuizScreen> {
   @override
   Widget build(BuildContext context) {
     final api = AppScope.read(context).session.api;
-    return Remote(
+    return Remote(id: 'music_quiz', like: SkeletonLike.quiz,
       load: () => api.get(Api.site('/music/quiz')),
       builder: (d, reload) {
         clip = intOf(d['clip'], 15);
@@ -381,7 +382,7 @@ class _TriviaScreenState extends State<TriviaScreen> {
   @override
   Widget build(BuildContext context) {
     final api = AppScope.read(context).session.api;
-    return Remote(
+    return Remote(id: 'trivia', like: SkeletonLike.quiz,
       load: () => api.get(Api.site('/games/trivia')),
       builder: (d, _) {
         final questions = maps(d['questions']);
@@ -542,7 +543,7 @@ class JournalScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final api = AppScope.read(context).session.api;
-    return Remote(
+    return Remote(id: 'journal', like: SkeletonLike.listing,
       load: () => api.get(Api.site(username == null ? '/journal' : '/journal/$username')),
       builder: (d, reload) {
         final mine = d['mine'] == true;

@@ -104,6 +104,7 @@ import 'servers.dart';
 import 'settings.dart';
 import 'recaps.dart';
 import 'shell.dart';
+import 'skeletons.dart';
 import 'state.dart';
 import 'streamer_media.dart';
 import 'studio_remote.dart';
@@ -136,6 +137,7 @@ void overlayMain() {
         final prefs = await SharedPreferences.getInstance();
         await prefs.reload();
         ThemeController.instance.init(prefs);
+        SkeletonMemory.attach(prefs, whatsNewVersion);
         await I18n.restore(prefs);
         final session = Session(prefs, embedded: true);
         final player = TrackPlayer()..session = session;
@@ -176,6 +178,7 @@ Future<void> main() async {
   ).install();
   // Тема до першого кадру (збережена на телефоні); з акаунта — після входу (Session).
   ThemeController.instance.init(prefs);
+  SkeletonMemory.attach(prefs, whatsNewVersion);
   // Словник мови — до першого кадру (збережений на телефоні), свіжий — із сервера у фоні.
   await I18n.restore(prefs);
   final session = Session(prefs);

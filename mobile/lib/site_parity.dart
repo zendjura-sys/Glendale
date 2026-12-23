@@ -6,6 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'api.dart';
 import 'i18n.dart';
 import 'state.dart';
+import 'skeletons.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -27,7 +28,7 @@ class MyLookScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final api = AppScope.of(context).session.api;
-    return Remote(
+    return Remote(id: 'my_look', like: SkeletonLike.listing,
       load: () => api.get(Api.site('/shop')),
       builder: (data, reload) {
         final owned = maps(data['items']).where((i) => i['owned'] == true).toList();
@@ -96,7 +97,7 @@ class HouseholdScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final api = AppScope.of(context).session.api;
-    return Remote(
+    return Remote(id: 'household', like: SkeletonLike.form,
       load: () => api.get(Api.site('/plus/household')),
       builder: (data, reload) {
         final members = maps(data['members']);
@@ -180,7 +181,7 @@ class ParentalScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final api = AppScope.of(context).session.api;
-    return Remote(
+    return Remote(id: 'parental', like: SkeletonLike.form,
       load: () => api.get(Api.site('/settings/parental')),
       builder: (data, reload) {
         final children = maps(data['children']);

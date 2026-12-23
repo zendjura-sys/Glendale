@@ -32,7 +32,7 @@ export function FamiliesList() {
             <PageHeader title="Сім’ї" subtitle="Ваші сім’ї й пошук нової" />
             <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_300px] gap-5 overflow-y-auto p-5 max-[1100px]:grid-cols-1">
                 <div className="min-w-0 space-y-5">
-                    {!page.data && <Loading error={page.error} />}
+                    {!page.data && <Loading id="family.FamiliesList" like="groups" error={page.error} />}
                     {page.data && page.data.mine.length > 0 && (
                         <Card title="Мої сім’ї">
                             <div className="grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-3">

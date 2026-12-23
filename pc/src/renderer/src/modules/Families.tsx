@@ -1,6 +1,7 @@
 import { CalendarClock, ChevronRight, ShieldAlert, Trophy, Wallet } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import { NotchBadge, NotchedCard } from '@/components/NotchedCard';
+import { Skeleton } from '@/components/Skeletons';
 import { Avatar, Empty } from '@/components/ui';
 import { useLive } from '@/lib/api';
 import { useNav } from '@/lib/nav';
@@ -32,7 +33,7 @@ export function FamiliesModule({ header }: { header?: ReactNode }) {
     const w = families[Math.min(index, families.length - 1)];
     return (
         <NotchedCard title="Сім’ї" subtitle={w ? `${w.member.rank_title} · ${w.member.display}` : 'Ваша сім’я'} glow="violet" header={header} badge={<NotchBadge tone={w?.warns ? 'violet' : 'muted'}>{w?.rating.place ? `#${w.rating.place}` : '—'}</NotchBadge>} badgeWidth={52}>
-            {!w && <Empty>{error ?? (data ? 'Ви ще не в сім’ї. Знайдіть свою на GameCon.' : 'Завантажуємо…')}</Empty>}
+            {!w && (error || data ? <Empty>{error ?? 'Ви ще не в сім’ї. Знайдіть свою на GameCon.'}</Empty> : <Skeleton id="widget.family" like="familyWidget" />)}
             {w && (
                 <div className="space-y-3">
                     {families.length > 1 && (

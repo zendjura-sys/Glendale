@@ -53,7 +53,7 @@ function ShowTile({ s, onOpen, mine }: { s: ShowCard; onOpen: () => void; mine?:
             <div className="mb-2 flex items-center gap-2 text-xs">
                 {live ? (
                     <span className="flex items-center gap-1 rounded-md bg-rose-500 px-1.5 py-0.5 font-bold">
-                        <span className="size-1.5 animate-pulse rounded-full bg-white" /> НАЖИВО
+                        <span className="size-1.5 rounded-full bg-white motion-safe:animate-pulse" /> НАЖИВО
                     </span>
                 ) : (
                     <span className="flex items-center gap-1 text-white/55">
@@ -121,7 +121,7 @@ export function GameCastList() {
             <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_300px] gap-5 overflow-y-auto p-5 max-[1100px]:grid-cols-1">
                 <div className="min-w-0">
                     {tab === 'recordings' && <RecordingsGrid kind="show" />}
-                    {tab === 'live' && !d && <Loading error={page.error} />}
+                    {tab === 'live' && !d && <Loading id="live.GameCastList" like="listPanels" error={page.error} />}
                     {tab === 'live' && d && d.live.length + d.upcoming.length === 0 && (
                         <div className="grid place-items-center rounded-2xl border border-dashed border-white/10 py-16 text-center">
                             <Radio size={36} className="mb-3 text-white/25" />
@@ -321,7 +321,7 @@ export function GameCastView({ id }: { id: number }) {
         }
     }, [state, micOn]);
 
-    if (!state) return <Loading error={error} />;
+    if (!state) return <Loading id="live.GameCastView" like="headerSide" error={error} />;
     const s = state.show;
     const act = async (method: string, path: string, payload?: unknown): Promise<void> => {
         try {

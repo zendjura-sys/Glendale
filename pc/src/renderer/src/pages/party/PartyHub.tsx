@@ -118,7 +118,7 @@ export function PartyHub() {
     const [platform, setPlatform] = useState('discord');
     const [value, setValue] = useState('');
     const [city, setCity] = useState('');
-    if (!page.data) return <Loading error={page.error} />;
+    if (!page.data) return <Loading id="party.PartyHub" like="headerPanels" error={page.error} />;
     const h = page.data;
     const on = (k: string) => h.features.includes(k);
     return (

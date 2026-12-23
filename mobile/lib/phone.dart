@@ -12,6 +12,7 @@ import 'direct_billing.dart';
 import 'play_billing.dart';
 import 'i18n.dart';
 import 'state.dart';
+import 'skeletons.dart';
 import 'theme.dart';
 import 'voice_room.dart';
 import 'widgets.dart';
@@ -109,7 +110,7 @@ class PhoneScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final api = AppScope.of(context).session.api;
     if (preview != null) return _content(preview!, () async {});
-    return Remote(load: () => api.get(Api.site('/phone')), builder: _content);
+    return Remote(id: 'phone', like: SkeletonLike.phone, load: () => api.get(Api.site('/phone')), builder: _content);
   }
 
   Widget _content(Map<String, dynamic> data, Future<void> Function() reload) {

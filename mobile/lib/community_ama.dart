@@ -87,7 +87,7 @@ class _CommunityAmaScreenState extends State<CommunityAmaScreen> {
     if (data == null) {
       return error != null
           ? ScreenScroll(onRefresh: _load, children: [EmptyState(icon: LucideIcons.lock, title: tr('AMA доступне учасникам спільноти'), text: '$error')])
-          : const LoadingSkeleton();
+          : const ScreenSkeleton(id: 'community_ama', like: SkeletonLike.thread);
     }
     final amas = maps(data!['amas']);
     final manage = data!['can_manage'] == true;

@@ -16,7 +16,7 @@ type Overview = {
 
 export function FamilyOverview({ slug, shell }: FamilyTabProps) {
     const { data, error } = useSite<Overview>(`/f/${slug}`);
-    if (!data) return <Loading error={error} />;
+    if (!data) return <Loading id="family.FamilyOverview" like="overview" error={error} />;
     const s = data.stats;
     return (
         <div className="space-y-4">

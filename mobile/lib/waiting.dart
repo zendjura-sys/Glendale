@@ -5,6 +5,7 @@ import 'api.dart';
 import 'cinema_ui.dart';
 import 'i18n.dart';
 import 'state.dart';
+import 'skeletons.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -21,7 +22,7 @@ class WaitingScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Remote(
+    return Remote(id: 'waiting', like: SkeletonLike.activity,
       load: () => AppScope.read(context).session.api.get(Api.site('/cinema/waiting')),
       builder: (data, reload) {
         final items = maps(data['items']);

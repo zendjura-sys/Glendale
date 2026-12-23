@@ -210,7 +210,7 @@ class _MessagesScreenState extends State<MessagesScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               if (loading)
-                const ListSkeleton(rows: 5)
+                const ListSkeleton(id: 'messages', like: SkeletonLike.conversations)
               else if (conversations.isEmpty)
                 EmptyState(
                   boxed: false,
@@ -477,7 +477,7 @@ class _NewConversationState extends State<_NewConversation> {
           const SizedBox(height: 8),
           Expanded(
             child: loading
-                ? const LoadingSkeleton()
+                ? const LoadingSkeleton(id: 'new_chat', like: SkeletonLike.people)
                 : shown.isEmpty
                     ? QuietEmpty(icon: LucideIcons.usersRound, text: tr('Друзів не знайдено. Писати можна друзям і тим, хто приймає повідомлення від усіх.'))
                     : ListView(
@@ -1394,7 +1394,7 @@ class _ChatScreenState extends State<ChatScreen> {
     if (chat == null) {
       return error != null
           ? Center(child: Padding(padding: const EdgeInsets.all(20), child: EmptyState(icon: LucideIcons.messageCircle, title: tr('Бесіда недоступна'), text: '$error', action: tr('Назад'), onAction: () => context.go('/messages'))))
-          : const ListSkeleton(rows: 6);
+          : const ScreenSkeleton(id: 'chat', like: SkeletonLike.chat);
     }
     final channel = intOf(chat['community_channel_id']) > 0;
     final group = chat['type'] == 'group';

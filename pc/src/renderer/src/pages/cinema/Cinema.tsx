@@ -124,7 +124,7 @@ export function CinemaList() {
                 onChange={(t) => (setType(t), setPage(1))}
             />
             <div className="min-h-0 flex-1 overflow-y-auto p-5">
-                {!data && <Loading />}
+                {!data && <Loading id="cinema.CinemaList" like="posters" />}
                 {data && !type && !query && page === 1 && data.continue.length > 0 && (
                     <section className="mb-6">
                         <h2 className="mb-3 text-lg font-bold">Продовжити перегляд</h2>
@@ -253,7 +253,7 @@ export function MovieView({ slug }: { slug: string }) {
                 episode: d.state.episode ?? d.episodes[0].episodes[0],
             });
     }, [d, players, pick]);
-    if (!d) return <Loading error={page.error} />;
+    if (!d) return <Loading id="cinema.MovieView" like="movie" error={page.error} />;
     const m = d.movie;
     const current = players.find((p) => p.key === player) ?? players[0];
     const flat = (d.episodes ?? []).flatMap((s) => s.episodes.map((e) => ({ season: s.number, episode: e })));
@@ -493,7 +493,7 @@ function Comments({ slug, enabled }: { slug: string; enabled: boolean }) {
     const { run, busy } = useAction();
     const [body, setBody] = useState('');
     const [shown, setShown] = useState<Record<number, boolean>>({});
-    if (!page.data) return <Loading error={page.error} />;
+    if (!page.data) return <Loading id="cinema.Comments" like="thread" error={page.error} />;
     return (
         <Card>
             {enabled && (
@@ -543,7 +543,7 @@ function Reviews({ slug }: { slug: string }) {
     }>(`/api/v1/cinema/${slug}/reviews`);
     const toast = useToast();
     const [f, setF] = useState({ body: '', score: '8', spoiler: false });
-    if (!page.data) return <Loading error={page.error} />;
+    if (!page.data) return <Loading id="cinema.Reviews" like="withSide" error={page.error} />;
     const list = page.data.reviews.data;
     const submit = async (): Promise<void> => {
         try {

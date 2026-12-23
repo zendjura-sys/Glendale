@@ -264,7 +264,7 @@ export function CallView() {
     return (
         <div className="flex h-full flex-col overflow-hidden rounded-[22px] bg-obsidian-solid/90 ring-1 ring-white/10 backdrop-blur-2xl">
             <header className="drag flex h-12 shrink-0 items-center gap-2 pr-1 pl-4">
-                <span className={`h-2 w-2 rounded-full ${status === 'live' ? 'bg-emerald-400 shadow-[0_0_8px_#34d399]' : status === 'connecting' ? 'animate-pulse bg-amber-300' : 'bg-white/30'}`} />
+                <span className={`h-2 w-2 rounded-full ${status === 'live' ? 'bg-emerald-400' : status === 'connecting' ? 'bg-amber-300 motion-safe:animate-pulse' : 'bg-white/30'}`} />
                 <div className="min-w-0 flex-1">
                     <div className="truncate text-sm font-semibold">{target?.name ?? 'Голосова кімната'}</div>
                     <div className="truncate text-[11px] text-white/45">{target ? `${target.owner.title}${state?.stage ? ' · сцена' : ''}` : 'Оберіть кімнату в модулі «Голосові кімнати»'}</div>

@@ -274,7 +274,7 @@ class _GameVoteSectionState extends State<GameVoteSection> {
                 style: body(12.5, color: muted)),
             const SizedBox(height: 10),
             if (list == null)
-              const SizedBox(height: 24, child: Center(child: CircularProgressIndicator(strokeWidth: 2)))
+              const LoadingSkeleton(id: 'clip_week', like: SkeletonLike.chips, rows: 1)
             else if (list.isEmpty)
               Text(tr('Цього тижня ще немає кліпів з іграми'), style: body(13, color: muted))
             else
@@ -399,7 +399,7 @@ class _MediaKitScreenState extends State<MediaKitScreen> {
     if (k == null) {
       return Scaffold(
         appBar: AppBar(title: Text(tr('Медіакит'))),
-        body: error != null ? EmptyState(icon: LucideIcons.briefcaseBusiness, title: tr('Медіакит недоступний'), text: '$error') : const ScreenSkeleton(),
+        body: error != null ? EmptyState(icon: LucideIcons.briefcaseBusiness, title: tr('Медіакит недоступний'), text: '$error') : const ScreenSkeleton(id: 'media_kit', like: SkeletonLike.stats),
       );
     }
     final audience = mapOf(k['audience']);

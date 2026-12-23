@@ -73,7 +73,9 @@ class PostPager {
 /// Хвіст списку: підвантажує наступну сторінку, коли доходить до низу.
 /// Замість спінера — 1–2 скелетони (стрічка: картка запису; решта — рядки списку).
 class LoadMore extends StatelessWidget {
-  const LoadMore({required this.more, required this.onMore, this.feed = false, super.key});
+  const LoadMore({required this.more, required this.onMore, this.feed = false, this.like = SkeletonLike.people, super.key});
+  /// Що довантажується: скелетон внизу списку такий самий, як рядки над ним.
+  final SkeletonLike like;
   final bool more;
   final VoidCallback onMore;
   /// Стрічка новин — одна картка-запис; інакше два рядки списку.
@@ -85,7 +87,7 @@ class LoadMore extends StatelessWidget {
     WidgetsBinding.instance.addPostFrameCallback((_) => onMore());
     return Padding(
       padding: const EdgeInsets.fromLTRB(0, 4, 0, 12),
-      child: feed ? const FeedSkeleton(count: 1) : const ListSkeleton(rows: 2),
+      child: feed ? const FeedSkeleton(count: 1) : ListSkeleton(rows: like == SkeletonLike.posters || like == SkeletonLike.shots ? 3 : 2, like: like),
     );
   }
 }
@@ -252,7 +254,7 @@ class _FeedScreenState extends State<FeedScreen> {
         if (tab == 'activity')
           const FriendActivityList()
         else if (!ready)
-          const FeedSkeleton()
+          const FeedSkeleton(id: 'feed')
         else if (error != null)
           EmptyState(icon: LucideIcons.wifiOff, title: tr('Не вдалося завантажити'), text: '$error', action: tr('Спробувати знову'), onAction: _reload)
         else if (pager.posts.isEmpty)
@@ -334,7 +336,7 @@ class PostScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final api = AppScope.of(context).session.api;
-    return Remote(
+    return Remote(id: 'post_screen', like: SkeletonLike.thread,
       load: () => api.get('/api/v1/posts/$id'),
       builder: (data, reload) => ScreenScroll(
         onRefresh: reload,
@@ -625,7 +627,7 @@ class _SearchScreenState extends State<SearchScreen> {
           const SizedBox(height: 12),
         ],
         if (loading && users.isEmpty && communities.isEmpty)
-          const ListSkeleton(rows: 5)
+          const ListSkeleton(id: 'search', like: SkeletonLike.people, rows: 5)
         else if (q.length < 2 && (recent.isNotEmpty || popular.isNotEmpty))
           Glass(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -813,7 +815,7 @@ class _FriendActivityListState extends State<FriendActivityList> {
   Widget build(BuildContext context) {
     final list = items;
     if (error != null) return EmptyState(icon: LucideIcons.wifiOff, title: tr('Не вдалося завантажити'), text: '$error');
-    if (list == null) return const FeedSkeleton();
+    if (list == null) return const ListSkeleton(id: 'friend_activity', like: SkeletonLike.activity);
     if (list.isEmpty) return EmptyState(icon: LucideIcons.activity, title: tr('Поки тихо'), text: tr('Тут з’являться відгуки, добірки й ігри друзів.'));
     return Column(children: [
       for (final it in list) ...[

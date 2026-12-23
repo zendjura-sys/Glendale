@@ -1147,7 +1147,11 @@ class _StickerViewState extends State<StickerView> {
 // ───────────────────────── Завантаження даних ─────────────────────────
 
 class Remote extends StatefulWidget {
-  const Remote({required this.load, required this.builder, this.watch, super.key});
+  const Remote({required this.load, required this.builder, this.watch, this.id, this.like = SkeletonLike.listing, super.key});
+
+  /// Під якою назвою пам’ятати будову екрана для скелетона і що показати першого разу.
+  final String? id;
+  final SkeletonLike like;
   final Future<Map<String, dynamic>> Function() load;
   final Widget Function(Map<String, dynamic> data, Future<void> Function() reload) builder;
   final Object? watch;
@@ -1197,7 +1201,7 @@ class _RemoteState extends State<Remote> {
         if (snapshot.connectionState != ConnectionState.done) {
           // Під час перезавантаження показуємо попередні дані, щоб екран не блимав.
           if (_last != null) return widget.builder(_last!, _reload);
-          return const ScreenSkeleton();
+          return ScreenSkeleton(id: widget.id, like: widget.like);
         }
         if (snapshot.hasError) {
           final error = snapshot.error;

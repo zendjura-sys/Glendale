@@ -66,7 +66,7 @@ export function RecordingsGrid({ kind, user }: { kind?: 'livecast' | 'show'; use
     if (user) query.set('user', String(user));
     const page = useSite<{ recordings: Recording[] }>(`/recordings?${query}`);
     const nav = useNav();
-    if (!page.data) return <Loading error={page.error} />;
+    if (!page.data) return <Loading id="live.RecordingsGrid" like="covers" error={page.error} />;
     if (page.data.recordings.length === 0) {
         return (
             <div className="grid place-items-center rounded-2xl border border-dashed border-white/10 py-16 text-center">
@@ -129,7 +129,7 @@ export function RecordingView({ id, at }: { id: number; at?: number }) {
         void player.current.play().catch(() => undefined);
     };
 
-    if (!page) return <Loading error={error} />;
+    if (!page) return <Loading id="live.RecordingView" like="video" error={error} />;
     const r = page.recording;
 
     const addMark = async () => {

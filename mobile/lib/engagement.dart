@@ -7,6 +7,7 @@ import 'api.dart';
 import 'i18n.dart';
 import 'posts.dart' show PostCard;
 import 'state.dart';
+import 'skeletons.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -59,7 +60,7 @@ class MemoriesScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final api = AppScope.read(context).session.api;
-    return Remote(
+    return Remote(id: 'memories', like: SkeletonLike.listing,
       load: () => api.get(Api.site('/memories')),
       builder: (d, reload) {
         final posts = maps(d['posts']);
@@ -115,7 +116,7 @@ class PlayersMapScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final api = AppScope.read(context).session.api;
-    return Remote(
+    return Remote(id: 'players_map', like: SkeletonLike.table,
       load: () => api.get(Api.site('/map')),
       builder: (d, reload) {
         final rows = maps(d['countries']).where((c) => intOf(c['count']) > 0).toList();

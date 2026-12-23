@@ -9,6 +9,7 @@ import 'api.dart';
 import 'i18n.dart';
 import 'party.dart' show partyPlatforms;
 import 'state.dart';
+import 'skeletons.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -137,7 +138,7 @@ class _TeammatesScreenState extends State<TeammatesScreen> {
   @override
   Widget build(BuildContext context) {
     final session = AppScope.of(context).session;
-    return Remote(
+    return Remote(id: 'teammates', like: SkeletonLike.listing,
       watch: game,
       load: () => session.api.get(Api.site(game.isEmpty ? '/party/match' : '/party/match?game=$game')),
       builder: (data, reload) {

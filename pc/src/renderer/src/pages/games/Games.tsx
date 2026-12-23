@@ -59,7 +59,7 @@ export function GamesList() {
                 )}
             </form>
             <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-5">
-                {!data && <Loading />}
+                {!data && <Loading id="games.GamesList" like="games" />}
                 {data?.games.data.length === 0 && <p className="py-12 text-center text-sm text-white/45">Нічого не знайшли.</p>}
                 <div className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-4">
                     {data?.games.data.map((g) => (
@@ -114,7 +114,7 @@ export function GamePage({ slug }: { slug: string }) {
     const page = useSite<Game>(`/games/${slug}`);
     const { run } = useAction();
     const [tab, setTab] = useState<TabId>('overview');
-    if (!page.data) return <Loading error={page.error} />;
+    if (!page.data) return <Loading id="games.GamePage" like="game" error={page.error} />;
     const d = page.data;
     const g = d.game;
     const r = d.community_rating;
@@ -310,7 +310,7 @@ function Reviews({ slug }: { slug: string }) {
     const page = useSite<ReviewsPage>(`/games/${slug}/reviews`);
     const { run, busy } = useAction();
     const [f, setF] = useState({ body: '', score: '8', recommended: true, hours: '' });
-    if (!page.data) return <Loading error={page.error} />;
+    if (!page.data) return <Loading id="games.Reviews" like="withSide" error={page.error} />;
     const d = page.data;
     return (
         <div className="grid grid-cols-[minmax(0,1fr)_340px] gap-5 max-[1000px]:grid-cols-1">
@@ -363,7 +363,7 @@ function Prices({ slug }: { slug: string }) {
     const page = useSite<PricesPage>(`/games/${slug}/prices`);
     const { run } = useAction();
     const [target, setTarget] = useState('');
-    if (!page.data) return <Loading error={page.error} />;
+    if (!page.data) return <Loading id="games.Prices" like="overview" error={page.error} />;
     const d = page.data;
     return (
         <div className="space-y-4">
@@ -400,7 +400,7 @@ type FpsAvg = { fps: number; low: number | null; people: number };
 type Fps = { gpu: string | null; same: FpsAvg | null; similar: FpsAvg | null; by_gpu: { gpu: string; fps: number; people: number }[]; people: number };
 function PcCheck({ slug }: { slug: string }) {
     const page = useSite<PcPage>(`/games/${slug}/pc-check`);
-    if (!page.data) return <Loading error={page.error} />;
+    if (!page.data) return <Loading id="games.PcCheck" like="overview" error={page.error} />;
     const d = page.data;
     const verdict = (ok: boolean | null): string => (ok === null ? '—' : ok ? '✅ Так' : '❌ Ні');
     return (
@@ -460,7 +460,7 @@ function FpsBlock({ fps }: { fps: Fps }) {
 
 function News({ slug }: { slug: string }) {
     const page = useSite<{ items: { title: string; url: string; date?: string; excerpt?: string | null; image?: string | null }[] }>(`/games/${slug}/news`);
-    if (!page.data) return <Loading error={page.error} />;
+    if (!page.data) return <Loading id="games.News" like="covers" error={page.error} />;
     return (
         <div className="grid grid-cols-[repeat(auto-fill,minmax(320px,1fr))] gap-3">
             {page.data.items.length === 0 && <p className="col-span-full py-8 text-center text-sm text-white/45">Новин немає.</p>}
@@ -485,7 +485,7 @@ function Questions({ slug }: { slug: string }) {
     const { run, busy } = useAction();
     const [ask, setAsk] = useState({ title: '', body: '' });
     const [reply, setReply] = useState<Record<number, string>>({});
-    if (!page.data) return <Loading error={page.error} />;
+    if (!page.data) return <Loading id="games.Questions" like="thread" error={page.error} />;
     return (
         <div className="mx-auto max-w-4xl space-y-4">
             <Card title="Поставити питання">

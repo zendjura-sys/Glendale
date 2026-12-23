@@ -283,7 +283,7 @@ class _AlertsScreenState extends State<AlertsScreen> {
         if (error != null)
           EmptyState(icon: LucideIcons.wifiOff, title: tr('Не вдалося завантажити мапу тривог'))
         else
-          const SizedBox(height: 240, child: Center(child: CircularProgressIndicator())),
+          const LoadingSkeleton(id: 'alerts', like: SkeletonLike.canvas),
       ]);
     }
     final regions = maps(d['regions']);
@@ -961,7 +961,7 @@ class _AlertPlacePickerPageState extends State<AlertPlacePickerPage> {
                     ),
                 ])
               : places == null
-                  ? const LoadingSkeleton()
+                  ? const LoadingSkeleton(id: 'alert_places', like: SkeletonLike.rows)
                   : ListView(children: [
                       if (parent != null)
                         ListTile(
@@ -1023,7 +1023,7 @@ class _AlertHistoryState extends State<_AlertHistory> {
         },
         children: [
           if (data == null)
-            const Padding(padding: EdgeInsets.all(12), child: CircularProgressIndicator())
+            const LoadingSkeleton(id: 'alert_history', like: SkeletonLike.lines, rows: 4)
           else if (alarms.isEmpty)
             Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(tr('Тривог поки не було.'), style: body(12.5, color: muted)))
           else ...[
@@ -1169,7 +1169,7 @@ class _SheltersNearbyState extends State<_SheltersNearby> {
       },
       children: [
         if (data == null)
-          const Padding(padding: EdgeInsets.all(12), child: CircularProgressIndicator())
+          const LoadingSkeleton(id: 'shelters', like: SkeletonLike.rows, rows: 3)
         else if (items.isEmpty)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),

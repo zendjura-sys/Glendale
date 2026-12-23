@@ -115,7 +115,7 @@ class _GameCastScreenState extends State<GameCastScreen> {
   @override
   Widget build(BuildContext context) {
     final data = page;
-    if (data == null) return const ScreenSkeleton();
+    if (data == null) return const ScreenSkeleton(id: 'gamecast', like: SkeletonLike.listing);
     final live = maps(data['live']);
     final upcoming = maps(data['upcoming']);
     final trends = maps(data['trends']);
@@ -315,7 +315,7 @@ class _GameCastShowScreenState extends State<GameCastShowScreen> {
   @override
   Widget build(BuildContext context) {
     final data = state;
-    if (data == null) return const ScreenSkeleton();
+    if (data == null) return const ScreenSkeleton(id: 'gamecast_show', like: SkeletonLike.stage);
     final show = mapOf(data['show']);
     final me = data['me'] is Map ? mapOf(data['me']) : null;
     final canManage = data['can_manage'] == true;

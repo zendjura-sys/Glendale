@@ -180,7 +180,7 @@ class _ThreadSheetState extends State<ThreadSheet> {
     final r = root;
     return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       if (r == null)
-        const LoadingSkeleton()
+        const LoadingSkeleton(id: 'chat_thread', like: SkeletonLike.activity)
       else ...[
         _line(r),
         Padding(
@@ -524,7 +524,7 @@ class _ChatSharedPanelState extends State<ChatSharedPanel> {
 
   Widget _body() {
     if (items.isEmpty && loading) {
-      return const LoadingSkeleton();
+      return LoadingSkeleton(id: 'chat_shared.$kind', like: kind == 'media' ? SkeletonLike.shots : SkeletonLike.rows);
     }
     if (items.isEmpty) {
       return Center(child: Text(tr('Тут поки нічого немає.'), style: body(14, color: muted)));
@@ -1237,7 +1237,7 @@ class _ChatBotsBodyState extends State<_ChatBotsBody> {
   @override
   Widget build(BuildContext context) {
     final overview = data;
-    if (overview == null) return const LoadingSkeleton();
+    if (overview == null) return const LoadingSkeleton(id: 'chat_bots', like: SkeletonLike.fields);
     final tabs = [
       if (welcomeFlag) SegmentOption('welcome', tr('Привітання')),
       if (postsFlag) SegmentOption('posts', tr('Автопости'), count: maps(overview['posts']).isEmpty ? null : maps(overview['posts']).length),

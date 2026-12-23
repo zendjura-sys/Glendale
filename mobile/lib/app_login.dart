@@ -8,6 +8,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 
 import 'api.dart';
 import 'i18n.dart';
+import 'skeletons.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -199,7 +200,7 @@ class _AppLoginScreenState extends State<AppLoginScreen> {
   }
 
   Widget _body(bool reduce) => switch (stage) {
-        _Stage.loading => const SizedBox(height: 220, child: Center(child: CircularProgressIndicator())),
+        _Stage.loading => const LoadingSkeleton(like: SkeletonLike.confirm),
         _Stage.ready => _request(),
         _Stage.approved => _Outcome(
             icon: LucideIcons.check,

@@ -62,7 +62,7 @@ abstract class _SiteScreenState<T extends StatefulWidget> extends State<T> {
           EmptyState(icon: LucideIcons.wifiOff, title: tr('Не вдалося завантажити'), text: '$error', action: tr('Спробувати ще'), onAction: load),
         ]);
       }
-      return const ScreenSkeleton();
+      return ScreenSkeleton(id: '${widget.runtimeType}', like: SkeletonLike.stats);
     }
     return content(d);
   }

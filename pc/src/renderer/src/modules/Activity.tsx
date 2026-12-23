@@ -1,6 +1,7 @@
 import { Bell, BellRing } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { NotchedCard } from '@/components/NotchedCard';
+import { Skeleton } from '@/components/Skeletons';
 import { Avatar, Empty } from '@/components/ui';
 import { ago, api, type User, useLive } from '@/lib/api';
 
@@ -29,7 +30,7 @@ export function ActivityModule({ header }: { header?: ReactNode }) {
             }
             badgeWidth={34}
         >
-            {rows.length === 0 ? <Empty>{error ?? (data ? 'Нових подій немає.' : 'Завантажуємо…')}</Empty> : null}
+            {rows.length > 0 ? null : error || data ? <Empty>{error ?? 'Нових подій немає.'}</Empty> : <Skeleton id="widget.activity" like="rows" />}
             <ul className="space-y-1">
                 {rows.slice(0, 30).map((n) => (
                     <li key={n.id} className={`flex items-start gap-2.5 rounded-xl px-2 py-1.5 ${n.read_at ? '' : 'bg-white/[0.04]'}`}>

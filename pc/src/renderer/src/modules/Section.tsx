@@ -1,6 +1,7 @@
 import { ExternalLink } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { NotchBadge, NotchedCard } from '@/components/NotchedCard';
+import { Skeleton } from '@/components/Skeletons';
 import { Avatar, Empty } from '@/components/ui';
 import { useLive } from '@/lib/api';
 import { useNav } from '@/lib/nav';
@@ -59,7 +60,7 @@ export function SectionModule({ title, subtitle, endpoint, webPath, header, glow
     };
     return (
         <NotchedCard title={title} subtitle={subtitle} glow={glow} header={header} badge={<NotchBadge tone={rows.length ? 'cyan' : 'muted'}>{rows.length}</NotchBadge>} badgeWidth={44}>
-            {rows.length === 0 ? <Empty>{error ?? (data ? 'Тут поки порожньо.' : 'Завантажуємо…')}</Empty> : null}
+            {rows.length > 0 ? null : error || data ? <Empty>{error ?? 'Тут поки порожньо.'}</Empty> : <Skeleton id={`widget${webPath}`} like="rows" />}
             <ul className="space-y-1">
                 {rows.slice(0, 40).map((r) => (
                     <li key={r.id}>

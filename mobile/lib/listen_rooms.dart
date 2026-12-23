@@ -135,7 +135,7 @@ class _ListenRoomsScreenState extends State<ListenRoomsScreen> {
   @override
   Widget build(BuildContext context) {
     final d = data;
-    if (d == null) return const ScreenSkeleton();
+    if (d == null) return const ScreenSkeleton(id: 'listen_rooms', like: SkeletonLike.listing);
     final rooms = maps(d['rooms']);
     final groups = maps(d['groups']).where((g) => g['can_start'] == true).toList();
     return ScreenScroll(

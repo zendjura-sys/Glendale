@@ -186,7 +186,7 @@ class _ScreenshotsScreenState extends State<ScreenshotsScreen> {
         ),
         const SizedBox(height: 12),
         if (!ready && error == null)
-          const GridSkeleton(count: 6, aspect: 1)
+          const GridSkeleton(id: 'screenshots', count: 6, aspect: 1)
         else if (error != null && photos.isEmpty)
           EmptyState(icon: LucideIcons.images, title: tr('Скриншоти недоступні'), text: '$error')
         else if (photos.isEmpty)

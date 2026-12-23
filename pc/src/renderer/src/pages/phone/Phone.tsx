@@ -59,7 +59,7 @@ export function PhonePage() {
         }, 350);
         return () => window.clearTimeout(t);
     }, [dial]);
-    if (!page.data) return <Loading error={page.error} />;
+    if (!page.data) return <Loading id="phone.PhonePage" like="phone" error={page.error} />;
     const d = page.data;
     const press = (k: string): void => setDial(k === '⌫' ? dial.slice(0, -1) : (dial + k).slice(0, 20));
     const call = async (): Promise<void> => {

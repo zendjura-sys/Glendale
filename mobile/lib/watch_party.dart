@@ -300,7 +300,7 @@ class _WatchPartyScreenState extends State<WatchPartyScreen> {
     final film = movie;
     if (film == null) {
       return error == null
-          ? const ListSkeleton(rows: 6)
+          ? const ScreenSkeleton(id: 'watch_party', like: SkeletonLike.stage)
           : Center(child: Padding(padding: const EdgeInsets.all(20), child: EmptyState(icon: LucideIcons.popcorn, title: tr('Перегляд недоступний'), text: '$error', action: tr('Спробувати знову'), onAction: _load)));
     }
     final ended = party['ended'] == true;

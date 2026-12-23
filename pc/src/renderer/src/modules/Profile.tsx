@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { NotchBadge, NotchedCard } from '@/components/NotchedCard';
+import { Skeleton } from '@/components/Skeletons';
 import { Avatar, Empty } from '@/components/ui';
 import { ago, useLive } from '@/lib/api';
 import { useMe } from '@/lib/me';
@@ -26,7 +27,7 @@ export function ProfileModule({ header }: { header?: ReactNode }) {
                 </div>
             )}
             {me?.username && (plugins?.status_line || plugins?.voice_status || plugins?.player_cards || plugins?.profile_questions) ? <ProfileSocialSummary username={me.username} onOpen={(href) => nav.go(href.replace(/^https?:\/\/[^/]+/, ''))} /> : null}
-            {posts.length === 0 ? <Empty>{data ? 'Ще немає записів.' : 'Завантажуємо…'}</Empty> : null}
+            {posts.length > 0 ? null : data ? <Empty>Ще немає записів.</Empty> : <Skeleton id="widget.profile" like="notes" />}
             <ul className="space-y-1.5">
                 {posts.slice(0, 15).map((p) => (
                     <li key={p.id} className="rounded-xl bg-white/[0.04] px-3 py-2 ring-1 ring-white/5">

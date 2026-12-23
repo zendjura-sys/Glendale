@@ -89,7 +89,7 @@ class _CinemaScreenState extends State<CinemaScreen> {
   @override
   Widget build(BuildContext context) {
     final data = page;
-    if (data == null) return const ScreenSkeleton();
+    if (data == null) return const ScreenSkeleton(id: 'cinema', like: SkeletonLike.cinema);
     final featured = maps(data['featured']);
     final rows = maps(data['rows']);
     final continueRow = rows.where((r) => r['key'] == 'continue' && maps(r['movies']).isNotEmpty).firstOrNull;
@@ -194,14 +194,14 @@ class _CinemaScreenState extends State<CinemaScreen> {
       ]),
       const SizedBox(height: 12),
       if (loading && movies.isEmpty)
-        const ListSkeleton(rows: 5)
+        ListSkeleton(id: 'cinema_list.${list ? 1 : 0}', like: list ? SkeletonLike.activity : SkeletonLike.posters)
       else if (movies.isEmpty)
         EmptyState(icon: LucideIcons.clapperboard, title: tr('Нічого не знайдено'), text: tr('Спробуйте змінити фільтри або запит.'))
       else if (list)
         for (final m in movies) Padding(padding: const EdgeInsets.only(bottom: 16), child: MovieDetailRow(movie: m))
       else
         AnimaxGrid(movies: movies),
-      if (movies.isNotEmpty) LoadMore(more: more && !loading, onMore: _load),
+      if (movies.isNotEmpty) LoadMore(more: more && !loading, onMore: _load, like: list ? SkeletonLike.activity : SkeletonLike.posters),
       if (!wide) ...[const SizedBox(height: 14), const CinemaSideWidgets()],
     ];
 
@@ -424,10 +424,10 @@ class _MyCinemaScreenState extends State<MyCinemaScreen> {
         else if (status == 'lists')
           EmptyState(icon: LucideIcons.listVideo, title: tr('Колекцій ще немає'), text: tr('Збирайте фільми в добірки на сторінці тайтлу.'), action: tr('До каталогу'), onAction: () => context.go('/cinema'))
         else if (loading && movies.isEmpty)
-          const ListSkeleton(rows: 5)
+          ListSkeleton(id: 'my_cinema.$status', like: status == 'history' ? SkeletonLike.activity : SkeletonLike.posters)
         else if (status == 'history' && movies.isNotEmpty) ...[
           for (final m in movies) Padding(padding: const EdgeInsets.only(bottom: 14), child: MovieDetailRow(movie: m)),
-          LoadMore(more: more && !loading, onMore: _load),
+          LoadMore(more: more && !loading, onMore: _load, like: SkeletonLike.activity),
         ] else if (movies.isEmpty)
           EmptyState(icon: LucideIcons.bookmark, title: tr('Список порожній'), text: tr('Позначайте фільми статусами «В планах», «Дивлюся» тощо — вони з’являться тут.'), action: tr('До каталогу'), onAction: () => context.go('/cinema'))
         else ...[
@@ -435,7 +435,7 @@ class _MyCinemaScreenState extends State<MyCinemaScreen> {
             movies: movies,
             footer: (m) => [labels[m['my_status']], if (m['my_rating'] != null) '★ ${m['my_rating']}'].whereType<String>().join(' · '),
           ),
-          LoadMore(more: more && !loading, onMore: _load),
+          LoadMore(more: more && !loading, onMore: _load, like: SkeletonLike.posters),
         ],
       ],
     );
@@ -452,7 +452,7 @@ class CinemaOverviewScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Remote(
+    return Remote(id: 'cinema_overview', like: SkeletonLike.cinema,
       load: () => AppScope.read(context).session.api.get(Api.site('/cinema/overview')),
       builder: (data, reload) {
         final featured = maps(data['featured']);
@@ -649,7 +649,7 @@ class _CinemaScheduleScreenState extends State<CinemaScheduleScreen> {
   @override
   Widget build(BuildContext context) {
     final today = DateTime.now().weekday;
-    return Remote(
+    return Remote(id: 'cinema_schedule', like: SkeletonLike.activity,
       load: () => AppScope.read(context).session.api.get(Api.site('/cinema/schedule')),
       builder: (data, reload) {
         final days = maps(data['days']);

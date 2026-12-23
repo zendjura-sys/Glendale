@@ -11,6 +11,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'api.dart';
 import 'i18n.dart';
 import 'state.dart';
+import 'skeletons.dart';
 import 'theme.dart';
 import 'widgets.dart';
 import 'media_pick.dart';
@@ -110,7 +111,7 @@ class _TournamentsScreenState extends State<TournamentsScreen> {
   @override
   Widget build(BuildContext context) {
     final api = AppScope.of(context).session.api;
-    return Remote(
+    return Remote(id: 'tournaments', like: SkeletonLike.table,
       watch: status,
       load: () => api.get(Api.site(status == 'finished' ? '/tournaments?status=finished' : '/tournaments')),
       builder: (data, reload) {
@@ -150,7 +151,7 @@ class TournamentScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final api = AppScope.of(context).session.api;
-    return Remote(
+    return Remote(id: 'tournament', like: SkeletonLike.server,
       load: () => api.get(Api.site('/tournaments/$id')),
       builder: (data, reload) => TournamentView(data: data, api: api, reload: reload),
     );
@@ -1105,7 +1106,7 @@ class TournamentPlayerScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final api = AppScope.of(context).session.api;
-    return Remote(
+    return Remote(id: 'tournament_player', like: SkeletonLike.stats,
       load: () => api.get(Api.site('/tournaments/$tournamentId/players/$entryId')),
       builder: (data, reload) {
         final t = mapOf(data['tournament']);

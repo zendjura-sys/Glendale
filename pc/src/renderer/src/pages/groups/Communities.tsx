@@ -48,7 +48,7 @@ export function CommunitiesList() {
             />
             <div className="min-h-0 flex-1 overflow-y-auto p-5">
                 {tab === 'season' && <CommunitySeason />}
-                {tab !== 'season' && !data && <Loading error={error} />}
+                {tab !== 'season' && !data && <Loading id="groups.CommunitiesList" like="covers" error={error} />}
                 {tab !== 'season' && data?.communities.data.length === 0 && <p className="py-12 text-center text-sm text-white/45">Тут поки порожньо.</p>}
                 <div className="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-3">
                     {tab !== 'season' && data?.communities.data.map((c) => (
@@ -96,7 +96,7 @@ export function CommunityPage({ slug }: { slug: string }) {
     const [open, setOpen] = useState<TabId | null>(null);
     const tab: TabId = open ?? 'posts';
     const [asCommunity, setAs] = useState(false);
-    if (!page.data) return <Loading error={page.error} />;
+    if (!page.data) return <Loading id="groups.CommunityPage" like="headerSide" error={page.error} />;
     const d = page.data;
     const c = d.community;
     const member = d.membership?.status === 'active';
@@ -255,7 +255,7 @@ function CommunityMembers({ slug, manage }: { slug: string; manage: boolean }) {
     const { run } = useAction();
     const [tab, setTab] = useState('all');
     const page = useSite<MembersPage>(`/c/${slug}/members?tab=${tab}`);
-    if (!page.data) return <Loading error={page.error} />;
+    if (!page.data) return <Loading id="groups.CommunityMembers" like="people" error={page.error} />;
     const d = page.data;
     return (
         <div className="space-y-3">
@@ -326,7 +326,7 @@ function CommunityEvents({ slug }: { slug: string }) {
     const { run, busy } = useAction();
     const [f, setF] = useState({ title: '', place: '', starts_at: '', description: '', kind: 'online', address: '', capacity: '' });
     const [meetup, setMeetup] = useState<number | null>(null);
-    if (!page.data) return <Loading error={page.error} />;
+    if (!page.data) return <Loading id="groups.CommunityEvents" like="groups" error={page.error} />;
     const d = page.data;
     return (
         <div className="space-y-4">
@@ -410,7 +410,7 @@ function MeetupPanel({ slug, event, onChange }: { slug: string; event: number; o
         if (!ticket) return setQr(null);
         void QRCode.toDataURL(ticket.qr, { margin: 1, width: 360, color: { dark: '#0f121c', light: '#ffffff' } }).then(setQr);
     }, [ticket?.qr]);
-    if (!page.data) return <Loading error={page.error} />;
+    if (!page.data) return <Loading id="groups.MeetupPanel" like="rows" error={page.error} />;
     const d = page.data;
     const reload = async (): Promise<void> => {
         await page.reload();
@@ -467,7 +467,7 @@ function CommunityAma({ slug }: { slug: string }) {
     const { run, busy } = useAction();
     const [ask, setAsk] = useState<Record<number, string>>({});
     const [create, setCreate] = useState<{ title: string; host: string } | null>(null);
-    if (!page.data) return <Loading error={page.error} />;
+    if (!page.data) return <Loading id="groups.CommunityAma" like="listPanels" error={page.error} />;
     const d = page.data;
     const base = `/c/${slug}/ama`;
     return (
@@ -595,7 +595,7 @@ function CommunityWiki({ slug }: { slug: string }) {
     const page = useSite<WikiPage>(`/c/${slug}/wiki${current ? `/${current}` : ''}`);
     const { run, busy } = useAction();
     const [edit, setEdit] = useState<{ slug: string | null; title: string; body: string } | null>(null);
-    if (!page.data) return <Loading error={page.error} />;
+    if (!page.data) return <Loading id="groups.CommunityWiki" like="wiki" error={page.error} />;
     const d = page.data;
     return (
         <div className="grid grid-cols-[240px_1fr] gap-4">

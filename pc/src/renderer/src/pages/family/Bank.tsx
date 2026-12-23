@@ -28,7 +28,7 @@ export function FamilyBank({ slug, shell, reloadShell }: FamilyTabProps) {
     const [note, setNote] = useState('');
     const [dep, setDep] = useState({ amount: '', period: 'daily', periods: '7' });
     const [manual, setManual] = useState({ target: 'member', member_id: '', direction: 'credit', amount: '', comment: '' });
-    if (!page.data) return <Loading error={page.error} />;
+    if (!page.data) return <Loading id="family.FamilyBank" like="overview" error={page.error} />;
     const d = page.data;
     const done = async (): Promise<void> => {
         await page.reload();

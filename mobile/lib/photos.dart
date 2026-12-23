@@ -225,7 +225,7 @@ class _PhotosScreenState extends State<PhotosScreen> {
     final data = page;
     if (data == null) {
       return error == null
-          ? const ListSkeleton(rows: 6)
+          ? const ScreenSkeleton(id: 'photos', like: SkeletonLike.gallery)
           : Center(child: Padding(padding: const EdgeInsets.all(20), child: EmptyState(icon: LucideIcons.images, title: tr('Фото недоступні'), text: '$error')));
     }
     final owner = mapOf(data['owner']);
@@ -330,7 +330,7 @@ class _PhotosScreenState extends State<PhotosScreen> {
             )
           else ...[
             PhotoGrid(photos: photos, onOpen: (i) => openPhoto(context, photos, i, urls: viewerUrls, onChanged: () => _load(reset: true))),
-            LoadMore(more: more, onMore: _load),
+            LoadMore(more: more, onMore: _load, like: SkeletonLike.shots),
           ],
         ],
       ],
@@ -590,7 +590,7 @@ class _AlbumScreenState extends State<AlbumScreen> {
     final data = page;
     if (data == null) {
       return error == null
-          ? const ListSkeleton(rows: 6)
+          ? const ScreenSkeleton(id: 'album', like: SkeletonLike.gallery)
           : Center(child: Padding(padding: const EdgeInsets.all(20), child: EmptyState(icon: LucideIcons.images, title: tr('Альбом недоступний'), text: '$error')));
     }
     final album = mapOf(data['album']);
@@ -637,7 +637,7 @@ class _AlbumScreenState extends State<AlbumScreen> {
           )
         else ...[
           PhotoGrid(photos: photos, onOpen: (i) => openPhoto(context, photos, i, onChanged: () => _load(reset: true))),
-          LoadMore(more: more, onMore: _load),
+          LoadMore(more: more, onMore: _load, like: SkeletonLike.shots),
         ],
       ],
     );
@@ -769,7 +769,7 @@ class _PhotoScreenState extends State<PhotoScreen> {
         ],
       ),
       body: data == null
-          ? const ListSkeleton(rows: 6)
+          ? const ListSkeleton(id: 'photo', like: SkeletonLike.map)
           : Column(children: [
               Expanded(
                 child: GestureDetector(
@@ -844,7 +844,7 @@ class MemoryMapScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final api = AppScope.read(context).session.api;
-    return Remote(
+    return Remote(id: 'memory_map', like: SkeletonLike.listing,
       load: () => api.get(Api.site('/photos/map')),
       builder: (d, reload) {
         final places = maps(d['places']);

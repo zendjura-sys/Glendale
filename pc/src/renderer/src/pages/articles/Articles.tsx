@@ -78,7 +78,7 @@ export function ArticlesList() {
                 onChange={setTab}
             />
             <div className="min-h-0 flex-1 overflow-y-auto p-5">
-                {!d && <Loading error={data.error} />}
+                {!d && <Loading id="articles.ArticlesList" like="covers" error={data.error} />}
                 {d && list.length === 0 && (
                     <div className="grid place-items-center rounded-2xl border border-dashed border-white/10 py-16 text-center">
                         <BookOpen size={36} className="mb-3 text-white/25" />
@@ -130,7 +130,7 @@ export function ArticleView({ slug }: { slug: string }) {
     const { run } = useAction();
     const nav = useNav();
     const body = useRef<HTMLDivElement>(null);
-    if (!page.data) return <Loading error={page.error} />;
+    if (!page.data) return <Loading id="articles.ArticleView" like="article" error={page.error} />;
     const { article: a, more } = page.data;
     return (
         <div className="h-full overflow-y-auto">
@@ -219,7 +219,7 @@ export function ArticleView({ slug }: { slug: string }) {
 /** Редактор статті: Markdown з панеллю форматування, обкладинка, картинки в тексті, чернетка або публікація. */
 export function ArticleEditor({ slug }: { slug: string | null }) {
     const page = useSite<{ article: (ArticleCard & { body: string }) | null }>(slug ? `/articles/${slug}/edit` : null);
-    if (slug && !page.data) return <Loading error={page.error} />;
+    if (slug && !page.data) return <Loading id="articles.ArticleEditor" like="headerForm" error={page.error} />;
     return <EditorForm key={slug ?? 'new'} initial={page.data?.article ?? null} />;
 }
 
