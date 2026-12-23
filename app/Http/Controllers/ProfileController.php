@@ -217,7 +217,7 @@ class ProfileController extends Controller
                 'website' => $canSeeContent ? $user->website : null,
                 'gender' => $canSeeContent ? $user->gender : null,
                 'is_private' => $user->is_private,
-                'last_seen_at' => $user->last_seen_at?->toIso8601String(),
+                'last_seen_at' => $user->hiddenFrom($viewer) ? null : $user->last_seen_at?->toIso8601String(),
                 'joined_at' => $user->created_at?->toIso8601String(),
                 'role' => $user->role,
                 // Логотипи сім'ї, клану, сервера й гри біля імені.

@@ -40,6 +40,7 @@ import {
     Shield,
     ShieldAlert,
     ShieldBan,
+    MessageSquareReply,
     MessagesSquare,
     Languages,
     Globe2,
@@ -329,6 +330,11 @@ function groups(): { title: string; description: string; items: Item[] }[] {
                     label: tr('Помилки застосунку'),
                     href: '/admin/app-errors',
                     icon: Bug,
+                },
+                {
+                    label: tr('Відгуки Google Play'),
+                    href: '/admin/play-reviews',
+                    icon: MessageSquareReply,
                 },
                 {
                     label: tr('Доставка пушів'),

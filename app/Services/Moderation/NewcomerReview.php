@@ -6,6 +6,7 @@ use App\Models\LoginEvent;
 use App\Models\Post;
 use App\Models\User;
 use App\Models\UserReport;
+use App\Services\Antispam\PlayIntegrity;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -36,14 +37,16 @@ class NewcomerReview
 
         $rows = $users->map(function (User $u) use ($posts, $reports, $sharedIp) {
             $p = $posts->get($u->id);
+            $integrity = PlayIntegrity::flag($u);
             $signals = array_values(array_filter([
                 (int) ($reports[$u->id] ?? 0) > 0 ? 'Скарг: '.(int) $reports[$u->id] : null,
                 (int) ($p->links ?? 0) > 0 ? 'Записів з посиланнями: '.(int) $p->links : null,
                 in_array($u->id, $sharedIp, true) ? 'Вхід з адреси заблокованого акаунта' : null,
                 $u->email_verified_at === null ? 'Пошту не підтверджено' : null,
                 $u->avatar_path === null ? 'Без аватара' : null,
+                ...$integrity['reasons'],
             ]));
-            $risk = (int) ($reports[$u->id] ?? 0) * 3 + min(5, (int) ($p->links ?? 0)) * 2 + (in_array($u->id, $sharedIp, true) ? 6 : 0) + ($u->email_verified_at === null ? 1 : 0) + ($u->avatar_path === null ? 1 : 0);
+            $risk = (int) ($reports[$u->id] ?? 0) * 3 + min(5, (int) ($p->links ?? 0)) * 2 + (in_array($u->id, $sharedIp, true) ? 6 : 0) + ($u->email_verified_at === null ? 1 : 0) + ($u->avatar_path === null ? 1 : 0) + $integrity['weight'];
 
             return [...$u->toCard(), 'created_at' => $u->created_at?->toIso8601String(), 'posts' => (int) ($p->total ?? 0), 'signals' => $signals, 'risk' => $risk];
         })->sortByDesc('risk')->take($limit);

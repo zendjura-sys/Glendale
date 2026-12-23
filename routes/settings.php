@@ -11,6 +11,7 @@ use App\Http\Controllers\Settings\ListeningController;
 use App\Http\Controllers\Settings\NavigationController;
 use App\Http\Controllers\Settings\ParentalController;
 use App\Http\Controllers\Settings\PartnerController;
+use App\Http\Controllers\Settings\PrivacyCheckController;
 use App\Http\Controllers\Settings\ProfileController;
 use App\Http\Controllers\Settings\ProfileSkinController;
 use App\Http\Controllers\Settings\SectionsController;
@@ -40,6 +41,9 @@ Route::middleware(['auth'])->group(function () {
     Route::get('recovery/vouch/{recovery}', [SecurityCenterController::class, 'vouch'])->whereNumber('recovery')->name('recovery.vouch');
     Route::post('recovery/vouch/{recovery}', [SecurityCenterController::class, 'reveal'])->whereNumber('recovery')->middleware('throttle:10,1')->name('recovery.vouch.reveal');
     // Батьківський контроль (№227).
+    // Перевірка приватності: що бачать інші, одним списком.
+    Route::get('settings/privacy-check', [PrivacyCheckController::class, 'edit'])->name('privacy-check.edit');
+    Route::put('settings/privacy-check', [PrivacyCheckController::class, 'update'])->middleware('throttle:60,1,privacy-check')->name('privacy-check.update');
     Route::get('settings/parental', [ParentalController::class, 'edit'])->name('parental.edit');
     Route::post('settings/parental', [ParentalController::class, 'invite'])->middleware('throttle:10,1')->name('parental.invite');
     Route::post('settings/parental/{link}/accept', [ParentalController::class, 'accept'])->whereNumber('link')->name('parental.accept');

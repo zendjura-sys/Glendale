@@ -36,6 +36,9 @@ class GooglePlay
 {
     private const SCOPE = 'https://www.googleapis.com/auth/androidpublisher';
 
+    /** Play Integrity (PlayIntegrity) — той самий сервісний акаунт, інший дозвіл токена. */
+    public const SCOPE_INTEGRITY = 'https://www.googleapis.com/auth/playintegrity';
+
     private const TOKEN_CACHE = 'google_play.access_token';
 
     /** subscriptionState → наш статус. */
@@ -469,11 +472,14 @@ class GooglePlay
     }
 
     /**
+     * Запит до Google Play Developer API від імені сервісного акаунта. $data — параметри GET або тіло POST.
+     *
+     * @param  array<string, mixed>  $data
      * @return array{status: int, json: mixed}
      *
      * @throws GooglePlayException
      */
-    private function request(string $method, string $path): array
+    public function request(string $method, string $path, array $data = []): array
     {
         $access = $this->accessToken();
         if ($access === null) {
@@ -481,7 +487,7 @@ class GooglePlay
         }
         $url = rtrim((string) config('services.google_play.url'), '/').'/androidpublisher/v3/applications/'.rawurlencode($this->package()).$path;
         try {
-            $response = Http::timeout(15)->withToken($access)->acceptJson()->{$method}($url);
+            $response = Http::timeout(15)->withToken($access)->acceptJson()->{$method}($url, $data);
         } catch (ConnectionException) {
             throw new GooglePlayException('Google Play не відповідає. Спробуйте ще раз за хвилину.', 503);
         }
@@ -495,9 +501,11 @@ class GooglePlay
         return ['status' => $response->status(), 'json' => $response->json()];
     }
 
-    private function accessToken(): ?string
+    /** Токен доступу сервісного акаунта для потрібного дозволу (кожен дозвіл — свій кеш). */
+    public function accessToken(string $scope = self::SCOPE): ?string
     {
-        $cached = Cache::get(self::TOKEN_CACHE);
+        $cacheKey = $scope === self::SCOPE ? self::TOKEN_CACHE : self::TOKEN_CACHE.'.'.md5($scope);
+        $cached = Cache::get($cacheKey);
         if (is_string($cached) && $cached !== '') {
             return $cached;
         }
@@ -511,7 +519,7 @@ class GooglePlay
             self::base64url((string) json_encode(['alg' => 'RS256', 'typ' => 'JWT'])),
             self::base64url((string) json_encode([
                 'iss' => $credentials['client_email'],
-                'scope' => self::SCOPE,
+                'scope' => $scope,
                 'aud' => $credentials['token_uri'],
                 'iat' => $now,
                 'exp' => $now + 3600,
@@ -535,7 +543,7 @@ class GooglePlay
         if (! $response->successful() || ! is_string($token) || $token === '') {
             return null;
         }
-        Cache::put(self::TOKEN_CACHE, $token, now()->addSeconds(max(60, (int) $response->json('expires_in', 3600) - 300)));
+        Cache::put($cacheKey, $token, now()->addSeconds(max(60, (int) $response->json('expires_in', 3600) - 300)));
 
         return $token;
     }

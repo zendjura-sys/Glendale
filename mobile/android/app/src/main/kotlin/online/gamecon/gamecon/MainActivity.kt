@@ -31,6 +31,7 @@ class MainActivity : AudioServiceActivity() {
     }
 
     private val passkeys = AppPasskeys()
+    private val integrity = AppIntegrity()
 
     override fun onDestroy() {
         passkeys.cancel()
@@ -46,6 +47,7 @@ class MainActivity : AudioServiceActivity() {
             when (call.method) {
                 "passkeyAvailable" -> result.success(passkeys.available)
                 "passkeyLogin" -> passkeys.login(this, call.arguments as? String, result)
+                "integrityToken" -> integrity.token(this, call.argument<String>("project"), call.argument<String>("data"), result)
                 "wearTiles" -> {
                     WearTiles.update(this, call.arguments<Map<String, String>>() ?: emptyMap())
                     result.success(null)

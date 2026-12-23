@@ -61,6 +61,7 @@ return [
         'package' => env('GOOGLE_PLAY_PACKAGE', 'online.gamecon.app'),
         'url' => env('GOOGLE_PLAY_API_URL', 'https://androidpublisher.googleapis.com'),
         'credentials' => env('GOOGLE_PLAY_CREDENTIALS'),
+        'integrity_url' => env('PLAY_INTEGRITY_API_URL', 'https://playintegrity.googleapis.com'),
     ],
 
     'monobank_acquiring' => [

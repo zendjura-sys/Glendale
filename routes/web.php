@@ -2008,6 +2008,10 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
         Route::get('vitals', [Admin\VitalsController::class, 'index'])->name('vitals.index');
         Route::get('app-errors', [Admin\AppErrorsController::class, 'index'])->name('app-errors.index');
         Route::put('app-errors/{fingerprint}', [Admin\AppErrorsController::class, 'resolve'])->name('app-errors.resolve');
+        // Відгуки Google Play: перегляд і відповідь від імені GameCon.
+        Route::get('play-reviews', [Admin\PlayReviewsController::class, 'index'])->name('play-reviews.index');
+        Route::post('play-reviews/refresh', [Admin\PlayReviewsController::class, 'refresh'])->middleware('throttle:6,1')->name('play-reviews.refresh');
+        Route::post('play-reviews/reply', [Admin\PlayReviewsController::class, 'reply'])->middleware('throttle:20,1')->name('play-reviews.reply');
         Route::get('experiments', [Admin\ExperimentController::class, 'index'])->name('experiments.index');
         Route::post('experiments', [Admin\ExperimentController::class, 'store'])->name('experiments.store');
         Route::put('experiments/{experiment}/status', [Admin\ExperimentController::class, 'status'])->whereNumber('experiment')->name('experiments.status');

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Actions\Fortify\CreateNewUser;
 use App\Models\AppLoginRequest;
 use App\Models\User;
+use App\Services\Antispam\PlayIntegrity;
 use App\Services\Auth\AccountSecurity;
 use App\Services\Auth\ApiTokens;
 use App\Services\Auth\AppLogin;
@@ -21,6 +22,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Laravel\Fortify\Contracts\TwoFactorAuthenticationProvider;
 use Laravel\Fortify\Features;
@@ -96,7 +98,20 @@ class AuthController extends ApiController
             ]);
         }
 
+        app(PlayIntegrity::class)->review($user, 'login', $data['email'], $request->input('integrity'));
+
         return $this->issue($request, $user);
+    }
+
+    /**
+     * Play Integrity: одноразовий ключ для перевірки застосунку. Вимкнено чи не налаштовано — enabled: false,
+     * і застосунок входить так само, як без перевірки.
+     */
+    public function integrity(Request $request, PlayIntegrity $integrity): JsonResponse
+    {
+        $data = $request->validate(['action' => ['required', Rule::in(PlayIntegrity::ACTIONS)]]);
+
+        return response()->json($integrity->challenge($data['action']))->header('Cache-Control', 'no-store');
     }
 
     public function register(Request $request, CreateNewUser $users): JsonResponse
@@ -104,6 +119,7 @@ class AuthController extends ApiController
         $user = $users->create($request->all());
         // Як на сайті: лист «Підтвердіть пошту» (без нього з увімкненим підтвердженням людина застрягала).
         event(new Registered($user));
+        app(PlayIntegrity::class)->review($user, 'register', (string) $request->input('email'), $request->input('integrity'));
 
         return $this->issue($request, $user, created: true);
     }
@@ -147,10 +163,11 @@ class AuthController extends ApiController
     {
         $request->validate(['token' => ['required', 'string', 'max:64']]);
         try {
-            $user = $gcid->complete((string) $request->input('token'), $request->except('token'));
+            $user = $gcid->complete((string) $request->input('token'), $request->except(['token', 'integrity']));
         } catch (SocialAuthException $e) {
             throw ValidationException::withMessages(['token' => $e->getMessage()]);
         }
+        app(PlayIntegrity::class)->review($user, 'social', (string) $request->input('token'), $request->input('integrity'));
 
         return $this->issue($request, $user, created: true);
     }
