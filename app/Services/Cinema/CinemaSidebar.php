@@ -23,8 +23,7 @@ class CinemaSidebar
         $cached = Cache::remember('cinema.sidebar', now()->addMinutes(10), fn () => [
             'genres' => $this->safe(fn () => $this->genres()),
             'years' => $this->safe(fn () => Movie::query()->published()->whereNotNull('year')->distinct()->orderByDesc('year')->limit(20)->pluck('year')->map(fn ($y) => (int) $y)->values()->all()),
-            'countries' => $this->safe(fn () => array_values(array_filter(array_keys(Movie::query()->published()->whereNotNull('countries')->pluck('countries')
-                ->flatten()->filter(fn ($c) => is_string($c) && $c !== '')->countBy()->sortDesc()->take(9)->all()), 'is_string'))),
+            'countries' => $this->safe(fn () => array_map(strval(...), array_keys(Movie::tally('countries', 9)))),
             'types' => collect(Movie::TYPES)->map(fn (string $label, string $key) => ['key' => $key, 'label' => $label])->values()->all(),
             'popular' => [
                 'week' => $this->safe(fn () => $this->popular(7)),
@@ -75,9 +74,9 @@ class CinemaSidebar
      */
     private function genres(): array
     {
-        return array_values(Movie::query()->published()->whereNotNull('genres')->pluck('genres')->flatten()->filter()
-            ->countBy()->sortDesc()->take(16)
-            ->map(fn (int $count, string $name) => ['name' => $name, 'count' => $count])->all());
+        $genres = Movie::tally('genres', 16);
+
+        return array_map(fn (string|int $name, int $count) => ['name' => (string) $name, 'count' => $count], array_keys($genres), $genres);
     }
 
     /**

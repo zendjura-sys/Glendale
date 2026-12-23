@@ -2,16 +2,22 @@
 
 namespace Tests\Feature;
 
+use App\Models\Movie;
 use App\Models\Post;
 use App\Models\User;
+use App\Services\ImageStorage;
 use App\Services\Spotify\SpotifyClient;
 use App\Services\System\ErrorJournal;
+use App\Support\ImageMemory;
 use App\Support\TrustLevel;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
+use Inertia\Testing\AssertableInertia;
 use ReflectionMethod;
 use RuntimeException;
 use Tests\TestCase;
@@ -62,5 +68,37 @@ class ProductionErrorsTest extends TestCase
         $fail();
         $this->assertStringStartsWith('console', (string) DB::table('error_logs')->value('url'));
         $this->assertSame(2, (int) DB::table('error_logs')->value('count'));
+    }
+
+    public function test_cinema_schedule_is_capped_and_genres_are_counted_by_the_database(): void
+    {
+        $rows = $sources = [];
+        foreach (range(1, 70) as $i) {
+            $rows[] = ['id' => $i, 'slug' => "s{$i}", 'title' => "Серіал {$i}", 'type' => 'serial', 'is_published' => true, 'genres' => json_encode($i % 2 ? ['Драма', 'Комедія'] : ['Драма'], JSON_UNESCAPED_UNICODE), 'created_at' => now(), 'updated_at' => now()];
+            $sources[] = ['movie_id' => $i, 'provider' => 'custom', 'translation' => 'Оригінал', 'external_id' => (string) $i, 'link' => "https://example.test/{$i}", 'created_at' => now(), 'updated_at' => now()->startOfDay()->addMinutes($i)];
+        }
+        DB::table('movies')->insert($rows);
+        DB::table('movie_sources')->insert($sources);
+
+        $this->assertSame(['Драма' => 70, 'Комедія' => 35], Movie::tally('genres', 5));
+        $this->actingAs(User::factory()->create())->get('/cinema/schedule')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->has('days', 1)->has('days.0.movies', 60)->where('days.0.movies.0.title', 'Серіал 70'));
+    }
+
+    public function test_huge_photo_is_refused_instead_of_exhausting_memory(): void
+    {
+        // Заголовок PNG 20000×20000: розпакувати — 1,6 ГБ.
+        $png = "\x89PNG\r\n\x1a\n".pack('N', 13).'IHDR'.pack('NNC5', 20000, 20000, 8, 6, 0, 0, 0).pack('N', 0);
+        $before = ini_get('memory_limit');
+        ini_set('memory_limit', '1G');
+        try {
+            $this->assertFalse(ImageMemory::fitsBytes($png));
+            $this->assertFalse(ImageMemory::decode($png));
+            $this->assertTrue(ImageMemory::fitsFile(UploadedFile::fake()->image('a.jpg', 4000, 3000)->getRealPath()));
+            $this->expectException(ValidationException::class);
+            app(ImageStorage::class)->store(UploadedFile::fake()->createWithContent('b.png', $png), 'posts');
+        } finally {
+            ini_set('memory_limit', (string) $before);
+        }
     }
 }

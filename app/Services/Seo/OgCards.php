@@ -4,6 +4,7 @@ namespace App\Services\Seo;
 
 use App\Models\Community;
 use App\Models\User;
+use App\Support\ImageMemory;
 use GdImage;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -155,7 +156,7 @@ class OgCards
 
         $source = null;
         if ($path !== null && Storage::disk('public')->exists($path)) {
-            $source = @imagecreatefromstring((string) Storage::disk('public')->get($path)) ?: null;
+            $source = ImageMemory::decode(Storage::disk('public')->get($path)) ?: null;
         }
         if ($source !== null) {
             $sw = imagesx($source);

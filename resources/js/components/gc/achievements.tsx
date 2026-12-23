@@ -208,7 +208,7 @@ export function AchievementsCard({
                                 {b.earned &&
                                     b.rarity != null &&
                                     b.rarity < RARE && (
-                                        <span className="text-[9.5px] leading-none text-amber-200/80 tabular-nums">
+                                        <span className="text-[9.5px] leading-none text-amber-100 tabular-nums">
                                             {rarityLabel(b.rarity)}
                                         </span>
                                     )}

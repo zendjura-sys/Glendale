@@ -124,7 +124,7 @@ export function FeedPulse({ quests }: { quests: Quest[] }) {
                         onClick={() => toggle('quests')}
                         aria-expanded={panel === 'quests'}
                         title={tr('Завдання дня')}
-                        className="gc-solid-2 flex h-11 shrink-0 items-center gap-1.5 rounded-xl px-3 text-sm font-bold text-sky-400"
+                        className="gc-solid-2 flex h-11 shrink-0 items-center gap-1.5 rounded-xl px-3 text-sm font-bold text-sky-300"
                     >
                         <Target className="size-4" />
                         <span className="sr-only">{tr('Завдання дня')}</span>

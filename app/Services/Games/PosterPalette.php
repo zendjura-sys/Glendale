@@ -2,6 +2,7 @@
 
 namespace App\Services\Games;
 
+use App\Support\ImageMemory;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Throwable;
@@ -97,7 +98,7 @@ class PosterPalette
      */
     public function fromImage(string $bytes): ?array
     {
-        $source = @imagecreatefromstring($bytes);
+        $source = ImageMemory::decode($bytes);
         if ($source === false) {
             return null;
         }

@@ -4,9 +4,11 @@ namespace App\Services;
 
 use App\Jobs\MakeImageThumbs;
 use App\Services\Media\ImageThumbs;
+use App\Support\ImageMemory;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Intervention\Image\Drivers\Gd\Driver;
 use Intervention\Image\Encoders\WebpEncoder;
 use Intervention\Image\ImageManager;
@@ -45,6 +47,10 @@ class ImageStorage
             }
 
             return ['path' => $path, 'mime' => 'image/gif', 'width' => $info[0], 'height' => $info[1], 'size' => $size];
+        }
+
+        if (! ImageMemory::fitsFile((string) $file->getRealPath())) {
+            throw ValidationException::withMessages(['image' => 'Фото завелике за розміром. Зменште його — до 50 мегапікселів — і спробуйте ще раз.']);
         }
 
         $image = $this->manager->decodePath($file->getRealPath());

@@ -4,6 +4,7 @@ namespace App\Services\Photos;
 
 use App\Models\Photo;
 use App\Models\User;
+use App\Support\ImageMemory;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -69,7 +70,7 @@ class PhotoInsights
         if (! $disk->exists($path)) {
             return null;
         }
-        $src = @imagecreatefromstring((string) $disk->get($path));
+        $src = ImageMemory::decode($disk->get($path));
         if ($src === false) {
             return null;
         }

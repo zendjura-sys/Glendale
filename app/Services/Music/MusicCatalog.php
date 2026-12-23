@@ -1037,7 +1037,7 @@ class MusicCatalog
         }
         $best = [];
         $this->ready()->whereIn('album', $albums)->whereNotNull('cover_path')
-            ->get(['id', 'artist', 'album', 'cover_path', 'metadata_meta'])
+            ->select(['id', 'artist', 'album', 'cover_path', 'metadata_meta'])->cursor()
             ->each(function (Track $track) use (&$best) {
                 $key = $track->artist."\0".$track->album;
                 if (! isset($best[$key]) || $track->coverScore() > $best[$key][0]) {

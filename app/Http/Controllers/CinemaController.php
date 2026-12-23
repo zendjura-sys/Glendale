@@ -50,6 +50,9 @@ use Inertia\Response;
 
 class CinemaController extends Controller
 {
+    /** Скільки тайтлів показує один день розкладу. */
+    private const SCHEDULE_PER_DAY = 60;
+
     public const PER_PAGE = 24;
 
     public const PREVIEW_COMMENTS = 20;
@@ -554,11 +557,25 @@ class CinemaController extends Controller
             ->whereIn('movies.type', ['serial', 'anime', 'cartoon'])
             ->where('movie_sources.updated_at', '>=', now()->subDays(21))
             ->selectRaw('movie_sources.movie_id, max(movie_sources.updated_at) as last_at')
-            ->groupBy('movie_sources.movie_id')->get();
-        $movies = Movie::query()->whereIn('id', $rows->pluck('movie_id'))->get()->keyBy('id');
+            ->groupBy('movie_sources.movie_id')->orderByDesc('last_at')->cursor();
+        // Після оновлення плеєрів «свіжим» стає весь каталог: беремо найновіші на кожен день, а не всі тисячі
+        // (повний список вичерпував пам'ять сервера).
+        $picked = [];
+        $perDay = array_fill(1, 7, 0);
+        foreach ($rows as $row) {
+            $day = Carbon::parse($row->last_at)->dayOfWeekIso;
+            if ($perDay[$day] < self::SCHEDULE_PER_DAY) {
+                $perDay[$day]++;
+                $picked[] = $row;
+            }
+            if (count($picked) === 7 * self::SCHEDULE_PER_DAY) {
+                break;
+            }
+        }
+        $movies = Movie::query()->whereIn('id', array_column($picked, 'movie_id'))->get()->keyBy('id');
 
         $days = [];
-        foreach ($rows as $row) {
+        foreach ($picked as $row) {
             $movie = $movies->get($row->movie_id);
             if (! $movie instanceof Movie) {
                 continue;
@@ -879,15 +896,11 @@ class CinemaController extends Controller
      */
     private function genres(): array
     {
-        return Cache::remember('cinema.genres', now()->addMinutes(10), fn () => array_values(Movie::query()->published()
-            ->whereNotNull('genres')
-            ->pluck('genres')
-            ->flatten()
-            ->countBy()
-            ->sortDesc()
-            ->take(30)
-            ->map(fn (int $count, string $name) => ['name' => $name, 'count' => $count])
-            ->all()));
+        return Cache::remember('cinema.genres', now()->addMinutes(10), function () {
+            $genres = Movie::tally('genres', 30);
+
+            return array_map(fn (string|int $name, int $count) => ['name' => (string) $name, 'count' => $count], array_keys($genres), $genres);
+        });
     }
 
     /**

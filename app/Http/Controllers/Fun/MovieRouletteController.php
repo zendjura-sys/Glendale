@@ -24,8 +24,7 @@ class MovieRouletteController extends Controller
 
         return Inertia::render('cinema/roulette', [
             'types' => Movie::TYPES,
-            'genres' => Cache::remember('roulette:genres', 3600, fn () => Movie::query()->published()->pluck('genres')
-                ->flatten()->filter(fn ($g) => is_string($g) && $g !== '')->countBy()->sortDesc()->keys()->take(24)->values()->all()),
+            'genres' => Cache::remember('roulette:genres', 3600, fn () => array_map(strval(...), array_keys(Movie::tally('genres', 24)))),
         ]);
     }
 

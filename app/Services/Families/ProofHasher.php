@@ -4,11 +4,13 @@ namespace App\Services\Families;
 
 use App\Models\FamilyReport;
 use App\Models\FamilyReportProof;
+use App\Support\ImageMemory;
 use Illuminate\Http\UploadedFile;
 use Intervention\Image\Drivers\Gd\Driver;
 use Intervention\Image\ImageManager;
 use Intervention\Image\Interfaces\ColorChannelInterface;
 use Intervention\Image\Interfaces\ColorInterface;
+use RuntimeException;
 use Throwable;
 
 /**
@@ -31,6 +33,9 @@ class ProofHasher
         $sha = (string) hash_file('sha256', $path);
 
         try {
+            if (! ImageMemory::fitsFile($path)) {
+                throw new RuntimeException('Знімок завеликий для порівняння.');
+            }
             $image = ImageManager::usingDriver(Driver::class)->decodePath($path);
             $width = $image->width();
             $height = $image->height();

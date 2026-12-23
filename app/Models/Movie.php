@@ -231,6 +231,30 @@ class Movie extends Model
     }
 
     /**
+     * Скільки опублікованих тайтлів має кожен жанр чи країна, від найчастіших. Рахує база: однакові
+     * набори згруповано, тож каталог у десятки тисяч тайтлів не завантажується в пам'ять.
+     *
+     * @param  'genres'|'countries'  $column
+     * @return array<string, int>
+     */
+    public static function tally(string $column, int $take): array
+    {
+        $counts = [];
+        $rows = self::query()->published()->whereNotNull($column)->toBase()
+            ->select($column)->selectRaw('count(*) as total')->groupBy($column)->cursor();
+        foreach ($rows as $row) {
+            foreach ((array) json_decode((string) $row->{$column}, true) as $name) {
+                if (is_string($name) && $name !== '') {
+                    $counts[$name] = ($counts[$name] ?? 0) + (int) $row->total;
+                }
+            }
+        }
+        arsort($counts);
+
+        return array_slice($counts, 0, $take, true);
+    }
+
+    /**
      * @return array<string, mixed>
      */
     public function toCard(): array

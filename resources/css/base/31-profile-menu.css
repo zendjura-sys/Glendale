@@ -91,7 +91,7 @@ html:root:root:root[data-theme]
     white-space: nowrap;
 }
 .gc-ph-online {
-    color: var(--gc-ok, #10a36b);
+    color: #4ade9f;
     font-weight: 600;
 }
 :root[data-theme='light'] .gc-ph-online {

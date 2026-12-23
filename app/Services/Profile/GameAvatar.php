@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Services\Ai\AiClient;
 use App\Services\Moderation\ContentFilter;
 use App\Services\Moderation\NsfwCheck;
+use App\Support\ImageMemory;
 use GdImage;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -129,7 +130,7 @@ class GameAvatar
     private function load(string $file): GdImage
     {
         $data = @file_get_contents($file);
-        $img = $data !== false ? @imagecreatefromstring($data) : false;
+        $img = ImageMemory::decode($data === false ? null : $data);
         if (! $img instanceof GdImage) {
             throw ValidationException::withMessages(['photo' => 'Не вдалося прочитати фото.']);
         }

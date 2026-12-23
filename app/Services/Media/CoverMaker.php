@@ -5,6 +5,7 @@ namespace App\Services\Media;
 use App\Models\Game;
 use App\Services\Ai\AiClient;
 use App\Services\Ai\AiException;
+use App\Support\ImageMemory;
 use GdImage;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
@@ -136,7 +137,7 @@ class CoverMaker
             $source = Str::after($source, '/storage/');
         }
         if (! Str::startsWith($source, ['http://', 'https://'])) {
-            return $disk->exists($source) ? (@imagecreatefromstring((string) $disk->get($source)) ?: null) : null;
+            return $disk->exists($source) ? (ImageMemory::decode($disk->get($source)) ?: null) : null;
         }
         try {
             $response = Http::timeout(8)->get($source);
@@ -145,7 +146,7 @@ class CoverMaker
         }
         $body = $response->successful() ? $response->body() : '';
 
-        return $body !== '' && strlen($body) < 8 * 1024 * 1024 ? (@imagecreatefromstring($body) ?: null) : null;
+        return $body !== '' && strlen($body) < 8 * 1024 * 1024 ? (ImageMemory::decode($body) ?: null) : null;
     }
 
     /**

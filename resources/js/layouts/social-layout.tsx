@@ -255,7 +255,7 @@ function Topbar() {
                         alt=""
                     />
                     <span className="gc-wordmark__text">
-                        GameCon
+                        GameCon{' '}
                         <span className="gc-wordmark__line">
                             {tr('де свої поруч')}
                         </span>
