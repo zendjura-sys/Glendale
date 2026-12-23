@@ -40,8 +40,8 @@ class PlayReviews
         if (! $this->configured()) {
             return ['items' => [], 'fetched_at' => null, 'error' => null];
         }
-        $fresh = Cache::get(self::FRESH);
-        if (! $refresh && is_array($fresh)) {
+        $fresh = $refresh ? null : $this->cached(self::FRESH);
+        if ($fresh !== null) {
             return [...$fresh, 'error' => null];
         }
         $failed = Cache::get(self::FAILED);
@@ -186,9 +186,21 @@ class PlayReviews
     /** @return array{items: list<array<string, mixed>>, fetched_at: string|null} */
     private function last(): array
     {
-        $last = Cache::get(self::LAST);
+        return $this->cached(self::LAST) ?? ['items' => [], 'fetched_at' => null];
+    }
 
-        return is_array($last) ? $last : ['items' => [], 'fetched_at' => null];
+    /** @return array{items: list<array<string, mixed>>, fetched_at: string|null}|null */
+    private function cached(string $key): ?array
+    {
+        $data = Cache::get($key);
+        if (! is_array($data) || ! is_array($data['items'] ?? null)) {
+            return null;
+        }
+
+        return [
+            'items' => array_values(array_filter($data['items'], 'is_array')),
+            'fetched_at' => is_string($data['fetched_at'] ?? null) ? $data['fetched_at'] : null,
+        ];
     }
 
     /** @param  array{items: list<array<string, mixed>>, fetched_at: string|null}  $data */
