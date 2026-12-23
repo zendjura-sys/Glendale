@@ -75,7 +75,7 @@ export default function AdminServerPartners({
                         className={cn(
                             'inline-flex h-9 items-center gap-2 rounded-xl px-3.5 text-sm font-medium',
                             status === tab.id
-                                ? 'bg-[var(--gc-accent-strong)] text-white'
+                                ? 'bg-[var(--gc-accent-strong)] text-[#fff]'
                                 : 'gc-solid-2 text-white/70 hover:text-white',
                         )}
                     >

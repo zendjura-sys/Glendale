@@ -362,7 +362,7 @@ export function chatPollPath(s: ChatOverlaySettings, cursor: number | null): str
 export function chatLine(line: ChatOverlayLine, s: ChatOverlaySettings, streaming: boolean): { from: string; where: string | null; text: string } {
     if (streaming || line.author === null) return { from: 'GameCon', where: null, text: 'Нове повідомлення' };
     const note = { disappearing: 'Зникаюче повідомлення', view_once: 'Фото на один перегляд', suspicious: 'Підозріле повідомлення', streamer: 'Нове повідомлення' };
-    return { from: line.author, where: line.title, text: line.hidden ? note[line.hidden] : s.hideText || line.text === null ? 'Нове повідомлення' : line.text };
+    return { from: line.author, where: line.kind === 'direct' ? null : line.title, text: line.hidden ? note[line.hidden] : s.hideText || line.text === null ? 'Нове повідомлення' : line.text };
 }
 
 /** Вікно повідомлень у куті; якщо там уже показники гри, стає під ними (чи над ними). */

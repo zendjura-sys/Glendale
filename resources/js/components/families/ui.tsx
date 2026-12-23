@@ -180,8 +180,9 @@ export function Segmented<T extends string>({
                         onClick={() => onChange(o.value)}
                         className={cn(
                             'relative inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 font-medium transition-colors',
+                            // Білий на синьому в обох темах: text-white у світлій темі темний.
                             on
-                                ? 'text-white'
+                                ? 'text-[#fff]'
                                 : 'text-white/60 hover:text-white',
                         )}
                     >

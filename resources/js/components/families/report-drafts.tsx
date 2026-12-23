@@ -64,6 +64,13 @@ export function ReportDrafts({
                                     )}
                                     {timeAgo(d.updated_at)}
                                 </span>
+                                {d.expired && (
+                                    <span className="block text-xs text-amber-400">
+                                        {tr(
+                                            'Термін подання минув, оновіть дату',
+                                        )}
+                                    </span>
+                                )}
                             </span>
                         </button>
                         <button

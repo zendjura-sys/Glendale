@@ -48,8 +48,6 @@ export default function FamilyReports(props: Props) {
 
     useEffect(() => {
         const params = new URLSearchParams(window.location.search);
-        const wanted = Number(params.get('draft'));
-        if (wanted) setDraftId(wanted);
         if (
             params.get('new') &&
             window.matchMedia('(max-width: 1023px)').matches
