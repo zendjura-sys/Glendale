@@ -1,3 +1,4 @@
+import { thumb } from '@/lib/thumb';
 import { Check, ExternalLink, Pause, Play, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -49,7 +50,7 @@ export function MusicCard({
                 <img
                     loading="lazy"
                     decoding="async"
-                    src={track.cover_url}
+                    src={thumb(track.cover_url, 640)}
                     alt=""
                     className="pointer-events-none absolute inset-0 size-full scale-150 object-cover opacity-[0.1] blur-2xl"
                 />

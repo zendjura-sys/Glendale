@@ -1,3 +1,4 @@
+import { thumb } from '@/lib/thumb';
 import { formatText } from '@/components/gc/inline-format';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { ArrowLeft, Clock3, ShieldCheck, UserPlus, Users } from 'lucide-react';
@@ -87,7 +88,7 @@ export default function FamilyPublic({
                             <img
                                 loading="lazy"
                                 decoding="async"
-                                src={family.cover_url}
+                                src={thumb(family.cover_url, 1280)}
                                 alt=""
                                 className="size-full object-cover"
                             />

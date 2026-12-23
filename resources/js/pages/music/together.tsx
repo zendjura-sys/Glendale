@@ -1,3 +1,4 @@
+import { thumb } from '@/lib/thumb';
 import { formatText } from '@/components/gc/inline-format';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
@@ -367,7 +368,7 @@ export default function ListenTogether({ party: initial, friends }: Props) {
                                     <img
                                         loading="lazy"
                                         decoding="async"
-                                        src={state.track.cover_url}
+                                        src={thumb(state.track.cover_url, 640)}
                                         alt=""
                                         className="size-full object-cover"
                                     />
@@ -644,7 +645,10 @@ export default function ListenTogether({ party: initial, friends }: Props) {
                                                     <img
                                                         loading="lazy"
                                                         decoding="async"
-                                                        src={t.cover_url}
+                                                        src={thumb(
+                                                            t.cover_url,
+                                                            640,
+                                                        )}
                                                         alt=""
                                                         className="size-full object-cover"
                                                     />
@@ -694,7 +698,10 @@ export default function ListenTogether({ party: initial, friends }: Props) {
                                                         <img
                                                             loading="lazy"
                                                             decoding="async"
-                                                            src={st.cover_url}
+                                                            src={thumb(
+                                                                st.cover_url,
+                                                                640,
+                                                            )}
                                                             alt=""
                                                             className="size-full object-contain"
                                                         />

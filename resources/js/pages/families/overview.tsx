@@ -1,3 +1,4 @@
+import { thumb } from '@/lib/thumb';
 import { Discussions } from '@/components/discussions/discussions';
 import { OnboardingCard } from '@/components/families/onboarding-card';
 import type { OnboardingCardData } from '@/components/families/onboarding-card';
@@ -136,7 +137,7 @@ function FamilyHero({ family, hero }: Props & { hero: HeroStats }) {
         >
             {family.cover_url && (
                 <img
-                    src={family.cover_url}
+                    src={thumb(family.cover_url, 1280)}
                     alt=""
                     className="gc-family-hero__art"
                 />

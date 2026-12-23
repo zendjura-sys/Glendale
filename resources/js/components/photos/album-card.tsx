@@ -1,3 +1,4 @@
+import { thumb } from '@/lib/thumb';
 import { Link } from '@inertiajs/react';
 import { Images } from 'lucide-react';
 import { plural } from '@/lib/format';
@@ -14,7 +15,7 @@ export function AlbumCard({ album }: { album: PhotoAlbumCard }) {
         >
             {album.cover_url ? (
                 <img
-                    src={album.cover_url}
+                    src={thumb(album.cover_url, 640)}
                     alt=""
                     loading="lazy"
                     className="absolute inset-0 size-full object-cover transition duration-700 group-hover:scale-105"

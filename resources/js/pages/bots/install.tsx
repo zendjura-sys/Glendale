@@ -1,3 +1,4 @@
+import { thumb } from '@/lib/thumb';
 import { formatText } from '@/components/gc/inline-format';
 import { Head, router } from '@inertiajs/react';
 import { Bot, Check, ExternalLink, Flag, Shield, Users } from 'lucide-react';
@@ -67,7 +68,7 @@ export default function BotInstall({
                     <header className="flex items-center gap-4">
                         {bot.avatar ? (
                             <img
-                                src={bot.avatar}
+                                src={thumb(bot.avatar, 160)}
                                 alt=""
                                 className="size-16 rounded-2xl object-cover"
                             />

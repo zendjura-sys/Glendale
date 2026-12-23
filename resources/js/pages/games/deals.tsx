@@ -7,7 +7,7 @@ import {
     Heart,
     Trash2,
 } from 'lucide-react';
-import { motion, useReducedMotion } from 'motion/react';
+import { m as motion, useReducedMotion } from 'motion/react';
 import { api } from '@/lib/api';
 import { formatDate } from '@/lib/format';
 import { tr } from '@/lib/i18n';

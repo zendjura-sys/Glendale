@@ -1,3 +1,4 @@
+import { thumb } from '@/lib/thumb';
 import { Link, router, usePage } from '@inertiajs/react';
 import {
     ArrowLeft,
@@ -191,7 +192,7 @@ function Playlists() {
                             <img
                                 loading="lazy"
                                 decoding="async"
-                                src={playlist.cover_url}
+                                src={thumb(playlist.cover_url, 640)}
                                 alt=""
                                 className="size-full object-cover transition duration-500 group-hover:scale-105"
                             />

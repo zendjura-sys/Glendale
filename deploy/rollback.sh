@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Повертає попередню версію сайту, яку зберіг останній server-deploy.sh. Займає секунди: збірка вже готова.
+#   bash /var/www/gamecon/deploy/rollback.sh
+# База лишається нинішньою: міграції лише додають, а повернення бази стерло б усе, що люди написали після оновлення.
+# Копія бази перед оновленням — у файлі, який назве скрипт.
+set -euo pipefail
+
+APP="${GAMECON_APP:-/var/www/gamecon}"
+PREV="${GAMECON_PREV:-/root/gamecon-prev}"
+[ -f "$PREV/artisan" ] && [ -f "$PREV/public/build/manifest.json" ] && [ -d "$PREV/vendor" ] \
+    || { echo "✗ Немає збереженої попередньої версії в $PREV" >&2; exit 1; }
+OWNER=$(stat -c %U "$APP")
+
+echo "→ Повертаю: $(cat "$PREV/REVISION" 2>/dev/null || echo 'попередня версія')"
+(cd "$APP" && php artisan down --retry=5 >/dev/null 2>&1) || true
+trap '(cd "$APP" && php artisan up >/dev/null 2>&1) || true' EXIT
+rsync -a --delete \
+    --exclude='/.git' --exclude='/.env' --exclude='/storage/' --exclude='/node_modules/' --exclude='/public/storage' \
+    --exclude='/bootstrap/cache/*.php' --exclude='/public/build/assets/' --exclude='/.db-backup' "$PREV/" "$APP/"
+rsync -a "$PREV/public/build/assets/" "$APP/public/build/assets/"
+cd "$APP"
+rm -f bootstrap/cache/*.php
+php artisan package:discover --ansi >/dev/null
+php artisan optimize:clear >/dev/null
+php artisan optimize >/dev/null
+chown -R "$OWNER":www-data "$APP"
+bash "$APP/deploy/fix-perms.sh" "$APP"
+systemctl reload "php$(php -r 'echo PHP_MAJOR_VERSION.".".PHP_MINOR_VERSION;')-fpm"
+systemctl restart gamecon-queue gamecon-reverb gamecon-scheduler
+echo "✅ Працює попередня версія. База не змінювалась; копія перед оновленням: $(cat "$PREV/.db-backup" 2>/dev/null || echo '—')"

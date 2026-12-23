@@ -1,3 +1,4 @@
+import { thumb } from '@/lib/thumb';
 import { router } from '@inertiajs/react';
 import { Bot, Power } from 'lucide-react';
 import { useState } from 'react';
@@ -47,7 +48,7 @@ export function DirectBotBar({
         <div className="mx-3 mb-2 flex items-center gap-2.5 rounded-xl bg-white/[0.04] px-3 py-2 text-xs text-white/65">
             {bot.avatar ? (
                 <img
-                    src={bot.avatar}
+                    src={thumb(bot.avatar, 160)}
                     alt=""
                     className="size-6 shrink-0 rounded-lg object-cover"
                 />

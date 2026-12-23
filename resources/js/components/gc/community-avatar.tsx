@@ -1,3 +1,4 @@
+import { thumb } from '@/lib/thumb';
 import { initials } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
@@ -34,7 +35,7 @@ export function CommunityAvatar({
 
     const inner = community.avatar_url ? (
         <img
-            src={community.avatar_url}
+            src={thumb(community.avatar_url, 160)}
             alt={community.name}
             loading="lazy"
             className="size-full rounded-[inherit] object-cover"

@@ -1,3 +1,4 @@
+import { thumb } from '@/lib/thumb';
 import { formatText } from '@/components/gc/inline-format';
 
 import { LiveBracket } from '@/components/clans/live-bracket';
@@ -141,7 +142,7 @@ export function EventsTab({
                         <img
                             loading="lazy"
                             decoding="async"
-                            src={e.cover_url}
+                            src={thumb(e.cover_url, 640)}
                             alt=""
                             className="aspect-[3/1] w-full rounded-2xl object-cover"
                         />

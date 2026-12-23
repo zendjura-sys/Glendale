@@ -1,5 +1,5 @@
 import { ChevronRight } from 'lucide-react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, m as motion, useReducedMotion } from 'motion/react';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { tr } from '@/lib/i18n';

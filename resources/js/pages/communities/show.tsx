@@ -1,3 +1,4 @@
+import { thumb } from '@/lib/thumb';
 import { formatText } from '@/components/gc/inline-format';
 import { useChatHub } from '@/components/gc/space-navigation';
 import { Discussions } from '@/components/discussions/discussions';
@@ -328,7 +329,7 @@ export default function CommunityShow({
                         <img
                             decoding="async"
                             fetchPriority="high"
-                            src={community.cover_url}
+                            src={thumb(community.cover_url, 1280)}
                             alt=""
                             className="size-full object-cover"
                         />

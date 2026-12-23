@@ -88,6 +88,8 @@ declare module '@inertiajs/core' {
             features?: Record<string, boolean>;
             /** Сезонні прикраси (App\\Support\\Seasons): newyear, valentine, easter, independence, halloween. */
             season?: string | null;
+            /** Розширення легких копій картинок (lib/thumb.ts). */
+            thumbExt?: string;
             /** Новорічний сніг: сезон активний і людина його не вимкнула. */
             snow?: boolean;
             /** Поточна сезонна подія сайту (банер у стрічці). */

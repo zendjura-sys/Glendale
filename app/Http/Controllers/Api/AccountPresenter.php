@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Services\Alerts\AirAlertService;
 use App\Services\Auth\GcId;
 use App\Services\Engagement\Streaks;
+use App\Services\Media\ImageThumbs;
 use App\Services\Moderation\ContentFilter;
 use App\Services\Notify\NotifySounds;
 use App\Services\Wrapped\YearInReview;
@@ -98,6 +99,8 @@ class AccountPresenter
                 'color_vision' => ColorVision::for($user),
                 'hide_profanity' => (bool) $user->pref('hide_profanity', false),
             ],
+            // Легкі копії картинок: розширення файлів (mobile/lib/thumb.dart).
+            'thumb_ext' => ImageThumbs::extension(),
             // Перші кроки новачка, як на сайті: 'phone' | 'mode' | 'interests' | null.
             'onboarding' => app(Onboarding::class)->step($user),
             // Сезонні прикраси (Новий рік, Хелловін…) — той самий сезон, що бачить людина на сайті.

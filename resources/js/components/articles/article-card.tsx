@@ -1,3 +1,4 @@
+import { thumb } from '@/lib/thumb';
 import { formatText } from '@/components/gc/inline-format';
 import { Link } from '@inertiajs/react';
 import { Clock3, Eye } from 'lucide-react';
@@ -29,7 +30,7 @@ export function ArticleCardView({ article }: { article: ArticleCard }) {
         >
             {article.cover ? (
                 <img
-                    src={article.cover}
+                    src={thumb(article.cover, 1280)}
                     alt=""
                     loading="lazy"
                     className="aspect-[16/9] w-full object-cover"

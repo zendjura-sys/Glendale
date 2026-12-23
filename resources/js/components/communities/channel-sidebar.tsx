@@ -1,3 +1,4 @@
+import { thumb } from '@/lib/thumb';
 import { Link, router } from '@inertiajs/react';
 import {
     ArrowLeft,
@@ -250,7 +251,7 @@ export function ChannelSidebar({
             >
                 {community.cover_url ? (
                     <img
-                        src={community.cover_url}
+                        src={thumb(community.cover_url, 1280)}
                         alt=""
                         className="absolute inset-0 size-full object-cover"
                     />

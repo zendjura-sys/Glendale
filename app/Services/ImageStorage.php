@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Jobs\MakeImageThumbs;
+use App\Services\Media\ImageThumbs;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -56,6 +58,9 @@ class ImageStorage
         $encoded = $image->encode(new WebpEncoder(quality: 84));
         $path = $directory.'/'.Str::random(32).'.webp';
         $disk->put($path, (string) $encoded);
+        if (ImageThumbs::supports($path)) {
+            MakeImageThumbs::dispatch($path)->afterCommit();
+        }
 
         return [
             'path' => $path,
@@ -70,6 +75,7 @@ class ImageStorage
     {
         if ($path) {
             Storage::disk('public')->delete($path);
+            app(ImageThumbs::class)->delete($path);
         }
     }
 }

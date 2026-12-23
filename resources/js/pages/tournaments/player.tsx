@@ -1,3 +1,4 @@
+import { thumb } from '@/lib/thumb';
 import { Head, Link, router } from '@inertiajs/react';
 import { ArrowLeft, Crown, Radio, Trophy } from 'lucide-react';
 import {
@@ -83,7 +84,7 @@ export default function TournamentPlayer({
                 <header className="gc-solid flex flex-wrap items-center gap-4 rounded-xl p-4 sm:p-5">
                     {entry.avatar ? (
                         <img
-                            src={entry.avatar}
+                            src={thumb(entry.avatar, 160)}
                             alt=""
                             className={cn(
                                 'size-16 object-cover',

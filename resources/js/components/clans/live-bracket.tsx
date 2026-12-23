@@ -1,5 +1,5 @@
 import { Crown, Radio } from 'lucide-react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, m as motion, useReducedMotion } from 'motion/react';
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import { tr } from '@/lib/i18n';

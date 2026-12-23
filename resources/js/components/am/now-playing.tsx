@@ -1,3 +1,4 @@
+import { thumb } from '@/lib/thumb';
 import { Link, router, usePage } from '@inertiajs/react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import {
@@ -1566,7 +1567,7 @@ export function NowPlaying({
                                 {panel && track.cover_url && (
                                     <img
                                         aria-hidden
-                                        src={track.cover_url}
+                                        src={thumb(track.cover_url, 640)}
                                         alt=""
                                         className="pointer-events-none absolute inset-[-25%] size-[150%] max-w-none object-cover opacity-60 blur-[80px] saturate-150 lg:hidden"
                                     />

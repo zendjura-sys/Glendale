@@ -231,8 +231,8 @@ cd pc && npm run typecheck && npx vitest run
 
 - GitHub Actions: `tests.yml` (сайт: pint, лінт, типи, phpstan, PHPUnit), `app-build.yml` (APK + AAB +
   Wear), збірка ПК-програми, `app-audio-check.yml`.
-- Деплой на сервер: свіжий клон гілки й `deploy/server-deploy.sh` (усередині `deploy/remote.sh`:
-  composer, міграції, збірка фронтенду, перезапуск сервісів).
+- Деплой на сервер: свіжий клон гілки й `deploy/server-deploy.sh` (збірка в клоні при відкритому сайті, далі
+  `deploy/remote.sh`: міграції, кеші, перезапуск сервісів). Повернути попередню версію — `deploy/rollback.sh`.
 - Робоча гілка розробки й деталі секретів — у `docs/SECRETS.md` і `AGENTS.md`.
 
 ---

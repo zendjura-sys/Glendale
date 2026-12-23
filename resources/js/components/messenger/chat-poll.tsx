@@ -1,6 +1,6 @@
 import { formatText } from '@/components/gc/inline-format';
 import { BarChart3, Check, Lock, Plus, X } from 'lucide-react';
-import { motion, useReducedMotion } from 'motion/react';
+import { m as motion, useReducedMotion } from 'motion/react';
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { toast } from 'sonner';

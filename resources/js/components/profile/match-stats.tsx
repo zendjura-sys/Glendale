@@ -1,3 +1,4 @@
+import { thumb } from '@/lib/thumb';
 import { Crosshair, Eye, EyeOff, Share2, Swords, Package } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
@@ -422,7 +423,7 @@ function InventoryGrid({
                 >
                     {item.image ? (
                         <img
-                            src={item.image}
+                            src={thumb(item.image, 640)}
                             alt={item.name}
                             loading="lazy"
                             className="aspect-[4/3] w-full object-contain"

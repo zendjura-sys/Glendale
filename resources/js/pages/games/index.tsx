@@ -1,3 +1,4 @@
+import { thumb } from '@/lib/thumb';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
     Crown,
@@ -85,7 +86,7 @@ export function GameCover({
 
     return game.cover && !broken ? (
         <img
-            src={game.cover}
+            src={thumb(game.cover, 640)}
             alt=""
             loading="lazy"
             onError={() => setBroken(true)}

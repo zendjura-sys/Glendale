@@ -1,3 +1,4 @@
+import { thumb } from '@/lib/thumb';
 import { useChatHub } from '@/components/gc/space-navigation';
 import { Head, Link, router } from '@inertiajs/react';
 import {
@@ -307,7 +308,7 @@ export function FamilyShell({
                         <div className="gc-family-head__cover">
                             <img
                                 decoding="async"
-                                src={family.cover_url}
+                                src={thumb(family.cover_url, 1280)}
                                 alt=""
                                 className="size-full object-cover"
                             />

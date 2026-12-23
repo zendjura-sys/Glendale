@@ -1,7 +1,7 @@
 import { formatText } from '@/components/gc/inline-format';
 import { Link } from '@inertiajs/react';
 import { HandHeart, PartyPopper, ScrollText, X } from 'lucide-react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, m as motion, useReducedMotion } from 'motion/react';
 import { useState } from 'react';
 import { UserAvatar } from '@/components/gc/user-avatar';
 import { api } from '@/lib/api';

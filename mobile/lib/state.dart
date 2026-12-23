@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'thumb.dart';
 import 'dart:convert';
 import 'dart:math';
 
@@ -77,7 +78,12 @@ class Session extends ChangeNotifier {
   static bool get hasToken => _token != null;
 
   String? get token => _token;
-  Map<String, dynamic>? me;
+  Map<String, dynamic>? _me;
+  Map<String, dynamic>? get me => _me;
+  set me(Map<String, dynamic>? value) {
+    _me = value;
+    if (value?['thumb_ext'] case final String ext) Thumbs.ext = ext;
+  }
 
   /// Сайт вимагає підтверджену пошту, а її ще не підтверджено — показуємо екран «Підтвердіть пошту».
   bool get needsEmailVerification => me?['email_verification_required'] == true && me?['email_verified'] == false;

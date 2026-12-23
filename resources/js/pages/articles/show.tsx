@@ -1,3 +1,4 @@
+import { thumb } from '@/lib/thumb';
 import { formatText } from '@/components/gc/inline-format';
 import { Discussions } from '@/components/discussions/discussions';
 import { Head, Link, router } from '@inertiajs/react';
@@ -63,7 +64,7 @@ export default function ArticleShow({
             <article className="gc-solid overflow-hidden rounded-2xl">
                 {article.cover && (
                     <img
-                        src={article.cover}
+                        src={thumb(article.cover, 1280)}
                         alt=""
                         className="aspect-[21/9] w-full object-cover"
                     />

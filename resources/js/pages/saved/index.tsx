@@ -1,3 +1,4 @@
+import { thumb } from '@/lib/thumb';
 import { Head, Link, usePage } from '@inertiajs/react';
 import { Bookmark } from 'lucide-react';
 import { PostCard } from '@/components/gc/post-card';
@@ -75,7 +76,7 @@ export default function Saved({ items }: { items: Item[] }) {
                                     <img
                                         loading="lazy"
                                         decoding="async"
-                                        src={item.image}
+                                        src={thumb(item.image, 640)}
                                         alt=""
                                         className="size-14 rounded-xl object-cover"
                                     />

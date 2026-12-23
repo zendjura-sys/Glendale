@@ -1,3 +1,4 @@
+import { thumb } from '@/lib/thumb';
 import { formatText } from '@/components/gc/inline-format';
 import { QuoteSelection } from '@/components/gc/quote-selection';
 import { Link, router, usePage } from '@inertiajs/react';
@@ -791,7 +792,7 @@ export function PostCard({
                             <img
                                 loading="lazy"
                                 decoding="async"
-                                src={post.card.image}
+                                src={thumb(post.card.image, 640)}
                                 alt=""
                                 className="size-14 rounded-xl object-cover"
                             />
@@ -848,7 +849,7 @@ export function PostCard({
                                     <span className="flex min-w-0 items-center gap-3">
                                         {option.image && (
                                             <img
-                                                src={option.image}
+                                                src={thumb(option.image, 640)}
                                                 alt=""
                                                 loading="lazy"
                                                 className="size-16 shrink-0 rounded-lg object-cover"

@@ -1,3 +1,4 @@
+import { thumb } from '@/lib/thumb';
 import { formatText } from '@/components/gc/inline-format';
 import { StickerMedia } from '@/components/gc/stickers';
 import { ChatText } from './chat-mentions';
@@ -133,7 +134,7 @@ function Images({
                 <img
                     loading="lazy"
                     decoding="async"
-                    src={image.url}
+                    src={thumb(image.url, 640)}
                     alt=""
                     onLoad={onLoad}
                     className="size-full object-cover transition duration-300 hover:scale-[1.03]"
@@ -162,7 +163,7 @@ function Images({
                     <img
                         loading="lazy"
                         decoding="async"
-                        src={image.url}
+                        src={thumb(image.url, 640)}
                         alt=""
                         onLoad={onLoad}
                         className="size-full object-cover transition duration-300 hover:scale-105"

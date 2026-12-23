@@ -1,3 +1,4 @@
+import { thumb } from '@/lib/thumb';
 import { Head, Link } from '@inertiajs/react';
 import { Dices, Film, Star } from 'lucide-react';
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
@@ -175,7 +176,7 @@ export default function MovieRoulette({
                         >
                             {movie.poster ? (
                                 <img
-                                    src={movie.poster}
+                                    src={thumb(movie.poster, 640)}
                                     alt=""
                                     className="aspect-[2/3] w-28 shrink-0 rounded-xl object-cover sm:w-36"
                                 />

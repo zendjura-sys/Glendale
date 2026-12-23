@@ -1,6 +1,6 @@
 import { AtSign, CalendarClock, Flame, Link2, X } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, m as motion, useReducedMotion } from 'motion/react';
 import { useEffect, useState } from 'react';
 import { plural } from '@/lib/format';
 import { tr } from '@/lib/i18n';

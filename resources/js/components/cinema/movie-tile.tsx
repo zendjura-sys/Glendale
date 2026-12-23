@@ -1,3 +1,4 @@
+import { thumb } from '@/lib/thumb';
 import { Link } from '@inertiajs/react';
 import { ChevronLeft, ChevronRight, Clapperboard, Star } from 'lucide-react';
 import { useRef } from 'react';
@@ -19,7 +20,7 @@ export function MoviePoster({
     if (movie.poster) {
         return (
             <img
-                src={movie.poster}
+                src={thumb(movie.poster, 640)}
                 alt=""
                 loading="lazy"
                 className={cn('object-cover', className)}

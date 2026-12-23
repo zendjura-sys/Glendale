@@ -1,5 +1,5 @@
 import { Award, Flag, History, Lock, Swords, Trophy } from 'lucide-react';
-import { motion, useReducedMotion } from 'motion/react';
+import { m as motion, useReducedMotion } from 'motion/react';
 import { FamilyShell } from '@/components/families/family-shell';
 import { Panel } from '@/components/families/ui';
 import { formatDate } from '@/lib/format';

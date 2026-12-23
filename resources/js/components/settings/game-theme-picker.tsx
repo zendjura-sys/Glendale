@@ -1,3 +1,4 @@
+import { thumb } from '@/lib/thumb';
 import { router } from '@inertiajs/react';
 import { Gamepad2, Loader2, Search, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -122,7 +123,7 @@ export function GameThemePicker({ value }: { value: GameThemeValue }) {
                         >
                             {game.cover ? (
                                 <img
-                                    src={game.cover}
+                                    src={thumb(game.cover, 640)}
                                     alt=""
                                     className="size-9 shrink-0 rounded-md object-cover"
                                 />

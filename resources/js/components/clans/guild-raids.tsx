@@ -1,3 +1,4 @@
+import { thumb } from '@/lib/thumb';
 import { formatText } from '@/components/gc/inline-format';
 import {
     CalendarPlus,
@@ -71,7 +72,7 @@ const when = (iso: string) =>
 function Avatar({ user }: { user: Person }) {
     return user.avatar_url ? (
         <img
-            src={user.avatar_url}
+            src={thumb(user.avatar_url, 160)}
             alt=""
             className="size-6 rounded-full object-cover"
         />

@@ -1,3 +1,4 @@
+import { thumb } from '@/lib/thumb';
 import { formatText } from '@/components/gc/inline-format';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import {
@@ -126,7 +127,7 @@ function EntryAvatar({
 }) {
     return entry.avatar ? (
         <img
-            src={entry.avatar}
+            src={thumb(entry.avatar, 160)}
             alt=""
             loading="lazy"
             className={cn(

@@ -1,3 +1,4 @@
+import { thumb } from '@/lib/thumb';
 import { Link } from '@inertiajs/react';
 import {
     History,
@@ -12,7 +13,7 @@ import {
     Ticket,
     Video,
 } from 'lucide-react';
-import { motion, useReducedMotion } from 'motion/react';
+import { m as motion, useReducedMotion } from 'motion/react';
 import { useEffect, useState } from 'react';
 import { UserAvatar } from '@/components/gc/user-avatar';
 import { api } from '@/lib/api';
@@ -218,7 +219,7 @@ function MusicCard({
                                 <span className="relative size-10 shrink-0 overflow-hidden rounded-lg bg-white/[0.06]">
                                     {t.cover_url && (
                                         <img
-                                            src={t.cover_url}
+                                            src={thumb(t.cover_url, 640)}
                                             alt=""
                                             loading="lazy"
                                             onError={(e) => {
@@ -284,7 +285,7 @@ function CinemaCard({
                         <span className="block aspect-[2/3] overflow-hidden rounded-xl bg-white/[0.06]">
                             {m.poster && (
                                 <img
-                                    src={m.poster}
+                                    src={thumb(m.poster, 640)}
                                     alt=""
                                     loading="lazy"
                                     className="size-full object-cover transition group-hover:scale-[1.03]"
@@ -562,7 +563,7 @@ export function ContinueList({
                         <span className="relative grid size-11 shrink-0 place-items-center overflow-hidden rounded-xl bg-white/[0.06] text-white/50">
                             {item.image ? (
                                 <img
-                                    src={item.image}
+                                    src={thumb(item.image, 640)}
                                     alt=""
                                     loading="lazy"
                                     onError={(e) => {

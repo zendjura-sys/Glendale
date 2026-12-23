@@ -1,3 +1,4 @@
+import { thumb } from '@/lib/thumb';
 import { formatText } from '@/components/gc/inline-format';
 import { Head, Link } from '@inertiajs/react';
 import {
@@ -327,7 +328,7 @@ export default function MediaKitShow({
                                     <div className="aspect-video bg-muted">
                                         {m.thumbnail && (
                                             <img
-                                                src={m.thumbnail}
+                                                src={thumb(m.thumbnail, 640)}
                                                 alt=""
                                                 className="size-full object-cover"
                                             />

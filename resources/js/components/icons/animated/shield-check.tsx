@@ -1,7 +1,7 @@
 // lucide-animated (MIT, © 2024-2026 pqoqubbw) — https://github.com/pqoqubbw/icons
 
 import type { Variants } from 'motion/react';
-import { motion, useAnimation } from 'motion/react';
+import { m as motion, useAnimation } from 'motion/react';
 import type { HTMLAttributes } from 'react';
 import { forwardRef, useCallback, useImperativeHandle, useRef } from 'react';
 

@@ -1,7 +1,7 @@
 import { formatText } from '@/components/gc/inline-format';
 import { Link } from '@inertiajs/react';
 import { MessageCircle, Send, Trash2 } from 'lucide-react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, m as motion, useReducedMotion } from 'motion/react';
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { toast } from 'sonner';

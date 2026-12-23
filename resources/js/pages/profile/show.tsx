@@ -9,7 +9,7 @@ import {
 import { SkinMusic } from '@/components/profile/skin-music';
 import type { SkinTrack } from '@/components/profile/skin-music';
 import { SupportAuthorButton } from '@/components/billing/support-author';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, m as motion, useReducedMotion } from 'motion/react';
 import {
     Deferred,
     Head,

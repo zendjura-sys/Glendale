@@ -16,7 +16,8 @@ PW_VERSION=1.50.1
 mkdir -p "$SMOKE_DIR"
 if [ ! -d "$SMOKE_DIR/node_modules/playwright-core" ]; then
     (cd "$SMOKE_DIR" && { [ -f package.json ] || echo '{"private":true}' > package.json; } \
-        && npm install --silent --no-audit --no-fund "playwright-core@$PW_VERSION" >/dev/null)
+        && npm install --silent --no-audit --no-fund "playwright-core@$PW_VERSION" >/dev/null) \
+        || { echo "⚠ Браузерна перевірка пропущена: не вдалося встановити playwright-core" >&2; exit 0; }
 fi
 SHELL_BIN=$(find "$SMOKE_DIR/browsers" -type f -name headless_shell 2>/dev/null | head -1 || true)
 if [ -z "$SHELL_BIN" ]; then

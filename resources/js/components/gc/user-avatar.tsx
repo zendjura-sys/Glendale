@@ -1,3 +1,4 @@
+import { thumb } from '@/lib/thumb';
 import { usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { initials } from '@/lib/format';
@@ -99,7 +100,7 @@ export function UserAvatar({
     const inner =
         user.avatar_url && !broken ? (
             <img
-                src={user.avatar_url}
+                src={thumb(user.avatar_url, size === 'hero' ? 640 : 160)}
                 alt={user.name}
                 loading="lazy"
                 onError={() => setBroken(true)}

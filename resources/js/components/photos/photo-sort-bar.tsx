@@ -1,3 +1,4 @@
+import { thumb } from '@/lib/thumb';
 import { router } from '@inertiajs/react';
 import { Sparkles, Upload } from 'lucide-react';
 import { useRef, useState } from 'react';
@@ -147,7 +148,7 @@ export function PhotoSortBar() {
                                         }
                                     />
                                     <img
-                                        src={s.thumb}
+                                        src={thumb(s.thumb, 640)}
                                         alt=""
                                         className="size-12 rounded-lg object-cover"
                                     />

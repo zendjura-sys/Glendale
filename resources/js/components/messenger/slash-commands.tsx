@@ -1,3 +1,4 @@
+import { thumb } from '@/lib/thumb';
 import { Bot, Send, X } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
@@ -22,7 +23,11 @@ export function slashMatches(
 
 function BotIcon({ bot }: { bot: BotCommandItem['bot'] }) {
     return bot.avatar ? (
-        <img src={bot.avatar} alt="" className="size-6 rounded-full" />
+        <img
+            src={thumb(bot.avatar, 160)}
+            alt=""
+            className="size-6 rounded-full"
+        />
     ) : (
         <span className="flex size-6 items-center justify-center rounded-full bg-primary/20 text-sky-400">
             <Bot className="size-3.5" />

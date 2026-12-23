@@ -1,3 +1,4 @@
+import { thumb } from '@/lib/thumb';
 import { formatText } from '@/components/gc/inline-format';
 import { Link } from '@inertiajs/react';
 import {
@@ -77,7 +78,7 @@ export function MediaPostBlock({ post }: { post: PostItem }) {
             style={{ aspectRatio: ratioOf(image.width, image.height) }}
         >
             <img
-                src={image.url}
+                src={thumb(image.url, 640)}
                 alt=""
                 loading="lazy"
                 decoding="async"

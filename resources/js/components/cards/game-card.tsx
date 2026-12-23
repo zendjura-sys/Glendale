@@ -1,3 +1,4 @@
+import { thumb } from '@/lib/thumb';
 import { Layers } from 'lucide-react';
 import { useState } from 'react';
 import { Widget } from '@/components/gc/widget';
@@ -137,7 +138,7 @@ export function GameCardArt({
                 <div className="relative flex-1 overflow-hidden">
                     {card.cover && !broken ? (
                         <img
-                            src={card.cover}
+                            src={thumb(card.cover, 640)}
                             alt=""
                             loading="lazy"
                             onError={() => setBroken(true)}

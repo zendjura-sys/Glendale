@@ -1,3 +1,4 @@
+import { useOnline } from '@/hooks/use-online';
 import {
     addToOutbox,
     outboxMessage,
@@ -124,26 +125,6 @@ type Props = {
 const NO_ROLES: NonNullable<ConversationDetails['mention_roles']> = [];
 
 type Pending = { message: OutgoingMessage; replyTo: number | null };
-
-/** Чи є мережа (оновлюється подіями online/offline). */
-function useOnline(): boolean {
-    const [online, setOnline] = useState(
-        typeof navigator === 'undefined' ? true : navigator.onLine,
-    );
-    useEffect(() => {
-        const on = () => setOnline(true);
-        const off = () => setOnline(false);
-        window.addEventListener('online', on);
-        window.addEventListener('offline', off);
-
-        return () => {
-            window.removeEventListener('online', on);
-            window.removeEventListener('offline', off);
-        };
-    }, []);
-
-    return online;
-}
 
 function TypingDots() {
     return (

@@ -8,6 +8,7 @@ import { registerOffline } from '@/lib/offline';
 import { SkipLink } from '@/components/gc/skip-link';
 import { HandoffCard } from '@/components/cinema/handoff-card';
 import { CookieConsent } from '@/components/gc/cookie-consent';
+import { OfflineBar } from '@/components/gc/offline-bar';
 import { ErrorBoundary } from '@/components/gc/error-boundary';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
@@ -19,6 +20,7 @@ import { SPRING_SMOOTH } from '@/lib/motion';
 import { lazy, Suspense, useEffect } from 'react';
 import { bootChimeOnce } from '@/lib/sound-fx';
 import { SkeletonFrame } from '@/components/gc/skeleton-frame';
+import { installThumbFallback, setThumbExt } from '@/lib/thumb';
 import { syncDataSaverFlag } from '@/lib/data-saver';
 import { warmMotionAssets } from '@/lib/motion-assets';
 import {
@@ -76,6 +78,7 @@ installModalFocus();
 if (typeof window !== 'undefined')
     window.addEventListener('keydown', formatSelection);
 installVitals();
+installThumbFallback();
 startSmoothScroll();
 
 const appName = import.meta.env.VITE_APP_NAME || 'GameCon';
@@ -189,7 +192,8 @@ if (typeof window !== 'undefined') {
         if (!event.detail.visit.prefetch) visiting = false;
     });
     router.on('networkError', (event) => {
-        if (!visiting) {
+        // Без мережі про це вже каже OfflineBar, а сторінку дає збережена копія.
+        if (!visiting || !navigator.onLine) {
             event.preventDefault();
             return;
         }
@@ -294,6 +298,7 @@ void createInertiaApp({
         }),
     },
     withApp(app, { page }) {
+        setThumbExt(page?.props?.thumbExt as string | undefined);
         const analytics =
             (page.props as { site?: { analytics?: string | null } }).site
                 ?.analytics ?? null;
@@ -346,6 +351,7 @@ void createInertiaApp({
                         </ErrorBoundary>
                         <ErrorBoundary fallback={null}>
                             <Toaster />
+                            <OfflineBar />
                             <CookieConsent analytics={analytics} />
                             <HandoffCard enabled={handoff} />
                         </ErrorBoundary>

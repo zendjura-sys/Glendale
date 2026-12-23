@@ -1,3 +1,4 @@
+import { thumb } from '@/lib/thumb';
 import { Music, Pause, Pencil, Play, Search, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
@@ -74,7 +75,7 @@ export function ProfileTrack({
                     >
                         {'cover_url' in track && track.cover_url ? (
                             <img
-                                src={track.cover_url}
+                                src={thumb(track.cover_url, 640)}
                                 alt=""
                                 className="size-full object-cover"
                             />
@@ -167,7 +168,7 @@ export function ProfileTrack({
                                 <span className="gc-solid-2 size-10 shrink-0 overflow-hidden rounded-lg">
                                     {'cover_url' in t && t.cover_url && (
                                         <img
-                                            src={t.cover_url}
+                                            src={thumb(t.cover_url, 640)}
                                             alt=""
                                             className="size-full object-cover"
                                         />

@@ -1,5 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
-import { motion, useReducedMotion } from 'motion/react';
+import { m as motion, useReducedMotion } from 'motion/react';
 import { money as uah, units } from '@/lib/billing';
 import { PageHeader } from '@/components/gc/admin';
 import { tr } from '@/lib/i18n';

@@ -19,6 +19,7 @@ import 'seasonal.dart';
 import 'state.dart';
 import 'subscription.dart';
 import 'theme.dart';
+import 'thumb.dart';
 import 'i18n.dart';
 import 'skeletons.dart';
 
@@ -838,13 +839,12 @@ class Avatar extends StatelessWidget {
               decoration: BoxDecoration(gradient: LinearGradient(colors: colors, begin: Alignment.topLeft, end: Alignment.bottomRight)),
               child: Text(initials(name), style: display(inner * 0.34, color: Colors.white)),
             )
-          : CachedNetworkImage(
-              imageUrl: photo,
-              fit: BoxFit.cover,
+          : ThumbImage(
+              photo,
+              pixels: (inner * MediaQuery.devicePixelRatioOf(context)).ceil(),
               width: inner,
               height: inner,
-              placeholder: (_, _) => Container(color: raised),
-              errorWidget: (_, _, _) => Container(color: raised),
+              error: Container(color: raised),
             ),
     );
     if (framed) {
@@ -1099,6 +1099,37 @@ class CoverPlaceholder extends StatelessWidget {
   }
 }
 
+/// Картинка мережі: спершу легка копія під потрібні [pixels], не вийшло — оригінал.
+class ThumbImage extends StatelessWidget {
+  const ThumbImage(this.url, {required this.pixels, required this.error, this.fit = BoxFit.cover, this.width, this.height, super.key});
+  final String url;
+  final int? pixels;
+  final Widget error;
+  final BoxFit fit;
+  final double? width;
+  final double? height;
+
+  @override
+  Widget build(BuildContext context) {
+    final src = Thumbs.of(url, pixels);
+    return _image(src, (_, _, _) {
+      if (src == url) return error;
+      Thumbs.failed(src);
+      return _image(url, (_, _, _) => error);
+    });
+  }
+
+  Widget _image(String src, LoadingErrorWidgetBuilder onError) => CachedNetworkImage(
+        imageUrl: src,
+        fit: fit,
+        width: width,
+        height: height,
+        memCacheWidth: pixels,
+        placeholder: (_, _) => Container(color: raised),
+        errorWidget: onError,
+      );
+}
+
 class NetImage extends StatelessWidget {
   const NetImage(this.url, {this.fit = BoxFit.cover, this.width, this.height, this.radius = 0, super.key});
   final String? url;
@@ -1113,17 +1144,19 @@ class NetImage extends StatelessWidget {
     final image = src == null
         ? Container(width: width, height: height, color: raised)
         : LayoutBuilder(
-            builder: (context, box) => CachedNetworkImage(
-              imageUrl: src,
-              fit: fit,
-              width: width,
-              height: height,
+            builder: (context, box) {
               // Декодуємо під розмір на екрані, а не повне фото: аватарка 40 px не тримає в пам'яті
               // 3000-піксельний кадр, і прокрутка стрічки не смикається на декодуванні.
-              memCacheWidth: decodeWidth(width ?? box.maxWidth, height ?? box.maxHeight, MediaQuery.devicePixelRatioOf(context)),
-              placeholder: (_, _) => Container(color: raised),
-              errorWidget: (_, _, _) => Container(color: raised, child: Icon(LucideIcons.imageOff, color: faint)),
-            ),
+              final pixels = decodeWidth(width ?? box.maxWidth, height ?? box.maxHeight, MediaQuery.devicePixelRatioOf(context));
+              return ThumbImage(
+                src,
+                pixels: pixels,
+                fit: fit,
+                width: width,
+                height: height,
+                error: Container(color: raised, child: Icon(LucideIcons.imageOff, color: faint)),
+              );
+            },
           );
     return radius == 0 ? image : ClipRRect(borderRadius: BorderRadius.circular(radius), child: image);
   }

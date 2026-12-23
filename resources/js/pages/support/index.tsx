@@ -1,6 +1,6 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import { LifeBuoy, MessageSquarePlus } from 'lucide-react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, m as motion, useReducedMotion } from 'motion/react';
 import { useState } from 'react';
 import { ScreenshotPicker, StatusPill } from '@/components/support/support-ui';
 import type { TicketCard } from '@/components/support/support-ui';

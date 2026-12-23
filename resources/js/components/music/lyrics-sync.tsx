@@ -1,5 +1,5 @@
 import { Check, Pause, Play, RotateCcw, Undo2 } from 'lucide-react';
-import { motion, useReducedMotion } from 'motion/react';
+import { m as motion, useReducedMotion } from 'motion/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
     Dialog,

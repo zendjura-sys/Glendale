@@ -1,3 +1,4 @@
+import { thumb } from '@/lib/thumb';
 import { Head, Link } from '@inertiajs/react';
 import {
     BellOff,
@@ -237,7 +238,10 @@ export default function PcPage({
                                         >
                                             {g.game?.cover ? (
                                                 <img
-                                                    src={g.game.cover}
+                                                    src={thumb(
+                                                        g.game.cover,
+                                                        640,
+                                                    )}
                                                     alt=""
                                                     className="size-10 rounded-xl object-cover"
                                                 />

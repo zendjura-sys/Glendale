@@ -1,3 +1,4 @@
+import { thumb } from '@/lib/thumb';
 import { formatText } from '@/components/gc/inline-format';
 import { Discussions } from '@/components/discussions/discussions';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
@@ -1347,7 +1348,7 @@ export default function GameShow({
                                             <img
                                                 loading="lazy"
                                                 decoding="async"
-                                                src={c.logo_url}
+                                                src={thumb(c.logo_url, 160)}
                                                 alt=""
                                                 className="size-full object-cover"
                                             />

@@ -1,3 +1,4 @@
+import { thumb } from '@/lib/thumb';
 import { Head, Link, router } from '@inertiajs/react';
 import { BellRing, ExternalLink, Newspaper, Wrench } from 'lucide-react';
 import { useState } from 'react';
@@ -144,7 +145,7 @@ export default function GameNews({ items, next, games, mode, patches }: Props) {
                                 >
                                     {n.game.cover && (
                                         <img
-                                            src={n.game.cover}
+                                            src={thumb(n.game.cover, 640)}
                                             alt=""
                                             loading="lazy"
                                             className="size-full object-cover"

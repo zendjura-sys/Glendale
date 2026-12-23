@@ -1,7 +1,11 @@
 #!/usr/bin/env bash
 # Виконується на сервері в /var/www/gamecon після синхронізації коду.
+# PREBUILT=1 (ставить server-deploy.sh) — vendor і public/build уже зібрано й скопійовано: сайт закритий лише
+# на міграції й кеші, тобто на секунди. Без нього (deploy.sh) збираємо тут, як раніше.
 set -euo pipefail
-cd /var/www/gamecon
+APP="${GAMECON_APP:-/var/www/gamecon}"
+PREBUILT="${PREBUILT:-0}"
+cd "$APP"
 
 if [ ! -f .env ]; then
     echo "Немає .env — створіть його з deploy/.env.production.example" >&2
@@ -9,8 +13,10 @@ if [ ! -f .env ]; then
 fi
 
 # Node.js для збірки — до режиму обслуговування: без нього нового сайту не зібрати, тож зупиняємось одразу.
-NODE_BIN=$(bash deploy/node.sh)
-export PATH="$NODE_BIN:$PATH"
+if [ "$PREBUILT" != 1 ]; then
+    NODE_BIN=$(bash deploy/node.sh)
+    export PATH="$NODE_BIN:$PATH"
+fi
 
 # ffmpeg/ffprobe — кодек і якість треків (Lossless / Hi-Res), теги, обкладинки й копії AAC для браузера.
 # Ставимо один раз; не вдалося — деплой не зупиняємо: музика працює, лише без розбору кодеків.
@@ -36,21 +42,25 @@ fi
 
 # Залежності ставимо до першого artisan: новий код може посилатися на щойно додані пакети.
 # Скрипти composer (package:discover) запускаємо вже після режиму обслуговування.
-composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader --no-progress --no-scripts
+if [ "$PREBUILT" != 1 ]; then
+    composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader --no-progress --no-scripts
+fi
 php artisan down --retry=15 >/dev/null 2>&1 || true
 
 # Завжди перед підйомом сайту (клод 7684343a / 68c1b85a): views → www-data, інакше 500 на touch().
 # У EXIT — навіть якщо деплой обірветься між optimize і кінцем скрипта.
 fix_perms() {
-    sudo bash deploy/fix-perms.sh /var/www/gamecon
+    sudo bash deploy/fix-perms.sh "$APP"
 }
 trap 'fix_perms; php artisan up >/dev/null 2>&1 || true' EXIT
 
 composer run-script post-autoload-dump --no-interaction
 # Кеш маршрутів від попереднього релізу: без очищення Wayfinder під час збірки не бачить нових маршрутів.
 php artisan optimize:clear
-npm ci --no-audit --no-fund --loglevel=error
-npm run build
+if [ "$PREBUILT" != 1 ]; then
+    npm ci --no-audit --no-fund --loglevel=error
+    npm run build
+fi
 
 php artisan migrate --force
 php artisan db:seed --force

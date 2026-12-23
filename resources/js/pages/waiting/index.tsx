@@ -1,3 +1,4 @@
+import { thumb } from '@/lib/thumb';
 import { Head, Link } from '@inertiajs/react';
 import { Clapperboard, Gamepad2, Hourglass, Users } from 'lucide-react';
 import { CinemaNav } from '@/components/cinema/cinema-nav';
@@ -59,7 +60,7 @@ export default function Waiting({ items }: { items: Item[] }) {
                                 >
                                     {item.cover ? (
                                         <img
-                                            src={item.cover}
+                                            src={thumb(item.cover, 640)}
                                             alt=""
                                             loading="lazy"
                                             className="h-16 w-12 shrink-0 rounded-lg object-cover"

@@ -1,3 +1,4 @@
+import { thumb } from '@/lib/thumb';
 import { PackPlus } from '@/components/billing/pack-plus';
 import type { Pack } from '@/components/billing/pack-plus';
 import { Head, Link } from '@inertiajs/react';
@@ -153,7 +154,7 @@ export default function LiveCastIndex({
                                         >
                                             {b.cover ? (
                                                 <img
-                                                    src={b.cover}
+                                                    src={thumb(b.cover, 640)}
                                                     alt=""
                                                     className="aspect-video w-28 shrink-0 rounded-xl object-cover"
                                                 />

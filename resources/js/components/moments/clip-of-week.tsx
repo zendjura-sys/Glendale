@@ -1,3 +1,4 @@
+import { thumb } from '@/lib/thumb';
 import { Flame, Heart, Trophy } from 'lucide-react';
 import { tr } from '@/lib/i18n';
 import { MomentCard } from './moment-card';
@@ -101,7 +102,10 @@ export function ClipOfWeekSection({ data }: { data: ClipOfWeekData }) {
                                         <span className="gc-solid-2 relative aspect-video w-20 shrink-0 overflow-hidden rounded-lg">
                                             {h.moment.thumbnail && (
                                                 <img
-                                                    src={h.moment.thumbnail}
+                                                    src={thumb(
+                                                        h.moment.thumbnail,
+                                                        640,
+                                                    )}
                                                     alt=""
                                                     loading="lazy"
                                                     className="size-full object-cover"

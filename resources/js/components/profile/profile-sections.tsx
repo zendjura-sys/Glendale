@@ -1,6 +1,7 @@
+import { thumb } from '@/lib/thumb';
 import { Link, router } from '@inertiajs/react';
 import { Clock, Gamepad2, Heart, Home, Sparkles } from 'lucide-react';
-import { motion, useReducedMotion } from 'motion/react';
+import { m as motion, useReducedMotion } from 'motion/react';
 import { useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { EmptyState } from '@/components/gc/widget';
@@ -136,7 +137,7 @@ function GameTile({
             >
                 {game.cover ? (
                     <img
-                        src={game.cover}
+                        src={thumb(game.cover, 640)}
                         alt=""
                         loading="lazy"
                         onError={(e) => {

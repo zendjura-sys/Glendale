@@ -1,3 +1,4 @@
+import { thumb } from '@/lib/thumb';
 import { formatText } from '@/components/gc/inline-format';
 import { Link, router, useForm } from '@inertiajs/react';
 import {
@@ -151,7 +152,7 @@ function EventCard({ event }: { event: CalendarEvent }) {
             </div>
             {event.image && (
                 <img
-                    src={event.image}
+                    src={thumb(event.image, 640)}
                     alt=""
                     loading="lazy"
                     className="gc-solid-2 hidden size-14 shrink-0 rounded-xl object-contain p-1 sm:block"

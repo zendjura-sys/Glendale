@@ -1,3 +1,4 @@
+import { thumb } from '@/lib/thumb';
 import { Link, router, useForm } from '@inertiajs/react';
 import { Clapperboard, Crown, Mic, Plus, Radio, Settings2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -395,7 +396,7 @@ export function TournamentMoments({
                                 <span className="gc-solid-2 block aspect-video overflow-hidden rounded-xl">
                                     {m.thumbnail ? (
                                         <img
-                                            src={m.thumbnail}
+                                            src={thumb(m.thumbnail, 640)}
                                             alt=""
                                             loading="lazy"
                                             className="size-full object-cover transition group-hover:scale-[1.03] motion-reduce:transition-none"

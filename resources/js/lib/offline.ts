@@ -4,7 +4,7 @@
  * Після деплою новий SW забирає контроль і один раз перезавантажує
  * вкладку — інакше звичайний браузер лишається на старому JS, а інкогніто вже новий.
  */
-const OFFLINE_PAGES_CACHE = 'gc-pages-v2';
+const PRIVATE_CACHES = ['gc-pages-v3', 'gc-images-v1'];
 
 export function registerOffline(): void {
     if (
@@ -34,6 +34,7 @@ export function registerOffline(): void {
 
 /** Вихід: стрічка й повідомлення цього акаунта не мають лишитися в кеші браузера. */
 export function forgetOfflinePages(): void {
-    if (typeof caches !== 'undefined')
-        void caches.delete(OFFLINE_PAGES_CACHE).catch(() => undefined);
+    if (typeof caches === 'undefined') return;
+    for (const name of PRIVATE_CACHES)
+        void caches.delete(name).catch(() => undefined);
 }

@@ -1,3 +1,4 @@
+import { thumb } from '@/lib/thumb';
 import { Head, Link, router } from '@inertiajs/react';
 import {
     CalendarClock,
@@ -898,7 +899,7 @@ function FriendsPlaying({ list }: { list: FriendsGame[] }) {
                 >
                     {row.game.cover ? (
                         <img
-                            src={row.game.cover}
+                            src={thumb(row.game.cover, 640)}
                             alt=""
                             className="size-12 shrink-0 rounded-lg object-cover"
                         />

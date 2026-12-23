@@ -1,3 +1,4 @@
+import { thumb } from '@/lib/thumb';
 import { Head, Link, useForm } from '@inertiajs/react';
 import {
     ArrowLeft,
@@ -94,7 +95,7 @@ function GamePicker({
                                 <img
                                     loading="lazy"
                                     decoding="async"
-                                    src={g.cover}
+                                    src={thumb(g.cover, 160)}
                                     alt=""
                                     className="size-full object-cover"
                                 />

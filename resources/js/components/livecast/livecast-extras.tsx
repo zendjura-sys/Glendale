@@ -1,3 +1,4 @@
+import { thumb } from '@/lib/thumb';
 import { formatText } from '@/components/gc/inline-format';
 import { Link, router, usePage } from '@inertiajs/react';
 import {
@@ -1003,7 +1004,7 @@ export function StreamSummary({ streamId }: { streamId: number }) {
             )}
             {summary.cover && (
                 <img
-                    src={summary.cover}
+                    src={thumb(summary.cover, 640)}
                     alt={tr('Обкладинка ефіру')}
                     className="aspect-video w-full rounded-xl object-cover"
                 />

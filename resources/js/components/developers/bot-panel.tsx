@@ -1,3 +1,4 @@
+import { thumb } from '@/lib/thumb';
 import { Link, router } from '@inertiajs/react';
 import {
     Blocks,
@@ -117,7 +118,7 @@ export function BotPanel({
                 <label className="group relative cursor-pointer">
                     {bot.avatar ? (
                         <img
-                            src={bot.avatar}
+                            src={thumb(bot.avatar, 160)}
                             alt=""
                             className="size-12 rounded-xl object-cover"
                         />

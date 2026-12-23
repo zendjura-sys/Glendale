@@ -1,3 +1,4 @@
+import { thumb } from '@/lib/thumb';
 import { formatText } from '@/components/gc/inline-format';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
@@ -261,7 +262,7 @@ export default function List({
                                     <div className="aspect-[2/3] overflow-hidden rounded-2xl bg-white/[0.05]">
                                         {movie.poster && (
                                             <img
-                                                src={movie.poster}
+                                                src={thumb(movie.poster, 640)}
                                                 alt=""
                                                 loading="lazy"
                                                 className="size-full object-cover transition group-hover:scale-[1.02]"

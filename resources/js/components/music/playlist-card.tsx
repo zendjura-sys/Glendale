@@ -1,3 +1,4 @@
+import { thumb } from '@/lib/thumb';
 import { Link } from '@inertiajs/react';
 import { Lock, Music2 } from 'lucide-react';
 import { formatLength, plural } from '@/lib/format';
@@ -24,7 +25,7 @@ export function PlaylistCover({
                 <img
                     loading="lazy"
                     decoding="async"
-                    src={playlist.cover_url}
+                    src={thumb(playlist.cover_url, 640)}
                     alt=""
                     className="size-full object-cover"
                 />
@@ -45,7 +46,7 @@ export function PlaylistCover({
                 <img
                     loading="lazy"
                     decoding="async"
-                    src={covers[0]}
+                    src={thumb(covers[0], 640)}
                     alt=""
                     className="size-full object-cover"
                 />

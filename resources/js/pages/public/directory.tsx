@@ -1,3 +1,4 @@
+import { thumb } from '@/lib/thumb';
 import { Head, Link } from '@inertiajs/react';
 import {
     ChevronLeft,
@@ -51,7 +52,7 @@ function Card({ item, kind }: { item: Item; kind: Directory['kind'] }) {
                 <span className="grid size-12 shrink-0 place-items-center overflow-hidden rounded-xl bg-white/[0.06]">
                     {item.image && !broken ? (
                         <img
-                            src={item.image}
+                            src={thumb(item.image, 640)}
                             alt=""
                             loading="lazy"
                             onError={() => setBroken(true)}

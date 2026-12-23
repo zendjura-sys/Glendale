@@ -1,3 +1,4 @@
+import { thumb } from '@/lib/thumb';
 import { formatText } from '@/components/gc/inline-format';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import {
@@ -102,7 +103,7 @@ export default function CommunityGuest({
                     <div className="relative h-32 sm:h-40">
                         {community.cover_url ? (
                             <img
-                                src={community.cover_url}
+                                src={thumb(community.cover_url, 1280)}
                                 alt=""
                                 className="absolute inset-0 size-full object-cover"
                             />

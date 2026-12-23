@@ -1,3 +1,4 @@
+import { thumb } from '@/lib/thumb';
 import { formatText } from '@/components/gc/inline-format';
 import { Deferred, Link } from '@inertiajs/react';
 import { m, useReducedMotion } from 'motion/react';
@@ -168,7 +169,7 @@ function RandomPick({ movie }: { movie: MovieCard }) {
             >
                 {movie.backdrop ? (
                     <img
-                        src={movie.backdrop}
+                        src={thumb(movie.backdrop, 1280)}
                         alt=""
                         loading="lazy"
                         className="aspect-video w-full object-cover transition duration-500 group-hover:scale-105"
@@ -279,7 +280,7 @@ function Trailers({ items }: { items: CinemaSideData['trailers'] }) {
                         <span className="relative block overflow-hidden rounded-xl">
                             {movie.backdrop ? (
                                 <img
-                                    src={movie.backdrop}
+                                    src={thumb(movie.backdrop, 1280)}
                                     alt=""
                                     loading="lazy"
                                     className="aspect-video w-full object-cover transition duration-500 group-hover:scale-105"

@@ -1,6 +1,6 @@
 import { router } from '@inertiajs/react';
 import { Check, Pin, Vote } from 'lucide-react';
-import { motion, useReducedMotion } from 'motion/react';
+import { m as motion, useReducedMotion } from 'motion/react';
 import { UserAvatar } from '@/components/gc/user-avatar';
 import { clockTime, dayLabel, plural } from '@/lib/format';
 import { tr } from '@/lib/i18n';

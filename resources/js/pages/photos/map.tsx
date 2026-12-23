@@ -1,3 +1,4 @@
+import { thumb } from '@/lib/thumb';
 import { Head, Link } from '@inertiajs/react';
 import { ArrowLeft, Lock, MapPinned } from 'lucide-react';
 import { useMemo, useState } from 'react';
@@ -158,7 +159,7 @@ export default function PhotosMap({ places }: { places: Place[] }) {
                                         )}
                                     >
                                         <img
-                                            src={p.cover}
+                                            src={thumb(p.cover, 640)}
                                             alt=""
                                             className="size-14 rounded-xl object-cover"
                                         />

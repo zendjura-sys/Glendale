@@ -9,6 +9,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { useDataSaver } from '@/lib/data-saver';
+import { thumbSet } from '@/lib/thumb';
 import { tr } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type { Attachment } from '@/types';
@@ -250,7 +251,12 @@ function MediaThumb({ item, single }: { item: Attachment; single?: boolean }) {
 
     return (
         <img
-            src={item.url}
+            {...thumbSet(item.url)}
+            sizes={
+                single
+                    ? '(max-width: 767px) 100vw, 640px'
+                    : '(max-width: 767px) 50vw, 320px'
+            }
             alt=""
             loading="lazy"
             className={cls}

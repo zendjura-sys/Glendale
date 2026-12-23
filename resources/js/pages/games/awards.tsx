@@ -1,3 +1,4 @@
+import { thumb } from '@/lib/thumb';
 import { Head, Link, router } from '@inertiajs/react';
 import { CalendarClock, Check, Crown, Search, Trophy, X } from 'lucide-react';
 import { m, useReducedMotion } from 'motion/react';
@@ -48,7 +49,7 @@ function Cover({ game, size = 'size-12' }: { game: GameCard; size?: string }) {
     const [broken, setBroken] = useState(false);
     return game.cover && !broken ? (
         <img
-            src={game.cover}
+            src={thumb(game.cover, 640)}
             alt=""
             loading="lazy"
             onError={() => setBroken(true)}

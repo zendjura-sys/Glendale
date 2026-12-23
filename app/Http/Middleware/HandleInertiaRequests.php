@@ -20,6 +20,7 @@ use App\Services\Engagement\Streaks;
 use App\Services\Events\SiteEvents;
 use App\Services\FriendshipService;
 use App\Services\I18n\ContentTranslator;
+use App\Services\Media\ImageThumbs;
 use App\Services\Messenger;
 use App\Services\Moderation\ContentFilter;
 use App\Services\Notify\NotifySounds;
@@ -204,6 +205,8 @@ class HandleInertiaRequests extends Middleware
             'plugins' => fn () => app(NetworkModes::class)->pluginsFor($user),
             'features' => fn () => app(NetworkModes::class)->featuresFor($user),
             // Сезонні прикраси (Новий рік, Великдень…) або null.
+            // Розширення легких копій картинок (lib/thumb.ts).
+            'thumbExt' => ImageThumbs::extension(),
             'season' => fn () => app(Seasons::class)->for($user),
             'snow' => fn () => app(Seasons::class)->snow($user),
             // Поточна сезонна подія сайту (банер у стрічці) або null.

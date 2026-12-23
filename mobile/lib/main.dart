@@ -222,10 +222,14 @@ Future<void> main() async {
   // Віджети робочого столу й оверлей Android — лише на телефоні (на ПК свої вікна й оверлей).
   if (isAndroid) {
     unawaited(HomeWidget.registerInteractivityCallback(familyWidgetBackground).then((_) => null, onError: (_) => null));
-    unawaited(FamilyWidget.refresh(session.token == null ? null : session.api, prefs).then((_) => null, onError: (_) => null));
-    // Віджет «Пульс GameCon»: непрочитане, друзі онлайн, завдання дня.
-    unawaited(PulseWidget.refresh(session.token == null ? null : session.api).then((_) => null, onError: (_) => null));
-    unawaited(AlertWidget.refresh(session.token == null ? null : session.api).then((_) => null, onError: (_) => null));
+    // Віджети чекають, доки відкриється стрічка: на слабкому телефоні вони забирали мережу в першого екрана.
+    unawaited(Future<void>.delayed(const Duration(seconds: 5), () {
+      final api = session.token == null ? null : session.api;
+      unawaited(FamilyWidget.refresh(api, prefs).then((_) => null, onError: (_) => null));
+      // Віджет «Пульс GameCon»: непрочитане, друзі онлайн, завдання дня.
+      unawaited(PulseWidget.refresh(api).then((_) => null, onError: (_) => null));
+      unawaited(AlertWidget.refresh(api).then((_) => null, onError: (_) => null));
+    }));
     // Ігровий оверлей (#17): GameCon у фоні (у грі) — крапля; повернулися — ховаємо. Оверлею —
     // модулі людини, щоб він не показував вимкнені розділи.
     _overlayLifecycle = AppLifecycleListener(onStateChange: (state) => unawaited(GameOverlay.onLifecycle(state)));

@@ -1,3 +1,4 @@
+import { thumb } from '@/lib/thumb';
 import { formatText } from '@/components/gc/inline-format';
 import { Head, InfiniteScroll, Link, router } from '@inertiajs/react';
 import { GridSkeleton } from '@/components/gc/skeletons';
@@ -134,7 +135,7 @@ export default function PhotoAlbum({
                         <img
                             loading="lazy"
                             decoding="async"
-                            src={album.cover_url}
+                            src={thumb(album.cover_url, 640)}
                             alt=""
                             className="absolute inset-0 size-full scale-110 object-cover opacity-25 blur-2xl"
                         />

@@ -1,3 +1,4 @@
+import { thumb } from '@/lib/thumb';
 import { Link } from '@inertiajs/react';
 import { Bookmark, CircleOff, Gamepad2, Trophy } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -176,7 +177,7 @@ export function BacklogWidget({
                         >
                             {game.cover && (
                                 <img
-                                    src={game.cover}
+                                    src={thumb(game.cover, 640)}
                                     alt=""
                                     loading="lazy"
                                     className="size-full object-cover transition duration-500 group-hover:scale-105"

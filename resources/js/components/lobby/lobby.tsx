@@ -1,3 +1,4 @@
+import { thumb } from '@/lib/thumb';
 import { scrimStatus } from '@/components/clans/scrims';
 import type { Scrim } from '@/components/clans/scrims';
 import { dailyTask } from '@/components/families/daily-tasks';
@@ -552,7 +553,11 @@ function ChatTile({ chat }: { chat: NowData['chats'][number] }) {
                 className="gc-media-block"
                 style={{ aspectRatio: ratioOf(image.width, image.height) }}
             >
-                <img src={image.url} alt="" className="gc-media-block__img" />
+                <img
+                    src={thumb(image.url, 640)}
+                    alt=""
+                    className="gc-media-block__img"
+                />
                 <Link
                     href={chat.href}
                     className="absolute inset-0"
@@ -1563,7 +1568,7 @@ export function NowPlayingWidget() {
         <section className="gc-player-widget" aria-label={tr('Зараз грає')}>
             {track.cover_url ? (
                 <img
-                    src={track.cover_url}
+                    src={thumb(track.cover_url, 640)}
                     alt=""
                     className="size-16 shrink-0 rounded-md object-cover"
                 />

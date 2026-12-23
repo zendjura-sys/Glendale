@@ -1,3 +1,4 @@
+import { thumb } from '@/lib/thumb';
 import { Head, router, useForm } from '@inertiajs/react';
 import { FileUp, ListPlus } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -254,7 +255,7 @@ export default function AnimeImport({ preview }: Props) {
                                     />
                                     {r.poster ? (
                                         <img
-                                            src={r.poster}
+                                            src={thumb(r.poster, 640)}
                                             alt=""
                                             className="h-14 w-10 shrink-0 rounded-md object-cover"
                                         />

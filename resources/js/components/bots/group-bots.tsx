@@ -1,3 +1,4 @@
+import { thumb } from '@/lib/thumb';
 import { Link } from '@inertiajs/react';
 import { Bot, Code2, Search, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -107,7 +108,7 @@ export function GroupBots({
                         >
                             {bot.avatar ? (
                                 <img
-                                    src={bot.avatar}
+                                    src={thumb(bot.avatar, 160)}
                                     alt=""
                                     className="size-10 rounded-xl object-cover"
                                 />

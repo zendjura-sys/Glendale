@@ -1,3 +1,4 @@
+import { thumb } from '@/lib/thumb';
 import { formatText } from '@/components/gc/inline-format';
 import { router, useForm } from '@inertiajs/react';
 import {
@@ -133,7 +134,7 @@ export default function FamilyEvents(props: Props) {
                                 <img
                                     loading="lazy"
                                     decoding="async"
-                                    src={e.cover_url}
+                                    src={thumb(e.cover_url, 640)}
                                     alt=""
                                     className="-mx-1 -mt-1 mb-3 aspect-[3/1] w-[calc(100%+0.5rem)] rounded-2xl object-cover"
                                 />

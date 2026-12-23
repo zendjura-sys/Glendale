@@ -1,6 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
 import { Archive, ArchiveRestore, Timer } from 'lucide-react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, m as motion, useReducedMotion } from 'motion/react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { PostCard } from '@/components/gc/post-card';

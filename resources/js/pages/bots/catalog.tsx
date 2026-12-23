@@ -1,3 +1,4 @@
+import { thumb } from '@/lib/thumb';
 import { formatText } from '@/components/gc/inline-format';
 import { Head, Link, router } from '@inertiajs/react';
 import { Bot, Code2, Plus, Search, Sparkles, Users } from 'lucide-react';
@@ -167,7 +168,7 @@ export default function BotCatalog({ bots, categories, filters }: Props) {
                                 <div className="flex items-start gap-3">
                                     {bot.avatar ? (
                                         <img
-                                            src={bot.avatar}
+                                            src={thumb(bot.avatar, 160)}
                                             alt=""
                                             className="size-12 rounded-xl object-cover"
                                         />

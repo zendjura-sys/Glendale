@@ -1,3 +1,4 @@
+import { thumb } from '@/lib/thumb';
 import { formatText } from '@/components/gc/inline-format';
 import { Head, Link } from '@inertiajs/react';
 import {
@@ -8,7 +9,7 @@ import {
     UserPlus,
     UsersRound,
 } from 'lucide-react';
-import { motion, useReducedMotion } from 'motion/react';
+import { m as motion, useReducedMotion } from 'motion/react';
 import { useState } from 'react';
 import { Crumbs, LinkGroups } from '@/components/public/catalog-links';
 import type { LinkGroup } from '@/components/public/catalog-links';
@@ -58,7 +59,7 @@ export default function PublicEntity({ entity }: { entity: Entity }) {
                     {entity.cover && (
                         <div className="absolute inset-0">
                             <img
-                                src={entity.cover}
+                                src={thumb(entity.cover, 1280)}
                                 alt=""
                                 onError={(e) => {
                                     e.currentTarget.style.display = 'none';
@@ -78,7 +79,7 @@ export default function PublicEntity({ entity }: { entity: Entity }) {
                         >
                             {entity.image && !broken ? (
                                 <img
-                                    src={entity.image}
+                                    src={thumb(entity.image, 640)}
                                     alt={entity.title}
                                     onError={() => setBroken(true)}
                                     className="size-full object-cover"

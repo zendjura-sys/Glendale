@@ -1,6 +1,6 @@
 import { Link } from '@inertiajs/react';
 import { Check, Crown, Trophy } from 'lucide-react';
-import { motion, useReducedMotion } from 'motion/react';
+import { m as motion, useReducedMotion } from 'motion/react';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { MoviePoster } from '@/components/cinema/movie-tile';
