@@ -1,4 +1,3 @@
-import 'ui/flat_glass.dart' show glassMenu;
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
@@ -21,6 +20,7 @@ import 'subscription.dart';
 import 'theme.dart';
 import 'theme_controller.dart';
 import 'rp_dossier.dart';
+import 'ui/menu.dart';
 import 'widgets.dart';
 import 'sound_fx.dart';
 import 'sections.dart';
@@ -301,75 +301,13 @@ class _UserMenu extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final role = session.isAdmin ? tr('Адміністратор') : me['role'] == 'moderator' ? tr('Модератор') : tr('Учасник');
-    PopupMenuItem<String> item(String value, IconData icon, String label, {Color? color}) {
-      return PopupMenuItem(
-        value: value,
-        height: 42,
-        child: Row(children: [
-          Icon(icon, size: 18, color: color ?? muted),
-          SizedBox(width: 12),
-          Expanded(child: Text(label, style: body(14, color: color ?? ink, weight: FontWeight.w500))),
-        ]),
-      );
-    }
-
-    return PopupMenuButton<String>(
-      tooltip: tr('Меню облікового запису'),
-      color: Colors.transparent,
-      menuPadding: EdgeInsets.zero,
-      elevation: 0,
-      position: PopupMenuPosition.under,
-      offset: Offset(0, 6),
-      constraints: BoxConstraints(minWidth: 240, maxWidth: 260),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-      onSelected: (value) => _onMenu(context, value),
-      itemBuilder: (context) => glassMenu<String>([
-        PopupMenuItem(
-          value: 'profile',
-          height: 60,
-          child: Row(children: [
-            Avatar(url: text(me['avatar_url']), name: text(me['name']) ?? tr('Я'), size: 38, frame: PlusMark.from(session.subscription.style)?.frame),
-            SizedBox(width: 10),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                Text(text(me['name']) ?? '', style: body(14, weight: FontWeight.w600)),
-                Text(tr('Відкрити профіль'), style: body(12, color: muted)),
-              ]),
-            ),
-            Icon(LucideIcons.chevronRight, size: 17, color: muted),
-          ]),
-        ),
-        PopupMenuItem(
-          value: 'center',
-          height: 62,
-          child: Row(
-            children: [
-              Icon(LucideIcons.panelsTopLeft, size: 20, color: ink),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(tr('Мій центр'), style: body(15, weight: FontWeight.w700)),
-                    Text(
-                      (session.modules?.contains('families') ?? true) ? tr('Персонаж, сім’я, GameCon+') : 'GameCon+',
-                      style: body(11.5, color: muted),
-                    ),
-                  ],
-                ),
-              ),
-              Icon(LucideIcons.chevronRight, size: 17, color: muted),
-            ],
-          ),
-        ),
-        if (session.isAdmin) item('admin', LucideIcons.layoutDashboard, tr('Адмін-панель')),
-        item('support', LucideIcons.headset, tr('Звернення до підтримки')),
-        item('language', LucideIcons.languages, tr('Мова')),
-        item('theme', LucideIcons.palette, tr('Тема')),
-        if (session.accountSwitcherOn) item('accounts', LucideIcons.usersRound, tr('Змінити акаунт')),
-        item('logout', LucideIcons.logOut, tr('Вийти'), color: dangerSoft),
-      ]),
+    return Tooltip(
+      message: tr('Меню облікового запису'),
+      child: Semantics(
+      button: true,
+      child: InkWell(
+      borderRadius: BorderRadius.circular(999),
+      onTap: () => _open(context),
       child: Padding(
         padding: EdgeInsets.symmetric(horizontal: 4, vertical: 4),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -385,7 +323,48 @@ class _UserMenu extends StatelessWidget {
           ],
         ]),
       ),
+    ),
+      ),
     );
+  }
+
+  /// Шторка знизу, а не дрібний список під аватаром: усе дістає великий палець.
+  Future<void> _open(BuildContext context) async {
+    final name = text(me['name']) ?? tr('Я');
+    final username = text(me['username']) ?? session.username;
+    final choice = await showGcSheet<String>(
+      context,
+      builder: (sheet) {
+        MenuTile item(String value, IconData icon, String label, {String? hint, Color? color, bool chevron = false}) =>
+            MenuTile(icon: icon, label: label, hint: hint, color: color, chevron: chevron, onTap: () => Navigator.pop(sheet, value));
+        return SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 10, children: [
+            MenuGroup(children: [
+              MenuTile(
+                leading: Avatar(url: text(me['avatar_url']), name: name, size: 48, frame: PlusMark.from(session.subscription.style)?.frame),
+                label: name,
+                hint: username == null ? tr('Відкрити профіль') : '@$username · ${tr('Відкрити профіль')}',
+                chevron: true,
+                onTap: () => Navigator.pop(sheet, 'profile'),
+              ),
+              item('center', LucideIcons.panelsTopLeft, tr('Мій центр'), hint: (session.modules?.contains('families') ?? true) ? tr('Персонаж, сім’я, GameCon+') : 'GameCon+', chevron: true),
+            ]),
+            MenuGroup(children: [
+              item('theme', LucideIcons.palette, tr('Тема')),
+              item('language', LucideIcons.languages, tr('Мова')),
+              item('support', LucideIcons.headset, tr('Звернення до підтримки')),
+              if (session.isAdmin) item('admin', LucideIcons.layoutDashboard, tr('Адмін-панель')),
+            ]),
+            MenuGroup(children: [
+              if (session.accountSwitcherOn) item('accounts', LucideIcons.usersRound, tr('Змінити акаунт')),
+              item('logout', LucideIcons.logOut, tr('Вийти'), color: dangerSoft),
+            ]),
+          ]),
+        );
+      },
+    );
+    if (choice != null && context.mounted) _onMenu(context, choice);
   }
 
   void _onMenu(BuildContext context, String value) {
@@ -412,19 +391,7 @@ class _UserMenu extends StatelessWidget {
           )))),
         );
       case 'accounts':
-        final entries = accountMenuEntries(session);
-        if (entries.isEmpty) return;
-        final anchor = context.findRenderObject() as RenderBox;
-        final overlay = Navigator.of(context).overlay!.context.findRenderObject() as RenderBox;
-        final point = anchor.localToGlobal(Offset(0, anchor.size.height), ancestor: overlay);
-        showMenu<String>(
-          context: context,
-          color: Colors.transparent,
-          elevation: 0,
-          menuPadding: EdgeInsets.zero,
-          position: RelativeRect.fromRect(point & Size(anchor.size.width, 0), Offset.zero & overlay.size),
-          items: glassMenu<String>(entries),
-        ).then((choice) {
+        showAccountsSheet(context, session).then((choice) {
           if (context.mounted && choice != null) _onMenu(context, choice);
         });
       case 'language':

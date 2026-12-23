@@ -1,3 +1,6 @@
+export 'ui/menu.dart' show SheetAction, SheetActions;
+
+import 'ui/menu.dart';
 import 'inline_format.dart';
 import 'ui/flat_glass.dart' show glassMenu, GlassSurface, GlassTextField;
 import 'core/widgets/notched_card.dart';
@@ -110,12 +113,9 @@ class _PostCardState extends State<PostCard> {
         load: () => api.get(Api.site('/series/mine')),
         builder: (d, _) => SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (final s in maps(d['series'])) _SheetAction(icon: intOf(s['id']) == current ? LucideIcons.circleCheck : LucideIcons.listOrdered, label: '${text(s['title']) ?? ''} · ${s['count']}', onTap: () => Navigator.pop(sheet, intOf(s['id']))),
-              if (current != null) _SheetAction(icon: LucideIcons.x, label: tr('Прибрати із серії'), color: dangerSoft, onTap: () => Navigator.pop(sheet, 0)),
+          child: SheetActions(children: [
+              for (final s in maps(d['series'])) SheetAction(icon: intOf(s['id']) == current ? LucideIcons.circleCheck : LucideIcons.listOrdered, label: '${text(s['title']) ?? ''} · ${s['count']}', onTap: () => Navigator.pop(sheet, intOf(s['id']))),
+              if (current != null) SheetAction(icon: LucideIcons.x, label: tr('Прибрати із серії'), color: dangerSoft, onTap: () => Navigator.pop(sheet, 0)),
               const SizedBox(height: 8),
               GcField(controller: title, label: tr('Нова серія, напр. «Гайд по CS2»')),
               const SizedBox(height: 10),
@@ -153,24 +153,22 @@ class _PostCardState extends State<PostCard> {
       context,
       builder: (sheet) => Padding(
         padding: EdgeInsets.fromLTRB(12, 0, 12, 20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            _SheetAction(icon: LucideIcons.link, label: tr('Копіювати посилання'), onTap: () => Navigator.pop(sheet, 'link')),
+        child: SheetActions(children: [
+            SheetAction(icon: LucideIcons.link, label: tr('Копіювати посилання'), onTap: () => Navigator.pop(sheet, 'link')),
             if (AppScope.read(context).session.pluginOn('listen_posts') && (text(post['body']) ?? '').isNotEmpty)
-              _SheetAction(icon: LucideIcons.volume2, label: tr('Слухати'), onTap: () => Navigator.pop(sheet, 'listen')),
-            _SheetAction(icon: post['saved'] == true ? LucideIcons.bookmarkCheck : LucideIcons.bookmark, label: post['saved'] == true ? tr('Прибрати зі збереженого') : tr('Зберегти'), onTap: () => Navigator.pop(sheet, 'save')),
-            _SheetAction(icon: LucideIcons.clock, label: tr('Прочитати пізніше'), onTap: () => Navigator.pop(sheet, 'later')),
-            if (can['edit'] == true) _SheetAction(icon: LucideIcons.pencil, label: tr('Редагувати'), onTap: () => Navigator.pop(sheet, 'edit')),
-            if (can['share'] == true) _SheetAction(icon: LucideIcons.share2, label: tr('Поділитися на стіні'), onTap: () => Navigator.pop(sheet, 'share')),
-            if (can['quote'] == true) _SheetAction(icon: LucideIcons.quote, label: tr('Цитувати'), onTap: () => Navigator.pop(sheet, 'quote')),
-            if (can['hide'] == true) _SheetAction(icon: LucideIcons.eyeOff, label: tr('Не цікаво'), onTap: () => Navigator.pop(sheet, 'hide')),
-            if (can['mute'] == true) _SheetAction(icon: post['muted'] == true ? LucideIcons.volume2 : LucideIcons.volumeX, label: post['muted'] == true ? tr('Зняти заглушку') : tr('Заглушити'), onTap: () => Navigator.pop(sheet, 'mute')),
-            if (can['series'] == true) _SheetAction(icon: LucideIcons.listOrdered, label: post['series'] is Map ? tr('Змінити серію') : tr('Додати в серію'), onTap: () => Navigator.pop(sheet, 'series')),
-            if (can['archive'] == true) _SheetAction(icon: post['archived'] == true ? LucideIcons.archiveRestore : LucideIcons.archive, label: post['archived'] == true ? tr('Повернути на стіну') : tr('В архів'), onTap: () => Navigator.pop(sheet, 'archive')),
-            if (can['pin'] == true) _SheetAction(icon: post['is_pinned'] == true ? LucideIcons.pinOff : LucideIcons.pin, label: post['is_pinned'] == true ? tr('Відкріпити') : tr('Закріпити'), onTap: () => Navigator.pop(sheet, 'pin')),
-            if (can['slow_mode'] == true) _SheetAction(icon: LucideIcons.timer, label: post['slow_mode'] is Map ? tr('Повільний режим: змінити') : tr('Повільний режим'), onTap: () => Navigator.pop(sheet, 'slow')),
-            if (can['delete'] == true) _SheetAction(icon: LucideIcons.trash2, label: tr('Видалити запис'), color: dangerSoft, onTap: () => Navigator.pop(sheet, 'delete')),
+              SheetAction(icon: LucideIcons.volume2, label: tr('Слухати'), onTap: () => Navigator.pop(sheet, 'listen')),
+            SheetAction(icon: post['saved'] == true ? LucideIcons.bookmarkCheck : LucideIcons.bookmark, label: post['saved'] == true ? tr('Прибрати зі збереженого') : tr('Зберегти'), onTap: () => Navigator.pop(sheet, 'save')),
+            SheetAction(icon: LucideIcons.clock, label: tr('Прочитати пізніше'), onTap: () => Navigator.pop(sheet, 'later')),
+            if (can['edit'] == true) SheetAction(icon: LucideIcons.pencil, label: tr('Редагувати'), onTap: () => Navigator.pop(sheet, 'edit')),
+            if (can['share'] == true) SheetAction(icon: LucideIcons.share2, label: tr('Поділитися на стіні'), onTap: () => Navigator.pop(sheet, 'share')),
+            if (can['quote'] == true) SheetAction(icon: LucideIcons.quote, label: tr('Цитувати'), onTap: () => Navigator.pop(sheet, 'quote')),
+            if (can['hide'] == true) SheetAction(icon: LucideIcons.eyeOff, label: tr('Не цікаво'), onTap: () => Navigator.pop(sheet, 'hide')),
+            if (can['mute'] == true) SheetAction(icon: post['muted'] == true ? LucideIcons.volume2 : LucideIcons.volumeX, label: post['muted'] == true ? tr('Зняти заглушку') : tr('Заглушити'), onTap: () => Navigator.pop(sheet, 'mute')),
+            if (can['series'] == true) SheetAction(icon: LucideIcons.listOrdered, label: post['series'] is Map ? tr('Змінити серію') : tr('Додати в серію'), onTap: () => Navigator.pop(sheet, 'series')),
+            if (can['archive'] == true) SheetAction(icon: post['archived'] == true ? LucideIcons.archiveRestore : LucideIcons.archive, label: post['archived'] == true ? tr('Повернути на стіну') : tr('В архів'), onTap: () => Navigator.pop(sheet, 'archive')),
+            if (can['pin'] == true) SheetAction(icon: post['is_pinned'] == true ? LucideIcons.pinOff : LucideIcons.pin, label: post['is_pinned'] == true ? tr('Відкріпити') : tr('Закріпити'), onTap: () => Navigator.pop(sheet, 'pin')),
+            if (can['slow_mode'] == true) SheetAction(icon: LucideIcons.timer, label: post['slow_mode'] is Map ? tr('Повільний режим: змінити') : tr('Повільний режим'), onTap: () => Navigator.pop(sheet, 'slow')),
+            if (can['delete'] == true) SheetAction(icon: LucideIcons.trash2, label: tr('Видалити запис'), color: dangerSoft, onTap: () => Navigator.pop(sheet, 'delete')),
           ],
         ),
       ),
@@ -199,9 +197,9 @@ class _PostCardState extends State<PostCard> {
         context,
         title: tr('Повільний режим'),
         subtitle: tr('Один коментар від людини раз на вибраний інтервал; діє годину.'),
-        builder: (sheet) => Column(mainAxisSize: MainAxisSize.min, children: [
+        builder: (sheet) => SheetActions(children: [
           for (final (v, label) in [(0, tr('Вимкнути')), (15, tr('15 секунд')), (30, tr('30 секунд')), (60, tr('1 хвилина')), (120, tr('2 хвилини')), (300, tr('5 хвилин'))])
-            _SheetAction(icon: v == 0 ? LucideIcons.timerOff : LucideIcons.timer, label: label, onTap: () => Navigator.pop(sheet, v)),
+            SheetAction(icon: v == 0 ? LucideIcons.timerOff : LucideIcons.timer, label: label, onTap: () => Navigator.pop(sheet, v)),
         ]),
       );
       if (seconds == null || !mounted) return;
@@ -574,37 +572,6 @@ class _ActionPill extends StatelessWidget {
       ),
     );
   }
-}
-
-class _SheetAction extends StatelessWidget {
-  _SheetAction({required this.icon, required this.label, required this.onTap, Color? color}) : color = color ?? ink;
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    // Скляна шторка малює фон DecoratedBox-ом без Material: ListTile інакше свариться, що сплеск не видно.
-    return Material(
-      type: MaterialType.transparency,
-      child: ListTile(
-        leading: Icon(icon, color: color == ink ? muted : color),
-        title: Text(
-          label,
-          style: body(15, color: color, weight: FontWeight.w500),
-        ),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        onTap: onTap,
-      ),
-    );
-  }
-}
-
-/// Пункт у шторці дій (використовується різними екранами).
-class SheetAction extends _SheetAction {
-  // ignore: use_key_in_widget_constructors
-  SheetAction({required super.icon, required super.label, required super.onTap, super.color});
 }
 
 /// Текст запису з #тегами, що ведуть на сторінку теми (/t/тег), як на сайті.

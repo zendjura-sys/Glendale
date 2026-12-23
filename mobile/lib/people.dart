@@ -687,7 +687,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             SheetAction(icon: icon, label: label, onTap: () => Navigator.pop(sheet, route));
         return Padding(
           padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
+          child: SheetActions(children: [
             action(LucideIcons.pencil, tr('Редагувати профіль'), '/profile/edit'),
             action(LucideIcons.settings, tr('Налаштування'), '/settings'),
             if (!skin && !uploading) action(LucideIcons.camera, tr('Змінити обкладинку'), 'cover'),
@@ -706,9 +706,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       context,
       builder: (sheet) => Padding(
         padding: const EdgeInsets.fromLTRB(12, 0, 12, 20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
+        child: SheetActions(children: [
             SheetAction(icon: LucideIcons.camera, label: tr('Завантажити нове фото'), onTap: () => Navigator.pop(sheet, 'upload')),
             if (hasAvatar) SheetAction(icon: LucideIcons.trash2, label: tr('Видалити фото'), color: dangerSoft, onTap: () => Navigator.pop(sheet, 'delete')),
           ],

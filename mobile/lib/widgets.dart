@@ -1,4 +1,5 @@
 export 'ui/provider_mark.dart';
+import 'ui/menu.dart';
 import 'ui/flat_glass.dart';
 import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
@@ -483,23 +484,18 @@ class GcSelect<T> extends StatelessWidget {
       style: body(14.5, color: selected < 0 ? faint : ink),
     );
     // Use the index so a nullable selection remains distinct from a dismissed popup.
-    return PopupMenuButton<int>(
-      color: Colors.transparent,
-      elevation: 0,
-      menuPadding: EdgeInsets.zero,
-      position: PopupMenuPosition.under,
+    return Semantics(
+      button: true,
       enabled: items.isNotEmpty,
-      onSelected: (index) => onChanged(items[index].$1),
-      itemBuilder: (_) => glassMenu<int>([
-        for (final (index, item) in items.indexed)
-          PopupMenuItem(
-            value: index,
-            child: Row(children: [
-              Expanded(child: Text(item.$2, style: body(14.5))),
-              if (index == selected) Icon(LucideIcons.check, size: 16, color: ink),
-            ]),
-          ),
-      ]),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: items.isEmpty
+            ? null
+            : () => openFieldMenu(
+                context,
+                [for (final (index, item) in items.indexed) menuOption<int>(index, label: item.$2, selected: index == selected)],
+                (index) => onChanged(items[index].$1),
+              ),
       child: ArcticGlassContainer(
         height: 46, radius: 14,
         width: expand ? double.infinity : null,
@@ -509,6 +505,7 @@ class GcSelect<T> extends StatelessWidget {
           const SizedBox(width: 6),
           Icon(LucideIcons.chevronDown, color: muted, size: 18),
         ]),
+      ),
       ),
     );
   }

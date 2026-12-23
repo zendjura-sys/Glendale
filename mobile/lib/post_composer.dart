@@ -577,17 +577,7 @@ class _ComposerState extends State<Composer> {
                   position: PopupMenuPosition.under,
                   itemBuilder: (_) => glassMenu<String>([
                     for (final entry in _visibility.entries)
-                      PopupMenuItem(
-                        value: entry.key,
-                        child: Row(
-                          children: [
-                            Icon(entry.value.$1, size: 18, color: muted),
-                            const SizedBox(width: 12),
-                            Expanded(child: Text(entry.value.$2, style: body(14.5))),
-                            if (entry.key == visibility) Icon(LucideIcons.check, size: 18, color: accent),
-                          ],
-                        ),
-                      ),
+                      menuOption(entry.key, icon: entry.value.$1, label: entry.value.$2, selected: entry.key == visibility),
                   ]),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),

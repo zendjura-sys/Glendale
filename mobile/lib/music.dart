@@ -987,7 +987,7 @@ class _PlaylistScreenState extends State<PlaylistScreen> {
                         context,
                         builder: (sheet) => Padding(
                           padding: const EdgeInsets.fromLTRB(12, 0, 12, 20),
-                          child: Column(mainAxisSize: MainAxisSize.min, children: [
+                          child: SheetActions(children: [
                             SheetAction(icon: LucideIcons.pencil, label: tr('Редагувати'), onTap: () => Navigator.pop(sheet, 'edit')),
                             if (AppScope.read(context).session.pluginOn('shared_playlist')) SheetAction(icon: LucideIcons.usersRound, label: tr('Відкрити групі'), onTap: () => Navigator.pop(sheet, 'group')),
                             SheetAction(icon: LucideIcons.trash2, label: tr('Видалити плейлист'), color: dangerSoft, onTap: () => Navigator.pop(sheet, 'delete')),

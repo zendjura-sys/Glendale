@@ -165,7 +165,7 @@ class _GlassMenuEntry<T> extends PopupMenuEntry<T> {
 
   @override
   double get height =>
-      items.fold<double>(16, (total, entry) => total + entry.height);
+      items.fold<double>(12, (total, entry) => total + entry.height);
 
   @override
   bool represents(T? value) => items.any((entry) => entry.represents(value));
@@ -178,8 +178,8 @@ class _GlassMenuState<T> extends State<_GlassMenuEntry<T>> {
   @override
   Widget build(BuildContext context) => GlassSurface(
     floating: true,
-    radius: 18,
-    padding: const EdgeInsets.symmetric(vertical: 8),
+    radius: 20,
+    padding: const EdgeInsets.symmetric(vertical: 6),
     child: Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -567,7 +567,7 @@ class _AlbumScreenState extends State<AlbumScreen> {
       context,
       builder: (sheet) => Padding(
         padding: const EdgeInsets.fromLTRB(12, 0, 12, 20),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
+        child: SheetActions(children: [
           SheetAction(icon: LucideIcons.pencil, label: tr('Редагувати альбом'), onTap: () => Navigator.pop(sheet, 'edit')),
           SheetAction(icon: LucideIcons.trash2, label: tr('Видалити альбом'), color: dangerSoft, onTap: () => Navigator.pop(sheet, 'delete')),
         ]),
@@ -729,7 +729,7 @@ class _PhotoScreenState extends State<PhotoScreen> {
       context,
       builder: (sheet) => Padding(
         padding: const EdgeInsets.fromLTRB(12, 0, 12, 20),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
+        child: SheetActions(children: [
           if (can['edit'] == true) SheetAction(icon: LucideIcons.textAlignStart, label: tr('Змінити підпис'), onTap: () => Navigator.pop(sheet, 'caption')),
           if (can['cover'] == true && photo['is_cover'] != true) SheetAction(icon: LucideIcons.image, label: tr('Зробити обкладинкою альбому'), onTap: () => Navigator.pop(sheet, 'cover')),
           if (can['delete'] == true) SheetAction(icon: LucideIcons.trash2, label: tr('Видалити фото'), color: dangerSoft, onTap: () => Navigator.pop(sheet, 'delete')),

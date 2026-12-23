@@ -635,7 +635,7 @@ class _BacklogScreenState extends State<BacklogScreen> {
       title: text(game['name']),
       builder: (sheet) => Padding(
         padding: const EdgeInsets.fromLTRB(12, 0, 12, 20),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
+        child: SheetActions(children: [
           for (final e in _statuses.entries) SheetAction(icon: e.value.$2, label: e.value.$1, onTap: () => Navigator.pop(sheet, e.key)),
           SheetAction(icon: LucideIcons.trash2, label: tr('Прибрати з беклогу'), color: dangerSoft, onTap: () => Navigator.pop(sheet, '')),
         ]),

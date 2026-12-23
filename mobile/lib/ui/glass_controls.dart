@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/widgets/arctic_glass/arctic_pressable.dart';
 import '../theme.dart' show body, faint, ink, muted;
 import 'flat_glass.dart';
+import 'menu.dart';
 
 /// Плитка вибору: увімкнена просто світліша. Без рамки, тіні й кольору.
 class GlassOption extends StatelessWidget {
@@ -97,26 +98,22 @@ class GlassDropdown<T> extends StatelessWidget {
             ],
           );
     // Номер рядка, а не значення: «нічого не вибрано» теж може бути пунктом.
-    return PopupMenuButton<int>(
-      color: Colors.transparent,
-      elevation: 0,
-      menuPadding: EdgeInsets.zero,
-      position: PopupMenuPosition.under,
-      enabled: change != null && items.isNotEmpty,
-      onSelected: (i) {
-        HapticFeedback.selectionClick();
-        change?.call(items[i].value);
-      },
-      itemBuilder: (_) => glassMenu<int>([
-        for (final (i, item) in items.indexed)
-          PopupMenuItem(
-            value: i,
-            child: Row(children: [
-              Expanded(child: DefaultTextStyle.merge(style: body(14.5), child: item.child)),
-              if (i == index) Icon(LucideIcons.check, size: 16, color: ink),
-            ]),
-          ),
-      ]),
+    final enabled = change != null && items.isNotEmpty;
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: !enabled
+            ? null
+            : () => openFieldMenu(
+                context,
+                [for (final (i, item) in items.indexed) menuOption<int>(i, child: item.child, selected: i == index)],
+                (i) {
+                  HapticFeedback.selectionClick();
+                  change(items[i].value);
+                },
+              ),
       child: FlatFrostedGlass(
         radius: 16,
         secondary: true,
@@ -128,6 +125,7 @@ class GlassDropdown<T> extends StatelessWidget {
             Icon(LucideIcons.chevronDown, color: muted, size: 18),
           ]),
         ),
+      ),
       ),
     );
   }

@@ -16,6 +16,7 @@ import 'api.dart';
 import 'state.dart';
 import 'theme.dart';
 import 'voice_live.dart';
+import 'ui/menu.dart';
 import 'widgets.dart';
 import 'i18n.dart';
 
@@ -796,13 +797,13 @@ class _VoiceRoomsPanelState extends State<VoiceRoomsPanel> {
     final action = await showGcSheet<String>(
       context,
       title: text(room['name']),
-      builder: (sheet) => Column(mainAxisSize: MainAxisSize.min, children: [
-        _SheetAction(icon: LucideIcons.pencil, label: tr('Перейменувати'), onTap: () => Navigator.pop(sheet, 'rename')),
+      builder: (sheet) => SheetActions(children: [
+        SheetAction(icon: LucideIcons.pencil, label: tr('Перейменувати'), onTap: () => Navigator.pop(sheet, 'rename')),
         if (stageOn)
-          _SheetAction(icon: LucideIcons.presentation, label: stage ? tr('Вимкнути сцену') : tr('Зробити сценою'), onTap: () => Navigator.pop(sheet, 'stage')),
+          SheetAction(icon: LucideIcons.presentation, label: stage ? tr('Вимкнути сцену') : tr('Зробити сценою'), onTap: () => Navigator.pop(sheet, 'stage')),
         if (quietOn)
-          _SheetAction(icon: LucideIcons.radio, label: room['quiet'] == true ? tr('Звичайна кімната') : tr('Тиха кімната (лише рація)'), onTap: () => Navigator.pop(sheet, 'quiet')),
-        if (room['system'] != true) _SheetAction(icon: LucideIcons.trash2, label: tr('Видалити'), danger: true, onTap: () => Navigator.pop(sheet, 'delete')),
+          SheetAction(icon: LucideIcons.radio, label: room['quiet'] == true ? tr('Звичайна кімната') : tr('Тиха кімната (лише рація)'), onTap: () => Navigator.pop(sheet, 'quiet')),
+        if (room['system'] != true) SheetAction(icon: LucideIcons.trash2, label: tr('Видалити'), color: dangerSoft, onTap: () => Navigator.pop(sheet, 'delete')),
       ]),
     );
     if (!mounted || action == null) return;
@@ -827,15 +828,15 @@ class _VoiceRoomsPanelState extends State<VoiceRoomsPanel> {
     final action = await showGcSheet<String>(
       context,
       title: text(person['name']),
-      builder: (sheet) => Column(mainAxisSize: MainAxisSize.min, children: [
+      builder: (sheet) => SheetActions(children: [
         if (stage && !lead)
-          _SheetAction(
+          SheetAction(
             icon: LucideIcons.presentation,
             label: speaker ? tr('Повернути в слухачі') : tr('Запросити на сцену'),
             onTap: () => Navigator.pop(sheet, speaker ? 'listener' : 'speaker'),
           ),
-        _SheetAction(icon: muted ? LucideIcons.mic : LucideIcons.micOff, label: muted ? tr('Дозволити мікрофон') : tr('Вимкнути мікрофон'), onTap: () => Navigator.pop(sheet, muted ? 'unmute' : 'mute')),
-        _SheetAction(icon: LucideIcons.userX, label: tr('Виключити з кімнати'), danger: true, onTap: () => Navigator.pop(sheet, 'kick')),
+        SheetAction(icon: muted ? LucideIcons.mic : LucideIcons.micOff, label: muted ? tr('Дозволити мікрофон') : tr('Вимкнути мікрофон'), onTap: () => Navigator.pop(sheet, muted ? 'unmute' : 'mute')),
+        SheetAction(icon: LucideIcons.userX, label: tr('Виключити з кімнати'), color: dangerSoft, onTap: () => Navigator.pop(sheet, 'kick')),
       ]),
     );
     if (!mounted || action == null) return;
@@ -979,24 +980,6 @@ class _VoiceRoomsPanelState extends State<VoiceRoomsPanel> {
           ),
         ),
     ]);
-  }
-}
-
-class _SheetAction extends StatelessWidget {
-  const _SheetAction({required this.icon, required this.label, required this.onTap, this.danger = false});
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-  final bool danger;
-
-  @override
-  Widget build(BuildContext context) {
-    final color = danger ? dangerSoft : ink;
-    return ListTile(
-      leading: Icon(icon, color: color),
-      title: Text(label, style: body(15, color: color, weight: FontWeight.w600)),
-      onTap: onTap,
-    );
   }
 }
 

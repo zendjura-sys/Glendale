@@ -317,7 +317,7 @@ class _ForumTopicScreenState extends State<ForumTopicScreen> {
       context,
       builder: (sheet) => Padding(
         padding: const EdgeInsets.fromLTRB(12, 0, 12, 20),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
+        child: SheetActions(children: [
           if (topic['can_moderate'] == true) ...[
             SheetAction(icon: pinned ? LucideIcons.pinOff : LucideIcons.pin, label: pinned ? tr('Відкріпити') : tr('Закріпити'), onTap: () => Navigator.pop(sheet, 'pin')),
             SheetAction(icon: locked ? LucideIcons.lockOpen : LucideIcons.lock, label: locked ? tr('Відкрити тему') : tr('Закрити тему'), onTap: () => Navigator.pop(sheet, 'lock')),

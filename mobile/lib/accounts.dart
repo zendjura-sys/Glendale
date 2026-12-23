@@ -11,83 +11,36 @@ import 'i18n.dart';
 import 'pulse_widget.dart';
 import 'state.dart';
 import 'theme.dart';
+import 'ui/menu.dart';
 import 'voice_room.dart';
 import 'widgets.dart';
 
-/// Пункти меню аватара — як `AccountSwitcher variant="menu"` на сайті, плюс «прибрати».
-List<PopupMenuEntry<String>> accountMenuEntries(Session session) {
-  if (!session.accountSwitcherOn) return const [];
+/// Збережені акаунти — як `AccountSwitcher variant="menu"` на сайті, плюс «прибрати».
+/// Повертає `account:N`, `forget:N` чи `add-account`.
+Future<String?> showAccountsSheet(BuildContext context, Session session) async {
   final others = session.otherAccounts;
-  if (others.isEmpty && !session.canAddAccount) return const [];
-  return [
-    for (final account in others)
-      PopupMenuItem<String>(
-        value: 'account:${account.id}',
-        enabled: false,
-        height: 48,
-        padding: const EdgeInsets.fromLTRB(8, 0, 4, 0),
-        child: _MenuAccountRow(account: account),
-      ),
-    if (session.canAddAccount)
-      PopupMenuItem<String>(
-        value: 'add-account',
-        height: 42,
-        child: Row(
-          children: [
-            Icon(LucideIcons.userPlus, size: 18, color: muted),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                tr('Додати акаунт'),
-                style: body(14, color: ink, weight: FontWeight.w500),
-              ),
+  if (others.isEmpty && !session.canAddAccount) return null;
+  return showGcSheet<String>(
+    context,
+    title: tr('Змінити акаунт'),
+    builder: (sheet) => SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
+      child: MenuGroup(children: [
+        for (final account in others)
+          MenuTile(
+            leading: Avatar(url: account.avatarUrl, name: account.name, size: 36),
+            label: account.name,
+            trailing: IconButton(
+              tooltip: tr('Прибрати акаунт'),
+              onPressed: () => Navigator.pop(sheet, 'forget:${account.id}'),
+              icon: Icon(LucideIcons.x, size: 17, color: muted),
             ),
-          ],
-        ),
-      ),
-  ];
-}
-
-class _MenuAccountRow extends StatelessWidget {
-  const _MenuAccountRow({required this.account});
-  final StoredAccount account;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: InkWell(
-            onTap: () => Navigator.pop(context, 'account:${account.id}'),
-            borderRadius: BorderRadius.circular(10),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 6),
-              child: Row(
-                children: [
-                  Avatar(url: account.avatarUrl, name: account.name, size: 28),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      account.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: body(14, color: ink, weight: FontWeight.w500),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            onTap: () => Navigator.pop(sheet, 'account:${account.id}'),
           ),
-        ),
-        IconButton(
-          tooltip: tr('Прибрати акаунт'),
-          visualDensity: VisualDensity.compact,
-          onPressed: () => Navigator.pop(context, 'forget:${account.id}'),
-          icon: NeonIcon(LucideIcons.x, size: 16, color: muted),
-        ),
-      ],
-    );
-  }
+        if (session.canAddAccount) MenuTile(icon: LucideIcons.userPlus, label: tr('Додати акаунт'), onTap: () => Navigator.pop(sheet, 'add-account')),
+      ]),
+    ),
+  );
 }
 
 Future<void> switchStoredAccount(

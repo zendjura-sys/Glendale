@@ -8,6 +8,7 @@ import 'core/widgets/arctic_glass/arctic_fit_text.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'ui/menu.dart';
 import 'api.dart';
 import 'chat_bots.dart';
 import 'community_shell.dart';
@@ -1027,9 +1028,9 @@ class _ClanScreenState extends State<ClanScreen> {
                   itemBuilder: (_) => glassMenu<String>([
                     if (manage && (iAmOwner || myRank > intOf(m['rank'])))
                       for (final r in [1, 2, 3, 4])
-                        if ((iAmOwner || r < myRank) && r != intOf(m['rank'])) PopupMenuItem(value: 'rank:$r', child: Text(tr('Ранг: {v}', {'v': titles['$r'] ?? r}), style: body(14))),
-                    if (manage && (iAmOwner || myRank > intOf(m['rank']))) PopupMenuItem(value: 'kick', child: Text(tr('Виключити'), style: body(14, color: dangerSoft))),
-                    if (iAmOwner) PopupMenuItem(value: 'transfer', child: Text(tr('Зробити лідером'), style: body(14, color: gold))),
+                        if ((iAmOwner || r < myRank) && r != intOf(m['rank'])) menuOption('rank:$r', icon: LucideIcons.medal, label: tr('Ранг: {v}', {'v': titles['$r'] ?? r})),
+                    if (iAmOwner) menuOption('transfer', icon: LucideIcons.crown, label: tr('Зробити лідером')),
+                    if (manage && (iAmOwner || myRank > intOf(m['rank']))) menuOption('kick', icon: LucideIcons.userRoundMinus, label: tr('Виключити'), color: dangerSoft),
                   ]),
                 ),
             ]),

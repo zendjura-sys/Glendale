@@ -214,36 +214,25 @@ void main() {
           await tester.tap(find.text('Більше'));
           await tester.pump();
           await tester.pump(const Duration(milliseconds: 400));
-          expect(find.text('Згорнути'), findsOneWidget);
-          expect(find.text('Усі розділи'), findsOneWidget);
-          expect(find.text('Клани'), findsNothing);
-          expect(find.text('Музика'), findsOneWidget);
-          expect(find.text('Пошук у GameCon'), findsNothing);
-          await capture('$label-more');
-          await tester.tap(find.text('Ігровий простір'));
           await tester.pumpAndSettle();
+          expect(find.text('Усі розділи'), findsOneWidget);
+          // Групи відкриті одразу: розділ — один натиск, без проміжних списків.
+          expect(find.text('Ігровий простір'), findsOneWidget);
           expect(find.text('Ігровий вечір'), findsOneWidget);
           expect(find.text('Дуелі'), findsOneWidget);
-          await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 180)));
-          await tester.pump();
-          await capture('$label-games');
-          if (light) {
-            await tester.tap(find.byTooltip('Усі розділи'));
-          } else {
-            await tester.binding.handlePopRoute();
-          }
+          expect(find.text('Клани'), findsNothing);
+          expect(find.text('Музика'), findsOneWidget);
+          await capture('$label-more');
+          await tester.enterText(find.byType(EditableText).last, 'збере');
           await tester.pumpAndSettle();
-          expect(find.descendant(of: find.byType(LobbyShortcuts), matching: find.byType(EditableText)), findsNothing);
+          expect(find.text('Збережене'), findsOneWidget);
+          expect(find.text('Дуелі'), findsNothing);
+          await capture('$label-search');
+          await tester.enterText(find.byType(EditableText).last, '');
+          await tester.pumpAndSettle();
           expect(matchingSections(session.navigation, ' МЕДІА ').map((i) => i.path), contains('/music'));
           expect(matchingSections(session.navigation, 'ЗБЕРЕ').map((i) => i.path), contains('/saved'));
           expect(session.navigation.items, isNot(contains('/people')));
-          expect(session._hub.catalogRequests, 1);
-          await tester.tap(find.text('Згорнути'));
-          await tester.pumpAndSettle();
-          expect(find.text('Пошук у GameCon'), findsNothing);
-          await tester.tap(find.text('Більше'));
-          await tester.pumpAndSettle();
-          expect(find.text('Усі розділи'), findsOneWidget);
           await tester.tap(find.byTooltip('Розташування розділів'));
           await tester.pumpAndSettle();
           expect(find.byType(NavEditor), findsOneWidget);
@@ -251,18 +240,17 @@ void main() {
           await tester.pumpAndSettle();
           await session.placeSection('/music', NavZone.more);
           await tester.pumpAndSettle();
-          expect(find.text('Музика'), findsNothing);
-          await tester.tap(find.text('Медіа'));
-          await tester.pumpAndSettle();
           expect(find.text('Музика'), findsOneWidget);
-          await tester.tap(find.text('Згорнути'));
+          await tester.tap(find.byTooltip('Закрити'));
           await tester.pumpAndSettle();
+          expect(find.text('Усі розділи'), findsNothing);
+          expect(find.text('Музика'), findsNothing);
           await tester.fling(find.text('Пограємо?'), const Offset(-320, 0), 900);
           await tester.pumpAndSettle();
           expect(find.text('Перейти'), findsOneWidget);
           await tester.tap(find.byTooltip('Меню облікового запису'));
           await tester.pumpAndSettle();
-          expect(find.text('Відкрити профіль'), findsOneWidget);
+          expect(find.textContaining('Відкрити профіль'), findsOneWidget);
           expect(find.text('Чернетки'), findsNothing);
           expect(find.text('Налаштування'), findsNothing);
           expect(find.text('Звернення до підтримки'), findsOneWidget);
@@ -272,6 +260,7 @@ void main() {
           await tester.tap(find.text('Змінити акаунт'));
           await tester.pumpAndSettle();
           expect(find.text('Додати акаунт'), findsOneWidget);
+          await capture('$label-accounts');
         }
         await tester.pumpWidget(const SizedBox());
       });

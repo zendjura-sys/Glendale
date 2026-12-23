@@ -930,7 +930,7 @@ class _MembersTabState extends State<MembersTab> {
       subtitle: '${member['rank']} ${member['rank_title'] ?? ''}',
       builder: (sheet) => Padding(
         padding: const EdgeInsets.fromLTRB(12, 0, 12, 20),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
+        child: SheetActions(children: [
           if (member['manageable'] == true) SheetAction(icon: LucideIcons.medal, label: tr('Змінити ранг'), onTap: () => Navigator.pop(sheet, 'rank')),
           if (member['manageable'] == true || (self && ctx.allowed('ranks.manage'))) SheetAction(icon: LucideIcons.idCard, label: tr('Обов’язки'), onTap: () => Navigator.pop(sheet, 'duties')),
           if (ctx.allowed('members.manage') && (self || member['manageable'] == true)) SheetAction(icon: LucideIcons.idCard, label: tr('RP-дані (нік і Static ID)'), onTap: () => Navigator.pop(sheet, 'identity')),

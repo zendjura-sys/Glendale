@@ -762,7 +762,7 @@ Future<void> showTrackMenu(BuildContext context, Map<String, dynamic> track, {Vo
       Widget item(String value, IconData icon, String label, {Color? color}) => SheetAction(icon: icon, label: label, color: color, onTap: () => Navigator.pop(sheet, value));
       return SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(12, 0, 12, 20),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
+        child: SheetActions(children: [
           if (local) ...[
             item('library', track['in_library'] == true ? LucideIcons.circleMinus : LucideIcons.circlePlus, track['in_library'] == true ? tr('Видалити з медіатеки') : tr('Додати в медіатеку')),
             item('favorite', LucideIcons.star, track['favorite'] == true ? tr('Прибрати з улюбленого') : tr('Улюблене')),
@@ -883,7 +883,7 @@ Future<void> addToPlaylist(BuildContext context, Map<String, dynamic> track) asy
     title: tr('Додати в плейлист…'),
     builder: (sheet) => SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(12, 0, 12, 20),
-      child: Column(mainAxisSize: MainAxisSize.min, children: [
+      child: SheetActions(children: [
         SheetAction(icon: LucideIcons.plus, label: tr('Новий плейлист…'), onTap: () => Navigator.pop(sheet, -1)),
         for (final p in playlists) SheetAction(icon: LucideIcons.listMusic, label: text(p['title']) ?? '', onTap: () => Navigator.pop(sheet, intOf(p['id']))),
       ]),

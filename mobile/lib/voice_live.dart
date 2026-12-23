@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'ui/menu.dart';
 import 'skeletons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
@@ -8,7 +9,6 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'api.dart';
 import 'i18n.dart';
-import 'posts.dart' show SheetAction;
 import 'state.dart';
 import 'theme.dart';
 import 'voice_room.dart';
@@ -165,7 +165,7 @@ class _VoiceLiveSheetState extends State<VoiceLiveSheet> {
       listenable: Listenable.merge([live, call]),
       builder: (context, _) => Padding(
         padding: const EdgeInsets.fromLTRB(12, 0, 12, 20),
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        child: SheetActions(children: [
           if (call.quiet) Padding(padding: const EdgeInsets.only(bottom: 8), child: Pill(label: tr('Тиха кімната: лише рація'), icon: LucideIcons.radio)),
           if (session.pluginOn('live_captions')) ...[
             SheetAction(icon: LucideIcons.captions, label: live.captionsOn ? tr('Вимкнути субтитри') : tr('Увімкнути субтитри'), onTap: busy ? () {} : () => _run(live.toggleCaptions)),

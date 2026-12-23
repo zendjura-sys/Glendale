@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'ui/menu.dart';
 import 'sound_fx.dart';
 import 'backgrounds.dart';
 import 'package:go_router/go_router.dart';
@@ -699,7 +700,7 @@ class NavEditor extends StatelessWidget {
                             elevation: 0,
                             icon: Icon(LucideIcons.arrowRightLeft, size: 18, color: ink),
                             onSelected: (target) => run(session.placeSection(path, target)),
-                            itemBuilder: (_) => glassMenu<NavZone>([for (final target in destinations) PopupMenuItem(value: target, child: Text(names[target]!))]),
+                            itemBuilder: (_) => glassMenu<NavZone>([for (final target in destinations) menuOption(target, label: names[target]!)]),
                           ),
                       ],
                     ),

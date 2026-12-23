@@ -1,3 +1,4 @@
+import 'ui/menu.dart';
 import 'inline_format.dart';
 import 'dart:async';
 
@@ -6,7 +7,6 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'api.dart';
 import 'i18n.dart';
-import 'posts.dart' show SheetAction;
 import 'state.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -346,7 +346,7 @@ Future<void> startChatGame(BuildContext context, int conversationId, void Functi
     title: tr('Міні-гра'),
     builder: (sheet) => Padding(
       padding: const EdgeInsets.fromLTRB(12, 0, 12, 20),
-      child: Column(mainAxisSize: MainAxisSize.min, children: [
+      child: SheetActions(children: [
         SheetAction(icon: LucideIcons.circleHelp, label: tr('Вікторина'), onTap: () => Navigator.pop(sheet, 'trivia')),
         SheetAction(icon: LucideIcons.gamepad2, label: tr('Вгадай гру'), onTap: () => Navigator.pop(sheet, 'guess')),
         SheetAction(icon: LucideIcons.grid3x3, label: tr('Хрестики-нулики'), onTap: () => Navigator.pop(sheet, 'tictac')),
