@@ -126,7 +126,7 @@ export default function AppErrors({
                 )}
             />
 
-            <div className="mb-3.5 grid grid-cols-3 gap-3">
+            <div className="mb-3.5 grid grid-cols-2 gap-3 sm:grid-cols-3">
                 {(
                     [
                         [TriangleAlert, 'Відкритих груп', summary.open],
@@ -136,7 +136,7 @@ export default function AppErrors({
                 ).map(([Icon, label, value]) => (
                     <div key={label} className="gc-solid rounded-2xl p-4">
                         <p className="flex items-center gap-2 text-sm text-white/55">
-                            <Icon className="size-4" />
+                            <Icon className="size-4 shrink-0" />
                             {tr(label)}
                         </p>
                         <p className="mt-2 font-display text-3xl font-bold text-white tabular-nums">
@@ -203,8 +203,8 @@ export default function AppErrors({
                                         ? tr('Падіння')
                                         : tr('Помилка')}
                                 </span>
-                                <div className="min-w-0 flex-1">
-                                    <p className="font-mono text-sm break-words text-white">
+                                <div className="min-w-0 grow basis-60">
+                                    <p className="font-mono text-sm [overflow-wrap:anywhere] text-white">
                                         {g.message}
                                     </p>
                                     <p className="mt-1.5 text-xs text-white/50">
@@ -243,7 +243,7 @@ export default function AppErrors({
                                         ))}
                                     </div>
                                 </div>
-                                <div className="flex shrink-0 gap-2">
+                                <div className="flex flex-wrap gap-2">
                                     {g.stack && (
                                         <button
                                             type="button"

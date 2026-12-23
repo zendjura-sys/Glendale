@@ -59,10 +59,10 @@ export function StatCard({
             style={{ animationDelay: `${delay}ms` }}
         >
             <div className="relative flex items-start justify-between gap-2">
-                <span className="min-w-0 text-[13px] font-medium text-white/50">
+                <span className="min-w-0 text-xs font-medium text-white/50 sm:text-[13px]">
                     {label}
                 </span>
-                <span className="flex size-8 shrink-0 items-center justify-center rounded-[10px] bg-primary/12 text-sky-400 sm:size-9">
+                <span className="flex size-7 shrink-0 items-center justify-center rounded-[10px] bg-primary/12 text-sky-400 sm:size-9">
                     <Icon className="size-[18px]" />
                 </span>
             </div>
@@ -98,7 +98,8 @@ export function Toggle({
             disabled={disabled}
             onClick={() => onChange(!checked)}
             className={cn(
-                'relative h-6 w-11 shrink-0 rounded-full transition disabled:cursor-not-allowed disabled:opacity-40',
+                // Перемикач лишається 44×24, а натискати можна на 44×44.
+                "relative h-6 w-11 shrink-0 rounded-full transition after:absolute after:inset-x-0 after:-inset-y-2.5 after:content-[''] disabled:cursor-not-allowed disabled:opacity-40",
                 checked ? 'bg-sky-500' : 'bg-white/10',
             )}
         >

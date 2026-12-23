@@ -168,8 +168,8 @@ export default function Links({ items, filters, sources, stats }: Props) {
                             <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-rose-500/15 text-rose-300">
                                 <Unlink className="size-5" />
                             </span>
-                            <div className="min-w-0 flex-1">
-                                <p className="truncate text-sm font-semibold text-white">
+                            <div className="min-w-0 grow basis-52">
+                                <p className="text-sm font-semibold break-words text-white">
                                     {item.label ?? '—'}
                                     <span className="ml-2 text-xs font-medium text-white/45">
                                         {tr(
@@ -178,7 +178,7 @@ export default function Links({ items, filters, sources, stats }: Props) {
                                         · {field(item.field)}
                                     </span>
                                 </p>
-                                <p className="truncate font-mono text-xs text-white/50">
+                                <p className="font-mono text-xs break-all text-white/50">
                                     {item.url}
                                 </p>
                                 <p className="mt-0.5 text-xs text-rose-300">
@@ -198,7 +198,7 @@ export default function Links({ items, filters, sources, stats }: Props) {
                                     )}
                                 </p>
                             </div>
-                            <div className="flex shrink-0 gap-2">
+                            <div className="flex flex-wrap gap-2">
                                 <button
                                     type="button"
                                     onClick={() => act(item, 'recheck')}

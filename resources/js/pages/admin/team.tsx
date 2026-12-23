@@ -284,7 +284,7 @@ function RoleForm({
                         aria-label={c}
                         aria-pressed={form.data.color === c}
                         className={cn(
-                            'h-7 rounded-lg px-2.5 text-[11px] font-semibold',
+                            'h-9 min-w-9 rounded-lg px-2.5 text-[11px] font-semibold',
                             titleColor(c),
                             form.data.color === c && 'ring-2 ring-white/60',
                         )}

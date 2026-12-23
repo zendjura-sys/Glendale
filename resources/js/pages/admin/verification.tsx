@@ -226,7 +226,7 @@ function RequestCard({ item }: { item: Item }) {
                         onChange={(e) => setReason(e.target.value)}
                         placeholder={tr('Причина (для відмови чи уточнення)')}
                         maxLength={500}
-                        className="input-glass h-10 flex-1 rounded-xl px-3 text-sm text-white placeholder:text-white/30"
+                        className="input-glass h-10 shrink-0 rounded-xl px-3 text-sm text-white placeholder:text-white/30 sm:flex-1"
                     />
                     <div className="flex gap-2">
                         <button

@@ -2,6 +2,7 @@
 
 namespace App\Services\Moderation;
 
+use App\Enums\ReportOutcome;
 use App\Jobs\AssessMessageReport;
 use App\Models\Conversation;
 use App\Models\Family;
@@ -54,31 +55,28 @@ class MessageReports
 
     /**
      * Рішення модератора: delete — видалити повідомлення, mute — ще й заглушити автора, dismiss — відхилити.
+     * Уже розглянуту скаргу вдруге не вирішує (і страйк не подвоюється).
      */
-    public function resolve(MessageReport $report, User $moderator, string $action, ?int $hours = null, ?string $reason = null): void
+    public function resolve(MessageReport $report, User $moderator, string $action, ?int $hours = null, ?string $reason = null, bool $bulk = false): ReportOutcome
     {
-        $message = Message::withTrashed()->find($report->message_id);
-        $author = $message?->user;
+        return app(ReportDecisions::class)->decide(MessageReport::class, 'message_id', $report->message_id, $moderator, $action, function () use ($report, $moderator, $action, $hours, $reason) {
+            $message = Message::withTrashed()->find($report->message_id);
+            $author = $message?->user;
 
-        if (in_array($action, ['delete', 'mute'], true) && $message !== null) {
-            $this->messenger->moderatorDelete($message);
-        }
-        if ($action === 'mute' && $author instanceof User && ! $author->isStaff()) {
-            $author->forceFill([
-                'muted_until' => now()->addHours(max(1, (int) $hours)),
-                'mute_reason' => $reason !== null && trim($reason) !== '' ? Str::limit(trim($reason), 200, '') : MessageReport::REASONS[$report->reason] ?? null,
-            ])->save();
-        }
+            if (in_array($action, ['delete', 'mute'], true) && $message !== null) {
+                $this->messenger->moderatorDelete($message);
+            }
+            if ($action === 'mute' && $author instanceof User && ! $author->isStaff()) {
+                $author->forceFill([
+                    'muted_until' => now()->addHours(max(1, (int) $hours)),
+                    'mute_reason' => $reason !== null && trim($reason) !== '' ? Str::limit(trim($reason), 200, '') : MessageReport::REASONS[$report->reason] ?? null,
+                ])->save();
+            }
 
-        if (in_array($action, ['delete', 'mute'], true) && $author instanceof User) {
-            app(Strikes::class)->add($author, $moderator, $reason ?? (MessageReport::REASONS[$report->reason] ?? null), 'message_report', $report->reason);
-        }
-
-        MessageReport::query()->where('message_id', $report->message_id)->where('status', MessageReport::PENDING)->update([
-            'status' => $action === 'dismiss' ? MessageReport::DISMISSED : MessageReport::RESOLVED,
-            'resolved_by' => $moderator->id,
-            'resolution' => $action,
-        ]);
+            if (in_array($action, ['delete', 'mute'], true) && $author instanceof User) {
+                app(Strikes::class)->add($author, $moderator, $reason ?? (MessageReport::REASONS[$report->reason] ?? null), 'message_report', $report->reason);
+            }
+        }, bulk: $bulk);
     }
 
     public function unmute(User $user): void

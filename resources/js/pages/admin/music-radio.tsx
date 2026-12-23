@@ -43,7 +43,7 @@ type Props = {
 };
 
 const iconButton =
-    'flex size-8 items-center justify-center rounded-lg text-white/55 transition hover:bg-white/10 hover:text-white disabled:opacity-30';
+    'flex size-9 shrink-0 items-center justify-center rounded-lg text-white/55 transition hover:bg-white/10 hover:text-white disabled:opacity-30';
 
 export default function AdminMusicRadio({ stations, genres, stats }: Props) {
     const [adding, setAdding] = useState(false);
@@ -193,7 +193,7 @@ function StationRow({
                     {station.stream_url}
                 </p>
             </div>
-            <div className="flex items-center gap-1">
+            <div className="flex flex-wrap items-center gap-1">
                 {station.homepage && (
                     <a
                         href={station.homepage}
@@ -349,7 +349,7 @@ function StationForm({
 
     return (
         <form onSubmit={submit} className="grid gap-3">
-            <div className="flex flex-wrap items-start gap-4">
+            <div className="flex flex-col items-stretch gap-4 sm:flex-row sm:items-start">
                 <div className="flex flex-col items-center gap-1.5">
                     <button
                         type="button"

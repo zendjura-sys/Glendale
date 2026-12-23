@@ -15,7 +15,7 @@ use Illuminate\Notifications\DatabaseNotification;
 class NotifyPrefs
 {
     /** @var list<string> */
-    public const KEYS = ['likes', 'comments', 'mentions', 'events', 'playing', 'deals', 'site', 'email', 'push'];
+    public const KEYS = ['likes', 'comments', 'mentions', 'events', 'playing', 'deals', 'site', 'email', 'push', 'admin_digest'];
 
     /**
      * Розділи, які можна вимкнути цілком (усі сповіщення розділу) — модуль сайту й назва.
@@ -55,6 +55,7 @@ class NotifyPrefs
         'game_night_set' => 'events',
         'broadcast' => 'site',
         'server_up' => 'playing',
+        'admin_digest' => 'admin_digest',
     ];
 
     /**
@@ -99,6 +100,10 @@ class NotifyPrefs
     {
         $prefs = [];
         foreach (self::KEYS as $key) {
+            // Зведення для власника — перемикач лише в адміністраторів.
+            if ($key === 'admin_digest' && ! $user->isAdmin()) {
+                continue;
+            }
             $prefs[$key] = self::enabled($user, $key);
         }
 

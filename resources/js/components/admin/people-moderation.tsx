@@ -13,6 +13,12 @@ import {
     X,
 } from 'lucide-react';
 import { useState } from 'react';
+import {
+    BulkBar,
+    SelectBox,
+    UrgentMark,
+    useReportSelection,
+} from '@/components/admin/bulk-reports';
 import { UserAvatar } from '@/components/gc/user-avatar';
 import { formatDate, timeAgo } from '@/lib/format';
 import { tr } from '@/lib/i18n';
@@ -28,6 +34,7 @@ export type PersonReport = {
     comments: string[];
     reporters: string[];
     trusted?: boolean;
+    urgent?: boolean;
     strikes?: number;
     created_at: string;
 };
@@ -54,12 +61,18 @@ export function PeopleReports({
     people,
     muteHours,
     hoursLabel,
+    bulkLimit,
 }: {
     people: PersonReport[];
     muteHours: number[];
     hoursLabel: (h: number) => string;
+    bulkLimit: number;
 }) {
     const [hours, setHours] = useState<Record<number, number>>({});
+    const selection = useReportSelection(
+        people.map((row) => ({ id: row.user_id, urgent: row.urgent })),
+        bulkLimit,
+    );
     const resolve = (
         row: PersonReport,
         action: 'ban' | 'mute' | 'strike' | 'dismiss',
@@ -75,7 +88,8 @@ export function PeopleReports({
             {
                 action,
                 hours: action === 'mute' ? (hours[row.user_id] ?? 24) : null,
-                reason: row.reasons.join(', '),
+                reason: row.reasons.join(', ').slice(0, 200),
+                pending: true,
             },
             { preserveScroll: true },
         );
@@ -93,6 +107,12 @@ export function PeopleReports({
                 </p>
             ) : (
                 <div className="space-y-3">
+                    <BulkBar
+                        type="people"
+                        selection={selection}
+                        muteHours={muteHours}
+                        hoursLabel={hoursLabel}
+                    />
                     {people.map((row) => (
                         <article
                             key={row.user_id}
@@ -100,6 +120,18 @@ export function PeopleReports({
                             className="gc-solid-2 rounded-2xl p-3"
                         >
                             <div className="flex items-start gap-2.5">
+                                {people.length > 1 && (
+                                    <span className="-m-2 -mr-3">
+                                        <SelectBox
+                                            selection={selection}
+                                            id={row.user_id}
+                                            label={tr(
+                                                'Вибрати скаргу: {name}',
+                                                { name: row.user.name },
+                                            )}
+                                        />
+                                    </span>
+                                )}
                                 <Link href={`/${row.user.username}`}>
                                     <UserAvatar user={row.user} size="sm" />
                                 </Link>
@@ -111,6 +143,7 @@ export function PeopleReports({
                                                 count: row.count,
                                             })}
                                         </span>
+                                        {row.urgent && <UrgentMark />}
                                         {row.trusted && (
                                             <span className="rounded-md bg-emerald-500/15 px-2 py-0.5 text-xs font-normal text-emerald-200">
                                                 {tr('Довірений скаржник')}
@@ -473,7 +506,7 @@ export function Newcomers({ items }: { items: NewcomerItem[] }) {
                     >
                         <Link
                             href={`/${u.username}`}
-                            className="flex min-w-0 flex-1 items-center gap-2.5"
+                            className="flex min-w-0 grow basis-48 items-center gap-2.5"
                         >
                             <UserAvatar user={u} size="sm" />
                             <span className="min-w-0">

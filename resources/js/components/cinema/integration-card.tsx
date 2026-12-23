@@ -149,7 +149,7 @@ export function IntegrationCard({
                         href={integration.docs}
                         target="_blank"
                         rel="noreferrer"
-                        className="shrink-0 rounded-lg p-1.5 text-(--gc-text-2) transition hover:bg-(--gc-surface-slot) hover:text-(--gc-text)"
+                        className="shrink-0 rounded-lg p-2.5 text-(--gc-text-2) transition hover:bg-(--gc-surface-slot) hover:text-(--gc-text)"
                         title={tr('Відкрити сайт сервісу')}
                     >
                         <ExternalLink className="size-4" />
@@ -295,7 +295,7 @@ export function IntegrationCard({
                                                     [f.name]: !r[f.name],
                                                 }))
                                             }
-                                            className="absolute top-1/2 right-2 -translate-y-1/2 rounded-lg p-1.5 text-(--gc-text-2) hover:text-(--gc-text)"
+                                            className="absolute top-1/2 right-1 -translate-y-1/2 rounded-lg p-2.5 text-(--gc-text-2) hover:text-(--gc-text)"
                                             aria-label={
                                                 reveal[f.name]
                                                     ? tr('Сховати')
@@ -409,7 +409,7 @@ function FieldInfo({
                 type="button"
                 onClick={() => setOpen(true)}
                 aria-label={tr('Що це за поле?')}
-                className="rounded-full p-0.5 text-white/40 transition hover:text-white"
+                className="-m-2 rounded-full p-2.5 text-white/40 transition hover:text-white"
             >
                 <CircleHelp className="size-3.5" />
             </button>

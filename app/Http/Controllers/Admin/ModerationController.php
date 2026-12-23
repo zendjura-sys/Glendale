@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\ReportOutcome;
 use App\Http\Controllers\Controller;
 use App\Models\Appeal;
 use App\Models\Feedback;
@@ -29,6 +30,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
+use Throwable;
 
 /**
  * Адмінка → Модерація: скарги на повідомлення, заглушені користувачі, налаштування автомодерації.
@@ -36,6 +38,9 @@ use Inertia\Response;
 class ModerationController extends Controller
 {
     public const MUTE_HOURS = [1, 3, 6, 12, 24, 72, 168, 720];
+
+    /** Скільки скарг можна вирішити одним запитом. */
+    public const BULK_LIMIT = 100;
 
     public function __construct(
         private readonly MessageReports $reports,
@@ -157,6 +162,7 @@ class ModerationController extends Controller
                 ->map(fn (User $u) => [...$u->toCard(), 'muted_until' => $u->muted_until?->toIso8601String(), 'mute_reason' => $u->mute_reason])->values(),
             'settings' => $this->filter->config(),
             'mute_hours' => self::MUTE_HOURS,
+            'bulk_limit' => self::BULK_LIMIT,
             'stats' => [
                 'pending' => MessageReport::query()->where('status', MessageReport::PENDING)->distinct('message_id')->count('message_id'),
                 'people' => $people->count(),
@@ -245,7 +251,10 @@ class ModerationController extends Controller
         ]);
         $user = $request->user();
         abort_unless($user instanceof User, 401);
-        $this->reports->resolve($report, $user, (string) $data['action'], isset($data['hours']) ? (int) $data['hours'] : null, $data['reason'] ?? null);
+        $outcome = $this->reports->resolve($report, $user, (string) $data['action'], isset($data['hours']) ? (int) $data['hours'] : null, $data['reason'] ?? null);
+        if ($outcome === ReportOutcome::Already) {
+            return $this->alreadyDecided();
+        }
         Inertia::flash('toast', ['type' => 'success', 'message' => match ($data['action']) {
             'delete' => 'Повідомлення видалено.',
             'mute' => 'Повідомлення видалено, автора заглушено.',
@@ -261,16 +270,93 @@ class ModerationController extends Controller
             'action' => ['required', Rule::in(['ban', 'mute', 'strike', 'dismiss'])],
             'hours' => ['nullable', 'required_if:action,mute', 'integer', Rule::in(self::MUTE_HOURS)],
             'reason' => ['nullable', 'string', 'max:200'],
+            // Рішення з черги скарг: якщо їх уже розглянули, вдруге не карати.
+            'pending' => ['nullable', 'boolean'],
         ]);
         $moderator = $request->user();
         abort_unless($moderator instanceof User, 401);
-        $moderation->resolve($user, $moderator, (string) $data['action'], isset($data['hours']) ? (int) $data['hours'] : null, $data['reason'] ?? null);
+        $outcome = $moderation->resolve($user, $moderator, (string) $data['action'], isset($data['hours']) ? (int) $data['hours'] : null, $data['reason'] ?? null, (bool) ($data['pending'] ?? false));
+        if ($outcome === ReportOutcome::Already) {
+            return $this->alreadyDecided();
+        }
         Inertia::flash('toast', ['type' => 'success', 'message' => match ($data['action']) {
             'ban' => "{$user->name} заблоковано.",
             'mute' => "{$user->name} не зможе писати до кінця терміну.",
             'strike' => "{$user->name} отримує страйк.",
             default => 'Скарги відхилено.',
         }]);
+
+        return back();
+    }
+
+    /**
+     * Одне рішення для кількох вибраних скарг: той самий код, що й для однієї, по черзі.
+     * Відповідь каже, скільки вирішено, скільки вже було розглянуто й скільки пропущено через безпеку дітей.
+     */
+    public function bulk(Request $request, PeopleModeration $moderation): RedirectResponse
+    {
+        $type = $request->validate(['type' => ['required', Rule::in(['reports', 'people'])]])['type'];
+        $data = $request->validate([
+            'action' => ['required', Rule::in($type === 'reports' ? ['delete', 'mute', 'dismiss'] : ['ban', 'mute', 'strike', 'dismiss'])],
+            'ids' => ['required', 'array', 'min:1', 'max:'.self::BULK_LIMIT],
+            'ids.*' => ['integer', 'min:1', 'distinct'],
+            'hours' => ['nullable', 'required_if:action,mute', 'integer', Rule::in(self::MUTE_HOURS)],
+            'reason' => ['nullable', 'string', 'max:200'],
+        ]);
+        $moderator = $request->user();
+        abort_unless($moderator instanceof User, 401);
+        $action = (string) $data['action'];
+        $hours = isset($data['hours']) ? (int) $data['hours'] : null;
+        $reason = $data['reason'] ?? null;
+        $ids = array_map(intval(...), $data['ids']);
+        $found = ($type === 'reports' ? MessageReport::query() : User::query())->whereKey($ids)->get()->keyBy('id');
+
+        $counts = ['done' => 0, 'already' => 0, 'protected' => 0, 'failed' => 0];
+        foreach ($ids as $id) {
+            $item = $found->get($id);
+            try {
+                $outcome = match (true) {
+                    $item instanceof MessageReport => $this->reports->resolve($item, $moderator, $action, $hours, $reason, bulk: true),
+                    $item instanceof User => $moderation->resolve($item, $moderator, $action, $hours, $reason ?? $this->reasons($item), requirePending: true, bulk: true),
+                    default => ReportOutcome::Already,
+                };
+                $counts[$outcome->value]++;
+            } catch (Throwable $e) {
+                // Збій на одній скарзі не зупиняє решту; вона лишається в черзі.
+                report($e);
+                $counts['failed']++;
+            }
+        }
+        Log::info('admin: bulk report decision', ['type' => $type, 'action' => $action, 'by' => $moderator->id, ...$counts]);
+
+        $parts = ['Вирішено: '.$counts['done']];
+        if ($counts['protected'] > 0) {
+            $parts[] = 'пропущено через безпеку дітей: '.$counts['protected'].' (розгляньте кожну окремо)';
+        }
+        if ($counts['already'] > 0) {
+            $parts[] = 'уже розглянуто раніше: '.$counts['already'];
+        }
+        if ($counts['failed'] > 0) {
+            $parts[] = 'не вдалося: '.$counts['failed'];
+        }
+        Inertia::flash('toast', [
+            'type' => $counts['done'] === count($ids) ? 'success' : 'warning',
+            'message' => implode(', ', $parts).'.',
+        ]);
+
+        return back();
+    }
+
+    /** Причини відкритих скарг на людину — пояснення за замовчуванням, як у картці однієї скарги. */
+    private function reasons(User $user): string
+    {
+        return UserReport::query()->where('user_id', $user->id)->where('status', UserReport::PENDING)->pluck('reason')->unique()
+            ->map(fn (string $r) => UserReport::REASONS[$r] ?? $r)->implode(', ');
+    }
+
+    private function alreadyDecided(): RedirectResponse
+    {
+        Inertia::flash('toast', ['type' => 'info', 'message' => 'Цю скаргу вже розглянуто.']);
 
         return back();
     }

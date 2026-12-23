@@ -114,6 +114,8 @@ type NotifyPrefs = {
     site: boolean;
     email: boolean;
     push: boolean;
+    /** Лише в адміністраторів: щоденне зведення. */
+    admin_digest?: boolean;
 };
 
 const NOTIFY_TYPES: { key: keyof NotifyPrefs; label: string }[] = [
@@ -123,6 +125,7 @@ const NOTIFY_TYPES: { key: keyof NotifyPrefs; label: string }[] = [
     { key: 'events', label: 'Події' },
     { key: 'playing', label: 'Друзі в грі' },
     { key: 'deals', label: 'Роздачі й знижки' },
+    { key: 'admin_digest', label: 'Щоденне зведення для адміністраторів' },
 ];
 
 const NOTIFY_CHANNELS: { key: keyof NotifyPrefs; label: string }[] = [
@@ -261,7 +264,8 @@ export default function Appearance({
         (item) =>
             (item.key !== 'events' || activeModules.includes('events')) &&
             (item.key !== 'playing' || playingOn) &&
-            (item.key !== 'deals' || activeModules.includes('games')),
+            (item.key !== 'deals' || activeModules.includes('games')) &&
+            (item.key !== 'admin_digest' || notify.admin_digest !== undefined),
     );
     const siteBackground = usePage().props.siteBackground ?? null;
     const savedSkin = useRef(skin);
@@ -1010,7 +1014,7 @@ export default function Appearance({
                             <SettingsSwitch
                                 key={item.key}
                                 label={tr(item.label)}
-                                checked={form.data.notify[item.key]}
+                                checked={form.data.notify[item.key] ?? true}
                                 onChange={(on) =>
                                     form.setData('notify', {
                                         ...form.data.notify,
@@ -1052,7 +1056,7 @@ export default function Appearance({
                             <SettingsSwitch
                                 key={item.key}
                                 label={tr(item.label)}
-                                checked={form.data.notify[item.key]}
+                                checked={form.data.notify[item.key] ?? true}
                                 onChange={(on) =>
                                     form.setData('notify', {
                                         ...form.data.notify,

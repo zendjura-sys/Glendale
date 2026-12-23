@@ -19,6 +19,7 @@ import {
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { toast } from 'sonner';
+import { StackedTable } from '@/components/admin/stacked-table';
 import { PageHeader, Pagination, StatCard } from '@/components/gc/admin';
 import { TrackCover } from '@/components/music/track-cover';
 import { Input } from '@/components/ui/input';
@@ -358,7 +359,7 @@ export default function AdminMusic({
             </form>
 
             <div className="gc-solid overflow-hidden rounded-2xl">
-                <div className="overflow-x-auto">
+                <StackedTable className="gc-stack-table--inset">
                     <table className="w-full min-w-[820px] text-sm">
                         <thead>
                             <tr className="text-left text-xs text-white/40">
@@ -525,7 +526,7 @@ export default function AdminMusic({
                             })}
                         </tbody>
                     </table>
-                </div>
+                </StackedTable>
                 {tracks.data.length === 0 && (
                     <div className="px-6 py-14 text-center text-sm text-white/40">
                         {tr('Треків не знайдено')}

@@ -1,5 +1,15 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { ArrowLeft, Crown, ExternalLink, Lock, Star } from 'lucide-react';
+import {
+    ArrowLeft,
+    Crown,
+    ExternalLink,
+    Loader2,
+    Lock,
+    Sparkles,
+    Star,
+} from 'lucide-react';
+import { useState } from 'react';
+import { toast } from 'sonner';
 import { selectClass } from '@/components/gc/admin';
 import { UserAvatar } from '@/components/gc/user-avatar';
 import {
@@ -11,6 +21,7 @@ import type {
     TicketCard,
     TicketMessage,
 } from '@/components/support/support-ui';
+import { api, ApiError } from '@/lib/api';
 import { formatDate } from '@/lib/format';
 import { tr } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
@@ -35,6 +46,7 @@ export default function AdminSupportTicket({
     staff,
     templates,
     categories,
+    ai_draft = false,
 }: {
     ticket: TicketCard & { url: string | null; rating_comment: string | null };
     messages: TicketMessage[];
@@ -42,6 +54,7 @@ export default function AdminSupportTicket({
     staff: { id: number; name: string }[];
     templates: string[];
     categories: Record<string, string>;
+    ai_draft?: boolean;
 }) {
     const form = useForm<{
         body: string;
@@ -53,6 +66,31 @@ export default function AdminSupportTicket({
         router.patch(`/admin/support/${ticket.id}`, data, {
             preserveScroll: true,
         });
+    const [drafting, setDrafting] = useState(false);
+    const [drafted, setDrafted] = useState(false);
+    // Чернетка лише лягає в поле: уже написане не стирається, а надсилає завжди людина.
+    const draft = () => {
+        setDrafting(true);
+        void api<{ text: string }>('POST', `/admin/support/${ticket.id}/draft`)
+            .then(({ text }) => {
+                form.setData((data) => ({
+                    ...data,
+                    body: (data.body.trim()
+                        ? `${data.body.trimEnd()}\n\n${text}`
+                        : text
+                    ).slice(0, 5000),
+                }));
+                setDrafted(true);
+            })
+            .catch((error: unknown) =>
+                toast.error(
+                    error instanceof ApiError
+                        ? error.message
+                        : tr('Не вдалося отримати чернетку.'),
+                ),
+            )
+            .finally(() => setDrafting(false));
+    };
     const send = (close: boolean) => {
         form.transform((d) => ({
             ...d,
@@ -62,7 +100,10 @@ export default function AdminSupportTicket({
         form.post(`/admin/support/${ticket.id}/reply`, {
             forceFormData: true,
             preserveScroll: true,
-            onSuccess: () => form.reset(),
+            onSuccess: () => {
+                form.reset();
+                setDrafted(false);
+            },
         });
     };
 
@@ -71,7 +112,7 @@ export default function AdminSupportTicket({
             <Head title={`#${ticket.id} · ${tr('Підтримка')}`} />
             <Link
                 href="/admin/support"
-                className="mb-3 inline-flex items-center gap-1.5 text-sm text-white/55 hover:text-white"
+                className="mb-1 inline-flex min-h-9 items-center gap-1.5 text-sm text-white/55 hover:text-white"
             >
                 <ArrowLeft className="size-4" />
                 {tr('Черга')}
@@ -152,7 +193,34 @@ export default function AdminSupportTicket({
                             }
                             className="input-glass w-full resize-y rounded-xl px-3.5 py-3 text-sm text-white placeholder:text-white/30 focus:outline-none"
                         />
+                        {drafted && form.data.body.trim() !== '' && (
+                            <p role="status" className="text-xs text-white/65">
+                                {tr(
+                                    'Це чернетка від ШІ. Перевірте факти й обіцянки, перш ніж надсилати.',
+                                )}
+                            </p>
+                        )}
                         <div className="flex flex-wrap items-center gap-2">
+                            {ai_draft && !form.data.internal && (
+                                <button
+                                    type="button"
+                                    onClick={draft}
+                                    disabled={drafting}
+                                    title={tr(
+                                        'ШІ запропонує відповідь, надсилаєте ви',
+                                    )}
+                                    className="gc-solid-2 inline-flex h-10 items-center gap-2 rounded-xl px-3 text-sm text-white/80 hover:text-white disabled:opacity-60"
+                                >
+                                    {drafting ? (
+                                        <Loader2 className="size-4 animate-spin" />
+                                    ) : (
+                                        <Sparkles className="size-4 text-sky-400" />
+                                    )}
+                                    {drafting
+                                        ? tr('Пишу чернетку…')
+                                        : tr('Чернетка від ШІ')}
+                                </button>
+                            )}
                             <ScreenshotPicker
                                 files={form.data.files}
                                 onChange={(files) =>

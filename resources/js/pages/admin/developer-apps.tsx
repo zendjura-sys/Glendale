@@ -136,10 +136,10 @@ export default function DeveloperApps({
                             <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/15 text-primary">
                                 <AppWindow className="size-5" />
                             </span>
-                            <div className="min-w-0 flex-1">
-                                <p className="truncate text-sm font-semibold text-white">
+                            <div className="min-w-0 grow basis-52">
+                                <p className="text-sm font-semibold text-white">
                                     {app.name}
-                                    <span className="ml-2 font-mono text-xs font-normal text-white/40">
+                                    <span className="block font-mono text-xs font-normal break-all text-white/40 sm:ml-2 sm:inline">
                                         {app.client_id}
                                     </span>
                                 </p>

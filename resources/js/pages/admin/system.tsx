@@ -113,7 +113,7 @@ export default function AdminSystem({
 
             <section className="gc-solid mb-3.5 rounded-2xl p-4">
                 <div className="mb-3 flex flex-wrap items-center gap-3">
-                    <h2 className="flex-1 font-semibold text-white">
+                    <h2 className="grow basis-40 font-semibold text-white">
                         {tr('Резервні копії')}
                     </h2>
                     <button
@@ -182,7 +182,7 @@ export default function AdminSystem({
                                 </span>
                                 <a
                                     href={`/admin/system/backups/${b.name}`}
-                                    className="rounded-lg p-1.5 text-white/60 hover:bg-[var(--gc-l3)] hover:text-white"
+                                    className="rounded-lg p-2.5 text-white/60 hover:bg-[var(--gc-l3)] hover:text-white"
                                     aria-label={tr('Завантажити')}
                                 >
                                     <Download className="size-4" />
@@ -195,7 +195,7 @@ export default function AdminSystem({
 
             <section className="gc-solid mb-3.5 rounded-2xl p-4">
                 <div className="mb-3 flex flex-wrap items-center gap-3">
-                    <h2 className="flex flex-1 items-center gap-2 font-semibold text-white">
+                    <h2 className="flex grow basis-40 items-center gap-2 font-semibold text-white">
                         <ListChecks className="size-4 text-sky-400" />
                         {tr('Черга задач')}
                     </h2>
@@ -281,7 +281,7 @@ export default function AdminSystem({
                                             { preserveScroll: true },
                                         )
                                     }
-                                    className="rounded-lg p-1.5 text-white/60 hover:bg-[var(--gc-l3)] hover:text-white"
+                                    className="rounded-lg p-2.5 text-white/60 hover:bg-[var(--gc-l3)] hover:text-white"
                                     aria-label={tr('Повторити')}
                                 >
                                     <RotateCcw className="size-4" />
@@ -294,7 +294,7 @@ export default function AdminSystem({
                                             { preserveScroll: true },
                                         )
                                     }
-                                    className="rounded-lg p-1.5 text-white/60 hover:bg-[var(--gc-l3)] hover:text-white"
+                                    className="rounded-lg p-2.5 text-white/60 hover:bg-[var(--gc-l3)] hover:text-white"
                                     aria-label={tr('Прибрати')}
                                 >
                                     <Trash2 className="size-4" />
@@ -307,7 +307,7 @@ export default function AdminSystem({
 
             <section className="gc-solid rounded-2xl p-4">
                 <div className="mb-3 flex flex-wrap items-center gap-2">
-                    <h2 className="flex-1 font-semibold text-white">
+                    <h2 className="grow basis-40 font-semibold text-white">
                         {tr('Журнал помилок')}
                     </h2>
                     {(['open', 'resolved'] as const).map((tab) => (

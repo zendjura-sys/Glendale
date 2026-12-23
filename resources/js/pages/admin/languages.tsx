@@ -481,7 +481,7 @@ function EnginesCard({
                                     { preserveScroll: true },
                                 )
                             }
-                            className="ml-auto rounded-lg p-1.5 text-white/40 transition hover:bg-white/10 hover:text-white"
+                            className="ml-auto rounded-lg p-2.5 text-white/40 transition hover:bg-white/10 hover:text-white"
                             title={tr('Оновити лічильник')}
                             aria-label={tr('Оновити лічильник')}
                         >
@@ -666,7 +666,7 @@ function EngineSwitch({ engine, on }: { engine: Engine; on: boolean }) {
                 )
             }
             className={cn(
-                'relative inline-flex h-6 w-10 shrink-0 items-center rounded-full transition-colors',
+                'relative inline-flex h-6 w-10 shrink-0 items-center rounded-full transition-colors after:absolute after:-inset-2.5',
                 on ? 'bg-primary' : 'bg-white/15',
             )}
         >

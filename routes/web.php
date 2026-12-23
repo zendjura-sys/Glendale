@@ -649,6 +649,7 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
         Route::get('/', 'index')->name('index');
         Route::get('{ticket}', 'show')->whereNumber('ticket')->name('show');
         Route::post('{ticket}/reply', 'reply')->whereNumber('ticket')->middleware('throttle:60,1')->name('reply');
+        Route::post('{ticket}/draft', 'draft')->whereNumber('ticket')->middleware('throttle:10,1')->name('draft');
         Route::patch('{ticket}', 'update')->whereNumber('ticket')->name('update');
     });
     Route::get('settings/subscriptions', [AuthorSubscriptionController::class, 'settings'])->name('author-subscriptions.settings');
@@ -1758,6 +1759,7 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
     Route::post('admin/spellcheck/words', [Admin\SpellcheckController::class, 'addWord'])->middleware('throttle:30,1')->name('admin.spellcheck.words');
     Route::prefix('admin')->name('admin.')->middleware('admin')->group(function () {
         Route::get('/', Admin\DashboardController::class)->name('dashboard');
+        Route::get('digest', Admin\DigestController::class)->name('digest');
         Route::get('status', [Admin\StatusController::class, 'index'])->name('status.index');
         Route::post('status', [Admin\StatusController::class, 'store'])->name('status.store');
         Route::post('status/{incident}', [Admin\StatusController::class, 'update'])->whereNumber('incident')->name('status.update');
@@ -2005,6 +2007,7 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
         Route::prefix('moderation')->name('moderation.')->group(function () {
             Route::get('/', [Admin\ModerationController::class, 'index'])->name('index');
             Route::put('settings', [Admin\ModerationController::class, 'settings'])->name('settings');
+            Route::post('bulk', [Admin\ModerationController::class, 'bulk'])->middleware('throttle:30,1')->name('bulk');
             Route::post('reports/{report}', [Admin\ModerationController::class, 'resolve'])->whereNumber('report')->name('resolve');
             Route::post('users/{user:id}/unmute', [Admin\ModerationController::class, 'unmute'])->whereNumber('user')->name('unmute');
             Route::post('users/{user:id}/trust', [Admin\ModerationController::class, 'trust'])->whereNumber('user')->name('trust');

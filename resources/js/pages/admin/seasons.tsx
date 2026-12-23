@@ -2,6 +2,7 @@ import { Head, router } from '@inertiajs/react';
 import { Eye, Save } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
+import { StackedTable } from '@/components/admin/stacked-table';
 import { PageHeader, Pill, selectClass } from '@/components/gc/admin';
 import InputError from '@/components/input-error';
 import { LevelTrack, rewardKind } from '@/components/season/level-track';
@@ -225,132 +226,146 @@ export default function AdminSeasons({
                     <InputError message={errors.levels} />
                 </section>
 
-                <section className="gc-solid overflow-x-auto rounded-xl p-5">
+                <section className="gc-solid rounded-xl p-4 sm:p-5">
                     <h2 className="font-display text-lg font-bold text-white">
                         {tr('Нагороди')}
                     </h2>
-                    <table className="mt-3 w-full min-w-[640px] text-sm">
-                        <thead className="text-left text-xs text-white/45">
-                            <tr>
-                                <th className="py-2 pr-3 font-medium">
-                                    {tr('Рівень')}
-                                </th>
-                                <th className="py-2 pr-3 font-medium">
-                                    {tr('Очок')}
-                                </th>
-                                <th className="py-2 pr-3 font-medium">
-                                    {tr('Безкоштовно')}
-                                </th>
-                                <th className="py-2 font-medium">GameCon+</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {levels.map((cost, i) => {
-                                const level = i + 1;
-                                const row = rewards[String(level)] ?? {};
+                    <StackedTable>
+                        <table className="mt-3 w-full min-w-[640px] text-sm">
+                            <thead className="text-left text-xs text-white/45">
+                                <tr>
+                                    <th className="py-2 pr-3 font-medium">
+                                        {tr('Рівень')}
+                                    </th>
+                                    <th className="py-2 pr-3 font-medium">
+                                        {tr('Очок')}
+                                    </th>
+                                    <th className="py-2 pr-3 font-medium">
+                                        {tr('Безкоштовно')}
+                                    </th>
+                                    <th className="py-2 font-medium">
+                                        GameCon+
+                                    </th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {levels.map((cost, i) => {
+                                    const level = i + 1;
+                                    const row = rewards[String(level)] ?? {};
 
-                                return (
-                                    <tr key={level} className=" ">
-                                        <td className="py-1.5 pr-3 font-semibold text-white tabular-nums">
-                                            {level}
-                                        </td>
-                                        <td className="py-1.5 pr-3">
-                                            <Input
-                                                type="number"
-                                                min={1}
-                                                className="h-9 w-20"
-                                                value={cost}
-                                                onChange={(e) =>
-                                                    setLevels(
-                                                        levels.map((n, j) =>
-                                                            j === i
-                                                                ? Math.max(
-                                                                      1,
-                                                                      Number(
-                                                                          e
-                                                                              .target
-                                                                              .value,
-                                                                      ) || 1,
-                                                                  )
-                                                                : n,
-                                                        ),
-                                                    )
-                                                }
-                                            />
-                                        </td>
-                                        {(['free', 'plus'] as Track[]).map(
-                                            (which) => (
-                                                <td
-                                                    key={which}
-                                                    className="py-1.5 pr-3"
-                                                >
-                                                    <select
-                                                        className={cn(
-                                                            selectClass,
-                                                            'h-9 w-full',
-                                                        )}
-                                                        value={
-                                                            row[which]
-                                                                ? `${row[which]?.type}:${row[which]?.value}`
-                                                                : ''
-                                                        }
-                                                        onChange={(e) =>
-                                                            setReward(
-                                                                level,
-                                                                which,
-                                                                e.target.value,
-                                                            )
-                                                        }
+                                    return (
+                                        <tr key={level} className=" ">
+                                            <td className="py-1.5 pr-3 font-semibold text-white tabular-nums">
+                                                {level}
+                                            </td>
+                                            <td className="py-1.5 pr-3">
+                                                <Input
+                                                    type="number"
+                                                    min={1}
+                                                    className="h-9 w-20"
+                                                    value={cost}
+                                                    onChange={(e) =>
+                                                        setLevels(
+                                                            levels.map(
+                                                                (n, j) =>
+                                                                    j === i
+                                                                        ? Math.max(
+                                                                              1,
+                                                                              Number(
+                                                                                  e
+                                                                                      .target
+                                                                                      .value,
+                                                                              ) ||
+                                                                                  1,
+                                                                          )
+                                                                        : n,
+                                                            ),
+                                                        )
+                                                    }
+                                                />
+                                            </td>
+                                            {(['free', 'plus'] as Track[]).map(
+                                                (which) => (
+                                                    <td
+                                                        key={which}
+                                                        className="py-1.5 pr-3"
                                                     >
-                                                        <option value="">
-                                                            {tr(
-                                                                '— без нагороди',
+                                                        <select
+                                                            className={cn(
+                                                                selectClass,
+                                                                'h-9 w-full',
                                                             )}
-                                                        </option>
-                                                        {TYPES.map((type) =>
-                                                            catalog[type]
-                                                                ?.length ? (
-                                                                <optgroup
-                                                                    key={type}
-                                                                    label={rewardKind(
-                                                                        type,
-                                                                    )}
-                                                                >
-                                                                    {catalog[
+                                                            value={
+                                                                row[which]
+                                                                    ? `${row[which]?.type}:${row[which]?.value}`
+                                                                    : ''
+                                                            }
+                                                            onChange={(e) =>
+                                                                setReward(
+                                                                    level,
+                                                                    which,
+                                                                    e.target
+                                                                        .value,
+                                                                )
+                                                            }
+                                                        >
+                                                            <option value="">
+                                                                {tr(
+                                                                    '— без нагороди',
+                                                                )}
+                                                            </option>
+                                                            {TYPES.map(
+                                                                (type) =>
+                                                                    catalog[
                                                                         type
-                                                                    ].map(
-                                                                        (r) => (
-                                                                            <option
-                                                                                key={
-                                                                                    r.value
-                                                                                }
-                                                                                value={`${type}:${r.value}`}
-                                                                            >
-                                                                                {
-                                                                                    r.name
-                                                                                }
-                                                                            </option>
-                                                                        ),
-                                                                    )}
-                                                                </optgroup>
-                                                            ) : null,
-                                                        )}
-                                                    </select>
-                                                    <InputError
-                                                        message={
-                                                            errors[
-                                                                `rewards.${level}.${which}`
-                                                            ]
-                                                        }
-                                                    />
-                                                </td>
-                                            ),
-                                        )}
-                                    </tr>
-                                );
-                            })}
-                        </tbody>
-                    </table>
+                                                                    ]
+                                                                        ?.length ? (
+                                                                        <optgroup
+                                                                            key={
+                                                                                type
+                                                                            }
+                                                                            label={rewardKind(
+                                                                                type,
+                                                                            )}
+                                                                        >
+                                                                            {catalog[
+                                                                                type
+                                                                            ].map(
+                                                                                (
+                                                                                    r,
+                                                                                ) => (
+                                                                                    <option
+                                                                                        key={
+                                                                                            r.value
+                                                                                        }
+                                                                                        value={`${type}:${r.value}`}
+                                                                                    >
+                                                                                        {
+                                                                                            r.name
+                                                                                        }
+                                                                                    </option>
+                                                                                ),
+                                                                            )}
+                                                                        </optgroup>
+                                                                    ) : null,
+                                                            )}
+                                                        </select>
+                                                        <InputError
+                                                            message={
+                                                                errors[
+                                                                    `rewards.${level}.${which}`
+                                                                ]
+                                                            }
+                                                        />
+                                                    </td>
+                                                ),
+                                            )}
+                                        </tr>
+                                    );
+                                })}
+                            </tbody>
+                        </table>
+                    </StackedTable>
                 </section>
 
                 <section className="gc-solid rounded-xl p-5">

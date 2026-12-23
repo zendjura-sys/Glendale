@@ -243,7 +243,7 @@ function RoleRow({
             )}
         >
             <RoleChip role={role} className="px-2 py-1 text-xs" />
-            <span className="min-w-0 flex-1 truncate text-xs text-white/45">
+            <span className="min-w-0 grow basis-24 truncate text-xs text-white/45">
                 {ruleLabel(role, rules, achievements)}
                 {role.kind === 'holiday' &&
                     (role.active_from || role.active_until) &&
@@ -254,7 +254,7 @@ function RoleRow({
                 href={open ? '/admin/roles' : `/admin/roles?role=${role.id}`}
                 preserveScroll
                 className={cn(
-                    'flex h-8 items-center gap-1 rounded-lg px-2 text-xs',
+                    'flex h-9 items-center gap-1 rounded-lg px-2 text-xs',
                     open ? 'text-white' : 'text-white/60 hover:text-white',
                 )}
             >
@@ -267,7 +267,7 @@ function RoleRow({
                 type="button"
                 onClick={onEdit}
                 aria-label={tr('Змінити роль')}
-                className="grid size-8 place-items-center rounded-lg text-white/60 hover:text-white"
+                className="grid size-9 place-items-center rounded-lg text-white/60 hover:text-white"
             >
                 <Pencil className="size-4" />
             </button>
@@ -288,7 +288,7 @@ function RoleRow({
                     }
                 }}
                 aria-label={tr('Видалити роль')}
-                className="grid size-8 place-items-center rounded-lg text-white/60 hover:text-rose-400"
+                className="grid size-9 place-items-center rounded-lg text-white/60 hover:text-rose-400"
             >
                 <Trash2 className="size-4" />
             </button>
@@ -381,7 +381,7 @@ function RoleForm({
                         aria-label={c}
                         aria-pressed={form.data.color === c}
                         className={cn(
-                            'h-7 rounded-lg px-2.5 text-[11px] font-semibold',
+                            'h-9 min-w-9 rounded-lg px-2.5 text-[11px] font-semibold',
                             titleColor(c),
                             form.data.color === c && 'ring-2 ring-white/60',
                         )}
@@ -416,7 +416,7 @@ function RoleForm({
                             aria-label={name}
                             aria-pressed={form.data.icon === name}
                             className={cn(
-                                'grid size-8 place-items-center rounded-lg',
+                                'grid size-9 place-items-center rounded-lg',
                                 form.data.icon === name
                                     ? 'bg-sky-500/25 text-white'
                                     : 'gc-solid-2 text-white/55 hover:text-white',
@@ -613,7 +613,7 @@ function MembersPanel({ role, members }: { role: Role; members: Member[] }) {
                                     )
                                 }
                                 aria-label={tr('Забрати роль')}
-                                className="grid size-8 place-items-center rounded-lg text-white/60 hover:text-rose-400"
+                                className="grid size-9 place-items-center rounded-lg text-white/60 hover:text-rose-400"
                             >
                                 <UserMinus className="size-4" />
                             </button>

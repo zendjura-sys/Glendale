@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
+import { StackedTable } from '@/components/admin/stacked-table';
 import { PlayersPanel, TmdbPanel } from '@/components/cinema/admin-panels';
 import { BulkPlayersPanel } from '@/components/cinema/bulk-players';
 import type { BulkData } from '@/components/cinema/bulk-players';
@@ -320,7 +321,7 @@ function AutoImportPanel({
                                         toggleIn('kodik_types', t.key)
                                     }
                                     className={cn(
-                                        'rounded-control px-3 py-1 text-xs transition',
+                                        'min-h-9 rounded-control px-3 py-1 text-xs transition',
                                         data.kodik_types.includes(t.key)
                                             ? 'bg-gc-indigo/20 text-white'
                                             : 'text-white/55 hover:text-white',
@@ -366,7 +367,7 @@ function AutoImportPanel({
                                             )
                                         }
                                         className={cn(
-                                            'rounded-control px-3 py-1 text-xs transition',
+                                            'min-h-9 rounded-control px-3 py-1 text-xs transition',
                                             data.videoseed_lists.includes(key)
                                                 ? 'bg-gc-indigo/20 text-white'
                                                 : 'text-white/55 hover:text-white',
@@ -860,7 +861,7 @@ export default function AdminCinema({
             )}
 
             <div className="gc-solid overflow-hidden rounded-2xl">
-                <div className="overflow-x-auto">
+                <StackedTable className="gc-stack-table--inset">
                     <table className="w-full min-w-[900px] text-sm">
                         <thead>
                             <tr className="text-left text-xs text-white/40">
@@ -1102,7 +1103,7 @@ export default function AdminCinema({
                             ))}
                         </tbody>
                     </table>
-                </div>
+                </StackedTable>
                 {movies.data.length === 0 && (
                     <div className="px-6 py-14 text-center text-sm text-white/40">
                         {tr('Тайтлів не знайдено')}
@@ -1135,7 +1136,7 @@ function MovieRequests({ requests }: { requests: MovieRequestRow[] }) {
                         className="flex flex-wrap items-center gap-3 py-2.5"
                     >
                         <div className="min-w-0 flex-1">
-                            <p className="truncate text-sm font-medium text-white">
+                            <p className="text-sm font-medium break-words text-white">
                                 {r.title}
                                 {r.year && (
                                     <span className="text-white/45">

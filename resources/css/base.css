@@ -6950,6 +6950,15 @@ input.gc-glass-input {
     padding-block: 0;
     line-height: 1.4;
 }
+/* Без заданої висоти поле стискалось до рядка тексту (18px), бо відступи вище обнулені. */
+input.input-glass:not(
+        [class*=' h-'],
+        [class^='h-'],
+        [type='checkbox'],
+        [type='radio']
+    ) {
+    min-height: 42px;
+}
 .auth-form [data-slot='input']:has(+ button) {
     padding-right: 3rem;
 }
