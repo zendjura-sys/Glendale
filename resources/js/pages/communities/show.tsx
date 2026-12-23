@@ -620,6 +620,10 @@ export default function CommunityShow({
                                                 <Link
                                                     key={photo.id}
                                                     href={photo.href}
+                                                    aria-label={
+                                                        photo.alt ||
+                                                        tr('Відкрити фото')
+                                                    }
                                                     className="group aspect-square overflow-hidden bg-white/5"
                                                 >
                                                     <img

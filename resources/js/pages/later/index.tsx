@@ -46,6 +46,7 @@ export default function ReadLater({ posts }: { posts: PostItem[] }) {
                         text={tr(
                             'У меню «…» будь-якого запису оберіть «Прочитати пізніше».',
                         )}
+                        link={{ href: '/feed', label: tr('До стрічки') }}
                     />
                 ) : (
                     <AnimatePresence initial={false}>

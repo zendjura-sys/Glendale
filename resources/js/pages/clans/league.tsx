@@ -161,6 +161,10 @@ export default function ClanLeague({
                         text={tr(
                             'Щойно адміністрація відкриє сезон, лідери й офіцери зможуть подати заявку клану.',
                         )}
+                        link={{
+                            href: '/clans',
+                            label: tr('Переглянути клани'),
+                        }}
                     />
                     {can_moderate && (
                         <div className="mt-4">

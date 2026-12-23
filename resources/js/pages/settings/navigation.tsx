@@ -77,7 +77,7 @@ export default function Navigation({ max }: Props) {
                 )}
             >
                 <div
-                    className="mb-6 flex items-stretch rounded-xl border-[var(--gc-hairline)] bg-black/20"
+                    className="mb-6 flex items-stretch rounded-xl border-[var(--gc-hairline)] bg-white/[0.06]"
                     aria-label={tr('Попередній перегляд')}
                 >
                     {[...pinned, null].map((item) => (

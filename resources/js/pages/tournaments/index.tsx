@@ -59,6 +59,10 @@ export default function TournamentsIndex({ status, tournaments }: Props) {
                         text={tr(
                             'Коли сервер оголосить турнір чи челендж, він з’явиться тут.',
                         )}
+                        link={{
+                            href: '/servers',
+                            label: tr('Переглянути сервери'),
+                        }}
                     />
                 ) : (
                     <section className="gc-solid divide-y divide-white/[0.06] rounded-xl p-2">

@@ -54,8 +54,15 @@ class HubSpaces
         }
         if ($this->modules->enabled('communities')) {
             $ids = CommunityMember::query()->where('user_id', $user->id)->where('status', CommunityMember::STATUS_ACTIVE)->pluck('community_id');
-            foreach (Community::query()->whereIn('id', $ids)->orderBy('name')->limit(60)->get() as $community) {
-                $out[] = $this->item('community', $community->id, $community->slug, $community->name, $community->avatar_url, $user, "/c/{$community->slug}");
+            $communities = Community::query()->whereIn('id', $ids)->orderBy('name')->limit(60)->get();
+            // Непрочитане всіх спільнот — двома запитами, скільки б їх у людини не було.
+            $owners = DB::table('community_channels')->whereIn('community_id', $communities->modelKeys())->whereNotNull('conversation_id')->pluck('community_id', 'conversation_id');
+            $unread = [];
+            foreach ($this->unread($user, array_values(array_map('intval', $owners->keys()->all()))) as $conversationId => $n) {
+                $unread[(int) $owners[$conversationId]] = ($unread[(int) $owners[$conversationId]] ?? 0) + $n;
+            }
+            foreach ($communities as $community) {
+                $out[] = $this->space('community', $community->id, $community->slug, $community->name, $community->avatar_url, $unread[$community->id] ?? 0, "/c/{$community->slug}");
             }
         }
 
@@ -195,16 +202,16 @@ class HubSpaces
      */
     private function item(string $kind, int $id, string $slug, string $name, ?string $avatar, User $user, string $href): array
     {
-        $unread = 0;
-        if ($kind === 'community') {
-            $ids = DB::table('community_channels')->where('community_id', $id)->whereNotNull('conversation_id')->pluck('conversation_id')->map(fn ($v) => (int) $v)->all();
-        } else {
-            $ids = array_map(fn (Conversation $c) => $c->id, $this->conversations($user, $kind, $id));
-        }
-        foreach ($this->unread($user, array_values($ids)) as $n) {
-            $unread += $n;
-        }
+        $ids = array_map(fn (Conversation $c) => $c->id, $this->conversations($user, $kind, $id));
 
+        return $this->space($kind, $id, $slug, $name, $avatar, array_sum($this->unread($user, $ids)), $href);
+    }
+
+    /**
+     * @return array{key: string, kind: string, id: int, slug: string, name: string, avatar_url: string|null, unread: int, href: string}
+     */
+    private function space(string $kind, int $id, string $slug, string $name, ?string $avatar, int $unread, string $href): array
+    {
         return ['key' => "{$kind}-{$id}", 'kind' => $kind, 'id' => $id, 'slug' => $slug, 'name' => $name, 'avatar_url' => $avatar, 'unread' => $unread, 'href' => $href];
     }
 }

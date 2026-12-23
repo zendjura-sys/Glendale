@@ -187,6 +187,7 @@ use App\Http\Controllers\WatchPartyController;
 use App\Http\Controllers\WebPushController;
 use App\Http\Controllers\WelcomeController;
 use App\Http\Controllers\WrappedController;
+use App\Http\Middleware\OpenFamilySectionInCard;
 use App\Models\PlaylistShare;
 use App\Models\VoiceRoom;
 use App\Services\Bots\BotTemplates;
@@ -1515,7 +1516,7 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
         Route::get('families/create', [Families\FamilyController::class, 'create'])->name('families.create');
         Route::post('families', [Families\FamilyController::class, 'store'])->middleware('throttle:5,10')->name('families.store');
 
-        Route::prefix('f/{family}')->name('families.')->scopeBindings()->group(function () {
+        Route::prefix('f/{family}')->name('families.')->middleware(OpenFamilySectionInCard::class)->scopeBindings()->group(function () {
             Route::post('apply', [Families\FamilyController::class, 'apply'])->middleware('throttle:10,10')->name('apply');
             Route::post('block', [Families\FamilyController::class, 'block'])->middleware('throttle:20,1')->name('block');
             Route::delete('block/{user}', [Families\FamilyController::class, 'unblock'])->withoutScopedBindings()->name('unblock');

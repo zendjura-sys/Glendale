@@ -146,6 +146,7 @@ export default function Friends({
     return (
         <>
             <Head title={tr('Друзі')} />
+            <h1 className="sr-only">{tr('Друзі')}</h1>
             <div className="space-y-3 sm:space-y-4">
                 <div className="gc-solid flex flex-col gap-2.5 rounded-2xl p-2.5 sm:p-3">
                     <GcSegmented

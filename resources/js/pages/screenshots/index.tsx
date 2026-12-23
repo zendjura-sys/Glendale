@@ -154,6 +154,7 @@ export default function Screenshots({
                             text={tr(
                                 'Створіть альбом, оберіть для нього гру й завантажте кадри — вони з’являться тут.',
                             )}
+                            link={{ href: '/photos', label: tr('До фото') }}
                         />
                     </section>
                 ) : (

@@ -4,9 +4,10 @@ namespace App\Events;
 
 use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
+use Illuminate\Contracts\Broadcasting\ShouldRescue;
 
 /** Подія шлюзу бота (op 0, DISPATCH) — у приватний канал бота через Reverb. */
-class BotGatewayDispatch implements ShouldBroadcastNow
+class BotGatewayDispatch implements ShouldBroadcastNow, ShouldRescue
 {
     /**
      * @param  array<string, mixed>  $frame

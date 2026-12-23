@@ -131,9 +131,9 @@ export default function PrivacyCheck(initial: State) {
             <Head title={tr('Перевірка приватності')} />
             <div className="space-y-6">
                 <header className="px-1">
-                    <h1 className="text-xl font-semibold text-white">
+                    <h2 className="text-xl font-semibold text-white">
                         {tr('Перевірка приватності')}
-                    </h1>
+                    </h2>
                     <p
                         aria-live="polite"
                         className="mt-1 text-sm leading-relaxed text-white/65"

@@ -108,9 +108,9 @@ export default function PixelAvatar() {
         <>
             <Head title={tr('Піксельний аватар')} />
             <div className="mx-auto w-full max-w-4xl px-4 py-6">
-                <h1 className="font-display text-xl font-semibold text-white sm:text-2xl">
+                <h2 className="font-display text-xl font-semibold text-white sm:text-2xl">
                     {tr('Піксельний аватар')}
-                </h1>
+                </h2>
                 <p className="mt-1 text-sm text-white/50">
                     {tr('Намалюйте себе 16×16 — і поставте на аватар.')}
                 </p>

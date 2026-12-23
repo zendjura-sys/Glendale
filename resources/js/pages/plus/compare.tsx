@@ -225,6 +225,7 @@ export default function PlusCompare(props: Props) {
     return (
         <>
             <Head title={tr('Тарифи GameCon+')} />
+            <h1 className="sr-only">{tr('Тарифи GameCon+')}</h1>
             <div className="mx-auto max-w-5xl space-y-3.5">
                 <PlusTabs current="plus" />
 

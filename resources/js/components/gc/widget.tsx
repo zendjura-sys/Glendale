@@ -81,11 +81,14 @@ export function EmptyState({
     title,
     text,
     action,
+    link,
 }: {
     icon: LucideIcon;
     title: string;
     text?: string;
     action?: ReactNode;
+    /** Куди піти, щоб тут щось з’явилося. */
+    link?: { href: string; label: string };
 }) {
     return (
         <Group mode="card" separator="hide" className="gc-vk-group">
@@ -96,7 +99,17 @@ export function EmptyState({
                     </span>
                 }
                 title={title}
-                action={action}
+                action={
+                    action ??
+                    (link && (
+                        <Link
+                            href={link.href}
+                            className="inline-flex h-10 items-center rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90"
+                        >
+                            {link.label}
+                        </Link>
+                    ))
+                }
             >
                 {text}
             </Placeholder>

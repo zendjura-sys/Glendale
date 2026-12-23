@@ -82,6 +82,7 @@ export default function CinemaSchedule({
                             text={tr(
                                 'Тут з’являться серіали й аніме, у яких зараз виходять нові серії.',
                             )}
+                            link={{ href: '/cinema', label: tr('До каталогу') }}
                         />
                     ) : (
                         <div className="mt-3.5 grid grid-cols-2 gap-4 sm:grid-cols-3 @3xl:grid-cols-4 @5xl:grid-cols-5">

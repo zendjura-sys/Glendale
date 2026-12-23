@@ -186,6 +186,10 @@ export default function HallOfFame({ families, league, mine }: Props) {
                         text={tr(
                             'Найкращі сім’ї з’являться тут наприкінці місяця, а чемпіони ліги — після завершення сезону.',
                         )}
+                        link={{
+                            href: '/families',
+                            label: tr('Переглянути сім’ї'),
+                        }}
                     />
                 )}
 

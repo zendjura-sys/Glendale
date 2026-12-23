@@ -56,6 +56,7 @@ export default function Saved({ items }: { items: Item[] }) {
                                 modules.includes('servers') && tr('сервери'),
                             ]),
                         })}
+                        link={{ href: '/feed', label: tr('До стрічки') }}
                     />
                 ) : (
                     items.map((item, index) =>

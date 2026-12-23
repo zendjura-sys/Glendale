@@ -88,6 +88,7 @@ export default function BillingPage({
     return (
         <>
             <Head title={tr('Оплата й підписки — GameCon+')} />
+            <h1 className="sr-only">{tr('Оплата й підписки — GameCon+')}</h1>
             <div className="mx-auto max-w-3xl space-y-3.5">
                 <PlusTabs current="billing" />
 

@@ -8,6 +8,9 @@ export default function PostShow({ post }: { post: PostItem }) {
     return (
         <>
             <Head title={tr('Запис {name}', { name: post.author.name })} />
+            <h1 className="sr-only">
+                {tr('Запис {name}', { name: post.author.name })}
+            </h1>
             <div className="mx-auto max-w-[680px] space-y-4">
                 <Link
                     href={`/${post.author.username}`}

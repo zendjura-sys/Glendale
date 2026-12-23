@@ -979,6 +979,7 @@ function Teaser({ opensAt }: { opensAt: string }) {
 
     return (
         <div
+            data-on-dark
             className="fixed inset-0 flex items-center justify-center p-6 text-white"
             style={{ background: TONES[0] }}
         >
@@ -1088,6 +1089,7 @@ function Story({ w, preview }: { w: Wrapped; preview: boolean }) {
 
     return (
         <div
+            data-on-dark
             className="fixed inset-0 overflow-hidden text-white transition-[background] duration-700"
             style={{ background: TONES[index % TONES.length] }}
         >

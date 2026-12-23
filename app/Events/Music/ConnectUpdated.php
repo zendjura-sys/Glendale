@@ -4,12 +4,13 @@ namespace App\Events\Music;
 
 use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
+use Illuminate\Contracts\Broadcasting\ShouldRescue;
 
 /**
  * GameCon Connect: змінився список пристроїв користувача, що на них грає, або активний пристрій.
  * Вкладки сайту оновлюють віддалений режим плеєра одразу, застосунок дізнається з heartbeat.
  */
-class ConnectUpdated implements ShouldBroadcastNow
+class ConnectUpdated implements ShouldBroadcastNow, ShouldRescue
 {
     /**
      * @param  list<array<string, mixed>>  $devices

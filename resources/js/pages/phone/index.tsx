@@ -161,6 +161,7 @@ export default function PhonePage(props: Props) {
     return (
         <>
             <Head title={tr('Телефон')} />
+            <h1 className="sr-only">{tr('Телефон')}</h1>
             <div className="grid gap-4 *:min-w-0 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
                 {/* Набирач */}
                 <section className="gc-solid rounded-2xl p-3.5">

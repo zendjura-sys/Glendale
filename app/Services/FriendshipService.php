@@ -207,6 +207,47 @@ class FriendshipService
             ->count();
     }
 
+    /**
+     * Стосунки глядача з цілим списком людей двома запитами (а не двома на кожну людину).
+     *
+     * @param  iterable<User>  $people
+     * @return array<int, array{relation: string, mutual: int}>
+     */
+    public function relations(User $viewer, iterable $people): array
+    {
+        $relation = $mutual = [];
+        foreach ($people as $person) {
+            $relation[$person->id] = $person->id === $viewer->id ? self::SELF : self::NONE;
+            $mutual[$person->id] = 0;
+        }
+        $ids = array_keys($relation);
+        $rows = Friendship::query()
+            ->where(fn (Builder $q) => $q->where('requester_id', $viewer->id)->whereIn('addressee_id', $ids))
+            ->orWhere(fn (Builder $q) => $q->where('addressee_id', $viewer->id)->whereIn('requester_id', $ids))
+            ->get(['requester_id', 'addressee_id', 'status']);
+        foreach ($rows as $row) {
+            $mine = $row->requester_id === $viewer->id;
+            $relation[$mine ? $row->addressee_id : $row->requester_id] = $row->status === Friendship::ACCEPTED ? self::FRIENDS : ($mine ? self::OUTGOING : self::INCOMING);
+        }
+
+        $friends = $this->friendIds($viewer);
+        foreach ($friends === [] ? [] : ['requester_id' => 'addressee_id', 'addressee_id' => 'requester_id'] as $person => $other) {
+            $counts = Friendship::query()->where('status', Friendship::ACCEPTED)
+                ->whereIn($person, $ids)->whereIn($other, $friends)
+                ->selectRaw("{$person} as person, count(*) as n")->groupBy($person)->pluck('n', 'person');
+            foreach ($counts as $id => $n) {
+                $mutual[$id] = ($mutual[$id] ?? 0) + (int) $n;
+            }
+        }
+
+        $out = [];
+        foreach ($relation as $id => $status) {
+            $out[$id] = ['relation' => $status, 'mutual' => $mutual[$id] ?? 0];
+        }
+
+        return $out;
+    }
+
     public function mutualCount(User $a, User $b): int
     {
         return count(array_intersect($this->friendIds($a), $this->friendIds($b)));

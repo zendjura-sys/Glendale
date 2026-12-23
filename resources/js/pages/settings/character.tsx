@@ -312,9 +312,9 @@ export default function CharacterEditor({
                     >
                         <ArrowLeft className="size-5" />
                     </Link>
-                    <h1 className="flex-1 font-display text-xl font-bold text-white">
+                    <h2 className="flex-1 font-display text-xl font-bold text-white">
                         {tr('Персонаж')}
-                    </h1>
+                    </h2>
                     <button
                         type="button"
                         onClick={setAsPhoto}
@@ -322,7 +322,7 @@ export default function CharacterEditor({
                         className="inline-flex h-10 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-white/75 hover:text-white disabled:opacity-40"
                     >
                         <ImageUp className="size-4" />
-                        <span className="hidden sm:inline">
+                        <span className="sr-only sm:not-sr-only">
                             {tr('На аватар')}
                         </span>
                     </button>

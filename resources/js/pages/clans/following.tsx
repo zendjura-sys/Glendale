@@ -75,6 +75,10 @@ export default function ClansFollowing({ clans, upcoming, results }: Props) {
                         text={tr(
                             'Відкрийте клан і натисніть «Стежити» — тут з’являться його матчі, результати й нагадування перед грою.',
                         )}
+                        link={{
+                            href: '/clans',
+                            label: tr('Переглянути клани'),
+                        }}
                     />
                 ) : (
                     <>

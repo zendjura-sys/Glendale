@@ -57,6 +57,7 @@ export default function CinemaMy({
     return (
         <>
             <Head title={tr('Закладки')} />
+            <h1 className="sr-only">{tr('Закладки')}</h1>
             <CinemaShell side={side}>
                 <CinemaNav active="my" />
                 <div className="flex flex-wrap items-center gap-2">

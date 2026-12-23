@@ -62,6 +62,7 @@ export default function Lists({
                                 ? tr('У вас ще немає добірок')
                                 : tr('Добірок поки немає')
                         }
+                        link={{ href: '/cinema', label: tr('До каталогу') }}
                     />
                 ) : (
                     <InfiniteScroll

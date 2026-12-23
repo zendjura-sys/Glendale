@@ -186,7 +186,7 @@ export default function CommunitySettings({
                                 {tr('Адреса сторінки')}
                                 <div className="input-glass mt-1.5 flex h-11 items-center rounded-xl pl-3.5 text-sm">
                                     <span className="shrink-0 text-white/35">
-                                        <span className="hidden sm:inline">
+                                        <span className="sr-only sm:not-sr-only">
                                             gamecon.online
                                         </span>
                                         /c/

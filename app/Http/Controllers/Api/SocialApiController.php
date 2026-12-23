@@ -105,13 +105,13 @@ class SocialApiController extends ApiController
             ->when($request->boolean('online'), fn (Builder $query) => $query->where('last_seen_at', '>=', now()->subMinutes(5)))
             ->orderByDesc('last_seen_at')
             ->paginate(20);
+        $relations = $this->friendships->relations($viewer, $users->getCollection());
 
         return response()->json([
             'users' => $this->page($users, $users->getCollection()->map(fn (User $u) => [
                 ...$u->toCard(),
                 'city' => $u->city,
-                'relation' => $this->friendships->status($viewer, $u),
-                'mutual' => $this->friendships->mutualCount($viewer, $u),
+                ...$relations[$u->id],
             ])->values()->all()),
         ]);
     }

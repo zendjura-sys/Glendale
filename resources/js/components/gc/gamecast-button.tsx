@@ -247,7 +247,7 @@ export function GameCastHeaderButton({ className }: { className?: string }) {
                     )}
                 />
             </span>
-            <span className="hidden xl:inline">GameCast</span>
+            <span className="sr-only xl:not-sr-only">GameCast</span>
             {live && (
                 <span className="rounded-full bg-rose-500 px-1.5 text-[11px] leading-[18px] font-bold text-white tabular-nums">
                     {pulse?.live}

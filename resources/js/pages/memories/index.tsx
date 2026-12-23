@@ -51,6 +51,7 @@ export default function Memories({
                         text={tr(
                             'Тут з’являться ваші записи, опубліковані цієї дати в минулі роки.',
                         )}
+                        link={{ href: '/feed', label: tr('До стрічки') }}
                     />
                 ) : (
                     posts.map((post) => (

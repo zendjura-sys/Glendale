@@ -34,6 +34,7 @@ export default function Trailers({
                     <EmptyState
                         icon={Clapperboard}
                         title={tr('Трейлерів поки немає')}
+                        link={{ href: '/games', label: tr('До каталогу ігор') }}
                     />
                 ) : (
                     <InfiniteScroll

@@ -60,7 +60,7 @@ export function GroupBots({
 
     return (
         <section className="gc-solid space-y-3 rounded-2xl p-5">
-            <header className="flex items-start justify-between gap-3">
+            <header className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                     <h2 className="flex items-center gap-2 font-display text-lg font-bold text-(color:--gc-text-primary)">
                         <Bot className="size-5 text-primary" />

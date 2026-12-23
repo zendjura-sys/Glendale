@@ -14,10 +14,10 @@ export const NAV_CACHE = '2m';
 export const CONTENT_CACHE = '1m';
 
 /**
- * Постійна навігація на ПК: mount + hover.
- * На телефоні див. navPrefetch() → false.
+ * Постійна навігація на ПК: лише hover. Прогрів одразу після появи коштував 10–16 повних сторінок
+ * на кожне відкриття сайту — і людині, і серверу; наведення (40 мс) дає той самий миттєвий перехід.
  */
-const NAV_PREFETCH: LinkPrefetchOption[] = ['mount', 'hover'];
+const NAV_PREFETCH: LinkPrefetchOption[] = ['hover'];
 
 /** Картки в контенті на ПК: hover. */
 const CONTENT_PREFETCH: LinkPrefetchOption = 'hover';
@@ -162,21 +162,5 @@ export function installTouchPrefetch(): () => void {
         document.removeEventListener('pointerdown', onPointerDown, true);
 }
 
-/** Основні розділи для прогріву після сплешу (лише ПК через warmIdle/canPrefetch). */
-export function primaryWarmUrls(input: {
-    username?: string | null;
-    modules?: string[] | null;
-}): string[] {
-    const modules = new Set(input.modules ?? []);
-    const urls = ['/feed', '/messages', '/friends'];
-    if (input.username) urls.push(`/${input.username}`);
-    if (modules.has('servers') || modules.size === 0) urls.push('/servers');
-    if (modules.has('cinema') || modules.size === 0) urls.push('/cinema');
-    if (modules.has('music') || modules.size === 0) urls.push('/music');
-    if (modules.has('families') || modules.size === 0) urls.push('/families');
-    if (modules.has('games') || modules.size === 0) urls.push('/games');
-    if (modules.has('communities') || modules.size === 0) {
-        urls.push('/communities');
-    }
-    return urls;
-}
+/** Куди найчастіше йдуть одразу після входу — прогріваємо лише це (ПК), решта за наведенням. */
+export const PRIMARY_WARM_URLS = ['/feed', '/messages', '/friends'];

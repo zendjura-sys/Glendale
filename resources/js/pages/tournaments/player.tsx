@@ -70,6 +70,7 @@ export default function TournamentPlayer({
     return (
         <>
             <Head title={`${entry.name} · ${tournament.title}`} />
+            <h1 className="sr-only">{`${entry.name} · ${tournament.title}`}</h1>
             <div className="mx-auto max-w-3xl space-y-3.5">
                 <Link
                     href={`/tournaments/${tournament.id}`}

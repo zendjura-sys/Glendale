@@ -124,6 +124,10 @@ export default function GameNews({ items, next, games, mode, patches }: Props) {
                         text={tr(
                             'Імпортуйте бібліотеку Steam або додайте ігри в «Хочу / Граю», щоб бачити їхні патчі.',
                         )}
+                        link={{
+                            href: '/games/steam-import',
+                            label: tr('Імпортувати зі Steam'),
+                        }}
                     />
                 ) : (
                     <ul className="grid gap-2">

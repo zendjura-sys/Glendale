@@ -74,6 +74,9 @@ export default function Search({
     return (
         <>
             <Head title={q ? tr('Пошук: {q}', { q }) : tr('Пошук')} />
+            <h1 className="sr-only">
+                {q ? tr('Пошук: {q}', { q }) : tr('Пошук')}
+            </h1>
             <div className="mx-auto max-w-3xl space-y-3.5">
                 <section className="gc-solid rounded-2xl p-3.5 sm:p-5">
                     <form onSubmit={submit} role="search">

@@ -693,7 +693,7 @@ export function PostComposer({
                         className="btn-glow mt-0.5 hidden h-10 shrink-0 items-center gap-2 rounded-xl px-4 text-sm font-semibold sm:inline-flex"
                     >
                         <Send className="size-4" />
-                        <span className="hidden sm:inline">
+                        <span className="sr-only sm:not-sr-only">
                             {tr('Опублікувати')}
                         </span>
                     </button>
@@ -1315,7 +1315,7 @@ export function PostComposer({
                         ) : (
                             <Sparkles className="size-4" />
                         )}
-                        <span className="hidden sm:inline">
+                        <span className="sr-only sm:not-sr-only">
                             {scheduling && publishAt
                                 ? tr('Запланувати')
                                 : tr('Опублікувати')}

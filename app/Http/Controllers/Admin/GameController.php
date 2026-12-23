@@ -42,14 +42,16 @@ class GameController extends Controller
             ->orderByDesc('popularity')
             ->orderBy('name')
             ->paginate(40)
-            ->withQueryString()
-            ->through(fn (Game $g) => [
-                ...$g->toCard(),
-                'is_published' => $g->is_published,
-                'source' => collect([$g->igdb_id ? 'IGDB' : null, $g->rawg_id ? 'RAWG' : null])->filter()->implode(' · ') ?: 'Стартовий список',
-                'clans_count' => Clan::query()->where('game_id', $g->id)->count(),
-                'updated_at' => $g->updated_at?->toIso8601String(),
-            ]);
+            ->withQueryString();
+        $clans = Clan::query()->whereIn('game_id', $games->getCollection()->modelKeys())
+            ->selectRaw('game_id, count(*) as n')->groupBy('game_id')->pluck('n', 'game_id');
+        $games->through(fn (Game $g) => [
+            ...$g->toCard(),
+            'is_published' => $g->is_published,
+            'source' => collect([$g->igdb_id ? 'IGDB' : null, $g->rawg_id ? 'RAWG' : null])->filter()->implode(' · ') ?: 'Стартовий список',
+            'clans_count' => (int) ($clans[$g->id] ?? 0),
+            'updated_at' => $g->updated_at?->toIso8601String(),
+        ]);
 
         return Inertia::render('admin/games', [
             'games' => $games,

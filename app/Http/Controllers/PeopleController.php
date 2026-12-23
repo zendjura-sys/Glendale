@@ -62,12 +62,15 @@ class PeopleController extends Controller
                 'game' => $filters['game'] ?? '',
             ],
             'total' => $users->total(),
-            'users' => Inertia::scroll(fn () => $users->through(fn (User $u) => [
-                ...$u->toCard(),
-                'city' => $u->city,
-                'relation' => $this->friendships->status($viewer, $u),
-                'mutual' => $this->friendships->mutualCount($viewer, $u),
-            ])),
+            'users' => Inertia::scroll(function () use ($users, $viewer) {
+                $relations = $this->friendships->relations($viewer, $users->getCollection());
+
+                return $users->through(fn (User $u) => [
+                    ...$u->toCard(),
+                    'city' => $u->city,
+                    ...$relations[$u->id],
+                ]);
+            }),
         ]);
     }
 

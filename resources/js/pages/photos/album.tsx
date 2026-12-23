@@ -191,7 +191,7 @@ export default function PhotoAlbum({
                                         className="gc-solid-2 inline-flex h-11 items-center gap-2 rounded-xl px-4 text-sm font-medium text-white/80 transition hover:bg-white/10 hover:text-white"
                                     >
                                         <PenLine className="size-4" />
-                                        <span className="hidden sm:inline">
+                                        <span className="sr-only sm:not-sr-only">
                                             {tr('Редагувати')}
                                         </span>
                                     </button>

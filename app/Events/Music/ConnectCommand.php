@@ -4,12 +4,13 @@ namespace App\Events\Music;
 
 use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
+use Illuminate\Contracts\Broadcasting\ShouldRescue;
 
 /**
  * GameCon Connect: команда пристрою (пауза, далі, перемотка, «Грати тут»). Вкладка сайту з цим пристроєм
  * виконує її одразу; застосунок отримає ту саму команду з heartbeat (повтор відсіюється за id).
  */
-class ConnectCommand implements ShouldBroadcastNow
+class ConnectCommand implements ShouldBroadcastNow, ShouldRescue
 {
     /**
      * @param  array<string, mixed>  $command

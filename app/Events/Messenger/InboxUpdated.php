@@ -7,12 +7,13 @@ use App\Models\User;
 use App\Services\Messenger;
 use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
+use Illuminate\Contracts\Broadcasting\ShouldRescue;
 
 /**
  * Особистий канал користувача: оновлює список бесід і лічильник непрочитаних
  * на будь-якій сторінці сайту. Йде через чергу, бо розсилається кожному учаснику.
  */
-class InboxUpdated implements ShouldBroadcast
+class InboxUpdated implements ShouldBroadcast, ShouldRescue
 {
     /**
      * @param  array<string, mixed>|null  $message

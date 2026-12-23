@@ -4,9 +4,10 @@ namespace App\Events;
 
 use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
+use Illuminate\Contracts\Broadcasting\ShouldRescue;
 
 /** Вікторина спільноти перейшла на нове питання, показала відповідь чи завершилась — клієнти перечитують стан. */
-class CommunityQuizUpdated implements ShouldBroadcastNow
+class CommunityQuizUpdated implements ShouldBroadcastNow, ShouldRescue
 {
     public function __construct(public int $communityId, public int $quizId, public string $phase) {}
 

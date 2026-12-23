@@ -80,6 +80,7 @@ export function MovieRow({
         <article className="group relative flex gap-4">
             <Link
                 href={movie.href}
+                aria-label={movie.title}
                 className={cn(
                     'relative shrink-0 overflow-hidden rounded-2xl bg-white/[0.06]',
                     variant === 'compact'

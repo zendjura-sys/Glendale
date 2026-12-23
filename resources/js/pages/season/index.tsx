@@ -98,6 +98,7 @@ export default function SeasonPass({
             <Head title={tr('Сезонний пропуск')} />
             <div className="mx-auto max-w-4xl space-y-3.5">
                 <section
+                    data-on-dark
                     className="relative overflow-hidden rounded-xl p-5 sm:p-7"
                     style={{
                         backgroundImage: `linear-gradient(120deg, ${season.colors.join(', ')})`,

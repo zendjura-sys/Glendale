@@ -29,8 +29,11 @@ use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
+use League\Flysystem\UnableToReadFile;
+use League\Flysystem\UnableToRetrieveMetadata;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -99,6 +102,11 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->report(function (Throwable $e) {
             app(ErrorJournal::class)->record($e);
         });
+
+        // Запис у базі є, а файлу на диску вже немає — для людини це «не знайдено», а не поломка сайту.
+        foreach ([UnableToRetrieveMetadata::class, UnableToReadFile::class] as $missing) {
+            $exceptions->map($missing, fn (Throwable $e) => ! app()->runningInConsole() || app()->runningUnitTests() ? new NotFoundHttpException('Файлу вже немає.', $e) : $e);
+        }
 
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),

@@ -26,7 +26,7 @@ import {
     NAV_CACHE,
     installTouchPrefetch,
     isCoarsePointer,
-    primaryWarmUrls,
+    PRIMARY_WARM_URLS,
     warmIdle,
 } from '@/lib/prefetch';
 
@@ -104,16 +104,14 @@ if (
 
 /**
  * Перший рендер готовий: ховаємо сплеш з app.blade.php, тихо підтягуємо головні розділи
- * (телефон і ПК — одні й ті самі адреси; на дотик гріємо посилання pointerdown’ом)
+ * (ПК; решта сторінок — за наведенням чи дотиком)
  * і граємо привітальний акорд — раз за сесію вкладки.
  */
 function SplashDone({
     user,
-    modules,
     dataSaver,
 }: {
-    user: { username?: string } | null;
-    modules?: string[] | null;
+    user: object | null;
     dataSaver?: boolean;
 }) {
     useEffect(() => {
@@ -138,13 +136,7 @@ function SplashDone({
             warmMotionAssets(Boolean(dataSaver));
             // Prefetch основних розділів — лише ПК; на телефоні гріє мережу й CPU.
             if (user && !isCoarsePointer()) {
-                warmIdle(
-                    primaryWarmUrls({
-                        username: user.username,
-                        modules,
-                    }),
-                    NAV_CACHE,
-                );
+                warmIdle(PRIMARY_WARM_URLS, NAV_CACHE);
             }
         });
         const stopTouch = isCoarsePointer() ? () => {} : installTouchPrefetch();
@@ -188,7 +180,19 @@ registerOffline();
 
 // Перехід не вдався через мережу (офлайн, сервер недоступний) — кажемо людині, а не мовчки лишаємо стару сторінку.
 if (typeof window !== 'undefined') {
-    router.on('networkError', () => {
+    // Підтягування наперед (наведення, прогрів) людина не просила — його збій мовчазний.
+    let visiting = false;
+    router.on('start', (event) => {
+        if (!event.detail.visit.prefetch) visiting = true;
+    });
+    router.on('finish', (event) => {
+        if (!event.detail.visit.prefetch) visiting = false;
+    });
+    router.on('networkError', (event) => {
+        if (!visiting) {
+            event.preventDefault();
+            return;
+        }
         toast.error(
             tr(
                 'Немає зв’язку з GameCon. Перевірте інтернет і спробуйте ще раз.',
@@ -311,7 +315,6 @@ void createInertiaApp({
                     };
                 }
             ).auth?.user ?? null;
-        const modules = (page.props as { modules?: string[] }).modules ?? null;
 
         return (
             <LazyMotion features={motionFeatures} strict>
@@ -328,7 +331,6 @@ void createInertiaApp({
                     <TooltipProvider delayDuration={0}>
                         <SplashDone
                             user={authUser}
-                            modules={modules}
                             dataSaver={authUser?.data_saver}
                         />
                         <SkipLink />

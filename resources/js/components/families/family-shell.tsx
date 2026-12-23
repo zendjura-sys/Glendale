@@ -405,7 +405,7 @@ export function FamilyShell({
                                     aria-label={tr('Чат')}
                                 >
                                     <MessagesSquare className="size-4" />
-                                    <span className="hidden md:inline">
+                                    <span className="sr-only md:not-sr-only">
                                         {tr('Чат')}
                                     </span>
                                 </a>

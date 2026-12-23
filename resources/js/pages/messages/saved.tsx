@@ -26,6 +26,7 @@ export default function SavedMessages({ items }: { items: Item[] }) {
                         icon={Star}
                         title={tr('Обраних ще немає')}
                         text={tr('Зірочка на повідомленні збереже його тут.')}
+                        link={{ href: '/messages', label: tr('До чатів') }}
                     />
                 ) : (
                     <div className="space-y-2">

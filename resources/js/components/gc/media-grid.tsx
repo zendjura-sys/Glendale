@@ -190,6 +190,7 @@ export function MediaGrid({ items }: { items: Attachment[] }) {
                     <button
                         type="button"
                         key={item.id}
+                        aria-label={tr('Відкрити фото чи відео')}
                         onClick={() => setOpen(index)}
                         className={cn(
                             'group relative overflow-hidden rounded-2xl bg-white/5',

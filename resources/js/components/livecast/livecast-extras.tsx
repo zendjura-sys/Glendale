@@ -1178,7 +1178,7 @@ export function ScheduleSection({ upcoming }: { upcoming: ScheduleItem[] }) {
                     value={at}
                     onChange={(e) => setAt(e.target.value)}
                     aria-label={tr('Початок')}
-                    className="w-auto"
+                    className="w-full sm:w-auto"
                 />
                 <button
                     type="submit"

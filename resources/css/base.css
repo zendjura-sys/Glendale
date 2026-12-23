@@ -2552,6 +2552,13 @@ html[data-text='xl'] {
         display: block;
     }
 }
+/* Вузький телефон: у цьому кутку кнопки «Додати» й «Запросити» — гілка менша й не закриває їх. */
+@media (max-width: 639px) {
+    .season-ny-branch {
+        width: 54px;
+        right: -10px;
+    }
+}
 @media (prefers-reduced-motion: reduce) {
     .season-lights,
     .season-ny-branch {
@@ -2991,11 +2998,42 @@ html[data-text='xl'] {
     );
 }
 
-/* Обкладинка профілю: від планшета текст лежить на фото — білий і у світлій темі; на телефоні фото немає. */
+/* Обкладинка профілю на ПК: у світлій темі фото вкриває світла поволока, і чорнильний текст читається. */
 @media (min-width: 640px) {
-    :root[data-theme='light'] .profile-cover {
-        --color-white: #fff;
+    :root[data-theme='light'] .gc-web-cover > div {
+        background: linear-gradient(
+            color-mix(in srgb, var(--gc-surface-card) 62%, transparent),
+            color-mix(in srgb, var(--gc-surface-card) 84%, transparent) 55%,
+            var(--gc-surface-card)
+        );
     }
+}
+/*
+ * Поле чи жолоб bg-black/10…30 на світлій картці ставав сірою плямою з білим текстом.
+ * Удень це легкий чорнильний відтінок із чорнильним текстом. На фото й темних підкладках — як було.
+ */
+:root[data-theme='light']
+    :is(
+        [class~='bg-black/10'],
+        [class~='bg-black/15'],
+        [class~='bg-black/20'],
+        [class~='bg-black/25'],
+        [class~='bg-black/30']
+    ):not(
+        pre,
+        [data-on-dark] *,
+        .bg-video *,
+        .bg-image *,
+        [class*='bg-[#0'] *,
+        [class~='absolute'],
+        [class~='fixed']
+    ) {
+    --color-white: #0d1b2e;
+    background-color: rgb(20 45 95 / 0.06);
+}
+/* Код лишається світлим на темному і вдень: на білому bg-black/40 ставало сірою плямою. */
+:root[data-theme='light'] pre[class*='bg-black/'] {
+    background: #111a2c;
 }
 
 /*
@@ -10388,7 +10426,7 @@ html:is(
 }
 :root[data-theme='light'] {
     --gc-floating: var(--gc-l1);
-    --gc-tile: rgb(15 15 15 / 6%);
+    --gc-tile: rgb(20 45 95 / 6%);
 }
 @layer base {
     /* Незалежно від фону користувача поверхні вебверсії непрозорі. */

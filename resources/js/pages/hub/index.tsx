@@ -178,6 +178,9 @@ export default function Hub({
             <Head
                 title={active ? active.title : space ? space.name : tr('Хаб')}
             />
+            <h1 className="sr-only">
+                {active ? active.title : space ? space.name : tr('Хаб')}
+            </h1>
             <div
                 className={cn(
                     'gc-workspace gc-solid flex min-h-0 overflow-clip rounded-2xl',

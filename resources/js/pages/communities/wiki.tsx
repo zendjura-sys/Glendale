@@ -82,7 +82,7 @@ export default function CommunityWiki({
                             className="btn-glow inline-flex h-10 items-center gap-2 rounded-xl px-4 text-sm font-semibold"
                         >
                             <Plus className="size-4" />
-                            <span className="hidden sm:inline">
+                            <span className="sr-only sm:not-sr-only">
                                 {tr('Сторінка')}
                             </span>
                         </button>

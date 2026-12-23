@@ -60,6 +60,7 @@ export default function Reviews({
                                 ? tr('Друзі ще не писали рецензій')
                                 : tr('Рецензій поки немає')
                         }
+                        link={{ href: '/cinema', label: tr('До каталогу') }}
                     />
                 ) : (
                     <InfiniteScroll

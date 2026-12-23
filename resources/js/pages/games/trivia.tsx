@@ -75,6 +75,7 @@ export default function Trivia({
                         text={tr(
                             'У каталозі ігор поки замало даних для питань.',
                         )}
+                        link={{ href: '/games', label: tr('До каталогу ігор') }}
                     />
                 ) : (
                     <>

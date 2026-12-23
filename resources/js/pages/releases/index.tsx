@@ -38,6 +38,7 @@ export default function ReleasesIndex({ events }: Props) {
                     text={tr(
                         'Коли в каталозі з’явиться вихід гри або сезон, він буде тут.',
                     )}
+                    link={{ href: '/games', label: tr('До каталогу ігор') }}
                 />
             ) : (
                 <EventList events={events} />

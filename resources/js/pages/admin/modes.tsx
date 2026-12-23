@@ -167,7 +167,7 @@ export default function AdminModes({
                 }
             />
 
-            <Deferred data="stats" fallback={null}>
+            <Deferred data="stats" fallback={<></>}>
                 {stats ? (
                     <ModesStatsCard
                         stats={stats}

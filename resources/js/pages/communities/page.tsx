@@ -76,7 +76,7 @@ export default function CommunityPage({ community, page, text, other }: Props) {
                             ) : (
                                 <ScrollText className="size-4" />
                             )}
-                            <span className="hidden sm:inline">
+                            <span className="sr-only sm:not-sr-only">
                                 {isRules ? tr('Довідник') : tr('Правила')}
                             </span>
                         </Link>

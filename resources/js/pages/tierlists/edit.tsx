@@ -125,6 +125,9 @@ export default function TierListEdit({ list, game, colors }: Props) {
             <Head
                 title={list ? tr('Змінити тір-лист') : tr('Новий тір-лист')}
             />
+            <h1 className="sr-only">
+                {list ? tr('Змінити тір-лист') : tr('Новий тір-лист')}
+            </h1>
             <div className="mx-auto w-full max-w-4xl space-y-4 px-4 py-6">
                 <input
                     value={title}

@@ -63,6 +63,7 @@ export default function PhotosMap({ places }: { places: Place[] }) {
                         text={tr(
                             'Завантажте фото з телефона, де увімкнено геомітки в камері, — і вони з’являться тут.',
                         )}
+                        link={{ href: '/photos', label: tr('До фото') }}
                     />
                 ) : (
                     <>
