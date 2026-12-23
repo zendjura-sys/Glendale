@@ -5,6 +5,7 @@ namespace App\Jobs;
 use App\Models\Moment;
 use App\Services\Ai\AiException;
 use App\Services\Ai\SpeechToText;
+use App\Services\Moments\MomentFiles;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -30,13 +31,14 @@ class MakeVerticalMoment implements ShouldQueue
     public function handle(SpeechToText $stt): void
     {
         $moment = Moment::query()->with('user')->find($this->momentId);
-        $disk = Storage::disk('public');
-        if ($moment === null || $moment->video_path === null || ! $disk->exists($moment->video_path)) {
+        $files = app(MomentFiles::class);
+        $in = $moment === null ? null : $files->locate($moment, 'video');
+        if ($moment === null || $in === null) {
             $moment?->update(['vertical_status' => 'failed']);
 
             return;
         }
-        $in = $disk->path($moment->video_path);
+        $disk = $files->disk($moment);
         $disk->makeDirectory('moments/vertical');
         $out = 'moments/vertical/'.$moment->id.'-'.bin2hex(random_bytes(4)).'.mp4';
         $font = resource_path('fonts/Montserrat-Bold.ttf');
@@ -74,9 +76,12 @@ class MakeVerticalMoment implements ShouldQueue
             return;
         }
         if ($moment->vertical_path !== null && $moment->vertical_path !== $out) {
-            $disk->delete($moment->vertical_path);
+            Storage::disk('public')->delete($moment->vertical_path);
+            Storage::disk('local')->delete($moment->vertical_path);
         }
         $moment->update(['vertical_path' => $out, 'vertical_status' => 'ready']);
+        // Видимість могли змінити, поки відео готувалося.
+        $files->sync($moment);
     }
 
     /** Субтитри SRT з розшифровки звуку кліпу; без ключа чи мови — null. */

@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Services\FriendshipService;
 use App\Services\Moments\ClipLinks;
 use App\Services\Moments\ClipOfWeek;
+use App\Services\Moments\MomentFiles;
 use App\Support\Plugins\Plugins;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -24,6 +25,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /** Моменти: кліпи гравців із YouTube, Twitch і Medal — стрічка, найкраще за тиждень, кліпи друзів. */
 class MomentController extends Controller
@@ -159,12 +161,7 @@ class MomentController extends Controller
     public function destroy(Request $request, Moment $moment): RedirectResponse
     {
         abort_unless($moment->user_id === $request->user()->id || $request->user()->isStaff(), 403);
-        if ($moment->video_path !== null) {
-            Storage::disk('public')->delete($moment->video_path);
-        }
-        if ($moment->vertical_path !== null) {
-            Storage::disk('public')->delete($moment->vertical_path);
-        }
+        app(MomentFiles::class)->delete($moment);
         $moment->delete();
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Момент видалено.']);
 
@@ -217,10 +214,22 @@ class MomentController extends Controller
         $data = $request->validate(['visibility' => ['required', Rule::in(array_keys(Moment::VISIBILITY))]]);
         abort_unless($moment->user_id === $request->user()->id, 403, 'Хто бачить кліп, вирішує лише його автор.');
         $moment->update(['visibility' => $data['visibility']]);
+        // Файли прихованого кліпу не лежать у відкритому доступі: за прямим посиланням їх не відкрити.
+        app(MomentFiles::class)->sync($moment);
         // Блок «Кліп тижня в іграх» у лобі спільний для всіх і кешується.
         Cache::forget('widgets:clip-games');
 
         return response()->json(['visibility' => $moment->visibility]);
+    }
+
+    /** Файл прихованого кліпу за особистим тимчасовим посиланням. */
+    public function file(Request $request, Moment $moment, string $kind, MomentFiles $files): BinaryFileResponse
+    {
+        abort_unless($files->allowed($moment, $request->integer('u')), 404);
+        $path = $files->locate($moment, $kind);
+        abort_if($path === null, 404);
+
+        return response()->file($path, ['Cache-Control' => 'no-store', 'X-Content-Type-Options' => 'nosniff'])->setPrivate();
     }
 
     private function ensureVisible(Moment $moment, User $viewer): void
@@ -272,7 +281,7 @@ class MomentController extends Controller
 
     private function verticalUrl(Moment $moment): ?string
     {
-        return $moment->vertical_status === 'ready' && $moment->vertical_path !== null ? Storage::disk('public')->url($moment->vertical_path) : null;
+        return $moment->vertical_status === 'ready' && $moment->vertical_path !== null ? app(MomentFiles::class)->url($moment, 'vertical') : null;
     }
 
     /**

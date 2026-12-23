@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\Broadcasts\MediaKit;
 use App\Services\Broadcasts\StreamHighlights;
 use App\Services\Media\CoverMaker;
+use App\Services\Moments\MomentFiles;
 use App\Support\Plugins\Plugins;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -93,8 +94,14 @@ class StreamerMediaController extends Controller
             $title = trim((string) ($data['title'] ?? '')) ?: $moment->title;
             $caption = trim((string) ($data['caption'] ?? '')) ?: $covers->caption($title, $game);
             // Тло — кадр самого кліпу (його поточна обкладинка), а без нього — арт гри.
-            $path = $covers->make('moments', $title, $caption, $game, $moment->thumbnail);
+            $files = app(MomentFiles::class);
+            $frame = $files->locate($moment, 'poster');
+            $frame = $frame !== null ? (@imagecreatefromstring((string) file_get_contents($frame)) ?: null) : $moment->thumbnail;
+            $path = $covers->make('moments', $title, $caption, $game, $frame);
             $moment->forceFill(['thumbnail' => Storage::disk('public')->url($path)])->save();
+            $files->sync($moment);
+
+            return response()->json(['url' => $files->url($moment, 'poster'), 'caption' => $caption]);
         } else {
             $title = trim((string) ($data['title'] ?? ''));
             abort_if($title === '', 422, 'Напишіть заголовок обкладинки.');

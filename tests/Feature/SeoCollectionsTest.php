@@ -38,7 +38,7 @@ class SeoCollectionsTest extends TestCase
     private function family(string $slug, GtaServer $server, array $extra = []): Family
     {
         $family = Family::query()->create(['name' => 'Родина '.$slug, 'slug' => $slug, 'tag' => mb_strtoupper(mb_substr($slug, -4)), 'server_id' => $server->id, 'owner_id' => $this->owner->id, 'description' => 'Опис сім’ї '.$slug]);
-        $family->forceFill(['status' => 'active', 'members_count' => 4, ...$extra])->save();
+        $family->forceFill(['status' => 'active', 'members_count' => 4, 'settings' => ['public' => ['page' => true]], ...$extra])->save();
 
         return $family;
     }
@@ -131,8 +131,8 @@ class SeoCollectionsTest extends TestCase
         $this->get('/f/stopped')->assertNotFound();
         $this->assertStringNotContainsString('/f/stopped', (string) $this->get('/sitemaps/families.xml')->getContent());
 
-        // Лідер закрив сторінку: гість іде на вхід, у каталозі й карті сайту її немає.
-        $family->forceFill(['settings' => ['public' => ['page' => false]]])->save();
+        // Лідер ще не відкривав або закрив сторінку: гість іде на вхід, у каталозі й карті сайту її немає.
+        $family->forceFill(['settings' => null])->save();
         Cache::flush();
         $this->get('/f/one')->assertRedirect('/login');
         $this->get('/families')->assertOk()->assertInertia(fn (Assert $page) => $page->has('directory.items', 0));

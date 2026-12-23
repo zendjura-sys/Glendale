@@ -90,4 +90,30 @@ class InvisibleExceptionsTest extends TestCase
         $this->actingAs(User::factory()->create());
         $this->assertFalse($me->fresh()->toCard()['is_online']);
     }
+
+    public function test_family_leaders_do_not_see_when_an_invisible_member_was_online(): void
+    {
+        $this->withoutVite();
+        Storage::fake('public');
+        $server = GtaServer::query()->create([
+            'slug' => 'quant-rp', 'name' => 'Quant RP', 'platform' => 'pc', 'multiplayer' => 'ragemp',
+            'status' => GtaServer::STATUS_PUBLISHED, 'origin' => 'seed',
+        ]);
+        $leader = User::factory()->create();
+        $family = app(FamilyService::class)->create($leader, [
+            'server_id' => $server->id, 'name' => 'Scaletta', 'tag' => 'SCL', 'rp_nickname' => 'Marco_Scaletta', 'static_id' => '10001',
+        ]);
+        $me = $this->invisible('nobody');
+        $me->forceFill(['last_seen_at' => now()->subDays(20)])->save();
+        $member = FamilyMember::query()->create(['family_id' => $family->id, 'user_id' => $me->id, 'rp_nickname' => 'Joe_Barbaro', 'static_id' => '10002', 'rank' => 1, 'status' => FamilyMember::STATUS_ACTIVE, 'joined_at' => now()]);
+        $row = fn () => collect($this->actingAs($leader)->get("/f/{$family->slug}/members")->assertOk()->inertiaProps('members'))->firstWhere('id', $member->id);
+
+        $this->assertNull($row()['last_seen_at']);
+        $this->assertFalse($row()['away'], 'Навіть «давно не заходив» видає час входу.');
+        $this->postJson("/f/{$family->slug}/members/{$member->id}/nudge")->assertUnprocessable();
+
+        $me->mergePref(['invisible_except' => 'family']);
+        $this->assertNotNull($row()['last_seen_at']);
+        $this->assertTrue($row()['away']);
+    }
 }

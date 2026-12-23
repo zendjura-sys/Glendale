@@ -191,6 +191,7 @@ use App\Models\PlaylistShare;
 use App\Models\VoiceRoom;
 use App\Services\Bots\BotTemplates;
 use App\Services\Chat\GroupStickers;
+use App\Services\Moments\MomentFiles;
 use App\Services\Servers\ServerOAuth;
 use App\Services\Voice\RoomLive;
 use Illuminate\Support\Facades\Route;
@@ -335,6 +336,9 @@ Route::middleware('throttle:120,1')->group(function () {
 Route::get('servers', [PublicDirectoryController::class, 'servers'])->middleware(['parental', 'module:servers'])->name('servers.index');
 Route::get('families', [PublicDirectoryController::class, 'families'])->middleware(['parental', 'module:families'])->name('families.index');
 Route::get('clans', [PublicDirectoryController::class, 'clans'])->middleware(['parental', 'module:clans'])->name('clans.index');
+// Файл прихованого кліпу: доступ дає підпис, виданий конкретній людині (плеєр застосунку не має cookie).
+Route::get('moments/{moment}/file/{kind}', [MomentController::class, 'file'])->whereNumber('moment')->whereIn('kind', MomentFiles::KINDS)
+    ->middleware(['module:moments', 'signed:relative', 'throttle:600,1'])->name('moments.file');
 Route::get('f/{family}', [PublicPageController::class, 'family'])->middleware(['parental', 'module:families'])->name('families.show');
 
 Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {

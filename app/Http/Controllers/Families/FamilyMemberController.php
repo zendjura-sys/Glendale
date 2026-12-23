@@ -46,7 +46,9 @@ class FamilyMemberController extends FamilyBaseController
                 'warns' => (int) ($warns[$m->id] ?? 0),
                 'manageable' => $can['members.manage'] && $member->outranks($m, $family),
                 'gender' => $m->user->is_private ? null : $m->user->gender,
-                'last_seen_at' => $m->user->last_seen_at?->toIso8601String(),
+                // «Невидимий» ховає час входу й від керівників сім’ї.
+                'last_seen_at' => $m->user->hiddenFrom($request->user()) ? null : $m->user->last_seen_at?->toIso8601String(),
+                'away' => ComeBackNudge::away($m->user, $request->user()),
                 // Новачки: XP і наставник; досвідченим — скільки новачків довели до рангу.
                 'newbie' => $newbies->isNewbie($family, $m) ? ['xp' => $newbies->xp($m, (int) ($approved[$m->id] ?? 0)), 'need_xp' => (int) $family->setting('newbies.xp', 100)] : null,
                 'probation' => $m->probation_until !== null ? FamilyNewbies::probationState($m) : null,
@@ -245,7 +247,7 @@ class FamilyMemberController extends FamilyBaseController
         abort_unless($member->family_id === $family->id && $member->isActive(), 404);
         $actor = $this->member($request, $family, 'members.manage', write: true);
         $target = User::query()->findOrFail($member->user_id);
-        if (! ComeBackNudge::allowed($target, 'family.'.$family->id)) {
+        if (! ComeBackNudge::allowed($target, 'family.'.$family->id, $request->user())) {
             throw ValidationException::withMessages(['member' => 'Нагадати можна тому, хто не заходив 2 тижні, і не частіше разу на 3 дні.']);
         }
         $target->notify(new ComeBackNudge(User::query()->findOrFail($actor->user_id), "[{$family->tag}] {$family->name}", '/f/'.$family->slug));

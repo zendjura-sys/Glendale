@@ -48,6 +48,7 @@ Schedule::command('families:tick --digest')->weeklyOn(0, '23:59')->timezone('Eur
 Schedule::command('families:bank-digest')->weeklyOn(0, '20:00')->timezone('Europe/Kyiv')->withoutOverlapping(60);
 Schedule::command('site:weekly')->weeklyOn(1, '09:00')->timezone('Europe/Kyiv')->withoutOverlapping(60);
 // «Кліп тижня» — після опівночі понеділка, коли тиждень закрито.
+Schedule::command('moments:guard')->hourlyAt(20)->withoutOverlapping(30);
 Schedule::command('moments:clip-of-week')->weeklyOn(1, '10:10')->timezone('Europe/Kyiv')->withoutOverlapping(30);
 
 Schedule::command('calls:expire')->everyMinute()->withoutOverlapping(5);

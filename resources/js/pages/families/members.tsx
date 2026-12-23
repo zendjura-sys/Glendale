@@ -51,6 +51,7 @@ type Member = MemberCard & {
     warns: number;
     manageable: boolean;
     last_seen_at: string | null;
+    away: boolean;
     gender?: string | null;
     /** Новачок: XP до авторангу (null — уже не новачок). */
     newbie: { xp: number; need_xp: number } | null;
@@ -397,7 +398,7 @@ export default function FamilyMembers(props: Props) {
                                     {can['members.manage'] &&
                                         m.id !== me.id &&
                                         !m.is_online &&
-                                        away(m.last_seen_at) && (
+                                        m.away && (
                                             <button
                                                 type="button"
                                                 onClick={() =>
@@ -1038,12 +1039,4 @@ function RANK_TEMPLATES(): { key: string; label: string; titles: string[] }[] {
             ],
         },
     ];
-}
-
-/** Не заходив два тижні — керівник може нагадати. */
-function away(lastSeen: string | null): boolean {
-    return (
-        lastSeen === null ||
-        Date.now() - new Date(lastSeen).getTime() > 14 * 24 * 3600 * 1000
-    );
 }

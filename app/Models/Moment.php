@@ -3,8 +3,10 @@
 namespace App\Models;
 
 use App\Services\FriendshipService;
+use App\Services\Moments\MomentFiles;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -19,10 +21,10 @@ use Illuminate\Support\Carbon;
  * @property int|null $gta_server_id
  * @property int|null $tournament_id
  * @property string $provider youtube | twitch | medal | upload
- * @property string|null $video_path Власний кліп (диск public)
+ * @property string|null $video_path Власний кліп (відкритий — диск public, прихований — local)
  * @property int|null $duration_ms
  * @property string $status ready | processing | failed
- * @property string|null $vertical_path Вертикальна версія 9:16 (диск public)
+ * @property string|null $vertical_path Вертикальна версія 9:16 (відкритий — диск public, прихований — local)
  * @property string|null $vertical_status processing | ready | failed
  * @property string $external_id
  * @property string $url
@@ -55,6 +57,29 @@ class Moment extends Model
 
     /** Найдовший власний кліп, секунд. */
     public const MAX_CLIP_SECONDS = 90;
+
+    /**
+     * Адреса файлу: у прихованого кліпу вона особиста й тимчасова (MomentFiles).
+     *
+     * @return Attribute<string, string>
+     */
+    protected function url(): Attribute
+    {
+        return Attribute::get(fn (?string $value) => $this->guarded('video') ? (string) app(MomentFiles::class)->url($this, 'video') : (string) $value);
+    }
+
+    /**
+     * @return Attribute<string|null, string|null>
+     */
+    protected function thumbnail(): Attribute
+    {
+        return Attribute::get(fn (?string $value) => $this->guarded('poster') ? app(MomentFiles::class)->url($this, 'poster') : $value);
+    }
+
+    private function guarded(string $kind): bool
+    {
+        return $this->provider === 'upload' && MomentFiles::hidden($this) && app(MomentFiles::class)->path($this, $kind) !== null;
+    }
 
     /**
      * Кліпи, які бачить глядач: свої завжди, для друзів лише друзі автора, гість лише відкриті.

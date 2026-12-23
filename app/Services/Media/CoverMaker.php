@@ -53,9 +53,9 @@ class CoverMaker
      *
      * @param  string|null  $background  локальний шлях на диску public або адреса картинки
      */
-    public function make(string $folder, string $title, string $caption, ?Game $game, ?string $background = null): string
+    public function make(string $folder, string $title, string $caption, ?Game $game, string|GdImage|null $background = null): string
     {
-        $png = $this->render($title, $caption, $game?->name, $this->image($background) ?? $this->image($game?->cover));
+        $png = $this->render($title, $caption, $game?->name, ($background instanceof GdImage ? $background : $this->image($background)) ?? $this->image($game?->cover));
         $path = 'covers/'.trim($folder, '/').'/'.Str::lower(Str::random(12)).'.png';
         Storage::disk('public')->put($path, $png);
 

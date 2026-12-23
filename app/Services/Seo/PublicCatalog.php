@@ -42,7 +42,7 @@ class PublicCatalog
             'games' => Game::query()->published(),
             'servers' => GtaServer::query()->published(),
             'families' => Family::query()->whereIn('status', Family::WORKING)
-                ->where(fn (Builder $q) => $q->whereNull('settings->public->page')->orWhere('settings->public->page', true)),
+                ->where('settings->public->page', true),
             'clans' => Clan::query(),
             default => throw new \InvalidArgumentException($kind),
         };

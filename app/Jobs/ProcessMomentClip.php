@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Models\Moment;
+use App\Services\Moments\MomentFiles;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -51,7 +52,7 @@ class ProcessMomentClip implements ShouldQueue
             return;
         }
 
-        $thumb = $moment->thumbnail;
+        $thumb = $moment->getAttributes()['thumbnail'] ?? null;
         if ($thumb === null) {
             $poster = "moments/{$moment->id}-poster.jpg";
             (new Process(['ffmpeg', '-y', '-ss', (string) min(1.0, $length / 2), '-i', $disk->path($out), '-frames:v', '1', '-vf', 'scale=-2:480', $disk->path($poster)]))->setTimeout(60)->run();
@@ -65,6 +66,8 @@ class ProcessMomentClip implements ShouldQueue
             'thumbnail' => $thumb,
             'status' => 'ready',
         ]);
+        // Автор міг приховати кліп, поки він оброблявся.
+        app(MomentFiles::class)->sync($moment);
         $disk->delete($this->source);
     }
 }

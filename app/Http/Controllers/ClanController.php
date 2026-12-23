@@ -195,7 +195,7 @@ class ClanController extends Controller
             'members' => $member
                 ? $clan->activeMembers()->with('user')->orderByDesc('rank')->orderBy('joined_at')->get()->map(fn (ClanMember $m) => [
                     ...$m->toCard($clan),
-                    'away' => $clan->setting('nudge') && $m->user !== null && ($m->user->last_seen_at === null || $m->user->last_seen_at->lt(now()->subDays(ComeBackNudge::DAYS))),
+                    'away' => $clan->setting('nudge') && $m->user !== null && ComeBackNudge::away($m->user, $user),
                 ])->values()
                 : [],
             'applications' => $can['members.manage']
@@ -625,7 +625,7 @@ class ClanController extends Controller
         abort_unless((bool) $clan->setting('nudge'), 404, 'Нагадування вимкнено в налаштуваннях клану.');
         $actor = $this->clans->authorize($this->me($request, $clan), $clan, 'members.manage');
         $target = User::query()->findOrFail($member->user_id);
-        if (! ComeBackNudge::allowed($target, 'clan.'.$clan->id)) {
+        if (! ComeBackNudge::allowed($target, 'clan.'.$clan->id, $request->user())) {
             throw ValidationException::withMessages(['member' => 'Нагадати можна тому, хто не заходив 2 тижні, і не частіше разу на 3 дні.']);
         }
         $target->notify(new ComeBackNudge(User::query()->findOrFail($actor->user_id), $clan->display_name, '/clans/'.$clan->slug));
