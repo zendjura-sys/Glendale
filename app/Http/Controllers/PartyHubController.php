@@ -271,7 +271,7 @@ class PartyHubController extends Controller
             ->map(fn (GameConfig $c) => ['id' => $c->id, 'kind' => $c->kind, 'title' => $c->title, 'code' => $c->code, 'game' => $c->game?->name, 'likes' => $c->likes_count, 'copies' => $c->copies_count])->values()->all() : [];
 
         return response()->json([
-            'accounts' => $this->plugins->on('game_accounts') ? $this->accounts($user) : [],
+            'accounts' => $this->plugins->on('game_accounts') && app(FriendshipService::class)->opens($user, $viewer) ? $this->accounts($user) : [],
             'configs' => $configs,
             'reputation' => $this->plugins->on('teammate_reputation') ? app(Reputation::class)->summary($user) : null,
         ]);

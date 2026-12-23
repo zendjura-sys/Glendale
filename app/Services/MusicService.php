@@ -36,7 +36,7 @@ class MusicService
      */
     public function upload(User $user, UploadedFile $audio, array $meta, ?UploadedFile $cover = null, array $auto = []): Track
     {
-        $extension = strtolower($audio->getClientOriginalExtension() ?: $audio->extension() ?: 'mp3');
+        $extension = self::safeExtension($audio);
         $path = $audio->storeAs('music/'.now()->format('Y/m'), Str::random(32).'.'.$extension, 'public');
         $coverPath = $cover ? $this->storeCover($cover)
             : (filled($meta['cover_url'] ?? null) ? $this->coverFromUrl((string) $meta['cover_url']) : null);
@@ -87,6 +87,22 @@ class MusicService
 
     /** Хости обкладинок для автоматичних метаданих: Cover Art Archive (з переадресацією на archive.org), Spotify, Discogs. */
     public const METADATA_COVER_HOSTS = ['coverartarchive.org', 'archive.org', 'scdn.co', 'spotifycdn.com', 'discogs.com'];
+
+    /**
+     * Розширення збереженого файлу — лише зі списку аудіоформатів. Назву дає людина, а файл лежить на домені
+     * сайту: «пісня.html» з музикою всередині відкривалася б як сторінка й могла виконати чужий код.
+     */
+    private static function safeExtension(UploadedFile $audio): string
+    {
+        $known = [...Track::AUDIO_MIMES, ...Track::FFMPEG_MIMES];
+        foreach ([$audio->getClientOriginalExtension(), $audio->extension()] as $extension) {
+            if (in_array(strtolower($extension), $known, true)) {
+                return strtolower($extension);
+            }
+        }
+
+        return 'mp3';
+    }
 
     /**
      * Обкладинка за посиланням із каталогу (автозаповнення в застосунку): лише https і лише з дозволених хостів

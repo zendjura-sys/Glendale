@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\FriendMark;
 use App\Models\Friendship;
 use App\Models\User;
+use App\Models\UserBlock;
 use App\Notifications\FriendRequestAccepted;
 use App\Notifications\FriendRequestReceived;
 use App\Support\TeenMode;
@@ -44,6 +45,22 @@ class FriendshipService
             $friendship->requester_id === $viewer->id => self::OUTGOING,
             default => self::INCOMING,
         };
+    }
+
+    /**
+     * Чи відкрита сторінка людини цьому глядачеві: закритий профіль бачать друзі, сама людина й команда
+     * сайту; кого заблоковано — не бачить. Це саме правило діє на всіх бічних сторінках (музика, топ, щоденник…).
+     */
+    public function opens(User $owner, ?User $viewer): bool
+    {
+        if ($viewer !== null && ($viewer->is($owner) || $viewer->isStaff())) {
+            return true;
+        }
+        if ($viewer !== null && UserBlock::between($owner, $viewer)) {
+            return false;
+        }
+
+        return ! $owner->is_private || $this->status($viewer, $owner) === self::FRIENDS;
     }
 
     public function between(User $a, User $b): ?Friendship

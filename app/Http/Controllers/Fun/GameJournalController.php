@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Fun;
 use App\Http\Controllers\Controller;
 use App\Models\GameJournalEntry;
 use App\Models\User;
+use App\Services\FriendshipService;
 use App\Services\Moderation\ContentFilter;
 use App\Support\Plugins\Plugins;
 use Illuminate\Http\RedirectResponse;
@@ -67,6 +68,7 @@ class GameJournalController extends Controller
     {
         app(Plugins::class)->ensure('game_journal');
         $mine = $owner->id === $request->user()->id;
+        abort_unless(app(FriendshipService::class)->opens($owner, $request->user()), 404);
         $entries = GameJournalEntry::query()->with('game')
             ->where('user_id', $owner->id)
             ->when(! $mine, fn ($q) => $q->where('is_public', true))

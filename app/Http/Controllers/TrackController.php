@@ -206,6 +206,8 @@ class TrackController extends Controller
     {
         $name = trim($track->artist.' - '.$track->title).'.'.pathinfo($track->path, PATHINFO_EXTENSION);
 
+        abort_unless(Storage::disk('public')->exists($track->path), 404, 'Файлу цієї пісні вже немає.');
+
         return Storage::disk('public')->download($track->path, $name);
     }
 }

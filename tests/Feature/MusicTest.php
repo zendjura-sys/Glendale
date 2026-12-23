@@ -416,4 +416,20 @@ class MusicTest extends TestCase
         $this->actingAs($user)->get(route('music.index'))->assertNotFound();
         $this->actingAs($user)->get(route('feed'))->assertInertia(fn (Assert $page) => $page->where('music', null));
     }
+
+    public function test_song_named_as_a_page_is_stored_as_audio(): void
+    {
+        Storage::fake('public');
+        // Справжній заголовок MP3, а далі — розмітка: за вмістом це музика, за назвою — сторінка.
+        $body = "ID3\x03\x00\x00\x00\x00\x00\x00".str_repeat("\xFF\xFB\x90\x00".str_repeat("\x00", 413), 8).'<script>alert(1)</script>';
+        $temp = (string) tempnam(sys_get_temp_dir(), 'song');
+        file_put_contents($temp, $body);
+        $file = new UploadedFile($temp, 'song.html', null, null, true);
+
+        $this->actingAs(User::factory()->create())->post('/music/tracks', ['audio' => $file, 'title' => 'Пісня', 'artist' => 'Хтось'])->assertCreated();
+
+        $path = (string) Track::query()->sole()->getAttributes()['path'];
+        $this->assertSame('mp3', pathinfo($path, PATHINFO_EXTENSION));
+        Storage::disk('public')->assertExists($path);
+    }
 }

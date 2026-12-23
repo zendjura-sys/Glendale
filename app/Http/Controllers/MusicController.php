@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Playlist;
 use App\Models\Track;
 use App\Models\User;
+use App\Services\FriendshipService;
 use App\Services\MusicService;
 use App\Services\Spotify\SpotifyClient;
 use App\Support\Settings\SiteSettings;
@@ -73,6 +74,7 @@ class MusicController extends Controller
     {
         $viewer = $request->user();
         abort_if($user->isBanned() && ! $viewer->isStaff(), 404);
+        abort_unless(app(FriendshipService::class)->opens($user, $viewer), 404);
 
         $tracks = $user->library()->orderByPivot('created_at', 'desc')->orderByDesc('tracks.id')->paginate(self::PER_PAGE);
         $tracks->setCollection(collect($this->music->cards($tracks->getCollection(), $viewer)));

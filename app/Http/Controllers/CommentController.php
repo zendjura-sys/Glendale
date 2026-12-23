@@ -198,6 +198,8 @@ class CommentController extends Controller
         } elseif ($comment->movie_id !== null) {
             abort_unless($comment->movie instanceof Movie && ($comment->movie->is_published || $user->isStaff()), 404);
         } else {
+            // Допис могли видалити, поки коментар ще на екрані.
+            abort_unless($comment->post instanceof Post, 404);
             $this->authorizeView($request, $comment->post);
         }
 

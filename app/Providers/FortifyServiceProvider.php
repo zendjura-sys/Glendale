@@ -91,6 +91,10 @@ class FortifyServiceProvider extends ServiceProvider
             return Limit::perMinute(5)->by($throttleKey);
         });
 
+        // Реєстрація, відновлення й новий пароль: 20 спроб за хвилину з адреси. Перегляд сторінок не рахуємо.
+        RateLimiter::for('auth-forms', fn (Request $request) => $request->isMethodSafe()
+            ? Limit::none() : Limit::perMinute(20)->by('auth-forms|'.($request->user()?->getAuthIdentifier() ?: $request->ip())));
+
         // «Увійти через застосунок»: нові запити — 6 за хвилину з IP, опитування стану кожні 2 с.
         RateLimiter::for('app-login', fn (Request $request) => Limit::perMinute(6)->by($request->ip()));
         RateLimiter::for('app-login-poll', fn (Request $request) => Limit::perMinute(90)->by($request->ip()));

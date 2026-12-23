@@ -154,6 +154,7 @@ class CinemaController extends Controller
     public function ten(User $user): Response
     {
         app(Plugins::class)->ensure('top_ten');
+        abort_unless(app(FriendshipService::class)->opens($user, request()->user()), 404);
         $ids = array_slice(array_map('intval', (array) $user->pref('top_ten', [])), 0, 10);
         $movies = Movie::query()->published()->whereIn('id', $ids)->get()->sortBy(fn (Movie $movie) => array_search($movie->id, $ids, true))->values();
 

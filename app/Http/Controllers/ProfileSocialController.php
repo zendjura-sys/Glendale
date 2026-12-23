@@ -201,7 +201,7 @@ class ProfileSocialController extends Controller
     public function timeline(Request $request, User $user, PlayerTimeline $timeline, ProfileShowcase $showcase): JsonResponse
     {
         $this->need('player_timeline');
-        abort_unless(in_array('timeline', $showcase->visible($user, $request->user()), true) && ! $user->isBanned(), 404);
+        abort_unless($this->friendships->opens($user, $request->user()) && in_array('timeline', $showcase->visible($user, $request->user()), true) && ! $user->isBanned(), 404);
 
         return response()->json(['years' => $timeline->of($user)]);
     }
@@ -218,7 +218,7 @@ class ProfileSocialController extends Controller
     public function userCards(User $user, PlayerCards $cards, ProfileShowcase $showcase, Request $request): JsonResponse
     {
         $this->need('player_cards');
-        abort_unless(in_array('cards', $showcase->visible($user, $request->user()), true), 404);
+        abort_unless($this->friendships->opens($user, $request->user()) && in_array('cards', $showcase->visible($user, $request->user()), true), 404);
         $album = $cards->album($user);
         unset($album['trades'], $album['quota']);
 
