@@ -611,7 +611,7 @@ class _RemoteSeekState extends State<_RemoteSeek> {
       final total = state.duration;
       final at = dragging ?? state.positionAt(DateTime.now());
       return Column(children: [
-        Slider(
+        ControlLabel(tr('Позиція відтворення'), child: Slider(
           value: total <= 0 ? 0 : at.clamp(0.0, total),
           max: total <= 0 ? 1 : total,
           onChanged: total <= 0 ? null : (v) => setState(() => dragging = v),
@@ -621,7 +621,7 @@ class _RemoteSeekState extends State<_RemoteSeek> {
                   setState(() => dragging = null);
                   unawaited(widget.connect.command(widget.device.id, 'seek', v));
                 },
-        ),
+        )),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 24),
           child: Row(children: [
@@ -653,7 +653,7 @@ class _RemoteVolumeState extends State<_RemoteVolume> {
     return Row(children: [
       Icon(LucideIcons.volume, size: 16, color: muted),
       Expanded(
-        child: Slider(
+        child: ControlLabel(tr('Гучність'), child: Slider(
           value: volume.clamp(0.0, 1.0),
           semanticFormatterCallback: (v) => tr('Гучність {v}%', {'v': (v * 100).round()}),
           onChanged: (v) => setState(() => dragging = v),
@@ -661,7 +661,7 @@ class _RemoteVolumeState extends State<_RemoteVolume> {
             setState(() => dragging = null);
             unawaited(widget.connect.command(widget.device.id, 'volume', double.parse(v.toStringAsFixed(2))));
           },
-        ),
+        )),
       ),
       Icon(LucideIcons.volume2, size: 18, color: muted),
     ]);
@@ -979,7 +979,7 @@ class _ConnectSheetState extends State<_ConnectSheet> {
             if (scanning)
               ListTile(
                 contentPadding: const EdgeInsets.symmetric(horizontal: 8),
-                leading: const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2)),
+                leading: Icon(LucideIcons.search, color: muted),
                 title: Text(tr('Шукаємо пристрої поруч…'), style: body(14, color: muted)),
               )
             else if (targets.isEmpty)
@@ -1089,11 +1089,11 @@ class _NowCard extends StatelessWidget {
             ),
             Icon(LucideIcons.volume1, size: 18, color: muted),
             Expanded(
-              child: Slider(
+              child: ControlLabel(tr('Гучність'), child: Slider(
                 value: cast!.volume,
                 onChanged: (v) => cast!.previewVolume(v),
                 onChangeEnd: (v) => unawaited(cast!.setVolume(v)),
-              ),
+              )),
             ),
             TextButton(onPressed: () => unawaited(cast!.stop()), child: Text(tr('Відключити'), style: body(14, color: accent, weight: FontWeight.w600))),
           ]),

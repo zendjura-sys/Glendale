@@ -127,7 +127,9 @@ export default function FamilyPublic({
                                 )}
                                 <span className="flex items-center gap-1">
                                     <Users className="size-4" />
-                                    {family.members_count} {tr('учасників')}
+                                    {tr('{n} учасників', {
+                                        n: family.members_count,
+                                    })}
                                 </span>
                                 <span>
                                     {tr('з')} {formatDate(family.created_at)}

@@ -162,10 +162,10 @@ class TopBar extends StatelessWidget {
           height: headerCapsuleHeight - 2,
           child: Row(
             children: [
-              GestureDetector(
+              TapLabel(tr('Лобі'), child: GestureDetector(
                 onTap: () => context.go('/feed'),
                 child: SizedBox(width: sideNavWidth, child: Align(alignment: Alignment.centerLeft, child: Wordmark(size: 19))),
-              ),
+              )),
               SizedBox(width: 12),
               Expanded(
                 child: Align(
@@ -602,7 +602,7 @@ class IslandNav extends StatelessWidget {
         padding: ArcticDock.sidesOf(context).copyWith(bottom: MediaQuery.viewPaddingOf(context).bottom + ArcticDock.bottom),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 560),
-          child: GestureDetector(
+          child: Semantics(container: true, label: tr('Нижня панель'), onLongPressHint: tr('Режим'), child: GestureDetector(
             onLongPress: () => showModeSwitch(context),
             child: ArcticDockSurface(
               key: const ValueKey('bottom-bar-nav'),
@@ -628,7 +628,7 @@ class IslandNav extends StatelessWidget {
                 ),
               ),
             ),
-          ),
+          )),
         ),
       ),
     );

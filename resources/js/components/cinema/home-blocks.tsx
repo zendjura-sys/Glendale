@@ -231,6 +231,8 @@ export function MovieDetailRow({ movie }: { movie: DetailMovie }) {
         <article className="flex gap-4 sm:gap-5">
             <Link
                 href={movie.href}
+                tabIndex={-1}
+                aria-hidden
                 className="group relative w-[120px] shrink-0 overflow-hidden rounded-2xl sm:w-[170px]"
             >
                 <MoviePoster

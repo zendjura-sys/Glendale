@@ -94,11 +94,14 @@ export function ServerFamilies({
                                         <span className="flex flex-wrap items-center gap-x-2 text-xs text-white/50">
                                             <span className="inline-flex items-center gap-1">
                                                 <UsersRound className="size-3" />
-                                                {family.members_count}{' '}
-                                                {tr('учасників')}
+                                                {tr('{n} учасників', {
+                                                    n: family.members_count,
+                                                })}
                                             </span>
                                             <span className="tabular-nums">
-                                                {family.score} {tr('балів')}
+                                                {tr('{n} балів', {
+                                                    n: family.score,
+                                                })}
                                             </span>
                                         </span>
                                     </span>

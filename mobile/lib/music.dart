@@ -250,7 +250,7 @@ class _MusicScreenState extends State<MusicScreen> {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 6),
           child: Wrap(spacing: 10, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
-            Text(title.toUpperCase(), style: display(14)),
+            Text(title, style: display(14)),
             if (tracks.isNotEmpty) PrimaryButton(label: tr('Слухати все'), icon: LucideIcons.play, compact: true, expand: false, onPressed: () => playTracks(context, tracks, 0)),
             if (tracks.length > 1) GhostButton(label: tr('Перемішати'), icon: LucideIcons.shuffle, compact: true, expand: false, onPressed: () => playTracks(context, tracks, DateTime.now().millisecond % tracks.length, shuffle: true)),
           ]),
@@ -391,7 +391,7 @@ class _LibraryTrackState extends State<LibraryTrack> {
               onPressed: _toggleLibrary,
               icon: Icon(track['in_library'] == true ? LucideIcons.check : LucideIcons.plus, size: 18, color: track['in_library'] == true ? accent : muted),
             ),
-          IconButton(visualDensity: VisualDensity.compact, onPressed: _menu, icon: Icon(LucideIcons.ellipsis, color: muted, size: 20)),
+          IconButton(tooltip: tr('Дії з піснею'), visualDensity: VisualDensity.compact, onPressed: _menu, icon: Icon(LucideIcons.ellipsis, color: muted, size: 20)),
         ]),
       ),
       ),
@@ -504,16 +504,16 @@ class _UploadTrackState extends State<_UploadTrack> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         modes,
         GhostButton(label: audio == null ? tr('Обрати аудіофайл') : audio!.name, icon: LucideIcons.fileAudio, onPressed: busy ? null : _pick),
-        if (searching) Padding(padding: const EdgeInsets.only(top: 8), child: Row(children: [const SizedBox.square(dimension: 14, child: CircularProgressIndicator(strokeWidth: 2)), const SizedBox(width: 8), Text(tr('Читаю теги й шукаю альбом…'), style: body(12.5, color: muted))])),
+        if (searching) Padding(padding: const EdgeInsets.only(top: 8), child: Row(children: [Icon(LucideIcons.search, size: 14, color: muted), const SizedBox(width: 8), Text(tr('Читаю теги й шукаю альбом…'), style: body(12.5, color: muted))])),
         const SizedBox(height: 12),
         Row(children: [
-          GestureDetector(
+          TapLabel(tr('Вибрати обкладинку'), child: GestureDetector(
             onTap: () async {
               final picked = await MediaPick.image(maxWidth: 1200, imageQuality: 90);
               if (picked != null) setState(() => cover = picked);
             },
             child: CoverPreview(image: cover == null ? null : XFileImage(cover!), url: catalogCover),
-          ),
+          )),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
@@ -981,6 +981,7 @@ class _PlaylistScreenState extends State<PlaylistScreen> {
                 const Spacer(),
                 if (own)
                   IconButton(
+                    tooltip: tr('Дії з плейлистом'),
                     onPressed: () async {
                       final choice = await showGcSheet<String>(
                         context,

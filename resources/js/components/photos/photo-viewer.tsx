@@ -312,7 +312,10 @@ export function PhotoViewer({
 
                             {photo && (
                                 <DropdownMenu>
-                                    <DropdownMenuTrigger className="rounded-full p-1.5 text-white/50 transition outline-none hover:bg-[var(--gc-l3)] hover:text-white">
+                                    <DropdownMenuTrigger
+                                        aria-label={tr('Дії з фото')}
+                                        className="rounded-full p-1.5 text-white/50 transition outline-none hover:bg-[var(--gc-l3)] hover:text-white"
+                                    >
                                         <MoreHorizontal className="size-5" />
                                     </DropdownMenuTrigger>
                                     <DropdownMenuContent

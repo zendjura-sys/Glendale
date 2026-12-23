@@ -765,7 +765,7 @@ class _ClanScreenState extends State<ClanScreen> {
                 if (n['is_pinned'] == true) const Padding(padding: EdgeInsets.only(right: 6), child: Icon(LucideIcons.pin, size: 15, color: gold)),
                 Expanded(child: Text(text(n['title']) ?? '', style: body(15, weight: FontWeight.w600))),
                 if (n['mine'] == true || canPost)
-                  IconButton(
+                  IconButton(tooltip: tr('Видалити'), 
                     icon: Icon(LucideIcons.trash2, size: 17, color: faint),
                     onPressed: () async {
                       if (await confirm(context, tr('Видалити новину?'), danger: true, action: tr('Видалити'))) _delete('/news/${n['id']}');
@@ -826,7 +826,7 @@ class _ClanScreenState extends State<ClanScreen> {
                 else
                   GhostButton(label: tr('Піду'), expand: false, compact: true, onPressed: () => _act('/events/${e['id']}/rsvp')),
                 if (manage)
-                  IconButton(
+                  IconButton(tooltip: tr('Видалити'), 
                     icon: Icon(LucideIcons.trash2, size: 17, color: faint),
                     onPressed: () async {
                       if (await confirm(context, tr('Видалити захід?'), danger: true, action: tr('Видалити'))) _delete('/events/${e['id']}');
@@ -921,8 +921,8 @@ class _ClanScreenState extends State<ClanScreen> {
               ),
               Text('${intOf(c['amount']) > 0 ? '+' : ''}${_num(c['amount'])}', style: body(14, color: intOf(c['amount']) < 0 ? dangerSoft : green, weight: FontWeight.w700)),
               if (manage && c['status'] == 'pending') ...[
-                IconButton(icon: NeonIcon(LucideIcons.check, color: green, size: 19), onPressed: () => _act('/contributions/${c['id']}', {'approve': true})),
-                IconButton(icon: NeonIcon(LucideIcons.x, color: dangerSoft, size: 19), onPressed: () => _act('/contributions/${c['id']}', {'approve': false})),
+                IconButton(tooltip: tr('Підтвердити'), icon: NeonIcon(LucideIcons.check, color: green, size: 19), onPressed: () => _act('/contributions/${c['id']}', {'approve': true})),
+                IconButton(tooltip: tr('Відхилити'), icon: NeonIcon(LucideIcons.x, color: dangerSoft, size: 19), onPressed: () => _act('/contributions/${c['id']}', {'approve': false})),
               ],
             ]),
           ),
@@ -999,8 +999,8 @@ class _ClanScreenState extends State<ClanScreen> {
             CardTitle(tr('Заявки'), icon: LucideIcons.userPlus, trailing: '${applications.length}'),
             for (final m in applications)
               person(m, [
-                IconButton(icon: NeonIcon(LucideIcons.check, color: green), onPressed: () => act(m, 'accept')),
-                IconButton(icon: NeonIcon(LucideIcons.x, color: dangerSoft), onPressed: () => act(m, 'decline')),
+                IconButton(tooltip: tr('Прийняти'), icon: NeonIcon(LucideIcons.check, color: green), onPressed: () => act(m, 'accept')),
+                IconButton(tooltip: tr('Відхилити'), icon: NeonIcon(LucideIcons.x, color: dangerSoft), onPressed: () => act(m, 'decline')),
               ]),
           ]),
         ),

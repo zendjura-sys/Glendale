@@ -119,6 +119,10 @@ function Composer({
 
     return createPortal(
         <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={tr('Нова історія')}
+            data-modal-dismiss
             className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
             onClick={onClose}
         >
@@ -527,7 +531,12 @@ function StoryViewer({
     };
 
     return createPortal(
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/95">
+        <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={tr('Історія')}
+            className="fixed inset-0 z-[60] flex items-center justify-center bg-black/95"
+        >
             <div className="relative flex h-full max-h-[100dvh] w-full max-w-[min(100vw,calc(100dvh*9/16))] flex-col overflow-hidden bg-black sm:rounded-2xl">
                 {/* Прогрес */}
                 <div className="absolute inset-x-2 top-2 z-20 flex gap-1">
@@ -648,8 +657,10 @@ function StoryViewer({
                             onClick={() => void openViewers()}
                             className="inline-flex items-center gap-2 text-sm text-white/80 hover:text-white"
                         >
-                            <Eye className="size-4" /> {story.views_count ?? 0}{' '}
-                            {tr('переглядів')}
+                            <Eye className="size-4" />{' '}
+                            {tr('{n} переглядів', {
+                                n: story.views_count ?? 0,
+                            })}
                         </button>
                     ) : (
                         <>

@@ -296,7 +296,7 @@ class _MomentCard extends StatelessWidget {
                 icon: Icon(LucideIcons.heart, size: 18, color: moment['liked'] == true ? pink : muted),
                 label: Text(compact(moment['likes']), style: body(13, color: moment['liked'] == true ? pink : muted, weight: FontWeight.w600)),
               ),
-              if (onDelete != null) IconButton(onPressed: onDelete, icon: Icon(LucideIcons.trash2, size: 18, color: faint)),
+              if (onDelete != null) IconButton(tooltip: tr('Видалити'), onPressed: onDelete, icon: Icon(LucideIcons.trash2, size: 18, color: faint)),
             ]),
           ]),
         ),

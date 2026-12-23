@@ -309,6 +309,7 @@ export default function Alerts(props: {
                                 {tr('Мій регіон')}
                             </p>
                             <select
+                                aria-label={tr('Мій регіон')}
                                 value={prefs.region ?? ''}
                                 onChange={(e) =>
                                     save({ region: e.target.value || null })
@@ -652,7 +653,11 @@ export default function Alerts(props: {
                                 <h2 className="mb-3 text-sm font-semibold text-white">
                                     {tr('Зведення')}
                                 </h2>
-                                <ul className="max-h-80 space-y-3 overflow-y-auto pr-1">
+                                <ul
+                                    tabIndex={0}
+                                    aria-label={tr('Зведення')}
+                                    className="max-h-80 space-y-3 overflow-y-auto pr-1"
+                                >
                                     {state.feed.map((item) => (
                                         <li key={item.ref} className="text-sm">
                                             <span className="text-xs text-white/45">

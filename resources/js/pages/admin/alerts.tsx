@@ -59,11 +59,11 @@ type Props = {
 };
 
 const REASONS: Record<string, string> = {
-    missing: 'немає підпису',
-    stale: 'застарілий підпис',
-    replay: 'повтор',
-    bad_alg: 'невідомий алгоритм',
-    invalid: 'підпис не збігся',
+    missing: tr('немає підпису'),
+    stale: tr('застарілий підпис'),
+    replay: tr('повтор'),
+    bad_alg: tr('невідомий алгоритм'),
+    invalid: tr('підпис не збігся'),
 };
 
 /** Адмінка → Тривоги: здоров’я опитувача й вебхука UkraineAlarm, що триває зараз, підписники й розсилки. */
@@ -191,9 +191,9 @@ export default function Alerts({
                     <div className="mt-3 flex flex-wrap gap-2">
                         {(
                             [
-                                ['register', 'Зареєструвати вебхук'],
-                                ['update', 'Оновити адресу'],
-                                ['delete', 'Вимкнути вебхук'],
+                                ['register', tr('Зареєструвати вебхук')],
+                                ['update', tr('Оновити адресу')],
+                                ['delete', tr('Вимкнути вебхук')],
                             ] as const
                         ).map(([action, label]) => (
                             <button

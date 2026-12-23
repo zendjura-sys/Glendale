@@ -87,6 +87,7 @@ function TemplateRow({ template }: { template: VoiceTemplate }) {
         <div className="gc-solid-2 flex flex-wrap items-center gap-3 rounded-2xl p-3">
             <Mic className="size-4 shrink-0 text-white/40" />
             <input
+                aria-label={tr('Назва голосової')}
                 value={name}
                 maxLength={60}
                 onChange={(e) => setName(e.target.value)}

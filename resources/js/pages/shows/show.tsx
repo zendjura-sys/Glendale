@@ -459,6 +459,8 @@ function StageFanActions({
             <button
                 type="button"
                 onClick={() => void like()}
+                aria-pressed={person.liked}
+                aria-label={tr('Подобається: {n}', { n: person.likes ?? 0 })}
                 className={cn(
                     'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold',
                     person.liked

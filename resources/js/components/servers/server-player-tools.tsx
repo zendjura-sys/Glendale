@@ -650,7 +650,7 @@ export function StatusTab({
                                 {ping.daily.map((d) => (
                                     <div
                                         key={d.date}
-                                        title={`${d.date}: ${d.ping ?? '—'} мс, ${d.loss ?? 0}%, ${d.players}`}
+                                        title={`${d.date}: ${tr('{n} мс', { n: d.ping ?? '—' })}, ${d.loss ?? 0}%, ${d.players}`}
                                         className={cn(
                                             'flex-1 rounded-t',
                                             (d.loss ?? 0) > 5

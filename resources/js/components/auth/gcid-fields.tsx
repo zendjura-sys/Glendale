@@ -17,11 +17,9 @@ function latestBirthday(minAge = 13): string {
 export function GcIdUsername({
     errors,
     defaultValue,
-    tabIndex,
 }: {
     errors: Errors;
     defaultValue?: string;
-    tabIndex?: number;
 }) {
     return (
         <div className="grid gap-1.5">
@@ -37,7 +35,6 @@ export function GcIdUsername({
                 autoComplete="username"
                 autoCapitalize="none"
                 spellCheck={false}
-                tabIndex={tabIndex}
             />
             <p className="px-4 text-[12px] text-white/40">
                 {tr('gamecon.online/{nick} — латиниця, цифри, крапка й «_».', {
@@ -53,24 +50,21 @@ export function GcIdNames({
     errors,
     first,
     last,
-    tabIndex = 1,
 }: {
     errors: Errors;
     first?: string;
     last?: string;
-    tabIndex?: number;
 }) {
     return (
         <div className="grid grid-cols-2 gap-3">
             <div className="grid gap-1.5">
                 <AuthField
                     icon={User}
-                    label={tr("Ім'я")}
+                    label={tr('Ім’я')}
                     id="first_name"
                     name="first_name"
                     defaultValue={first}
                     required
-                    tabIndex={tabIndex}
                     autoComplete="given-name"
                 />
                 <InputError message={errors.first_name} />
@@ -82,7 +76,6 @@ export function GcIdNames({
                     id="last_name"
                     name="last_name"
                     defaultValue={last}
-                    tabIndex={tabIndex + 1}
                     autoComplete="family-name"
                 />
                 <InputError message={errors.last_name} />
@@ -95,11 +88,9 @@ export function GcIdNames({
 export function GcIdConsent({
     errors,
     minAge = 13,
-    tabIndex,
 }: {
     errors: Errors;
     minAge?: number;
-    tabIndex?: number;
 }) {
     return (
         <>
@@ -117,7 +108,6 @@ export function GcIdConsent({
                         required
                         max={latestBirthday(minAge)}
                         min="1900-01-01"
-                        tabIndex={tabIndex}
                         autoComplete="bday"
                     />
                 </label>
@@ -130,9 +120,6 @@ export function GcIdConsent({
                         name="terms"
                         value="1"
                         required
-                        tabIndex={
-                            tabIndex === undefined ? undefined : tabIndex + 1
-                        }
                         className="mt-0.5 size-4 shrink-0 accent-[var(--primary)]"
                     />
                     <span>

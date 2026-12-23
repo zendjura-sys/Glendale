@@ -38,7 +38,7 @@ type NavItem = {
 const items: NavItem[] = [
     {
         title: tr('Профіль'),
-        description: tr("Ім'я, адреса сторінки, про себе"),
+        description: tr('Ім’я, адреса сторінки, про себе'),
         href: edit(),
         icon: UserRound,
     },

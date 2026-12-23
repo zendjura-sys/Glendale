@@ -390,7 +390,7 @@ class ParticipantVolumes extends StatelessWidget {
               Row(children: [
                 SizedBox(width: 110, child: Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: body(14))),
                 Expanded(
-                  child: Slider(value: call.volumeOf(p.identity).toDouble(), min: 0, max: 200, divisions: 20, onChanged: (v) => call.setVolume(p.identity, v.round())),
+                  child: ControlLabel(tr('Гучність: {name}', {'name': p.name}), child: Slider(value: call.volumeOf(p.identity).toDouble(), min: 0, max: 200, divisions: 20, onChanged: (v) => call.setVolume(p.identity, v.round()))),
                 ),
                 SizedBox(width: 44, child: Text('${call.volumeOf(p.identity)}%', style: body(12, color: muted))),
               ]),

@@ -388,7 +388,12 @@ export default function CommunityMembers({
                                 ) : (
                                     isAdmin && (
                                         <DropdownMenu>
-                                            <DropdownMenuTrigger className="rounded-full p-2 text-white/45 transition outline-none hover:bg-[var(--gc-l3)] hover:text-white">
+                                            <DropdownMenuTrigger
+                                                aria-label={tr(
+                                                    'Дії з учасником',
+                                                )}
+                                                className="rounded-full p-2 text-white/45 transition outline-none hover:bg-[var(--gc-l3)] hover:text-white"
+                                            >
                                                 <MoreHorizontal className="size-5" />
                                             </DropdownMenuTrigger>
                                             <DropdownMenuContent

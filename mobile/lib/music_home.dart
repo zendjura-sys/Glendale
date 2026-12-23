@@ -534,7 +534,7 @@ class _SongProgressState extends State<_SongProgress> {
     final value = (drag ?? widget.player.position.inMilliseconds / 1000).clamp(0.0, max);
     return Row(children: [
       Text(duration(value.toInt()), style: body(11, color: soft)),
-      Expanded(child: Slider(
+      Expanded(child: ControlLabel(tr('Позиція відтворення'), child: Slider(
         value: value,
         max: max,
         activeColor: accent,
@@ -545,7 +545,7 @@ class _SongProgressState extends State<_SongProgress> {
           setState(() => drag = null);
           widget.player.seek(Duration(milliseconds: (v * 1000).round()));
         },
-      )),
+      ))),
       Text(duration(widget.total), style: body(11, color: soft)),
     ]);
   }

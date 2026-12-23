@@ -152,7 +152,8 @@ function Playlists() {
                             {open.name}
                         </h3>
                         <p className="text-xs text-white/45">
-                            {open.owner} · {open.tracks_count} {tr('треків')}
+                            {open.owner} ·{' '}
+                            {tr('{n} треків', { n: open.tracks_count })}
                         </p>
                     </div>
                 </div>
@@ -205,7 +206,7 @@ function Playlists() {
                         {playlist.name}
                     </span>
                     <span className="block truncate text-xs text-white/45">
-                        {playlist.tracks_count} {tr('треків')}
+                        {tr('{n} треків', { n: playlist.tracks_count })}
                     </span>
                 </button>
             ))}

@@ -233,14 +233,14 @@ export default function MusicLibrary({
                     })}
                 </div>
             )}
-            <p className="am-footnote px-[var(--am-gutter)] pt-6 text-[var(--am-label3)]">
+            <p className="am-footnote px-[var(--am-gutter)] pt-6 text-[var(--am-label2)]">
                 <Clock3 className="mr-1 inline size-3.5" />
                 {tr(
                     'Тут останні 60 доданих альбомів, пісень і плейлистів.',
                 )}{' '}
                 <Link
                     href="/music/library/songs"
-                    className="text-[var(--am-accent)]"
+                    className="text-[var(--am-accent)] underline underline-offset-2"
                 >
                     {tr('Усі пісні')}
                 </Link>

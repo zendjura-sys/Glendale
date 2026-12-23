@@ -1640,7 +1640,7 @@ class _PixelAvatarScreenState extends State<PixelAvatarScreen> {
           const SizedBox(height: 12),
           Wrap(spacing: 8, runSpacing: 8, children: [
             for (final c in colors)
-              GestureDetector(
+              TapLabel(tr('Колір'), selected: !erase && brush == c, child: GestureDetector(
                 onTap: () => setState(() {
                   brush = c;
                   erase = false;
@@ -1652,7 +1652,7 @@ class _PixelAvatarScreenState extends State<PixelAvatarScreen> {
                   decoration: BoxDecoration(color: c, shape: BoxShape.circle),
                   child: !erase && brush == c ? Icon(Icons.check, size: 16, color: c.computeLuminance() > .4 ? Colors.black : Colors.white) : null,
                 ),
-              ),
+              )),
             RoundIcon(icon: LucideIcons.eraser, tooltip: tr('Гумка'), color: erase ? accent : muted, onTap: () => setState(() => erase = !erase), size: 32),
             RoundIcon(icon: LucideIcons.trash2, tooltip: tr('Очистити'), onTap: () => setState(() => pixels.fillRange(0, pixels.length, null)), size: 32),
           ]),

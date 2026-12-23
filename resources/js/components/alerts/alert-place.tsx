@@ -546,9 +546,9 @@ export function AlertPlacePicker({
 
     return (
         <div className="mt-4 grid gap-4 border-t border-[var(--gc-hairline)] pt-4">
-            <h3 className="text-sm font-semibold text-white">
+            <h2 className="text-sm font-semibold text-white">
                 {tr('Налаштування сповіщень тривог')}
-            </h3>
+            </h2>
             {!prefs.units_enabled && (
                 <p className="text-xs text-amber-300">
                     {tr(

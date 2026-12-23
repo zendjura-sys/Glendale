@@ -136,10 +136,10 @@ class _CommentsThreadState extends State<CommentsThread> {
                   Expanded(
                     child: Text(tr('Відповідь {v}', {'v': text(mapOf(replyTo!['user'])['first_name']) ?? ''}), style: body(12, color: muted)),
                   ),
-                  GestureDetector(
+                  TapLabel(tr('Скасувати'), child: GestureDetector(
                     onTap: () => setState(() => replyTo = null),
                     child: Icon(LucideIcons.x, size: 16, color: muted),
-                  ),
+                  )),
                 ],
               ),
             ),
@@ -253,10 +253,10 @@ class _CommentsThreadState extends State<CommentsThread> {
                                 onChanged: (thanked, _) => setState(() => comment['thanked'] = thanked),
                               ),
                             if (comment['can_delete'] == true)
-                              GestureDetector(
+                              TapLabel(tr('Видалити'), child: GestureDetector(
                                 onTap: () => _remove(comment),
                                 child: Icon(LucideIcons.trash2, size: 15, color: faint),
-                              ),
+                              )),
                           ],
                         ),
                       ),

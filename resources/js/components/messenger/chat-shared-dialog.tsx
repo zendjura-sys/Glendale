@@ -163,6 +163,9 @@ export function ChatSharedDialog({
                                         key={item.id}
                                         type="button"
                                         onClick={() => jump(item.message_id)}
+                                        aria-label={tr(
+                                            'Перейти до повідомлення',
+                                        )}
                                         className="group gc-solid-2 relative aspect-square overflow-hidden rounded-lg"
                                     >
                                         {item.type === 'video_note' ? (

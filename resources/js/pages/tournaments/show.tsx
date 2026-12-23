@@ -1344,6 +1344,7 @@ function ShareTournament({ id }: { id: number }) {
                         </p>
                         <div className="flex gap-2">
                             <input
+                                aria-label={tr('Посилання')}
                                 readOnly
                                 value={link}
                                 className="input-glass h-9 min-w-0 flex-1 rounded-xl px-3 text-xs text-white"
@@ -1367,6 +1368,7 @@ function ShareTournament({ id }: { id: number }) {
                             )}
                         </p>
                         <textarea
+                            aria-label={tr('Код для вставлення')}
                             data-plain
                             readOnly
                             value={code}

@@ -116,8 +116,8 @@ export function Toggle({
 const pillTones = {
     default: ' gc-solid-2 text-white/60',
     blue: 'border-gc-blue/30 bg-gc-blue/10 text-gc-sky',
-    violet: 'border-gc-purple/30 bg-gc-purple/10 text-[#d3b0ff]',
-    gold: ' bg-amber-300/10 text-amber-200',
+    violet: 'border-gc-purple/30 bg-gc-purple/10 text-(--gc-accent)',
+    gold: ' bg-(--gc-warning)/10 text-(--gc-warning)',
     green: ' bg-emerald-400/10 text-emerald-200',
     red: ' bg-red-400/10 text-red-400',
 };

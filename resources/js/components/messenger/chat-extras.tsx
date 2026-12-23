@@ -253,6 +253,7 @@ export function NoteDialog({
                     )}
                 </p>
                 <textarea
+                    aria-label={tr('Нотатка')}
                     value={text}
                     onChange={(e) => setText(e.target.value)}
                     maxLength={2000}

@@ -42,7 +42,7 @@ int _day(dynamic value) {
 String slotWhen(dynamic iso) {
   final dt = DateTime.tryParse(text(iso) ?? '')?.toLocal();
   if (dt == null) return '';
-  const short = ['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'нд'];
+  final short = [tr('пн'), tr('вт'), tr('ср'), tr('чт'), tr('пт'), tr('сб'), tr('нд')];
   return '${short[dt.weekday - 1]} ${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}';
 }
 

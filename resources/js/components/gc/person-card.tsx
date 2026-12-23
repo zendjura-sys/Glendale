@@ -153,6 +153,7 @@ function FriendMarkForm({ person }: { person: Person }) {
                 className="input-glass h-8 w-full rounded-lg px-2 text-xs text-white placeholder:text-white/30 focus:outline-none"
             />
             <select
+                aria-label={tr('Список друзів')}
                 value={list}
                 onChange={(event) =>
                     setList(event.target.value as FriendList | '')

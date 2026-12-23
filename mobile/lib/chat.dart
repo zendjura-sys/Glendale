@@ -951,7 +951,7 @@ class _ChatScreenState extends State<ChatScreen> {
             Padding(
               padding: const EdgeInsets.fromLTRB(4, 8, 6, 8),
               child: Row(children: [
-                IconButton(onPressed: () => context.canPop() ? context.pop() : context.go('/messages'), icon: NeonIcon(LucideIcons.arrowLeft, color: soft)),
+                IconButton(tooltip: tr('Назад'), onPressed: () => context.canPop() ? context.pop() : context.go('/messages'), icon: NeonIcon(LucideIcons.arrowLeft, color: soft)),
                 Expanded(
                   child: GestureDetector(
                     onTap: () => group ? _showMembers() : (peer != null ? context.push('/u/${peer['username']}') : null),
@@ -1167,7 +1167,7 @@ class _ChatScreenState extends State<ChatScreen> {
                     FitText(banner.$2, style: body(12.5, color: muted)),
                   ]),
                 ),
-                IconButton(
+                IconButton(tooltip: tr('Скасувати'), 
                   visualDensity: VisualDensity.compact,
                   onPressed: () => setState(() {
                     final wasEditing = editing != null;
@@ -1189,7 +1189,7 @@ class _ChatScreenState extends State<ChatScreen> {
                   for (var i = 0; i < images.length; i++)
                     _Pending(
                       onRemove: () => setState(() => images.removeAt(i)),
-                      child: GestureDetector(
+                      child: TapLabel(tr('Редагувати фото'), child: GestureDetector(
                         // Тап по фото — редактор скріншота: розмити ніки, стрілки, текст, обрізка.
                         onTap: AppScope.read(context).session.pluginOn('screenshot_editor')
                             ? () async {
@@ -1198,7 +1198,7 @@ class _ChatScreenState extends State<ChatScreen> {
                               }
                             : null,
                         child: ClipRRect(borderRadius: BorderRadius.circular(10), child: Image(image: XFileImage(images[i]), width: 56, height: 56, fit: BoxFit.cover)),
-                      ),
+                      )),
                     ),
                   for (var i = 0; i < files.length; i++)
                     _Pending(
@@ -1344,7 +1344,7 @@ class _ChatScreenState extends State<ChatScreen> {
             ? Row(mainAxisSize: MainAxisSize.min, children: [
                 if (aiWriter) AiWriterButton(input: input),
                 if (editing == null)
-                  IconButton(
+                  IconButton(tooltip: tr('Стікери'), 
                     visualDensity: VisualDensity.compact,
                     onPressed: _stickers,
                     icon: Icon(LucideIcons.smile, size: 20, color: muted),

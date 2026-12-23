@@ -8,18 +8,18 @@ import { tr } from '@/lib/i18n';
 const reactions = [
     { id: 'like', glyph: '❤️', label: 'Подобається' },
     { id: 'fire', glyph: '🔥', label: 'Вогонь' },
-    { id: 'laugh', glyph: '😂', label: 'Смішно' },
-    { id: 'gg', glyph: '🎮', label: 'Добре зіграно' },
-    { id: 'sad', glyph: '😢', label: 'Шкода' },
+    { id: 'laugh', glyph: '😂', label: tr('Смішно') },
+    { id: 'gg', glyph: '🎮', label: tr('Добре зіграно') },
+    { id: 'sad', glyph: '😢', label: tr('Шкода') },
 ] as const;
 
 /** Додаткові емоції GameCon+ (лише ставити; бачать їх усі). */
 const plusReactions = [
-    { id: 'love', glyph: '😍', label: 'Обожнюю' },
-    { id: 'wow', glyph: '😮', label: 'Вау' },
-    { id: 'clap', glyph: '👏', label: 'Браво' },
-    { id: 'skull', glyph: '💀', label: 'Я помер' },
-    { id: 'crown', glyph: '👑', label: 'Король' },
+    { id: 'love', glyph: '😍', label: tr('Обожнюю') },
+    { id: 'wow', glyph: '😮', label: tr('Вау') },
+    { id: 'clap', glyph: '👏', label: tr('Браво') },
+    { id: 'skull', glyph: '💀', label: tr('Я помер') },
+    { id: 'crown', glyph: '👑', label: tr('Король') },
 ] as const;
 
 const allReactions = [...reactions, ...plusReactions];
@@ -120,7 +120,7 @@ export function ReactionBar({
                 aria-haspopup="menu"
                 aria-expanded={open}
                 title={tr('Утримуйте, щоб обрати емоцію')}
-                aria-label={current ? tr(current.label) : tr('Подобається')}
+                aria-label={`${current ? tr(current.label) : tr('Подобається')}${count > 0 ? `: ${compactNumber(count)}` : ''}`}
                 onPointerDown={startHold}
                 onPointerUp={stopHold}
                 onPointerLeave={stopHold}
@@ -143,7 +143,7 @@ export function ReactionBar({
                 )}
             >
                 {current ? (
-                    <span className="text-base leading-none">
+                    <span aria-hidden className="text-base leading-none">
                         {current.glyph}
                     </span>
                 ) : (

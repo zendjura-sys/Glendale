@@ -77,6 +77,11 @@ function Shot({
     eager?: boolean;
 }) {
     const [width, height] = SHOTS[name];
+    // Одразу вантажимо лише кадр поточної теми; прихований кадр іншої теми чекає, доки його покажуть.
+    const current =
+        typeof document === 'undefined'
+            ? 'dark'
+            : document.documentElement.dataset.theme;
 
     return (
         <div className={className}>
@@ -87,7 +92,7 @@ function Shot({
                     alt={alt}
                     width={width}
                     height={height}
-                    loading={eager ? 'eager' : 'lazy'}
+                    loading={eager && theme === current ? 'eager' : 'lazy'}
                     decoding="async"
                     className={`gc-shot-${theme}`}
                 />

@@ -297,10 +297,10 @@ class _QueueTabState extends State<QueueTab> {
                   else
                     Row(children: [
                       if (bulkable.contains(intOf(r['id'])))
-                        Checkbox(
+                        ControlLabel(tr('Вибрати звіт'), child: Checkbox(
                           value: selected.contains(intOf(r['id'])),
                           onChanged: (v) => setState(() => v == true ? selected.add(intOf(r['id'])) : selected.remove(intOf(r['id']))),
-                        ),
+                        )),
                       Expanded(child: GhostButton(label: tr('Відхилити'), icon: LucideIcons.x, compact: true, color: dangerSoft, onPressed: () => _review(r, false))),
                       const SizedBox(width: 8),
                       Expanded(child: PrimaryButton(label: tr('Схвалити'), icon: LucideIcons.check, compact: true, onPressed: () => _review(r, true))),
@@ -450,7 +450,7 @@ class _BankTabState extends State<BankTab> {
                       icon: NeonIcon(LucideIcons.x, size: 18, color: muted),
                     ),
                   if (c['has_proof'] == true)
-                    IconButton(
+                    IconButton(tooltip: tr('Відкрити скріншот'), 
                       visualDensity: VisualDensity.compact,
                       onPressed: () => openAuthImages(context, [ctx.path('bank/cashouts/${c['id']}/proof')], 0),
                       icon: Icon(LucideIcons.image, size: 18, color: muted),
@@ -475,13 +475,13 @@ class _BankTabState extends State<BankTab> {
             ),
             Row(children: [
               Expanded(
-                child: Slider(
+                child: ControlLabel(tr('Кількість періодів'), child: Slider(
                   value: periods,
                   min: 1,
                   max: maxPeriods.toDouble(),
                   divisions: maxPeriods > 1 ? maxPeriods - 1 : null,
                   onChanged: maxPeriods > 1 ? (v) => setState(() => periods = v.roundToDouble()) : null,
-                ),
+                )),
               ),
               Text('${periods.round()} ${period == 'daily' ? 'дн.' : 'тиж.'}', style: body(13, weight: FontWeight.w700)),
             ]),
@@ -659,7 +659,7 @@ class WarehouseTab extends StatelessWidget {
     final ok = await showGcSheet<bool>(
       context,
       title: '${action == 'take' ? 'Взяти' : 'Покласти'}: ${item['name']}',
-      subtitle: tr('На складі {v} {v2}{v3}', {'v': item['quantity'], 'v2': item['unit'] ?? 'шт', 'v3': item['hourly_quota'] != null ? ' · квота ${item['hourly_quota']}/год' : ''}),
+      subtitle: tr('На складі {v} {v2}{v3}', {'v': item['quantity'], 'v2': item['unit'] ?? tr('шт'), 'v3': item['hourly_quota'] != null ? ' · ${tr('квота {n}/год', {'n': item['hourly_quota']})}' : ''}),
       builder: (sheet) => StatefulBuilder(
         builder: (context, set) => Padding(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
@@ -833,7 +833,7 @@ class WarehouseTab extends StatelessWidget {
                                     ),
                                   ),
                                   if (manage)
-                                    IconButton(
+                                    IconButton(tooltip: tr('Редагувати'), 
                                       visualDensity: VisualDensity.compact,
                                       onPressed: () => _editItem(context, item: item),
                                       icon: Icon(LucideIcons.pencil, size: 16, color: muted),
@@ -889,7 +889,7 @@ class WarehouseTab extends StatelessWidget {
                   ]),
                 ),
                 if (text(l['proof_url']) != null)
-                  IconButton(visualDensity: VisualDensity.compact, onPressed: () => openAuthImages(context, [sitePathOf(text(l['proof_url'])!)], 0), icon: Icon(LucideIcons.image, size: 18, color: muted)),
+                  IconButton(tooltip: tr('Відкрити скріншот'), visualDensity: VisualDensity.compact, onPressed: () => openAuthImages(context, [sitePathOf(text(l['proof_url'])!)], 0), icon: Icon(LucideIcons.image, size: 18, color: muted)),
               ]),
             ),
         ],
@@ -1098,7 +1098,7 @@ class _MembersTabState extends State<MembersTab> {
                 ].join(' · '),
                 trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                   if (m['balance'] != null) Text(hryvnia(m['balance']), style: body(12.5, color: green, weight: FontWeight.w700)),
-                  IconButton(visualDensity: VisualDensity.compact, onPressed: () => _manage(m), icon: Icon(LucideIcons.slidersHorizontal, size: 18, color: muted)),
+                  IconButton(tooltip: tr('Керувати учасником'), visualDensity: VisualDensity.compact, onPressed: () => _manage(m), icon: Icon(LucideIcons.slidersHorizontal, size: 18, color: muted)),
                 ]),
               ),
           ]),
@@ -1942,7 +1942,7 @@ class ShiftsTab extends StatelessWidget {
           const SizedBox(height: 10),
           Row(children: [
             Text(tr('Тривалість: {n} год', {'n': hours % 1 == 0 ? hours.toInt() : hours}), style: body(13.5)),
-            Expanded(child: Slider(value: hours, min: 0.5, max: 12, divisions: 23, onChanged: (v) => setSheet(() => hours = v))),
+            Expanded(child: ControlLabel(tr('Тривалість: {n} год', {'n': hours % 1 == 0 ? hours.toInt() : hours}), child: Slider(value: hours, min: 0.5, max: 12, divisions: 23, onChanged: (v) => setSheet(() => hours = v)))),
           ]),
           DropdownButtonFormField<String>(
             initialValue: goalType,

@@ -39,12 +39,16 @@ type Member = UserCard & { auto: boolean };
 
 /** Підказки для видів ролей. */
 const KIND_HINTS: Record<string, string> = {
-    regular:
+    regular: tr(
         'Звичайні титули на кшталт «old» — видаються вручну або за стажем.',
-    holiday: 'Діють лише між датами: «Новорічний 2027», «День незалежності».',
-    award: 'Нагороди за досягнення, рівень профілю чи підтримку GameCon.',
-    premium:
+    ),
+    holiday: tr(
+        'Діють лише між датами: «Новорічний 2027», «День незалежності».',
+    ),
+    award: tr('Нагороди за досягнення, рівень профілю чи підтримку GameCon.'),
+    premium: tr(
         'Для передплатників GameCon+ — з’являються й зникають разом із підпискою.',
+    ),
 };
 
 /** Правило, яке пропонується першим для кожного виду. */
@@ -493,6 +497,7 @@ function RoleForm({
                 <div className="flex flex-wrap items-center gap-2 text-xs text-white/55">
                     {tr('Діє з')}
                     <Input
+                        aria-label={tr('Діє з')}
                         type="date"
                         value={form.data.active_from}
                         onChange={(e) =>
@@ -502,6 +507,7 @@ function RoleForm({
                     />
                     {tr('до')}
                     <Input
+                        aria-label={tr('Діє до')}
                         type="date"
                         value={form.data.active_until}
                         onChange={(e) =>

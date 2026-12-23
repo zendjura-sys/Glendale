@@ -224,7 +224,7 @@ class _ScreenshotEditorScreenState extends State<ScreenshotEditorScreen> {
               const SizedBox(height: 8),
               Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                 for (final c in _colors)
-                  GestureDetector(
+                  TapLabel(tr('Колір'), selected: color == c, child: GestureDetector(
                     onTap: () => setState(() => color = c),
                     child: Container(
                       margin: const EdgeInsets.symmetric(horizontal: 5),
@@ -233,7 +233,7 @@ class _ScreenshotEditorScreenState extends State<ScreenshotEditorScreen> {
                       decoration: BoxDecoration(color: c, shape: BoxShape.circle),
                       child: color == c ? Icon(Icons.check, size: 16, color: c.computeLuminance() > .4 ? Colors.black : Colors.white) : null,
                     ),
-                  ),
+                  )),
               ]),
             ]),
           ),

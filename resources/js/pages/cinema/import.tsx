@@ -238,6 +238,7 @@ export default function AnimeImport({ preview }: Props) {
                                 >
                                     <input
                                         type="checkbox"
+                                        aria-label={r.title}
                                         disabled={!!r.current}
                                         checked={picked.has(r.movie_id)}
                                         onChange={(e) =>

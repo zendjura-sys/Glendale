@@ -71,6 +71,8 @@ export function ReviewCard({
                     <Link
                         href={review.movie.href}
                         className="w-16 shrink-0 overflow-hidden rounded-xl bg-white/[0.06]"
+                        tabIndex={-1}
+                        aria-hidden
                     >
                         {review.movie.poster && (
                             <img

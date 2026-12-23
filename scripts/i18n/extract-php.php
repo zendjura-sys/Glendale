@@ -41,6 +41,14 @@ function extractFile(string $code): array
 
             continue;
         }
+        // Опис і параметри консольних команд ($signature, $description) — не інтерфейс.
+        if (is_array($tokens[$i]) && $tokens[$i][0] === T_VARIABLE && in_array($tokens[$i][1], ['$signature', '$description'], true) && ($tokens[$i + 1] ?? null) === '=' && isConsoleCommand($tokens)) {
+            while ($i < $n && $tokens[$i] !== ';') {
+                $i++;
+            }
+
+            continue;
+        }
         if (isset($done[$i])) {
             continue;
         }
@@ -84,6 +92,18 @@ function extractFile(string $code): array
     }
 
     return $out;
+}
+
+/** Файл описує команду Artisan: має «protected $signature». */
+function isConsoleCommand(array $tokens): bool
+{
+    foreach ($tokens as $i => $t) {
+        if (is_array($t) && $t[0] === T_PROTECTED && is_array($tokens[$i + 1] ?? null) && $tokens[$i + 1][1] === '$signature') {
+            return true;
+        }
+    }
+
+    return false;
 }
 
 function hasCyrillicEncapsed(array $tokens, int $i): bool

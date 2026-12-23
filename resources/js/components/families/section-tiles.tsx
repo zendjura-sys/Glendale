@@ -5,7 +5,7 @@ import { X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
-import { clockTime, dayLabel } from '@/lib/format';
+import { clockTime, dayLabel, plural } from '@/lib/format';
 import { tr } from '@/lib/i18n';
 import { lineOfSection } from '@/lib/lines';
 import { uah } from '@/lib/money';
@@ -95,7 +95,11 @@ function live(
                 ? n(b.applications, tr('нових заявок'))
                 : {
                       value: String(props.family.members_count),
-                      note: tr('учасників'),
+                      note: plural(props.family.members_count, [
+                          'учасник',
+                          'учасники',
+                          'учасників',
+                      ]),
                   };
         case 'discipline':
             return p?.warns

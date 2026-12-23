@@ -34,7 +34,12 @@ export function ActivityHeatmap({ data }: { data: HeatmapData }) {
 
     return (
         <div>
-            <div className="overflow-x-auto pb-1">
+            <div
+                className="overflow-x-auto pb-1"
+                tabIndex={0}
+                role="region"
+                aria-label={tr('Активність за годинами')}
+            >
                 <div className="grid min-w-[560px] grid-cols-[28px_repeat(24,minmax(0,1fr))] gap-[3px]">
                     <span />
                     {Array.from({ length: 24 }, (_, hour) => (

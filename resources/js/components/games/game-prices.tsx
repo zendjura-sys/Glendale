@@ -379,7 +379,7 @@ export function GamePrices({
                 {tr('Ціни магазинів у доларах США — дані CheapShark.')}{' '}
                 <Link
                     href="/games/deals"
-                    className="text-white/55 underline-offset-2 hover:underline"
+                    className="text-white/60 underline underline-offset-2 hover:text-white"
                 >
                     {tr('Роздачі й мій список бажаного')}
                 </Link>

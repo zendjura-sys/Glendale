@@ -355,6 +355,7 @@ export function OverlayEditor({
                 </Row>
                 <Row label={tr('Заокруглення: {n}px', { n: cfg.radius })}>
                     <Range
+                        label={tr('Заокруглення: {n}px', { n: cfg.radius })}
                         min={0}
                         max={32}
                         value={cfg.radius}
@@ -363,6 +364,7 @@ export function OverlayEditor({
                 </Row>
                 <Row label={tr('Щільність скла: {n}%', { n: cfg.opacity })}>
                     <Range
+                        label={tr('Щільність скла: {n}%', { n: cfg.opacity })}
                         min={60}
                         max={100}
                         value={cfg.opacity}
@@ -428,6 +430,7 @@ export function OverlayEditor({
                 </Row>
                 <Row label={tr('Положення на краю: {n}%', { n: cfg.offset })}>
                     <Range
+                        label={tr('Положення на краю: {n}%', { n: cfg.offset })}
                         min={5}
                         max={95}
                         value={cfg.offset}
@@ -978,11 +981,13 @@ function Text({
 }
 
 export function Range({
+    label,
     min,
     max,
     value,
     onChange,
 }: {
+    label: string;
     min: number;
     max: number;
     value: number;
@@ -991,6 +996,7 @@ export function Range({
     return (
         <input
             type="range"
+            aria-label={label}
             min={min}
             max={max}
             value={value}

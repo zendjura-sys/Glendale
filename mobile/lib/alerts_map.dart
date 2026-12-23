@@ -317,7 +317,7 @@ class _AlertMapViewState extends State<AlertMapView> with SingleTickerProviderSt
     return LayoutBuilder(builder: (context, box) {
       final size = Size(box.maxWidth, box.maxHeight);
       if (g == null) return const LoadingSkeleton(like: SkeletonLike.map);
-      return GestureDetector(
+      return Semantics(image: true, label: tr('Мапа тривог'), child: GestureDetector(
         onTapUp: (d) => _tap(d.localPosition, size),
         child: AnimatedBuilder(
           animation: pulse,
@@ -338,7 +338,7 @@ class _AlertMapViewState extends State<AlertMapView> with SingleTickerProviderSt
           ),
         ),
         ),
-      );
+      ));
     });
   }
 }

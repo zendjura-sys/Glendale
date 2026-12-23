@@ -1,3 +1,4 @@
+import { plural } from '@/lib/format';
 import { Clapperboard } from 'lucide-react';
 import { Widget } from '@/components/gc/widget';
 import { tr } from '@/lib/i18n';
@@ -16,8 +17,11 @@ export type CinemaStatsData = {
 export function CinemaStats({ data }: { data: CinemaStatsData }) {
     const tiles: [string, string][] = [
         [String(data.watched), tr('переглянуто')],
-        [String(data.episodes), tr('серій')],
-        [`≈${data.hours}`, tr('годин')],
+        [
+            String(data.episodes),
+            plural(data.episodes, ['серія', 'серії', 'серій']),
+        ],
+        [`≈${data.hours}`, plural(data.hours, ['година', 'години', 'годин'])],
     ];
 
     return (

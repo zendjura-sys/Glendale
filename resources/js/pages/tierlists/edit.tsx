@@ -1,5 +1,5 @@
 import { Head, router } from '@inertiajs/react';
-import { Plus, X } from 'lucide-react';
+import { Palette, Plus, X } from 'lucide-react';
 import { useState } from 'react';
 import { DEFAULT_TIERS, TIER_COLORS } from '@/components/games/tier-colors';
 import type { Tier } from '@/components/games/tier-colors';
@@ -141,6 +141,7 @@ export default function TierListEdit({ list, game, colors }: Props) {
                     {tiers.map((tier, i) => (
                         <div
                             key={i}
+                            role="presentation"
                             onDragOver={(e) => e.preventDefault()}
                             onDrop={drop(i)}
                             onClick={() =>
@@ -173,34 +174,44 @@ export default function TierListEdit({ list, game, colors }: Props) {
                                     aria-label={tr('Назва рівня')}
                                     className="w-full bg-transparent text-center font-display text-xl font-bold text-black/80 outline-none"
                                 />
-                                <div
-                                    className="flex gap-0.5"
-                                    onClick={(e) => e.stopPropagation()}
+                                <button
+                                    type="button"
+                                    aria-label={tr('Змінити колір рівня')}
+                                    title={tr('Змінити колір рівня')}
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        setTiers(
+                                            tiers.map((t, j) =>
+                                                j === i
+                                                    ? {
+                                                          ...t,
+                                                          color: colors[
+                                                              (colors.indexOf(
+                                                                  t.color,
+                                                              ) +
+                                                                  1) %
+                                                                  colors.length
+                                                          ],
+                                                      }
+                                                    : t,
+                                            ),
+                                        );
+                                    }}
+                                    className="grid size-6 place-items-center rounded-md text-black/70 hover:bg-black/10"
                                 >
-                                    {colors.map((c) => (
-                                        <button
-                                            key={c}
-                                            type="button"
-                                            aria-label={c}
-                                            onClick={() =>
-                                                setTiers(
-                                                    tiers.map((t, j) =>
-                                                        j === i
-                                                            ? { ...t, color: c }
-                                                            : t,
-                                                    ),
-                                                )
-                                            }
-                                            className={cn(
-                                                'size-2 rounded-full ring-black/30',
-                                                TIER_COLORS[c],
-                                            )}
-                                        />
-                                    ))}
-                                </div>
+                                    <Palette className="size-4" />
+                                </button>
                             </div>
                             <div className="flex flex-1 flex-wrap content-center gap-1.5 p-2">
                                 {tier.items.map((item, j) => chip(item, i, j))}
+                                {picked && (
+                                    <button
+                                        type="button"
+                                        className="rounded-lg px-2.5 py-1.5 text-sm font-medium text-(--gc-accent) ring-1 ring-(--gc-hairline-strong)"
+                                    >
+                                        {tr('Сюди')}
+                                    </button>
+                                )}
                             </div>
                             {tiers.length > 2 && (
                                 <button
@@ -238,6 +249,7 @@ export default function TierListEdit({ list, game, colors }: Props) {
                 )}
 
                 <div
+                    role="presentation"
                     onDragOver={(e) => e.preventDefault()}
                     onDrop={drop(-1)}
                     onClick={() =>

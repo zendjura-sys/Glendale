@@ -118,7 +118,7 @@ export function MediaPostBlock({ post }: { post: PostItem }) {
                         type="button"
                         onClick={like}
                         aria-pressed={liked}
-                        aria-label={tr('Подобається')}
+                        aria-label={tr('Подобається: {n}', { n: likes })}
                         className={cn(
                             'gc-glass-s gc-glass-btn',
                             liked && 'is-on',
@@ -132,7 +132,9 @@ export function MediaPostBlock({ post }: { post: PostItem }) {
                     <Link
                         href={`/posts/${post.id}`}
                         className="gc-glass-s gc-glass-btn"
-                        aria-label={tr('Коментарі')}
+                        aria-label={tr('Коментарі: {n}', {
+                            n: post.comments_count,
+                        })}
                     >
                         <MessageCircle className="size-4" />
                         <span className="tabular-nums">

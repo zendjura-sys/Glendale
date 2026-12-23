@@ -506,6 +506,7 @@ function DepositPanel({
             </div>
             <div className="mt-3 flex items-center gap-3">
                 <input
+                    aria-label={tr('Кількість внесків')}
                     type="range"
                     min={1}
                     max={max}

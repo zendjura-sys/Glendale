@@ -464,6 +464,7 @@ function MoveDialog({
                 ))}
             </div>
             <input
+                aria-label={tr('Кількість')}
                 type="number"
                 min={1}
                 value={form.data.quantity}

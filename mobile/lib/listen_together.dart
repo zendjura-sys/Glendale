@@ -299,12 +299,12 @@ class _ListenScreenState extends State<ListenScreen> {
               Text(tr('Радіо наживо'), style: body(12, color: gold, weight: FontWeight.w700)),
             ],
             if (track.isNotEmpty && intOf(track['duration']) > 0) ...[
-              Slider(
+              ControlLabel(tr('Позиція відтворення'), child: Slider(
                 value: position.clamp(0, intOf(track['duration']).toDouble()).toDouble(),
                 max: intOf(track['duration']).toDouble().clamp(1, 86400).toDouble(),
                 onChanged: canControl ? (v) => player.seek(Duration(seconds: v.round())) : null,
                 onChangeEnd: canControl ? (v) => _act(() => api.post('$base/state', {'playing': playing, 'position': v})) : null,
-              ),
+              )),
               Row(children: [Text(_clock(position), style: body(12, color: faint)), const Spacer(), Text(_clock(intOf(track['duration'])), style: body(12, color: faint))]),
             ],
             if (track.isNotEmpty) ...[
@@ -419,7 +419,7 @@ class _ListenScreenState extends State<ListenScreen> {
                   ]),
                 ),
                 if (!ended && (canControl || mapOf(queue[i]['by'])['id'] == me?['id']))
-                  IconButton(
+                  IconButton(tooltip: tr('Прибрати з черги'), 
                     icon: Icon(LucideIcons.trash2, size: 17, color: faint),
                     onPressed: () => _act(() => api.delete('$base/queue/${queue[i]['index']}')),
                   ),

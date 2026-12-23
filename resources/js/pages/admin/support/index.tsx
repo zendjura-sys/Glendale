@@ -194,6 +194,7 @@ export default function AdminSupport({
                     />
                 </form>
                 <select
+                    aria-label={tr('Стан звернення')}
                     value={filters.status}
                     onChange={(e) => apply({ status: e.target.value })}
                     className={selectClass}
@@ -204,6 +205,7 @@ export default function AdminSupport({
                     <option value="closed">{tr('Закриті')}</option>
                 </select>
                 <select
+                    aria-label={tr('Тема звернення')}
                     value={filters.category}
                     onChange={(e) => apply({ category: e.target.value })}
                     className={selectClass}

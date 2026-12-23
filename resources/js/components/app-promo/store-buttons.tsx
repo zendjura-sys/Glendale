@@ -187,7 +187,7 @@ export const STORES: Record<
     },
     apk: {
         top: () => tr('Пряме завантаження'),
-        name: 'APK для Android',
+        name: tr('APK для Android'),
         mark: () => <Download className="size-5 text-sky-300" />,
         external: false,
     },

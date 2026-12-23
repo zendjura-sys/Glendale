@@ -490,10 +490,10 @@ class TournamentView extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(vertical: 8),
                 child: Row(children: [
                   if (text(s['proof_url']) != null)
-                    GestureDetector(
+                    TapLabel(tr('Відкрити скріншот'), child: GestureDetector(
                       onTap: () => _proof(context, text(s['proof_url'])!),
                       child: ClipRRect(borderRadius: BorderRadius.circular(8), child: NetImage(text(s['proof_url']), width: 64, height: 44)),
-                    )
+                    ))
                   else
                     Container(width: 64, height: 44, alignment: Alignment.center, decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(8)), child: Icon(LucideIcons.imageOff, size: 16, color: muted)),
                   const SizedBox(width: 10),
@@ -506,7 +506,7 @@ class TournamentView extends StatelessWidget {
                   ),
                   RoundIcon(icon: LucideIcons.check, onTap: () => _act(context, () => api.post(Api.site('/tournaments/$id/submissions/${s['id']}'), {'approve': true}))),
                   const SizedBox(width: 6),
-                  RoundIcon(icon: LucideIcons.x, onTap: () => _act(context, () => api.post(Api.site('/tournaments/$id/submissions/${s['id']}'), {'approve': false}))),
+                  RoundIcon(tooltip: tr('Відхилити'), icon: LucideIcons.x, onTap: () => _act(context, () => api.post(Api.site('/tournaments/$id/submissions/${s['id']}'), {'approve': false}))),
                 ]),
               ),
           ]),
@@ -621,7 +621,7 @@ class TournamentView extends StatelessWidget {
   void _proof(BuildContext context, String url) {
     showDialog<void>(
       context: context,
-      builder: (dialog) => GestureDetector(onTap: () => Navigator.pop(dialog), child: InteractiveViewer(child: NetImage(url, fit: BoxFit.contain))),
+      builder: (dialog) => TapLabel(tr('Закрити'), child: GestureDetector(onTap: () => Navigator.pop(dialog), child: InteractiveViewer(child: NetImage(url, fit: BoxFit.contain)))),
     );
   }
 }

@@ -56,7 +56,7 @@ export default function AdminModules({
         },
         {
             title: tr('У розробці'),
-            description: tr("З'являться в наступних етапах."),
+            description: tr('З’являться в наступних етапах.'),
             items: visible.filter((m) => !m.core && !m.available),
         },
     ].filter((g) => g.items.length > 0);

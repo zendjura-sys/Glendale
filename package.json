@@ -12,7 +12,8 @@
         "sdk:build": "vite build --config vite.sdk.config.ts",
         "sdk:check": "node scripts/check-sdk.mjs",
         "i18n:extract": "node scripts/i18n/extract.mjs",
-        "i18n:check": "node scripts/i18n/extract.mjs --check"
+        "a11y:check": "node scripts/a11y-scan.mjs",
+        "i18n:check": "node scripts/i18n/extract.mjs --check && node --test scripts/i18n/uk-count.test.mjs"
     },
     "dependencies": {
         "@fontsource-variable/manrope": "^5.3.0",

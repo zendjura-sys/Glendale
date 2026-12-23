@@ -35,6 +35,9 @@ const KIND: Record<
     game: { icon: Gamepad2, label: () => tr('Гра') },
 };
 
+/** Найменша ціль дотику (WCAG 2.2, 2.5.8). */
+const TARGET = 24;
+
 /** Логотип значка: картинка з розділу, а без неї — тег або іконка виду. */
 function Logo({ badge, size }: { badge: AffiliationBadge; size: number }) {
     const look = KIND[badge.kind] ?? KIND.game;
@@ -87,7 +90,10 @@ export function AffiliationBadges({
     const rest = badges.filter((b) => b.group !== first);
 
     return (
-        <span className={cn('inline-flex items-center gap-1', className)}>
+        <span
+            className={cn('inline-flex items-center', className)}
+            style={{ columnGap: Math.max(4, TARGET - size) }}
+        >
             {badges.map((badge) => (
                 <BadgeTip
                     key={`${badge.kind}-${badge.href}-${badge.name}`}
@@ -116,9 +122,12 @@ function MoreBadges({
     return (
         <DropdownMenu>
             <DropdownMenuTrigger
-                aria-label={tr('Усі значки')}
+                aria-label={tr('+{n}: усі значки', { n: badges.length })}
                 className="inline-flex items-center justify-center rounded-md bg-sky-500/15 px-1.5 text-[11px] font-bold text-sky-400 tabular-nums focus-visible:outline-2 focus-visible:outline-sky-400 sm:hidden"
-                style={{ height: size, minWidth: size }}
+                style={{
+                    height: Math.max(size, 24),
+                    minWidth: Math.max(size, 24),
+                }}
             >
                 +{badges.length}
             </DropdownMenuTrigger>
@@ -191,6 +200,9 @@ function BadgeTip({
     const look = KIND[badge.kind] ?? KIND.game;
     const external = /^https?:\/\//.test(badge.href);
     const trigger = <Logo badge={badge} size={size} />;
+    // Ціль дотику щонайменше 24 px: поля довкола значка не зсувають рядок.
+    const pad = Math.max(0, (TARGET - size) / 2);
+    const hit = { padding: pad, margin: -pad };
     const ring =
         'inline-flex rounded-md focus-visible:outline-2 focus-visible:outline-sky-400';
 
@@ -202,6 +214,7 @@ function BadgeTip({
                         tabIndex={0}
                         aria-label={badge.name}
                         className={cn(ring, className)}
+                        style={hit}
                     >
                         {trigger}
                     </span>
@@ -212,6 +225,7 @@ function BadgeTip({
                         rel="noreferrer"
                         aria-label={badge.name}
                         className={cn(ring, className)}
+                        style={hit}
                     >
                         {trigger}
                     </a>
@@ -220,6 +234,7 @@ function BadgeTip({
                         href={badge.href}
                         aria-label={badge.name}
                         className={cn(ring, className)}
+                        style={hit}
                     >
                         {trigger}
                     </Link>

@@ -125,7 +125,7 @@ export function ServerRow({ server }: { server: GtaServerCard }) {
 
     return (
         <article className="group flex animate-rise items-center gap-3.5 py-3.5 sm:gap-4">
-            <Link href={href} className="shrink-0">
+            <Link href={href} className="shrink-0" tabIndex={-1} aria-hidden>
                 <ServerIcon
                     name={server.name}
                     icon={server.icon}

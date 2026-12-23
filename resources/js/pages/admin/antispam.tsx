@@ -238,6 +238,7 @@ export default function AdminAntispam({
                             className={cn(field, 'h-10 font-mono')}
                         />
                         <select
+                            aria-label={tr('Строк')}
                             value={banForm.data.days}
                             onChange={(e) =>
                                 banForm.setData('days', e.target.value)

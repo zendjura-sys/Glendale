@@ -1,12 +1,17 @@
 import { Link, usePage } from '@inertiajs/react';
 import { ListSkeleton } from '@/components/gc/skeletons';
 import { Phone, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
-import { NumberPicker } from '@/components/phone/number-picker';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import { tr } from '@/lib/i18n';
 import type { PickerProps } from '@/lib/phones';
 import type { PhoneCard } from '@/types';
+
+const NumberPicker = lazy(() =>
+    import('@/components/phone/number-picker').then((module) => ({
+        default: module.NumberPicker,
+    })),
+);
 
 /**
  * Вікно для акаунтів без номера (зареєстрованих до появи номерів): те саме, що крок після реєстрації.
@@ -69,10 +74,20 @@ export function PhonePrompt() {
                     </button>
                 </header>
                 {props ? (
-                    <NumberPicker
-                        props={{ ...props, phone }}
-                        onPhone={setPhone}
-                    />
+                    <Suspense
+                        fallback={
+                            <ListSkeleton
+                                rows={3}
+                                avatar="square"
+                                card={false}
+                            />
+                        }
+                    >
+                        <NumberPicker
+                            props={{ ...props, phone }}
+                            onPhone={setPhone}
+                        />
+                    </Suspense>
                 ) : (
                     <ListSkeleton rows={3} avatar="square" card={false} />
                 )}

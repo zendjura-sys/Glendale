@@ -314,7 +314,12 @@ export function FamilyShell({
                         </div>
                     )}
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-3 p-3 sm:p-4">
-                        <Link href={base} className="shrink-0">
+                        <Link
+                            href={base}
+                            className="shrink-0"
+                            tabIndex={-1}
+                            aria-hidden
+                        >
                             <FamilyLogo family={family} size="md" />
                         </Link>
                         <div className="min-w-0 flex-1">

@@ -39,10 +39,10 @@ class _Pending extends StatelessWidget {
         Positioned(
           right: 2,
           top: 2,
-          child: GestureDetector(
+          child: TapLabel(tr('Прибрати'), child: GestureDetector(
             onTap: onRemove,
             child: Container(decoration: const BoxDecoration(color: Colors.black54, shape: BoxShape.circle), child: const Icon(LucideIcons.x, size: 14)),
-          ),
+          )),
         ),
       ]),
     );
@@ -195,7 +195,7 @@ class _StickerPickerState extends State<_StickerPicker> {
                   crossAxisSpacing: 8,
                   children: [
                     for (final sticker in maps(pack['stickers']))
-                      InkWell(borderRadius: BorderRadius.circular(12), onTap: () => widget.onSticker(sticker), child: StickerView(text(sticker['url']))),
+                      TapLabel(tr('Стікер'), child: InkWell(borderRadius: BorderRadius.circular(12), onTap: () => widget.onSticker(sticker), child: StickerView(text(sticker['url'])))),
                   ],
                 ),
         ),
@@ -365,7 +365,7 @@ class _GroupInfoState extends State<_GroupInfo> {
           onPressed: () => _restrict(member),
           icon: Icon(LucideIcons.gavel, color: muted, size: 18),
         ),
-      if (canRemove) IconButton(onPressed: () => _remove(member), icon: Icon(LucideIcons.userRoundMinus, color: muted, size: 20)),
+      if (canRemove) IconButton(tooltip: tr('Видалити учасника'), onPressed: () => _remove(member), icon: Icon(LucideIcons.userRoundMinus, color: muted, size: 20)),
     ]);
   }
 

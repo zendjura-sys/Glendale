@@ -853,7 +853,7 @@ class _VoiceClipState extends State<_VoiceClip> {
       padding: const EdgeInsets.only(bottom: 4),
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(mainAxisSize: MainAxisSize.min, children: [
-        GestureDetector(
+        TapLabel(playing ? tr('Пауза') : tr('Відтворити'), child: GestureDetector(
           onTap: _toggle,
           child: Container(
             width: 36,
@@ -861,7 +861,7 @@ class _VoiceClipState extends State<_VoiceClip> {
             decoration: BoxDecoration(color: widget.own ? fg.withValues(alpha: 0.24) : primary, shape: BoxShape.circle),
             child: Icon(playing ? LucideIcons.pause : LucideIcons.play, color: Colors.white, size: 22),
           ),
-        ),
+        )),
         const SizedBox(width: 8),
         SizedBox(
           width: 130,

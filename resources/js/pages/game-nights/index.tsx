@@ -125,6 +125,9 @@ export default function GameNightsIndex({
                                 {form.data.times.map((time, index) => (
                                     <div key={index} className="flex gap-2">
                                         <input
+                                            aria-label={tr('Варіант часу {n}', {
+                                                n: index + 1,
+                                            })}
                                             type="datetime-local"
                                             value={time}
                                             onChange={(e) =>

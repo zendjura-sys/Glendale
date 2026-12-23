@@ -184,7 +184,7 @@ export function PostCard({
                     <div className="flex flex-wrap items-center gap-x-1.5 text-[15px] leading-tight">
                         <Link
                             href={publisherHref}
-                            className="flex max-w-full min-w-0 flex-wrap items-center gap-1 font-semibold text-white hover:underline"
+                            className="flex min-h-6 max-w-full min-w-0 flex-wrap items-center gap-1 font-semibold text-white hover:underline"
                         >
                             {post.publisher ? (
                                 post.publisher.name
@@ -246,10 +246,10 @@ export function PostCard({
                             </>
                         )}
                     </div>
-                    <div className="mt-1 flex items-center gap-1.5 text-xs text-white/45">
+                    <div className="flex items-center gap-1.5 text-xs text-white/45">
                         <Link
                             href={`/posts/${post.id}`}
-                            className="hover:text-white/80"
+                            className="inline-flex min-h-6 items-center hover:text-white/80"
                         >
                             {timeAgo(post.created_at)}
                             {post.edited_at && <span> · {tr('змінено')}</span>}
@@ -589,6 +589,7 @@ export function PostCard({
                     }}
                 >
                     <textarea
+                        aria-label={tr('Текст запису')}
                         value={editBody}
                         onChange={(event) => setEditBody(event.target.value)}
                         rows={4}
@@ -939,7 +940,13 @@ export function PostCard({
                         !post.comments_enabled &&
                             'pointer-events-none opacity-40',
                     )}
-                    aria-label={tr('Коментарі')}
+                    aria-label={
+                        commentsCount > 0
+                            ? tr('Коментарі: {n}', {
+                                  n: compactNumber(commentsCount),
+                              })
+                            : tr('Коментарі')
+                    }
                 >
                     <MessageCircle className="size-[18px]" />
                     {commentsCount > 0 && (

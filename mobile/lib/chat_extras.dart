@@ -246,10 +246,10 @@ class _ViewOnceChipState extends State<ViewOnceChip> {
   Future<void> _show(Uint8List bytes) => showDialog<void>(
     context: context,
     barrierColor: Colors.black.withValues(alpha: 0.92),
-    builder: (dialog) => GestureDetector(
+    builder: (dialog) => TapLabel(tr('Закрити'), child: GestureDetector(
       onTap: () => Navigator.of(dialog).pop(),
       child: Center(child: InteractiveViewer(child: Image.memory(bytes, fit: BoxFit.contain))),
-    ),
+    )),
   );
 
   @override
@@ -537,7 +537,7 @@ class _ChatSharedPanelState extends State<ChatSharedPanel> {
             itemBuilder: (context, i) {
               final item = items[i];
               final url = absolute(item['url']);
-              return GestureDetector(
+              return TapLabel(tr('Відкрити'), child: GestureDetector(
                 onTap: () => _open(item),
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(10),
@@ -548,7 +548,7 @@ class _ChatSharedPanelState extends State<ChatSharedPanel> {
                         : NetImage(url),
                   ),
                 ),
-              );
+              ));
             },
           )
         : ListView.separated(

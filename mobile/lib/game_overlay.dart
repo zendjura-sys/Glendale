@@ -54,7 +54,7 @@ class GameOverlay {
         'friends': tr('Друзі'),
         'playing': tr('Хто з друзів у грі'),
         'chats': tr('Чати'),
-        'family': tr("Сім'я"),
+        'family': tr('Сім’я'),
         'voice': tr('Голосові кімнати'),
         'clans': tr('Клани'),
         'notifications': tr('Сповіщення'),

@@ -360,6 +360,7 @@ export function ReportForm({
                 {data.for === 'friend' && (
                     <div className="mt-2">
                         <select
+                            aria-label={tr('Кому допомогли')}
                             value={data.beneficiary_id}
                             onChange={(e) =>
                                 setData(

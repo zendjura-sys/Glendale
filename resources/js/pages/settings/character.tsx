@@ -58,39 +58,39 @@ const names = (list: { name: string }[]) => list.map((x) => x.name);
 const TABS: Tab[] = [
     {
         key: 'skin',
-        label: 'Шкіра',
+        label: tr('Шкіра'),
         groups: [{ part: 'skin', names: names(SKIN_PALETTES), zoom: 'card' }],
     },
     {
         key: 'head',
-        label: 'Голова',
+        label: tr('Голова'),
         groups: [{ part: 'head', names: names(HEAD_SHAPES), zoom: 'card' }],
     },
     {
         key: 'face',
-        label: 'Обличчя',
+        label: tr('Обличчя'),
         groups: [],
     },
     {
         key: 'hair',
-        label: 'Зачіска',
+        label: tr('Зачіска'),
         groups: [{ part: 'hair', names: names(HAIR_PRESETS), zoom: 'card' }],
     },
     {
         key: 'hairColor',
-        label: 'Колір волосся',
+        label: tr('Колір волосся'),
         groups: [
             { part: 'hairColor', names: names(HAIR_COLORS), zoom: 'card' },
         ],
     },
     {
         key: 'eyes',
-        label: 'Очі',
+        label: tr('Очі'),
         groups: [{ part: 'eyes', names: names(EYE_SHAPES), zoom: 'card' }],
     },
     {
         key: 'eyeColor',
-        label: 'Колір очей',
+        label: tr('Колір очей'),
         groups: [
             {
                 part: 'eyeColor',
@@ -101,75 +101,75 @@ const TABS: Tab[] = [
     },
     {
         key: 'brows',
-        label: 'Брови',
+        label: tr('Брови'),
         groups: [{ part: 'brows', names: names(BROW_PRESETS), zoom: 'card' }],
     },
     {
         key: 'nose',
-        label: 'Ніс',
+        label: tr('Ніс'),
         groups: [{ part: 'nose', names: names(NOSE_PRESETS), zoom: 'card' }],
     },
     {
         key: 'mouth',
-        label: 'Рот',
+        label: tr('Рот'),
         groups: [{ part: 'mouth', names: names(MOUTH_PRESETS), zoom: 'card' }],
     },
     {
         key: 'facialHair',
-        label: 'Борода й вуса',
+        label: tr('Борода й вуса'),
         groups: [
             {
                 part: 'facialHair',
                 names: names(FACIAL_HAIR_PRESETS),
                 zoom: 'card',
-                title: 'Борода',
+                title: tr('Борода'),
             },
             {
                 part: 'mustache',
                 names: names(MUSTACHE_PRESETS),
                 zoom: 'card',
-                title: 'Вуса',
+                title: tr('Вуса'),
             },
         ],
     },
     {
         key: 'extra',
-        label: 'Аксесуари',
+        label: tr('Аксесуари'),
         groups: [{ part: 'extra', names: names(ACCESSORIES), zoom: 'card' }],
     },
     {
         key: 'outfit',
-        label: 'Одяг і тло',
+        label: tr('Одяг і тло'),
         groups: [
             {
                 part: 'outfit',
                 names: names(OUTFIT_PRESETS),
                 zoom: 'body',
-                title: 'Одяг',
+                title: tr('Одяг'),
             },
             {
                 part: 'outfitColor',
                 names: OUTFIT_COLORS.map((_, i) => `${i + 1}`),
                 zoom: 'body',
-                title: 'Колір одягу',
+                title: tr('Колір одягу'),
             },
             {
                 part: 'bg',
                 names: BG_COLORS.map((_, i) => `${i + 1}`),
                 zoom: 'body',
-                title: 'Тло',
+                title: tr('Тло'),
             },
         ],
     },
 ];
 
 const LIP_NAMES = [
-    'Природний',
-    'Рожевий',
-    'Червоний',
-    'Ягідний',
-    'Нюд',
-    'Темний',
+    tr('Природний'),
+    tr('Рожевий'),
+    tr('Червоний'),
+    tr('Ягідний'),
+    tr('Нюд'),
+    tr('Темний'),
 ];
 
 /**
@@ -349,8 +349,8 @@ export default function CharacterEditor({
                         >
                             {(
                                 [
-                                    [0, 'Чоловічий'],
-                                    [1, 'Жіночий'],
+                                    [0, tr('Чоловічий')],
+                                    [1, tr('Жіночий')],
                                 ] as const
                             ).map(([g, label]) => (
                                 <button
@@ -728,10 +728,15 @@ const FACE_SLIDERS: {
     low: string;
     high: string;
 }[] = [
-    { key: 'eyeY', label: 'Очі — висота', low: 'Вище', high: 'Нижче' },
-    { key: 'eyeSpread', label: 'Очі — відстань', low: 'Ближче', high: 'Ширше' },
-    { key: 'noseY', label: 'Ніс — висота', low: 'Вище', high: 'Нижче' },
-    { key: 'mouthY', label: 'Рот — висота', low: 'Вище', high: 'Нижче' },
+    { key: 'eyeY', label: tr('Очі — висота'), low: 'Вище', high: 'Нижче' },
+    {
+        key: 'eyeSpread',
+        label: tr('Очі — відстань'),
+        low: tr('Ближче'),
+        high: tr('Ширше'),
+    },
+    { key: 'noseY', label: tr('Ніс — висота'), low: 'Вище', high: 'Нижче' },
+    { key: 'mouthY', label: tr('Рот — висота'), low: 'Вище', high: 'Нижче' },
 ];
 
 function FaceEditor({

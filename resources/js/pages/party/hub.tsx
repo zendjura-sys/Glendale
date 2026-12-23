@@ -608,6 +608,7 @@ function Trainings({
                     />
                     <div className="grid grid-cols-3 gap-2">
                         <select
+                            aria-label={tr('День тижня')}
                             className={field}
                             value={form.weekday}
                             onChange={(e) =>
@@ -624,6 +625,7 @@ function Trainings({
                             ))}
                         </select>
                         <input
+                            aria-label={tr('Час')}
                             type="time"
                             className={field}
                             value={form.time}
@@ -632,6 +634,7 @@ function Trainings({
                             }
                         />
                         <select
+                            aria-label={tr('Гра')}
                             className={field}
                             value={form.game}
                             onChange={(e) =>
@@ -789,6 +792,7 @@ function Challenges({
             {open ? (
                 <div className="space-y-2 rounded-xl bg-white/[0.03] p-3 ring-1 ring-white/[0.07]">
                     <input
+                        aria-label={tr('Назва виклику')}
                         className={field}
                         value={form.title}
                         maxLength={100}
@@ -798,6 +802,7 @@ function Challenges({
                     />
                     <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                         <select
+                            aria-label={tr('Гра')}
                             className={field}
                             value={form.game}
                             onChange={(e) =>
@@ -812,6 +817,7 @@ function Challenges({
                             ))}
                         </select>
                         <select
+                            aria-label={tr('Тривалість')}
                             className={field}
                             value={form.days}
                             onChange={(e) =>
@@ -828,6 +834,7 @@ function Challenges({
                             ))}
                         </select>
                         <select
+                            aria-label={tr('Як рахувати')}
                             className={field}
                             value={form.source}
                             onChange={(e) =>
@@ -940,6 +947,7 @@ function Boards({ list, maps }: { list: BoardCard[]; maps: Hub['maps'] }) {
         <div className="space-y-3">
             <div className="flex flex-wrap gap-2">
                 <select
+                    aria-label={tr('Карта')}
                     className={`${field} w-auto`}
                     value={map}
                     onChange={(e) => setMap(e.target.value)}
@@ -1131,6 +1139,7 @@ function Finder({ platforms }: { platforms: Platform[] }) {
                     {tr('Друзі зі Steam')}
                 </button>
                 <select
+                    aria-label={tr('Платформа')}
                     className={`${field} w-auto`}
                     value={platform}
                     onChange={(e) => setPlatform(e.target.value)}
@@ -1291,6 +1300,7 @@ function Accounts({
             )}
             <div className="flex flex-wrap gap-2">
                 <select
+                    aria-label={tr('Платформа')}
                     className={`${field} w-auto`}
                     value={platform}
                     onChange={(e) => setPlatform(e.target.value)}
@@ -1389,6 +1399,7 @@ function Recruit({
                             }
                         />
                         <select
+                            aria-label={tr('Гра для рангу')}
                             className={field}
                             value={form.rankGame}
                             onChange={(e) =>
@@ -1440,6 +1451,7 @@ function Recruit({
                     </p>
                     <div className="flex flex-wrap gap-2">
                         <select
+                            aria-label={tr('Гра')}
                             className={`${field} w-auto`}
                             value={query.game}
                             onChange={(e) =>
@@ -1532,16 +1544,16 @@ function Recruit({
 }
 
 const NAV: { id: string; label: string; feature: string }[] = [
-    { id: 'play', label: 'Грати зараз', feature: 'play_now' },
+    { id: 'play', label: tr('Грати зараз'), feature: 'play_now' },
     { id: 'friends', label: 'Друзі грають', feature: 'friends_playing' },
-    { id: 'hours', label: 'Коли вільний', feature: 'free_time' },
+    { id: 'hours', label: tr('Коли вільний'), feature: 'free_time' },
     { id: 'trainings', label: 'Тренування', feature: 'party_trainings' },
-    { id: 'challenges', label: 'Виклики', feature: 'friend_challenges' },
+    { id: 'challenges', label: tr('Виклики'), feature: 'friend_challenges' },
     { id: 'boards', label: 'Тактика', feature: 'tactic_board' },
     { id: 'nearby', label: 'Поруч', feature: 'players_nearby' },
     { id: 'finder', label: 'Знайти друзів', feature: 'friend_finder' },
-    { id: 'ids', label: 'ID в іграх', feature: 'game_accounts' },
-    { id: 'recruit', label: 'Анкета', feature: 'player_recruit' },
+    { id: 'ids', label: tr('ID в іграх'), feature: 'game_accounts' },
+    { id: 'recruit', label: tr('Анкета'), feature: 'player_recruit' },
 ];
 
 /** «Паті й гра з друзями»: усе, щоб швидко зібратися й грати разом. */
@@ -1595,7 +1607,9 @@ export default function PartyHubPage({ hub }: { hub: Hub }) {
                         id="play"
                         icon={<Zap />}
                         title="Хочу грати зараз"
-                        hint="Підберемо 1–4 людей онлайн у ту саму гру — і одразу голосова кімната."
+                        hint={tr(
+                            'Підберемо 1–4 людей онлайн у ту саму гру — і одразу голосова кімната.',
+                        )}
                     >
                         <PlayNow initial={hub.play_now} games={hub.games} />
                     </Section>
@@ -1613,8 +1627,10 @@ export default function PartyHubPage({ hub }: { hub: Hub }) {
                     <Section
                         id="hours"
                         icon={<CalendarClock />}
-                        title="Коли я вільний"
-                        hint="Позначте години для гри — підкажемо найкращий час для паті."
+                        title={tr('Коли я вільний')}
+                        hint={tr(
+                            'Позначте години для гри — підкажемо найкращий час для паті.',
+                        )}
                     >
                         <Hours initial={hub.hours} />
                     </Section>
@@ -1623,8 +1639,10 @@ export default function PartyHubPage({ hub }: { hub: Hub }) {
                     <Section
                         id="trainings"
                         icon={<Dumbbell />}
-                        title="Тренування з друзями"
-                        hint="Серія росте, лише коли прийшли всі. Пропуск бачать усі."
+                        title={tr('Тренування з друзями')}
+                        hint={tr(
+                            'Серія росте, лише коли прийшли всі. Пропуск бачать усі.',
+                        )}
                     >
                         <Trainings
                             initial={hub.trainings}
@@ -1637,8 +1655,8 @@ export default function PartyHubPage({ hub }: { hub: Hub }) {
                     <Section
                         id="challenges"
                         icon={<Trophy />}
-                        title="Виклики між друзями"
-                        hint="Переможця покажемо у стрічці."
+                        title={tr('Виклики між друзями')}
+                        hint={tr('Переможця покажемо у стрічці.')}
                     >
                         <Challenges
                             initial={hub.challenges}
@@ -1653,7 +1671,9 @@ export default function PartyHubPage({ hub }: { hub: Hub }) {
                         id="boards"
                         icon={<Swords />}
                         title="Тактична дошка"
-                        hint="Малюйте всією паті наживо: стрілки, точки, гранати."
+                        hint={tr(
+                            'Малюйте всією паті наживо: стрілки, точки, гранати.',
+                        )}
                     >
                         <Boards list={hub.boards} maps={hub.maps} />
                     </Section>
@@ -1662,8 +1682,10 @@ export default function PartyHubPage({ hub }: { hub: Hub }) {
                     <Section
                         id="nearby"
                         icon={<MapPin />}
-                        title="Хто поруч"
-                        hint="Гравці з вашого міста й сервера: паті з низьким пінгом і зустрічі."
+                        title={tr('Хто поруч')}
+                        hint={tr(
+                            'Гравці з вашого міста й сервера: паті з низьким пінгом і зустрічі.',
+                        )}
                     >
                         <NearbyBlock initial={hub.nearby} />
                     </Section>
@@ -1672,7 +1694,7 @@ export default function PartyHubPage({ hub }: { hub: Hub }) {
                     <Section
                         id="finder"
                         icon={<UserPlus />}
-                        title="Знайти друзів зі Steam, Discord, Xbox"
+                        title={tr('Знайти друзів зі Steam, Discord, Xbox')}
                     >
                         <Finder platforms={hub.platforms} />
                     </Section>
@@ -1681,8 +1703,10 @@ export default function PartyHubPage({ hub }: { hub: Hub }) {
                     <Section
                         id="ids"
                         icon={<IdCard />}
-                        title="ID в іграх"
-                        hint="Показуються на профілі — друзі копіюють одним натисканням."
+                        title={tr('ID в іграх')}
+                        hint={tr(
+                            'Показуються на профілі — друзі копіюють одним натисканням.',
+                        )}
                     >
                         <Accounts
                             initial={hub.accounts}
@@ -1694,8 +1718,10 @@ export default function PartyHubPage({ hub }: { hub: Hub }) {
                     <Section
                         id="recruit"
                         icon={<Users />}
-                        title="Анкета гравця"
-                        hint="Ролі, ранги й години — клани й сім’ї кличуть за анкетою."
+                        title={tr('Анкета гравця')}
+                        hint={tr(
+                            'Ролі, ранги й години — клани й сім’ї кличуть за анкетою.',
+                        )}
                     >
                         <Recruit initial={hub.recruit} games={hub.games} />
                     </Section>

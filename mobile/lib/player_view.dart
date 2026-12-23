@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'core/widgets/arctic_glass/arctic_glass.dart';
 import 'full_player.dart';
+import 'i18n.dart';
 import 'state.dart';
 import 'track_edit.dart';
 import 'theme.dart';
@@ -37,9 +38,9 @@ class MiniPlayer extends StatelessWidget {
     final track = player.current!;
     final total = player.duration.inMilliseconds;
     final progress = total == 0 ? 0.0 : (player.position.inMilliseconds / total).clamp(0.0, 1.0);
-    Widget control(IconData icon, VoidCallback onPressed, {Color? color, double size = 24}) => SizedBox.square(
+    Widget control(String tooltip, IconData icon, VoidCallback onPressed, {Color? color, double size = 24}) => SizedBox.square(
           dimension: 40,
-          child: IconButton(padding: EdgeInsets.zero, onPressed: onPressed, icon: Icon(icon, color: color ?? soft, size: size)),
+          child: IconButton(tooltip: tooltip, padding: EdgeInsets.zero, onPressed: onPressed, icon: Icon(icon, color: color ?? soft, size: size)),
         );
     return SizedBox(
       height: miniPlayerExtent,
@@ -76,10 +77,10 @@ class MiniPlayer extends StatelessWidget {
                             ],
                           ),
                         ),
-                        control(LucideIcons.skipBack, player.prev),
+                        control(tr('Попередня пісня'), LucideIcons.skipBack, player.prev),
                         RoundIcon(icon: player.playing ? LucideIcons.pause : LucideIcons.play, onTap: player.toggle, filled: true, size: 44, animate: player.playing),
-                        control(LucideIcons.skipForward, player.next),
-                        control(LucideIcons.x, player.stop, color: muted, size: 20),
+                        control(tr('Наступна пісня'), LucideIcons.skipForward, player.next),
+                        control(tr('Закрити плеєр'), LucideIcons.x, player.stop, color: muted, size: 20),
                       ],
                     ),
                   ),

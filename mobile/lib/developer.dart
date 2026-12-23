@@ -592,7 +592,7 @@ class _OverlayCompanionSheetState extends State<OverlayCompanionSheet> {
         ),
         _row(
           tr('Щільність скла: {n} %', {'n': density.round()}),
-          Slider(min: 60, max: 100, value: density.clamp(60, 100), onChanged: (v) => _set({'density': v.round()})),
+          ControlLabel(tr('Щільність скла: {n} %', {'n': density.round()}), child: Slider(min: 60, max: 100, value: density.clamp(60, 100), onChanged: (v) => _set({'density': v.round()}))),
           locked: !_can('density'),
         ),
         _row(

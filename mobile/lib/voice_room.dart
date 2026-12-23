@@ -822,7 +822,7 @@ class _VoiceRoomsPanelState extends State<VoiceRoomsPanel> {
               if (count > 0) Padding(padding: const EdgeInsets.only(left: 6), child: Text('$count', style: body(12.5, color: muted))),
               if (manage) ...[
                 const SizedBox(width: 4),
-                InkResponse(onTap: () => _roomMenu(room), radius: 18, child: Icon(LucideIcons.ellipsis, size: 18, color: faint)),
+                TapLabel(tr('Дії з кімнатою'), child: InkResponse(onTap: () => _roomMenu(room), radius: 18, child: Icon(LucideIcons.ellipsis, size: 18, color: faint))),
               ],
             ]),
           ),

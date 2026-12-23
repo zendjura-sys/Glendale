@@ -343,6 +343,7 @@ export default function List({
                     </DialogDescription>
                     <form onSubmit={save} className="space-y-3">
                         <input
+                            aria-label={tr('Назва добірки')}
                             value={form.title}
                             onChange={(e) =>
                                 setForm({ ...form, title: e.target.value })

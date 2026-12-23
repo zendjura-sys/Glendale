@@ -155,11 +155,12 @@ export default function AdminUsers({ users, filters, roles }: Props) {
                     <Input
                         value={q}
                         onChange={(e) => setQ(e.target.value)}
-                        placeholder={tr("Ім'я, логін, email або ID")}
+                        placeholder={tr('Ім’я, логін, email або ID')}
                         className="h-10 pl-10"
                     />
                 </form>
                 <select
+                    aria-label={tr('Роль')}
                     value={filters.role}
                     onChange={(e) => apply({ role: e.target.value })}
                     className={selectClass}
@@ -172,6 +173,7 @@ export default function AdminUsers({ users, filters, roles }: Props) {
                     ))}
                 </select>
                 <select
+                    aria-label={tr('Статус')}
                     value={filters.status}
                     onChange={(e) => apply({ status: e.target.value })}
                     className={selectClass}
@@ -183,6 +185,7 @@ export default function AdminUsers({ users, filters, roles }: Props) {
                     <option value="banned">{tr('Заблоковані')}</option>
                 </select>
                 <select
+                    aria-label={tr('Порядок')}
                     value={filters.sort}
                     onChange={(e) => apply({ sort: e.target.value })}
                     className={selectClass}
@@ -190,7 +193,7 @@ export default function AdminUsers({ users, filters, roles }: Props) {
                     <option value="newest">{tr('Спочатку нові')}</option>
                     <option value="oldest">{tr('Спочатку старі')}</option>
                     <option value="last_seen">{tr('За активністю')}</option>
-                    <option value="name">{tr("За ім'ям")}</option>
+                    <option value="name">{tr('За ім’ям')}</option>
                 </select>
             </div>
 
@@ -279,7 +282,9 @@ export default function AdminUsers({ users, filters, roles }: Props) {
                                 <th className="px-3 py-3 font-medium">
                                     {tr('Реєстрація')}
                                 </th>
-                                <th className="w-12 px-3 py-3" />
+                                <th className="w-12 px-3 py-3">
+                                    <span className="sr-only">{tr('Дії')}</span>
+                                </th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-white/[0.04]">
@@ -418,7 +423,13 @@ export default function AdminUsers({ users, filters, roles }: Props) {
                                         </td>
                                         <td className="px-3 py-3 text-right">
                                             <DropdownMenu>
-                                                <DropdownMenuTrigger className="flex size-8 items-center justify-center rounded-lg text-white/50 outline-none hover:bg-[var(--gc-l3)] hover:text-white">
+                                                <DropdownMenuTrigger
+                                                    aria-label={tr(
+                                                        'Дії: {name}',
+                                                        { name: u.name },
+                                                    )}
+                                                    className="flex size-8 items-center justify-center rounded-lg text-white/50 outline-none hover:bg-[var(--gc-l3)] hover:text-white"
+                                                >
                                                     <MoreHorizontal className="size-4" />
                                                 </DropdownMenuTrigger>
                                                 <DropdownMenuContent
@@ -556,7 +567,7 @@ export default function AdminUsers({ users, filters, roles }: Props) {
                     <Input
                         value={banReason}
                         onChange={(e) => setBanReason(e.target.value)}
-                        placeholder={tr("Причина (необов'язково)")}
+                        placeholder={tr('Причина (необов’язково)')}
                         maxLength={255}
                     />
                     <SpellcheckHints

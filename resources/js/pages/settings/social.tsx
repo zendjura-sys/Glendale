@@ -51,7 +51,7 @@ type Props = {
 };
 
 const BLOCK_LABEL: Record<string, string> = {
-    status: 'Рядок статусу',
+    status: tr('Рядок статусу'),
     voice: 'Голосовий статус',
     cards: 'Картки гравців',
     timeline: 'Хронологія',
@@ -68,9 +68,9 @@ const PRIVACY_LABEL: Record<string, string> = {
 };
 
 const STYLE_LABEL: Record<string, string> = {
-    pixel: 'Піксель-арт',
+    pixel: tr('Піксель-арт'),
     neon: 'Неон',
-    noir: 'Нуар',
+    noir: tr('Нуар'),
     fantasy: 'Фентезі',
     anime: 'Аніме',
 };

@@ -36,7 +36,7 @@ type Props = {
 
 const TABS: { id: Status; label: string }[] = [
     { id: 'pending', label: 'Заявки' },
-    { id: 'active', label: 'Діють' },
+    { id: 'active', label: tr('Діють') },
     { id: 'rejected', label: 'Відхилено' },
     { id: 'revoked', label: 'Завершено' },
 ];
@@ -79,6 +79,7 @@ function Decision({
                 />
             )}
             <select
+                aria-label={tr('Програма')}
                 className={field}
                 value={program}
                 onChange={(e) => setProgram(e.target.value)}

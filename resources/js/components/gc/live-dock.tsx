@@ -183,6 +183,7 @@ export function ComposeSheet() {
                     />
                     <m.div
                         role="dialog"
+                        aria-modal="true"
                         aria-label={tr('Новий допис')}
                         initial={reduce ? false : { y: 16, opacity: 0 }}
                         animate={{ y: 0, opacity: 1 }}
@@ -358,6 +359,7 @@ export function LiveDock({
                         />
                         <m.div
                             role="dialog"
+                            aria-modal="true"
                             aria-label={tr('Меню')}
                             initial={
                                 reduce
@@ -403,6 +405,7 @@ export function LiveDock({
                         />
                         <m.div
                             role="dialog"
+                            aria-modal="true"
                             aria-label={tr('Режим')}
                             initial={reduce ? false : { y: 24, opacity: 0 }}
                             animate={{ y: 0, opacity: 1 }}
@@ -425,7 +428,7 @@ export function LiveDock({
                 )}
             </AnimatePresence>
             <nav
-                aria-label={tr('Розділи')}
+                aria-label={header ? tr('Розділи') : tr('Швидкий доступ')}
                 className={header ? 'gc-header-nav' : 'gc-live-dock'}
                 {...modeGesture}
             >
@@ -503,11 +506,11 @@ export function LiveDock({
                                     } as object)}
                                     onClick={() => playNavTick()}
                                     aria-current={active ? 'page' : undefined}
-                                    title={item.label}
-                                    aria-label={
-                                        item.badge > 0
-                                            ? `${item.label}: ${item.badge}`
-                                            : item.label
+                                    title={
+                                        header
+                                            ? item.label
+                                            : (MOBILE_LABEL[item.key] ??
+                                              item.label)
                                     }
                                     className={cn(
                                         'gc-dock-item',
@@ -546,6 +549,13 @@ export function LiveDock({
                                             : (MOBILE_LABEL[item.key] ??
                                               item.label)}
                                     </span>
+                                    {item.badge > 0 && (
+                                        <span className="sr-only">
+                                            {tr('непрочитано: {n}', {
+                                                n: item.badge,
+                                            })}
+                                        </span>
+                                    )}
                                 </Link>
                             );
                             return !header &&

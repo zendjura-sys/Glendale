@@ -173,6 +173,7 @@ export function ModeContextSettings() {
                                 className="flex flex-wrap items-center gap-2 rounded-xl bg-foreground/[0.04] p-2.5"
                             >
                                 <select
+                                    aria-label={tr('Умова')}
                                     className={select}
                                     value={rule.when}
                                     onChange={(e) =>
@@ -260,6 +261,7 @@ export function ModeContextSettings() {
                                     →
                                 </span>
                                 <select
+                                    aria-label={tr('Режим')}
                                     className={select}
                                     value={rule.mode}
                                     onChange={(e) =>

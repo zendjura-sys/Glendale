@@ -26,7 +26,7 @@ export function ProfileSectionTabs({
         { key: 'main', label: 'Головне', icon: Home },
         { key: 'activity', label: 'Активність', icon: Gamepad2 },
         ...(wishlist
-            ? [{ key: 'wishlist' as const, label: 'Вішлист', icon: Heart }]
+            ? [{ key: 'wishlist' as const, label: tr('Вішлист'), icon: Heart }]
             : []),
     ];
 
@@ -94,7 +94,7 @@ type Wishlist = { games: (GameCard & { added_at: string | null })[] };
 
 const STATUS: Record<string, string> = {
     playing: 'Граю',
-    done: 'Пройдено',
+    done: tr('Пройдено'),
 };
 
 function isActivity(data: unknown): data is Activity {
@@ -508,8 +508,10 @@ export function ProfileSectionBody({
                 title={tr('Розділ недоступний')}
                 text={tr(
                     section === 'wishlist'
-                        ? 'Власник сторінки не показує вішлист.'
-                        : 'Не вдалося завантажити активність. Спробуйте ще раз.',
+                        ? tr('Власник сторінки не показує вішлист.')
+                        : tr(
+                              'Не вдалося завантажити активність. Спробуйте ще раз.',
+                          ),
                 )}
             />
         );

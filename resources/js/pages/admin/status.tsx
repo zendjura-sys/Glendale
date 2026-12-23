@@ -118,6 +118,7 @@ export default function AdminStatus({
                         />
                     </div>
                     <select
+                        aria-label={tr('Вплив')}
                         value={form.data.severity}
                         onChange={(e) =>
                             form.setData('severity', e.target.value)
@@ -235,6 +236,7 @@ function IncidentRow({
             {incident.status !== 'resolved' && (
                 <div className="mt-3 flex flex-wrap gap-2">
                     <select
+                        aria-label={tr('Стан')}
                         value={status}
                         onChange={(e) => setStatus(e.target.value)}
                         className={selectClass}

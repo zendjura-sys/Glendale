@@ -272,6 +272,7 @@ export default function FamilyQueue(props: Props) {
                                         <div
                                             key={r.id}
                                             data-index={i}
+                                            role="presentation"
                                             onClick={() => setIndex(i)}
                                             className={cn(
                                                 'flex cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-2 transition',
@@ -282,6 +283,13 @@ export default function FamilyQueue(props: Props) {
                                         >
                                             <input
                                                 type="checkbox"
+                                                aria-label={tr(
+                                                    'Вибрати звіт: {name}',
+                                                    {
+                                                        name: r.beneficiary
+                                                            .display,
+                                                    },
+                                                )}
                                                 checked={selected.includes(
                                                     r.id,
                                                 )}
@@ -296,14 +304,20 @@ export default function FamilyQueue(props: Props) {
                                                 className="size-4 accent-gc-indigo disabled:opacity-20"
                                             />
                                             <Icon className="size-4 shrink-0 text-amber-400" />
-                                            <div className="min-w-0 flex-1">
-                                                <div className="truncate font-mono text-xs text-white">
+                                            <button
+                                                type="button"
+                                                aria-current={
+                                                    i === index || undefined
+                                                }
+                                                className="min-w-0 flex-1 text-left"
+                                            >
+                                                <span className="block truncate font-mono text-xs text-white">
                                                     {r.beneficiary.display}
-                                                </div>
-                                                <div className="truncate text-xs text-white/45">
+                                                </span>
+                                                <span className="block truncate text-xs text-white/45">
                                                     {reportSummary(r)}
-                                                </div>
-                                            </div>
+                                                </span>
+                                            </button>
                                             {r.flags?.similar_reports && (
                                                 <AlertTriangle className="size-4 text-red-400" />
                                             )}
@@ -588,6 +602,7 @@ function ReportDetail({
                         key={p.id}
                         type="button"
                         onClick={() => setZoom(p.url)}
+                        aria-label={tr('Відкрити скріншот')}
                         className="aspect-video overflow-hidden rounded-xl bg-black/30"
                     >
                         <img
@@ -607,9 +622,20 @@ function ReportDetail({
 
             {zoom && (
                 <div
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label={tr('Скріншот звіту')}
+                    data-modal-dismiss
                     className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4"
                     onClick={() => setZoom(null)}
                 >
+                    <button
+                        type="button"
+                        aria-label={tr('Закрити')}
+                        className="absolute top-4 right-4 rounded-full bg-white/10 p-2 text-white"
+                    >
+                        <X className="size-5" />
+                    </button>
                     <img
                         loading="lazy"
                         decoding="async"

@@ -204,6 +204,7 @@ export default function AdminSiteEvents({
                             {tr('Спільна мета (необов’язково)')}
                             <div className="flex gap-2">
                                 <select
+                                    aria-label={tr('Спільна мета')}
                                     className={`${selectClass} flex-1`}
                                     value={draft.goal_metric ?? ''}
                                     onChange={(e) =>
@@ -220,6 +221,7 @@ export default function AdminSiteEvents({
                                     ))}
                                 </select>
                                 <Input
+                                    aria-label={tr('Скільки треба')}
                                     type="number"
                                     min={1}
                                     className="w-28"
@@ -260,6 +262,9 @@ export default function AdminSiteEvents({
                         {draft.tasks.map((t, i) => (
                             <div key={i} className="flex gap-2">
                                 <select
+                                    aria-label={tr('Завдання {n}', {
+                                        n: i + 1,
+                                    })}
                                     className={`${selectClass} flex-1`}
                                     value={t.metric}
                                     onChange={(e) =>
@@ -283,6 +288,10 @@ export default function AdminSiteEvents({
                                     ))}
                                 </select>
                                 <Input
+                                    aria-label={tr(
+                                        'Завдання {n}: скільки разів',
+                                        { n: i + 1 },
+                                    )}
                                     type="number"
                                     min={1}
                                     max={1000}

@@ -407,7 +407,7 @@ class _PostCardState extends State<PostCard> {
                     ],
                   ),
                 ),
-                IconButton(
+                IconButton(tooltip: tr('Дії з дописом'), 
                   onPressed: _menu,
                   icon: Icon(LucideIcons.ellipsis, color: muted),
                   visualDensity: VisualDensity.compact,

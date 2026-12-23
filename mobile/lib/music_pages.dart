@@ -175,7 +175,7 @@ class _HeroButton extends StatelessWidget {
             width: filled ? 52 : 44,
             height: filled ? 52 : 44,
             decoration: BoxDecoration(shape: BoxShape.circle, color: filled ? primary : Colors.white.withValues(alpha: 0.2)),
-            child: Icon(icon, color: Colors.white, size: filled ? 24 : 20),
+            child: Icon(icon, color: filled ? badgeForeground(primary) : Colors.white, size: filled ? 24 : 20),
           ),
         ),
       ),

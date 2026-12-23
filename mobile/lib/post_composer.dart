@@ -286,14 +286,14 @@ class _ComposerState extends State<Composer> {
         Positioned(
           right: 6,
           top: 6,
-          child: GestureDetector(
+          child: TapLabel(tr('Прибрати'), child: GestureDetector(
             onTap: onRemove,
             child: Container(
               padding: const EdgeInsets.all(4),
               decoration: const BoxDecoration(color: Colors.black54, shape: BoxShape.circle),
               child: const Icon(LucideIcons.x, size: 14, color: Colors.white),
             ),
-          ),
+          )),
         ),
       ],
     );

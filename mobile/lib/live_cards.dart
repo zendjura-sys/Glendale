@@ -44,7 +44,7 @@ class LiveCards {
         'id': 'live-shift',
         'url': '/families/$slug?tab=shifts',
         'actions': [
-          {'key': 'check_out', 'label': 'Закінчив', 'path': '/f/$slug/shifts/$shift/check-out', 'method': 'POST', 'done': 'Зміну завершено — час у підсумку.'},
+          {'key': 'check_out', 'label': tr('Закінчив'), 'path': '/f/$slug/shifts/$shift/check-out', 'method': 'POST', 'done': tr('Зміну завершено. Час у підсумку.')},
         ],
       };
 

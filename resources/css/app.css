@@ -1,4 +1,4 @@
-@import 'tailwindcss';
+@import 'tailwindcss' source('../js');
 @import 'tw-animate-css';
 /* Уся історія компонентів і сторінок. */
 @import './base.css';
@@ -6,3 +6,5 @@
 @import './lines.css';
 /* Таблиці адмінки картками на телефоні. */
 @import './admin-mobile.css';
+/* Доступність: контраст і розмір цілей. */
+@import './a11y.css';

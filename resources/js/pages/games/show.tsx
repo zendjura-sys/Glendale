@@ -262,7 +262,7 @@ function Score({
             <p className="text-xs text-white/55">{label}</p>
             {count ? (
                 <p className="text-xs text-white/35">
-                    {count} {tr('оцінок')}
+                    {tr('{n} оцінок', { n: count })}
                 </p>
             ) : null}
         </div>
@@ -881,6 +881,7 @@ export default function GameShow({
                                 key={s}
                                 type="button"
                                 onClick={() => setShot(s)}
+                                aria-label={tr('Відкрити знімок гри')}
                                 className="h-32 w-56 shrink-0 overflow-hidden rounded-2xl bg-black"
                             >
                                 <img
@@ -1398,6 +1399,10 @@ export default function GameShow({
 
             {(video || shot) && (
                 <div
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label={video ? tr('Трейлер') : tr('Знімок гри')}
+                    data-modal-dismiss
                     className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4"
                     onClick={() => {
                         setVideo(null);

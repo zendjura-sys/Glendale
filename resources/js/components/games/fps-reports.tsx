@@ -176,6 +176,7 @@ export function FpsReports({ slug }: { slug: string }) {
                             className={cn(select, 'h-10')}
                         />
                         <select
+                            aria-label={tr('Роздільна здатність')}
                             value={form.resolution}
                             onChange={(e) =>
                                 setForm({ ...form, resolution: e.target.value })
@@ -189,6 +190,7 @@ export function FpsReports({ slug }: { slug: string }) {
                             ))}
                         </select>
                         <select
+                            aria-label={tr('Якість графіки')}
                             value={form.preset}
                             onChange={(e) =>
                                 setForm({ ...form, preset: e.target.value })

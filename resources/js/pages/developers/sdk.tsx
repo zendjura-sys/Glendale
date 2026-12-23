@@ -257,6 +257,9 @@ window.postMessage({ target: 'gamecon-sdk', cmd: 'setBusy', args: [true] }, '*')
                             label={tr('Щільність скла: {n}%', { n: density })}
                         >
                             <Range
+                                label={tr('Щільність скла: {n}%', {
+                                    n: density,
+                                })}
                                 min={60}
                                 max={100}
                                 value={density}

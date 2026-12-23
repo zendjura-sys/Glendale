@@ -132,9 +132,15 @@ export function NotificationsMenu() {
                 setOpen(false);
             }
         };
+        const onKey = (event: KeyboardEvent) =>
+            event.key === 'Escape' && setOpen(false);
         window.addEventListener('mousedown', onClick);
+        window.addEventListener('keydown', onKey);
 
-        return () => window.removeEventListener('mousedown', onClick);
+        return () => {
+            window.removeEventListener('mousedown', onClick);
+            window.removeEventListener('keydown', onKey);
+        };
     }, []);
 
     const toggle = () => {
@@ -169,6 +175,8 @@ export function NotificationsMenu() {
             <button
                 type="button"
                 onClick={toggle}
+                aria-expanded={open}
+                aria-haspopup="dialog"
                 className={cn(
                     'gc-icon-button relative flex size-10 items-center justify-center rounded-xl transition',
                     open && 'bg-white/[0.07] text-white',
@@ -201,6 +209,9 @@ export function NotificationsMenu() {
                         />
                         <div
                             ref={panelRef}
+                            role="dialog"
+                            aria-modal="true"
+                            aria-label={tr('Сповіщення')}
                             style={
                                 {
                                     '--nt': `${anchor.top}px`,
@@ -234,7 +245,7 @@ export function NotificationsMenu() {
                                         <Bell className="mx-auto mb-3 size-8 text-white/20" />
                                         <p className="text-sm text-white/50">
                                             {tr(
-                                                "Поки що тихо. Тут з'являться лайки, коментарі та заявки.",
+                                                'Поки що тихо. Тут з’являться лайки, коментарі та заявки.',
                                             )}
                                         </p>
                                     </div>

@@ -135,6 +135,8 @@ export default function GameNews({ items, next, games, mode, patches }: Props) {
                                 <Link
                                     href={`/games/${n.game.slug}`}
                                     className="size-14 shrink-0 overflow-hidden rounded-xl bg-white/5"
+                                    tabIndex={-1}
+                                    aria-hidden
                                 >
                                     {n.game.cover && (
                                         <img

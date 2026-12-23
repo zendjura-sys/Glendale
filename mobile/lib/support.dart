@@ -489,7 +489,7 @@ class _SupportTicketScreenState extends State<SupportTicketScreen> {
                 child: Row(children: [
                   Expanded(child: Text(tr('Як вам допомогли?'), style: body(14))),
                   for (var n = 1; n <= 5; n++)
-                    IconButton(
+                    IconButton(tooltip: tr('Оцінка {n} з 5', {'n': n}), 
                       visualDensity: VisualDensity.compact,
                       icon: Icon(LucideIcons.star, size: 22, color: n <= (t['rating'] as int? ?? 0) ? const Color(0xFFF5C542) : muted),
                       onPressed: () async {

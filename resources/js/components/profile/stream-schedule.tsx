@@ -134,6 +134,7 @@ export function StreamSchedule({
                                 className="grid grid-cols-[1fr_6.5rem_auto] gap-2 sm:grid-cols-[9rem_6.5rem_1fr_auto]"
                             >
                                 <select
+                                    aria-label={tr('День тижня')}
                                     value={slot.day}
                                     onChange={(e) =>
                                         setForm(
@@ -158,6 +159,7 @@ export function StreamSchedule({
                                     ))}
                                 </select>
                                 <input
+                                    aria-label={tr('Час')}
                                     type="time"
                                     value={slot.time}
                                     onChange={(e) =>

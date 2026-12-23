@@ -169,6 +169,9 @@ export function Thread({
                                         <a
                                             key={url}
                                             href={url}
+                                            aria-label={tr(
+                                                'Відкрити вкладення',
+                                            )}
                                             target="_blank"
                                             rel="noreferrer"
                                         >

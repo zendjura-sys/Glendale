@@ -605,7 +605,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
       const TwoFactorCard(),
       const SizedBox(height: 12),
       Glass(
-        border: danger.withValues(alpha: 0.3),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           CardTitle(tr('Видалення акаунта'), icon: LucideIcons.triangleAlert),
           const SizedBox(height: 8),
@@ -729,7 +728,7 @@ class NavEditor extends StatelessWidget {
                 ),
                 const SizedBox(height: 12),
                 _NavPreview(tabs: session.navTabs),
-                if (session.savingNavigation) const LinearProgressIndicator(),
+                if (session.savingNavigation) Padding(padding: const EdgeInsets.only(top: 6), child: Semantics(liveRegion: true, child: Text(tr('Зберігаємо…'), style: body(12, color: muted)))),
                 for (final zone in NavZone.values) group(zone),
                 const SizedBox(height: 8),
                 GhostButton(label: tr('Повернути як було'), icon: LucideIcons.rotateCcw, compact: true, onPressed: () => run(session.resetNavigation())),
@@ -1259,6 +1258,6 @@ class SettingsGroupLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
         padding: EdgeInsets.only(top: first ? 0 : 18, bottom: 8, left: 4),
-        child: Text(label.toUpperCase(), style: body(11.5, color: faint, weight: FontWeight.w700).copyWith(letterSpacing: 0.6)),
+        child: Text(label, style: body(13, color: muted, weight: FontWeight.w600)),
       );
 }

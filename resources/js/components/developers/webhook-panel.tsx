@@ -25,14 +25,17 @@ export type WebhookInfo = {
 
 const EVENTS: [string, string][] = [
     ['app.authorized', 'Людина підключила застосунок'],
-    ['app.revoked', 'Людина відключила застосунок'],
-    ['post.created', 'Новий публічний пост людини (потрібен posts:read)'],
+    ['app.revoked', tr('Людина відключила застосунок')],
+    ['post.created', tr('Новий публічний пост людини (потрібен posts:read)')],
     ['GUILD_CREATE', 'Бота встановили в групу чи ЛС'],
-    ['GUILD_DELETE', 'Бота прибрали'],
-    ['MESSAGE_CREATE', 'Нове повідомлення в каналі бота'],
+    ['GUILD_DELETE', tr('Бота прибрали')],
+    ['MESSAGE_CREATE', tr('Нове повідомлення в каналі бота')],
     ['MESSAGE_UPDATE', 'Повідомлення змінено'],
     ['MESSAGE_DELETE', 'Повідомлення видалено'],
-    ['INTERACTION_CREATE', 'Команда чи кнопка (без Interactions Endpoint URL)'],
+    [
+        'INTERACTION_CREATE',
+        tr('Команда чи кнопка (без Interactions Endpoint URL)'),
+    ],
 ];
 
 /** Вебхук застосунку: адреса, події, секрет підпису, тестовий виклик і журнал доставок. */

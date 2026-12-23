@@ -111,7 +111,7 @@ export function AlbumDialog({
                         }
                         maxLength={500}
                         rows={3}
-                        placeholder={tr("Необов'язково")}
+                        placeholder={tr('Необов’язково')}
                         className="input-glass mt-1.5 w-full resize-none rounded-xl px-3.5 py-2.5 text-sm text-white placeholder:text-white/30 focus:outline-none"
                     />
                 </label>

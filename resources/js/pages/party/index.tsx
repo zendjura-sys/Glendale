@@ -537,6 +537,9 @@ export default function PartyBoard({ parties, filters, options }: Props) {
                                 {form.data.time_options.map((time, index) => (
                                     <div key={index} className="flex gap-2">
                                         <input
+                                            aria-label={tr('Варіант часу {n}', {
+                                                n: index + 1,
+                                            })}
                                             type="datetime-local"
                                             value={time}
                                             min={localInput(new Date())}
@@ -608,6 +611,7 @@ export default function PartyBoard({ parties, filters, options }: Props) {
                         )}
                         {later && (
                             <input
+                                aria-label={tr('Коли')}
                                 type="datetime-local"
                                 value={form.data.starts_at}
                                 min={localInput(new Date())}

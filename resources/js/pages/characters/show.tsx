@@ -251,6 +251,10 @@ export default function CharacterShow({
                                         <button
                                             type="button"
                                             onClick={() => setOpen(index)}
+                                            aria-label={tr(
+                                                'Відкрити фото {n}',
+                                                { n: index + 1 },
+                                            )}
                                             className="block w-full"
                                         >
                                             <img

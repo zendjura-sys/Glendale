@@ -428,7 +428,7 @@ class _CatalogSearchState extends State<CatalogSearch> {
       if (searching)
         Padding(
           padding: const EdgeInsets.only(top: 8),
-          child: Row(children: [const SizedBox.square(dimension: 14, child: CircularProgressIndicator(strokeWidth: 2)), const SizedBox(width: 8), Text(tr('Шукаю в каталозі…'), style: body(12.5, color: muted))]),
+          child: Row(children: [Icon(LucideIcons.search, size: 14, color: muted), const SizedBox(width: 8), Text(tr('Шукаю в каталозі…'), style: body(12.5, color: muted))]),
         ),
       if (note != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text(note!, style: body(12, color: muted))),
       for (final tags in results)

@@ -71,10 +71,13 @@ const TONE_DOT: Record<Tone, string> = {
 const STATUS: Record<Banner['status'], { label: string; className: string }> = {
     draft: { label: 'Чернетка', className: 'gc-solid-2 text-(--gc-text-2)' },
     running: {
-        label: 'Іде тест',
+        label: tr('Іде тест'),
         className: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300',
     },
-    stopped: { label: 'Зупинено', className: 'gc-solid-2 text-(--gc-text-2)' },
+    stopped: {
+        label: tr('Зупинено'),
+        className: 'gc-solid-2 text-(--gc-text-2)',
+    },
 };
 
 const blank = (tone: Tone): DraftVariant => ({

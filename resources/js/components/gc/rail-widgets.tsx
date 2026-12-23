@@ -96,9 +96,7 @@ export function useRail(enabled = true) {
 function Heading({ title, count }: { title: string; count: number }) {
     return (
         <div className="mb-2 flex items-center justify-between px-1">
-            <h3 className="text-xs font-semibold tracking-wide text-white/45 uppercase">
-                {title}
-            </h3>
+            <h2 className="text-sm font-semibold text-white/60">{title}</h2>
             {count > 0 && (
                 <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--vkui--color_background_accent)] px-1.5 text-[11px] font-bold text-white tabular-nums">
                     {count}

@@ -105,7 +105,7 @@ export function TitleDesktop({
                             <Link
                                 key={g}
                                 href={`/cinema?genre=${encodeURIComponent(g)}`}
-                                className="text-primary hover:underline"
+                                className="inline-block min-h-6 leading-6 text-primary hover:underline"
                             >
                                 {g}
                                 {i < movie.genres.length - 1 && ','}

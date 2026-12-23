@@ -118,7 +118,7 @@ export default function Profile({
                     title={tr('Основне')}
                     description={tr('Так вас бачать інші учасники')}
                 >
-                    <SettingsRow label={tr("Ім'я")} htmlFor="first_name" stack>
+                    <SettingsRow label={tr('Ім’я')} htmlFor="first_name" stack>
                         <div className="grid w-full gap-1">
                             <Input
                                 id="first_name"

@@ -50,7 +50,7 @@ export function RewardIcon({
                             backgroundImage: `linear-gradient(135deg, ${colors.length > 1 ? colors.join(', ') : `${colors[0]}, ${colors[0]}`})`,
                         }}
                     >
-                        <span className="block size-full rounded-full bg-void" />
+                        <span className="block size-full rounded-full bg-(--gc-l1)" />
                     </span>
                 </span>
             );

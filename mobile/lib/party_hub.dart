@@ -1239,7 +1239,7 @@ class _TacticBoardScreenState extends State<TacticBoardScreen> {
           Row(
             children: [
               for (final c in colors)
-                GestureDetector(
+                TapLabel(tr('Колір'), selected: color == c, child: GestureDetector(
                   onTap: () => setState(() => color = c),
                   child: Container(
                     width: 28,
@@ -1251,7 +1251,7 @@ class _TacticBoardScreenState extends State<TacticBoardScreen> {
                     ),
                     child: color == c ? Icon(Icons.check, size: 16, color: hexColor(c).computeLuminance() > .4 ? Colors.black : Colors.white) : null,
                   ),
-                ),
+                )),
               const Spacer(),
               IconButton(icon: const Icon(LucideIcons.undo2), tooltip: tr('Скасувати'), onPressed: () => _send(() => api.post(Api.site('/party/boards/${widget.id}/undo')))),
               IconButton(icon: const Icon(LucideIcons.trash2), tooltip: tr('Очистити'), onPressed: () => _send(() => api.delete(Api.site('/party/boards/${widget.id}/strokes')))),

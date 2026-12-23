@@ -286,7 +286,12 @@ export function TrackList({
                             </span>
 
                             <DropdownMenu>
-                                <DropdownMenuTrigger className="flex size-8 items-center justify-center rounded-full text-white/40 transition outline-none hover:bg-white/10 hover:text-white data-[state=open]:bg-white/10">
+                                <DropdownMenuTrigger
+                                    aria-label={tr('Дії з піснею {title}', {
+                                        title: track.title,
+                                    })}
+                                    className="flex size-8 items-center justify-center rounded-full text-white/40 transition outline-none hover:bg-white/10 hover:text-white data-[state=open]:bg-white/10"
+                                >
                                     <MoreHorizontal className="size-4" />
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent

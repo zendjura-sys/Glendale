@@ -76,19 +76,13 @@ export default function GcIdComplete({ profile }: { profile: Profile }) {
                         <GcIdUsername
                             errors={errors}
                             defaultValue={profile.username}
-                            tabIndex={1}
                         />
                         <GcIdNames
                             errors={errors}
                             first={profile.first_name}
                             last={profile.last_name}
-                            tabIndex={2}
                         />
-                        <GcIdConsent
-                            errors={errors}
-                            minAge={profile.min_age}
-                            tabIndex={4}
-                        />
+                        <GcIdConsent errors={errors} minAge={profile.min_age} />
                         {withPassword ? (
                             <div className="grid gap-3">
                                 <PasswordInput

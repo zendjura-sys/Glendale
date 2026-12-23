@@ -291,6 +291,7 @@ function IdeaRow({ idea, canManage }: { idea: IdeaItem; canManage: boolean }) {
                 </p>
                 {canManage && (
                     <select
+                        aria-label={tr('Стан ідеї')}
                         value={idea.status}
                         onChange={(e) => {
                             const answer = window.prompt(

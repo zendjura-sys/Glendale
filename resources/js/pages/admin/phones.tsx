@@ -305,6 +305,7 @@ export default function AdminPhones({
                         <InputError message={rule.errors.number} />
                     </div>
                     <select
+                        aria-label={tr('Рівень номера')}
                         value={rule.data.tier}
                         onChange={(e) => rule.setData('tier', e.target.value)}
                         className="gc-solid-2 h-9 rounded-md px-2 text-sm text-white"

@@ -343,6 +343,8 @@ void main() {
             expect(find.text('Система'), findsNothing);
             expect(find.text('Про GameCon'), findsOneWidget);
           }
+          // TalkBack: кожне натискання оболонки має назву.
+          await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
           Future<void> shot(String name) async {
             if (out == null) return;
             await tester.runAsync(() async {
@@ -457,6 +459,7 @@ void main() {
     }
     expect(palette.isLight, isTrue);
     expect(find.text('1 зміна'), findsOneWidget);
+    await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
     if (out != null) {
       await tester.runAsync(() async {
         final boundary = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;

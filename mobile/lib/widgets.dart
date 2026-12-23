@@ -295,6 +295,29 @@ class DangerButton extends StatelessWidget {
       ArcticGlassButton(label: label, onPressed: onPressed, icon: icon, kind: ArcticButtonKind.danger, expand: expand, compact: true);
 }
 
+/// Звична назва значка для TalkBack, коли кнопці не дали своєї (назад, закрити, надіслати…).
+String? iconName(IconData icon) => switch (icon) {
+      LucideIcons.arrowLeft || LucideIcons.chevronLeft => tr('Назад'),
+      LucideIcons.x => tr('Закрити'),
+      LucideIcons.send => tr('Надіслати'),
+      LucideIcons.check => tr('Підтвердити'),
+      LucideIcons.plus => tr('Додати'),
+      LucideIcons.minus => tr('Менше'),
+      LucideIcons.pencil => tr('Редагувати'),
+      LucideIcons.trash2 => tr('Видалити'),
+      LucideIcons.share2 => tr('Поділитися'),
+      LucideIcons.shuffle => tr('Випадкове'),
+      LucideIcons.history => tr('Історія'),
+      LucideIcons.play => tr('Відтворити'),
+      LucideIcons.pause => tr('Пауза'),
+      LucideIcons.skipBack => tr('Попереднє'),
+      LucideIcons.skipForward => tr('Наступне'),
+      LucideIcons.bookmarkPlus => tr('Поставити позначку'),
+      LucideIcons.imageUp || LucideIcons.loader => tr('Вибрати зображення'),
+      LucideIcons.ellipsis || LucideIcons.ellipsisVertical => tr('Меню'),
+      _ => null,
+    };
+
 /// Кругла іконка-кнопка (скріпка, мікрофон, ⋯).
 class RoundIcon extends StatelessWidget {
   RoundIcon({required this.icon, required this.onTap, this.size = 40, Color? color, this.filled = false, this.tooltip, this.animate, super.key}) : color = color ?? muted;
@@ -310,11 +333,12 @@ class RoundIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final label = tooltip ?? iconName(icon);
     final button = ArcticGlassContainer(
       width: size, height: size, radius: 999, glowing: filled, onTap: onTap,
       child: Center(child: AnimatedLucideIcon(trigger: animate, child: Icon(icon, size: size * .48, color: ink))),
     );
-    return tooltip == null ? button : Tooltip(message: tooltip!, child: button);
+    return label == null ? button : Tooltip(message: label, child: button);
   }
 }
 
@@ -555,7 +579,7 @@ class Segmented extends StatelessWidget {
           child: Row(children: [
             for (final option in options)
               Builder(
-                builder: (tabContext) => GestureDetector(
+                builder: (tabContext) => TapLabel(null, selected: option.id == selected, child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onTap: () {
                     final box = tabContext.findRenderObject();
@@ -571,7 +595,7 @@ class Segmented extends StatelessWidget {
                     decoration: option.id == selected ? _pill : _pill.copyWith(color: Colors.transparent),
                     child: content(option, option.id == selected),
                   ),
-                ),
+                )),
               ),
           ]),
           ),
@@ -599,7 +623,7 @@ class Segmented extends StatelessWidget {
           Row(children: [
             for (final option in options)
               Expanded(
-                child: GestureDetector(
+                child: TapLabel(null, selected: option.id == selected, child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onTap: () {
                     if (option.id != selected) Haptics.select();
@@ -609,7 +633,7 @@ class Segmented extends StatelessWidget {
                     padding: EdgeInsets.symmetric(horizontal: 8, vertical: 11),
                     child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: content(option, option.id == selected))),
                   ),
-                ),
+                )),
               ),
           ]),
         ]);
@@ -743,6 +767,29 @@ class GcSwitch extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Switch(value: value, onChanged: onChanged);
+}
+
+/// Назва для TalkBack у натискання без тексту: фото, значок, хрестик, кружок кольору.
+/// Для пігулки з власним текстом назва — null: додаються лише роль кнопки й стан «вибрано».
+class TapLabel extends StatelessWidget {
+  const TapLabel(this.label, {required this.child, this.selected, super.key});
+  final String? label;
+  final bool? selected;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) =>
+      MergeSemantics(child: Semantics(button: true, label: label, selected: selected, child: child));
+}
+
+/// Назва для TalkBack у повзунка, перемикача чи прапорця, підпис якого стоїть окремим текстом поруч.
+class ControlLabel extends StatelessWidget {
+  const ControlLabel(this.label, {required this.child, super.key});
+  final String label;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => MergeSemantics(child: Semantics(label: label, child: child));
 }
 
 // ───────────────────────── Люди ─────────────────────────
