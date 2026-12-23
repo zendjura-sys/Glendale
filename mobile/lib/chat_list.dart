@@ -1,0 +1,467 @@
+part of 'chat.dart';
+
+/// Чернетка незакінченого повідомлення — лише на цьому пристрої (як `gc-draft:chat:{id}` у localStorage сайту).
+/// Порожній текст прибирає запис. Список бесід слухає [changed], щоб показати «Чернетка: …».
+class ChatDrafts {
+  static final changed = ValueNotifier<int>(0);
+  static final _tails = <int, Future<void>>{};
+
+  static String key(int id) => 'gc-draft:chat:$id';
+
+  static String read(SharedPreferences prefs, int id) => prefs.getString(key(id)) ?? '';
+
+  /// Записи одного чату йдуть чергою, щоб старіший текст не перезаписав новіший.
+  static Future<void> write(SharedPreferences prefs, int id, String text) {
+    final previous = _tails[id] ?? Future<void>.value();
+    final next = previous.then((_) => _commit(prefs, id, text), onError: (_, _) => _commit(prefs, id, text));
+    _tails[id] = next;
+    return next;
+  }
+
+  static Future<void> _commit(SharedPreferences prefs, int id, String text) async {
+    final store = text.trim().isEmpty ? null : text;
+    if (store == prefs.getString(key(id))) return;
+    if (store == null) {
+      await prefs.remove(key(id));
+    } else {
+      await prefs.setString(key(id), store);
+    }
+    changed.value++;
+  }
+}
+
+class MessagesScreen extends StatefulWidget {
+  const MessagesScreen({this.selected, super.key});
+
+  /// Планшет чи розкладний (доступно ≥ 680): відкрита бесіда праворуч, список ліворуч.
+  final int? selected;
+
+  /// З якої доступної ширини чати — дві панелі (планшет, розкладний телефон).
+  static const splitWidth = 680.0;
+
+  /// Чи вистачить місця на дві панелі: ширина екрана мінус бічне меню оболонки.
+  static bool splits(BuildContext context) {
+    final width = MediaQuery.sizeOf(context).width;
+    final wide = useSideNavigation(width, AppScope.read(context).session.singleWindow);
+    return width - (wide ? sideNavWidth + 44 : 0) >= splitWidth;
+  }
+
+  /// Ширина списку бесід у двох панелях: ~38 % місця, у межах 300–380.
+  static double listWidth(double available) => (available * 0.38).clamp(300.0, 380.0);
+
+  @override
+  State<MessagesScreen> createState() => _MessagesScreenState();
+}
+
+class _MessagesScreenState extends State<MessagesScreen> {
+  final query = TextEditingController();
+  late int? selected = widget.selected;
+  String filter = 'all';
+  List<Map<String, dynamic>> conversations = [];
+  bool loading = true;
+  Timer? poll;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _load());
+    // На сайті список оновлює Reverb; у застосунку — легке опитування, поки екран відкритий.
+    poll = Timer.periodic(const Duration(seconds: 12), (_) => _load(quiet: true));
+  }
+
+  @override
+  void dispose() {
+    poll?.cancel();
+    query.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load({bool quiet = false}) async {
+    final session = AppScope.read(context).session;
+    try {
+      final data = await session.api.get('/api/v1/messages');
+      if (!mounted) return;
+      setState(() {
+        conversations = maps(data['conversations']);
+        loading = false;
+      });
+      final unread = intOf(data['unread']);
+      if (unread != session.unreadChats) unawaited(session.refreshCounters());
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => loading = false);
+      if (!quiet) toast(context, e);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(builder: (context, box) {
+      final split = box.maxWidth >= MessagesScreen.splitWidth;
+      if (!split) {
+        // Місця на дві панелі забракло (повернули чи склали екран) — відкрита бесіда на весь екран.
+        return selected == null ? _list(context, split: false) : ChatScreen(key: ValueKey('single-$selected'), id: selected!);
+      }
+      return _split(context, MessagesScreen.listWidth(box.maxWidth));
+    });
+  }
+
+  Widget _split(BuildContext context, double listWidth) {
+    // Планшет: список | бесіда. Вибір бесіди не відкриває новий екран, а міняє праву панель.
+    return Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      SizedBox(width: listWidth, child: _list(context, split: true)),
+      VerticalDivider(width: 1, thickness: 1, color: fg.withValues(alpha: 0.08)),
+      Expanded(
+        child: selected == null
+            ? Center(
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(LucideIcons.messagesSquare, size: 42, color: muted),
+                  const SizedBox(height: 10),
+                  Text(tr('Оберіть бесіду ліворуч'), style: body(15, color: muted)),
+                ]),
+              )
+            : ChatScreen(key: ValueKey('split-$selected'), id: selected!),
+      ),
+    ]);
+  }
+
+  Widget _list(BuildContext context, {required bool split}) {
+    final q = query.text.trim().toLowerCase();
+    final shown = conversations.where((c) {
+      final matches = switch (filter) {
+        'unread' => intOf(c['unread']) > 0,
+        'direct' => c['type'] == 'direct',
+        'group' => c['type'] == 'group',
+        _ => true,
+      };
+      if (!matches || q.isEmpty) return matches;
+      final username = text(mapOf(c['peer'])['username']);
+      return (text(c['title']) ?? '').toLowerCase().contains(q) ||
+          (username != null && '@$username'.toLowerCase().contains(q));
+    }).toList();
+    return ScreenScroll(
+      onRefresh: _load,
+      children: [
+        Row(children: [
+          Expanded(child: Text(tr('Чати'), style: display(24))),
+          if (AppScope.of(context).session.pluginOn('hub'))
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: RoundIcon(icon: LucideIcons.layoutPanelLeft, tooltip: tr('Хаб'), color: soft, onTap: () => context.push('/hub')),
+            ),
+          RoundIcon(icon: LucideIcons.squarePen, tooltip: tr('Нове повідомлення'), onTap: () => showNewConversation(context)),
+        ]),
+        const SizedBox(height: 12),
+        GcField(controller: query, label: tr('Пошук за назвою або @ніком'), icon: LucideIcons.search, dense: true, pill: true, onChanged: (_) => setState(() {})),
+        const SizedBox(height: 12),
+        ChipRow(
+          compact: true,
+          options: [('all', tr('Усі')), ('unread', tr('Непрочитані')), ('group', tr('Групи')), ('direct', tr('Особисті'))],
+          selected: filter,
+          onSelect: (value) => setState(() => filter = value),
+        ),
+        const SizedBox(height: 12),
+        Glass(
+          padding: const EdgeInsets.all(8),
+          radius: 24,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (loading)
+                const ListSkeleton(id: 'messages', like: SkeletonLike.conversations)
+              else if (conversations.isEmpty)
+                EmptyState(
+                  boxed: false,
+                  icon: LucideIcons.messageCircle,
+                  title: tr('Повідомлень поки немає'),
+                  text: tr('Напишіть другу або створіть бесіду для своєї компанії.'),
+                  action: tr('Нове повідомлення'),
+                  actionIcon: LucideIcons.pencil,
+                  onAction: () => showNewConversation(context),
+                )
+              else if (shown.isEmpty)
+                QuietEmpty(icon: LucideIcons.searchX, text: q.isEmpty && filter == 'unread' ? tr('Усі повідомлення прочитано') : tr('Нічого не знайдено'))
+              else
+                for (final conversation in shown)
+                  _ConversationRow(
+                    key: ValueKey(conversation['id']),
+                    conversation: conversation,
+                    active: split && intOf(conversation['id']) == selected,
+                    onOpen: split ? () => setState(() => selected = intOf(conversation['id'])) : null,
+                  ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _ConversationRow extends StatefulWidget {
+  const _ConversationRow({required this.conversation, this.active = false, this.onOpen, super.key});
+  final Map<String, dynamic> conversation;
+  final bool active;
+  final VoidCallback? onOpen;
+
+  @override
+  State<_ConversationRow> createState() => _ConversationRowState();
+}
+
+class _ConversationRowState extends State<_ConversationRow> {
+  String draft = '';
+
+  @override
+  void initState() {
+    super.initState();
+    ChatDrafts.changed.addListener(_onDrafts);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    draft = _read();
+  }
+
+  @override
+  void didUpdateWidget(_ConversationRow oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.conversation['id'] != widget.conversation['id']) draft = _read();
+  }
+
+  @override
+  void dispose() {
+    ChatDrafts.changed.removeListener(_onDrafts);
+    super.dispose();
+  }
+
+  String _read() => ChatDrafts.read(AppScope.read(context).session.prefs, intOf(widget.conversation['id']));
+
+  void _onDrafts() {
+    if (!mounted) return;
+    final next = _read();
+    if (next != draft) setState(() => draft = next);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final conversation = widget.conversation;
+    final last = conversation['last_message'] is Map ? mapOf(conversation['last_message']) : null;
+    final peer = conversation['peer'] is Map ? mapOf(conversation['peer']) : null;
+    final group = conversation['type'] == 'group';
+    final unread = intOf(conversation['unread']);
+    final title = text(conversation['title']) ?? tr('Бесіда');
+    final prefix = last == null ? '' : (last['is_own'] == true ? tr('Ви: ') : (group && text(last['author']) != null ? '${last['author']}: ' : ''));
+    final preview = draft.trim().isNotEmpty
+        ? TextSpan(children: [
+            TextSpan(text: tr('Чернетка:'), style: body(13, color: danger, weight: FontWeight.w600)),
+            TextSpan(text: ' ${draft.split('\n').first}'),
+          ])
+        : TextSpan(children: [
+            TextSpan(text: prefix, style: body(13, color: soft.withValues(alpha: 0.8))),
+            TextSpan(text: text(last?['preview']) ?? tr('Немає повідомлень')),
+          ]);
+    return InkWell(
+      borderRadius: BorderRadius.circular(16),
+      onTap: widget.onOpen ?? () => context.push('/messages/${conversation['id']}'),
+      child: Container(
+        decoration: BoxDecoration(
+          color: widget.active ? primary.withValues(alpha: .14) : unread > 0 ? const Color(0xff7487ff).withValues(alpha: .12) : null,
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 8),
+        child: Row(
+          children: [
+            group && text(conversation['avatar_url']) == null
+                ? Avatar(name: title.replaceAll(RegExp(r'\[[^\]]+\]\s*'), '').trim(), size: 48, square: true)
+                : Avatar(url: text(conversation['avatar_url']), name: title, square: group, size: 48, online: peer?['is_online'] == true),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(children: [
+                    Expanded(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: body(15, weight: FontWeight.w700))),
+                    if (conversation['pinned'] == true)
+                      Padding(padding: const EdgeInsets.only(right: 4), child: Icon(LucideIcons.pin, size: 14, color: soft)),
+                    if (conversation['is_muted'] == true) Padding(padding: EdgeInsets.only(right: 4), child: Icon(LucideIcons.bellOff, size: 14, color: faint)),
+                    if (last != null) Text(shortStamp(last['created_at']), style: body(11.5, color: muted)),
+                  ]),
+                  const SizedBox(height: 3),
+                  Row(children: [
+                    Expanded(
+                      child: Private(
+                        child: Text.rich(
+                          preview,
+                          maxLines: 2,
+                          overflow: TextOverflow.fade,
+                          style: body(13, color: muted),
+                        ),
+                      ),
+                    ),
+                    if (unread > 0)
+                      Padding(
+                        padding: const EdgeInsets.only(left: 8),
+                        child: UnreadBadge(unread, silent: conversation['is_muted'] == true),
+                      ),
+                  ]),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+      ),
+    );
+  }
+}
+
+Future<void> showNewConversation(BuildContext context) async {
+  final id = await showGcSheet<int>(
+    context,
+    title: tr('Нове повідомлення'),
+    subtitle: tr('Оберіть друга, якому хочете написати, або створіть груповий чат.'),
+    height: MediaQuery.sizeOf(context).height * 0.82,
+    builder: (sheet) => _NewConversation(onOpen: (id) => Navigator.pop(sheet, id)),
+  );
+  if (id != null && context.mounted) context.push('/messages/$id');
+}
+
+class _NewConversation extends StatefulWidget {
+  const _NewConversation({required this.onOpen});
+  final ValueChanged<int> onOpen;
+
+  @override
+  State<_NewConversation> createState() => _NewConversationState();
+}
+
+class _NewConversationState extends State<_NewConversation> {
+  String mode = 'direct';
+  final query = TextEditingController();
+  final title = TextEditingController();
+  List<Map<String, dynamic>> friends = [];
+  final picked = <Map<String, dynamic>>[];
+  bool loading = true;
+  bool busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      try {
+        final data = await AppScope.read(context).session.api.get('/api/v1/messages/contacts');
+        if (mounted) setState(() => friends = maps(data['users']));
+      } catch (e) {
+        if (mounted) toast(context, e);
+      } finally {
+        if (mounted) setState(() => loading = false);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    query.dispose();
+    title.dispose();
+    super.dispose();
+  }
+
+  Future<void> _direct(Map<String, dynamic> user) async {
+    if (busy) return;
+    setState(() => busy = true);
+    try {
+      final data = await AppScope.read(context).session.api.post('/api/v1/messages/with/${user['username']}');
+      widget.onOpen(intOf(data['id']));
+    } catch (e) {
+      if (mounted) toast(context, e);
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Future<void> _group() async {
+    if (busy || title.text.trim().isEmpty || picked.isEmpty) return;
+    setState(() => busy = true);
+    try {
+      final data = await AppScope.read(context).session.api.post('/api/v1/messages/groups', {
+        'title': title.text.trim(),
+        'user_ids': [for (final user in picked) user['id']],
+      });
+      widget.onOpen(intOf(data['id']));
+    } catch (e) {
+      if (mounted) toast(context, e);
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final q = query.text.trim().toLowerCase();
+    final shown = friends.where((f) => q.isEmpty || '${f['name']} ${f['username']}'.toLowerCase().contains(q)).toList();
+    return Padding(
+      padding: EdgeInsets.fromLTRB(16, 4, 16, 16),
+      child: Column(
+        children: [
+          Segmented(
+            options: [SegmentOption('direct', tr('Повідомлення'), icon: LucideIcons.messageCircle), SegmentOption('group', tr('Нова бесіда'), icon: LucideIcons.usersRound)],
+            selected: mode,
+            onSelect: (value) => setState(() => mode = value),
+          ),
+          const SizedBox(height: 12),
+          if (mode == 'group') ...[
+            GcField(controller: title, label: tr('Назва бесіди'), dense: true, onChanged: (_) => setState(() {})),
+            if (picked.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Wrap(spacing: 6, runSpacing: 6, children: [
+                    for (final user in picked)
+                      InputChip(
+                        avatar: Avatar(url: text(user['avatar_url']), name: text(user['name']) ?? '?', size: 22),
+                        label: Text(text(user['first_name']) ?? text(user['name']) ?? '', style: body(12.5)),
+                        onDeleted: () => setState(() => picked.remove(user)),
+                        backgroundColor: fg.withValues(alpha: 0.06),
+                      ),
+                  ]),
+                ),
+              ),
+            const SizedBox(height: 10),
+          ],
+          GcField(controller: query, label: tr('Пошук серед друзів'), icon: LucideIcons.search, dense: true, onChanged: (_) => setState(() {})),
+          const SizedBox(height: 8),
+          Expanded(
+            child: loading
+                ? const LoadingSkeleton(id: 'new_chat', like: SkeletonLike.people)
+                : shown.isEmpty
+                    ? QuietEmpty(icon: LucideIcons.usersRound, text: tr('Друзів не знайдено. Писати можна друзям і тим, хто приймає повідомлення від усіх.'))
+                    : ListView(
+                        children: [
+                          for (final user in shown)
+                            UserTile(
+                              user: user,
+                              onTap: () {
+                                if (mode == 'direct') {
+                                  _direct(user);
+                                } else {
+                                  setState(() => picked.any((p) => p['id'] == user['id']) ? picked.removeWhere((p) => p['id'] == user['id']) : picked.add(user));
+                                }
+                              },
+                              trailing: mode == 'group'
+                                  ? Icon(
+                                      picked.any((p) => p['id'] == user['id']) ? LucideIcons.circleCheck : LucideIcons.circle,
+                                      color: picked.any((p) => p['id'] == user['id']) ? primary : faint,
+                                    )
+                                  : null,
+                            ),
+                        ],
+                      ),
+          ),
+          if (mode == 'group')
+            PrimaryButton(label: tr('Створити бесіду'), busy: busy, onPressed: title.text.trim().isNotEmpty && picked.isNotEmpty ? _group : null),
+        ],
+      ),
+    );
+  }
+}
