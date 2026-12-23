@@ -349,7 +349,7 @@ function StationForm({
 
     return (
         <form onSubmit={submit} className="grid gap-3">
-            <div className="flex flex-wrap items-start gap-4">
+            <div className="flex flex-col items-stretch gap-4 sm:flex-row sm:items-start">
                 <div className="flex flex-col items-center gap-1.5">
                     <button
                         type="button"

@@ -611,13 +611,13 @@ function ServerDialog({
                           )}
                 </DialogDescription>
 
-                <div className="gc-solid-2 mt-3.5 flex items-center gap-4 rounded-2xl p-3">
+                <div className="gc-solid-2 mt-3.5 flex flex-wrap items-center gap-4 rounded-2xl p-3">
                     <ServerIcon
                         name={form.data.name || '?'}
                         icon={preview}
                         className="size-16 rounded-xl"
                     />
-                    <div className="min-w-0 flex-1">
+                    <div className="min-w-0 grow basis-40">
                         <div className="text-sm font-medium text-white">
                             {tr('Іконка сервера')}
                         </div>
