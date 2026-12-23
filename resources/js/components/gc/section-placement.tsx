@@ -250,7 +250,7 @@ export function PocketMenu({ close }: { close: () => void }) {
                     <LifeBuoy size={17} aria-hidden />
                     {tr('Довідка')}
                 </Link>
-                <WhatsNewButton labeled />
+                <WhatsNewButton labeled onOpen={close} />
             </div>
         </div>
     );

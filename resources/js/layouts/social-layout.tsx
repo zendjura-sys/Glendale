@@ -70,6 +70,7 @@ import {
     KeyboardShortcuts,
     openFeedback,
     openShortcuts,
+    WhatsNewDialog,
 } from '@/components/gc/site-extras';
 import { SiteFooter } from '@/components/gc/site-footer';
 import { VkProvider } from '@/components/vk/vk-provider';
@@ -495,6 +496,7 @@ export default function SocialLayout({ children }: PropsWithChildren) {
                 <ComposeSheet />
                 <SiteTour />
                 <FeedbackDialog />
+                <WhatsNewDialog />
                 <KeyboardShortcuts username={auth.user.username} />
                 {paletteOn && (
                     <>

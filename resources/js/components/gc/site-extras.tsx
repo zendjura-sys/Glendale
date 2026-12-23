@@ -380,6 +380,7 @@ function changeIcon(item: string): LucideIcon {
 const SEEN_KEY = 'gc-whats-new';
 const FEEDBACK_EVENT = 'gc:feedback';
 const SHORTCUTS_EVENT = 'gc:shortcuts';
+const NEWS_EVENT = 'gc:whats-new';
 
 function readSeen(): string | null {
     try {
@@ -439,18 +440,23 @@ export function ReleaseLine({
 export function WhatsNewButton({
     labeled = false,
     rail = false,
-}: { labeled?: boolean; /** Рядок бічної рейки. */ rail?: boolean } = {}) {
-    const release = usePage().props.site.release;
-    const entries = CHANGELOG();
-    const latest = entries[0];
-    const [open, setOpen] = useState(false);
+    onOpen,
+}: {
+    labeled?: boolean;
+    /** Рядок бічної рейки. */
+    rail?: boolean;
+    /** Меню, з якого відкрили: воно має закритись. */
+    onOpen?: () => void;
+} = {}) {
+    const latest = CHANGELOG()[0];
     const [seen, setSeen] = useState<string | null>(latest.version);
 
     useEffect(() => setSeen(readSeen()), []);
 
     const unseen = seen !== latest.version;
     const show = () => {
-        setOpen(true);
+        onOpen?.();
+        window.dispatchEvent(new Event(NEWS_EVENT));
         setSeen(latest.version);
         try {
             window.localStorage.setItem(SEEN_KEY, latest.version);
@@ -460,130 +466,144 @@ export function WhatsNewButton({
     };
 
     return (
-        <>
-            <button
-                type="button"
-                onClick={show}
-                aria-label={tr('Що нового')}
-                title={tr('Що нового')}
-                className={rail ? 'gc-rail__item' : 'relative'}
-            >
-                {rail ? (
-                    <>
-                        <span className="gc-rail__icon">
-                            <ModuleIcon name="sparkles" animated size={21} />
-                            {unseen && (
-                                <span aria-hidden className="gc-rail__dot" />
-                            )}
-                        </span>
-                        <span className="gc-rail__label">
-                            {tr('Що нового')}
-                        </span>
-                    </>
-                ) : (
-                    <>
-                        <ModuleIcon name="sparkles" animated size={19} />
-                        {labeled && tr('Що нового')}
-                    </>
-                )}
-                {unseen && !rail && (
-                    <span
-                        aria-hidden
-                        className="absolute top-1.5 right-1.5 size-2 rounded-full bg-primary"
-                    />
-                )}
-            </button>
-            <Dialog open={open} onOpenChange={setOpen}>
-                <DialogContent className="glass-strong flex max-h-[85dvh] flex-col gap-0 overflow-hidden rounded-dialog p-0 text-white sm:max-w-lg">
-                    <div className="flex items-center gap-2 px-6 pt-6 pb-3">
-                        <Sparkles className="size-5 text-sky-400" />
-                        <DialogTitle className="font-display text-lg">
-                            {tr('Що нового')}
-                        </DialogTitle>
-                        <span className="mr-8 ml-auto rounded-chip bg-white/[0.07] px-2.5 py-0.5 text-xs font-semibold text-white/70">
-                            {formatDate(latest.date)}
-                        </span>
-                    </div>
-                    {release && <ReleaseLine release={release} />}
-                    <DialogDescription className="sr-only">
-                        {tr('Оновлення від {date}', {
-                            date: formatDate(latest.date),
-                        })}
-                    </DialogDescription>
-                    <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-3">
-                        {entries.map((entry, index) => (
-                            <section key={entry.version} className="mb-3">
-                                <h3 className="px-2 pt-2 pb-2 text-xs font-semibold text-white/50">
-                                    {index === 0
-                                        ? tr('Нове')
-                                        : tr('Раніше · {date}', {
-                                              date: formatDate(entry.date),
-                                          })}
-                                </h3>
-                                <ul className="space-y-2">
-                                    {entry.items.map((item) => {
-                                        const Icon = changeIcon(item);
-                                        return (
-                                            <li
-                                                key={item}
+        <button
+            type="button"
+            onClick={show}
+            aria-label={tr('Що нового')}
+            title={tr('Що нового')}
+            className={rail ? 'gc-rail__item' : 'relative'}
+        >
+            {rail ? (
+                <>
+                    <span className="gc-rail__icon">
+                        <ModuleIcon name="sparkles" animated size={21} />
+                        {unseen && (
+                            <span aria-hidden className="gc-rail__dot" />
+                        )}
+                    </span>
+                    <span className="gc-rail__label">{tr('Що нового')}</span>
+                </>
+            ) : (
+                <>
+                    <ModuleIcon name="sparkles" animated size={19} />
+                    {labeled && tr('Що нового')}
+                </>
+            )}
+            {unseen && !rail && (
+                <span
+                    aria-hidden
+                    className="absolute top-1.5 right-1.5 size-2 rounded-full bg-primary"
+                />
+            )}
+        </button>
+    );
+}
+
+/** Вікно «Що нового». Живе окремо від кнопки: меню, з якого його відкрили, закривається одразу. */
+export function WhatsNewDialog() {
+    const release = usePage().props.site.release;
+    const entries = CHANGELOG();
+    const latest = entries[0];
+    const [open, setOpen] = useState(false);
+
+    useEffect(() => {
+        const onOpen = () => setOpen(true);
+        window.addEventListener(NEWS_EVENT, onOpen);
+
+        return () => window.removeEventListener(NEWS_EVENT, onOpen);
+    }, []);
+
+    return (
+        <Dialog open={open} onOpenChange={setOpen}>
+            <DialogContent className="glass-strong flex max-h-[calc(100dvh-196px)] flex-col gap-0 overflow-hidden rounded-dialog p-0 text-white sm:max-w-lg md:max-h-[85dvh]">
+                <div className="flex items-center gap-2 px-6 pt-6 pb-3">
+                    <Sparkles className="size-5 text-sky-400" />
+                    <DialogTitle className="font-display text-lg">
+                        {tr('Що нового')}
+                    </DialogTitle>
+                    <span className="mr-8 ml-auto rounded-chip bg-white/[0.07] px-2.5 py-0.5 text-xs font-semibold text-white/70">
+                        {formatDate(latest.date)}
+                    </span>
+                </div>
+                {release && <ReleaseLine release={release} />}
+                <DialogDescription className="sr-only">
+                    {tr('Оновлення від {date}', {
+                        date: formatDate(latest.date),
+                    })}
+                </DialogDescription>
+                <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-3">
+                    {entries.map((entry, index) => (
+                        <section key={entry.version} className="mb-3">
+                            <h3 className="px-2 pt-2 pb-2 text-xs font-semibold text-white/50">
+                                {index === 0
+                                    ? tr('Нове')
+                                    : tr('Раніше · {date}', {
+                                          date: formatDate(entry.date),
+                                      })}
+                            </h3>
+                            <ul className="space-y-2">
+                                {entry.items.map((item) => {
+                                    const Icon = changeIcon(item);
+                                    return (
+                                        <li
+                                            key={item}
+                                            className={cn(
+                                                'flex gap-3 rounded-2xl px-3 py-3 text-sm leading-relaxed',
+                                                index === 0
+                                                    ? 'bg-primary/15 text-white/90'
+                                                    : 'gc-solid-2 text-white/75',
+                                            )}
+                                        >
+                                            <span
                                                 className={cn(
-                                                    'flex gap-3 rounded-2xl px-3 py-3 text-sm leading-relaxed',
+                                                    'flex size-8 shrink-0 items-center justify-center rounded-xl',
                                                     index === 0
-                                                        ? 'bg-primary/15 text-white/90'
-                                                        : 'gc-solid-2 text-white/75',
+                                                        ? 'bg-primary/25 text-sky-400'
+                                                        : 'bg-white/[0.07] text-white/60',
                                                 )}
                                             >
-                                                <span
-                                                    className={cn(
-                                                        'flex size-8 shrink-0 items-center justify-center rounded-xl',
-                                                        index === 0
-                                                            ? 'bg-primary/25 text-sky-400'
-                                                            : 'bg-white/[0.07] text-white/60',
-                                                    )}
-                                                >
-                                                    <Icon className="size-4" />
-                                                </span>
-                                                <span className="min-w-0 pt-1">
-                                                    {item}
-                                                </span>
-                                            </li>
-                                        );
-                                    })}
-                                </ul>
-                            </section>
-                        ))}
-                    </div>
-                    <div className="flex flex-wrap items-center gap-x-5 gap-y-2 px-6 py-4">
-                        <Link
-                            href="/ideas"
-                            onClick={() => setOpen(false)}
-                            className="inline-flex items-center gap-2 text-sm font-medium text-sky-400 hover:text-white"
-                        >
-                            <Lightbulb className="size-4" />
-                            {tr('Дошка ідей')}
-                        </Link>
-                        <button
-                            type="button"
-                            onClick={() => {
-                                setOpen(false);
-                                openFeedback();
-                            }}
-                            className="inline-flex items-center gap-2 text-sm font-medium text-sky-400 hover:text-white"
-                        >
-                            <MessageSquareHeart className="size-4" />
-                            {tr('Розкажіть, що думаєте')}
-                        </button>
-                    </div>
+                                                <Icon className="size-4" />
+                                            </span>
+                                            <span className="min-w-0 pt-1">
+                                                {item}
+                                            </span>
+                                        </li>
+                                    );
+                                })}
+                            </ul>
+                        </section>
+                    ))}
+                </div>
+                <div className="flex flex-wrap items-center gap-x-5 gap-y-2 px-6 py-4">
                     <Link
-                        href="/changelog"
+                        href="/ideas"
                         onClick={() => setOpen(false)}
-                        className="block border-t border-white/[0.06] px-6 py-3 text-center text-sm font-medium text-sky-400 hover:text-white"
+                        className="inline-flex items-center gap-2 text-sm font-medium text-sky-400 hover:text-white"
                     >
-                        {tr('Усі оновлення')}
+                        <Lightbulb className="size-4" />
+                        {tr('Дошка ідей')}
                     </Link>
-                </DialogContent>
-            </Dialog>
-        </>
+                    <button
+                        type="button"
+                        onClick={() => {
+                            setOpen(false);
+                            openFeedback();
+                        }}
+                        className="inline-flex items-center gap-2 text-sm font-medium text-sky-400 hover:text-white"
+                    >
+                        <MessageSquareHeart className="size-4" />
+                        {tr('Розкажіть, що думаєте')}
+                    </button>
+                </div>
+                <Link
+                    href="/changelog"
+                    onClick={() => setOpen(false)}
+                    className="block border-t border-white/[0.06] px-6 py-3 text-center text-sm font-medium text-sky-400 hover:text-white"
+                >
+                    {tr('Усі оновлення')}
+                </Link>
+            </DialogContent>
+        </Dialog>
     );
 }
 

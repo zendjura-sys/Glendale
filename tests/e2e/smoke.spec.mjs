@@ -43,6 +43,20 @@ test.describe('після входу', () => {
         expect(errors).toEqual([]);
     });
 
+    test('меню на телефоні закривається одразу після вибору', async ({ page }, info) => {
+        test.skip(info.project.name !== 'phone', 'нижнє меню є лише на телефоні');
+        await page.goto('/feed');
+        const sheet = page.locator('.gc-dock-sheet');
+        await page.locator('[data-test=mobile-menu]').click();
+        await sheet.getByRole('button', { name: 'Що нового' }).click();
+        await expect(sheet).toHaveCount(0);
+        await expect(page.getByRole('dialog')).toBeVisible();
+        await page.keyboard.press('Escape');
+        await page.locator('[data-test=mobile-menu]').click();
+        await sheet.locator('.gc-sections__grid a').first().click();
+        await expect(sheet).toHaveCount(0);
+    });
+
     test('профіль подруги', async ({ page }) => {
         const errors = watchErrors(page);
         await page.goto('/olena.e2e');

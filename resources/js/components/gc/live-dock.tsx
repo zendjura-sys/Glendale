@@ -297,6 +297,11 @@ export function LiveDock({
                             }
                             transition={motionOr(reduce, SNAP)}
                             className="gc-dock-sheet"
+                            // Будь-яке посилання всередині закриває меню одразу, не чекаючи, поки сторінка завантажиться.
+                            onClickCapture={(e: React.MouseEvent) => {
+                                if ((e.target as Element).closest('a[href]'))
+                                    close();
+                            }}
                         >
                             <PocketMenu close={close} />
                         </m.div>
@@ -363,7 +368,10 @@ export function LiveDock({
                                         prefetch: navPrefetch(),
                                         cacheFor: NAV_CACHE,
                                     } as object)}
-                                    onClick={() => playNavTick()}
+                                    onClick={() => {
+                                        playNavTick();
+                                        close();
+                                    }}
                                     aria-current={active ? 'page' : undefined}
                                     title={label}
                                     className={cn(

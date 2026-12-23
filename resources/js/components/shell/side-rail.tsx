@@ -69,6 +69,11 @@ export function SideRail({ account }: { account: ReactNode }) {
         }
     };
 
+    // Планшет: вибір розділу одразу ховає рейку, а не після завантаження сторінки.
+    const picked = () => {
+        if (!window.matchMedia('(min-width: 1180px)').matches) setOpen(false);
+    };
+
     return (
         <>
             {open && (
@@ -80,7 +85,13 @@ export function SideRail({ account }: { account: ReactNode }) {
                     className="gc-rail-veil"
                 />
             )}
-            <aside className="gc-rail" data-open={open || undefined}>
+            <aside
+                className="gc-rail"
+                data-open={open || undefined}
+                onClickCapture={(e) => {
+                    if ((e.target as Element).closest('a[href]')) picked();
+                }}
+            >
                 <button
                     type="button"
                     onClick={toggle}
@@ -162,7 +173,7 @@ export function SideRail({ account }: { account: ReactNode }) {
                     })}
                 </nav>
                 <div className="gc-rail__foot">
-                    <WhatsNewButton rail />
+                    <WhatsNewButton rail onOpen={picked} />
                     <Link
                         href="/settings"
                         aria-current={
