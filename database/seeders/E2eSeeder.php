@@ -34,8 +34,8 @@ class E2eSeeder extends Seeder
 
         $me = $make('e2e', 'Тест', 'Гравець');
         $friend = $make('olena.e2e', 'Олена', 'Коваленко');
-        // Вікно «Отримайте свій номер» уже закрите («Пізніше») — не перекриває сторінки в тестах.
-        $me->mergePref(['phone_prompt' => false]);
+        // Вікно «Отримайте свій номер» і тур новачка вже закриті — не перекривають сторінки в тестах.
+        $me->mergePref(['phone_prompt' => false, 'tour_done' => true]);
         $friend->mergePref(['phone_prompt' => false]);
 
         Friendship::query()->firstOrCreate(
