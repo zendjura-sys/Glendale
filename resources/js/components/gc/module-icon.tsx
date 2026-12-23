@@ -1,6 +1,7 @@
 import {
     Bell,
     Menu,
+    MonitorDown,
     Moon,
     ShieldCheck,
     Sparkles,
@@ -67,6 +68,7 @@ const icons: Record<string, LucideIcon> = {
     phone: Phone,
     search: Search,
     'message-circle': MessageCircle,
+    'monitor-down': MonitorDown,
     shield: Shield,
     image: Image,
     music: Music,

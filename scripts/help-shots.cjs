@@ -131,20 +131,19 @@ const SHOTS = [
         regions: {
             logo: (p) => p.locator('a.gc-wordmark').first(),
             search: (p) => p.locator('.ios-header-search:visible').first(),
-            gamecast: (p) => p.locator('header a[aria-label^="GameCast"]'),
-            sections: (p) => p.locator('header nav.gc-header-nav'),
-            theme: (p) => p.locator('header button[aria-label*="тема"]'),
-            whatsnew: (p) => p.locator('header button[aria-label="Що нового"]'),
+            rail: (p) => p.locator('.gc-rail'),
+            sections: (p) => p.locator('header nav.gc-quick'),
+            whatsnew: (p) =>
+                p.locator('.gc-rail button[aria-label="Що нового"]'),
             bell: (p) => p.locator('header button[aria-label^="Сповіщення"]'),
-            avatar: (p) =>
-                p.locator('header button[aria-label="Меню облікового запису"]'),
+            avatar: (p) => p.locator('.gc-rail__item--me'),
             hero: (p) => p.locator('.gc-lobby-hero').first(),
             ready: (p) => p.locator('.gc-ready-toggle').first(),
             quests: (p) =>
                 p.locator('button[aria-label="Завдання дня"]').first(),
             now: (p) => p.locator('.gc-now-tile').first(),
             dock: (p) => p.locator('nav.gc-live-dock').first(),
-            create: (p) => p.locator('.gc-dock-create').first(),
+            create: (p) => p.locator('header .gc-create'),
         },
     },
     {
@@ -153,7 +152,8 @@ const SHOTS = [
         device: PHONE,
         regions: {
             search: (p) => p.locator('.ios-header-search:visible').first(),
-            whatsnew: (p) => p.locator('header button[aria-label="Що нового"]'),
+            whatsnew: (p) =>
+                p.locator('.gc-rail button[aria-label="Що нового"]'),
             bell: (p) => p.locator('header button[aria-label^="Сповіщення"]'),
             hero: (p) => p.locator('.gc-lobby-hero').first(),
             ready: (p) => p.locator('.gc-ready-toggle').first(),

@@ -71,9 +71,12 @@ export function useRowSpan(enabled = true) {
 export function BentoCell({
     post,
     badge,
+    feed = false,
     children,
 }: {
     post: PostItem;
+    /** Стрічка лобі: на ПК дописи стоять своєю колонкою ліворуч. */
+    feed?: boolean;
     /** Мітка в куті (що це): «Допис». */
     badge?: string;
     children: ReactNode;
@@ -85,6 +88,7 @@ export function BentoCell({
             className={cn(
                 'gc-bento-cell',
                 bentoShape(post) === 'wide' && 'is-wide',
+                feed && 'is-feed',
             )}
             style={style}
         >
@@ -114,6 +118,7 @@ export function LiveBlock({
     tone,
     wide = false,
     full = false,
+    phoneOnly = false,
     category,
     isNew = false,
     children,
@@ -125,6 +130,8 @@ export function LiveBlock({
     wide?: boolean;
     /** Смуга на всю ширину сітки (привітання). */
     full?: boolean;
+    /** На ПК і планшеті це вже показує смуга «Свої поруч». */
+    phoneOnly?: boolean;
     /** Категорія лобі: дає колір лінії й піктограму знака. */
     category?: string;
     children: ReactNode;
@@ -138,6 +145,7 @@ export function LiveBlock({
                 'gc-bento-cell',
                 wide && 'is-wide',
                 full && 'is-full',
+                phoneOnly && 'md:hidden',
             )}
             // Порожній блок (у категорії зараз нічого не відбувається) не займає місця.
             // Лишається в розмітці поза потоком, щоб помітити, коли вміст з'явиться.

@@ -131,20 +131,6 @@ html:root.gc-vk[data-theme] .ios-header-search {
     border: 0 !important;
     border-radius: 12px;
 }
-/* Перемикач розділів у шапці: пігулки, активна — суцільна плашка з небесним текстом. */
-html:root.gc-vk[data-theme] .gc-header-nav {
-    background: color-mix(in oklab, var(--gc-l2) 70%, transparent);
-}
-html:root.gc-vk[data-theme] .gc-header-nav-active {
-    background: var(--gc-active);
-}
-html:root.gc-vk[data-theme] .gc-header-nav a {
-    color: var(--gc-text-2);
-}
-html:root.gc-vk[data-theme] .gc-header-nav a[aria-current='page'],
-html:root.gc-vk[data-theme] .gc-header-nav a:hover {
-    color: var(--gc-accent);
-}
 html:root.gc-vk[data-theme] .gc-vk-shell {
     padding-top: calc(88px + env(safe-area-inset-top)) !important;
     gap: 16px;

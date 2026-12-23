@@ -1356,7 +1356,7 @@ export default function ProfileShow({
                             section !== 'main' && 'hidden',
                         )}
                     >
-                        <aside className="w-full shrink-0 space-y-4 xl:sticky xl:top-[76px] xl:h-fit xl:w-[320px]">
+                        <aside className="w-full shrink-0 space-y-4 xl:sticky xl:top-[var(--gc-stick)] xl:h-fit xl:w-[320px]">
                             {!guest && (
                                 <ErrorBoundary fallback={null}>
                                     <ProfileSocialBlocks

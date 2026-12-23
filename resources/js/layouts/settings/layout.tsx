@@ -195,7 +195,7 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
             <div className="flex flex-col gap-5 md:flex-row">
                 <aside className="md:w-[250px] md:shrink-0">
                     <nav
-                        className="gc-group scrollbar-none flex gap-1 overflow-x-auto p-1.5 md:sticky md:top-[76px] md:flex-col md:overflow-visible"
+                        className="gc-group scrollbar-none flex gap-1 overflow-x-auto p-1.5 md:sticky md:top-[var(--gc-stick)] md:flex-col md:overflow-visible"
                         aria-label={tr('Налаштування')}
                     >
                         {GROUPS.map((group, gi) => {

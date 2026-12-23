@@ -185,7 +185,7 @@ export default function Hub({
                 className={cn(
                     'gc-workspace gc-solid flex min-h-0 overflow-clip rounded-2xl',
                     showList && 'gc-workspace-list',
-                    'max-lg:h-[calc(100dvh-72px-env(safe-area-inset-top))] lg:h-[calc(100dvh-100px)]',
+                    'max-md:h-[calc(100dvh-72px-env(safe-area-inset-top))] md:h-[var(--gc-work-h)]',
                 )}
             >
                 {/* 1. Рейка просторів */}

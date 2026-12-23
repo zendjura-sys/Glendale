@@ -2,12 +2,12 @@ import { dockKeys, PocketMenu } from '@/components/gc/section-placement';
 import { Link, router, usePage } from '@inertiajs/react';
 import { Gift, Headphones, Menu, Plus, ShieldAlert, Zap } from 'lucide-react';
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
-import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { MenuHub } from '@/components/gc/menu-hub';
 import { ModeSwitchPanel } from '@/components/gc/mode-switch';
 import { PostComposer } from '@/components/gc/post-composer';
 import { ModuleIcon } from '@/components/gc/module-icon';
+import type { NavItem } from '@/components/shell/nav-items';
 import { useRail } from '@/components/gc/rail-widgets';
 import { VoiceBar } from '@/components/gc/voice-bar';
 import { api } from '@/lib/api';
@@ -18,27 +18,6 @@ import { usePlugin } from '@/lib/plugins';
 import { NAV_CACHE, navPrefetch } from '@/lib/prefetch';
 import { playNavTick } from '@/lib/sound-fx';
 import { cn } from '@/lib/utils';
-
-/** Кнопка «Меню» в шапці, px. */
-const HEADER_MENU = 48;
-/** Ширина пункту шапки: поля, значок і назва (≈8,4 px на літеру), px. */
-const headerWidth = (label: string) => 50 + label.length * 8.4;
-
-/** Віджет лобі → розділи, які він заміняє в навігації шапки. */
-export const WIDGET_SECTIONS: Record<string, string[]> = {
-    requests: ['friends'],
-    servers: ['servers'],
-    season: ['quests'],
-    media: ['music', 'cinema'],
-};
-
-type DockItem = {
-    key: string;
-    href: string;
-    icon: string;
-    label: string;
-    badge: number;
-};
 
 type LiveSlot = {
     key: string;
@@ -145,7 +124,7 @@ export function LiveChips() {
 }
 
 /** Відкрити вікно нового допису з будь-якого місця (док «+», картка «Поділитися моментом»). */
-function openComposer() {
+export function openComposer() {
     window.dispatchEvent(new Event('gc:compose-open'));
 }
 
@@ -227,81 +206,29 @@ function Badge({ n }: { n: number }) {
 }
 
 /**
- * Живий док: плаваючий острів знизу по центру (і на ПК, і на телефоні) замість лівого меню й
- * таббару. Закріплені розділи, «Меню» (шторка з усіма розділами) і живі кнопки поруч.
+ * Живий док на телефоні: плаваючий острів знизу по центру з вибраними розділами й «Меню» (шторка з усіма
+ * розділами). На ПК і планшеті розділи живуть у бічній рейці (components/shell/side-rail.tsx), а в цьому
+ * ряду лишається тільки панель розмови.
  */
 export function LiveDock({
     items,
     isActive,
-    variant = 'dock',
-    covered = [],
 }: {
-    /** Розділи, представлені віджетами в лобі (лише для шапки). */
-    covered?: string[];
-    items: DockItem[];
+    items: NavItem[];
     isActive: (href: string, key?: string) => boolean;
-    /** «dock» — нижній острів (телефон; на ПК лишаються тільки живі кнопки), «header» — розділи в шапці (ПК і планшет). */
-    variant?: 'dock' | 'header';
 }) {
-    const header = variant === 'header';
     const { auth, nav } = usePage().props;
     const [open, setOpen] = useState(false);
     const reduce = useReducedMotion();
     const close = useCallback(() => setOpen(false), []);
-    // Живі кнопки — у потоці сторінки (LiveChips у лобі), не плаваючі: нічого не перекривають.
-    const slots: LiveSlot[] = [];
-
-    // Розділ, чий віджет уже стоїть у лобі, з навігації зникає — місце бере наступний.
-    const shown = items.filter((i) => !covered.includes(i.key));
-    const wanted = dockKeys(auth.user.nav_tabs ?? [], nav);
-    // Шапка: стільки розділів із назвами, скільки вміщується; решта — у меню.
-    const [room, setRoom] = useState(0);
-    const barRef = useRef<HTMLDivElement>(null);
-    useEffect(() => {
-        // Міряємо вільне місце в шапці (батьківський nav), а не саму капсулу — вона за вмістом.
-        const el = barRef.current?.closest('nav');
-        if (!header || !el) return;
-        const measure = () =>
-            setRoom(Math.max(0, el.clientWidth - HEADER_MENU));
-        measure();
-        const observer = new ResizeObserver(measure);
-        observer.observe(el);
-        return () => observer.disconnect();
-    }, [header]);
-    // Капсула знизу — явний вибір людини (налаштування «Нижня панель»), завжди як вибрано.
-    const capsule = wanted
+    const primary = dockKeys(auth.user.nav_tabs ?? [], nav)
         .map((key) => items.find((i) => i.key === key))
-        .filter((i): i is DockItem => i !== undefined)
+        .filter((i) => i !== undefined)
         .slice(0, 4);
-    // Шапка: решта без повторів із капсулою; розділ, чий віджет уже в лобі, зникає лише звідси.
-    const ordered = [...capsule, ...shown.filter((i) => !capsule.includes(i))];
-    // Шапка: свій вибір із налаштувань (без розділів капсули) або автоматично — усе після капсули.
-    const chosen = (auth.user.header_tabs ?? [])
-        .map((key) => shown.find((i) => i.key === key))
-        .filter((i): i is DockItem => i !== undefined && !capsule.includes(i));
-    const headerPool =
-        chosen.length > 0 ? chosen : ordered.slice(capsule.length);
-    let taken = 0;
-    const fitting = headerPool.findIndex((i) => {
-        taken += headerWidth(i.label);
-        return taken > room;
-    });
-    const fit = fitting === -1 ? headerPool.length : fitting;
-    const primary = header ? headerPool.slice(0, fit) : capsule;
-    // Активний розділ, якого немає в капсулі, у шапці видно завжди.
-    if (header && fit > 0) {
-        const current = headerPool.find((i) => isActive(i.href, i.key));
-        if (current && !primary.includes(current)) {
-            if (primary.length < fit) primary.push(current);
-            else primary.splice(primary.length - 1, 1, current);
-        }
-    }
-    // Меню: те, чого немає ні в шапці, ні в капсулі (для крапки «є непрочитане»).
-    const rest = header
-        ? ordered.filter((i) => !capsule.includes(i) && !primary.includes(i))
-        : items.filter((i) => !primary.includes(i));
+    // Меню: те, чого немає в капсулі (для крапки «є непрочитане»).
+    const rest = items.filter((i) => !primary.includes(i));
     const restBadge = rest.reduce((sum, i) => sum + i.badge, 0);
-    const restActive = !header && rest.some((i) => isActive(i.href, i.key));
+    const restActive = rest.some((i) => isActive(i.href, i.key));
 
     useEffect(() => {
         if (!open) return;
@@ -363,28 +290,15 @@ export function LiveDock({
                             role="dialog"
                             aria-modal="true"
                             aria-label={tr('Меню')}
-                            initial={
-                                reduce
-                                    ? false
-                                    : { y: header ? -12 : 24, opacity: 0 }
-                            }
+                            initial={reduce ? false : { y: 24, opacity: 0 }}
                             animate={{ y: 0, opacity: 1 }}
                             exit={
-                                reduce
-                                    ? { opacity: 0 }
-                                    : { y: header ? -12 : 24, opacity: 0 }
+                                reduce ? { opacity: 0 } : { y: 24, opacity: 0 }
                             }
                             transition={motionOr(reduce, SNAP)}
-                            className={cn(
-                                'gc-dock-sheet',
-                                header && 'gc-dock-sheet--top',
-                            )}
+                            className="gc-dock-sheet"
                         >
-                            {header ? (
-                                <MenuHub onClose={close} />
-                            ) : (
-                                <PocketMenu close={close} />
-                            )}
+                            <PocketMenu close={close} />
                         </m.div>
                     </>
                 )}
@@ -412,10 +326,7 @@ export function LiveDock({
                                 reduce ? { opacity: 0 } : { y: 24, opacity: 0 }
                             }
                             transition={motionOr(reduce, SNAP)}
-                            className={cn(
-                                'gc-dock-sheet',
-                                header && 'gc-dock-sheet--top',
-                            )}
+                            className="gc-dock-sheet"
                         >
                             <div className="gc-solid rounded-2xl p-3">
                                 <ModeSwitchPanel
@@ -427,75 +338,24 @@ export function LiveDock({
                 )}
             </AnimatePresence>
             <nav
-                aria-label={header ? tr('Розділи') : tr('Швидкий доступ')}
-                className={header ? 'gc-header-nav' : 'gc-live-dock'}
+                aria-label={tr('Швидкий доступ')}
+                className="gc-live-dock"
                 {...modeGesture}
             >
-                <AnimatePresence initial={false}>
-                    {slots.length > 0 && (
-                        <m.div
-                            key="live"
-                            className="gc-dock-live"
-                            initial={reduce ? false : { opacity: 0, y: 8 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            exit={
-                                reduce ? { opacity: 0 } : { opacity: 0, y: 8 }
-                            }
-                            transition={motionOr(reduce, SNAP)}
-                        >
-                            <AnimatePresence initial={false}>
-                                {slots.map((slot) => (
-                                    <m.div
-                                        key={slot.key}
-                                        layout={!reduce}
-                                        initial={
-                                            reduce
-                                                ? false
-                                                : { opacity: 0, scale: 0.85 }
-                                        }
-                                        animate={{ opacity: 1, scale: 1 }}
-                                        exit={
-                                            reduce
-                                                ? { opacity: 0 }
-                                                : { opacity: 0, scale: 0.85 }
-                                        }
-                                        transition={motionOr(reduce, SNAP)}
-                                    >
-                                        <Link
-                                            href={slot.href}
-                                            className={cn(
-                                                'gc-dock-chip',
-                                                slot.tone &&
-                                                    `gc-dock-chip--${slot.tone}`,
-                                            )}
-                                        >
-                                            {slot.icon}
-                                            <span>{slot.label}</span>
-                                        </Link>
-                                    </m.div>
-                                ))}
-                            </AnimatePresence>
-                        </m.div>
-                    )}
-                </AnimatePresence>
-
-                <div className={header ? 'contents' : 'gc-dock-row'}>
+                <div className="gc-dock-row">
                     {/* Іде розмова — панель із «Завершити» стоїть ліворуч від меню на тій самій лінії. */}
-                    {!header && <VoiceBar docked />}
+                    <VoiceBar docked />
+                    {/* Ім’я переходу стоїть на самій панелі: на обгортці воно відрізало б розмиття від сторінки. */}
                     <div
-                        ref={barRef}
-                        data-tour={header ? 'header-nav' : 'dock'}
-                        className={
-                            header
-                                ? 'gc-header-bar'
-                                : // Ім’я переходу — на самій панелі: на обгортці воно відрізало б розмиття від сторінки.
-                                  'gc-dock-bar [view-transition-name:gc-tabbar]'
-                        }
+                        data-tour="dock"
+                        className="gc-dock-bar [view-transition-name:gc-tabbar] md:hidden"
                     >
-                        {primary.map((item, index) => {
+                        {primary.map((item) => {
                             const active =
                                 !open && isActive(item.href, item.key);
-                            const link = (
+                            const label = MOBILE_LABEL[item.key] ?? item.label;
+
+                            return (
                                 <Link
                                     key={item.key}
                                     href={item.href}
@@ -505,48 +365,23 @@ export function LiveDock({
                                     } as object)}
                                     onClick={() => playNavTick()}
                                     aria-current={active ? 'page' : undefined}
-                                    title={
-                                        header
-                                            ? item.label
-                                            : (MOBILE_LABEL[item.key] ??
-                                              item.label)
-                                    }
+                                    title={label}
                                     className={cn(
                                         'gc-dock-item',
                                         active && 'is-active',
                                     )}
                                 >
-                                    {/* Шапка: підкладка-пігулка «переїжджає» між пунктами (як Tubelight, без лампи й світіння). */}
-                                    {header && active && (
-                                        <m.span
-                                            layoutId="gc-tube"
-                                            aria-hidden
-                                            className="gc-tube"
-                                            transition={
-                                                reduce
-                                                    ? { duration: 0 }
-                                                    : {
-                                                          type: 'spring',
-                                                          stiffness: 420,
-                                                          damping: 34,
-                                                      }
-                                            }
-                                        />
-                                    )}
                                     <span className="relative">
                                         <ModuleIcon
                                             name={item.icon}
                                             active={active}
                                             animated
-                                            size={header ? 18 : 22}
+                                            size={22}
                                         />
                                         <Badge n={item.badge} />
                                     </span>
                                     <span className="gc-dock-label">
-                                        {header
-                                            ? item.label
-                                            : (MOBILE_LABEL[item.key] ??
-                                              item.label)}
+                                        {label}
                                     </span>
                                     {item.badge > 0 && (
                                         <span className="sr-only">
@@ -557,30 +392,15 @@ export function LiveDock({
                                     )}
                                 </Link>
                             );
-                            return !header &&
-                                index === Math.min(2, primary.length) - 1 ? (
-                                <Fragment key={item.key}>
-                                    {link}
-                                    <span className="hidden md:flex">
-                                        <CreateButton />
-                                    </span>
-                                </Fragment>
-                            ) : (
-                                link
-                            );
                         })}
                         <button
                             type="button"
-                            data-test={header ? 'header-menu' : 'mobile-menu'}
+                            data-test="mobile-menu"
                             data-tour="menu"
                             aria-expanded={open}
-                            aria-label={header ? tr('Меню') : undefined}
-                            title={header ? tr('Меню') : undefined}
                             onClick={() => setOpen((v) => !v)}
                             className={cn(
-                                'gc-dock-item',
-                                // На ПК і планшеті меню — лише в шапці; у капсулі — розділи й «+».
-                                !header && 'gc-dock-menu',
+                                'gc-dock-item gc-dock-menu',
                                 (open || restActive) && 'is-active',
                             )}
                         >
@@ -590,11 +410,7 @@ export function LiveDock({
                                     <span className="gc-dock-dot" aria-hidden />
                                 )}
                             </span>
-                            {!header && (
-                                <span className="gc-dock-label">
-                                    {tr('Меню')}
-                                </span>
-                            )}
+                            <span className="gc-dock-label">{tr('Меню')}</span>
                         </button>
                     </div>
                 </div>

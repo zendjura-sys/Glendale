@@ -143,8 +143,8 @@ class HandleInertiaRequests extends Middleware
                     'is_admin' => $user->isAdmin(),
                     'cover_url' => $user->cover_url,
                     'nav_tabs' => array_values(array_intersect($this->modules->navTabsFor($user), app(NetworkModes::class)->modulesFor($user))),
-                    // Розділи шапки на ПК і планшеті (порожньо — автоматично).
-                    'header_tabs' => array_values(array_intersect(NavigationController::headerTabs($user), app(NetworkModes::class)->modulesFor($user))),
+                    // Кнопки швидкого переходу в шапці на ПК і планшеті.
+                    'header_tabs' => NavigationController::headerTabs($user, app(NetworkModes::class)->modulesFor($user)),
                     'network_mode' => app(NetworkModes::class)->for($user)['id'],
                     // Група 1: перемикач режиму в доці (режими й чому діє поточний) і вигляд режиму.
                     'mode_switch' => app(NetworkModes::class)->switcher($user),

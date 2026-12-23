@@ -79,7 +79,7 @@ export default function CommunityChannels({
             />
             <div
                 className={cn(
-                    'flex min-h-0 gap-4 max-lg:h-[calc(100dvh-76px)] lg:h-[calc(100dvh-100px)]',
+                    'flex min-h-0 gap-4 max-md:h-[calc(100dvh-76px)] md:h-[var(--gc-work-h)]',
                     playing ? 'max-lg:-mb-44' : 'max-lg:-mb-24',
                 )}
             >

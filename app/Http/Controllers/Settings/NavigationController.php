@@ -110,26 +110,28 @@ class NavigationController extends Controller
         return array_values(array_map(fn (array $row) => $row[2], $indexed));
     }
 
-    /** Найбільше розділів у шапці на ПК і планшеті (решта — у меню). */
-    public const MAX_HEADER = 12;
+    /** Скільки кнопок швидкого переходу вміщає шапка на ПК і планшеті (решта розділів у бічному меню). */
+    public const MAX_HEADER = 6;
+
+    /** Сторінка завантаження програми: не розділ, тож доступна в кожному режимі. */
+    public const APP_LINK = 'app';
+
+    /** Кнопки шапки, поки людина не вибрала свої: програма, чати, музика. */
+    public const DEFAULT_HEADER = [self::APP_LINK, 'messages', 'music'];
 
     /**
-     * Шапка на ПК і планшеті: які розділи значками й у якому порядку. Порожньо — автоматично
-     * (усе, чого немає в нижній капсулі, скільки вміститься). Розділи капсули тут не повторюються.
+     * Кнопки шапки на ПК і планшеті та їх порядок. Порожній список повертає типові.
      */
     public function header(Request $request): RedirectResponse
     {
         $data = $request->validate([
             'header' => ['present', 'array', 'max:'.self::MAX_HEADER],
-            'header.*' => ['string', 'distinct', Rule::in(array_column($this->modules->navigation(), 'key'))],
+            'header.*' => ['string', 'distinct', Rule::in([self::APP_LINK, ...array_column($this->modules->navigation(), 'key')])],
         ], [
-            'header.max' => 'У шапці поміщається не більше '.self::MAX_HEADER.' розділів.',
+            'header.max' => 'У шапці поміщається не більше '.self::MAX_HEADER.' кнопок.',
             'header.*.in' => 'Цей розділ недоступний.',
         ]);
-        $user = $request->user();
-        $capsule = $this->modules->navTabsFor($user);
-        $header = array_values(array_diff($data['header'], $capsule));
-        $user->forceFill(['preferences' => [...($user->preferences ?? []), 'header_tabs' => $header]])->save();
+        $request->user()->mergePref(['header_tabs' => array_values($data['header'])]);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Шапку оновлено.']);
 
@@ -137,12 +139,16 @@ class NavigationController extends Controller
     }
 
     /**
+     * Кнопки шапки, які людина бачить у своєму режимі.
+     *
+     * @param  list<string>  $modules  розділи режиму
      * @return list<string>
      */
-    public static function headerTabs(User $user): array
+    public static function headerTabs(User $user, array $modules): array
     {
         $saved = $user->pref('header_tabs');
+        $tabs = is_array($saved) && $saved !== [] ? array_filter($saved, 'is_string') : self::DEFAULT_HEADER;
 
-        return is_array($saved) ? array_values(array_filter($saved, 'is_string')) : [];
+        return array_slice(array_values(array_intersect($tabs, [self::APP_LINK, ...$modules])), 0, self::MAX_HEADER);
     }
 }

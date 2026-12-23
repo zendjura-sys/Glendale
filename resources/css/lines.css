@@ -404,58 +404,12 @@ html:root:root[data-skin='gamecon'][data-theme] .gc-lobby-top__bar {
     background: var(--gc-l1) !important;
     box-shadow: none !important;
 }
-.gc-header-nav .gc-header-bar {
-    height: 64px;
-}
-:root[data-skin='gamecon'] .gc-header-nav .gc-dock-item {
-    position: relative;
-    height: 64px;
-    min-width: 0;
-    padding: 0 11px;
-    border-radius: 0;
-    font-size: 14.5px;
-    font-weight: 600;
-    letter-spacing: 0;
-    color: var(--gc-text-2);
-}
-:root[data-skin='gamecon'] .gc-header-nav .gc-dock-item:hover,
-:root[data-skin='gamecon'] .gc-header-nav .gc-dock-item.is-active {
-    color: var(--gc-text);
-    padding: 0 11px;
-}
-:root[data-skin='gamecon'] .gc-header-nav .gc-dock-label {
-    display: inline;
-    white-space: nowrap;
-}
-:root[data-skin='gamecon'] .gc-header-nav .gc-dock-item svg {
-    width: 18px;
-    height: 18px;
-}
-html:root:root[data-skin='gamecon'][data-theme]
-    .gc-header-nav
-    a:is(:hover, [aria-current='page']) {
-    color: var(--gc-text);
-}
 :root[data-skin='gamecon'] .gc-dock-item.is-active svg {
     color: var(--line);
     filter: none !important;
 }
-:root[data-skin='gamecon']
-    :is(.gc-header-nav, .gc-live-dock)
-    .gc-dock-item
-    > span.relative {
+:root[data-skin='gamecon'] .gc-live-dock .gc-dock-item > span.relative {
     display: inline-flex;
-}
-/* Станція: кружечок на рейці під поточним розділом. */
-:root[data-skin='gamecon'] .gc-tube {
-    inset: auto auto -4px 50%;
-    z-index: 2;
-    width: 10px;
-    height: 10px;
-    margin-left: -5px;
-    border-radius: 9999px;
-    background: var(--gc-page);
-    box-shadow: 0 0 0 3px var(--line);
 }
 :root[data-skin='gamecon'] .gc-profile-capsule {
     border-radius: 14px;

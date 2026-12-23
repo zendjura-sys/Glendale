@@ -89,7 +89,7 @@ export function IncomingCall({ userId }: { userId: number }) {
         : (ringing.caller?.name ?? tr('Дзвінок'));
 
     return (
-        <div className="fixed inset-x-4 top-[72px] z-50 sm:left-auto sm:w-[380px]">
+        <div className="fixed inset-x-4 top-[72px] z-50 sm:left-auto sm:w-[380px] md:top-[var(--gc-stick)]">
             <div className="glass-strong flex items-center gap-3 rounded-2xl border border-white/10 p-3 shadow-[0_24px_60px_-24px_rgb(52_211_153/0.6)]">
                 <span className="relative">
                     <span className="absolute inset-0 animate-ping rounded-full bg-emerald-400/25 motion-reduce:animate-none" />

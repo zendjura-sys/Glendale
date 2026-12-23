@@ -18,6 +18,7 @@ import {
     update as updateNavigation,
 } from '@/routes/navigation';
 import { ModuleIcon } from '@/components/gc/module-icon';
+import { MAX_QUICK, useQuickLinks } from '@/components/shell/nav-items';
 import { SettingsCard } from '@/layouts/settings/layout';
 import { MOBILE_LABEL } from '@/lib/nav';
 import { cn } from '@/lib/utils';
@@ -72,7 +73,7 @@ export default function Navigation({ max }: Props) {
             <SettingsCard
                 title={tr('Нижня панель (навбар)')}
                 description={tr(
-                    'До {max} розділів у плаваючій капсулі знизу — на телефоні (поруч із «Меню»), на ПК і планшеті, і в застосунку. Те, що приберете з панелі, буде в меню.',
+                    'До {max} розділів унизу екрана на телефоні й у застосунку, поруч із «Меню». На комп’ютері й планшеті всі розділи стоять у бічному меню.',
                     { max },
                 )}
             >
@@ -295,28 +296,18 @@ function MenuOrderSettings() {
     );
 }
 
-/**
- * Шапка на ПК і планшеті: які розділи значками. Розділи нижньої капсули тут не повторюються;
- * порожній список — автоматично (усе, чого немає в капсулі, скільки вміститься).
- */
+/** Кнопки швидкого переходу в шапці на ПК і планшеті: програма, чати, музика чи свій набір. */
 function HeaderSettings() {
-    const { nav: all, auth } = usePage().props;
-    const nav = all.filter((i) => i.key !== 'profile' && i.key !== 'cards');
-    const capsule = dockKeys(auth.user.nav_tabs, all);
-    const [header, setHeader] = useState<string[]>(auth.user.header_tabs ?? []);
-    useEffect(
-        () => setHeader(auth.user.header_tabs ?? []),
-        [auth.user.header_tabs],
-    );
+    const saved = usePage().props.auth.user.header_tabs;
+    const { all } = useQuickLinks();
+    const [header, setHeader] = useState<string[]>(saved ?? []);
+    useEffect(() => setHeader(saved ?? []), [saved]);
 
-    const byKey = new Map(nav.map((item) => [item.key, item]));
     const chosen = header
-        .filter((key) => !capsule.includes(key))
-        .map((key) => byKey.get(key))
+        .map((key) => all.find((item) => item.key === key))
         .filter((item) => item !== undefined);
-    const free = nav.filter(
-        (item) => !capsule.includes(item.key) && !header.includes(item.key),
-    );
+    const free = all.filter((item) => !header.includes(item.key));
+    const full = chosen.length >= MAX_QUICK;
 
     const save = (next: string[]) => {
         const previous = header;
@@ -338,11 +329,11 @@ function HeaderSettings() {
         <SettingsCard
             title={tr('Шапка (ПК і планшет)')}
             description={tr(
-                'Які розділи стоять значками в шапці. Розділи з нижньої панелі тут не повторюються. Нічого не вибрано — шапка заповнюється сама, скільки вміститься; решта — у меню.',
+                'Кнопки швидкого переходу вгорі сторінки, до шести. Решта розділів завжди в бічному меню.',
             )}
         >
             <h3 className="mb-1 text-[13px] font-semibold text-white/50">
-                {chosen.length > 0 ? tr('У шапці') : tr('Автоматично')}
+                {tr('У шапці')}
             </h3>
             {chosen.length > 0 && (
                 <ul
@@ -377,6 +368,7 @@ function HeaderSettings() {
                             </IconButton>
                             <IconButton
                                 label={tr('Прибрати з шапки')}
+                                disabled={chosen.length === 1}
                                 onClick={() =>
                                     save(
                                         chosen
@@ -400,10 +392,11 @@ function HeaderSettings() {
                     <button
                         key={item.key}
                         type="button"
+                        disabled={full}
                         onClick={() =>
                             save([...chosen.map((i) => i.key), item.key])
                         }
-                        className="gc-solid-2 flex items-center gap-2 rounded-control px-3.5 py-2 text-[13px] font-medium text-white/75 transition hover:bg-[var(--gc-l3)]"
+                        className="gc-solid-2 flex items-center gap-2 rounded-control px-3.5 py-2 text-[13px] font-medium text-white/75 transition hover:bg-[var(--gc-l3)] disabled:opacity-40"
                     >
                         <Plus className="size-3.5 text-white/45" />
                         <ModuleIcon
@@ -414,16 +407,14 @@ function HeaderSettings() {
                     </button>
                 ))}
             </div>
-            {chosen.length > 0 && (
-                <button
-                    type="button"
-                    onClick={() => save([])}
-                    className="mt-6 inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium text-white/75 transition hover:bg-[var(--gc-l3)]"
-                >
-                    <RotateCcw className="size-4" />
-                    {tr('Автоматично')}
-                </button>
-            )}
+            <button
+                type="button"
+                onClick={() => save([])}
+                className="mt-6 inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium text-white/75 transition hover:bg-[var(--gc-l3)]"
+            >
+                <RotateCcw className="size-4" />
+                {tr('Повернути типові')}
+            </button>
         </SettingsCard>
     );
 }

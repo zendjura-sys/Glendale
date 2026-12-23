@@ -121,7 +121,7 @@ export default function Messages({
                 className={cn(
                     'gc-solid flex min-h-0 overflow-clip rounded-2xl max-lg:rounded-b-none md:flex-row',
                     // Immersive chat: на всю висоту під шапкою, без відступу під док.
-                    'max-lg:h-[calc(100dvh-72px-env(safe-area-inset-top))] lg:h-[calc(100dvh-100px)]',
+                    'max-md:h-[calc(100dvh-72px-env(safe-area-inset-top))] md:h-[var(--gc-work-h)]',
                     'max-lg:-mb-0',
                 )}
             >

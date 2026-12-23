@@ -1,0 +1,809 @@
+/*
+ * Скляна оболонка сайту для ПК і планшета (від 768px), DESIGN.md v6.
+ * Угорі плаваюча панель, ліворуч рейка розділів, за ними м'яке кольорове тло. Картки напівпрозорі, але без
+ * власного розмиття: тло й так розмите, тож вигляд той самий, а відеокарта не працює на кожну картку.
+ * Справжнє розмиття мають лише шапка й рейка, бо під ними рухається вміст. Телефон лишається з lines.css.
+ */
+
+.gc-rail,
+.gc-rail-veil,
+.gc-quick,
+.gc-create,
+.gc-nearby,
+.gc-wordmark__line {
+    display: none;
+}
+.gc-lobby-top__end {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-left: auto;
+}
+
+@media (min-width: 768px) {
+    /* ---------- Розміри й кольори оболонки ---------- */
+    html:root:root:root[data-skin='gamecon'][data-theme] {
+        --shell-gap: 12px;
+        --shell-bar: 68px;
+        --shell-rail: 72px;
+        --shell-rail-open: 252px;
+        --shell-rail-now: var(--shell-rail);
+        --shell-top: calc(
+            var(--shell-bar) + var(--shell-gap) * 2 + env(safe-area-inset-top)
+        );
+        /* Липкі блоки сторінок і висота чатів рахуються від шапки. */
+        --gc-stick: var(--shell-top);
+        --gc-work-h: calc(100dvh - var(--shell-top) - var(--shell-gap));
+
+        --shell-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+        --shell-glass: rgb(52 56 86 / 0.62);
+        --shell-edge: rgb(255 255 255 / 0.13);
+        --shell-ink: #f4f6fc;
+        --shell-ink-2: #c6cde2;
+        --shell-hover: rgb(255 255 255 / 0.08);
+        --shell-active: rgb(255 255 255 / 0.16);
+        --shell-dense: #2b2f4a;
+        --shell-key: #ffffff;
+        --shell-key-ink: #1a2040;
+
+        --mesh-base: #20263d;
+        --mesh-violet: #42387a;
+        --mesh-blue: #254969;
+        --mesh-teal: #244e6a;
+        --mesh-plum: #3d3470;
+    }
+    html:root:root:root[data-skin='gamecon'][data-theme='light'] {
+        --shell-glass: rgb(255 255 255 / 0.66);
+        --shell-edge: rgb(255 255 255 / 0.9);
+        --shell-ink: #121827;
+        --shell-ink-2: #46516a;
+        --shell-hover: rgb(30 48 92 / 0.06);
+        --shell-active: rgb(30 48 92 / 0.11);
+        --shell-dense: #f7f9fd;
+        --shell-key: #1a2040;
+        --shell-key-ink: #ffffff;
+
+        --mesh-base: #e7ecf6;
+        --mesh-violet: #d3cbf1;
+        --mesh-blue: #c3dbf0;
+        --mesh-teal: #bfe3ea;
+        --mesh-plum: #dccff0;
+    }
+    /* Палітра чи свій акцент учасника підфарбовують тло. */
+    html:root:root:root[data-skin='gamecon'][data-theme]:is(
+            [data-accent],
+            :not([data-palette='aurora'])
+        ) {
+        --mesh-violet: color-mix(
+            in oklab,
+            var(--gc-accent) 34%,
+            var(--mesh-base)
+        );
+        --mesh-plum: color-mix(
+            in oklab,
+            var(--gc-accent) 24%,
+            var(--mesh-base)
+        );
+    }
+    @media (min-width: 1180px) {
+        html:root:root:root[data-skin='gamecon'][data-theme] {
+            --shell-gap: 18px;
+            --shell-bar: 72px;
+        }
+        html:root:root:root[data-skin='gamecon'][data-theme][data-rail-open] {
+            --shell-rail-now: var(--shell-rail-open);
+        }
+    }
+
+    @media (min-width: 1760px) {
+        html:root:root:root[data-skin='gamecon'][data-theme] {
+            --gc-shell-max: 1440px;
+        }
+    }
+
+    /* ---------- Тло ---------- */
+    /* Колір лежить на <html>: власне тло <body> закрило б шар тла сторінки. */
+    html:root:root:root[data-skin='gamecon'][data-theme] body:has(.gc-vk-page) {
+        background: transparent !important;
+    }
+    html:root:root:root[data-skin='gamecon'][data-theme]:has(.gc-vk-page) {
+        background: var(--mesh-base) !important;
+    }
+    html:root:root[data-skin='gamecon'][data-theme] .gc-aurora {
+        background:
+            radial-gradient(
+                46% 58% at 90% 24%,
+                var(--mesh-violet),
+                transparent
+            ),
+            radial-gradient(40% 46% at 62% 4%, var(--mesh-teal), transparent),
+            radial-gradient(34% 52% at 8% 50%, var(--mesh-blue), transparent),
+            radial-gradient(44% 48% at 24% 96%, var(--mesh-plum), transparent),
+            radial-gradient(36% 40% at 70% 78%, var(--mesh-blue), transparent),
+            var(--mesh-base);
+    }
+
+    /* ---------- Картки сторінок ---------- */
+    html:root:root:root[data-theme] .gc-vk-page > .gc-lobby-shell {
+        --gc-l1: rgb(255 255 255 / 0.075);
+        --gc-l2: rgb(255 255 255 / 0.065);
+        --gc-l3: rgb(255 255 255 / 0.15);
+        --gc-input: rgb(9 12 28 / 0.26);
+        --gc-floating: var(--gc-l1);
+        --gc-surface-card: var(--gc-l1);
+        --gc-surface-slot: var(--gc-l2);
+        --card: var(--gc-l1);
+        --secondary: var(--gc-l2);
+        --muted: var(--gc-l2);
+        --accent: var(--gc-l3);
+        --input: rgb(255 255 255 / 0.18);
+        --border: rgb(255 255 255 / 0.12);
+        --gc-text-2: #cdd4e7;
+        --gc-text-3: #bfc7dc;
+        --gc-text-secondary: #cdd4e7;
+        --muted-foreground: #cdd4e7;
+        --gc-hairline: rgb(255 255 255 / 0.12);
+        --gc-hairline-strong: rgb(255 255 255 / 0.2);
+        --gc-border-subtle: rgb(255 255 255 / 0.12);
+        --gc-accent: var(--user-accent, #a9c0ff);
+        --gc-card-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.11);
+
+        max-width: none;
+        padding: var(--shell-top) var(--shell-gap) var(--shell-gap)
+            calc(var(--shell-rail-now) + var(--shell-gap) * 2);
+        transition: padding-left 0.24s var(--shell-ease);
+    }
+    html:root:root:root[data-theme='light'] .gc-vk-page > .gc-lobby-shell {
+        --gc-l1: rgb(255 255 255 / 0.72);
+        --gc-l2: rgb(255 255 255 / 0.7);
+        --gc-l3: rgb(30 48 92 / 0.1);
+        --gc-input: rgb(255 255 255 / 0.8);
+        --input: rgb(30 48 92 / 0.18);
+        --border: rgb(30 48 92 / 0.12);
+        --gc-text-2: #46516a;
+        --gc-text-3: #55607a;
+        --gc-text-secondary: #46516a;
+        --muted-foreground: #46516a;
+        --gc-hairline: rgb(30 48 92 / 0.11);
+        --gc-hairline-strong: rgb(30 48 92 / 0.2);
+        --gc-border-subtle: rgb(30 48 92 / 0.1);
+        --gc-accent: var(--user-accent, #2350dd);
+        --gc-card-shadow:
+            inset 0 0 0 1px rgb(255 255 255 / 0.85),
+            0 1px 2px rgb(30 48 92 / 0.06);
+    }
+    /* Живий фон (дюни, відео, своє фото) строкатий: там картки щільніші, щоб текст читався. */
+    html:root:root:root[data-theme]
+        .gc-vk-page:has(> .site-bg)
+        > .gc-lobby-shell {
+        --gc-l1: rgb(28 32 52 / 0.88);
+    }
+    html[data-theme='light'] .gc-vk-page:has(> .site-bg) > .gc-lobby-shell {
+        --gc-l1: rgb(255 255 255 / 0.92);
+    }
+    /* Те, що лежить поверх вмісту (липкі смуги, меню, вікна), щільне: крізь нього не видно тексту. */
+    .gc-lobby-shell
+        :is(
+            .sticky,
+            .fixed,
+            .absolute,
+            .gc-web-pop,
+            [role='dialog'],
+            [role='menu'],
+            [role='listbox']
+        ):is(
+            .glass,
+            .glass-strong,
+            .ios-glass-panel,
+            .liquid-glass,
+            .gc-bar,
+            .gc-solid,
+            .gc-web-pop
+        ) {
+        --gc-l1: var(--shell-dense);
+        --gc-floating: var(--shell-dense);
+        --gc-surface-card: var(--shell-dense);
+    }
+    .gc-lobby-top {
+        --gc-surface-slot: var(--shell-hover);
+    }
+    .gc-vk-page > .gc-lobby-shell > main {
+        width: 100%;
+        max-width: var(--gc-shell-max);
+        margin-inline: auto;
+    }
+    .gc-lobby-wide {
+        left: 0;
+        width: 100%;
+        translate: none;
+    }
+
+    /* ---------- Шапка ---------- */
+    :root[data-skin='gamecon'] .gc-lobby-top {
+        inset: calc(var(--shell-gap) + env(safe-area-inset-top))
+            var(--shell-gap) auto;
+        padding: 0;
+        background: none;
+    }
+    :root[data-skin='gamecon'] .gc-lobby-top::after {
+        display: none;
+    }
+    html:root:root:root[data-skin='gamecon'][data-theme] .gc-lobby-top__bar {
+        max-width: none;
+        height: var(--shell-bar);
+        margin: 0;
+        gap: 16px;
+        padding: 0 14px 0 20px;
+        border-radius: 22px;
+        color: var(--shell-ink);
+    }
+    html:root:root:root[data-skin='gamecon'][data-theme]
+        :is(.gc-lobby-top__bar, .gc-rail) {
+        background: var(--shell-glass);
+        box-shadow:
+            inset 0 0 0 1px var(--shell-edge),
+            0 18px 40px -24px rgb(6 9 24 / 0.55);
+        -webkit-backdrop-filter: blur(26px) saturate(1.35);
+        backdrop-filter: blur(26px) saturate(1.35);
+    }
+    .gc-lobby-top .gc-wordmark {
+        gap: 11px;
+        color: var(--shell-ink);
+    }
+    .gc-wordmark__text {
+        display: none;
+    }
+    @media (min-width: 1000px) {
+        .gc-wordmark__text {
+            display: grid;
+            font-size: 20px;
+            line-height: 1.1;
+        }
+        .gc-wordmark__line {
+            display: block;
+            margin-top: 3px;
+            font-size: 12.5px;
+            font-weight: 400;
+            letter-spacing: 0;
+            color: var(--shell-ink-2);
+        }
+    }
+    .gc-lobby-top .gc-lobby-search {
+        flex: 0 1 380px;
+        min-width: 44px;
+        margin-left: clamp(0px, 3vw, 56px);
+    }
+    html:root:root:root[data-skin='gamecon'][data-theme]
+        .gc-lobby-top
+        .gc-lobby-search
+        .ios-header-search.ios-header-search {
+        height: 48px;
+        border-radius: 16px !important;
+        background: var(--shell-hover) !important;
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+        box-shadow: inset 0 0 0 1px var(--shell-edge) !important;
+        color: var(--shell-ink);
+    }
+    .gc-lobby-top__end {
+        flex: none;
+        gap: 10px;
+    }
+    html:root:root:root[data-skin='gamecon'][data-theme]
+        .gc-lobby-top
+        .gc-icon-button {
+        width: 48px;
+        height: 48px;
+        border-radius: 9999px !important;
+        color: var(--shell-ink);
+        background: var(--shell-hover);
+        box-shadow: inset 0 0 0 1px var(--shell-edge);
+    }
+    html:root:root:root[data-skin='gamecon'][data-theme]
+        .gc-lobby-top
+        .gc-icon-button:hover {
+        background: var(--shell-active);
+    }
+
+    /* Кнопки швидкого переходу: капсула з пігулкою, що переїжджає на відкритий розділ. */
+    .gc-quick {
+        display: flex;
+        align-items: center;
+        height: 48px;
+        padding: 4px;
+        border-radius: 9999px;
+        background: var(--shell-hover);
+        box-shadow: inset 0 0 0 1px var(--shell-edge);
+    }
+    .gc-quick__item {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        min-width: 42px;
+        height: 40px;
+        padding: 0 11px;
+        border-radius: 9999px;
+        font-size: 14.5px;
+        font-weight: 600;
+        white-space: nowrap;
+        color: var(--shell-ink);
+        transition:
+            background-color 0.18s var(--shell-ease),
+            color 0.18s var(--shell-ease);
+    }
+    .gc-quick__item:hover {
+        background: var(--shell-hover);
+    }
+    .gc-quick__item[aria-current='page'] {
+        color: var(--shell-key-ink);
+        background: none;
+    }
+    .gc-quick__thumb {
+        position: absolute;
+        inset: 0;
+        border-radius: 9999px;
+        background: var(--shell-key);
+    }
+    .gc-quick__icon,
+    .gc-quick__label {
+        position: relative;
+    }
+    .gc-quick__label {
+        display: none;
+    }
+    @media (min-width: 1180px) {
+        .gc-quick:not([data-many]) .gc-quick__label,
+        .gc-quick__item[aria-current='page'] .gc-quick__label {
+            display: inline;
+        }
+        .gc-quick:not([data-many]) .gc-quick__item,
+        .gc-quick__item[aria-current='page'] {
+            padding: 0 16px 0 13px;
+        }
+    }
+    @media (min-width: 1560px) {
+        .gc-quick .gc-quick__label {
+            display: inline;
+        }
+    }
+    .gc-quick__edit {
+        display: grid;
+        place-items: center;
+        width: 36px;
+        height: 40px;
+        border-radius: 9999px;
+        color: var(--shell-ink-2);
+        transition: background-color 0.18s var(--shell-ease);
+    }
+    .gc-quick__edit:is(:hover, [data-state='open']) {
+        color: var(--shell-ink);
+        background: var(--shell-hover);
+    }
+    .gc-create {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        height: 48px;
+        padding: 0 15px;
+        border-radius: 9999px;
+        font-size: 15px;
+        font-weight: 600;
+        color: var(--shell-key-ink);
+        background: var(--shell-key);
+        transition: background-color 0.18s var(--shell-ease);
+    }
+    .gc-create:is(:hover, [data-state='open']) {
+        background: color-mix(in oklab, var(--shell-key) 86%, #7ea2ff);
+    }
+    .gc-create__label {
+        display: none;
+    }
+    @media (min-width: 1280px) {
+        .gc-create {
+            padding: 0 22px 0 18px;
+        }
+        .gc-create__label {
+            display: inline;
+        }
+    }
+
+    /* ---------- Бічна рейка ---------- */
+    .gc-rail {
+        position: fixed;
+        top: var(--shell-top);
+        bottom: var(--shell-gap);
+        left: var(--shell-gap);
+        z-index: 49;
+        display: flex;
+        flex-direction: column;
+        width: var(--shell-rail);
+        padding: 10px 0;
+        overflow: hidden;
+        border-radius: 22px;
+        color: var(--shell-ink);
+        transition:
+            width 0.24s var(--shell-ease) 0.06s,
+            background-color 0.2s var(--shell-ease);
+    }
+    .gc-rail[data-open],
+    .gc-rail:has(:focus-visible),
+    .gc-rail:has([data-state='open']) {
+        width: var(--shell-rail-open);
+    }
+    /* Розкрита поверх сторінки рейка щільніша: під нею текст карток. */
+    html:root:root:root[data-skin='gamecon'][data-theme='dark']
+        .gc-rail:is(
+            [data-open],
+            :has(:focus-visible),
+            :has([data-state='open'])
+        ) {
+        background: var(--shell-dense);
+    }
+    html:root:root:root[data-skin='gamecon'][data-theme='light']
+        .gc-rail:is(
+            [data-open],
+            :has(:focus-visible),
+            :has([data-state='open'])
+        ) {
+        background: var(--shell-dense);
+    }
+    @media (hover: hover) and (pointer: fine) {
+        .gc-rail:hover {
+            width: var(--shell-rail-open);
+            transition-delay: 0.12s;
+        }
+        html:root:root:root[data-skin='gamecon'][data-theme='dark']
+            .gc-rail:hover {
+            background: var(--shell-dense);
+        }
+        html:root:root:root[data-skin='gamecon'][data-theme='light']
+            .gc-rail:hover {
+            background: var(--shell-dense);
+        }
+    }
+    @media (min-width: 1180px) {
+        html:root:root:root[data-skin='gamecon'][data-theme][data-rail-open]
+            .gc-rail:is([data-open], :hover) {
+            background: var(--shell-glass);
+        }
+    }
+    .gc-rail__list {
+        display: flex;
+        flex: 1 1 0;
+        flex-direction: column;
+        gap: 2px;
+        min-height: 0;
+        padding: 8px 0;
+        overflow: hidden auto;
+        overscroll-behavior: contain;
+        scrollbar-width: none;
+        mask-image: linear-gradient(
+            transparent,
+            #000 12px calc(100% - 20px),
+            transparent
+        );
+    }
+    .gc-rail__foot {
+        display: flex;
+        flex: none;
+        flex-direction: column;
+        gap: 2px;
+        padding-top: 8px;
+        box-shadow: inset 0 1px 0 var(--shell-edge);
+    }
+    /* Рядок завжди має повну ширину: рейка лише відкриває назви, значки стоять на місці. */
+    .gc-rail__item {
+        position: relative;
+        display: flex;
+        flex: none;
+        align-items: center;
+        width: calc(var(--shell-rail-open) - 24px);
+        height: 46px;
+        margin-inline: 12px;
+        border-radius: 14px;
+        text-align: left;
+        font-size: 15px;
+        font-weight: 500;
+        color: var(--shell-ink);
+    }
+    .gc-rail__item::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        width: 48px;
+        border-radius: inherit;
+        transition:
+            width 0.24s var(--shell-ease) 0.06s,
+            background-color 0.16s var(--shell-ease);
+    }
+    .gc-rail:is([data-open], :has(:focus-visible), :has([data-state='open']))
+        .gc-rail__item::before {
+        width: 100%;
+    }
+    @media (hover: hover) and (pointer: fine) {
+        .gc-rail:hover .gc-rail__item::before {
+            width: 100%;
+            transition-delay: 0.12s, 0s;
+        }
+    }
+    .gc-rail__item:is(:hover, [data-state='open'])::before {
+        background: var(--shell-hover);
+    }
+    .gc-rail__item[aria-current='page'] {
+        font-weight: 600;
+    }
+    .gc-rail__item[aria-current='page']::before {
+        background: var(--shell-active);
+    }
+    .gc-rail__item--quiet {
+        color: var(--shell-ink-2);
+    }
+    .gc-rail__icon {
+        position: relative;
+        display: grid;
+        flex: none;
+        place-items: center;
+        width: 48px;
+        height: 46px;
+    }
+    .gc-rail__item--me {
+        height: 52px;
+    }
+    .gc-rail__label {
+        position: relative;
+        min-width: 0;
+        padding: 0 12px 0 6px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        opacity: 0;
+        transition: opacity 0.16s var(--shell-ease);
+    }
+    .gc-rail:is([data-open], :has(:focus-visible), :has([data-state='open']))
+        .gc-rail__label {
+        opacity: 1;
+    }
+    @media (hover: hover) and (pointer: fine) {
+        .gc-rail:hover .gc-rail__label {
+            opacity: 1;
+            transition-delay: 0.16s;
+        }
+    }
+    .gc-rail__badge {
+        position: absolute;
+        top: 5px;
+        right: 3px;
+        min-width: 17px;
+        height: 17px;
+        padding: 0 4px;
+        border-radius: 9999px;
+        background: #d92f4a;
+        color: #fff;
+        font-size: 10.5px;
+        font-weight: 700;
+        line-height: 17px;
+        text-align: center;
+        font-variant-numeric: tabular-nums;
+    }
+    .gc-quick .gc-rail__badge {
+        top: -9px;
+        right: -8px;
+    }
+    .gc-quick__icon:has(.gc-rail__badge) + .gc-quick__label {
+        margin-left: 3px;
+    }
+    .gc-rail__dot {
+        position: absolute;
+        top: 10px;
+        right: 11px;
+        width: 8px;
+        height: 8px;
+        border-radius: 9999px;
+        background: #7ea2ff;
+    }
+    :is(
+        .gc-rail__item,
+        .gc-quick__item,
+        .gc-quick__edit,
+        .gc-create
+    ):focus-visible {
+        outline: 2px solid var(--gc-accent);
+        outline-offset: -2px;
+    }
+    @media (max-width: 1179px) {
+        .gc-rail-veil {
+            position: fixed;
+            inset: 0;
+            z-index: 48;
+            display: block;
+            background: rgb(6 9 24 / 0.45);
+        }
+    }
+
+    /* Випадні меню й підказки: той самий відтінок, що в шапки, і м'який кут. */
+    html:root:root:root[data-skin='gamecon'][data-theme]
+        :is(
+            [data-slot='dropdown-menu-content'],
+            [data-slot='dropdown-menu-sub-content'],
+            [data-slot='popover-content'],
+            [data-slot='select-content'],
+            [data-slot='context-menu-content']
+        ) {
+        --gc-floating: var(--shell-dense);
+        --popover: var(--shell-dense);
+        border-radius: 18px !important;
+        background: var(--shell-dense) !important;
+        box-shadow:
+            inset 0 0 0 1px var(--shell-edge),
+            0 24px 48px -20px rgb(6 9 24 / 0.6) !important;
+    }
+
+    /* ---------- Плеєр і розмова: посередині сторінки, а не екрана ---------- */
+    .gc-player-dock {
+        left: calc(var(--shell-rail-now) + var(--shell-gap) * 2);
+        right: var(--shell-gap);
+        padding-inline: 0;
+    }
+    /* Розділи тепер у рейці: внизу лишається тільки панель розмови. */
+    .gc-dock-row > .gc-dock-bar {
+        display: none;
+    }
+    .gc-live-dock {
+        left: calc(50% + (var(--shell-rail-now) + var(--shell-gap)) / 2);
+        bottom: var(--shell-gap);
+    }
+
+    /* Картка в картці: внутрішня не накладає друге скло. */
+    html:root:root[data-skin='gamecon'][data-theme]
+        .gc-vk-page
+        :is(.glass, [data-slot='card'], .ios-arctic-card, .gc-post, .gc-solid)
+        :is(.glass, [data-slot='card'], .ios-arctic-card, .glass-matte) {
+        background: var(--gc-l2);
+    }
+
+    /* ---------- Лобі: «Свої поруч» і дві колонки ---------- */
+    :root[data-skin='gamecon'] .gc-lobby-hero-block {
+        gap: 18px;
+        padding: 6px 0 2px;
+    }
+    :root[data-skin='gamecon'] .gc-lobby-hero__title {
+        font-size: clamp(24px, 2.2vw, 32px);
+    }
+    html:root:root[data-skin='gamecon'][data-theme] .gc-lobby-hero__muted {
+        display: inline;
+        margin: 0;
+        font-size: inherit;
+        font-weight: 400;
+    }
+    html:root:root:root[data-skin='gamecon'][data-theme] .gc-nearby {
+        display: block;
+        padding: 18px 22px 20px;
+        border-radius: 20px;
+        background: var(--gc-l1) !important;
+        box-shadow: var(--gc-card-shadow) !important;
+    }
+    .gc-nearby__title {
+        font-size: 18px;
+        font-weight: 600;
+    }
+    .gc-nearby__row {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        margin-top: 4px;
+    }
+    /* Один рядок: хто не вмістився, переноситься вниз і ховається цілим, а не обрізаним. */
+    .gc-nearby__list {
+        display: flex;
+        flex: 1 1 auto;
+        gap: 12px 28px;
+        min-width: 0;
+        height: 66px;
+        padding: 10px 0 0 6px;
+        overflow: hidden;
+        flex-wrap: wrap;
+    }
+    .gc-nearby__item {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        height: 56px;
+        max-width: 230px;
+    }
+    .gc-nearby__ring {
+        display: grid;
+        flex: none;
+        padding: 3px;
+        border-radius: 9999px;
+        box-shadow: inset 0 0 0 2px var(--line);
+    }
+    .gc-nearby__name,
+    .gc-nearby__text {
+        display: block;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .gc-nearby__name {
+        font-size: 15px;
+        font-weight: 600;
+    }
+    .gc-nearby__text {
+        font-size: 13.5px;
+        color: var(--gc-text-2);
+    }
+    .gc-nearby__item:hover .gc-nearby__name {
+        text-decoration: underline;
+        text-underline-offset: 3px;
+    }
+    .gc-soft-btn {
+        display: inline-flex;
+        flex: none;
+        align-items: center;
+        gap: 8px;
+        height: 44px;
+        padding: 0 18px;
+        border-radius: 14px;
+        font-size: 14.5px;
+        font-weight: 600;
+        background: var(--gc-l2);
+        box-shadow: inset 0 0 0 1px var(--gc-hairline-strong);
+        transition: background-color 0.18s var(--shell-ease);
+    }
+    .gc-soft-btn:hover {
+        background: var(--gc-l3);
+    }
+    /* Блок лобі — одна картка: скло й рамка на ньому, допис усередині без свого тла. */
+    :root[data-skin='gamecon']
+        .gc-lobby-bento
+        .gc-bento-cell:not(.is-full)
+        > .gc-live-block {
+        box-shadow: var(--gc-card-shadow);
+    }
+    html:root:root:root[data-skin='gamecon'][data-theme]
+        .gc-lobby-bento
+        .gc-live-block
+        .gc-post {
+        background: transparent !important;
+        box-shadow: none !important;
+    }
+
+    /* Стрічка ліворуч, усе живе праворуч: порядок у розмітці (і на телефоні) той самий. */
+    :root[data-skin='gamecon'] .gc-bento.gc-lobby-split {
+        grid-template-columns: minmax(0, 1.28fr) minmax(0, 1fr);
+    }
+    .gc-lobby-split > .gc-bento-cell {
+        grid-column: 2;
+    }
+    .gc-lobby-split > .gc-bento-cell:is(.is-wide, .is-feed) {
+        grid-column: 1;
+    }
+    .gc-lobby-split > .gc-bento-cell.is-full {
+        grid-column: 1 / -1;
+    }
+    @media (min-width: 1100px) {
+        :root[data-skin='gamecon'] .gc-bento.gc-lobby-split {
+            grid-template-columns: minmax(0, 1.62fr) minmax(0, 1fr);
+            column-gap: 20px;
+        }
+    }
+}
+
+@media (min-width: 768px) and (prefers-reduced-motion: reduce) {
+    .gc-rail,
+    .gc-rail *,
+    .gc-rail__item::before,
+    .gc-vk-page > .gc-lobby-shell {
+        transition: none !important;
+    }
+}
+@media (min-width: 768px) and (prefers-reduced-transparency: reduce) {
+    html:root:root:root[data-skin='gamecon'][data-theme='dark'] {
+        --shell-glass: #2c304c;
+    }
+    html:root:root:root[data-skin='gamecon'][data-theme='light'] {
+        --shell-glass: #f7f9fd;
+    }
+}

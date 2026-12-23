@@ -71,7 +71,7 @@ export function SplitPanel() {
                     animate={{ opacity: 1, x: 0 }}
                     exit={reduce ? undefined : { opacity: 0, x: 24 }}
                     transition={{ duration: 0.2 }}
-                    className="glass-strong fixed top-[76px] right-3 bottom-3 z-40 hidden w-[420px] flex-col overflow-hidden rounded-2xl xl:flex"
+                    className="glass-strong fixed top-[var(--gc-stick)] right-3 bottom-3 z-40 hidden w-[420px] flex-col overflow-hidden rounded-2xl xl:flex"
                     aria-label={tr('Поруч')}
                 >
                     <div className="flex items-center gap-1 p-1.5">

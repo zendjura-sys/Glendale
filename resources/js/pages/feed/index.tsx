@@ -42,6 +42,10 @@ import {
 import type { LiveBlockData } from '@/components/lobby/lobby';
 import { DayRecapCard, useDayRecap } from '@/components/recaps/day-recap';
 import { BentoCell, LiveBlock } from '@/components/lobby/bento-feed';
+import {
+    NearbyFriends,
+    nearbyFriends,
+} from '@/components/lobby/nearby-friends';
 import { LobbyClipGames } from '@/components/moments/game-vote';
 import { LobbyRecordings } from '@/components/recordings/recordings-list';
 import { LiveChips } from '@/components/gc/live-dock';
@@ -101,6 +105,9 @@ type Props = {
     sameGame?: (UserCard & { shared_game: string })[];
     birthdays?: (UserCard & { birthday: string })[];
 };
+
+/** Блоки, які на ПК і планшеті замінює смуга «Свої поруч». */
+const NEARBY_BLOCKS = ['playing', 'contacts', 'online'];
 
 export default function Feed({
     whileAway = null,
@@ -659,11 +666,22 @@ export default function Feed({
     const catalog = engagement?.catalog ?? [];
     const postsOn = shownIn(selected, 'feed', 'posts');
 
+    // Поки дані їдуть, смуга вже тримає своє місце, щоб стрічка не стрибала.
+    const near =
+        shownIn(selected, 'friends', 'nearby') &&
+        (!rail || nearbyFriends(rail).length > 0);
+
     const grid = (
         <>
             <LiveBlock full>
                 <div className="gc-lobby-hero-block grid gap-4">
                     <LobbyHero rail={rail} events={tomorrow ?? []} />
+                    {near && (
+                        <NearbyFriends
+                            data={rail}
+                            party={modules.includes('party')}
+                        />
+                    )}
                     <MobileSections />
                     <div className="flex flex-wrap items-center gap-2">
                         <LiveChips />
@@ -704,6 +722,7 @@ export default function Feed({
                     badge={b.badge}
                     tone={b.tone}
                     wide={b.wide}
+                    phoneOnly={near && NEARBY_BLOCKS.includes(b.key)}
                     isNew={isNewIn(catalog, b.category, b.sub)}
                 >
                     {b.node}
@@ -722,11 +741,11 @@ export default function Feed({
                         preserveUrl
                         buffer={600}
                         loading={<PostSkeleton />}
-                        className="gc-bento gc-lobby-bento"
+                        className="gc-bento gc-lobby-bento gc-lobby-split"
                     >
                         {grid}
                         {posts.data.map((post) => (
-                            <BentoCell key={post.id} post={post}>
+                            <BentoCell key={post.id} post={post} feed>
                                 {isMediaPost(post) ? (
                                     <MediaPostBlock post={post} />
                                 ) : (

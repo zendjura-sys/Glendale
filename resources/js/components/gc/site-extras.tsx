@@ -438,7 +438,8 @@ export function ReleaseLine({
 /** «Що нового» в шапці: крапка, доки людина не відкрила список. */
 export function WhatsNewButton({
     labeled = false,
-}: { labeled?: boolean } = {}) {
+    rail = false,
+}: { labeled?: boolean; /** Рядок бічної рейки. */ rail?: boolean } = {}) {
     const release = usePage().props.site.release;
     const entries = CHANGELOG();
     const latest = entries[0];
@@ -465,16 +466,27 @@ export function WhatsNewButton({
                 onClick={show}
                 aria-label={tr('Що нового')}
                 title={tr('Що нового')}
-                className={cn(
-                    'relative',
-                    !labeled &&
-                        'gc-icon-button size-10 items-center justify-center rounded-xl transition',
-                    !labeled && (unseen ? 'flex' : 'hidden sm:flex'),
-                )}
+                className={rail ? 'gc-rail__item' : 'relative'}
             >
-                <ModuleIcon name="sparkles" animated size={19} />
-                {labeled && tr('Що нового')}
-                {unseen && (
+                {rail ? (
+                    <>
+                        <span className="gc-rail__icon">
+                            <ModuleIcon name="sparkles" animated size={21} />
+                            {unseen && (
+                                <span aria-hidden className="gc-rail__dot" />
+                            )}
+                        </span>
+                        <span className="gc-rail__label">
+                            {tr('Що нового')}
+                        </span>
+                    </>
+                ) : (
+                    <>
+                        <ModuleIcon name="sparkles" animated size={19} />
+                        {labeled && tr('Що нового')}
+                    </>
+                )}
+                {unseen && !rail && (
                     <span
                         aria-hidden
                         className="absolute top-1.5 right-1.5 size-2 rounded-full bg-primary"

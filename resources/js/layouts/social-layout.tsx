@@ -4,9 +4,11 @@ import {
     CreateButton,
     ComposeSheet,
     LiveDock,
-    WIDGET_SECTIONS,
 } from '@/components/gc/live-dock';
-import { GameCastHeaderButton } from '@/components/gc/gamecast-button';
+import { CreateMenu } from '@/components/shell/create-menu';
+import { useIsActive, useNavItems } from '@/components/shell/nav-items';
+import { QuickLinks } from '@/components/shell/quick-links';
+import { SideRail } from '@/components/shell/side-rail';
 import { AlertBanner } from '@/components/alerts/alert-banner';
 import { Link, router, usePage } from '@inertiajs/react';
 import {
@@ -49,8 +51,6 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { useCurrentUrl } from '@/hooks/use-current-url';
-import { useUnreadMessages } from '@/lib/inbox';
 import { usePlayer } from '@/lib/player';
 import { usePlugin } from '@/lib/plugins';
 import { useSnow } from '@/lib/snow';
@@ -63,41 +63,18 @@ import { lineOfUrl } from '@/lib/lines';
 import { CommandPalette } from '@/components/gc/command-palette';
 import { isPanelView, SplitPanel } from '@/components/gc/split-panel';
 import { PaletteSync } from '@/components/gc/palette-sync';
-import { ThemeButton, ThemeMenuItem } from '@/components/gc/theme-toggle';
+import { ThemeMenuItem } from '@/components/gc/theme-toggle';
 import {
     FeedbackDialog,
     KeyboardShortcuts,
-    WhatsNewButton,
     openFeedback,
     openShortcuts,
 } from '@/components/gc/site-extras';
 import { SiteFooter } from '@/components/gc/site-footer';
 import { VkProvider } from '@/components/vk/vk-provider';
 
-function useIsActive() {
-    const { currentUrl } = useCurrentUrl();
-    const { auth } = usePage().props;
-
-    return (href: string, key?: string) => {
-        if (key === 'messages' && currentUrl.startsWith('/messages'))
-            return true;
-        if (key === 'profile') {
-            return currentUrl === `/${auth.user?.username}`;
-        }
-
-        return (
-            currentUrl === href ||
-            currentUrl.startsWith(`${href}/`) ||
-            currentUrl.startsWith(`${href}?`) ||
-            // Сторінки сімей і спільнот мають короткі адреси: /f/… і /c/….
-            (key === 'families' && currentUrl.startsWith('/f/')) ||
-            (key === 'communities' && currentUrl.startsWith('/c/'))
-        );
-    };
-}
-
 /** Меню облікового запису (аватар): спільне для шапки сайту й розділу «Музика». */
-export function UserMenu() {
+export function UserMenu({ rail = false }: { rail?: boolean } = {}) {
     const { auth } = usePage().props;
     const user = auth.user;
     const statusOn = usePlugin('status_emoji');
@@ -113,19 +90,29 @@ export function UserMenu() {
                 onOpenChange={setStatusOpen}
             />
             <DropdownMenu>
-                <DropdownMenuTrigger className="gc-profile-capsule">
-                    <span className="hidden pl-2 text-[14px] font-semibold lg:block">
+                <DropdownMenuTrigger
+                    className={
+                        rail
+                            ? 'gc-rail__item gc-rail__item--me'
+                            : 'gc-profile-capsule'
+                    }
+                >
+                    <span
+                        aria-hidden
+                        className={rail ? 'gc-rail__icon' : 'contents'}
+                    >
+                        <UserAvatar user={user} size="sm" showOnline={rail} />
+                    </span>
+                    <span className={rail ? 'gc-rail__label' : 'sr-only'}>
                         {user.first_name}
                     </span>
-                    <span className="sr-only lg:hidden">{user.first_name}</span>
                     <span className="sr-only">
                         {tr('меню облікового запису')}
                     </span>
-                    <span aria-hidden className="contents">
-                        <UserAvatar user={user} size="sm" showOnline={false} />
-                    </span>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent
+                    side={rail ? 'right' : 'bottom'}
+                    sideOffset={rail ? 16 : 8}
                     align="end"
                     className="gc-web-pop w-64 rounded-2xl p-1.5"
                 >
@@ -246,78 +233,43 @@ export function UserMenu() {
     );
 }
 
-/** Шапка на всю ширину: матове скло, логотип, пошук і кнопки — як у класичній соцмережі. */
+/**
+ * Шапка. ПК і планшет: плаваюча скляна панель із назвою, пошуком, кнопками швидкого переходу,
+ * сповіщеннями й «Створити». Телефон: логотип, пошук, «+», сповіщення й аватар.
+ */
 function Topbar() {
     const { modules } = usePage().props;
 
     return (
         <header className="gc-lobby-top">
-            {/* Тонка шапка: лого, пошук (⌘K) і особисте. Розділи — у живому доку знизу. */}
             <div className="gc-lobby-top__bar">
                 <Link href="/feed" className="gc-wordmark" aria-label="GameCon">
                     <img
                         className="size-8"
                         src="/images/brand/logo-mark.webp"
                         alt=""
-                    />{' '}
-                    GameCon
-                </Link>
-                <QuickSearch className="gc-lobby-search w-[200px] min-w-0 shrink xl:w-[280px]" />
-                <GameCastHeaderButton className="hidden 2xl:flex" />
-                <HeaderSections />
-                <div className="ml-auto flex items-center gap-1">
-                    <ThemeButton className="hidden sm:flex" />
-                    <span className="hidden md:block">
-                        <WhatsNewButton />
+                    />
+                    <span className="gc-wordmark__text">
+                        GameCon
+                        <span className="gc-wordmark__line">
+                            {tr('де свої поруч')}
+                        </span>
                     </span>
+                </Link>
+                <QuickSearch className="gc-lobby-search min-w-0" />
+                <div className="gc-lobby-top__end">
+                    <QuickLinks />
                     {modules.includes('feed') && (
                         <CreateButton className="gc-header-create" />
                     )}
                     <NotificationsMenu />
-                    <span>
+                    <CreateMenu />
+                    <span className="md:hidden">
                         <UserMenu />
                     </span>
                 </div>
             </div>
         </header>
-    );
-}
-
-function useNavItems() {
-    const { nav, counters } = usePage().props;
-    const unreadMessages = useUnreadMessages();
-    const hub = usePlugin('hub');
-
-    return nav
-        .filter((i) => i.key !== 'profile')
-        .map((item) => ({
-            ...item,
-            href: item.key === 'messages' && hub ? '/hub' : item.href,
-            label: item.key === 'messages' ? tr('Чати') : item.label,
-            badge:
-                item.key === 'friends'
-                    ? (counters?.friend_requests ?? 0)
-                    : item.key === 'messages'
-                      ? unreadMessages
-                      : 0,
-        }));
-}
-
-/** ПК і планшет: значки розділів і меню в шапці. */
-function HeaderSections() {
-    const isActive = useIsActive();
-    const items = useNavItems();
-    const layout = usePage().props.engagement?.layout ?? [];
-    const covered = layout.flatMap((w) => WIDGET_SECTIONS[w.key] ?? []);
-
-    // Шапка ПК і планшета: значки розділів, скільки вміщується, далі «М» (меню з рештою).
-    return (
-        <LiveDock
-            items={items}
-            isActive={isActive}
-            variant="header"
-            covered={covered}
-        />
     );
 }
 
@@ -500,10 +452,15 @@ export default function SocialLayout({ children }: PropsWithChildren) {
                 <Seasonal />
                 <Konami />
                 <Topbar />
+                <SideRail account={<UserMenu rail />} />
                 <div
                     className={cn(
                         'gc-lobby-shell mx-auto w-full max-w-[var(--gc-shell-max)] px-3 pt-[calc(92px+env(safe-area-inset-top))] sm:px-6',
-                        chatImmersive ? 'pb-2' : current ? 'pb-48' : 'pb-32',
+                        chatImmersive
+                            ? 'pb-2'
+                            : current
+                              ? 'pb-48 md:pb-32'
+                              : 'pb-32 md:pb-4',
                     )}
                 >
                     <main id="main-content" className="gc-vt-main min-w-0">

@@ -24,7 +24,7 @@ export function CallStage() {
     const [primary, ...rest] = tiles;
 
     return (
-        <div className="pointer-events-none fixed inset-x-3 top-[88px] bottom-24 z-30 sm:inset-x-auto sm:right-4 sm:left-auto sm:w-[min(420px,calc(100vw-2rem))]">
+        <div className="pointer-events-none fixed inset-x-3 top-[88px] bottom-24 z-30 sm:inset-x-auto sm:right-4 sm:left-auto sm:w-[min(420px,calc(100vw-2rem))] md:top-[var(--gc-stick)]">
             <div className="glass pointer-events-auto flex h-full max-h-[min(560px,calc(100vh-12rem))] flex-col overflow-hidden rounded-2xl shadow-xl">
                 <div className="flex items-center gap-2 px-3 py-2">
                     <Video className="size-4 text-white/70" />

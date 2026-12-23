@@ -57,7 +57,7 @@ export function VoiceBar({ docked = false }: { docked?: boolean }) {
             className={
                 docked
                     ? 'gc-dock-call'
-                    : 'fixed top-[72px] right-4 left-4 z-40 sm:left-auto sm:w-[380px]'
+                    : 'fixed top-[72px] right-4 left-4 z-40 sm:left-auto sm:w-[380px] md:top-[var(--gc-stick)]'
             }
             role="region"
             aria-label={tr('Поточна розмова')}

@@ -177,10 +177,10 @@ export function PlayerBar({ standalone }: { standalone?: boolean }) {
             <div
                 className={cn(
                     'pointer-events-none fixed inset-x-0 z-[45] hidden px-6 md:block',
-                    // Над плаваючою капсулою розділів; у «Музиці» (standalone) капсули немає.
+                    // Посередині сторінки, праворуч від бічної рейки (.gc-player-dock).
                     standalone
                         ? 'bottom-4 lg:left-[276px]'
-                        : 'bottom-[calc(5.5rem+env(safe-area-inset-bottom))]',
+                        : 'gc-player-dock bottom-4',
                 )}
             >
                 {/* Меню «⋯» капсули відкриває діалоги (поділитися, відомості) — потрібен провайдер дій. */}

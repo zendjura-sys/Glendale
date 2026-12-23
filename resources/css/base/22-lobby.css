@@ -275,60 +275,10 @@
     }
 }
 
-/* ---------- ПК і планшет: розділи в шапці, нижній док лише на телефоні ---------- */
-.gc-header-nav {
-    display: none;
-}
 @media (min-width: 768px) {
-    .gc-header-nav {
-        display: flex;
-        flex: 1 1 0;
-        min-width: 0;
-    }
     .gc-live-dock .gc-dock-menu {
         display: none;
     }
-}
-.gc-header-bar {
-    display: flex;
-    align-items: center;
-    justify-content: flex-start;
-    gap: 2px;
-    width: 100%;
-    min-width: 0;
-}
-.gc-header-nav .gc-dock-item {
-    flex-direction: row;
-    gap: 8px;
-    min-width: 0;
-    width: 42px;
-    height: 38px;
-    padding: 0;
-    border-radius: 9999px;
-    font-size: 13.5px;
-}
-/* Шапка — лише значок меню (назва — у підказці й aria-label). */
-.gc-header-nav .gc-dock-label {
-    display: none;
-}
-.gc-header-nav .gc-dock-create {
-    width: 38px;
-    height: 38px;
-    margin: 0 2px;
-    border-radius: 9999px;
-}
-.gc-header-nav .gc-dock-badge {
-    top: -5px;
-    right: -9px;
-}
-.gc-dock-sheet.gc-dock-sheet--top {
-    top: calc(70px + env(safe-area-inset-top));
-    bottom: auto;
-    left: auto;
-    right: max(12px, calc((100vw - 1760px) / 2 + 12px));
-    translate: none;
-    width: min(440px, calc(100vw - 24px));
-    max-height: calc(100dvh - 90px - env(safe-area-inset-top));
 }
 
 /* ---------- «Готовий грати» у привітанні ---------- */
@@ -470,12 +420,6 @@
     justify-content: start;
     align-items: start;
 }
-:root[data-skin] .gc-header-nav {
-    background: transparent !important;
-    box-shadow: none !important;
-    -webkit-backdrop-filter: none !important;
-    backdrop-filter: none !important;
-}
 .gc-now-tile--shift {
     background:
         radial-gradient(
@@ -532,45 +476,4 @@
     border-radius: 9999px;
     background: var(--gc-accent-strong);
     color: #fff;
-}
-
-/* ---------- Шапка в стилі Tubelight (без світіння): капсула значків, активний — з назвою ---------- */
-.gc-header-nav .gc-header-bar {
-    width: auto;
-    max-width: 100%;
-}
-.gc-header-nav .gc-dock-item {
-    position: relative;
-    width: auto;
-    min-width: 40px;
-    height: 36px;
-    padding: 0 10px;
-    border-radius: 9999px;
-    background: transparent;
-    color: var(--gc-text-2);
-}
-.gc-header-nav .gc-dock-item > :not(.gc-tube) {
-    position: relative;
-    z-index: 1;
-}
-.gc-header-nav .gc-dock-item:hover {
-    color: var(--gc-text);
-    background: transparent;
-}
-.gc-header-nav .gc-dock-item.is-active {
-    color: var(--gc-text);
-    background: transparent;
-    padding: 0 14px 0 12px;
-}
-.gc-header-nav .gc-dock-item.is-active .gc-dock-label {
-    display: inline;
-    white-space: nowrap;
-    font-weight: 600;
-}
-.gc-tube {
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-    border-radius: 9999px;
-    background: var(--gc-l3);
 }
