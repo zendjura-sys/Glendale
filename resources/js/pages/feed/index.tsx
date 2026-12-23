@@ -457,7 +457,7 @@ export default function Feed({
             key: 'day-recap',
             category: 'profile',
             sub: 'day_recap',
-            badge: tr('Підсумок дня'),
+            badge: tr('Вечір'),
             tone: 'accent',
             node: () =>
                 dayRecap.day ? (

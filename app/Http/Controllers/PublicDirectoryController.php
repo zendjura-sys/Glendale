@@ -98,7 +98,7 @@ class PublicDirectoryController extends Controller
         if ($collection !== null) {
             $crumbs[] = [$title, url($path)];
         }
-        $cards = array_map(fn ($item) => self::card($item), $items->items());
+        $cards = array_values(array_map(fn ($item) => self::card($item), $items->items()));
         $names = implode(', ', array_slice(array_column($cards, 'title'), 0, 4));
         $lead = $items->total() === 0 ? 'Тут поки порожньо.' : 'Усього: '.$items->total().'. Серед них: '.$names.'.';
         $links = array_values(array_map(

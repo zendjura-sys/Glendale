@@ -118,8 +118,8 @@ String daySectionTitle(String key) => switch (key) {
     'quests' => ('$n ${plural(n, 'завдання виконано', 'завдання виконано', 'завдань виконано')}', intOf(row['xp']) > 0 ? '+${intOf(row['xp'])} XP' : null),
     'games' => ('$n ${plural(n, 'гра сьогодні', 'гри сьогодні', 'ігор сьогодні')}', names),
     'streak' => ('${tr('Серія')}: $n ${plural(n, 'день', 'дні', 'днів')}', intOf(row['best']) > n ? tr('Найкраща: {n}', {'n': intOf(row['best'])}) : null),
-    'birthdays' => ('$n ${plural(n, 'день народження', 'дні народження', 'днів народження')}', names),
-    _ => (text(row['name']) ?? '', time),
+    'birthdays' => ('$n ${plural(n, 'день народження завтра', 'дні народження завтра', 'днів народження завтра')}', names),
+    _ => (text(row['name']) ?? '', time == null ? null : tr('Завтра о {time}', {'time': time})),
   };
 }
 

@@ -155,11 +155,14 @@ export function dayRowText(row: DayRow, tz: string): [string, string | null] {
             ];
         case 'birthdays':
             return [
-                `${n} ${plural(n, ['день народження', 'дні народження', 'днів народження'])}`,
+                `${n} ${plural(n, ['день народження завтра', 'дні народження завтра', 'днів народження завтра'])}`,
                 names,
             ];
         default:
-            return [row.name ?? '', time];
+            return [
+                row.name ?? '',
+                time ? tr('Завтра о {time}', { time }) : null,
+            ];
     }
 }
 

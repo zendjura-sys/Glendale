@@ -141,6 +141,11 @@
             html.js .seo-static { display: none; }
             .seo-page { max-width: 760px; margin: 0 auto; padding: 32px 20px; font-family: Geologica, system-ui, sans-serif; line-height: 1.6; color: #f1f4fa; }
             .seo-page a { color: #7ea2ff; }
+            .seo-page h1 { font-size: 28px; font-weight: 700; margin: 12px 0; }
+            .seo-page h2 { font-size: 18px; font-weight: 700; margin: 24px 0 8px; }
+            .seo-page dt { opacity: .7; font-size: 14px; margin-top: 8px; }
+            .seo-page li { padding: 4px 0; }
+            .seo-page > p { margin-top: 16px; }
             html[data-theme='light'] .seo-page { color: #131a2a; }
             html[data-theme='light'] .seo-page a { color: #2350dd; }
         </style>

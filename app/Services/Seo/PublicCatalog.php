@@ -31,7 +31,11 @@ class PublicCatalog
 
     public const KINDS = ['games', 'servers', 'families', 'clans'];
 
-    /** Запис існує й відкритий гостям (сторінка є, навіть якщо вона ще порожня). */
+    /**
+     * Запис існує й відкритий гостям (сторінка є, навіть якщо вона ще порожня).
+     *
+     * @return Builder<Game>|Builder<GtaServer>|Builder<Family>|Builder<Clan>
+     */
     public function open(string $kind): Builder
     {
         return match ($kind) {
@@ -44,7 +48,11 @@ class PublicCatalog
         };
     }
 
-    /** Записи, варті пошуку: мають опис чи справжнє життя, а не саму назву. */
+    /**
+     * Записи, варті пошуку: мають опис чи справжнє життя, а не саму назву.
+     *
+     * @return Builder<Game>|Builder<GtaServer>|Builder<Family>|Builder<Clan>
+     */
     public function worthy(string $kind): Builder
     {
         $text = fn (Builder $q, string $column) => $q->whereNotNull($column)->where($column, '!=', '');
@@ -114,6 +122,7 @@ class PublicCatalog
      * Записи добірки (або всього розділу, якщо $collection === null).
      *
      * @param  Collection|null  $collection
+     * @return Builder<Game>|Builder<GtaServer>|Builder<Family>|Builder<Clan>
      */
     public function items(string $kind, ?array $collection = null): Builder
     {
@@ -185,7 +194,9 @@ class PublicCatalog
     {
         $groups = ['language' => [], 'client' => [], 'platform' => [], 'mode' => [], 'region' => []];
         foreach ($this->worthy('servers')->get(['id', 'language', 'multiplayer', 'platform', 'tags', 'updated_at']) as $server) {
-            /** @var GtaServer $server */
+            if (! $server instanceof GtaServer) {
+                continue;
+            }
             foreach (['language' => $server->language, 'client' => $server->multiplayer, 'platform' => $server->platform,
                 'mode' => $server->tags['mode'] ?? null, 'region' => $server->tags['region'] ?? null] as $type => $value) {
                 if (is_string($value) && trim($value) !== '') {
