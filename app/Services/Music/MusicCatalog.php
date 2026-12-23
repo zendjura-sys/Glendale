@@ -750,14 +750,15 @@ class MusicCatalog
     }
 
     /**
-     * Свої плейлисти й ті, де людина співавтор.
+     * Свої плейлисти, ті, де людина співавтор, і відкриті її сім’ї, клану чи групі.
      *
      * @return Builder<Playlist>
      */
     public function libraryPlaylistsQuery(User $user): Builder
     {
         return Playlist::query()->where(fn (Builder $q) => $q->where('user_id', $user->id)
-            ->orWhereIn('id', DB::table('playlist_collaborators')->where('user_id', $user->id)->select('playlist_id')));
+            ->orWhereIn('id', DB::table('playlist_collaborators')->where('user_id', $user->id)->select('playlist_id'))
+            ->when(app(Plugins::class)->on('shared_playlist'), fn (Builder $q) => $q->orWhereIn('id', app(PlaylistShares::class)->idsFor($user))));
     }
 
     /**

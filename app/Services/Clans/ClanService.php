@@ -494,7 +494,8 @@ class ClanService
         abort_unless($allowed, 403, 'Можна керувати лише учасниками нижчого рангу.');
     }
 
-    private function announce(Clan $clan, string $text): void
+    /** Системне повідомлення в чат клану (якщо чат увімкнено). */
+    public function announce(Clan $clan, string $text): void
     {
         $conversation = $clan->hasFeature('chat') && $clan->conversation_id ? Conversation::query()->find($clan->conversation_id) : null;
         if ($conversation) {

@@ -1,3 +1,8 @@
+import {
+    ProbationBadge,
+    ProbationManage,
+} from '@/components/families/probation';
+import type { ProbationState } from '@/components/families/probation';
 import { formatText } from '@/components/gc/inline-format';
 import { router, useForm } from '@inertiajs/react';
 import {
@@ -49,6 +54,8 @@ type Member = MemberCard & {
     gender?: string | null;
     /** Новачок: XP до авторангу (null — уже не новачок). */
     newbie: { xp: number; need_xp: number } | null;
+    /** Випробувальний термін: до коли й чи час вирішувати. */
+    probation: ProbationState | null;
     mentor_id: number | null;
     /** Скільки новачків довів до рангу — бейдж «Наставник». */
     mentees: number;
@@ -311,6 +318,11 @@ export default function FamilyMembers(props: Props) {
                                                         need: m.newbie.need_xp,
                                                     })}
                                                 </span>
+                                            )}
+                                            {m.probation && (
+                                                <ProbationBadge
+                                                    data={m.probation}
+                                                />
                                             )}
                                             {m.mentees > 0 && (
                                                 <span
@@ -630,6 +642,17 @@ function MemberDialog({
                     </div>
                 </div>
             )}
+
+            {can['members.manage'] &&
+                manage &&
+                !member.is_owner &&
+                (member.probation || member.newbie) && (
+                    <ProbationManage
+                        url={url}
+                        probation={member.probation}
+                        onDone={onClose}
+                    />
+                )}
 
             {can['members.manage'] && member.newbie && (
                 <div className="gc-solid-2 rounded-2xl p-3">

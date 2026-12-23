@@ -14,6 +14,7 @@ use App\Services\Families\FamilyService;
 use App\Services\Voice\VoiceRooms;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -48,6 +49,7 @@ class FamilyMemberController extends FamilyBaseController
                 'last_seen_at' => $m->user->last_seen_at?->toIso8601String(),
                 // Новачки: XP і наставник; досвідченим — скільки новачків довели до рангу.
                 'newbie' => $newbies->isNewbie($family, $m) ? ['xp' => $newbies->xp($m, (int) ($approved[$m->id] ?? 0)), 'need_xp' => (int) $family->setting('newbies.xp', 100)] : null,
+                'probation' => $m->probation_until !== null ? FamilyNewbies::probationState($m) : null,
                 'mentor_id' => $m->mentor_id,
                 'mentees' => (int) ($graduates[$m->id] ?? 0),
             ]);
@@ -80,6 +82,27 @@ class FamilyMemberController extends FamilyBaseController
         abort_if($data['mentor_id'] && ! $mentor, 404);
         $newbies->assignMentor($family, $actor, $member, $mentor);
         Inertia::flash('toast', ['type' => 'success', 'message' => $mentor ? "Наставник — {$mentor->displayName()}." : 'Наставника знято.']);
+
+        return back();
+    }
+
+    /** Випробувальний термін: призначити, продовжити, зарахувати або попрощатися. */
+    public function probation(Request $request, Family $family, FamilyMember $member, FamilyNewbies $newbies): RedirectResponse
+    {
+        $actor = $this->member($request, $family, 'members.manage', write: true);
+        abort_unless($member->family_id === $family->id, 404);
+        $data = $request->validate([
+            'action' => ['required', Rule::in(['start', 'extend', 'pass', 'fail'])],
+            'days' => ['required_if:action,start,extend', 'nullable', 'integer', 'min:1', 'max:60'],
+            'reason' => ['nullable', 'string', 'max:300'],
+        ]);
+        $newbies->decide($family, $actor, $member, $data['action'], (int) ($data['days'] ?? 0), trim((string) ($data['reason'] ?? '')) ?: null);
+        Inertia::flash('toast', ['type' => 'success', 'message' => match ($data['action']) {
+            'start' => 'Випробувальний термін призначено.',
+            'extend' => 'Термін продовжено.',
+            'pass' => 'Випробувальний термін зараховано.',
+            default => 'Учасника виключено.',
+        }]);
 
         return back();
     }

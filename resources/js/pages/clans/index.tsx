@@ -1,6 +1,7 @@
+import { ClanLogo } from '@/components/clans/clan-logo';
 import { SpaceNavigation } from '@/components/gc/space-navigation';
 import { Head, Link, router } from '@inertiajs/react';
-import { Bell, Plus, Swords, Trophy, Users, X } from 'lucide-react';
+import { Bell, Plus, Swords, Trophy, Users, X, Medal } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Pagination } from '@/components/gc/admin';
 import { EmptyState } from '@/components/gc/widget';
@@ -19,41 +20,6 @@ type Props = {
     };
     types: Record<'clan' | 'guild', string>;
 };
-
-export function ClanLogo({
-    clan,
-    size = 'md',
-}: {
-    clan: Pick<ClanCard, 'logo_url' | 'tag'>;
-    size?: 'sm' | 'md' | 'lg';
-}) {
-    const box = {
-        sm: 'size-9 text-xs rounded-lg',
-        md: 'size-12 text-xs rounded-xl',
-        lg: 'size-20 text-lg rounded-2xl',
-    }[size];
-
-    return (
-        <span
-            className={cn(
-                'flex shrink-0 items-center justify-center overflow-hidden bg-gradient-to-br from-gc-blue/40 to-gc-violet-400/40 font-bold text-white',
-                box,
-            )}
-        >
-            {clan.logo_url ? (
-                <img
-                    loading="lazy"
-                    decoding="async"
-                    src={clan.logo_url}
-                    alt=""
-                    className="size-full object-cover"
-                />
-            ) : (
-                clan.tag
-            )}
-        </span>
-    );
-}
 
 export function ClanRow({ clan }: { clan: ClanCard }) {
     return (
@@ -102,6 +68,7 @@ export default function ClansIndex({
     );
     const [q, setQ] = useState(filters.q);
     const league = usePlugin('clan_league');
+    const hall = usePlugin('hall_of_fame');
     const following = usePlugin('clan_follow');
 
     const visit = (patch: Record<string, string | null>) =>
@@ -156,6 +123,15 @@ export default function ClansIndex({
                     >
                         <Trophy className="size-4 text-amber-300" />{' '}
                         {tr('Ліга кланів')}
+                    </Link>
+                )}
+                {hall && (
+                    <Link
+                        href="/hall-of-fame"
+                        className="gc-solid inline-flex h-10 items-center gap-2 rounded-xl px-3.5 text-sm text-white/75 hover:text-white"
+                    >
+                        <Medal className="size-4 text-amber-300" />{' '}
+                        {tr('Зал слави')}
                     </Link>
                 )}
                 <Link

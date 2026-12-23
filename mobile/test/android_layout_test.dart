@@ -183,7 +183,8 @@ void main() {
             if (screen == 'lobby') {
               final banner = find.byType(IllustratedBanner).first;
               expect(tester.widget<IllustratedBanner>(banner).asset, 'assets/brand/families.webp');
-              expect(find.descendant(of: banner, matching: find.byType(BackdropFilter)), findsNothing);
+              // Розмиття — лише під скляною кнопкою, сам банер без нього.
+              expect(find.descendant(of: banner, matching: find.byType(BackdropFilter)), findsOneWidget);
             }
             if (screen == 'frost') {
               expect(find.text('Момент'), findsOneWidget);
@@ -200,7 +201,8 @@ void main() {
               checkHeader();
             }
             if (screen == 'save') {
-              expect(tester.widget<Text>(find.text('Зберегти')).style!.color, badgeForeground(primary));
+              // Скляна кнопка прозора, тож підпис має колір тексту теми.
+              expect(tester.widget<Text>(find.text('Зберегти')).style!.color, ink);
             }
             if (screen == 'hub') {
               expect(find.text('[APEX] APEX'), findsWidgets);

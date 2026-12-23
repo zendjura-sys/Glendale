@@ -3,6 +3,7 @@ import { router, useForm } from '@inertiajs/react';
 import {
     CalendarClock,
     CalendarDays,
+    Flame,
     ClipboardList,
     DatabaseBackup,
     Download,
@@ -162,6 +163,7 @@ const labels: Record<string, Record<string, string>> = {
         xp: tr('Скільки XP потрібно'),
         days: tr('Мінімум днів у сім’ї'),
         to_rank: tr('До якого рангу підвищувати'),
+        probation_days: tr('Випробувальний термін, днів (0 — без нього)'),
     },
 };
 
@@ -181,6 +183,13 @@ const SECTION_TILES = () =>
             icon: CalendarClock,
             label: tr('Зміни'),
             text: tr('Календар чергувань: хто й коли на складі, у патрулі'),
+        },
+        {
+            group: 'sections',
+            key: 'daily',
+            icon: Flame,
+            label: tr('Завдання дня'),
+            text: tr('Три спільні цілі щодня й серія днів на огляді'),
         },
         {
             group: 'sections',

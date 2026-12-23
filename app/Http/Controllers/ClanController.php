@@ -7,7 +7,6 @@ use App\Models\ClanAlliance;
 use App\Models\ClanContribution;
 use App\Models\ClanEvent;
 use App\Models\ClanLog;
-use App\Models\ClanMatch;
 use App\Models\ClanMember;
 use App\Models\ClanNews;
 use App\Models\ClanShift;
@@ -19,6 +18,7 @@ use App\Services\Ai\AiException;
 use App\Services\Clans\ClanFollows;
 use App\Services\Clans\ClanLeague;
 use App\Services\Clans\ClanMvp;
+use App\Services\Clans\ClanScrims;
 use App\Services\Clans\ClanService;
 use App\Services\Clans\ClanTeamStats;
 use App\Services\Clans\GuildRaids;
@@ -236,7 +236,8 @@ class ClanController extends Controller
                 ? ClanAlliance::query()->with('clan')->where('ally_id', $clan->id)->where('status', ClanAlliance::PENDING)->latest('id')->get()
                     ->map(fn (ClanAlliance $row) => ['id' => $row->id, 'name' => $row->clan->display_name, 'slug' => $row->clan->slug])->values()
                 : [],
-            'matches' => $this->matches($clan),
+            // Скріми: тренувальні матчі з іншими кланами (пропозиція, згода, рахунок).
+            'scrims' => app(Plugins::class)->on('clan_scrims') ? app(ClanScrims::class)->board($clan, $request->user()) : null,
             'logs' => $can['settings.manage']
                 ? ClanLog::query()->with('actor')->where('clan_id', $clan->id)->latest('id')->limit(30)->get()
                     ->map(fn (ClanLog $l) => ['id' => $l->id, 'text' => $l->text, 'actor' => $l->actor?->name, 'created_at' => $l->created_at->toIso8601String()])
@@ -592,26 +593,6 @@ class ClanController extends Controller
         return $this->done('Союз прийнято.');
     }
 
-    public function match(Request $request, Clan $clan): RedirectResponse
-    {
-        abort_unless($request->user()?->id === $clan->owner_id, 403);
-        $data = $request->validate([
-            'tag' => ['required', 'string', 'max:6'],
-            'starts_at' => ['required', 'date'],
-            'note' => ['nullable', 'string', 'max:200'],
-        ]);
-        $other = Clan::query()->where('tag', strtoupper(trim($data['tag'])))->whereKeyNot($clan->id)->first();
-        abort_unless($other instanceof Clan, 422);
-        ClanMatch::query()->create([
-            'clan_id' => $clan->id,
-            'opponent_id' => $other->id,
-            'starts_at' => Carbon::parse($data['starts_at']),
-            'note' => trim((string) ($data['note'] ?? '')) ?: null,
-        ]);
-
-        return $this->done('Матч призначено.');
-    }
-
     public function chat(Request $request, Clan $clan): RedirectResponse
     {
         $this->me($request, $clan);
@@ -635,23 +616,6 @@ class ClanController extends Controller
 
                 return ['name' => $other->display_name, 'slug' => $other->slug];
             })->all());
-    }
-
-    /**
-     * @return list<array{id: int, home: string, away: string, starts_at: string, note: string|null}>
-     */
-    private function matches(Clan $clan): array
-    {
-        return array_values(ClanMatch::query()->with(['clan', 'opponent'])
-            ->where(fn ($q) => $q->where('clan_id', $clan->id)->orWhere('opponent_id', $clan->id))
-            ->orderBy('starts_at')->limit(12)->get()
-            ->map(fn (ClanMatch $row) => [
-                'id' => $row->id,
-                'home' => $row->clan->tag,
-                'away' => $row->opponent->tag,
-                'starts_at' => $row->starts_at->toIso8601String(),
-                'note' => $row->note,
-            ])->all());
     }
 
     /** Нагадати учасникові, що давно не заходив. */

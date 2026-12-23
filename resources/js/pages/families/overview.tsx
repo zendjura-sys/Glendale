@@ -45,6 +45,11 @@ import type {
     LedgerEntry,
 } from '@/types';
 import { tr } from '@/lib/i18n';
+import { DailyTasksCard } from '@/components/families/daily-tasks';
+import type { FamilyDaily } from '@/components/families/daily-tasks';
+import { ProbationCard } from '@/components/families/probation';
+import type { ProbationState } from '@/components/families/probation';
+import { GroupPlaylists } from '@/components/music/group-playlists';
 import { WeeklyGoalsCard } from '@/components/families/weekly-goals';
 import { BentoFill, LiveBlock } from '@/components/lobby/bento-feed';
 import { SharedCollectionsPanel } from '@/components/profile/shared-collections';
@@ -54,6 +59,9 @@ type Props = FamilyShellProps & {
     onboarding?: OnboardingCardData | null;
     welcome?: FamilyWelcome | null;
     newbie?: NewbieProgress | null;
+    /** Власний випробувальний термін (поки триває). */
+    probation?: (ProbationState & { mentor: string | null }) | null;
+    daily?: FamilyDaily | null;
     stats: {
         week_earned: number;
         week_total: number;
@@ -315,6 +323,23 @@ export default function FamilyOverview(props: Props) {
                     </LiveBlock>
                 )}
 
+                {props.probation && (
+                    <LiveBlock badge={tr('Випробування')} tone="accent">
+                        <ProbationCard data={props.probation} />
+                    </LiveBlock>
+                )}
+
+                {props.daily && props.daily.tasks.length > 0 && (
+                    <LiveBlock
+                        badge={
+                            props.daily.done ? tr('Виконано') : tr('Сьогодні')
+                        }
+                        tone={props.daily.done ? undefined : 'accent'}
+                    >
+                        <DailyTasksCard data={props.daily} />
+                    </LiveBlock>
+                )}
+
                 {props.newbie && (
                     <LiveBlock badge={tr('Новачок')} tone="accent">
                         <NewbieCard data={props.newbie} />
@@ -573,6 +598,7 @@ export default function FamilyOverview(props: Props) {
                 )}
             </div>
             <div className="mx-auto mt-4 w-full max-w-5xl space-y-4">
+                <GroupPlaylists scope="family" id={family.id} />
                 <SharedCollectionsPanel scope="family" id={family.id} />
                 <Discussions subject={{ type: 'family', id: family.id }} />
             </div>

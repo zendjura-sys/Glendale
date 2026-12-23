@@ -7,6 +7,7 @@ import {
     PenLine,
     Trash2,
     UserPlus,
+    Users,
 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -15,6 +16,8 @@ import { EmptyNote, LargeTitle, PlayShuffle } from '@/components/am/ui';
 import { UserAvatar } from '@/components/gc/user-avatar';
 import { PlaylistCover } from '@/components/music/playlist-card';
 import { PlaylistDialog } from '@/components/music/playlist-dialog';
+import { ShareGroupDialog } from '@/components/music/share-group-dialog';
+import type { PlaylistGroup } from '@/components/music/share-group-dialog';
 import { SpotifyLogo } from '@/components/music/track-cover';
 import {
     DropdownMenu,
@@ -35,6 +38,8 @@ type Props = {
     tracks: TrackCard[];
     can: { manage: boolean; own: boolean };
     collaborators: { username: string; name: string }[];
+    /** Сім’ї, клани й чати, що ведуть плейлист разом. */
+    groups?: PlaylistGroup[];
 };
 
 const item =
@@ -49,10 +54,12 @@ export default function PlaylistShow({
     tracks: initial,
     can,
     collaborators,
+    groups = [],
 }: Props) {
     const shareOn = usePlugin('shared_playlist');
     const spotifyOn = usePlugin('spotify_import');
     const [editing, setEditing] = useState(false);
+    const [sharing, setSharing] = useState(false);
     const [tracks, setTracks] = useState(initial);
     const duration = tracks.reduce((sum, t) => sum + (t.duration || 0), 0);
 
@@ -130,6 +137,14 @@ export default function PlaylistShow({
                                         <UserPlus /> {tr('Спільний плейлист…')}
                                     </DropdownMenuItem>
                                 )}
+                                {shareOn && (
+                                    <DropdownMenuItem
+                                        className={item}
+                                        onSelect={() => setSharing(true)}
+                                    >
+                                        <Users /> {tr('Відкрити групі…')}
+                                    </DropdownMenuItem>
+                                )}
                                 {spotifyOn && (
                                     <DropdownMenuItem
                                         className={item}
@@ -185,6 +200,23 @@ export default function PlaylistShow({
                             collaborators.length > 0 &&
                             ` · ${tr('разом із {names}', { names: collaborators.map((c) => c.name).join(', ') })}`}
                     </p>
+                    {groups.length > 0 && (
+                        <p className="am-footnote mt-1.5 flex flex-wrap items-center justify-center gap-1.5 text-[var(--am-label2)] lg:justify-start">
+                            <Users className="size-3.5" />
+                            {tr('Ведуть разом:')}
+                            {groups.map((g) =>
+                                g.href ? (
+                                    <Link
+                                        key={g.id}
+                                        href={g.href}
+                                        className="rounded-full bg-[var(--am-fill)] px-2.5 py-0.5 font-semibold text-[var(--am-label)]"
+                                    >
+                                        {g.name}
+                                    </Link>
+                                ) : null,
+                            )}
+                        </p>
+                    )}
                     {playlist.description && (
                         <p className="am-subhead mx-auto mt-2 max-w-xl whitespace-pre-line text-[var(--am-label2)] lg:mx-0">
                             {formatText(playlist.description)}
@@ -241,6 +273,14 @@ export default function PlaylistShow({
                 </>
             )}
 
+            {can.own && (
+                <ShareGroupDialog
+                    playlistId={playlist.id}
+                    groups={groups}
+                    open={sharing}
+                    onClose={() => setSharing(false)}
+                />
+            )}
             <PlaylistDialog
                 open={editing}
                 onOpenChange={setEditing}

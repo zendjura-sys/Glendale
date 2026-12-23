@@ -196,6 +196,8 @@ class Family extends Model
             'events' => true,
             'warehouse' => true,
             'rating' => true,
+            // Завдання дня на огляді (окремої сторінки немає).
+            'daily' => true,
         ],
         // Календар змін і чергувань.
         'shifts' => [
@@ -210,6 +212,8 @@ class Family extends Model
             'xp' => 100,
             'days' => 7,
             'to_rank' => 2,
+            // Випробувальний термін у днях (0 — без нього): наприкінці рішення ухвалює лідер.
+            'probation_days' => 0,
         ],
     ];
 

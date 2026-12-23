@@ -28,6 +28,7 @@ use App\Http\Controllers\CinemaController;
 use App\Http\Controllers\ClanController;
 use App\Http\Controllers\ClanFollowController;
 use App\Http\Controllers\ClanLeagueController;
+use App\Http\Controllers\ClanScrimController;
 use App\Http\Controllers\ClanTeamStatsController;
 use App\Http\Controllers\CommentController;
 use App\Http\Controllers\CommunityAmaController;
@@ -81,6 +82,7 @@ use App\Http\Controllers\GooglePlayRtdnController;
 use App\Http\Controllers\GroupStickerController;
 use App\Http\Controllers\GuestBanController;
 use App\Http\Controllers\GuildRaidController;
+use App\Http\Controllers\HallOfFameController;
 use App\Http\Controllers\HelpController;
 use App\Http\Controllers\HubController;
 use App\Http\Controllers\IdeaController;
@@ -182,6 +184,7 @@ use App\Http\Controllers\WatchPartyController;
 use App\Http\Controllers\WebPushController;
 use App\Http\Controllers\WelcomeController;
 use App\Http\Controllers\WrappedController;
+use App\Models\PlaylistShare;
 use App\Models\VoiceRoom;
 use App\Services\Bots\BotTemplates;
 use App\Services\Chat\GroupStickers;
@@ -980,6 +983,10 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
         Route::post('rooms', [ListenRoomController::class, 'store'])->middleware('throttle:10,1')->name('music.rooms.store');
         Route::get('rooms/{type}/{id}', [ListenRoomController::class, 'group'])->whereIn('type', ['family', 'clan', 'community'])->whereNumber('id')->name('music.rooms.group');
         Route::put('rooms/{type}/{id}/policy', [ListenRoomController::class, 'policy'])->whereIn('type', ['family', 'clan', 'community'])->whereNumber('id')->name('music.rooms.policy');
+        Route::get('playlists/groups', [PlaylistController::class, 'groups'])->name('playlists.groups');
+        Route::get('playlists/of/{scope}/{id}', [PlaylistController::class, 'ofGroup'])->whereIn('scope', PlaylistShare::SCOPES)->whereNumber('id')->middleware('throttle:60,1')->name('playlists.of');
+        Route::post('playlists/{playlist}/groups', [PlaylistController::class, 'shareGroup'])->whereNumber('playlist')->middleware('throttle:20,1')->name('playlists.groups.store');
+        Route::delete('playlists/groups/{share}', [PlaylistController::class, 'unshareGroup'])->whereNumber('share')->name('playlists.groups.destroy');
         Route::post('playlists', [PlaylistController::class, 'store'])->middleware('throttle:20,1')->name('playlists.store');
 
         Route::whereNumber(['track', 'playlist'])->group(function () {
@@ -1161,6 +1168,9 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
         Route::post('{game}/guides/{guide}/vote', [GameController::class, 'voteGuide'])->whereNumber('guide')->middleware('throttle:60,1')->name('guides.vote');
     });
 
+    // Зал слави: сім’ї місяця й чемпіони ліги.
+    Route::get('hall-of-fame', HallOfFameController::class)->name('hall-of-fame');
+
     // Клани й гільдії мультиплеєрних ігор.
     Route::prefix('clans')->name('clans.')->middleware('module:clans')->group(function () {
         Route::get('/', [ClanController::class, 'index'])->name('index');
@@ -1205,7 +1215,8 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
             Route::delete('/', [ClanController::class, 'destroy'])->name('destroy');
             Route::post('allies', [ClanController::class, 'ally'])->name('allies.store');
             Route::post('allies/{alliance}/accept', [ClanController::class, 'acceptAlly'])->whereNumber('alliance')->name('allies.accept');
-            Route::post('matches', [ClanController::class, 'match'])->name('matches.store');
+            Route::post('matches', [ClanScrimController::class, 'store'])->middleware('throttle:20,1')->name('matches.store');
+            Route::post('matches/{match}/{action}', [ClanScrimController::class, 'act'])->whereNumber('match')->whereIn('action', ClanScrimController::ACTIONS)->middleware('throttle:30,1')->name('matches.act');
             Route::post('news', [ClanController::class, 'news'])->middleware('throttle:20,1')->name('news.store');
             Route::delete('news/{news}', [ClanController::class, 'deleteNews'])->whereNumber('news')->name('news.destroy');
             Route::post('events', [ClanController::class, 'event'])->middleware('throttle:20,1')->name('events.store');
@@ -1516,6 +1527,7 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
                 Route::post('members/{member}/transfer', [Families\FamilyMemberController::class, 'transfer'])->middleware('leader.2fa')->name('members.transfer');
                 Route::post('members/{member}/nudge', [Families\FamilyMemberController::class, 'nudge'])->middleware('throttle:20,1')->name('members.nudge');
                 Route::post('members/{member}/mentor', [Families\FamilyMemberController::class, 'mentor'])->name('members.mentor');
+                Route::post('members/{member}/probation', [Families\FamilyMemberController::class, 'probation'])->middleware('throttle:30,1')->name('members.probation');
             });
 
             Route::get('discipline', [Families\FamilyDisciplineController::class, 'index'])->name('discipline');

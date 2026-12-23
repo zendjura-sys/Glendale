@@ -29,6 +29,7 @@ import 'chat.dart';
 import 'chat_bots.dart';
 import 'hub.dart';
 import 'clan_league.dart';
+import 'group_features.dart';
 import 'clans.dart';
 import 'communities.dart';
 import 'creator.dart';
@@ -819,6 +820,7 @@ GoRouter buildRouter({required Session session, required TrackPlayer player, req
               ),
             ],
           ),
+          GoRoute(path: '/hall-of-fame', builder: (_, _) => const HallOfFameScreen()),
           GoRoute(path: '/my-center', builder: (_, _) => MyCenterScreen(session: session)),
           GoRoute(path: '/notifications', builder: (_, _) => const NotificationsScreen()),
           GoRoute(

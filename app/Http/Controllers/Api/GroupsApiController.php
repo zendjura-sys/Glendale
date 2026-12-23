@@ -25,7 +25,9 @@ use App\Services\CommunityService;
 use App\Services\Families\Discipline;
 use App\Services\Families\FamilyAudit;
 use App\Services\Families\FamilyBank;
+use App\Services\Families\FamilyDaily;
 use App\Services\Families\FamilyGate;
+use App\Services\Families\FamilyNewbies;
 use App\Services\Families\FamilyRating;
 use App\Services\Families\FamilyService;
 use App\Services\Families\MemberStats;
@@ -241,6 +243,8 @@ class GroupsApiController extends ApiController
             'chat_id' => $family->conversation_id,
             'overview' => [
                 'goals' => app(WeeklyGoals::class)->progress($family, $member),
+                'daily' => app(FamilyDaily::class)->board($family, $member),
+                'probation' => app(FamilyNewbies::class)->probation($family, $member),
                 'stats' => [
                     'week_earned' => (int) (collect($week['lines'])->firstWhere('member.id', $member->id)['total'] ?? 0),
                     'week_total' => $week['total'],

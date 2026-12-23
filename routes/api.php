@@ -40,6 +40,7 @@ use App\Http\Controllers\CinemaController;
 use App\Http\Controllers\ClanController;
 use App\Http\Controllers\ClanFollowController;
 use App\Http\Controllers\ClanLeagueController;
+use App\Http\Controllers\ClanScrimController;
 use App\Http\Controllers\ClanTeamStatsController;
 use App\Http\Controllers\CommentController;
 use App\Http\Controllers\CommunityAmaController;
@@ -89,6 +90,7 @@ use App\Http\Controllers\GifController;
 use App\Http\Controllers\GroupStickerController;
 use App\Http\Controllers\GuestBanController;
 use App\Http\Controllers\GuildRaidController;
+use App\Http\Controllers\HallOfFameController;
 use App\Http\Controllers\HelpController;
 use App\Http\Controllers\HubController;
 use App\Http\Controllers\IdeaController;
@@ -197,6 +199,7 @@ use App\Http\Controllers\WatchPartyController;
 use App\Http\Controllers\WrappedController;
 use App\Http\Middleware\BridgeSiteAction;
 use App\Http\Middleware\MeasureDeveloperApi;
+use App\Models\PlaylistShare;
 use App\Models\VoiceRoom;
 use App\Services\Chat\GroupStickers;
 use App\Services\Voice\RoomLive;
@@ -1316,6 +1319,8 @@ Route::prefix('v1')->group(function () {
                 Route::delete('game/{event}', [EventController::class, 'destroyGame'])->whereNumber('event');
             });
 
+            Route::get('hall-of-fame', HallOfFameController::class);
+
             // Клани й гільдії мультиплеєрних ігор.
             Route::prefix('clans')->middleware('module:clans')->group(function () {
                 Route::get('/', [ClanController::class, 'index']);
@@ -1331,6 +1336,9 @@ Route::prefix('v1')->group(function () {
                 Route::post('league/matches/{match}/predict', [ClanLeagueController::class, 'predict'])->whereNumber('match')->middleware('throttle:60,1');
                 Route::prefix('{clan}')->group(function () {
                     Route::get('/', [ClanController::class, 'show']);
+                    // Скріми: пропозиція, відповідь, перенесення, рахунок.
+                    Route::post('matches', [ClanScrimController::class, 'store'])->middleware('throttle:20,1');
+                    Route::post('matches/{match}/{action}', [ClanScrimController::class, 'act'])->whereNumber('match')->whereIn('action', ClanScrimController::ACTIONS)->middleware('throttle:30,1');
                     Route::post('league/join', [ClanLeagueController::class, 'join'])->middleware('throttle:10,1');
                     Route::post('league/challenge', [ClanLeagueController::class, 'challenge'])->middleware('throttle:20,1');
                     Route::post('league/matches/{match}/report', [ClanLeagueController::class, 'report'])->whereNumber('match')->middleware('throttle:30,1');
@@ -1483,6 +1491,10 @@ Route::prefix('v1')->group(function () {
                 Route::post('tracks/import', [TrackImportController::class, 'store'])->middleware('throttle:10,1');
                 Route::get('imports', [TrackImportController::class, 'index']);
                 Route::delete('imports/{import}', [TrackImportController::class, 'destroy'])->whereNumber('import');
+                Route::get('playlists/groups', [PlaylistController::class, 'groups']);
+                Route::get('playlists/of/{scope}/{id}', [PlaylistController::class, 'ofGroup'])->whereIn('scope', PlaylistShare::SCOPES)->whereNumber('id')->middleware('throttle:60,1');
+                Route::post('playlists/{playlist}/groups', [PlaylistController::class, 'shareGroup'])->whereNumber('playlist')->middleware('throttle:20,1');
+                Route::delete('playlists/groups/{share}', [PlaylistController::class, 'unshareGroup'])->whereNumber('share');
                 Route::post('playlists', [PlaylistController::class, 'store'])->middleware('throttle:20,1');
                 Route::get('search', [MusicController::class, 'search'])->middleware('throttle:120,1');
                 Route::delete('now-playing', [NowPlayingController::class, 'destroy']);
@@ -1814,6 +1826,7 @@ Route::prefix('v1')->group(function () {
                         Route::post('members/{member}/kick', [Families\FamilyMemberController::class, 'kick']);
                         Route::post('members/{member}/transfer', [Families\FamilyMemberController::class, 'transfer'])->middleware('leader.2fa');
                         Route::post('members/{member}/mentor', [Families\FamilyMemberController::class, 'mentor']);
+                        Route::post('members/{member}/probation', [Families\FamilyMemberController::class, 'probation'])->middleware('throttle:30,1');
 
                         Route::post('discipline/{punishment}/revoke', [Families\FamilyDisciplineController::class, 'revoke']);
 

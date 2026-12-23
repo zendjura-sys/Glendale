@@ -8,6 +8,7 @@ use App\Models\Playlist;
 use App\Models\Track;
 use App\Models\User;
 use App\Services\Music\AudioProbe;
+use App\Services\Music\PlaylistShares;
 use App\Services\Spotify\SpotifyClient;
 use App\Services\Spotify\SpotifyException;
 use Illuminate\Database\Eloquent\Builder;
@@ -25,6 +26,7 @@ class MusicService
     public function __construct(
         private readonly ImageStorage $images,
         private readonly SpotifyClient $spotify,
+        private readonly PlaylistShares $shares,
     ) {}
 
     /**
@@ -266,7 +268,8 @@ class MusicService
 
     public function collaborates(Playlist $playlist, User $viewer): bool
     {
-        return DB::table('playlist_collaborators')->where('playlist_id', $playlist->id)->where('user_id', $viewer->id)->exists();
+        return DB::table('playlist_collaborators')->where('playlist_id', $playlist->id)->where('user_id', $viewer->id)->exists()
+            || $this->shares->reaches($playlist, $viewer);
     }
 
     /**

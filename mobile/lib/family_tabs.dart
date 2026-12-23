@@ -14,6 +14,7 @@ import 'live_cards.dart';
 import 'posts.dart';
 import 'theme.dart';
 import 'widgets.dart';
+import 'group_features.dart';
 import 'i18n.dart';
 import 'media_pick.dart';
 
@@ -934,6 +935,8 @@ class _MembersTabState extends State<MembersTab> {
           if (ctx.allowed('members.manage') && (self || member['manageable'] == true)) SheetAction(icon: LucideIcons.idCard, label: tr('RP-дані (нік і Static ID)'), onTap: () => Navigator.pop(sheet, 'identity')),
           if (ctx.allowed('audit.view') && ctx.open != null) SheetAction(icon: LucideIcons.scrollText, label: tr('Журнал дій учасника'), onTap: () => Navigator.pop(sheet, 'journal')),
           if (ctx.allowed('members.manage') && member['newbie'] is Map) SheetAction(icon: LucideIcons.graduationCap, label: tr('Наставник новачка'), onTap: () => Navigator.pop(sheet, 'mentor')),
+          if (ctx.allowed('members.manage') && member['manageable'] == true && (member['probation'] is Map || member['newbie'] is Map))
+            SheetAction(icon: LucideIcons.hourglass, label: tr('Випробувальний термін'), onTap: () => Navigator.pop(sheet, 'probation')),
           if (ctx.allowed('owner') && !self) SheetAction(icon: LucideIcons.crown, label: tr('Передати лідерство'), color: gold, onTap: () => Navigator.pop(sheet, 'transfer')),
           if (member['manageable'] == true) SheetAction(icon: LucideIcons.userRoundMinus, label: tr('Виключити'), color: dangerSoft, onTap: () => Navigator.pop(sheet, 'kick')),
           if (text(member['username']) != null) SheetAction(icon: LucideIcons.userRound, label: tr('Профіль GameCon'), onTap: () => Navigator.pop(sheet, 'profile')),
@@ -986,6 +989,9 @@ class _MembersTabState extends State<MembersTab> {
           ]),
         );
         if (pick != null && mounted) await ctx.act(context, () => ctx.api.post('$path/mentor', {'mentor_id': pick == 0 ? null : pick}), keep: const {'tab': 'members'});
+      case 'probation':
+        final decision = await askProbation(context, member['probation'] is Map ? mapOf(member['probation']) : null);
+        if (decision != null && mounted) await ctx.act(context, () => ctx.api.post('$path/probation', decision), keep: const {'tab': 'members'});
       case 'transfer':
         if (await confirm(context, tr('Передати лідерство {v}?', {'v': member['display']}), text: tr('Ви залишитеся в сім’ї з рангом заступника.'), action: tr('Передати'), danger: true) && mounted) {
           await ctx.act(context, () => ctx.api.post('$path/transfer'));
@@ -1083,6 +1089,7 @@ class _MembersTabState extends State<MembersTab> {
               MemberTile(
                 member: m,
                 subtitle: [
+                  if (m['probation'] is Map) probationLabel(mapOf(m['probation'])),
                   if (m['newbie'] is Map) tr('Новачок · {xp}/{need} XP', {'xp': mapOf(m['newbie'])['xp'], 'need': mapOf(m['newbie'])['need_xp']}),
                   if (intOf(m['mentees']) > 0) intOf(m['mentees']) > 1 ? tr('Наставник ×{n}', {'n': m['mentees']}) : tr('Наставник'),
                   if (m['mentor_id'] != null && mentorName(m['mentor_id']) != null) tr('наставник {name}', {'name': mentorName(m['mentor_id'])}),

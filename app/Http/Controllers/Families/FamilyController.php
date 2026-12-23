@@ -15,6 +15,7 @@ use App\Models\Message;
 use App\Models\User;
 use App\Services\Donations\MonobankJar;
 use App\Services\Families\FamilyCharter;
+use App\Services\Families\FamilyDaily;
 use App\Services\Families\FamilyNewbies;
 use App\Services\Families\FamilyRating;
 use App\Services\Families\FamilyService;
@@ -84,7 +85,7 @@ class FamilyController extends FamilyBaseController
             'families' => $discover,
             'filters' => ['server' => $server?->slug, 'q' => $filters['q'] ?? '', 'tab' => $tab],
             // Рейтинг сезону (місяця) серед усіх сімей — бали з підтверджених звітів.
-            'top' => $tab === 'top' ? Inertia::defer(fn () => $this->seasonTop($server)) : null,
+            'top' => $tab === 'top' ? Inertia::defer(fn () => app(FamilyRating::class)->monthTop($server)) : null,
             'recruitingCount' => $recruiting = Family::query()->whereIn('status', Family::WORKING)->where('is_recruiting', true)->count(),
             // «Активні спільноти» замість hero: скільки сімей працює, де йде набір і скільки гравців у складах.
             'stats' => [
@@ -171,6 +172,10 @@ class FamilyController extends FamilyBaseController
             'leaders' => array_slice($rating->leaderboard($family, 'week'), 0, 5),
             // Тижневі завдання сім’ї з прогресом (задає лідер у налаштуваннях).
             'goals' => app(WeeklyGoals::class)->progress($family, $member),
+            // Завдання дня: три спільні цілі й серія днів.
+            'daily' => app(FamilyDaily::class)->board($family, $member),
+            // Випробувальний термін глядача (лише поки триває).
+            'probation' => app(FamilyNewbies::class)->probation($family, $member),
             'events' => FamilyEvent::query()->where('family_id', $family->id)
                 ->where('status', FamilyEvent::STATUS_PLANNED)
                 ->where('starts_at', '>=', now()->subHours(3))
@@ -206,7 +211,7 @@ class FamilyController extends FamilyBaseController
             }
             $place = null;
             if ($family->isActive()) {
-                $row = collect($this->seasonTop($family->server))->firstWhere('id', $family->id);
+                $row = collect($rating->monthTop($family->server))->firstWhere('id', $family->id);
                 $place = is_array($row) ? (int) $row['place'] : null;
             }
 
@@ -365,33 +370,6 @@ class FamilyController extends FamilyBaseController
         $leader = FamilyMember::query()->where('family_id', $family->id)->where('user_id', $request->user()->id)
             ->where('status', FamilyMember::STATUS_ACTIVE)->where('rank', '>=', Family::LEADER_RANK)->exists();
         abort_unless($leader, 403);
-    }
-
-    /**
-     * @return list<array<string, mixed>>
-     */
-    /**
-     * Глобальний рейтинг сімей за місяць (або сервера, якщо вибрано): топ-50 за балами.
-     *
-     * @return list<array<string, mixed>>
-     */
-    private function seasonTop(?GtaServer $server): array
-    {
-        $rating = app(FamilyRating::class);
-
-        $key = 'families.top.'.($server !== null ? $server->id : 'all').'.'.now()->format('Y-m');
-
-        return array_values(Cache::remember($key, now()->addMinutes(15), function () use ($rating, $server) {
-            $rows = Family::query()->with('server')
-                ->whereIn('status', Family::WORKING)
-                ->when($server, fn (Builder $q, GtaServer $s) => $q->where('server_id', $s->id))
-                ->orderByDesc('members_count')->limit(200)->get()
-                ->map(fn (Family $f) => [...$f->toCard(), 'score' => $rating->familyScore($f)])
-                ->filter(fn (array $row) => $row['score'] > 0)
-                ->sortByDesc('score')->take(50)->values();
-
-            return $rows->map(fn (array $row, int $i) => [...$row, 'place' => $i + 1])->all();
-        }));
     }
 
     /**

@@ -6,7 +6,7 @@ import { MatchDiscussion } from '@/components/clans/match-discussion';
 import { EmptyState } from '@/components/gc/widget';
 import { tr } from '@/lib/i18n';
 import type { ClanCard } from '@/types';
-import { ClanLogo } from './index';
+import { ClanLogo } from '@/components/clans/clan-logo';
 
 type FollowMatch = LeagueMatch & { comments: number };
 

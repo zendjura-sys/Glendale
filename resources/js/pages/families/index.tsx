@@ -19,6 +19,7 @@ import { RankBadge } from '@/components/families/ui';
 import { PlusBadge } from '@/components/gc/plus';
 import { ServerIcon } from '@/components/servers/server-icon';
 import { uah } from '@/lib/money';
+import { usePlugin } from '@/lib/plugins';
 import { cn } from '@/lib/utils';
 import type { FamilyCard, Paginated, ServerOption } from '@/types';
 import { tr } from '@/lib/i18n';
@@ -59,6 +60,7 @@ export default function Families({
     recruitingCount,
 }: Props) {
     const { modules } = usePage().props;
+    const hall = usePlugin('hall_of_fame');
     const [q, setQ] = useState(filters.q);
 
     const visit = (patch: Partial<Props['filters']>) => {
@@ -101,12 +103,23 @@ export default function Families({
                             )}
                         </p>
                     </div>
-                    <Link
-                        href="/families/create"
-                        className="gc-primary-btn h-11 px-5"
-                    >
-                        <Plus className="size-4" /> {tr('Створити сім’ю')}
-                    </Link>
+                    <div className="flex flex-wrap items-center gap-2">
+                        {hall && (
+                            <Link
+                                href="/hall-of-fame"
+                                className="gc-solid inline-flex h-11 items-center gap-2 rounded-full px-4 text-sm font-semibold text-[var(--gc-text)]"
+                            >
+                                <Trophy className="size-4 text-amber-400" />{' '}
+                                {tr('Зал слави')}
+                            </Link>
+                        )}
+                        <Link
+                            href="/families/create"
+                            className="gc-primary-btn h-11 px-5"
+                        >
+                            <Plus className="size-4" /> {tr('Створити сім’ю')}
+                        </Link>
+                    </div>
                 </header>
 
                 {modules.includes('discussions') && <FamilyForumLink />}

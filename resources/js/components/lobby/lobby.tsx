@@ -1,3 +1,8 @@
+import { scrimStatus } from '@/components/clans/scrims';
+import type { Scrim } from '@/components/clans/scrims';
+import { dailyTask } from '@/components/families/daily-tasks';
+import type { FamilyDaily } from '@/components/families/daily-tasks';
+import { eventTime } from '@/lib/event-time';
 import { Link, usePage } from '@inertiajs/react';
 import {
     ArrowDown,
@@ -251,6 +256,10 @@ type NowData = {
         taken_at: string | null;
         href: string;
     }[];
+    /** Завдання дня сім’ї з серією днів. */
+    family_daily?: (FamilyDaily & { family: string; href: string }) | null;
+    /** Скріми моїх кланів: сьогодні або чекають на мою відповідь. */
+    scrims?: (Scrim & { href: string })[];
     newbie?: {
         xp: number;
         need_xp: number;
@@ -799,6 +808,67 @@ export function useNowBlocks({
                                   })
                                 : tr('Вільна — можна взяти')}
                         {shift.goal ? ` · ${shift.progress}/${shift.goal}` : ''}
+                    </span>
+                </Link>
+            ),
+        });
+    }
+    const daily = now?.family_daily;
+    const dailyNext = daily?.tasks.find((t) => !t.done);
+    if (daily && dailyNext) {
+        const done = daily.tasks.filter((t) => t.done).length;
+        tiles.push({
+            key: 'family-daily',
+            category: 'families',
+            sub: 'daily',
+            badge: tr('Завдання дня'),
+            tone: 'accent',
+            node: (
+                <Link
+                    key="family-daily"
+                    href={daily.href}
+                    className="gc-now-tile"
+                >
+                    <span className="gc-now-tile__kicker">
+                        {daily.family} ·{' '}
+                        {daily.streak > 0
+                            ? tr('Днів поспіль: {n}', { n: daily.streak })
+                            : tr('виконано {n} з {total}', {
+                                  n: done,
+                                  total: daily.tasks.length,
+                              })}
+                    </span>
+                    <span className="gc-now-tile__title line-clamp-2">
+                        {dailyTask(dailyNext.key).label}
+                    </span>
+                    <span className="gc-now-tile__cta mt-auto">
+                        {dailyNext.progress} / {dailyNext.target}
+                    </span>
+                </Link>
+            ),
+        });
+    }
+    for (const scrim of now?.scrims ?? []) {
+        tiles.push({
+            key: `scrim-${scrim.id}`,
+            category: 'clans',
+            sub: 'scrims',
+            badge: tr('Скрім'),
+            tone: scrim.my_turn ? 'alert' : 'accent',
+            node: (
+                <Link
+                    key={`scrim-${scrim.id}`}
+                    href={scrim.href}
+                    className="gc-now-tile"
+                >
+                    <span className="gc-now-tile__kicker">
+                        {eventTime(scrim.starts_at)}
+                    </span>
+                    <span className="gc-now-tile__title line-clamp-2">
+                        {scrim.home.tag} vs {scrim.away.tag}
+                    </span>
+                    <span className="gc-now-tile__cta mt-auto">
+                        {scrimStatus(scrim)}
                     </span>
                 </Link>
             ),

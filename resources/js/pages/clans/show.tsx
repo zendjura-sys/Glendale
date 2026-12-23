@@ -17,6 +17,7 @@ import {
     BellOff,
     BellRing,
     CalendarClock,
+    Crosshair,
     Hand,
     Headphones,
     LayoutGrid,
@@ -56,7 +57,10 @@ import { VoiceRooms } from '@/components/gc/voice-rooms';
 import { timeAgo } from '@/lib/format';
 import { cn, formText } from '@/lib/utils';
 import type { ClanCard, UserCard } from '@/types';
-import { ClanLogo } from './index';
+import { ClanLogo } from '@/components/clans/clan-logo';
+import { ScrimsTab, scrimStatus } from '@/components/clans/scrims';
+import type { ScrimBoard } from '@/components/clans/scrims';
+import { GroupPlaylists } from '@/components/music/group-playlists';
 import { eventTime } from '@/lib/event-time';
 import { CommunityVerification } from '@/components/gc/community-verification';
 import { DeleteZone } from '@/components/gc/delete-zone';
@@ -183,13 +187,8 @@ type Props = {
     }[];
     allies: { name: string; slug: string }[];
     alliance_requests: { id: number; name: string; slug: string }[];
-    matches: {
-        id: number;
-        home: string;
-        away: string;
-        starts_at: string;
-        note: string | null;
-    }[];
+    /** Скріми з іншими кланами; null — функцію вимкнено. */
+    scrims: ScrimBoard | null;
 };
 
 /** Іконки розділів клану в налаштуваннях. */
@@ -406,6 +405,12 @@ export default function ClanShow(props: Props) {
     const has = (f: string) => clan.features.includes(f);
 
     const collectionsOn = usePlugin('shared_collections');
+    const playlistsOn = usePlugin('shared_playlist');
+    // На огляді — скрім, що чекає на нас, або найближчий.
+    const nextScrim =
+        props.scrims?.items.find((s) => s.my_turn) ??
+        props.scrims?.items.find((s) => s.status === 'accepted') ??
+        null;
     const tabs = [
         ['overview', tr('Огляд'), Swords, true],
         ['news', tr('Новини'), Newspaper, me && has('news')],
@@ -414,10 +419,22 @@ export default function ClanShow(props: Props) {
         ['treasury', tr('Внески'), Coins, me && has('treasury')],
         ['rating', tr('Рейтинг'), Trophy, me && has('rating')],
         ['league', tr('Ліга'), Medal, !!props.league],
+        [
+            'scrims',
+            tr('Скріми'),
+            Crosshair,
+            !!props.scrims &&
+                (props.scrims.can_manage || props.scrims.items.length > 0),
+        ],
         ['stats', tr('Статистика'), BarChart3, !!props.team_stats],
         ['raids', tr('Рейди'), Swords, !!props.raids],
         ['rules', tr('Статут'), ScrollText, has('rules') && clan.rules],
-        ['collections', tr('Добірки'), BookMarked, !!me && collectionsOn],
+        [
+            'collections',
+            tr('Добірки'),
+            BookMarked,
+            !!me && (collectionsOn || playlistsOn),
+        ],
         ['members', tr('Учасники'), Users, !!me],
         ['settings', tr('Налаштування'), Settings, can['settings.manage']],
         [
@@ -520,8 +537,36 @@ export default function ClanShow(props: Props) {
                                 </Card>
                             </LiveBlock>
                         )}
+                        {nextScrim && (
+                            <LiveBlock
+                                badge={tr('Скрім')}
+                                tone={nextScrim.my_turn ? 'alert' : 'accent'}
+                            >
+                                <Card
+                                    title={scrimStatus(nextScrim)}
+                                    icon={Swords}
+                                >
+                                    <button
+                                        type="button"
+                                        onClick={() => setTab('scrims')}
+                                        className="block w-full text-left"
+                                    >
+                                        <span className="block font-display text-lg font-semibold text-white">
+                                            {nextScrim.home.tag} vs{' '}
+                                            {nextScrim.away.tag}
+                                        </span>
+                                        <span className="mt-1 block text-xs text-white/60">
+                                            {eventTime(nextScrim.starts_at)}
+                                            {nextScrim.note
+                                                ? ` · ${nextScrim.note}`
+                                                : ''}
+                                        </span>
+                                    </button>
+                                </Card>
+                            </LiveBlock>
+                        )}
                         <LiveBlock badge={tr('Союзи')}>
-                            <Card title={tr('Союз і матчі')} icon={Swords}>
+                            <Card title={tr('Союзники')} icon={Swords}>
                                 {props.allies.length === 0 ? (
                                     <p className="text-sm text-white/45">
                                         {tr('Союзників ще немає.')}
@@ -538,19 +583,6 @@ export default function ClanShow(props: Props) {
                                             </Link>
                                         ))}
                                     </div>
-                                )}
-                                {props.matches.length > 0 && (
-                                    <ul className="mt-3 space-y-1 text-sm text-white/75">
-                                        {props.matches.map((match) => (
-                                            <li key={match.id}>
-                                                {match.home} vs {match.away} ·{' '}
-                                                {eventTime(match.starts_at)}
-                                                {match.note
-                                                    ? ` · ${match.note}`
-                                                    : ''}
-                                            </li>
-                                        ))}
-                                    </ul>
                                 )}
                                 {me?.is_owner && (
                                     <div className="mt-3 flex flex-wrap gap-2">
@@ -577,51 +609,6 @@ export default function ClanShow(props: Props) {
                                                 className={ghost}
                                             >
                                                 {tr('Союз')}
-                                            </button>
-                                        </form>
-                                        <form
-                                            className="flex flex-wrap gap-2"
-                                            onSubmit={(event) => {
-                                                event.preventDefault();
-                                                const data = new FormData(
-                                                    event.currentTarget,
-                                                );
-                                                post(`${base}/matches`, {
-                                                    tag: formText(data, 'tag'),
-                                                    starts_at: formText(
-                                                        data,
-                                                        'starts_at',
-                                                    ),
-                                                    note: formText(
-                                                        data,
-                                                        'note',
-                                                    ),
-                                                });
-                                            }}
-                                        >
-                                            <input
-                                                name="tag"
-                                                placeholder={tr(
-                                                    'Тег суперника',
-                                                )}
-                                                className={cn(input, 'w-28')}
-                                            />
-                                            <input
-                                                name="starts_at"
-                                                type="datetime-local"
-                                                required
-                                                className={cn(input, 'w-48')}
-                                            />
-                                            <input
-                                                name="note"
-                                                placeholder={tr('Нотатка')}
-                                                className={cn(input, 'w-36')}
-                                            />
-                                            <button
-                                                type="submit"
-                                                className={ghost}
-                                            >
-                                                {tr('Матч')}
                                             </button>
                                         </form>
                                     </div>
@@ -699,7 +686,13 @@ export default function ClanShow(props: Props) {
             )}
 
             {tab === 'collections' && (
-                <SharedCollectionsPanel scope="clan" id={clan.id} />
+                <div className="space-y-3.5">
+                    <GroupPlaylists scope="clan" id={clan.id} />
+                    <SharedCollectionsPanel scope="clan" id={clan.id} />
+                </div>
+            )}
+            {tab === 'scrims' && props.scrims && (
+                <ScrimsTab board={props.scrims} base={base} />
             )}
             {tab === 'news' && (
                 <NewsTab base={base} news={news} canPost={!!can['news.post']} />

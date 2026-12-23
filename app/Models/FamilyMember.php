@@ -17,6 +17,8 @@ use Illuminate\Support\Carbon;
  * @property int $rank
  * @property int|null $mentor_id
  * @property Carbon|null $graduated_at
+ * @property Carbon|null $probation_until
+ * @property Carbon|null $probation_noticed_at
  * @property list<array<string, mixed>>|null $report_templates
  * @property string|null $duties
  * @property int $balance
@@ -31,7 +33,7 @@ use Illuminate\Support\Carbon;
  * @property-read Family $family
  * @property-read User $user
  */
-#[Fillable(['family_id', 'user_id', 'rp_nickname', 'static_id', 'rank', 'duties', 'status', 'application_note', 'joined_at', 'left_at', 'answers', 'onboarding_done', 'onboarded_at', 'mentor_id', 'graduated_at', 'report_templates'])]
+#[Fillable(['family_id', 'user_id', 'rp_nickname', 'static_id', 'rank', 'duties', 'status', 'application_note', 'joined_at', 'left_at', 'answers', 'onboarding_done', 'onboarded_at', 'mentor_id', 'graduated_at', 'report_templates', 'probation_until', 'probation_noticed_at'])]
 class FamilyMember extends Model
 {
     public const STATUS_PENDING = 'pending';
@@ -77,6 +79,8 @@ class FamilyMember extends Model
             'onboarded_at' => 'datetime',
             'mentor_id' => 'integer',
             'graduated_at' => 'datetime',
+            'probation_until' => 'datetime',
+            'probation_noticed_at' => 'datetime',
             'report_templates' => 'array',
         ];
     }

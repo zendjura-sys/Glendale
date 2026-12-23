@@ -137,13 +137,17 @@ class FamilyService
         $this->ensureFreeOnServer($applicant->user, (int) $family->server_id, $family);
 
         DB::transaction(function () use ($family, $actor, $applicant) {
-            $applicant->update(['status' => FamilyMember::STATUS_ACTIVE, 'joined_at' => now(), 'left_at' => null]);
+            $probation = (int) $family->setting('newbies.probation_days', 0);
+            $applicant->update([
+                'status' => FamilyMember::STATUS_ACTIVE, 'joined_at' => now(), 'left_at' => null,
+                'probation_until' => $probation > 0 ? now()->addDays($probation) : null, 'probation_noticed_at' => null,
+            ]);
             $this->recount($family);
             $this->audit->log($family, 'MEMBER_ACCEPT', $actor, $applicant, ['nickname' => $applicant->rp_nickname, 'static_id' => $applicant->static_id]);
         });
 
         $this->chat->memberJoined($family, $applicant);
-        $this->notifier->members($applicant, $family, 'accepted', "Вас прийнято до сім’ї [{$family->tag}] {$family->name}! 🎉", route('families.show', $family, absolute: false));
+        $this->notifier->members($applicant, $family, 'accepted', "Вас прийнято до сім’ї [{$family->tag}] {$family->name}! 🎉".($applicant->probation_until ? " Випробувальний термін — до {$applicant->probation_until->copy()->timezone('Europe/Kyiv')->format('d.m')}." : ''), route('families.show', $family, absolute: false));
         $this->notifier->refresh($family, 'members');
     }
 
@@ -166,7 +170,7 @@ class FamilyService
         }
 
         DB::transaction(function () use ($family, $member) {
-            $member->update(['status' => FamilyMember::STATUS_LEFT, 'left_at' => now(), 'duties' => null]);
+            $member->update(['status' => FamilyMember::STATUS_LEFT, 'left_at' => now(), 'duties' => null, 'probation_until' => null]);
             $this->recount($family);
             $this->audit->log($family, 'MEMBER_LEAVE', $member, $member);
         });
@@ -187,7 +191,7 @@ class FamilyService
         }
 
         DB::transaction(function () use ($family, $actor, $target, $reason, $logged) {
-            $target->update(['status' => FamilyMember::STATUS_KICKED, 'left_at' => now(), 'duties' => null]);
+            $target->update(['status' => FamilyMember::STATUS_KICKED, 'left_at' => now(), 'duties' => null, 'probation_until' => null]);
             $this->recount($family);
             if (! $logged) {
                 $this->audit->log($family, 'MEMBER_KICK', $actor, $target, ['reason' => $reason]);

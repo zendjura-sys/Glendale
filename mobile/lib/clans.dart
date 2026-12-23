@@ -13,6 +13,7 @@ import 'chat_bots.dart';
 import 'community_shell.dart';
 import 'profile_social.dart';
 import 'clan_league.dart';
+import 'group_features.dart';
 import 'discussions.dart';
 import 'game_reviews.dart';
 import 'games.dart';
@@ -208,6 +209,10 @@ class _ClansScreenState extends State<ClansScreen> {
             if (session.pluginOn('clan_follow'))
               Expanded(child: GhostButton(label: tr('Стежу'), icon: LucideIcons.bell, onPressed: () => context.push('/clans/following'))),
           ]),
+        ],
+        if (session.pluginOn('hall_of_fame')) ...[
+          const SizedBox(height: 8),
+          GhostButton(label: tr('Зал слави'), icon: LucideIcons.medal, iconColor: gold, onPressed: () => context.push('/hall-of-fame')),
         ],
         const SizedBox(height: 6),
         if (mine.isNotEmpty) ...[
@@ -513,6 +518,8 @@ class _ClanScreenState extends State<ClanScreen> {
       if (me != null && has.contains('treasury')) SegmentOption('treasury', tr('Внески'), icon: LucideIcons.coins),
       if (me != null && has.contains('rating')) SegmentOption('rating', tr('Рейтинг'), icon: LucideIcons.trophy),
       if (d['league'] is Map) SegmentOption('league', tr('Ліга'), icon: LucideIcons.medal),
+      if (d['scrims'] is Map && (mapOf(d['scrims'])['can_manage'] == true || maps(mapOf(d['scrims'])['items']).isNotEmpty))
+        SegmentOption('scrims', tr('Скріми'), icon: LucideIcons.crosshair),
       if (d['team_stats'] == true) SegmentOption('stats', tr('Статистика'), icon: LucideIcons.chartColumn),
       if (d['raids'] == true) SegmentOption('raids', tr('Рейди'), icon: LucideIcons.swords),
       if (text(clan['rules']) != null) SegmentOption('rules', tr('Статут'), icon: LucideIcons.scrollText),
@@ -531,7 +538,7 @@ class _ClanScreenState extends State<ClanScreen> {
         ];
     final groups = <String, (String, List<SubSection>)>{
       'overview': (tr('Огляд'), const []),
-      'play': guild ? (tr('Рейди й DKP'), pick(['raids', 'events', 'rating', 'league'])) : (tr('Ліга й Турніри'), pick(['league', 'stats', 'events', 'rating'])),
+      'play': guild ? (tr('Рейди й DKP'), pick(['raids', 'events', 'rating', 'league', 'scrims'])) : (tr('Ліга й Турніри'), pick(['league', 'scrims', 'stats', 'events', 'rating'])),
       'roster': (tr('Склад'), pick(['members', 'treasury', 'news'])),
       'base': (tr('База'), pick(['rules', 'settings', 'plus'])),
     }..removeWhere((k, v) => k != 'overview' && v.$2.isEmpty);
@@ -621,6 +628,7 @@ class _ClanScreenState extends State<ClanScreen> {
           const SizedBox(height: 10),
           DiscussionsButton(type: 'clan', id: intOf(clan['id']), title: text(clan['display_name'])),
           const SizedBox(height: 10),
+          if (isMember) GroupPlaylistsCard(scope: 'clan', id: intOf(clan['id'])),
           SharedCollectionsCard(scope: 'clan', id: intOf(clan['id'])),
           if (isMember && me['is_owner'] != true) ...[
             const SizedBox(height: 14),
@@ -646,6 +654,7 @@ class _ClanScreenState extends State<ClanScreen> {
             'treasury' => _treasury(d, clan, can),
             'rating' => _rating(d, clan),
             'league' => [ClanLeaguePanel(clan: clan, league: mapOf(d['league']), onChanged: _load)],
+            'scrims' => [ClanScrimsPanel(slug: '${clan['slug']}', board: mapOf(d['scrims']), onChanged: _load)],
             'stats' => [ClanTeamStatsPanel(key: ValueKey('stats-${clan['id']}'), slug: '${clan['slug']}')],
             'raids' => [GuildRaidsPanel(key: ValueKey('raids-${clan['id']}'), slug: '${clan['slug']}')],
             'rules' => [Glass(child: Text(text(clan['rules']) ?? '', style: body(14, color: soft).copyWith(height: 1.45)))],
@@ -692,6 +701,23 @@ class _ClanScreenState extends State<ClanScreen> {
           ]),
         ),
       ],
+      if (d['scrims'] is Map)
+        for (final s in maps(mapOf(d['scrims'])['items']).where((s) => s['my_turn'] == true || s['status'] == 'accepted').take(1)) ...[
+          const SizedBox(height: 12),
+          Glass(
+            onTap: () => setState(() => tab = 'scrims'),
+            child: Row(children: [
+              Icon(LucideIcons.crosshair, size: 18, color: s['my_turn'] == true ? gold : accent),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('${mapOf(s['home'])['tag']} vs ${mapOf(s['away'])['tag']} · ${shortStamp(s['starts_at'])}', style: body(14, weight: FontWeight.w600)),
+                  Text(scrimStatus(s), style: body(12.5, color: s['my_turn'] == true ? gold : muted)),
+                ]),
+              ),
+            ]),
+          ),
+        ],
       if (news.isNotEmpty) ...[
         const SizedBox(height: 12),
         Glass(

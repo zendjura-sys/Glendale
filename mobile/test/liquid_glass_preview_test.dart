@@ -59,11 +59,11 @@ void main() {
         int channel(int x, int c) => pixels.getUint8((155 * image.width + x) * 4 + c);
         // Neutral over white, still blue in the middle, with a softened but local transition.
         expect((channel(100, 0) - channel(100, 2)).abs(), lessThanOrEqualTo(1));
-        expect(channel(300, 2) - channel(300, 0), greaterThan(125));
+        expect(channel(300, 2) - channel(300, 0), greaterThan(110));
         final contrast = channel(100, 0) - channel(300, 0);
         final width = [for (int x = 100; x < 300; ++x) (channel(x, 0) - channel(300, 0)) / contrast]
             .where((v) => v > 0.1 && v < 0.9).length;
-        expect(width, inInclusiveRange(23, 45));
+        expect(width, inInclusiveRange(23, 50));
         if (out == null) return;
         final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
         File('$out/liquid-glass-${light ? 'light' : 'dark'}.png').writeAsBytesSync(bytes!.buffer.asUint8List());

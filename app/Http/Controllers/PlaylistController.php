@@ -3,10 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Models\Playlist;
+use App\Models\PlaylistShare;
 use App\Models\Track;
 use App\Models\User;
 use App\Services\FriendshipService;
 use App\Services\ImageStorage;
+use App\Services\Music\PlaylistShares;
 use App\Services\MusicService;
 use App\Services\Spotify\SpotifyClient;
 use App\Support\Plugins\Plugins;
@@ -14,6 +16,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -38,7 +41,7 @@ class PlaylistController extends Controller
         return $request->boolean('stay') ? back() : to_route('playlists.show', $playlist);
     }
 
-    public function show(Request $request, Playlist $playlist): Response
+    public function show(Request $request, Playlist $playlist, PlaylistShares $shares): Response
     {
         $viewer = $request->user();
         abort_unless($this->music->canViewPlaylist($playlist, $viewer), 404);
@@ -56,6 +59,8 @@ class PlaylistController extends Controller
                 'own' => $playlist->user_id === $viewer->id || $viewer->isStaff(),
             ],
             'collaborators' => User::query()->whereIn('id', DB::table('playlist_collaborators')->where('playlist_id', $playlist->id)->pluck('user_id'))->get()->map->toCard()->values(),
+            // Сім’ї, клани й чати, які ведуть цей плейлист разом.
+            'groups' => $shares->of($playlist, $viewer),
         ]);
     }
 
@@ -117,6 +122,43 @@ class PlaylistController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Людину додано до плейлиста.']);
 
         return back();
+    }
+
+    /** Мої сім’ї, клани й групові чати — кому можна відкрити плейлист. */
+    public function groups(Request $request, PlaylistShares $shares): JsonResponse
+    {
+        app(Plugins::class)->ensure('shared_playlist');
+
+        return response()->json(['groups' => $shares->groups($request->user())]);
+    }
+
+    /** Відкрити плейлист своїй групі: учасники слухають, додають і прибирають пісні. */
+    public function shareGroup(Request $request, Playlist $playlist, PlaylistShares $shares): RedirectResponse
+    {
+        app(Plugins::class)->ensure('shared_playlist');
+        abort_unless($playlist->user_id === $request->user()->id, 403);
+        $data = $request->validate(['scope' => ['required', Rule::in(PlaylistShare::SCOPES)], 'id' => ['required', 'integer']]);
+        $shares->share($playlist, $request->user(), $data['scope'], (int) $data['id']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Плейлист відкрито групі.']);
+
+        return back();
+    }
+
+    public function unshareGroup(Request $request, PlaylistShare $share, PlaylistShares $shares): RedirectResponse
+    {
+        $shares->unshare($share, $request->user());
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Спільний доступ закрито.']);
+
+        return back();
+    }
+
+    /** Спільні плейлисти сім’ї, клану чи чату (лише для учасників). */
+    public function ofGroup(Request $request, string $scope, int $id, PlaylistShares $shares): JsonResponse
+    {
+        app(Plugins::class)->ensure('shared_playlist');
+        abort_unless($shares->member($request->user(), $scope, $id), 403);
+
+        return response()->json(['playlists' => $shares->forGroup($scope, $id, $request->user())]);
     }
 
     public function importSpotify(Request $request, Playlist $playlist, SpotifyClient $spotify): RedirectResponse

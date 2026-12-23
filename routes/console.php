@@ -11,6 +11,7 @@ use App\Services\Cinema\MovieNights;
 use App\Services\Cinema\Waiting;
 use App\Services\Edge\EdgeNode;
 use App\Services\Feed\PostArchive;
+use App\Services\HallOfFame;
 use App\Services\ParentalControl;
 use App\Services\Profile\UserRoles;
 use App\Services\Quality\AppErrors;
@@ -56,6 +57,10 @@ Schedule::command('chat:autopost')->everyMinute()->withoutOverlapping(5);
 Schedule::command('tournaments:tick')->everyFiveMinutes()->withoutOverlapping(10);
 Schedule::command('faceit:results')->everyFiveMinutes()->withoutOverlapping(10);
 Schedule::command('clans:follow-reminders')->everyFiveMinutes()->withoutOverlapping(10);
+// Скріми кланів: нагадування за годину й автопідтвердження рахунку.
+Schedule::command('clans:scrims')->everyFiveMinutes()->withoutOverlapping(10);
+// Зал слави: десятка сімей місяця — знімок в останній вечір, поки рейтинг ще рахується за цей місяць.
+Schedule::call(fn () => app(HallOfFame::class)->snapshot())->name('hall-of-fame:snapshot')->timezone('Europe/Kyiv')->lastDayOfMonth('23:50')->withoutOverlapping(10);
 Schedule::command('guilds:raid-reminders')->everyFiveMinutes()->withoutOverlapping(10);
 // Роздачі ігор (GamerPower) — щогодини; знижки на бажане (CheapShark) — кожні 6 год.
 Schedule::command('communities:weekly-digest')->weeklyOn(1, '10:05')->timezone('Europe/Kyiv')->withoutOverlapping(60);

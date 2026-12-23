@@ -28,6 +28,7 @@ import 'theme.dart';
 import 'voice_room.dart';
 import 'listen_rooms.dart';
 import 'widgets.dart';
+import 'group_features.dart';
 import 'i18n.dart';
 import 'skeletons.dart';
 import 'media_pick.dart';
@@ -226,6 +227,10 @@ class _FamiliesScreenState extends State<FamiliesScreen> {
           back: context.canPop(),
           trailing: PrimaryButton(label: tr('Створити'), icon: LucideIcons.plus, expand: false, compact: true, onPressed: () => context.push('/families/create')),
         ),
+        if (AppScope.of(context).session.pluginOn('hall_of_fame')) ...[
+          GhostButton(label: tr('Зал слави'), icon: LucideIcons.medal, iconColor: gold, onPressed: () => context.push('/hall-of-fame')),
+          const SizedBox(height: 10),
+        ],
         FamiliesStatsCard(stats: mapOf(data['stats']), forum: forum),
         if (forum) ...[
           const SizedBox(height: 10),
@@ -1001,6 +1006,7 @@ class _FamilyScreenState extends State<FamilyScreen> {
           const SizedBox(height: 10),
           DiscussionsButton(type: 'family', id: intOf(family['id']), title: text(family['name'])),
           const SizedBox(height: 10),
+          GroupPlaylistsCard(scope: 'family', id: intOf(family['id'])),
           SharedCollectionsCard(scope: 'family', id: intOf(family['id'])),
         ] else ...[
           if (group == 'base' && intOf(family['owner_id']) == AppScope.read(context).session.myId)
@@ -1288,6 +1294,8 @@ List<Widget> overviewTab(FamilyContext ctx, {required VoidCallback onReport, req
         ),
       ]),
     ),
+    if (data['probation'] is Map) ...[const SizedBox(height: 12), ProbationCard(mapOf(data['probation']))],
+    if (data['daily'] is Map && maps(mapOf(data['daily'])['tasks']).isNotEmpty) ...[const SizedBox(height: 12), DailyTasksCard(mapOf(data['daily']))],
     if (data['newbie'] is Map) ...[const SizedBox(height: 12), _NewbieCard(mapOf(data['newbie']))],
     const SizedBox(height: 12),
     // Тижневі завдання сім’ї: прогрес рахується сам зі звітів, балів і подій.

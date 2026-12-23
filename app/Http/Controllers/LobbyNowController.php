@@ -14,7 +14,9 @@ use App\Services\Achievements;
 use App\Services\Clans\ClanFollows;
 use App\Services\Clans\ClanLeague;
 use App\Services\Clans\ClanLeaguePredictions;
+use App\Services\Clans\ClanScrims;
 use App\Services\Clans\GuildRaids;
+use App\Services\Families\FamilyDaily;
 use App\Services\Families\FamilyNewbies;
 use App\Services\FriendshipService;
 use App\Services\Messenger;
@@ -57,6 +59,10 @@ class LobbyNowController extends Controller
             'league' => fn () => $modules->enabled('clans') && app(Plugins::class)->on('clan_league') ? app(ClanLeague::class)->nowFor($user) : [],
             // Кіберкоманди, за якими стежу: найближчий матч і свіжий результат.
             'clan_follow' => fn () => $modules->enabled('clans') && app(Plugins::class)->on('clan_follow') ? app(ClanFollows::class)->nowFor($user) : [],
+            // Скріми моїх кланів: сьогодні або чекають на мою відповідь.
+            'scrims' => fn () => $modules->enabled('clans') && app(Plugins::class)->on('clan_scrims') ? app(ClanScrims::class)->nowFor($user) : [],
+            // Завдання дня сім’ї, поки не всі виконані.
+            'family_daily' => fn () => $modules->enabled('families') ? $this->familyDaily($user) : null,
             // Рейди моїх гільдій найближчі дві доби: вільні слоти й мій запис.
             'guild_raids' => fn () => $modules->enabled('clans') ? app(GuildRaids::class)->nowFor($user) : [],
             // Мій сервер: нові баги, петиції, правки хроніки; свіжа відповідь на мою петицію.
@@ -180,6 +186,18 @@ class LobbyNowController extends Controller
             'family' => $membership->family->name,
             'href' => '/f/'.$membership->family->slug,
         ];
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    private function familyDaily(User $user): ?array
+    {
+        $membership = FamilyMember::query()->with('family')->where('user_id', $user->id)
+            ->where('status', FamilyMember::STATUS_ACTIVE)->first();
+        $board = $membership?->family ? app(FamilyDaily::class)->board($membership->family, $membership) : null;
+
+        return $board === null ? null : [...$board, 'family' => $membership->family->name, 'href' => '/f/'.$membership->family->slug];
     }
 
     /**

@@ -19,6 +19,7 @@ import 'state.dart';
 import 'theme.dart';
 import 'track_edit.dart';
 import 'widgets.dart';
+import 'group_features.dart';
 import 'i18n.dart';
 import 'skeletons.dart';
 import 'media_pick.dart';
@@ -964,6 +965,9 @@ class _PlaylistScreenState extends State<PlaylistScreen> {
     final owner = mapOf(playlist['owner']);
     final tracks = maps(page['tracks']);
     final manage = mapOf(page['can'])['manage'] == true;
+    // Назву, видалення й доступ групам змінює лише власник.
+    final own = mapOf(page['can'])['own'] == true;
+    final groups = maps(page['groups']);
     final count = intOf(playlist['tracks_count'], tracks.length);
     return PlaySource(
       from: PlayFrom(text(playlist['title']) ?? tr('Плейлист'), '/music/playlists/${widget.id}'),
@@ -975,7 +979,7 @@ class _PlaylistScreenState extends State<PlaylistScreen> {
               Row(children: [
                 RoundIcon(icon: LucideIcons.arrowLeft, onTap: () => context.pop()),
                 const Spacer(),
-                if (manage)
+                if (own)
                   IconButton(
                     onPressed: () async {
                       final choice = await showGcSheet<String>(
@@ -984,12 +988,15 @@ class _PlaylistScreenState extends State<PlaylistScreen> {
                           padding: const EdgeInsets.fromLTRB(12, 0, 12, 20),
                           child: Column(mainAxisSize: MainAxisSize.min, children: [
                             SheetAction(icon: LucideIcons.pencil, label: tr('Редагувати'), onTap: () => Navigator.pop(sheet, 'edit')),
+                            if (AppScope.read(context).session.pluginOn('shared_playlist')) SheetAction(icon: LucideIcons.usersRound, label: tr('Відкрити групі'), onTap: () => Navigator.pop(sheet, 'group')),
                             SheetAction(icon: LucideIcons.trash2, label: tr('Видалити плейлист'), color: dangerSoft, onTap: () => Navigator.pop(sheet, 'delete')),
                           ]),
                         ),
                       );
                       if (!context.mounted || choice == null) return;
-                      if (choice == 'edit') {
+                      if (choice == 'group') {
+                        if (await sharePlaylistWithGroup(context, widget.id, groups)) _load();
+                      } else if (choice == 'edit') {
                         if (await editPlaylist(context, playlist: playlist) != null) _load();
                       } else if (await confirm(context, tr('Видалити плейлист?'), text: tr('Треки залишаться у ваших аудіозаписах.'), action: tr('Видалити'), danger: true)) {
                         if (!context.mounted) return;
@@ -1018,6 +1025,7 @@ class _PlaylistScreenState extends State<PlaylistScreen> {
                 ),
               ]),
               if (text(playlist['description']) != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(text(playlist['description'])!, style: body(14, color: soft))),
+              if (groups.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 10), child: Text('${tr('Ведуть разом:')} ${groups.map((g) => g['name']).join(', ')}', style: body(12.5, color: muted))),
               if (tracks.isNotEmpty) ...[
                 const SizedBox(height: 14),
                 Row(children: [
