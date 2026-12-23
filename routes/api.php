@@ -166,6 +166,7 @@ use App\Http\Controllers\Settings\NavigationController;
 use App\Http\Controllers\Settings\NotifySoundController;
 use App\Http\Controllers\Settings\ParentalController;
 use App\Http\Controllers\Settings\PartnerController;
+use App\Http\Controllers\Settings\PrivacyCheckController;
 use App\Http\Controllers\Settings\ProfileController as SettingsProfileController;
 use App\Http\Controllers\Settings\ProfileSkinController;
 use App\Http\Controllers\Settings\SectionsController;
@@ -1057,6 +1058,8 @@ Route::prefix('v1')->group(function () {
             Route::put('settings/trusted-friends', [SecurityCenterController::class, 'saveTrusted'])->middleware('throttle:10,1');
             Route::get('recovery/vouch/{recovery}', [SecurityCenterController::class, 'vouch'])->whereNumber('recovery');
             Route::post('recovery/vouch/{recovery}', [SecurityCenterController::class, 'reveal'])->whereNumber('recovery')->middleware('throttle:10,1');
+            Route::get('settings/privacy-check', [PrivacyCheckController::class, 'show']);
+            Route::put('settings/privacy-check', [PrivacyCheckController::class, 'update'])->middleware('throttle:60,1,privacy-check');
             Route::get('settings/parental', [ParentalController::class, 'show']);
             Route::post('settings/parental', [ParentalController::class, 'invite'])->middleware('throttle:10,1');
             Route::post('settings/parental/{link}/accept', [ParentalController::class, 'accept'])->whereNumber('link');

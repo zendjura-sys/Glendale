@@ -136,6 +136,15 @@ class AppSiteParityTest extends TestCase
         $this->withToken($this->app_token($user))->getJson('/api/v1/site/settings/parental')->assertOk()->assertJsonPath('parents', []);
     }
 
+    public function test_app_and_site_share_the_privacy_check(): void
+    {
+        $user = User::factory()->create(['is_private' => false]);
+        $this->withToken($this->app_token($user))->putJson('/api/v1/site/settings/privacy-check', ['private' => true])->assertOk()
+            ->assertJsonPath('groups.0.cards.0.controls.0.value', true);
+        $this->withToken($this->app_token($user))->getJson('/api/v1/site/settings/privacy-check')->assertOk()->assertJsonPath('groups.0.key', 'page');
+        $this->actingAs($user->refresh())->getJson('/settings/privacy-check')->assertOk()->assertJsonPath('groups.0.cards.0.controls.0.value', true);
+    }
+
     public function test_app_bridge_has_music_jam(): void
     {
         $token = $this->app_token(User::factory()->create());

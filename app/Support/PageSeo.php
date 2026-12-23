@@ -72,6 +72,8 @@ class PageSeo
 
         return [
             'seoTitle' => $user->name.' (@'.$user->username.')',
+            // Закритий профіль у пошукові системи не віддаємо.
+            'seoNoindex' => $user->is_private,
             'seoDescription' => $description,
             'seoImage' => app(Plugins::class)->on('og_cards') ? app(OgCards::class)->profileUrl($user, $open) : ($user->avatar_path ? $user->avatar_url : null),
             'seoImageSize' => app(Plugins::class)->on('og_cards'),

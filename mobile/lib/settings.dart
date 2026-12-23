@@ -352,6 +352,28 @@ class _SettingsScreenState extends State<SettingsScreen> {
         onTap: () => context.push(route),
       );
 
+  /// «Перевірка приватності» змінює ті самі поля, тож після повернення форма бере свіжі значення.
+  Future<void> _openPrivacyCheck() async {
+    await context.push('/settings/privacy-check');
+    try {
+      await session.refreshMe();
+    } catch (_) {
+      return;
+    }
+    if (!mounted) return;
+    final me = session.me ?? {};
+    setState(() {
+      private = me['is_private'] == true;
+      messages = text(me['message_privacy']) ?? 'everyone';
+      calls = text(me['call_privacy']) ?? 'everyone';
+      groupAdd = text(me['group_add']) ?? 'friends';
+      saved = {
+        ...saved,
+        for (final key in const ['is_private', 'message_privacy', 'call_privacy', 'group_add']) key: _form[key],
+      };
+    });
+  }
+
   List<Widget> _profile() {
     return [
       Glass(
@@ -448,6 +470,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ]),
       ),
       SettingsGroupLabel(tr('Приватність')),
+      Glass(
+        padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
+        child: ListTile(
+          leading: Icon(LucideIcons.eye, color: accent),
+          title: Text(tr('Перевірка приватності'), style: body(14.5, weight: FontWeight.w600)),
+          subtitle: Text(tr('Що бачать інші, з порадами'), style: body(12, color: faint)),
+          trailing: Icon(LucideIcons.chevronRight, color: faint),
+          onTap: _openPrivacyCheck,
+        ),
+      ),
+      const SizedBox(height: 12),
       Glass(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           CardTitle(tr('Приватність'), icon: LucideIcons.lock),

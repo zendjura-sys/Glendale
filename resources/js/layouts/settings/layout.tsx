@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react';
 import {
     AppWindow,
+    Eye,
     LifeBuoy,
     MonitorSmartphone,
     Palette,
@@ -58,6 +59,12 @@ const items: NavItem[] = [
         description: tr('Пароль, 2FA, ключі доступу'),
         href: editSecurity(),
         icon: ShieldCheck,
+    },
+    {
+        title: tr('Приватність'),
+        description: tr('Що бачать інші, з порадами'),
+        href: '/settings/privacy-check',
+        icon: Eye,
     },
     {
         title: tr('Акаунт'),
@@ -130,6 +137,7 @@ const GROUPS: { title: string; hrefs: string[] }[] = [
         title: tr('Безпека й акаунт'),
         hrefs: [
             '/settings/security',
+            '/settings/privacy-check',
             '/settings/account',
             '/settings/parental',
         ],
