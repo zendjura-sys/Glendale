@@ -356,7 +356,7 @@ export function MessageBubble({
                         >
                             <Link
                                 href={`/${message.user.username}`}
-                                className="truncate text-[13px] font-semibold text-[#9fb0ff] hover:underline"
+                                className="truncate text-[13px] font-semibold text-sky-400 hover:underline"
                             >
                                 {message.user.first_name}
                             </Link>
@@ -456,7 +456,7 @@ export function MessageBubble({
                             <span
                                 className={cn(
                                     'block truncate font-semibold',
-                                    own ? 'text-white' : 'text-[#a9b6ff]',
+                                    own ? 'text-white' : 'text-sky-400',
                                 )}
                             >
                                 {message.reply_to.author ?? tr('Повідомлення')}
@@ -672,6 +672,45 @@ export function MessageBubble({
                     </div>
                 )}
 
+                {message.role_pick && (
+                    <div
+                        className="mt-1.5 flex flex-wrap gap-1.5"
+                        role="group"
+                        aria-label={tr('Оберіть роль')}
+                    >
+                        {message.role_pick.map((item) => (
+                            <button
+                                key={item.emoji}
+                                type="button"
+                                disabled={!actions.onReact}
+                                aria-pressed={item.emoji === mine}
+                                onClick={() =>
+                                    actions.onReact?.(message, item.emoji)
+                                }
+                                className={cn(
+                                    'inline-flex h-9 items-center gap-2 rounded-xl px-3 text-sm font-medium text-[var(--gc-text)] transition',
+                                    item.emoji === mine
+                                        ? 'bg-primary/25 ring-1 ring-primary/60'
+                                        : 'bg-white/[0.07] hover:bg-white/[0.12]',
+                                )}
+                            >
+                                <span>{item.emoji}</span>
+                                <span
+                                    className="size-2 rounded-full"
+                                    style={{
+                                        background:
+                                            item.color ?? 'var(--gc-text-2)',
+                                    }}
+                                />
+                                {item.name}
+                                {item.emoji === mine && (
+                                    <Check className="size-3.5" />
+                                )}
+                            </button>
+                        ))}
+                    </div>
+                )}
+
                 {reactions.length > 0 && (
                     <div
                         className={cn(
@@ -727,7 +766,7 @@ export function MessageBubble({
             {!pending && !message.ephemeral && (
                 <div
                     className={cn(
-                        'gc-float-menu pointer-events-none mb-1 flex shrink-0 items-center gap-0.5 rounded-xl bg-[#0d1222]/90 p-0.5 opacity-0 backdrop-blur transition group-hover/msg:pointer-events-auto group-hover/msg:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100',
+                        'gc-float-menu pointer-events-none mb-1 flex shrink-0 items-center gap-0.5 rounded-xl bg-[var(--gc-l2)] p-0.5 opacity-0 backdrop-blur transition group-hover/msg:pointer-events-auto group-hover/msg:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100',
                         own && 'flex-row-reverse',
                         toolsOpen && 'pointer-events-auto opacity-100',
                         // На телефоні панель не займає місця в рядку, а з’являється над повідомленням по тапу.

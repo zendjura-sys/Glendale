@@ -5,6 +5,8 @@ import { ChannelDialog } from '@/components/communities/channel-dialog';
 import type { ChannelCard } from '@/components/communities/channel-dialog';
 import { ChannelSidebar } from '@/components/communities/channel-sidebar';
 import type { ChannelTree } from '@/components/communities/channel-sidebar';
+import { ForumChannel } from '@/components/communities/forum-channel';
+import { RolePickDialog } from '@/components/communities/role-pick-dialog';
 import { VoiceChannel } from '@/components/communities/voice-channel';
 import { ChatView } from '@/components/messenger/chat-view';
 import { tr } from '@/lib/i18n';
@@ -23,6 +25,7 @@ type Props = {
     };
     joined: boolean;
     can_manage: boolean;
+    can_pick_roles: boolean;
     tree: ChannelTree;
     channel: ChannelCard | null;
     active: ConversationDetails | null;
@@ -37,6 +40,7 @@ export default function CommunityChannels({
     community,
     joined,
     can_manage,
+    can_pick_roles,
     tree,
     channel,
     active,
@@ -47,6 +51,7 @@ export default function CommunityChannels({
         channel: ChannelCard | null;
         category: number | null;
     } | null>(null);
+    const [rolePick, setRolePick] = useState(false);
     // На телефоні: список каналів або сам канал.
     const [listOpen, setListOpen] = useState(channel === null);
     const [shownId, setShownId] = useState(channel?.id ?? null);
@@ -129,6 +134,18 @@ export default function CommunityChannels({
                         </div>
                     ) : channel?.type === 'voice' ? (
                         <VoiceChannel channel={channel} community={community} />
+                    ) : channel?.type === 'forum' ? (
+                        <ForumChannel
+                            key={channel.id}
+                            channel={channel}
+                            slug={community.slug}
+                            onSettings={
+                                can_manage
+                                    ? () =>
+                                          setDialog({ channel, category: null })
+                                    : undefined
+                            }
+                        />
                     ) : active && history ? (
                         <ChatView
                             key={active.id}
@@ -146,6 +163,10 @@ export default function CommunityChannels({
                                 icon: TypeIcon,
                                 topic: channel?.topic ?? null,
                                 onBack: () => setListOpen(true),
+                                onRolePick:
+                                    channel && can_pick_roles
+                                        ? () => setRolePick(true)
+                                        : undefined,
                                 onSettings:
                                     channel && can_manage
                                         ? () =>
@@ -164,6 +185,13 @@ export default function CommunityChannels({
                 </div>
             </div>
 
+            {rolePick && channel && (
+                <RolePickDialog
+                    slug={community.slug}
+                    channel={channel}
+                    onClose={() => setRolePick(false)}
+                />
+            )}
             {dialog && (
                 <ChannelDialog
                     open

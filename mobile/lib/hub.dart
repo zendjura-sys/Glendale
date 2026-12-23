@@ -173,7 +173,7 @@ class _Space extends StatelessWidget {
 
   final String space;
 
-  static const _icons = {'text': LucideIcons.hash, 'announcement': LucideIcons.megaphone, 'voice': LucideIcons.volume2};
+  static const _icons = {'text': LucideIcons.hash, 'announcement': LucideIcons.megaphone, 'voice': LucideIcons.volume2, 'forum': LucideIcons.messagesSquare};
 
   @override
   Widget build(BuildContext context) {
@@ -206,8 +206,8 @@ class _Space extends StatelessWidget {
                   unread: intOf(room['unread']),
                   onTap: () {
                     final id = intOf(room['id']);
-                    if (text(room['type']) == 'voice') {
-                      // Голосова кімната — на сторінці простору, де вже є панель голосу.
+                    if (const {'voice', 'forum'}.contains(text(room['type']))) {
+                      // Голосова кімната — на сторінці простору (там панель голосу), форум — за своєю адресою.
                       final to = text(room['href']) ?? href;
                       if (to != null) context.push(appPathFor(to));
                     } else if (id > 0) {

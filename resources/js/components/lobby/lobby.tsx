@@ -30,6 +30,7 @@ import {
     Vote,
     KeyRound,
     MessageSquare,
+    MessagesSquare,
     Server,
     Dumbbell,
     Trophy,
@@ -297,6 +298,13 @@ type NowData = {
         } | null;
     }[];
     /** Живі вікторини в моїх спільнотах (№225). */
+    forum_topics?: {
+        id: number;
+        title: string;
+        community: string;
+        replies: number;
+        href: string;
+    }[];
     quizzes?: {
         id: number;
         title: string;
@@ -979,6 +987,33 @@ export function useNowBlocks({
                             <KeyRound className="size-4" />
                             {tr('Повернути')}
                         </span>
+                    </span>
+                </Link>
+            ),
+        });
+    }
+    for (const topic of now?.forum_topics ?? []) {
+        tiles.push({
+            key: `forum-${topic.id}`,
+            category: 'communities',
+            sub: 'forums',
+            badge: tr('Форум'),
+            tone: 'accent',
+            node: (
+                <Link
+                    key={`forum-${topic.id}`}
+                    href={topic.href}
+                    className="gc-now-tile"
+                >
+                    <span className="gc-now-tile__kicker">
+                        {topic.community}
+                    </span>
+                    <span className="gc-now-tile__title line-clamp-2">
+                        {topic.title}
+                    </span>
+                    <span className="gc-now-tile__cta mt-auto">
+                        <MessagesSquare className="size-4" />
+                        {tr('Відповідей: {n}', { n: topic.replies })}
                     </span>
                 </Link>
             ),

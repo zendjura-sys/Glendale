@@ -13,6 +13,8 @@ use App\Services\Billing\CommunityPromotion;
 use App\Services\Communities\CommunityExplore;
 use App\Services\Communities\CommunityGuests;
 use App\Services\Communities\CommunityPermissions;
+use App\Services\Communities\CommunityTemplates;
+use App\Services\Communities\EventTickets;
 use App\Services\Communities\InviteSeasons;
 use App\Services\CommunityService;
 use App\Services\CommunityWall;
@@ -136,6 +138,12 @@ class CommunityController extends Controller
         ]);
     }
 
+    /** Шаблони для форми нової спільноти (сайт і застосунок). */
+    public function templates(CommunityTemplates $templates): JsonResponse
+    {
+        return response()->json(['templates' => $templates->list()]);
+    }
+
     public function store(Request $request): RedirectResponse
     {
         $data = $request->validate([
@@ -143,7 +151,10 @@ class CommunityController extends Controller
             'type' => ['required', Rule::in(Community::TYPES)],
             'category' => ['required', Rule::in(array_keys(Community::CATEGORIES))],
             'privacy' => ['required', Rule::in(Community::PRIVACIES)],
+            'template' => ['nullable', 'string', 'max:40'],
         ]);
+        $template = $data['template'] ?? null;
+        unset($data['template']);
 
         $community = $this->communities->create($request->user(), [
             ...$data,
@@ -151,6 +162,8 @@ class CommunityController extends Controller
             'privacy' => $data['type'] === Community::TYPE_PUBLIC ? Community::PRIVACY_OPEN : $data['privacy'],
             'wall' => $data['type'] === Community::TYPE_PUBLIC ? Community::WALL_CLOSED : Community::WALL_OPEN,
         ]);
+
+        app(CommunityTemplates::class)->apply($community, $template, $request->user());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Спільноту створено! Додайте аватар і опис.']);
 
@@ -537,6 +550,7 @@ class CommunityController extends Controller
         $id = $community->id;
         $slug = $community->slug;
         $staff = $community->owner_id !== $user->id;
+        app(EventTickets::class)->refundCommunity($community);
         $community->delete();
         Log::info('community: deleted', ['community' => $id, 'slug' => $slug, 'by' => $user->id, 'staff' => $staff]);
 

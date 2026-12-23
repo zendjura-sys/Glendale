@@ -34,6 +34,7 @@ use App\Models\Track;
 use App\Models\User;
 use App\Models\VideoBackground;
 use App\Services\Auth\ApiTokens;
+use App\Services\Communities\CommunityChannels;
 use App\Services\CommunityService;
 use App\Services\Developer\OAuthServer;
 use App\Services\Families\FamilyService;
@@ -200,6 +201,18 @@ class AppSiteParityTest extends TestCase
         $community = app(CommunityService::class)->create($owner, ['name' => 'Квіз', 'type' => 'group', 'privacy' => 'open', 'wall' => 'open', 'category' => 'games']);
         $this->actingAs($owner)->getJson("/c/{$community->slug}/quiz")->assertOk()->assertJsonPath('quiz', null)->assertJsonPath('can_host', true);
         $this->withToken($this->app_token($owner))->getJson("/api/v1/site/c/{$community->slug}/quiz")->assertOk()->assertJsonPath('can_host', true);
+    }
+
+    public function test_app_and_site_get_community_forum_and_templates(): void
+    {
+        $user = User::factory()->create();
+        $community = app(CommunityService::class)->create($user, ['name' => 'Форумці', 'type' => 'group', 'privacy' => 'open', 'wall' => 'open', 'category' => 'games']);
+        $forum = app(CommunityChannels::class)->createChannel($community, ['name' => 'питання', 'type' => 'forum'], $user);
+        $path = "/c/{$community->slug}/channels/{$forum->id}/topics";
+        $this->actingAs($user)->getJson($path)->assertOk()->assertJsonPath('can_create', true);
+        $this->getJson('/community-templates')->assertOk()->assertJsonCount(5, 'templates');
+        $this->withToken($this->app_token($user))->getJson('/api/v1/site'.$path)->assertOk()->assertJsonPath('can_create', true);
+        $this->getJson('/api/v1/site/community-templates')->assertOk()->assertJsonCount(5, 'templates');
     }
 
     public function test_app_and_site_get_community_ama(): void

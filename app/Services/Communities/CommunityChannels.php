@@ -75,7 +75,7 @@ class CommunityChannels
             return false;
         }
 
-        return $channel->type === CommunityChannel::TEXT || app(CommunityPermissions::class)->has($channel->community, $user, CommunityPermissions::ANNOUNCE);
+        return $channel->type !== CommunityChannel::ANNOUNCEMENT || app(CommunityPermissions::class)->has($channel->community, $user, CommunityPermissions::ANNOUNCE);
     }
 
     /**
@@ -84,7 +84,7 @@ class CommunityChannels
      */
     public function bootstrap(Community $community): void
     {
-        if (! $community->channels()->where('type', '!=', CommunityChannel::VOICE)->exists()) {
+        if (! $community->channels()->whereIn('type', CommunityChannel::CHATS)->exists()) {
             DB::transaction(function () use ($community) {
                 $main = CommunityChannelCategory::query()->firstOrCreate(['community_id' => $community->id, 'name' => 'Головне'], ['position' => 0]);
                 $this->createChannel($community, ['name' => 'загальне', 'type' => CommunityChannel::TEXT, 'category_id' => $main->id]);
@@ -141,7 +141,7 @@ class CommunityChannels
                     'created_by' => $actor?->id,
                 ]);
                 $channel->update(['voice_room_id' => $room->id]);
-            } else {
+            } elseif (! $channel->isForum()) {
                 $conversation = Conversation::query()->create([
                     'type' => Conversation::TYPE_GROUP, 'title' => $channel->name, 'owner_id' => $community->owner_id,
                     'community_channel_id' => $channel->id,

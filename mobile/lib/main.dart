@@ -46,6 +46,7 @@ import 'site_parity.dart';
 import 'platform.dart';
 import 'community_ama.dart';
 import 'community_growth.dart';
+import 'community_forum.dart';
 import 'community_meetup.dart';
 import 'community_quiz.dart';
 import 'family_widget.dart';
@@ -392,6 +393,15 @@ GoRouter buildRouter({required Session session, required TrackPlayer player, req
                   GoRoute(
                     path: 'channels',
                     builder: (_, state) => CommunityChannelsScreen(slug: state.pathParameters['slug']!),
+                  ),
+                  GoRoute(
+                    path: 'channels/:channel',
+                    builder: (_, state) => CommunityChannelScreen(
+                      key: ValueKey(state.uri.toString()),
+                      slug: state.pathParameters['slug']!,
+                      channelId: int.tryParse(state.pathParameters['channel']!) ?? 0,
+                      topicId: int.tryParse(state.uri.queryParameters['topic'] ?? ''),
+                    ),
                   ),
                   GoRoute(
                     path: 'calendar',

@@ -29,6 +29,8 @@ use App\Services\Chat\ChatStreaks;
 use App\Services\Chat\GroupStickers;
 use App\Services\Chat\LinkCards;
 use App\Services\Communities\CommunityChannels;
+use App\Services\Communities\ReactionRoles;
+use App\Services\Communities\RoleMentions;
 use App\Services\Groups\GroupAudit;
 use App\Services\Hub\HubSpaces;
 use App\Services\Push\PushNotifier;
@@ -346,6 +348,7 @@ class Messenger
         app(ChatBots::class)->maybeAiReply($conversation, $message);
         if ($body !== null && str_contains($body, '@') && ! $publishAt?->isFuture()) {
             $this->notifyMentions($conversation, $sender, $body);
+            $this->notifyRoles($conversation, $sender, $body);
         }
 
         return $message;
@@ -372,6 +375,15 @@ class Messenger
             if (in_array($user->id, $inside, false)) {
                 $user->notify(new Mention($sender, $url, $excerpt));
             }
+        }
+    }
+
+    /** @роль у каналі спільноти: сповіщення всім із цією роллю, хто бачить канал. */
+    private function notifyRoles(Conversation $conversation, User $sender, string $body): void
+    {
+        $channel = $conversation->community_channel_id === null ? null : CommunityChannel::query()->with('community')->find($conversation->community_channel_id);
+        if ($channel !== null) {
+            app(RoleMentions::class)->notify($channel->community, $channel, $sender, $body, "/c/{$channel->community->slug}/channels/{$channel->id}");
         }
     }
 
@@ -583,10 +595,21 @@ class Messenger
             MessageReaction::query()->create(['message_id' => $message->id, 'user_id' => $user->id, 'emoji' => $emoji, 'created_at' => now()]);
         }
         $message->unsetRelation('reactions');
+        app(ReactionRoles::class)->apply($message, $user, $emoji !== $current ? $emoji : null);
         $payload = $this->presenter->message($this->presenter->load($message));
         $this->broadcast(new MessageUpdated($message->conversation_id, $payload));
 
         return $message;
+    }
+
+    /**
+     * Повідомлення з вибором ролей: реакція дає роль (канал спільноти).
+     *
+     * @param  list<array{emoji: string, role_id: int, name: string, color: string|null}>  $items
+     */
+    public function sendRolePick(Conversation $conversation, User $sender, string $body, array $items): Message
+    {
+        return $this->deliver($conversation, $sender, ['type' => Message::TYPE_TEXT, 'body' => $body, 'meta' => ['role_pick' => $items]], null);
     }
 
     public function sendContact(Conversation $conversation, User $sender, User $contact, ?int $replyToId = null): Message

@@ -20,6 +20,7 @@ use App\Models\FamilyReportProof;
 use App\Models\FamilyTransaction;
 use App\Models\GtaServer;
 use App\Models\Post;
+use App\Services\Communities\CommunityTemplates;
 use App\Services\Communities\InviteSeasons;
 use App\Services\CommunityService;
 use App\Services\Families\Discipline;
@@ -95,9 +96,13 @@ class GroupsApiController extends ApiController
             'type' => ['required', Rule::in(Community::TYPES)],
             'category' => ['required', Rule::in(array_keys(Community::CATEGORIES))],
             'privacy' => ['required', Rule::in(Community::PRIVACIES)],
+            'template' => ['nullable', 'string', 'max:40'],
         ]);
+        $template = $data['template'] ?? null;
+        unset($data['template']);
 
         $community = $this->communities->create($this->user($request), $data);
+        app(CommunityTemplates::class)->apply($community, $template, $this->user($request));
 
         return response()->json(['community' => $community->toCard()], 201);
     }

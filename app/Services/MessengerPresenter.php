@@ -18,6 +18,7 @@ use App\Services\Chat\ChatBackgrounds;
 use App\Services\Chat\ChatGames;
 use App\Services\Chat\LinkCards;
 use App\Services\Communities\CommunityChannels;
+use App\Services\Communities\RoleMentions;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -114,6 +115,8 @@ class MessengerPresenter
             'created_at' => $message->created_at->toIso8601String(),
             'starred' => $starred,
             'reactions' => $this->reactions($message),
+            // Роль за реакцією: кнопки «реакція — роль» під повідомленням.
+            'role_pick' => is_array($meta['role_pick'] ?? null) && $meta['role_pick'] !== [] ? array_values($meta['role_pick']) : null,
             'card' => is_array($meta['card'] ?? null) && is_string($meta['card']['title'] ?? null) && is_string($meta['card']['href'] ?? null) ? [
                 'kind' => (string) ($meta['card']['kind'] ?? ''),
                 'id' => (int) ($meta['card']['id'] ?? 0),
@@ -438,6 +441,8 @@ class MessengerPresenter
             // Гостьовий чат спільноти й право банити гостя (адміни каналу — у спільноті, персонал сайту — всюди).
             'community_channel_id' => $conversation->community_channel_id,
             'guest_chat' => $guestChat,
+            // Ролі спільноти для підказок після @ і підсвічування згадок.
+            'mention_roles' => $channel?->community !== null ? app(RoleMentions::class)->options($channel->community, $viewer) : [],
             'can_ban_guest' => ($guestChat || $viewer->isStaff()) && $canBanGuest,
             'note' => $me->note,
             'pins' => $this->pins($conversation),

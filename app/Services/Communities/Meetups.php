@@ -26,12 +26,13 @@ class Meetups
      *
      * @return array{ticket: string, new: bool}
      */
-    public function register(CommunityEvent $event, User $user): array
+    public function register(CommunityEvent $event, User $user, int $paid = 0): array
     {
+        abort_if($event->ticket_price > 0 && $paid !== $event->ticket_price, 422, 'Квиток на цю зустріч платний — його купують на сторінці події.');
         abort_unless($event->kind === CommunityEvent::MEETUP, 422, 'Це не офлайн-зустріч.');
         abort_if(($event->ends_at ?? $event->starts_at->copy()->addHours(12))->isPast(), 422, 'Зустріч уже минула.');
 
-        return DB::transaction(function () use ($event, $user) {
+        return DB::transaction(function () use ($event, $user, $paid) {
             $key = ['event_id' => $event->id, 'user_id' => $user->id];
             $row = DB::table('community_event_rsvps')->where($key)->lockForUpdate()->first();
             if ($row !== null && $row->status === 'going' && $row->ticket) {
@@ -42,7 +43,7 @@ class Meetups
                 throw new HttpException(422, 'Місць більше немає.');
             }
             $ticket = $this->code();
-            DB::table('community_event_rsvps')->updateOrInsert($key, ['status' => 'going', 'ticket' => $ticket, 'updated_at' => now(), 'created_at' => $row->created_at ?? now()]);
+            DB::table('community_event_rsvps')->updateOrInsert($key, ['status' => 'going', 'ticket' => $ticket, 'paid' => $paid, 'updated_at' => now(), 'created_at' => $row->created_at ?? now()]);
             $event->forceFill(['going_count' => $going + 1])->save();
             if ($row === null) {
                 app(CommunityPoints::class)->award($event->community_id, $user->id, CommunityPoints::EVENT);

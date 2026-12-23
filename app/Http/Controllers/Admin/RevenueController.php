@@ -45,6 +45,13 @@ class RevenueController extends Controller
                 default => $promo[$key] -= (int) $t->amount,
             };
         }
+        // Частка платформи з квитків на зустрічі — у місяці розрахунку.
+        foreach (DB::table('community_events')->where('tickets_fee', '>', 0)->where('tickets_settled_at', '>=', $from)->get(['tickets_fee', 'tickets_settled_at']) as $event) {
+            $key = Carbon::parse($event->tickets_settled_at)->format('Y-m');
+            if (isset($fees[$key])) {
+                $fees[$key] += (int) $event->tickets_fee;
+            }
+        }
         $rows = array_map(fn (string $key) => [
             'month' => $key,
             'payments' => $payments[$key],

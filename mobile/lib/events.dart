@@ -165,7 +165,9 @@ class EventTile extends StatelessWidget {
             ]),
           ),
         ]),
-      child: Row(children: [
+      child: event['ticket_url'] != null
+          ? Text(status == 'going' ? tr('Ваш квиток — на сторінці зустрічі') : tr('Вхід за квитком'), style: body(13, color: soft))
+          : Row(children: [
           Expanded(
             child: status == 'going'
                 ? PrimaryButton(label: isGame ? tr('Цікаво') : tr('Піду'), icon: LucideIcons.check, compact: true, onPressed: isToggle ? () => onRsvp(false) : null)

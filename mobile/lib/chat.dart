@@ -28,6 +28,7 @@ import 'offline.dart';
 import 'screenshot_editor.dart';
 import 'posts.dart';
 import 'push.dart';
+import 'role_mentions.dart';
 import 'state.dart';
 import 'theme.dart';
 import 'video_note.dart';
@@ -1607,6 +1608,7 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   Widget _composer() {
+    final roleHits = roleMatches(maps(conversation?['mention_roles']), input.value);
     final slash = botCommands.isEmpty ? const <Map<String, dynamic>>[] : slashMatches(botCommands, input.text);
     final banner = editing != null
         ? (tr('Редагування'), text(editing!['body']) ?? '', LucideIcons.pencil)
@@ -1619,6 +1621,7 @@ class _ChatScreenState extends State<ChatScreen> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          if (roleHits.isNotEmpty) RoleMentionBar(roles: roleHits, onPick: (role) => setState(() => input.value = withRole(input.value, role))),
           if (editing == null && slash.isNotEmpty) BotSlashMenu(commands: slash, onPick: _pickBotCommand),
           if (banner != null)
             Padding(
@@ -2565,6 +2568,7 @@ class _Bubble extends StatelessWidget {
                     ]),
                   ),
                 GestureDetector(onLongPress: onMenu, child: bubble),
+                if (maps(message['role_pick']) case final picks when picks.isNotEmpty) RolePickButtons(items: picks, mine: mine, onPick: canReact ? onToggle : null),
                 _ReactionRow(reactions: maps(message['reactions']), own: own && !channel, mine: mine, canReact: canReact, onToggle: onToggle, onAdd: onAdd),
               ],
             ),

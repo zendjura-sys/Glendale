@@ -18,8 +18,19 @@ type Meetup = {
         checked_in: number;
         full: boolean;
         past: boolean;
+        ticket_price: number;
+        sold: number | null;
+        settled: boolean;
+        refundable: boolean;
+        sale_open: boolean;
     };
-    ticket: { code: string; qr: string; checked_in: boolean } | null;
+    ticket: {
+        code: string;
+        qr: string;
+        checked_in: boolean;
+        paid?: number;
+    } | null;
+    balance: number;
     guests: { user: UserCard; checked_in: boolean }[];
     album: { id: number; title: string; photos: number } | null;
     can_manage: boolean;
@@ -98,6 +109,20 @@ export function MeetupPanel({ base }: { base: string }) {
 
     if (!data) return null;
     const { event, ticket } = data;
+    const paid = event.ticket_price > 0;
+    const gc = (n: number) => `${n / 100} GC`;
+    const buy = () => {
+        if (
+            window.confirm(
+                tr(
+                    'Купити квиток за {price}? Повернути його можна не пізніше ніж за добу до початку.',
+                    { price: gc(event.ticket_price) },
+                ),
+            )
+        ) {
+            void run('POST', `${url}/register`, { price: event.ticket_price });
+        }
+    };
 
     return (
         <div className="mt-3 space-y-3 rounded-xl border border-white/10 p-3">
@@ -141,22 +166,71 @@ export function MeetupPanel({ base }: { base: string }) {
                         <p className="text-xs text-white/50">
                             {tr('Покажіть QR або код організатору на вході.')}
                         </p>
-                        {!ticket.checked_in && !event.past && (
-                            <button
-                                type="button"
-                                disabled={busy}
-                                onClick={() =>
-                                    window.confirm(
-                                        tr('Скасувати реєстрацію?'),
-                                    ) && void run('DELETE', `${url}/register`)
-                                }
-                                className="text-xs text-white/50 hover:text-red-400"
-                            >
-                                {tr('Скасувати реєстрацію')}
-                            </button>
-                        )}
+                        {!ticket.checked_in &&
+                            !event.past &&
+                            (!ticket.paid || event.refundable) && (
+                                <button
+                                    type="button"
+                                    disabled={busy}
+                                    onClick={() =>
+                                        window.confirm(
+                                            ticket.paid
+                                                ? tr(
+                                                      'Повернути квиток? {price} повернуться на баланс.',
+                                                      {
+                                                          price: gc(
+                                                              ticket.paid,
+                                                          ),
+                                                      },
+                                                  )
+                                                : tr('Скасувати реєстрацію?'),
+                                        ) &&
+                                        void run('DELETE', `${url}/register`)
+                                    }
+                                    className="text-xs text-white/50 hover:text-red-400"
+                                >
+                                    {ticket.paid
+                                        ? tr('Повернути квиток')
+                                        : tr('Скасувати реєстрацію')}
+                                </button>
+                            )}
                     </div>
                 </div>
+            ) : paid ? (
+                event.sale_open && (
+                    <div className="flex flex-wrap items-center gap-3">
+                        <button
+                            type="button"
+                            disabled={
+                                busy ||
+                                event.full ||
+                                data.balance < event.ticket_price
+                            }
+                            onClick={buy}
+                            className="btn-glow inline-flex h-10 items-center gap-2 rounded-xl px-4 text-sm font-semibold disabled:opacity-50"
+                        >
+                            <Ticket className="size-4" />
+                            {event.full
+                                ? tr('Місць немає')
+                                : tr('Купити квиток — {price}', {
+                                      price: gc(event.ticket_price),
+                                  })}
+                        </button>
+                        <span className="text-xs text-white/50">
+                            {tr('На балансі: {sum}', {
+                                sum: gc(data.balance),
+                            })}
+                            {data.balance < event.ticket_price && (
+                                <Link
+                                    href="/plus/billing"
+                                    className="ml-2 text-sky-400 hover:text-white"
+                                >
+                                    {tr('Поповнити')}
+                                </Link>
+                            )}
+                        </span>
+                    </div>
+                )
             ) : (
                 !event.past && (
                     <button
@@ -171,6 +245,19 @@ export function MeetupPanel({ base }: { base: string }) {
                             : tr('Зареєструватися безкоштовно')}
                     </button>
                 )
+            )}
+
+            {event.sold !== null && (
+                <p className="text-sm text-white/60">
+                    {event.settled
+                        ? tr('Квитки розраховано: зібрано {sum}.', {
+                              sum: gc(event.sold),
+                          })
+                        : tr(
+                              'Зібрано за квитки: {sum}. GC надійдуть через добу після зустрічі.',
+                              { sum: gc(event.sold) },
+                          )}
+                </p>
             )}
 
             {data.can_manage && (

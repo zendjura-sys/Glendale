@@ -9,6 +9,7 @@ use App\Services\Billing\AuthorSubscriptions;
 use App\Services\Broadcasts\LiveCastExtras;
 use App\Services\Cinema\MovieNights;
 use App\Services\Cinema\Waiting;
+use App\Services\Communities\EventTickets;
 use App\Services\Edge\EdgeNode;
 use App\Services\Feed\PostArchive;
 use App\Services\HallOfFame;
@@ -106,6 +107,8 @@ Schedule::command('games:sync')->dailyAt('04:40')->timezone('Europe/Kyiv')->with
 // «Зараз у стрімі»: Twitch пакетами, YouTube по черзі.
 Schedule::command('streams:check')->everyThreeMinutes()->withoutOverlapping(10)->runInBackground();
 // Платні підписки на авторів: продовження з рахунку за добу до кінця строку.
+// Квитки на зустрічі: через добу після події GC отримує організатор.
+Schedule::call(fn () => app(EventTickets::class)->settleDue())->name('community-tickets:settle')->hourlyAt(25)->withoutOverlapping();
 Schedule::call(fn () => app(AuthorSubscriptions::class)->renewDue())->name('author-subscriptions:renew')->dailyAt('06:10')->withoutOverlapping();
 // Підтримка: звернення без відповіді людини тиждень після нашої — закриваються.
 Schedule::call(fn () => app(SupportDesk::class)->autoClose())->name('support:auto-close')->dailyAt('05:20')->withoutOverlapping();

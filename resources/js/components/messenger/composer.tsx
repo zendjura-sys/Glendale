@@ -7,6 +7,7 @@ import {
     useChatRooms,
 } from './chat-mentions';
 import type { MentionOption } from './chat-mentions';
+import type { MentionRole } from '@/types/messenger';
 import { SlashForm, SlashMenu, slashMatches } from './slash-commands';
 import type { SlashValues } from './slash-commands';
 import type { BotCommandItem } from '@/types/messenger';
@@ -90,6 +91,8 @@ type Props = {
     onPollCreated?: (message: ChatMessage) => void;
     /** Учасники бесіди — підказки після @. */
     people?: UserCard[];
+    /** Ролі спільноти для @ (канал спільноти). */
+    roles?: MentionRole[];
     /** Команди ботів бесіди (меню після «/»). */
     botCommands?: BotCommandItem[];
     onBotCommand?: (command: BotCommandItem, values: SlashValues) => void;
@@ -126,6 +129,7 @@ export function Composer({
     pollConversationId = null,
     onPollCreated,
     people = [],
+    roles = [],
     botCommands = [],
     onBotCommand,
 }: Props) {
@@ -184,7 +188,7 @@ export function Composer({
         null,
     );
     const mentionList = mention
-        ? mentionOptions(mention.kind, mention.query, people, rooms)
+        ? mentionOptions(mention.kind, mention.query, people, rooms, roles)
         : [];
     const slashList = editing ? [] : slashMatches(body, botCommands);
     const pickSlash = (command: BotCommandItem) => {
@@ -461,7 +465,7 @@ export function Composer({
     return (
         <div
             className={cn(
-                'relative border-t border-white/[0.08] bg-[#07090E]/85 px-3 pt-2 backdrop-blur-2xl sm:px-3',
+                'relative border-t border-white/[0.08] bg-[var(--gc-l1)] px-3 pt-2 backdrop-blur-2xl sm:px-3',
                 bottomPad,
             )}
             onDragOver={(event) => event.preventDefault()}
@@ -668,7 +672,7 @@ export function Composer({
                         <Reply className="size-4 shrink-0 text-sky-400" />
                     )}
                     <span className="min-w-0 flex-1 border-l-2 pl-2.5 text-[13px]">
-                        <span className="block font-semibold text-[#a9b6ff]">
+                        <span className="block font-semibold text-sky-400">
                             {editing
                                 ? tr('Редагування')
                                 : (context.user?.first_name ??
@@ -817,7 +821,7 @@ export function Composer({
                     >
                         <Trash2 className="size-5" />
                     </button>
-                    <div className="flex h-[42px] min-w-0 flex-1 items-center gap-3 rounded-[22px] border border-white/[0.12] bg-[#12151E]/90 px-4">
+                    <div className="flex h-[42px] min-w-0 flex-1 items-center gap-3 rounded-[22px] border border-white/[0.12] bg-[var(--gc-l2)] px-4">
                         <span className="relative flex size-2.5 shrink-0">
                             <span className="absolute inset-0 animate-ping rounded-full bg-red-500/70" />
                             <span className="relative size-2.5 rounded-full bg-red-500" />
@@ -838,7 +842,7 @@ export function Composer({
                     <button
                         type="button"
                         onClick={sendRecording}
-                        className="flex size-[42px] shrink-0 items-center justify-center rounded-full bg-white text-[#07090E] shadow-md transition active:scale-90"
+                        className="flex size-[42px] shrink-0 items-center justify-center rounded-full bg-[var(--gc-text)] text-[var(--gc-l1)] shadow-md transition active:scale-90"
                         aria-label={tr('Надіслати голосове')}
                     >
                         <SendHorizonal className="size-5" />
@@ -985,7 +989,7 @@ export function Composer({
                     )}
 
                     {/* 2. Єдина капсула тексту — без подвійної блакитної рамки */}
-                    <div className="relative flex min-h-[42px] min-w-0 flex-1 items-end gap-1.5 rounded-[22px] border border-white/[0.12] bg-[#12151E]/90 px-3.5 py-1.5 transition-all focus-within:border-white/[0.24] focus-within:bg-[#161A25]">
+                    <div className="relative flex min-h-[42px] min-w-0 flex-1 items-end gap-1.5 rounded-[22px] border border-white/[0.12] bg-[var(--gc-l2)] px-3.5 py-1.5 transition-all focus-within:border-white/[0.24]">
                         <SlashMenu
                             commands={slashList}
                             active={Math.min(
@@ -1146,7 +1150,7 @@ export function Composer({
                                     title="GIF"
                                     className={cn(
                                         'flex h-7 items-center justify-center rounded-full px-1.5 text-[11px] font-bold text-white/50 transition hover:text-white',
-                                        pickingGif && 'text-[#7ee0b5]',
+                                        pickingGif && 'text-emerald-400',
                                     )}
                                 >
                                     GIF
@@ -1245,7 +1249,7 @@ export function Composer({
                                                 aria-label={tr(
                                                     'Час надсилання',
                                                 )}
-                                                className="h-10 w-full rounded-lg border border-white/[0.12] bg-[#12151E] px-2 text-sm text-white outline-none"
+                                                className="h-10 w-full rounded-lg border border-white/[0.12] bg-[var(--gc-l2)] px-2 text-sm text-white outline-none"
                                             />
                                         </div>
                                     )}
@@ -1255,7 +1259,7 @@ export function Composer({
                                             setSendMenu(false);
                                             submit();
                                         }}
-                                        className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-white text-sm font-semibold text-[#07090E]"
+                                        className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[var(--gc-text)] text-sm font-semibold text-[var(--gc-l1)]"
                                     >
                                         <SendHorizonal className="size-4" />
                                         {publishAt
@@ -1309,7 +1313,7 @@ export function Composer({
                                 className={cn(
                                     'flex size-[42px] shrink-0 items-center justify-center rounded-full transition-all duration-200 select-none [-webkit-touch-callout:none] active:scale-90',
                                     canSubmit
-                                        ? 'bg-white text-[#07090E] shadow-md'
+                                        ? 'bg-[var(--gc-text)] text-[var(--gc-l1)] shadow-md'
                                         : 'border border-white/[0.10] bg-white/[0.06] text-white/35',
                                 )}
                                 aria-label={

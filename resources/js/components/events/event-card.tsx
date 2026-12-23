@@ -12,6 +12,7 @@ import {
     Trash2,
     UsersRound,
     X,
+    Ticket,
 } from 'lucide-react';
 import { kyivHint, localDay, localTime } from '@/lib/event-time';
 import { tr } from '@/lib/i18n';
@@ -44,6 +45,9 @@ export type CalendarEvent = {
     games?: { name: string; url: string }[];
     /** Кнопка «Нагадати» замість «Цікаво» — для виходів і сезонів. */
     remind?: boolean;
+    /** Платна зустріч: замість «Піду» — перехід на сторінку квитка. */
+    ticket_price?: number;
+    ticket_url?: string | null;
 };
 
 const KIND_ICON = {
@@ -154,34 +158,54 @@ export function EventCard({ event }: { event: CalendarEvent }) {
                 />
             )}
             <div className="flex w-full items-center gap-1.5 sm:w-auto">
-                <button
-                    type="button"
-                    onClick={() =>
-                        rsvp(
-                            event.remind || !event.can_decline
-                                ? event.status !== 'going'
-                                : true,
-                        )
-                    }
-                    className={cn(
-                        'inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-xl px-3 text-sm font-semibold transition sm:flex-none',
-                        event.status === 'going' || event.status === 'waitlist'
-                            ? 'bg-emerald-500/20 text-emerald-200'
-                            : 'gc-solid-2 text-white/75 hover:bg-white/10',
-                    )}
-                >
-                    <Check className="size-4" />{' '}
-                    {event.status === 'waitlist'
-                        ? tr('У черзі')
-                        : event.remind
-                          ? event.status === 'going'
-                              ? tr('Нагадаємо')
-                              : tr('Нагадати')
-                          : game
-                            ? tr('Цікаво')
-                            : tr('Піду')}
-                </button>
-                {event.can_decline && (
+                {event.ticket_url ? (
+                    <Link
+                        href={event.ticket_url}
+                        className={cn(
+                            'inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-xl px-3 text-sm font-semibold transition sm:flex-none',
+                            event.status === 'going'
+                                ? 'bg-emerald-500/20 text-emerald-200'
+                                : 'gc-solid-2 text-white/75 hover:bg-white/10',
+                        )}
+                    >
+                        <Ticket className="size-4" />{' '}
+                        {event.status === 'going'
+                            ? tr('Мій квиток')
+                            : tr('Квиток — {price}', {
+                                  price: `${(event.ticket_price ?? 0) / 100} GC`,
+                              })}
+                    </Link>
+                ) : (
+                    <button
+                        type="button"
+                        onClick={() =>
+                            rsvp(
+                                event.remind || !event.can_decline
+                                    ? event.status !== 'going'
+                                    : true,
+                            )
+                        }
+                        className={cn(
+                            'inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-xl px-3 text-sm font-semibold transition sm:flex-none',
+                            event.status === 'going' ||
+                                event.status === 'waitlist'
+                                ? 'bg-emerald-500/20 text-emerald-200'
+                                : 'gc-solid-2 text-white/75 hover:bg-white/10',
+                        )}
+                    >
+                        <Check className="size-4" />{' '}
+                        {event.status === 'waitlist'
+                            ? tr('У черзі')
+                            : event.remind
+                              ? event.status === 'going'
+                                  ? tr('Нагадаємо')
+                                  : tr('Нагадати')
+                              : game
+                                ? tr('Цікаво')
+                                : tr('Піду')}
+                    </button>
+                )}
+                {event.can_decline && !event.ticket_url && (
                     <button
                         type="button"
                         onClick={() => rsvp(false)}

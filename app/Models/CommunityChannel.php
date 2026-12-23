@@ -35,7 +35,13 @@ class CommunityChannel extends Model
 
     public const VOICE = 'voice';
 
-    public const TYPES = [self::TEXT, self::ANNOUNCEMENT, self::VOICE];
+    /** Теми з відповідями замість спільного чату. */
+    public const FORUM = 'forum';
+
+    public const TYPES = [self::TEXT, self::ANNOUNCEMENT, self::VOICE, self::FORUM];
+
+    /** Канали з бесідою месенджера. */
+    public const CHATS = [self::TEXT, self::ANNOUNCEMENT];
 
     protected function casts(): array
     {
@@ -45,6 +51,11 @@ class CommunityChannel extends Model
     public function isVoice(): bool
     {
         return $this->type === self::VOICE;
+    }
+
+    public function isForum(): bool
+    {
+        return $this->type === self::FORUM;
     }
 
     /**

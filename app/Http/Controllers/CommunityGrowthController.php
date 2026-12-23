@@ -12,6 +12,7 @@ use App\Notifications\AccountNotice;
 use App\Services\Communities\CommunityInsights;
 use App\Services\Communities\CommunityPermissions;
 use App\Services\Communities\InviteSeasons;
+use App\Services\Communities\ReactionRoles;
 use App\Support\Plugins\Plugins;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -83,6 +84,7 @@ class CommunityGrowthController extends Controller
             'name' => ['required', 'string', 'min:2', 'max:40'],
             'color' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/'],
             'self_assign' => ['boolean'],
+            'mentionable' => ['boolean'],
             'permissions' => ['array', 'max:10'],
             'permissions.*' => ['string', 'max:40'],
         ], [], ['name' => 'назва', 'color' => 'колір']);
@@ -93,6 +95,7 @@ class CommunityGrowthController extends Controller
             'community_id' => $community->id, 'name' => trim($data['name']), 'color' => $data['color'] ?? null,
             'self_assign' => $permissions === 0 && (bool) ($data['self_assign'] ?? true),
             'permissions' => $permissions,
+            'mentionable' => (bool) ($data['mentionable'] ?? false),
             'position' => (int) CommunityRole::query()->where('community_id', $community->id)->max('position') + 1,
         ]);
         CommunityLog::record($community, $user, 'role.create', null, $role->name.$this->rightsNote($permissions));
@@ -110,6 +113,7 @@ class CommunityGrowthController extends Controller
             'name' => ['sometimes', 'string', 'min:2', 'max:40'],
             'color' => ['sometimes', 'nullable', 'regex:/^#[0-9a-fA-F]{6}$/'],
             'self_assign' => ['sometimes', 'boolean'],
+            'mentionable' => ['sometimes', 'boolean'],
             'permissions' => ['sometimes', 'array', 'max:10'],
             'permissions.*' => ['string', 'max:40'],
         ], [], ['name' => 'назва', 'color' => 'колір']);
@@ -129,11 +133,15 @@ class CommunityGrowthController extends Controller
         if (array_key_exists('self_assign', $data)) {
             $role->self_assign = (bool) $data['self_assign'];
         }
+        if (array_key_exists('mentionable', $data)) {
+            $role->mentionable = (bool) $data['mentionable'];
+        }
         if ($role->permissions > 0) {
             $role->self_assign = false;
         }
         $changed = $role->isDirty('permissions');
         $role->save();
+        app(ReactionRoles::class)->refresh($role);
         app(CommunityPermissions::class)->forget();
         CommunityLog::record($community, $user, 'role.update', null, $role->name.($changed ? $this->rightsNote((int) $role->permissions) : ''));
 
@@ -167,6 +175,7 @@ class CommunityGrowthController extends Controller
         abort_unless($role->community_id === $community->id && $this->manages($user, $community), 403);
         $this->ensureCovers($community, $user, (int) $role->permissions);
         CommunityLog::record($community, $user, 'role.delete', null, $role->name);
+        app(ReactionRoles::class)->refresh($role, removed: true);
         $role->delete();
 
         return response()->json(['message' => 'Роль видалено.']);
@@ -269,7 +278,7 @@ class CommunityGrowthController extends Controller
     private function role(CommunityRole $role, array $mine): array
     {
         return [
-            'id' => $role->id, 'name' => $role->name, 'color' => $role->color, 'self_assign' => $role->self_assign,
+            'id' => $role->id, 'name' => $role->name, 'color' => $role->color, 'self_assign' => $role->self_assign, 'mentionable' => $role->mentionable,
             'permissions' => CommunityPermissions::keys((int) $role->permissions),
             'from_discord' => $role->discord_role_id !== null,
             'members' => (int) ($role->getAttribute('users_count') ?? 0), 'mine' => in_array($role->id, $mine, true),

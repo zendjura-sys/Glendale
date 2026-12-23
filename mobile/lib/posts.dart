@@ -1350,6 +1350,7 @@ class _ComposerState extends State<Composer> {
   // Опитування: питання, 2–4 варіанти, анонімне чи відкрите.
   TextEditingController? pollQuestion;
   final pollOptions = <TextEditingController>[];
+  final pollImages = <TextEditingController, XFile>{};
   bool pollAnonymous = true;
   bool spoiler = false;
   bool subscribersOnly = false;
@@ -1393,6 +1394,7 @@ class _ComposerState extends State<Composer> {
       o.dispose();
     }
     pollOptions.clear();
+    pollImages.clear();
   }
 
   Future<void> _pickImages() async {
@@ -1483,10 +1485,8 @@ class _ComposerState extends State<Composer> {
     final api = AppScope.read(context).session.api;
     setState(() => busy = true);
     try {
-      final options = [
-        for (final o in pollOptions)
-          if (o.text.trim().isNotEmpty) o.text.trim(),
-      ];
+      final filled = pollOptions.where((o) => o.text.trim().isNotEmpty).toList();
+      final options = [for (final o in filled) o.text.trim()];
       final fields = <String, String>{
         'body': input.text.trim(),
         'visibility': visibility,
@@ -1511,6 +1511,10 @@ class _ComposerState extends State<Composer> {
       final files = [
         for (final image in images) await http.MultipartFile.fromPath('images[]', image.path, filename: image.name),
         if (carouselPoster case final poster?) await http.MultipartFile.fromPath('carousel_poster', poster.path, filename: poster.name),
+        // Картинка варіанта — під тим самим номером, що й варіант.
+        if (_hasPoll)
+          for (final (i, o) in filled.indexed)
+            if (pollImages[o] case final picture?) await http.MultipartFile.fromPath('poll[images][$i]', picture.path, filename: picture.name),
       ];
       await api.upload('/api/v1/posts', fields, files);
       if (!mounted) return;
@@ -1803,7 +1807,21 @@ class _ComposerState extends State<Composer> {
                   for (final (i, option) in pollOptions.indexed)
                     Padding(
                       padding: const EdgeInsets.only(top: 8),
-                      child: GcField(controller: option, label: tr('Варіант {n}', {'n': '${i + 1}'}), dense: true),
+                      child: Row(children: [
+                        Expanded(child: GcField(controller: option, label: tr('Варіант {n}', {'n': '${i + 1}'}), dense: true)),
+                        if (session.pluginOn('poll_images'))
+                          IconButton(
+                            tooltip: pollImages[option] == null ? tr('Додати картинку до варіанта {n}', {'n': '${i + 1}'}) : tr('Прибрати картинку варіанта {n}', {'n': '${i + 1}'}),
+                            onPressed: () async {
+                              if (pollImages.containsKey(option)) return setState(() => pollImages.remove(option));
+                              final picked = await MediaPick.image(maxWidth: 1200, imageQuality: 85);
+                              if (picked != null && mounted && pollOptions.contains(option)) setState(() => pollImages[option] = picked);
+                            },
+                            icon: pollImages[option] == null
+                                ? Icon(LucideIcons.imagePlus, size: 20, color: muted)
+                                : ClipRRect(borderRadius: BorderRadius.circular(8), child: Image(image: XFileImage(pollImages[option]!), width: 32, height: 32, fit: BoxFit.cover)),
+                          ),
+                      ]),
                     ),
                   Row(
                     children: [
@@ -2518,6 +2536,11 @@ class _PollBoxState extends State<_PollBox> {
                             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                             child: Row(
                               children: [
+                                if (text(o['image']) case final String image)
+                                  Padding(
+                                    padding: const EdgeInsets.only(right: 10),
+                                    child: ClipRRect(borderRadius: BorderRadius.circular(8), child: NetImage(image, width: 56, height: 56)),
+                                  ),
                                 Expanded(child: Text(text(o['label']) ?? '', style: body(14))),
                                 for (final v in voters.take(3))
                                   Padding(

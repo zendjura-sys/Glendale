@@ -51,7 +51,7 @@ class ChatHubController extends Controller
         if ($roomId === null && $tree !== null) {
             foreach ($tree['categories'] as $category) {
                 foreach ($category['rooms'] as $room) {
-                    if ($room['type'] !== 'voice' && $room['id']) {
+                    if (! in_array($room['type'], ['voice', 'forum'], true) && $room['id']) {
                         $roomId = (int) $room['id'];
                         break 2;
                     }

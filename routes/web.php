@@ -34,6 +34,7 @@ use App\Http\Controllers\CommentController;
 use App\Http\Controllers\CommunityAmaController;
 use App\Http\Controllers\CommunityChannelController;
 use App\Http\Controllers\CommunityController;
+use App\Http\Controllers\CommunityForumController;
 use App\Http\Controllers\CommunityGrowthController;
 use App\Http\Controllers\CommunityGuestController;
 use App\Http\Controllers\CommunityHubController;
@@ -815,6 +816,7 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
 
     Route::middleware('module:communities')->group(function () {
         Route::post('communities', [CommunityController::class, 'store'])->middleware('throttle:10,1')->name('communities.store');
+        Route::get('community-templates', [CommunityController::class, 'templates'])->name('communities.templates');
         Route::get('community-season', [CommunityGrowthController::class, 'season'])->name('communities.season');
 
         Route::prefix('c/{community}')->name('communities.')->group(function () {
@@ -875,6 +877,15 @@ Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
             Route::get('channels/{channel}', [CommunityChannelController::class, 'show'])->whereNumber('channel')->name('channels.show');
             Route::patch('channels/{channel}', [CommunityChannelController::class, 'update'])->whereNumber('channel')->name('channels.update');
             Route::delete('channels/{channel}', [CommunityChannelController::class, 'destroy'])->whereNumber('channel')->name('channels.destroy');
+            // Форум-канали: теми з відповідями; вибір ролі за реакцією.
+            Route::get('channels/{channel}/topics', [CommunityForumController::class, 'index'])->whereNumber('channel')->name('topics.index');
+            Route::post('channels/{channel}/topics', [CommunityForumController::class, 'store'])->whereNumber('channel')->middleware('throttle:10,1')->name('topics.store');
+            Route::get('channels/{channel}/topics/{topic}', [CommunityForumController::class, 'show'])->whereNumber(['channel', 'topic'])->withoutScopedBindings()->name('topics.show');
+            Route::patch('channels/{channel}/topics/{topic}', [CommunityForumController::class, 'update'])->whereNumber(['channel', 'topic'])->withoutScopedBindings()->name('topics.update');
+            Route::delete('channels/{channel}/topics/{topic}', [CommunityForumController::class, 'destroy'])->whereNumber(['channel', 'topic'])->withoutScopedBindings()->name('topics.destroy');
+            Route::post('channels/{channel}/topics/{topic}/replies', [CommunityForumController::class, 'reply'])->whereNumber(['channel', 'topic'])->withoutScopedBindings()->middleware('throttle:30,1')->name('topics.reply');
+            Route::delete('channels/{channel}/topics/{topic}/replies/{reply}', [CommunityForumController::class, 'destroyReply'])->whereNumber(['channel', 'topic', 'reply'])->withoutScopedBindings()->name('topics.replies.destroy');
+            Route::post('channels/{channel}/role-pick', [CommunityChannelController::class, 'rolePick'])->whereNumber('channel')->middleware('throttle:10,1')->name('channels.role-pick');
             Route::post('channel-categories', [CommunityChannelController::class, 'storeCategory'])->middleware('throttle:30,1')->name('channels.categories.store');
             Route::patch('channel-categories/{category}', [CommunityChannelController::class, 'updateCategory'])->whereNumber('category')->name('channels.categories.update');
             Route::delete('channel-categories/{category}', [CommunityChannelController::class, 'destroyCategory'])->whereNumber('category')->name('channels.categories.destroy');

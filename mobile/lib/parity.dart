@@ -890,7 +890,9 @@ class CommunityCalendarScreen extends StatelessWidget {
                     Row(children: [
                       Text(tr('Підуть: {n}', {'n': '${e['going'] ?? 0}'}), style: body(12.5, color: muted)),
                       const Spacer(),
-                      if (e['kind'] == 'meetup' && AppScope.read(context).session.pluginOn('community_meetups'))
+                      if (e['kind'] == 'meetup' && intOf(e['ticket_price']) > 0 && e['my'] != 'going')
+                        Text(tr('Вхід за квитком'), style: body(13, color: soft))
+                      else if (e['kind'] == 'meetup' && AppScope.read(context).session.pluginOn('community_meetups'))
                         PrimaryButton(
                           label: e['my'] == 'going' ? tr('Мій квиток') : tr('Реєстрація'),
                           icon: LucideIcons.ticket,
@@ -941,6 +943,7 @@ List<(String?, List<Map<String, dynamic>>)> communityChannelGroups(Map<String, d
 IconData communityChannelIcon(Map<String, dynamic> ch) => switch (text(ch['type'])) {
       'voice' => LucideIcons.volume2,
       'announcement' => LucideIcons.megaphone,
+      'forum' => LucideIcons.messagesSquare,
       _ => LucideIcons.hash,
     };
 
@@ -948,6 +951,10 @@ IconData communityChannelIcon(Map<String, dynamic> ch) => switch (text(ch['type'
 Future<void> openCommunityChannel(BuildContext context, Api api, String slug, Map<String, dynamic> channel) async {
   if (channel['type'] == 'voice' && channel['voice_room_id'] != null) {
     await VoiceCall.instance.join(api, {'id': channel['voice_room_id'], 'name': channel['name']}, label: text(channel['name']) ?? tr('Голосовий канал'), route: '/communities/$slug/channels');
+    return;
+  }
+  if (channel['type'] == 'forum') {
+    await context.push('/communities/$slug/channels/${channel['id']}');
     return;
   }
   try {
@@ -1087,6 +1094,7 @@ class CommunityChannelsScreen extends StatelessWidget {
   Future<void> _create(BuildContext context, Api api, Future<void> Function() reload) async {
     final name = TextEditingController();
     String type = 'text';
+    final forums = AppScope.read(context).session.pluginOn('community_forums');
     final saved = await showGcSheet<bool>(
       context,
       title: tr('Новий канал'),
@@ -1097,7 +1105,8 @@ class CommunityChannelsScreen extends StatelessWidget {
             GcField(controller: name, label: tr('Назва каналу')),
             const SizedBox(height: 10),
             Segmented(
-              options: [SegmentOption('text', tr('Текстовий')), SegmentOption('announcement', tr('Оголошення')), SegmentOption('voice', tr('Голосовий'))],
+              options: [SegmentOption('text', tr('Текстовий')), SegmentOption('announcement', tr('Оголошення')), SegmentOption('voice', tr('Голосовий')), if (forums) SegmentOption('forum', tr('Форум'))],
+              scroll: true,
               selected: type,
               onSelect: (v) => setSheet(() => type = v),
             ),

@@ -4,6 +4,7 @@ import {
     Hash,
     Lock,
     Megaphone,
+    MessagesSquare,
     Search,
     Trash2,
     Volume2,
@@ -21,10 +22,11 @@ import {
 } from '@/components/ui/dialog';
 import { api } from '@/lib/api';
 import { tr } from '@/lib/i18n';
+import { usePlugin } from '@/lib/plugins';
 import { cn } from '@/lib/utils';
 import type { UserCard } from '@/types';
 
-export type ChannelType = 'text' | 'announcement' | 'voice';
+export type ChannelType = 'text' | 'announcement' | 'voice' | 'forum';
 
 export type ChannelCard = {
     id: number;
@@ -50,6 +52,7 @@ export const CHANNEL_ICONS: Record<ChannelType, LucideIcon> = {
     text: Hash,
     announcement: Megaphone,
     voice: Volume2,
+    forum: MessagesSquare,
 };
 
 const TYPES: { key: ChannelType; title: string; text: string }[] = [
@@ -67,6 +70,11 @@ const TYPES: { key: ChannelType; title: string; text: string }[] = [
         key: 'voice',
         title: tr('Голос'),
         text: tr('Розмова з учасниками через мікрофон'),
+    },
+    {
+        key: 'forum',
+        title: tr('Форум'),
+        text: tr('Окремі теми з відповідями: питання, гайди, пропозиції'),
     },
 ];
 
@@ -93,6 +101,7 @@ export function ChannelDialog({
     defaultCategory?: number | null;
 }) {
     const editing = channel !== null;
+    const forumsOn = usePlugin('community_forums');
     const [type, setType] = useState<ChannelType>(channel?.type ?? 'text');
     const [name, setName] = useState(channel?.name ?? '');
     const [topic, setTopic] = useState(channel?.topic ?? '');
@@ -226,8 +235,10 @@ export function ChannelDialog({
                         <span className="text-sm font-medium text-white/80">
                             {tr('Тип каналу')}
                         </span>
-                        <div className="grid gap-2 sm:grid-cols-3">
-                            {TYPES.map((item) => {
+                        <div className="grid gap-2 sm:grid-cols-2">
+                            {TYPES.filter(
+                                (item) => item.key !== 'forum' || forumsOn,
+                            ).map((item) => {
                                 const Icon = CHANNEL_ICONS[item.key];
                                 const on = type === item.key;
 

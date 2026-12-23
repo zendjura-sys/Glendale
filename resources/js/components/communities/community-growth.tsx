@@ -20,6 +20,7 @@ type Role = {
     name: string;
     color: string | null;
     self_assign: boolean;
+    mentionable: boolean;
     from_discord: boolean;
     members: number;
     mine: boolean;
@@ -150,6 +151,16 @@ export function CommunityRoles({ slug }: { slug: string }) {
             })
             .catch(fail);
     };
+
+    const toggleMention = (role: Role) =>
+        api<{ message: string }>('PUT', `/c/${slug}/roles/${role.id}`, {
+            mentionable: !role.mentionable,
+        })
+            .then((r) => {
+                toast.success(r.message);
+                load();
+            })
+            .catch(fail);
 
     const toggleRight = (role: Role, key: string) => {
         const next = role.permissions.includes(key)
@@ -324,6 +335,21 @@ export function CommunityRoles({ slug }: { slug: string }) {
                                     </div>
                                     {rightsOf === r.id && (
                                         <div className="mt-2 mb-1 space-y-1 rounded-xl bg-[var(--gc-hover)] p-2">
+                                            <label className="flex cursor-pointer items-start gap-2 rounded-lg p-1.5">
+                                                <input
+                                                    type="checkbox"
+                                                    className="mt-0.5 accent-[var(--gc-accent)]"
+                                                    checked={r.mentionable}
+                                                    onChange={() =>
+                                                        toggleMention(r)
+                                                    }
+                                                />
+                                                <span className="text-[var(--gc-text)]">
+                                                    {tr(
+                                                        'Усі учасники можуть згадувати @роль',
+                                                    )}
+                                                </span>
+                                            </label>
                                             {data.permissions.map((p) => (
                                                 <label
                                                     key={p.key}

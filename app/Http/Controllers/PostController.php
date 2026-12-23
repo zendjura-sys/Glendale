@@ -146,6 +146,9 @@ class PostController extends Controller
             'poll.options' => ['required_with:poll', 'array', 'min:2', 'max:4'],
             'poll.options.*' => ['required', 'string', 'max:80'],
             'poll.anonymous' => ['nullable', 'boolean'],
+            // Картинка варіанта — під тим самим номером, що й варіант (плагін poll_images).
+            'poll.images' => ['nullable', 'array', 'max:4'],
+            'poll.images.*' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'subscribers_only' => ['nullable', 'boolean'],
             'visibility' => ['required', Rule::in(Post::VISIBILITIES)],
             'audience' => ['nullable', 'required_if:visibility,'.Post::VISIBILITY_LIST, Rule::in(FriendMark::LISTS)],
@@ -259,8 +262,11 @@ class PostController extends Controller
                     // Відкрите опитування (видно, хто як голосував) — лише якщо плагін увімкнено.
                     'is_anonymous' => ! (app(Plugins::class)->on('open_polls') && array_key_exists('anonymous', $data['poll']) && ! filter_var($data['poll']['anonymous'], FILTER_VALIDATE_BOOLEAN)),
                 ]);
+                $pictures = app(Plugins::class)->on('poll_images') ? (array) $request->file('poll.images', []) : [];
                 foreach (array_values($data['poll']['options']) as $position => $label) {
+                    $picture = $pictures[$position] ?? null;
                     $poll->options()->create([
+                        'image_path' => $picture instanceof UploadedFile ? $this->images->store($picture, 'polls', 800)['path'] : null,
                         'label' => trim((string) $label),
                         'position' => $position,
                     ]);

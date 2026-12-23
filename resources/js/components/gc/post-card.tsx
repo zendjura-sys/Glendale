@@ -844,7 +844,19 @@ export function PostCard({
                                     }}
                                 />
                                 <span className="relative flex items-center justify-between gap-3">
-                                    <span>{option.label}</span>
+                                    <span className="flex min-w-0 items-center gap-3">
+                                        {option.image && (
+                                            <img
+                                                src={option.image}
+                                                alt=""
+                                                loading="lazy"
+                                                className="size-16 shrink-0 rounded-lg object-cover"
+                                            />
+                                        )}
+                                        <span className="min-w-0 break-words">
+                                            {option.label}
+                                        </span>
+                                    </span>
                                     <span className="flex items-center gap-2">
                                         {(option.voters?.length ?? 0) > 0 && (
                                             <span className="flex -space-x-1.5">

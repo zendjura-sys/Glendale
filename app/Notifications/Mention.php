@@ -13,6 +13,7 @@ class Mention extends Notification
         public readonly User $actor,
         public readonly string $url,
         public readonly ?string $excerpt = null,
+        public readonly ?string $role = null,
     ) {}
 
     /**
@@ -35,7 +36,9 @@ class Mention extends Notification
         return [
             'kind' => 'mention',
             'actor_id' => $this->actor->id,
-            'text' => $this->actor->genderForm('згадав вас', 'згадала вас', 'згадує вас'),
+            'text' => $this->role !== null
+                ? $this->actor->genderForm('згадав', 'згадала', 'згадує').' роль «'.$this->role.'»'
+                : $this->actor->genderForm('згадав вас', 'згадала вас', 'згадує вас'),
             'excerpt' => $this->excerpt,
             'url' => $this->url,
         ];

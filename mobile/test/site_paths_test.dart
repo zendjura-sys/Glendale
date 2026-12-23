@@ -22,7 +22,7 @@ void main() {
     expect(appPathFor('/games/apex/guides'), '/games/apex/guides');
     expect(appPathFor('/games/apex/guides/4'), '/games/apex/guides/4');
     expect(appPathFor('/c/khab/wiki/pravila'), '/communities/khab/wiki/pravila');
-    expect(appPathFor('/c/khab/channels/3'), '/communities/khab/channels');
+    expect(appPathFor('/c/khab/channels/3'), '/communities/khab/channels/3');
     expect(appPathFor('/settings/links'), '/settings/links');
     expect(appPathFor('/tools/nicknames'), '/tools/nicknames');
     expect(appPathFor('/tonny/card'), '/u/tonny/card');

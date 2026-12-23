@@ -12,6 +12,7 @@ import {
     LogOut,
     Megaphone,
     MessageCircle,
+    MessagesSquare,
     PenSquare,
     Search,
     Shield,
@@ -39,7 +40,7 @@ import type {
 } from '@/types';
 
 type Room = {
-    type: 'text' | 'announcement' | 'voice';
+    type: 'text' | 'announcement' | 'voice' | 'forum';
     id: number | null;
     name: string;
     topic?: string | null;
@@ -81,7 +82,9 @@ function RoomIcon({ room }: { room: Room }) {
             ? Volume2
             : room.type === 'announcement'
               ? Megaphone
-              : Hash;
+              : room.type === 'forum'
+                ? MessagesSquare
+                : Hash;
 
     return <Icon className="size-[18px] shrink-0 opacity-60" />;
 }
@@ -140,7 +143,7 @@ export default function Hub({
                           .filter((r) => r.type !== 'voice' && r.id)
                           .map((r) => ({
                               name: r.name,
-                              href: `${base}?room=${r.id}`,
+                              href: r.href ?? `${base}?room=${r.id}`,
                           })),
                   )
                 : [],
@@ -263,8 +266,10 @@ export default function Hub({
                                                 category.rooms.map((room) => {
                                                     const here =
                                                         room.type !== 'voice'
-                                                            ? room.id ===
-                                                              active?.id
+                                                            ? room.type !==
+                                                                  'forum' &&
+                                                              room.id ===
+                                                                  active?.id
                                                             : voice.kind ===
                                                                   'room' &&
                                                               voice.roomId ===
@@ -313,7 +318,10 @@ export default function Hub({
                                                                 </button>
                                                             ) : (
                                                                 <Link
-                                                                    href={`${base}?room=${room.id}`}
+                                                                    href={
+                                                                        room.href ??
+                                                                        `${base}?room=${room.id}`
+                                                                    }
                                                                     preserveScroll
                                                                     className={
                                                                         cls

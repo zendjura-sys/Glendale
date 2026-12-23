@@ -52,6 +52,7 @@ String appPathFor(String? sitePath) {
       return '/families/${rest(1)}${tab.isEmpty ? '' : '?tab=$tab'}';
     case 'c':
       final sub = rest(2);
+      if (sub == 'channels' && int.tryParse(rest(3)) != null) return '/communities/${rest(1)}/channels/${rest(3)}$query';
       if (sub == 'wiki') return '/communities/${rest(1)}/wiki${parts.length > 3 ? '/${rest(3)}' : ''}';
       return '/communities/${rest(1)}${['members', 'settings', 'photos', 'channels', 'calendar', 'log'].contains(sub) ? '/$sub' : ''}${sub == 'members' ? query : ''}';
     case 'messages':

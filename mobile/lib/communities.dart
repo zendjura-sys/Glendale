@@ -558,12 +558,24 @@ class _CreateCommunityState extends State<_CreateCommunity> {
   String privacy = 'open';
   String category = 'games';
   Map<String, dynamic> categories = {};
+  List<Map<String, dynamic>> templates = [];
+  String? template;
   bool busy = false;
+
+  Future<void> _loadTemplates() async {
+    final session = AppScope.read(context).session;
+    if (!session.pluginOn('community_templates')) return;
+    try {
+      final d = await session.api.get(Api.site('/community-templates'));
+      if (mounted) setState(() => templates = maps(d['templates']));
+    } catch (_) {}
+  }
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
+      unawaited(_loadTemplates());
       try {
         final data = await AppScope.read(context).session.api.get('/api/v1/communities?tab=discover');
         if (mounted) setState(() => categories = mapOf(data['categories']));
@@ -577,10 +589,12 @@ class _CreateCommunityState extends State<_CreateCommunity> {
     super.dispose();
   }
 
+  Map<String, dynamic>? get _chosen => templates.where((t) => t['key'] == template).firstOrNull;
+
   Future<void> _submit() async {
     setState(() => busy = true);
     try {
-      final data = await AppScope.read(context).session.api.post('/api/v1/communities', {'name': name.text.trim(), 'type': type, 'category': category, 'privacy': type == 'public' ? 'open' : privacy});
+      final data = await AppScope.read(context).session.api.post('/api/v1/communities', {'name': name.text.trim(), 'type': type, 'category': category, 'privacy': type == 'public' ? 'open' : privacy, if (type == 'group') 'template': ?template});
       widget.onCreated('${mapOf(data['community'])['slug']}');
     } catch (e) {
       if (mounted) toast(context, e);
@@ -618,6 +632,30 @@ class _CreateCommunityState extends State<_CreateCommunity> {
               selected: privacy,
               onSelect: (value) => setState(() => privacy = value),
             ),
+            if (templates.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              LabeledField(
+                label: tr('Шаблон каналів і ролей'),
+                child: GcSelect<String>(
+                  value: template ?? '',
+                  expand: true,
+                  items: [('', tr('Без шаблону')), for (final t in templates) ('${t['key']}', tr(text(t['name']) ?? ''))],
+                  onChanged: (value) => setState(() {
+                    template = value == null || value.isEmpty ? null : value;
+                    final chosen = _chosen;
+                    if (chosen != null) category = text(chosen['category']) ?? category;
+                  }),
+                ),
+              ),
+              if (_chosen case final t?)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text(
+                    '${tr(text(t['text']) ?? '')}\n${maps(t['channels']).map((c) => '${c['type'] == 'voice' ? '🔊' : '#'} ${c['name']}').join('   ')}',
+                    style: body(12.5, color: muted).copyWith(height: 1.5),
+                  ),
+                ),
+            ],
           ],
           const SizedBox(height: 18),
           PrimaryButton(label: tr('Створити спільноту'), busy: busy, onPressed: name.text.trim().length >= 3 ? _submit : null),

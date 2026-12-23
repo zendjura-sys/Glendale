@@ -23,15 +23,18 @@ use Illuminate\Support\Carbon;
  * @property Carbon $starts_at
  * @property Carbon|null $ends_at
  * @property int $going_count
+ * @property int $ticket_price ціна квитка в сотих частках GC (0 — вхід вільний)
+ * @property int $tickets_fee частка платформи після розрахунку
+ * @property Carbon|null $tickets_settled_at коли гроші за квитки нараховано або повернено
  */
-#[Fillable(['community_id', 'user_id', 'title', 'kind', 'description', 'place', 'address', 'capacity', 'photo_album_id', 'starts_at', 'ends_at', 'going_count'])]
+#[Fillable(['community_id', 'user_id', 'title', 'kind', 'description', 'place', 'address', 'capacity', 'photo_album_id', 'starts_at', 'ends_at', 'going_count', 'ticket_price', 'tickets_fee', 'tickets_settled_at'])]
 class CommunityEvent extends Model
 {
     public const MEETUP = 'meetup';
 
     protected function casts(): array
     {
-        return ['starts_at' => 'datetime', 'ends_at' => 'datetime', 'capacity' => 'integer'];
+        return ['starts_at' => 'datetime', 'ends_at' => 'datetime', 'capacity' => 'integer', 'ticket_price' => 'integer', 'tickets_settled_at' => 'datetime'];
     }
 
     /** @return BelongsTo<Community, $this> */

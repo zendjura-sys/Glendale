@@ -112,6 +112,7 @@ class _CommunityGrowthScreenState extends State<CommunityGrowthScreen> {
   Future<void> _editRights(Map<String, dynamic> role) async {
     final catalog = maps(roles?['permissions']);
     final on = _rights(role).toSet();
+    var mentionable = role['mentionable'] == true;
     final save = await showModalBottomSheet<bool>(
       context: context,
       backgroundColor: Colors.transparent,
@@ -121,6 +122,11 @@ class _CommunityGrowthScreenState extends State<CommunityGrowthScreen> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
               child: Text(tr('Права ролі «{name}»', {'name': text(role['name']) ?? ''}), style: Theme.of(context).textTheme.titleMedium),
+            ),
+            CheckboxListTile(
+              value: mentionable,
+              title: Text(tr('Усі учасники можуть згадувати @роль')),
+              onChanged: (v) => setSheet(() => mentionable = v == true),
             ),
             for (final p in catalog)
               CheckboxListTile(
@@ -140,7 +146,7 @@ class _CommunityGrowthScreenState extends State<CommunityGrowthScreen> {
         ),
       )),
     );
-    if (save == true) await _act(() => api.put(_url('/roles/${role['id']}'), {'permissions': on.toList()}));
+    if (save == true) await _act(() => api.put(_url('/roles/${role['id']}'), {'permissions': on.toList(), 'mentionable': mentionable}));
   }
 
   Widget _roles() {

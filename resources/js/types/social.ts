@@ -190,6 +190,7 @@ export type PostItem = {
         options: {
             id: number;
             label: string;
+            image?: string | null;
             votes: number;
             voters?: {
                 id: number;

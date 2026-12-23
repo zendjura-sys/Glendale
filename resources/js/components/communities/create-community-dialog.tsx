@@ -1,5 +1,9 @@
 import { useForm } from '@inertiajs/react';
 import { Globe2, Lock, Megaphone, UsersRound } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { api } from '@/lib/api';
+import { CHANNEL_ICONS } from './channel-dialog';
+import type { ChannelType } from './channel-dialog';
 import {
     Dialog,
     DialogContent,
@@ -9,6 +13,15 @@ import {
 import { selectClass } from '@/components/gc/admin';
 import { cn } from '@/lib/utils';
 import { tr } from '@/lib/i18n';
+
+type Template = {
+    key: string;
+    name: string;
+    text: string;
+    category: string;
+    channels: { name: string; type: ChannelType }[];
+    roles: { name: string; color: string }[];
+};
 
 const types = [
     {
@@ -39,7 +52,16 @@ export function CreateCommunityDialog({
         type: 'group' as 'group' | 'public',
         category: 'games',
         privacy: 'open' as 'open' | 'closed',
+        template: '',
     });
+    const [templates, setTemplates] = useState<Template[]>([]);
+    useEffect(() => {
+        if (!open) return;
+        void api<{ templates: Template[] }>('GET', '/community-templates')
+            .then((r) => setTemplates(r.templates))
+            .catch(() => undefined);
+    }, [open]);
+    const chosen = templates.find((t) => t.key === form.data.template);
 
     const submit = () =>
         form.post('/communities', {
@@ -51,7 +73,7 @@ export function CreateCommunityDialog({
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="glass-strong gap-0 rounded-dialog p-6 text-white sm:max-w-lg">
+            <DialogContent className="glass-strong max-h-[92dvh] gap-0 overflow-y-auto rounded-dialog p-6 text-white sm:max-w-lg">
                 <DialogTitle className="font-display text-xl">
                     {tr('Нова спільнота')}
                 </DialogTitle>
@@ -157,6 +179,81 @@ export function CreateCommunityDialog({
                         </div>
                     )}
                 </div>
+
+                {form.data.type === 'group' && templates.length > 0 && (
+                    <fieldset className="mt-5">
+                        <legend className="text-sm font-medium text-white/80">
+                            {tr('Шаблон каналів і ролей')}
+                        </legend>
+                        <div className="mt-1.5 flex flex-wrap gap-1.5">
+                            {[
+                                { key: '', name: tr('Без шаблону') },
+                                ...templates,
+                            ].map((t) => (
+                                <button
+                                    key={t.key}
+                                    type="button"
+                                    aria-pressed={form.data.template === t.key}
+                                    onClick={() =>
+                                        form.setData({
+                                            ...form.data,
+                                            template: t.key,
+                                            ...('category' in t
+                                                ? { category: t.category }
+                                                : {}),
+                                        })
+                                    }
+                                    className={cn(
+                                        'h-9 rounded-xl px-3 text-sm transition',
+                                        form.data.template === t.key
+                                            ? 'bg-gc-indigo font-medium text-white'
+                                            : 'gc-solid-2 text-white/75 hover:text-white',
+                                    )}
+                                >
+                                    {tr(t.name)}
+                                </button>
+                            ))}
+                        </div>
+                        {chosen && (
+                            <div className="gc-solid-2 mt-2 space-y-2 rounded-xl p-3 text-xs text-white/65">
+                                <p>{tr(chosen.text)}</p>
+                                <p className="flex flex-wrap gap-x-3 gap-y-1">
+                                    {chosen.channels.map((c) => {
+                                        const Icon = CHANNEL_ICONS[c.type];
+
+                                        return (
+                                            <span
+                                                key={`${c.type}-${c.name}`}
+                                                className="inline-flex items-center gap-1"
+                                            >
+                                                <Icon className="size-3.5 text-white/40" />
+                                                {c.name}
+                                            </span>
+                                        );
+                                    })}
+                                </p>
+                                {chosen.roles.length > 0 && (
+                                    <p className="flex flex-wrap gap-x-3 gap-y-1">
+                                        {chosen.roles.map((r) => (
+                                            <span
+                                                key={r.name}
+                                                className="inline-flex items-center gap-1.5"
+                                            >
+                                                <span
+                                                    className="size-2 rounded-full"
+                                                    style={{
+                                                        background: r.color,
+                                                    }}
+                                                />
+                                                {r.name}
+                                            </span>
+                                        ))}
+                                    </p>
+                                )}
+                            </div>
+                        )}
+                    </fieldset>
+                )}
 
                 <div className="mt-6 flex justify-end gap-2">
                     <button

@@ -27,6 +27,7 @@ use App\Support\Modules\ModuleManager;
 use App\Support\Plugins\Plugins;
 use App\Support\Stickers;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\Storage;
 
 class PostPresenter
 {
@@ -366,7 +367,7 @@ class PostPresenter
     }
 
     /**
-     * @return array{id: int, question: string, total: int, voted: int|null, anonymous: bool, options: list<array{id: int, label: string, votes: int, voters: list<array<string, mixed>>}>}|null
+     * @return array{id: int, question: string, total: int, voted: int|null, anonymous: bool, options: list<array{id: int, label: string, image: string|null, votes: int, voters: list<array<string, mixed>>}>}|null
      */
     private function pollCard(Post $post): ?array
     {
@@ -384,6 +385,7 @@ class PostPresenter
             'options' => array_values($poll->options->map(fn (PollOption $option) => [
                 'id' => $option->id,
                 'label' => $option->label,
+                'image' => $option->image_path !== null ? Storage::disk('public')->url($option->image_path) : null,
                 'votes' => $option->votes_count,
                 'voters' => $poll->is_anonymous ? [] : ($this->voters[$option->id] ?? []),
             ])->all()),

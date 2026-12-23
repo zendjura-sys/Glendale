@@ -23,6 +23,7 @@ import {
     Pin,
     Sparkles,
     Settings,
+    Tags,
     Bot,
     FolderOpen,
     MoreHorizontal,
@@ -31,6 +32,7 @@ import {
     Search,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import { ChatRolesProvider } from './chat-mentions';
 import {
     useCallback,
     useEffect,
@@ -112,10 +114,14 @@ type Props = {
         topic: string | null;
         onBack: () => void;
         onSettings?: () => void;
+        /** Надіслати повідомлення «реакція — роль» (керівники спільноти). */
+        onRolePick?: () => void;
     };
     /** Куди веде «Назад» на телефоні (Хаб повертає до свого списку). */
     backHref?: string;
 };
+
+const NO_ROLES: NonNullable<ConversationDetails['mention_roles']> = [];
 
 type Pending = { message: OutgoingMessage; replyTo: number | null };
 
@@ -145,7 +151,7 @@ function TypingDots() {
             {[0, 1, 2].map((i) => (
                 <span
                     key={i}
-                    className="size-1 animate-bounce rounded-full bg-[#8fd8ff]"
+                    className="size-1 animate-bounce rounded-full bg-sky-400"
                     style={{ animationDelay: `${i * 0.15}s` }}
                 />
             ))}
@@ -938,7 +944,7 @@ export function ChatView({
     };
 
     const subtitle = typingLabel ? (
-        <span className="flex items-center gap-1.5 text-[#8fd8ff]">
+        <span className="flex items-center gap-1.5 text-sky-400">
             {isGroup
                 ? tr('{typingLabel} друкує', { typingLabel })
                 : tr('друкує')}{' '}
@@ -955,591 +961,661 @@ export function ChatView({
     );
 
     return (
-        <section className="flex min-h-0 min-w-0 flex-1 flex-col">
-            <header className="flex items-center gap-3 px-3 py-2.5 sm:px-4">
-                {channel ? (
-                    <button
-                        type="button"
-                        onClick={channel.onBack}
-                        className="flex size-9 items-center justify-center rounded-xl text-white/70 hover:bg-[var(--gc-l3)] md:hidden"
-                        aria-label={tr('Канали')}
-                    >
-                        <ChevronLeft className="size-5" />
-                    </button>
-                ) : (
-                    <Link
-                        href={backHref}
-                        className="flex size-9 items-center justify-center rounded-xl text-white/70 hover:bg-[var(--gc-l3)] md:hidden"
-                        aria-label={tr('Назад')}
-                    >
-                        <ChevronLeft className="size-5" />
-                    </Link>
-                )}
-                <button
-                    type="button"
-                    onClick={() =>
-                        channel
-                            ? channel.onSettings?.()
-                            : isGroup
-                              ? onOpenInfo()
-                              : active.peer &&
-                                router.visit(`/${active.peer.username}`)
-                    }
-                    className="flex min-w-0 flex-1 items-center gap-3 text-left"
-                >
+        <ChatRolesProvider value={active.mention_roles ?? NO_ROLES}>
+            <section className="flex min-h-0 min-w-0 flex-1 flex-col">
+                <header className="flex items-center gap-3 px-3 py-2.5 sm:px-4">
                     {channel ? (
-                        <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-sky-400">
-                            <channel.icon className="size-[18px]" />
-                        </span>
-                    ) : (
-                        <ConversationAvatar conversation={active} size="sm" />
-                    )}
-                    <span className="min-w-0">
-                        <span className="flex items-center gap-1.5 truncate text-[15px] font-semibold text-white">
-                            <span className="truncate">{active.title}</span>
-                            {streaksOn && !isGroup && !channel && (
-                                <StreakFlame
-                                    conversationId={active.id}
-                                    lastId={lastPeer?.id ?? 0}
-                                />
-                            )}
-                            {active.peer?.is_verified && (
-                                <VerifiedBadge
-                                    kind={active.peer?.verified_kind}
-                                    className="size-3.5 shrink-0"
-                                />
-                            )}
-                            {active.peer?.plus && (
-                                <PlusBadge className="size-3.5" />
-                            )}
-                        </span>
-                        <span className="block truncate text-xs text-white/45">
-                            {subtitle}
-                        </span>
-                    </span>
-                </button>
-                {unreadOn && !channel && (
-                    <button
-                        type="button"
-                        onClick={() =>
-                            router.post(`/messages/${active.id}/unread`)
-                        }
-                        className="flex size-9 items-center justify-center rounded-xl text-white/60 transition hover:bg-[var(--gc-l3)] hover:text-white max-sm:hidden"
-                        aria-label={tr('Непрочитане')}
-                        title={tr('Позначити непрочитаним')}
-                    >
-                        <Mail className="size-[18px]" />
-                    </button>
-                )}
-                {receiptsOn && !channel && (
-                    <button
-                        type="button"
-                        onClick={() =>
-                            router.post(
-                                `/messages/${active.id}/receipts`,
-                                {},
-                                {
-                                    preserveScroll: true,
-                                    preserveState: true,
-                                    only: ['active'],
-                                },
-                            )
-                        }
-                        className={cn(
-                            'flex size-9 items-center justify-center rounded-xl transition max-sm:hidden',
-                            active.share_receipts === false
-                                ? 'bg-white/10 text-white'
-                                : 'text-white/60 hover:bg-[var(--gc-l3)] hover:text-white',
-                        )}
-                        aria-label={tr('Звіти про прочитання')}
-                        title={
-                            active.share_receipts === false
-                                ? tr('Звіти вимкнено')
-                                : tr('Звіти про прочитання')
-                        }
-                    >
-                        {active.share_receipts === false ? (
-                            <EyeOff className="size-[18px]" />
-                        ) : (
-                            <Eye className="size-[18px]" />
-                        )}
-                    </button>
-                )}
-                {!channel && (
-                    <button
-                        type="button"
-                        onClick={() =>
-                            router.post(
-                                `/messages/${active.id}/pin`,
-                                {},
-                                {
-                                    preserveScroll: true,
-                                    preserveState: true,
-                                    only: ['active', 'conversations'],
-                                },
-                            )
-                        }
-                        className={cn(
-                            'flex size-9 items-center justify-center rounded-xl transition max-sm:hidden',
-                            active.pinned
-                                ? 'bg-white/10 text-white'
-                                : 'text-white/60 hover:bg-[var(--gc-l3)] hover:text-white',
-                        )}
-                        aria-label={
-                            active.pinned ? tr('Відкріпити') : tr('Закріпити')
-                        }
-                        title={
-                            active.pinned ? tr('Відкріпити') : tr('Закріпити')
-                        }
-                    >
-                        <Pin
-                            className={cn(
-                                'size-[18px]',
-                                active.pinned && 'fill-current',
-                            )}
-                        />
-                    </button>
-                )}
-                {foldersOn && !channel && (
-                    <button
-                        type="button"
-                        onClick={() => setFolderOpen((open) => !open)}
-                        className="flex size-9 items-center justify-center rounded-xl text-white/60 transition hover:bg-[var(--gc-l3)] hover:text-white max-sm:hidden"
-                        aria-label={tr('Папка')}
-                        title={active.folder ? active.folder : tr('Папка')}
-                    >
-                        <Folder className="size-[18px]" />
-                    </button>
-                )}
-                <button
-                    type="button"
-                    onClick={() =>
-                        router.post(
-                            `/messages/${active.id}/mute`,
-                            {},
-                            {
-                                preserveScroll: true,
-                                preserveState: true,
-                                only: ['active', 'conversations', 'counters'],
-                                onSuccess: () =>
-                                    toast.success(
-                                        active.is_muted
-                                            ? tr('Сповіщення увімкнено.')
-                                            : tr('Сповіщення вимкнено.'),
-                                    ),
-                            },
-                        )
-                    }
-                    className="flex size-9 items-center justify-center rounded-xl text-white/60 transition hover:bg-[var(--gc-l3)] hover:text-white"
-                    aria-label={
-                        active.is_muted
-                            ? tr('Увімкнути сповіщення')
-                            : tr('Вимкнути сповіщення')
-                    }
-                    title={
-                        active.is_muted
-                            ? tr('Увімкнути сповіщення')
-                            : tr('Вимкнути сповіщення')
-                    }
-                >
-                    {active.is_muted ? (
-                        <BellOff className="size-[18px]" />
-                    ) : (
-                        <Bell className="size-[18px]" />
-                    )}
-                </button>
-                {(canCall || inThisCall) && !channel && (
-                    <button
-                        type="button"
-                        onClick={() =>
-                            inThisCall
-                                ? void leaveVoice()
-                                : void startCall({
-                                      id: active.id,
-                                      title: active.title,
-                                  })
-                        }
-                        className={cn(
-                            'flex size-9 items-center justify-center rounded-xl transition',
-                            inThisCall
-                                ? 'bg-red-500 text-white hover:bg-red-500/85'
-                                : 'text-white/60 hover:bg-[var(--gc-l3)] hover:text-white',
-                        )}
-                        aria-label={
-                            inThisCall
-                                ? tr('Покласти слухавку')
-                                : call
-                                  ? tr('Приєднатися до дзвінка')
-                                  : tr('Зателефонувати')
-                        }
-                        title={
-                            inThisCall
-                                ? tr('Покласти слухавку')
-                                : call
-                                  ? tr('Приєднатися до дзвінка')
-                                  : tr('Зателефонувати')
-                        }
-                    >
-                        {inThisCall ? (
-                            <PhoneOff className="size-[18px]" />
-                        ) : (
-                            <Phone className="size-[18px]" />
-                        )}
-                    </button>
-                )}
-                {modules.includes('music') && !channel && (
-                    <button
-                        type="button"
-                        onClick={() =>
-                            router.post('/music/together', {
-                                conversation_id: active.id,
-                                track_id:
-                                    getPlayerState().current?.source === 'local'
-                                        ? getPlayerState().current?.id
-                                        : null,
-                            })
-                        }
-                        className="flex size-9 items-center justify-center rounded-xl text-white/60 transition hover:bg-[var(--gc-l3)] hover:text-white max-sm:hidden"
-                        aria-label={tr('Слухати музику разом')}
-                        title={tr('Слухати музику разом')}
-                    >
-                        <Headphones className="size-[18px]" />
-                    </button>
-                )}
-                {(mediaPanelOn || backgroundsOn || !channel) && (
-                    <DropdownMenu>
-                        <DropdownMenuTrigger
-                            className="flex size-9 items-center justify-center rounded-xl text-white/60 transition outline-none hover:bg-[var(--gc-l3)] hover:text-white"
-                            aria-label={tr('Ще')}
-                            title={tr('Ще')}
+                        <button
+                            type="button"
+                            onClick={channel.onBack}
+                            className="flex size-9 items-center justify-center rounded-xl text-white/70 hover:bg-[var(--gc-l3)] md:hidden"
+                            aria-label={tr('Канали')}
                         >
-                            <MoreHorizontal className="size-[18px]" />
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="w-56">
-                            {mediaPanelOn && (
-                                <DropdownMenuItem
-                                    onSelect={() => setSharedOpen(true)}
-                                >
-                                    <FolderOpen className="size-4" />
-                                    {tr('Матеріали чату')}
-                                </DropdownMenuItem>
-                            )}
-                            {backgroundsOn && (
-                                <DropdownMenuItem
-                                    onSelect={() => setBackgroundOpen(true)}
-                                >
-                                    <Wallpaper className="size-4" />
-                                    {tr('Фон чату')}
-                                </DropdownMenuItem>
-                            )}
-                            {notesOn && (
-                                <DropdownMenuItem
-                                    onSelect={() => setNoteOpen(true)}
-                                >
-                                    <StickyNote className="size-4" />
-                                    {note
-                                        ? tr('Моя нотатка')
-                                        : tr('Додати нотатку')}
-                                </DropdownMenuItem>
-                            )}
-                            <DropdownMenuItem
-                                onSelect={() => setSearchOpen(true)}
-                            >
-                                <Search className="size-4" />
-                                {tr('Пошук у чаті')}
-                            </DropdownMenuItem>
-                            {gamesOn && (
-                                <>
-                                    <DropdownMenuItem
-                                        onSelect={() => void playGame('trivia')}
-                                    >
-                                        <span className="w-4 text-center">
-                                            🧠
-                                        </span>
-                                        {tr('Ігрова вікторина')}
-                                    </DropdownMenuItem>
-                                    <DropdownMenuItem
-                                        onSelect={() => void playGame('guess')}
-                                    >
-                                        <span className="w-4 text-center">
-                                            🎮
-                                        </span>
-                                        {tr('Вгадай гру')}
-                                    </DropdownMenuItem>
-                                    <DropdownMenuItem
-                                        onSelect={() => void playGame('tictac')}
-                                    >
-                                        <span className="w-4 text-center">
-                                            ❌
-                                        </span>
-                                        {tr('Хрестики-нулики')}
-                                    </DropdownMenuItem>
-                                </>
-                            )}
-                            {aiSummaryOn && (
-                                <DropdownMenuItem
-                                    onSelect={() => setSummaryOpen(true)}
-                                >
-                                    <Sparkles className="size-4" />
-                                    {tr('Підсумок від ШІ')}
-                                </DropdownMenuItem>
-                            )}
-                            {canModerate && botsOn && (
-                                <DropdownMenuItem
-                                    onSelect={() => setBotsOpen(true)}
-                                >
-                                    <Bot className="size-4" />
-                                    {tr('Боти бесіди')}
-                                </DropdownMenuItem>
-                            )}
-                            {/* На телефоні в шапці мало місця — другорядні дії тут. */}
-                            {!channel && (
-                                <DropdownMenuItem
-                                    className="sm:hidden"
-                                    onSelect={() =>
-                                        router.post(
-                                            `/messages/${active.id}/pin`,
-                                            {},
-                                            {
-                                                preserveScroll: true,
-                                                preserveState: true,
-                                                only: [
-                                                    'active',
-                                                    'conversations',
-                                                ],
-                                            },
-                                        )
-                                    }
-                                >
-                                    <Pin className="size-4" />
-                                    {active.pinned
-                                        ? tr('Відкріпити')
-                                        : tr('Закріпити')}
-                                </DropdownMenuItem>
-                            )}
-                            {foldersOn && !channel && (
-                                <DropdownMenuItem
-                                    className="sm:hidden"
-                                    onSelect={() => setFolderOpen(true)}
-                                >
-                                    <Folder className="size-4" />
-                                    {tr('Папка')}
-                                </DropdownMenuItem>
-                            )}
-                            {receiptsOn && !channel && (
-                                <DropdownMenuItem
-                                    className="sm:hidden"
-                                    onSelect={() =>
-                                        router.post(
-                                            `/messages/${active.id}/receipts`,
-                                            {},
-                                            {
-                                                preserveScroll: true,
-                                                preserveState: true,
-                                                only: ['active'],
-                                            },
-                                        )
-                                    }
-                                >
-                                    {active.share_receipts === false ? (
-                                        <EyeOff className="size-4" />
-                                    ) : (
-                                        <Eye className="size-4" />
-                                    )}
-                                    {active.share_receipts === false
-                                        ? tr('Увімкнути звіти про прочитання')
-                                        : tr('Вимкнути звіти про прочитання')}
-                                </DropdownMenuItem>
-                            )}
-                            {unreadOn && !channel && (
-                                <DropdownMenuItem
-                                    className="sm:hidden"
-                                    onSelect={() =>
-                                        router.post(
-                                            `/messages/${active.id}/unread`,
-                                        )
-                                    }
-                                >
-                                    <Mail className="size-4" />
-                                    {tr('Позначити непрочитаним')}
-                                </DropdownMenuItem>
-                            )}
-                            {modules.includes('music') && !channel && (
-                                <DropdownMenuItem
-                                    className="sm:hidden"
-                                    onSelect={() =>
-                                        router.post('/music/together', {
-                                            conversation_id: active.id,
-                                            track_id:
-                                                getPlayerState().current
-                                                    ?.source === 'local'
-                                                    ? getPlayerState().current
-                                                          ?.id
-                                                    : null,
-                                        })
-                                    }
-                                >
-                                    <Headphones className="size-4" />
-                                    {tr('Слухати музику разом')}
-                                </DropdownMenuItem>
-                            )}
-                        </DropdownMenuContent>
-                    </DropdownMenu>
-                )}
-                {channel?.onSettings && (
+                            <ChevronLeft className="size-5" />
+                        </button>
+                    ) : (
+                        <Link
+                            href={backHref}
+                            className="flex size-9 items-center justify-center rounded-xl text-white/70 hover:bg-[var(--gc-l3)] md:hidden"
+                            aria-label={tr('Назад')}
+                        >
+                            <ChevronLeft className="size-5" />
+                        </Link>
+                    )}
                     <button
                         type="button"
-                        onClick={channel.onSettings}
-                        className="flex size-9 items-center justify-center rounded-xl text-white/60 transition hover:bg-[var(--gc-l3)] hover:text-white"
-                        aria-label={tr('Налаштування каналу')}
-                        title={tr('Налаштування каналу')}
+                        onClick={() =>
+                            channel
+                                ? channel.onSettings?.()
+                                : isGroup
+                                  ? onOpenInfo()
+                                  : active.peer &&
+                                    router.visit(`/${active.peer.username}`)
+                        }
+                        className="flex min-w-0 flex-1 items-center gap-3 text-left"
                     >
-                        <Settings className="size-[18px]" />
+                        {channel ? (
+                            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-sky-400">
+                                <channel.icon className="size-[18px]" />
+                            </span>
+                        ) : (
+                            <ConversationAvatar
+                                conversation={active}
+                                size="sm"
+                            />
+                        )}
+                        <span className="min-w-0">
+                            <span className="flex items-center gap-1.5 truncate text-[15px] font-semibold text-white">
+                                <span className="truncate">{active.title}</span>
+                                {streaksOn && !isGroup && !channel && (
+                                    <StreakFlame
+                                        conversationId={active.id}
+                                        lastId={lastPeer?.id ?? 0}
+                                    />
+                                )}
+                                {active.peer?.is_verified && (
+                                    <VerifiedBadge
+                                        kind={active.peer?.verified_kind}
+                                        className="size-3.5 shrink-0"
+                                    />
+                                )}
+                                {active.peer?.plus && (
+                                    <PlusBadge className="size-3.5" />
+                                )}
+                            </span>
+                            <span className="block truncate text-xs text-white/45">
+                                {subtitle}
+                            </span>
+                        </span>
                     </button>
-                )}
-                {isGroup && !channel && (
-                    <button
-                        type="button"
-                        onClick={onOpenInfo}
-                        className="flex size-9 items-center justify-center rounded-xl text-white/60 transition hover:bg-[var(--gc-l3)] hover:text-white"
-                        aria-label={tr('Інформація про бесіду')}
-                        title={tr('Інформація про бесіду')}
-                    >
-                        <Info className="size-[18px]" />
-                    </button>
-                )}
-            </header>
-
-            {call && !inThisCall && call.joined.length > 0 && (
-                <div className="flex items-center gap-3 bg-emerald-400/[0.07] px-3 py-2 sm:px-4">
-                    <Phone className="size-4 shrink-0 text-emerald-300" />
-                    <span className="min-w-0 flex-1 truncate text-sm text-white/80">
-                        {isGroup
-                            ? tr('Іде груповий дзвінок')
-                            : tr('Іде дзвінок')}{' '}
-                        · {call.joined.map((p) => p.name).join(', ')}
-                    </span>
-                    {canCall && (
+                    {unreadOn && !channel && (
                         <button
                             type="button"
                             onClick={() =>
-                                void startCall({
-                                    id: active.id,
-                                    title: active.title,
-                                })
+                                router.post(`/messages/${active.id}/unread`)
                             }
-                            className="inline-flex h-8 shrink-0 items-center rounded-lg bg-emerald-500 px-3 text-xs font-semibold text-white transition hover:bg-emerald-500/85"
+                            className="flex size-9 items-center justify-center rounded-xl text-white/60 transition hover:bg-[var(--gc-l3)] hover:text-white max-sm:hidden"
+                            aria-label={tr('Непрочитане')}
+                            title={tr('Позначити непрочитаним')}
                         >
-                            {tr('Приєднатися')}
+                            <Mail className="size-[18px]" />
                         </button>
                     )}
-                </div>
-            )}
-
-            {pinsOn && <PinnedBar pins={pins} onJump={actions.onJump} />}
-            {notesOn && note && (
-                <button
-                    type="button"
-                    onClick={() => setNoteOpen(true)}
-                    className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs text-white/55 sm:px-4"
-                >
-                    <StickyNote className="size-3.5 shrink-0 text-amber-300" />
-                    <span className="truncate">{note}</span>
-                </button>
-            )}
-
-            <div className="relative min-h-0 flex-1">
-                {thread && (
-                    <ThreadPanel
-                        conversationId={active.id}
-                        root={thread}
-                        onClose={() => setThread(null)}
-                    />
-                )}
-                {backgroundsOn && (
-                    <ChatBackdrop background={active.background} />
-                )}
-                {active.catch_up && (
-                    <CatchUpCard
-                        data={active.catch_up}
-                        conversationId={active.id}
-                        onJump={actions.onJump}
-                    />
-                )}
-                <div
-                    ref={scrollRef}
-                    onScroll={onScroll}
-                    className="absolute inset-0 overflow-x-hidden overflow-y-auto overscroll-contain py-3"
-                >
-                    {loadingOlder && (
-                        <div className="py-2">
-                            <BubblesSkeleton />
-                        </div>
+                    {receiptsOn && !channel && (
+                        <button
+                            type="button"
+                            onClick={() =>
+                                router.post(
+                                    `/messages/${active.id}/receipts`,
+                                    {},
+                                    {
+                                        preserveScroll: true,
+                                        preserveState: true,
+                                        only: ['active'],
+                                    },
+                                )
+                            }
+                            className={cn(
+                                'flex size-9 items-center justify-center rounded-xl transition max-sm:hidden',
+                                active.share_receipts === false
+                                    ? 'bg-white/10 text-white'
+                                    : 'text-white/60 hover:bg-[var(--gc-l3)] hover:text-white',
+                            )}
+                            aria-label={tr('Звіти про прочитання')}
+                            title={
+                                active.share_receipts === false
+                                    ? tr('Звіти вимкнено')
+                                    : tr('Звіти про прочитання')
+                            }
+                        >
+                            {active.share_receipts === false ? (
+                                <EyeOff className="size-[18px]" />
+                            ) : (
+                                <Eye className="size-[18px]" />
+                            )}
+                        </button>
                     )}
-
-                    {!hasMore && messages.length > 0 && (
-                        <div className="flex flex-col items-center px-6 pt-6 pb-4 text-center">
-                            <ConversationAvatar
-                                conversation={active}
-                                size="lg"
-                                className="mb-3"
+                    {!channel && (
+                        <button
+                            type="button"
+                            onClick={() =>
+                                router.post(
+                                    `/messages/${active.id}/pin`,
+                                    {},
+                                    {
+                                        preserveScroll: true,
+                                        preserveState: true,
+                                        only: ['active', 'conversations'],
+                                    },
+                                )
+                            }
+                            className={cn(
+                                'flex size-9 items-center justify-center rounded-xl transition max-sm:hidden',
+                                active.pinned
+                                    ? 'bg-white/10 text-white'
+                                    : 'text-white/60 hover:bg-[var(--gc-l3)] hover:text-white',
+                            )}
+                            aria-label={
+                                active.pinned
+                                    ? tr('Відкріпити')
+                                    : tr('Закріпити')
+                            }
+                            title={
+                                active.pinned
+                                    ? tr('Відкріпити')
+                                    : tr('Закріпити')
+                            }
+                        >
+                            <Pin
+                                className={cn(
+                                    'size-[18px]',
+                                    active.pinned && 'fill-current',
+                                )}
                             />
-                            <p className="font-display text-base font-semibold text-white">
-                                {active.title}
-                            </p>
-                            <p className="text-xs text-white/40">
-                                {tr('Початок історії повідомлень')}
-                            </p>
-                        </div>
+                        </button>
                     )}
+                    {foldersOn && !channel && (
+                        <button
+                            type="button"
+                            onClick={() => setFolderOpen((open) => !open)}
+                            className="flex size-9 items-center justify-center rounded-xl text-white/60 transition hover:bg-[var(--gc-l3)] hover:text-white max-sm:hidden"
+                            aria-label={tr('Папка')}
+                            title={active.folder ? active.folder : tr('Папка')}
+                        >
+                            <Folder className="size-[18px]" />
+                        </button>
+                    )}
+                    <button
+                        type="button"
+                        onClick={() =>
+                            router.post(
+                                `/messages/${active.id}/mute`,
+                                {},
+                                {
+                                    preserveScroll: true,
+                                    preserveState: true,
+                                    only: [
+                                        'active',
+                                        'conversations',
+                                        'counters',
+                                    ],
+                                    onSuccess: () =>
+                                        toast.success(
+                                            active.is_muted
+                                                ? tr('Сповіщення увімкнено.')
+                                                : tr('Сповіщення вимкнено.'),
+                                        ),
+                                },
+                            )
+                        }
+                        className="flex size-9 items-center justify-center rounded-xl text-white/60 transition hover:bg-[var(--gc-l3)] hover:text-white"
+                        aria-label={
+                            active.is_muted
+                                ? tr('Увімкнути сповіщення')
+                                : tr('Вимкнути сповіщення')
+                        }
+                        title={
+                            active.is_muted
+                                ? tr('Увімкнути сповіщення')
+                                : tr('Вимкнути сповіщення')
+                        }
+                    >
+                        {active.is_muted ? (
+                            <BellOff className="size-[18px]" />
+                        ) : (
+                            <Bell className="size-[18px]" />
+                        )}
+                    </button>
+                    {(canCall || inThisCall) && !channel && (
+                        <button
+                            type="button"
+                            onClick={() =>
+                                inThisCall
+                                    ? void leaveVoice()
+                                    : void startCall({
+                                          id: active.id,
+                                          title: active.title,
+                                      })
+                            }
+                            className={cn(
+                                'flex size-9 items-center justify-center rounded-xl transition',
+                                inThisCall
+                                    ? 'bg-red-500 text-white hover:bg-red-500/85'
+                                    : 'text-white/60 hover:bg-[var(--gc-l3)] hover:text-white',
+                            )}
+                            aria-label={
+                                inThisCall
+                                    ? tr('Покласти слухавку')
+                                    : call
+                                      ? tr('Приєднатися до дзвінка')
+                                      : tr('Зателефонувати')
+                            }
+                            title={
+                                inThisCall
+                                    ? tr('Покласти слухавку')
+                                    : call
+                                      ? tr('Приєднатися до дзвінка')
+                                      : tr('Зателефонувати')
+                            }
+                        >
+                            {inThisCall ? (
+                                <PhoneOff className="size-[18px]" />
+                            ) : (
+                                <Phone className="size-[18px]" />
+                            )}
+                        </button>
+                    )}
+                    {modules.includes('music') && !channel && (
+                        <button
+                            type="button"
+                            onClick={() =>
+                                router.post('/music/together', {
+                                    conversation_id: active.id,
+                                    track_id:
+                                        getPlayerState().current?.source ===
+                                        'local'
+                                            ? getPlayerState().current?.id
+                                            : null,
+                                })
+                            }
+                            className="flex size-9 items-center justify-center rounded-xl text-white/60 transition hover:bg-[var(--gc-l3)] hover:text-white max-sm:hidden"
+                            aria-label={tr('Слухати музику разом')}
+                            title={tr('Слухати музику разом')}
+                        >
+                            <Headphones className="size-[18px]" />
+                        </button>
+                    )}
+                    {(mediaPanelOn || backgroundsOn || !channel) && (
+                        <DropdownMenu>
+                            <DropdownMenuTrigger
+                                className="flex size-9 items-center justify-center rounded-xl text-white/60 transition outline-none hover:bg-[var(--gc-l3)] hover:text-white"
+                                aria-label={tr('Ще')}
+                                title={tr('Ще')}
+                            >
+                                <MoreHorizontal className="size-[18px]" />
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end" className="w-56">
+                                {mediaPanelOn && (
+                                    <DropdownMenuItem
+                                        onSelect={() => setSharedOpen(true)}
+                                    >
+                                        <FolderOpen className="size-4" />
+                                        {tr('Матеріали чату')}
+                                    </DropdownMenuItem>
+                                )}
+                                {backgroundsOn && (
+                                    <DropdownMenuItem
+                                        onSelect={() => setBackgroundOpen(true)}
+                                    >
+                                        <Wallpaper className="size-4" />
+                                        {tr('Фон чату')}
+                                    </DropdownMenuItem>
+                                )}
+                                {notesOn && (
+                                    <DropdownMenuItem
+                                        onSelect={() => setNoteOpen(true)}
+                                    >
+                                        <StickyNote className="size-4" />
+                                        {note
+                                            ? tr('Моя нотатка')
+                                            : tr('Додати нотатку')}
+                                    </DropdownMenuItem>
+                                )}
+                                <DropdownMenuItem
+                                    onSelect={() => setSearchOpen(true)}
+                                >
+                                    <Search className="size-4" />
+                                    {tr('Пошук у чаті')}
+                                </DropdownMenuItem>
+                                {gamesOn && (
+                                    <>
+                                        <DropdownMenuItem
+                                            onSelect={() =>
+                                                void playGame('trivia')
+                                            }
+                                        >
+                                            <span className="w-4 text-center">
+                                                🧠
+                                            </span>
+                                            {tr('Ігрова вікторина')}
+                                        </DropdownMenuItem>
+                                        <DropdownMenuItem
+                                            onSelect={() =>
+                                                void playGame('guess')
+                                            }
+                                        >
+                                            <span className="w-4 text-center">
+                                                🎮
+                                            </span>
+                                            {tr('Вгадай гру')}
+                                        </DropdownMenuItem>
+                                        <DropdownMenuItem
+                                            onSelect={() =>
+                                                void playGame('tictac')
+                                            }
+                                        >
+                                            <span className="w-4 text-center">
+                                                ❌
+                                            </span>
+                                            {tr('Хрестики-нулики')}
+                                        </DropdownMenuItem>
+                                    </>
+                                )}
+                                {aiSummaryOn && (
+                                    <DropdownMenuItem
+                                        onSelect={() => setSummaryOpen(true)}
+                                    >
+                                        <Sparkles className="size-4" />
+                                        {tr('Підсумок від ШІ')}
+                                    </DropdownMenuItem>
+                                )}
+                                {canModerate && botsOn && (
+                                    <DropdownMenuItem
+                                        onSelect={() => setBotsOpen(true)}
+                                    >
+                                        <Bot className="size-4" />
+                                        {tr('Боти бесіди')}
+                                    </DropdownMenuItem>
+                                )}
+                                {/* На телефоні в шапці мало місця — другорядні дії тут. */}
+                                {!channel && (
+                                    <DropdownMenuItem
+                                        className="sm:hidden"
+                                        onSelect={() =>
+                                            router.post(
+                                                `/messages/${active.id}/pin`,
+                                                {},
+                                                {
+                                                    preserveScroll: true,
+                                                    preserveState: true,
+                                                    only: [
+                                                        'active',
+                                                        'conversations',
+                                                    ],
+                                                },
+                                            )
+                                        }
+                                    >
+                                        <Pin className="size-4" />
+                                        {active.pinned
+                                            ? tr('Відкріпити')
+                                            : tr('Закріпити')}
+                                    </DropdownMenuItem>
+                                )}
+                                {foldersOn && !channel && (
+                                    <DropdownMenuItem
+                                        className="sm:hidden"
+                                        onSelect={() => setFolderOpen(true)}
+                                    >
+                                        <Folder className="size-4" />
+                                        {tr('Папка')}
+                                    </DropdownMenuItem>
+                                )}
+                                {receiptsOn && !channel && (
+                                    <DropdownMenuItem
+                                        className="sm:hidden"
+                                        onSelect={() =>
+                                            router.post(
+                                                `/messages/${active.id}/receipts`,
+                                                {},
+                                                {
+                                                    preserveScroll: true,
+                                                    preserveState: true,
+                                                    only: ['active'],
+                                                },
+                                            )
+                                        }
+                                    >
+                                        {active.share_receipts === false ? (
+                                            <EyeOff className="size-4" />
+                                        ) : (
+                                            <Eye className="size-4" />
+                                        )}
+                                        {active.share_receipts === false
+                                            ? tr(
+                                                  'Увімкнути звіти про прочитання',
+                                              )
+                                            : tr(
+                                                  'Вимкнути звіти про прочитання',
+                                              )}
+                                    </DropdownMenuItem>
+                                )}
+                                {unreadOn && !channel && (
+                                    <DropdownMenuItem
+                                        className="sm:hidden"
+                                        onSelect={() =>
+                                            router.post(
+                                                `/messages/${active.id}/unread`,
+                                            )
+                                        }
+                                    >
+                                        <Mail className="size-4" />
+                                        {tr('Позначити непрочитаним')}
+                                    </DropdownMenuItem>
+                                )}
+                                {modules.includes('music') && !channel && (
+                                    <DropdownMenuItem
+                                        className="sm:hidden"
+                                        onSelect={() =>
+                                            router.post('/music/together', {
+                                                conversation_id: active.id,
+                                                track_id:
+                                                    getPlayerState().current
+                                                        ?.source === 'local'
+                                                        ? getPlayerState()
+                                                              .current?.id
+                                                        : null,
+                                            })
+                                        }
+                                    >
+                                        <Headphones className="size-4" />
+                                        {tr('Слухати музику разом')}
+                                    </DropdownMenuItem>
+                                )}
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+                    )}
+                    {channel?.onRolePick && (
+                        <button
+                            type="button"
+                            onClick={channel.onRolePick}
+                            className="flex size-9 items-center justify-center rounded-xl text-white/60 transition hover:bg-[var(--gc-l3)] hover:text-white"
+                            aria-label={tr('Ролі за реакцією')}
+                            title={tr('Ролі за реакцією')}
+                        >
+                            <Tags className="size-[18px]" />
+                        </button>
+                    )}
+                    {channel?.onSettings && (
+                        <button
+                            type="button"
+                            onClick={channel.onSettings}
+                            className="flex size-9 items-center justify-center rounded-xl text-white/60 transition hover:bg-[var(--gc-l3)] hover:text-white"
+                            aria-label={tr('Налаштування каналу')}
+                            title={tr('Налаштування каналу')}
+                        >
+                            <Settings className="size-[18px]" />
+                        </button>
+                    )}
+                    {isGroup && !channel && (
+                        <button
+                            type="button"
+                            onClick={onOpenInfo}
+                            className="flex size-9 items-center justify-center rounded-xl text-white/60 transition hover:bg-[var(--gc-l3)] hover:text-white"
+                            aria-label={tr('Інформація про бесіду')}
+                            title={tr('Інформація про бесіду')}
+                        >
+                            <Info className="size-[18px]" />
+                        </button>
+                    )}
+                </header>
 
-                    {messages.length === 0 && (
-                        <div className="flex h-full flex-col items-center justify-center px-6 text-center">
-                            <div className="relative mb-5">
-                                <div className="absolute inset-0 rounded-full bg-gc-indigo/40 blur-2xl" />
+                {call && !inThisCall && call.joined.length > 0 && (
+                    <div className="flex items-center gap-3 bg-emerald-400/[0.07] px-3 py-2 sm:px-4">
+                        <Phone className="size-4 shrink-0 text-emerald-300" />
+                        <span className="min-w-0 flex-1 truncate text-sm text-white/80">
+                            {isGroup
+                                ? tr('Іде груповий дзвінок')
+                                : tr('Іде дзвінок')}{' '}
+                            · {call.joined.map((p) => p.name).join(', ')}
+                        </span>
+                        {canCall && (
+                            <button
+                                type="button"
+                                onClick={() =>
+                                    void startCall({
+                                        id: active.id,
+                                        title: active.title,
+                                    })
+                                }
+                                className="inline-flex h-8 shrink-0 items-center rounded-lg bg-emerald-500 px-3 text-xs font-semibold text-white transition hover:bg-emerald-500/85"
+                            >
+                                {tr('Приєднатися')}
+                            </button>
+                        )}
+                    </div>
+                )}
+
+                {pinsOn && <PinnedBar pins={pins} onJump={actions.onJump} />}
+                {notesOn && note && (
+                    <button
+                        type="button"
+                        onClick={() => setNoteOpen(true)}
+                        className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs text-white/55 sm:px-4"
+                    >
+                        <StickyNote className="size-3.5 shrink-0 text-amber-300" />
+                        <span className="truncate">{note}</span>
+                    </button>
+                )}
+
+                <div className="relative min-h-0 flex-1">
+                    {thread && (
+                        <ThreadPanel
+                            conversationId={active.id}
+                            root={thread}
+                            onClose={() => setThread(null)}
+                        />
+                    )}
+                    {backgroundsOn && (
+                        <ChatBackdrop background={active.background} />
+                    )}
+                    {active.catch_up && (
+                        <CatchUpCard
+                            data={active.catch_up}
+                            conversationId={active.id}
+                            onJump={actions.onJump}
+                        />
+                    )}
+                    <div
+                        ref={scrollRef}
+                        onScroll={onScroll}
+                        className="absolute inset-0 overflow-x-hidden overflow-y-auto overscroll-contain py-3"
+                    >
+                        {loadingOlder && (
+                            <div className="py-2">
+                                <BubblesSkeleton />
+                            </div>
+                        )}
+
+                        {!hasMore && messages.length > 0 && (
+                            <div className="flex flex-col items-center px-6 pt-6 pb-4 text-center">
                                 <ConversationAvatar
                                     conversation={active}
                                     size="lg"
-                                    className="relative"
+                                    className="mb-3"
                                 />
+                                <p className="font-display text-base font-semibold text-white">
+                                    {active.title}
+                                </p>
+                                <p className="text-xs text-white/40">
+                                    {tr('Початок історії повідомлень')}
+                                </p>
                             </div>
-                            <p className="font-display text-lg font-semibold text-white">
-                                {active.title}
-                            </p>
-                            <p className="mt-1 max-w-xs text-sm text-white/45">
-                                {tr(
-                                    'Тут ще порожньо. Надішліть перше повідомлення — привітайтесь!',
+                        )}
+
+                        {messages.length === 0 && (
+                            <div className="flex h-full flex-col items-center justify-center px-6 text-center">
+                                <div className="relative mb-5">
+                                    <div className="absolute inset-0 rounded-full bg-gc-indigo/40 blur-2xl" />
+                                    <ConversationAvatar
+                                        conversation={active}
+                                        size="lg"
+                                        className="relative"
+                                    />
+                                </div>
+                                <p className="font-display text-lg font-semibold text-white">
+                                    {active.title}
+                                </p>
+                                <p className="mt-1 max-w-xs text-sm text-white/45">
+                                    {tr(
+                                        'Тут ще порожньо. Надішліть перше повідомлення — привітайтесь!',
+                                    )}
+                                </p>
+                                {active.can_write && (
+                                    <button
+                                        type="button"
+                                        onClick={() =>
+                                            send({
+                                                kind: 'text',
+                                                body: '👋',
+                                                images: [],
+                                                files: [],
+                                            })
+                                        }
+                                        className="gc-solid mt-5 inline-flex items-center gap-2 rounded-2xl px-4 py-2.5 text-sm font-medium text-white transition hover:border-white/20"
+                                    >
+                                        <Sparkles className="size-4 text-gc-gold" />
+                                        {tr('Надіслати 👋')}
+                                    </button>
                                 )}
-                            </p>
-                            {active.can_write && (
-                                <button
-                                    type="button"
-                                    onClick={() =>
-                                        send({
-                                            kind: 'text',
-                                            body: '👋',
-                                            images: [],
-                                            files: [],
-                                        })
-                                    }
-                                    className="gc-solid mt-5 inline-flex items-center gap-2 rounded-2xl px-4 py-2.5 text-sm font-medium text-white transition hover:border-white/20"
-                                >
-                                    <Sparkles className="size-4 text-gc-gold" />
-                                    {tr('Надіслати 👋')}
-                                </button>
-                            )}
-                        </div>
-                    )}
+                            </div>
+                        )}
 
-                    {messages.map((message, index) => {
-                        const prev = messages[index - 1];
-                        const next = messages[index + 1];
-                        const newDay =
-                            !prev ||
-                            new Date(prev.created_at).toDateString() !==
-                                new Date(message.created_at).toDateString();
+                        {messages.map((message, index) => {
+                            const prev = messages[index - 1];
+                            const next = messages[index + 1];
+                            const newDay =
+                                !prev ||
+                                new Date(prev.created_at).toDateString() !==
+                                    new Date(message.created_at).toDateString();
 
-                        if (message.type === 'system') {
+                            if (message.type === 'system') {
+                                return (
+                                    <div key={message.local_id ?? message.id}>
+                                        {newDay && (
+                                            <DaySeparator
+                                                iso={message.created_at}
+                                            />
+                                        )}
+                                        <SystemMessage message={message} />
+                                    </div>
+                                );
+                            }
+
+                            const sameAsPrev =
+                                !newDay &&
+                                prev?.type !== 'system' &&
+                                prev?.user?.id === message.user?.id &&
+                                prev?.guest?.name === message.guest?.name &&
+                                prev?.bot?.name === message.bot?.name &&
+                                new Date(message.created_at).getTime() -
+                                    new Date(prev.created_at).getTime() <
+                                    GROUP_GAP_MS;
+                            const nextNewDay =
+                                !next ||
+                                new Date(next.created_at).toDateString() !==
+                                    new Date(message.created_at).toDateString();
+                            const sameAsNext =
+                                !nextNewDay &&
+                                next?.type !== 'system' &&
+                                next?.user?.id === message.user?.id &&
+                                next?.guest?.name === message.guest?.name &&
+                                next?.bot?.name === message.bot?.name &&
+                                new Date(next.created_at).getTime() -
+                                    new Date(message.created_at).getTime() <
+                                    GROUP_GAP_MS;
+                            const own = message.user?.id === me.id;
+
                             return (
                                 <div key={message.local_id ?? message.id}>
                                     {newDay && (
@@ -1547,319 +1623,299 @@ export function ChatView({
                                             iso={message.created_at}
                                         />
                                     )}
-                                    <SystemMessage message={message} />
+                                    <MessageBubble
+                                        message={message}
+                                        own={own}
+                                        read={
+                                            !message.pending &&
+                                            message.id <= readUpTo
+                                        }
+                                        showAuthor={
+                                            isGroup && !own && !sameAsPrev
+                                        }
+                                        showAvatar={isGroup && !sameAsNext}
+                                        groupStart={!sameAsPrev}
+                                        groupEnd={!sameAsNext}
+                                        canEdit={isEditable(message)}
+                                        canDelete={
+                                            !message.pending &&
+                                            (own || (isGroup && canManage))
+                                        }
+                                        highlighted={highlight === message.id}
+                                        actions={actions}
+                                    />
                                 </div>
                             );
-                        }
+                        })}
+                    </div>
 
-                        const sameAsPrev =
-                            !newDay &&
-                            prev?.type !== 'system' &&
-                            prev?.user?.id === message.user?.id &&
-                            prev?.guest?.name === message.guest?.name &&
-                            prev?.bot?.name === message.bot?.name &&
-                            new Date(message.created_at).getTime() -
-                                new Date(prev.created_at).getTime() <
-                                GROUP_GAP_MS;
-                        const nextNewDay =
-                            !next ||
-                            new Date(next.created_at).toDateString() !==
-                                new Date(message.created_at).toDateString();
-                        const sameAsNext =
-                            !nextNewDay &&
-                            next?.type !== 'system' &&
-                            next?.user?.id === message.user?.id &&
-                            next?.guest?.name === message.guest?.name &&
-                            next?.bot?.name === message.bot?.name &&
-                            new Date(next.created_at).getTime() -
-                                new Date(message.created_at).getTime() <
-                                GROUP_GAP_MS;
-                        const own = message.user?.id === me.id;
-
-                        return (
-                            <div key={message.local_id ?? message.id}>
-                                {newDay && (
-                                    <DaySeparator iso={message.created_at} />
-                                )}
-                                <MessageBubble
-                                    message={message}
-                                    own={own}
-                                    read={
-                                        !message.pending &&
-                                        message.id <= readUpTo
-                                    }
-                                    showAuthor={isGroup && !own && !sameAsPrev}
-                                    showAvatar={isGroup && !sameAsNext}
-                                    groupStart={!sameAsPrev}
-                                    groupEnd={!sameAsNext}
-                                    canEdit={isEditable(message)}
-                                    canDelete={
-                                        !message.pending &&
-                                        (own || (isGroup && canManage))
-                                    }
-                                    highlighted={highlight === message.id}
-                                    actions={actions}
-                                />
-                            </div>
-                        );
-                    })}
-                </div>
-
-                {newBelow > 0 && (
-                    <button
-                        type="button"
-                        onClick={() => {
-                            stickRef.current = true;
-                            setNewBelow(0);
-                            scrollToBottom(true);
-                        }}
-                        className="absolute bottom-4 left-1/2 flex -translate-x-1/2 animate-rise items-center gap-1.5 rounded-control bg-sky-500 px-4 py-2 text-xs font-semibold text-white"
-                    >
-                        <ArrowDown className="size-3.5" />
-                        {newBelow}{' '}
-                        {plural(newBelow, [
-                            'нове повідомлення',
-                            'нові повідомлення',
-                            'нових повідомлень',
-                        ])}
-                    </button>
-                )}
-            </div>
-
-            {folderOpen && (
-                <form
-                    className="flex items-center gap-2 px-4 py-3"
-                    onSubmit={(event) => {
-                        event.preventDefault();
-                        router.put(
-                            `/messages/${active.id}/folder`,
-                            { folder: folderName },
-                            {
-                                preserveScroll: true,
-                                preserveState: true,
-                                only: ['active', 'conversations'],
-                                onSuccess: () => setFolderOpen(false),
-                            },
-                        );
-                    }}
-                >
-                    <input
-                        value={folderName}
-                        onChange={(event) => setFolderName(event.target.value)}
-                        maxLength={24}
-                        placeholder={tr('Назва папки')}
-                        className="input-glass h-10 min-w-0 flex-1 rounded-xl px-3 text-sm text-white"
-                    />
-                    <button
-                        type="submit"
-                        className="h-10 rounded-xl bg-white px-3 text-sm font-semibold text-gc-ink"
-                    >
-                        {tr('Зберегти')}
-                    </button>
-                </form>
-            )}
-            {forwarding && (
-                <div className="bg-[#0b1020]/80 px-4 py-3">
-                    <div className="mb-2 flex items-center justify-between gap-3">
-                        <p className="text-sm font-semibold text-white">
-                            {tr('Переслати')}
-                        </p>
+                    {newBelow > 0 && (
                         <button
                             type="button"
-                            onClick={() => setForwarding(null)}
-                            className="text-xs text-white/50 hover:text-white"
+                            onClick={() => {
+                                stickRef.current = true;
+                                setNewBelow(0);
+                                scrollToBottom(true);
+                            }}
+                            className="absolute bottom-4 left-1/2 flex -translate-x-1/2 animate-rise items-center gap-1.5 rounded-control bg-sky-500 px-4 py-2 text-xs font-semibold text-white"
                         >
-                            {tr('Скасувати')}
+                            <ArrowDown className="size-3.5" />
+                            {newBelow}{' '}
+                            {plural(newBelow, [
+                                'нове повідомлення',
+                                'нові повідомлення',
+                                'нових повідомлень',
+                            ])}
                         </button>
-                    </div>
-                    <div className="max-h-40 space-y-1 overflow-y-auto">
-                        {conversations.filter((item) => item.id !== active.id)
-                            .length === 0 && (
-                            <p className="text-sm text-white/45">
-                                {tr('Немає інших чатів.')}
-                            </p>
-                        )}
-                        {conversations
-                            .filter((item) => item.id !== active.id)
-                            .map((item) => (
-                                <button
-                                    key={item.id}
-                                    type="button"
-                                    onClick={() => {
-                                        const source = forwarding;
-                                        setForwarding(null);
-                                        void api(
-                                            'POST',
-                                            `/messages/${active.id}/messages/${source.id}/forward`,
-                                            { conversation_id: item.id },
-                                        )
-                                            .then(() =>
-                                                toast.success(tr('Переслано.')),
-                                            )
-                                            .catch(() =>
-                                                toast.error(
-                                                    tr('Не вдалося переслати.'),
-                                                ),
-                                            );
-                                    }}
-                                    className="flex min-h-11 w-full items-center rounded-xl px-3 text-left text-sm text-white hover:bg-[var(--gc-l3)]"
-                                >
-                                    {item.title}
-                                </button>
-                            ))}
-                    </div>
-                </div>
-            )}
-
-            {!online && (
-                <div
-                    role="status"
-                    className="mx-3 mb-2 flex items-center gap-2 rounded-xl bg-amber-500/12 px-3 py-2 text-xs text-amber-200"
-                >
-                    <CloudOff className="size-4 shrink-0" />
-                    {tr(
-                        'Немає з’єднання. Пишіть далі — повідомлення надішлються, щойно мережа повернеться.',
                     )}
                 </div>
-            )}
-            {active.bot && (
-                <DirectBotBar conversationId={active.id} bot={active.bot} />
-            )}
-            {smartOn && active.can_write && (
-                <SmartReplies
+
+                {folderOpen && (
+                    <form
+                        className="flex items-center gap-2 px-4 py-3"
+                        onSubmit={(event) => {
+                            event.preventDefault();
+                            router.put(
+                                `/messages/${active.id}/folder`,
+                                { folder: folderName },
+                                {
+                                    preserveScroll: true,
+                                    preserveState: true,
+                                    only: ['active', 'conversations'],
+                                    onSuccess: () => setFolderOpen(false),
+                                },
+                            );
+                        }}
+                    >
+                        <input
+                            value={folderName}
+                            onChange={(event) =>
+                                setFolderName(event.target.value)
+                            }
+                            maxLength={24}
+                            placeholder={tr('Назва папки')}
+                            className="input-glass h-10 min-w-0 flex-1 rounded-xl px-3 text-sm text-white"
+                        />
+                        <button
+                            type="submit"
+                            className="h-10 rounded-xl bg-white px-3 text-sm font-semibold text-gc-ink"
+                        >
+                            {tr('Зберегти')}
+                        </button>
+                    </form>
+                )}
+                {forwarding && (
+                    <div className="bg-[var(--gc-l1)] px-4 py-3">
+                        <div className="mb-2 flex items-center justify-between gap-3">
+                            <p className="text-sm font-semibold text-white">
+                                {tr('Переслати')}
+                            </p>
+                            <button
+                                type="button"
+                                onClick={() => setForwarding(null)}
+                                className="text-xs text-white/50 hover:text-white"
+                            >
+                                {tr('Скасувати')}
+                            </button>
+                        </div>
+                        <div className="max-h-40 space-y-1 overflow-y-auto">
+                            {conversations.filter(
+                                (item) => item.id !== active.id,
+                            ).length === 0 && (
+                                <p className="text-sm text-white/45">
+                                    {tr('Немає інших чатів.')}
+                                </p>
+                            )}
+                            {conversations
+                                .filter((item) => item.id !== active.id)
+                                .map((item) => (
+                                    <button
+                                        key={item.id}
+                                        type="button"
+                                        onClick={() => {
+                                            const source = forwarding;
+                                            setForwarding(null);
+                                            void api(
+                                                'POST',
+                                                `/messages/${active.id}/messages/${source.id}/forward`,
+                                                { conversation_id: item.id },
+                                            )
+                                                .then(() =>
+                                                    toast.success(
+                                                        tr('Переслано.'),
+                                                    ),
+                                                )
+                                                .catch(() =>
+                                                    toast.error(
+                                                        tr(
+                                                            'Не вдалося переслати.',
+                                                        ),
+                                                    ),
+                                                );
+                                        }}
+                                        className="flex min-h-11 w-full items-center rounded-xl px-3 text-left text-sm text-white hover:bg-[var(--gc-l3)]"
+                                    >
+                                        {item.title}
+                                    </button>
+                                ))}
+                        </div>
+                    </div>
+                )}
+
+                {!online && (
+                    <div
+                        role="status"
+                        className="mx-3 mb-2 flex items-center gap-2 rounded-xl bg-amber-500/12 px-3 py-2 text-xs text-amber-200"
+                    >
+                        <CloudOff className="size-4 shrink-0" />
+                        {tr(
+                            'Немає з’єднання. Пишіть далі — повідомлення надішлються, щойно мережа повернеться.',
+                        )}
+                    </div>
+                )}
+                {active.bot && (
+                    <DirectBotBar conversationId={active.id} bot={active.bot} />
+                )}
+                {smartOn && active.can_write && (
+                    <SmartReplies
+                        conversationId={active.id}
+                        last={replyTarget}
+                        onPick={(text) =>
+                            send({
+                                kind: 'text',
+                                body: text,
+                                images: [],
+                                files: [],
+                            })
+                        }
+                    />
+                )}
+                <ChatSearchDialog
+                    onJump={actions.onJump}
                     conversationId={active.id}
-                    last={replyTarget}
-                    onPick={(text) =>
-                        send({
-                            kind: 'text',
-                            body: text,
-                            images: [],
-                            files: [],
-                        })
+                    open={searchOpen}
+                    onOpenChange={setSearchOpen}
+                />
+                <Composer
+                    pollConversationId={isGroup ? active.id : null}
+                    onPollCreated={appendIncoming}
+                    canWrite={active.can_write && timeoutText === null}
+                    lockedText={timeoutText ?? active.locked_text ?? null}
+                    draft={draft}
+                    draftKey={`chat:${active.id}`}
+                    replyTo={replyTo}
+                    editing={editing}
+                    onCancel={() => {
+                        setReplyTo(null);
+                        setEditing(null);
+                    }}
+                    onSend={send}
+                    onEdit={saveEdit}
+                    onTyping={onTyping}
+                    onEditLast={onEditLast}
+                    people={active.members}
+                    roles={active.mention_roles}
+                    botCommands={botCommands}
+                    onBotCommand={(command, values) =>
+                        void api<BotResult>(
+                            'POST',
+                            `/messages/${active.id}/commands/${command.id}`,
+                            { options: values },
+                        )
+                            .then((result) => {
+                                if (result.ephemeral)
+                                    appendIncoming(result.ephemeral);
+                                else if (result.pending)
+                                    toast(
+                                        tr('{name} обробляє команду…', {
+                                            name: command.bot.name,
+                                        }),
+                                    );
+                            })
+                            .catch((e) => toast.error((e as Error).message))
                     }
                 />
-            )}
-            <ChatSearchDialog
-                onJump={actions.onJump}
-                conversationId={active.id}
-                open={searchOpen}
-                onOpenChange={setSearchOpen}
-            />
-            <Composer
-                pollConversationId={isGroup ? active.id : null}
-                onPollCreated={appendIncoming}
-                canWrite={active.can_write && timeoutText === null}
-                lockedText={timeoutText ?? active.locked_text ?? null}
-                draft={draft}
-                draftKey={`chat:${active.id}`}
-                replyTo={replyTo}
-                editing={editing}
-                onCancel={() => {
-                    setReplyTo(null);
-                    setEditing(null);
-                }}
-                onSend={send}
-                onEdit={saveEdit}
-                onTyping={onTyping}
-                onEditLast={onEditLast}
-                people={active.members}
-                botCommands={botCommands}
-                onBotCommand={(command, values) =>
-                    void api<BotResult>(
-                        'POST',
-                        `/messages/${active.id}/commands/${command.id}`,
-                        { options: values },
-                    )
-                        .then((result) => {
-                            if (result.ephemeral)
-                                appendIncoming(result.ephemeral);
-                            else if (result.pending)
-                                toast(
-                                    tr('{name} обробляє команду…', {
-                                        name: command.bot.name,
-                                    }),
-                                );
-                        })
-                        .catch((e) => toast.error((e as Error).message))
-                }
-            />
 
-            {lightbox && (
-                <Lightbox
-                    items={lightbox.items}
-                    index={lightbox.index}
-                    onClose={() => setLightbox(null)}
+                {lightbox && (
+                    <Lightbox
+                        items={lightbox.items}
+                        index={lightbox.index}
+                        onClose={() => setLightbox(null)}
+                    />
+                )}
+                <ReportDialog
+                    url={reportUrl}
+                    onClose={() => setReportUrl(null)}
                 />
-            )}
-            <ReportDialog url={reportUrl} onClose={() => setReportUrl(null)} />
-            {mediaPanelOn && (
-                <ChatSharedDialog
+                {mediaPanelOn && (
+                    <ChatSharedDialog
+                        conversationId={active.id}
+                        open={sharedOpen}
+                        onOpenChange={setSharedOpen}
+                        onJump={actions.onJump}
+                    />
+                )}
+                {backgroundsOn && (
+                    <ChatBackgroundDialog
+                        conversationId={active.id}
+                        open={backgroundOpen}
+                        onOpenChange={setBackgroundOpen}
+                        current={active.my_background ?? null}
+                        shared={active.shared_background ?? null}
+                        canShare={canModerate}
+                    />
+                )}
+                {aiSummaryOn && (
+                    <AiSummaryDialog
+                        conversationId={active.id}
+                        open={summaryOpen}
+                        onOpenChange={setSummaryOpen}
+                    />
+                )}
+                {canModerate && botsOn && (
+                    <ChatBotsDialog
+                        conversationId={active.id}
+                        open={botsOpen}
+                        onOpenChange={setBotsOpen}
+                    />
+                )}
+                <GuestBanDialog
                     conversationId={active.id}
-                    open={sharedOpen}
-                    onOpenChange={setSharedOpen}
-                    onJump={actions.onJump}
+                    message={banningGuest}
+                    canBanEverywhere={me.is_admin}
+                    onClose={() => setBanningGuest(null)}
+                    onBanned={(banned) =>
+                        setMessages((current) =>
+                            current.filter((m) => m.id !== banned.id),
+                        )
+                    }
                 />
-            )}
-            {backgroundsOn && (
-                <ChatBackgroundDialog
+                <RestrictDialog
                     conversationId={active.id}
-                    open={backgroundOpen}
-                    onOpenChange={setBackgroundOpen}
-                    current={active.my_background ?? null}
-                    shared={active.shared_background ?? null}
-                    canShare={canModerate}
+                    user={restricting}
+                    onClose={() => setRestricting(null)}
                 />
-            )}
-            {aiSummaryOn && (
-                <AiSummaryDialog
-                    conversationId={active.id}
-                    open={summaryOpen}
-                    onOpenChange={setSummaryOpen}
+                <DocPreviewDialog
+                    file={previewing}
+                    onClose={() => setPreviewing(null)}
                 />
-            )}
-            {canModerate && botsOn && (
-                <ChatBotsDialog
-                    conversationId={active.id}
-                    open={botsOpen}
-                    onOpenChange={setBotsOpen}
-                />
-            )}
-            <GuestBanDialog
-                conversationId={active.id}
-                message={banningGuest}
-                canBanEverywhere={me.is_admin}
-                onClose={() => setBanningGuest(null)}
-                onBanned={(banned) =>
-                    setMessages((current) =>
-                        current.filter((m) => m.id !== banned.id),
-                    )
-                }
-            />
-            <RestrictDialog
-                conversationId={active.id}
-                user={restricting}
-                onClose={() => setRestricting(null)}
-            />
-            <DocPreviewDialog
-                file={previewing}
-                onClose={() => setPreviewing(null)}
-            />
-            {noteOpen && (
-                <NoteDialog
-                    conversationId={active.id}
-                    note={note}
-                    onClose={() => setNoteOpen(false)}
-                    onSaved={setNote}
-                />
-            )}
-        </section>
+                {noteOpen && (
+                    <NoteDialog
+                        conversationId={active.id}
+                        note={note}
+                        onClose={() => setNoteOpen(false)}
+                        onSaved={setNote}
+                    />
+                )}
+            </section>
+        </ChatRolesProvider>
     );
 }
 
 function DaySeparator({ iso }: { iso: string }) {
     return (
         <div className="sticky top-1 z-10 flex justify-center py-2">
-            <span className="gc-float-menu rounded-chip bg-[#0b1020]/80 px-3 py-1 text-xs font-medium text-white/60 backdrop-blur-xl">
+            <span className="gc-float-menu rounded-chip bg-[var(--gc-l2)] px-3 py-1 text-xs font-medium text-white/60 backdrop-blur-xl">
                 {dayLabel(iso)}
             </span>
         </div>

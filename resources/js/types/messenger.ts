@@ -216,6 +216,15 @@ export type ChatMessage = {
     created_at: string;
     starred?: boolean;
     reactions?: MessageReaction[];
+    /** Роль за реакцією: кнопки під повідомленням. */
+    role_pick?:
+        | {
+              emoji: string;
+              role_id: number;
+              name: string;
+              color: string | null;
+          }[]
+        | null;
     forward?: { name: string; username: string | null } | null;
     card?: {
         kind: string;
@@ -305,6 +314,16 @@ export type ConversationDetails = {
     note?: string | null;
     pins?: ChatPin[];
     can_pin?: boolean;
+    /** Ролі спільноти для @згадок (канал спільноти). */
+    mention_roles?: MentionRole[];
+};
+
+export type MentionRole = {
+    id: number;
+    name: string;
+    slug: string;
+    color: string | null;
+    can: boolean;
 };
 
 export type ChatPin = { id: number; preview: string; author: string | null };

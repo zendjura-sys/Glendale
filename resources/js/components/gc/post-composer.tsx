@@ -129,6 +129,7 @@ export function PostComposer({
     const markupOn = usePlugin('screenshot_editor');
     const [marking, setMarking] = useState<number | null>(null);
     const openPollsOn = usePlugin('open_polls');
+    const pollImagesOn = usePlugin('poll_images');
     const authorSubsOn = usePlugin('author_subscriptions');
     const [editing, setEditing] = useState<number | null>(null);
     const [gif, setGif] = useState<GifItem | null>(null);
@@ -166,6 +167,7 @@ export function PostComposer({
         poll: {
             question: string;
             options: string[];
+            images?: Record<number, File | null>;
             anonymous?: boolean;
         } | null;
         spoiler: boolean;
@@ -274,10 +276,19 @@ export function PostComposer({
         if (!canSubmit) return;
 
         form.transform((data) => {
-            const options =
-                data.poll?.options
-                    .map((option) => option.trim())
-                    .filter(Boolean) ?? [];
+            // Порожні варіанти відкидаємо разом із їхніми картинками — номери мають збігатися.
+            const filled = (data.poll?.options ?? [])
+                .map((option, index) => ({
+                    label: option.trim(),
+                    image: data.poll?.images?.[index] ?? null,
+                }))
+                .filter((option) => option.label);
+            const options = filled.map((option) => option.label);
+            const pictures = Object.fromEntries(
+                filled.flatMap((option, index) =>
+                    option.image ? [[index, option.image]] : [],
+                ),
+            );
 
             return {
                 ...data,
@@ -290,6 +301,9 @@ export function PostComposer({
                         ? {
                               question: data.poll.question.trim(),
                               options,
+                              ...(Object.keys(pictures).length > 0
+                                  ? { images: pictures }
+                                  : {}),
                               anonymous: data.poll.anonymous === false ? 0 : 1,
                           }
                         : undefined,
@@ -858,20 +872,42 @@ export function PostComposer({
                         className="w-full bg-transparent text-sm text-white placeholder:text-white/40 focus:outline-none"
                     />
                     {form.data.poll.options.map((option, index) => (
-                        <input
-                            key={index}
-                            value={option}
-                            onChange={(event) => {
-                                const options = [...form.data.poll!.options];
-                                options[index] = event.target.value;
-                                form.setData('poll', {
-                                    ...form.data.poll!,
-                                    options,
-                                });
-                            }}
-                            placeholder={tr('Варіант {n}', { n: index + 1 })}
-                            className="gc-solid-2 w-full rounded-xl px-3 py-2 text-sm text-white placeholder:text-white/35 focus:outline-none"
-                        />
+                        <div key={index} className="flex items-center gap-2">
+                            <input
+                                value={option}
+                                onChange={(event) => {
+                                    const options = [
+                                        ...form.data.poll!.options,
+                                    ];
+                                    options[index] = event.target.value;
+                                    form.setData('poll', {
+                                        ...form.data.poll!,
+                                        options,
+                                    });
+                                }}
+                                placeholder={tr('Варіант {n}', {
+                                    n: index + 1,
+                                })}
+                                className="gc-solid w-full min-w-0 flex-1 rounded-xl px-3 py-2 text-sm text-white shadow-none! placeholder:text-white/35 focus:outline-none"
+                            />
+                            {pollImagesOn && (
+                                <PollPicture
+                                    file={
+                                        form.data.poll!.images?.[index] ?? null
+                                    }
+                                    n={index + 1}
+                                    onChange={(file) =>
+                                        form.setData('poll', {
+                                            ...form.data.poll!,
+                                            images: {
+                                                ...form.data.poll!.images,
+                                                [index]: file,
+                                            },
+                                        })
+                                    }
+                                />
+                            )}
+                        </div>
                     ))}
                     {form.data.poll.options.length < 4 && (
                         <button
@@ -1286,5 +1322,61 @@ export function PostComposer({
                 />
             )}
         </section>
+    );
+}
+
+/** Картинка варіанта опитування: вибрати, побачити, прибрати. */
+function PollPicture({
+    file,
+    n,
+    onChange,
+}: {
+    file: File | null;
+    n: number;
+    onChange: (file: File | null) => void;
+}) {
+    const [url, setUrl] = useState<string | null>(null);
+    useEffect(() => {
+        const next = file ? URL.createObjectURL(file) : null;
+        setUrl(next);
+
+        return () => {
+            if (next) URL.revokeObjectURL(next);
+        };
+    }, [file]);
+
+    if (file) {
+        return (
+            <button
+                type="button"
+                onClick={() => onChange(null)}
+                aria-label={tr('Прибрати картинку варіанта {n}', { n })}
+                title={tr('Прибрати картинку')}
+                className="relative size-10 shrink-0 overflow-hidden rounded-xl"
+            >
+                {url && (
+                    <img src={url} alt="" className="size-full object-cover" />
+                )}
+                <span className="absolute inset-0 flex items-center justify-center bg-black/45 text-white">
+                    <X className="size-4" />
+                </span>
+            </button>
+        );
+    }
+
+    return (
+        <label
+            title={tr('Додати картинку')}
+            className="gc-solid flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-xl text-white/60 shadow-none! transition focus-within:ring-2 focus-within:ring-primary hover:text-white"
+        >
+            <ImagePlus className="size-[18px]" />
+            <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                aria-label={tr('Додати картинку до варіанта {n}', { n })}
+                className="sr-only"
+                onChange={(e) => onChange(e.target.files?.[0] ?? null)}
+            />
+        </label>
     );
 }

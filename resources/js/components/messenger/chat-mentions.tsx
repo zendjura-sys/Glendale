@@ -10,6 +10,7 @@ import { tr } from '@/lib/i18n';
 import { usePlugin } from '@/lib/plugins';
 import { cn } from '@/lib/utils';
 import type { UserCard } from '@/types';
+import type { MentionRole } from '@/types/messenger';
 
 /** Куди веде #назва: кімната поруч (канал, чат сім’ї чи клану) або розділ/підрозділ GameCon. */
 export type ChatRoomLink = {
@@ -97,8 +98,15 @@ export function roomSlug(name: string): string {
         .replace(/[^\p{L}\p{N}_-]/gu, '');
 }
 
+const RolesContext = createContext<MentionRole[]>([]);
+
+/** Ролі спільноти, у каналі якої йде розмова: @роль підсвічується її кольором. */
+export const ChatRolesProvider = RolesContext.Provider;
+
+const USERNAME = /^@[A-Za-z][A-Za-z0-9_.]{1,30}[A-Za-z0-9]/;
+
 const TOKEN =
-    /(@[A-Za-z][A-Za-z0-9_.]{1,30}[A-Za-z0-9]|#[\p{L}\p{N}][\p{L}\p{N}_-]{0,39})/gu;
+    /(@[\p{L}\p{N}](?:[\p{L}\p{N}_.-]{0,60}[\p{L}\p{N}_])?|#[\p{L}\p{N}][\p{L}\p{N}_-]{0,39})/gu;
 
 /** Текст повідомлення: @ім’я — посилання на людину, #кімната — перехід у кімнату, :код: — емодзі. */
 export function ChatText({
@@ -109,6 +117,7 @@ export function ChatText({
     emoji: Record<string, string> | null | undefined;
 }) {
     const rooms = useChatRooms();
+    const roles = useContext(RolesContext);
     const topicsOn = usePlugin('topic_follows');
     const bySlug = useMemo(
         () => new Map(rooms.map((r) => [roomSlug(r.name), r])),
@@ -117,15 +126,34 @@ export function ChatText({
 
     return formatText(text, (value) =>
         value.split(TOKEN).map((part, i) => {
-            if (part.startsWith('@') && part.length > 2) {
+            const role = part.startsWith('@')
+                ? roles.find((r) => r.slug === part.slice(1).toLowerCase())
+                : undefined;
+            if (role) {
                 return (
-                    <Link
+                    <span
                         key={i}
-                        href={`/${part.slice(1)}`}
-                        className="rounded-md bg-[var(--gc-accent)]/15 px-1 font-medium text-[var(--gc-accent)] hover:bg-[var(--gc-accent)]/25"
+                        className="rounded-md px-1 font-medium"
+                        style={{
+                            background: `color-mix(in srgb, ${role.color ?? 'var(--gc-accent)'} 28%, transparent)`,
+                        }}
                     >
-                        {part}
-                    </Link>
+                        @{role.name}
+                    </span>
+                );
+            }
+            const username = USERNAME.exec(part)?.[0];
+            if (username) {
+                return (
+                    <span key={i}>
+                        <Link
+                            href={`/${username.slice(1)}`}
+                            className="rounded-md bg-[var(--gc-accent)]/15 px-1 font-medium text-[var(--gc-accent)] hover:bg-[var(--gc-accent)]/25"
+                        >
+                            {username}
+                        </Link>
+                        {part.slice(username.length)}
+                    </span>
                 );
             }
             if (part.startsWith('#') && part.length > 1) {
@@ -183,6 +211,7 @@ export function mentionQuery(
 
 export type MentionOption =
     | { kind: '@'; person: UserCard }
+    | { kind: 'role'; role: MentionRole }
     | { kind: '#'; room: ChatRoomLink };
 
 export function mentionOptions(
@@ -190,9 +219,19 @@ export function mentionOptions(
     query: string,
     people: UserCard[],
     rooms: ChatRoomLink[],
+    roles: MentionRole[] = [],
 ): MentionOption[] {
     if (kind === '@') {
-        return people
+        const found: MentionOption[] = roles
+            .filter(
+                (r) =>
+                    r.can &&
+                    (r.slug.includes(query) ||
+                        r.name.toLowerCase().includes(query)),
+            )
+            .slice(0, 4)
+            .map((role) => ({ kind: 'role', role }));
+        const persons: MentionOption[] = people
             .filter(
                 (p) =>
                     p.username &&
@@ -201,6 +240,8 @@ export function mentionOptions(
             )
             .slice(0, 6)
             .map((person) => ({ kind: '@', person }));
+
+        return [...persons, ...found];
     }
 
     return rooms
@@ -215,6 +256,8 @@ export function mentionOptions(
 }
 
 export function mentionInsert(option: MentionOption): string {
+    if (option.kind === 'role') return `@${option.role.slug} `;
+
     return option.kind === '@'
         ? `@${option.person.username} `
         : `#${roomSlug(option.room.name)} `;
@@ -239,16 +282,22 @@ export function MentionMenu({
             className="gc-solid-2 absolute right-0 bottom-full left-0 z-30 mb-2 overflow-hidden rounded-2xl border border-white/10 p-1 shadow-2xl"
         >
             <p className="px-2.5 pt-1.5 pb-1 text-[11px] font-semibold tracking-wide text-white/40 uppercase">
-                {options[0].kind === '@'
-                    ? tr('Учасники')
-                    : tr('Кімнати й розділи')}
+                {options[0].kind === '#'
+                    ? tr('Кімнати й розділи')
+                    : options[0].kind === 'role'
+                      ? tr('Ролі')
+                      : options.some((o) => o.kind === 'role')
+                        ? tr('Учасники й ролі')
+                        : tr('Учасники')}
             </p>
             {options.map((option, index) => (
                 <button
                     key={
                         option.kind === '@'
                             ? `p${option.person.id}`
-                            : `r${roomSlug(option.room.name)}`
+                            : option.kind === 'role'
+                              ? `role${option.role.id}`
+                              : `r${roomSlug(option.room.name)}`
                     }
                     type="button"
                     role="option"
@@ -276,6 +325,22 @@ export function MentionMenu({
                             </span>
                             <span className="truncate text-xs text-white/40">
                                 @{option.person.username}
+                            </span>
+                        </>
+                    ) : option.kind === 'role' ? (
+                        <>
+                            <span
+                                className="mx-1.5 size-3 rounded-full"
+                                style={{
+                                    background:
+                                        option.role.color ?? 'var(--gc-text-2)',
+                                }}
+                            />
+                            <span className="truncate font-medium">
+                                {option.role.name}
+                            </span>
+                            <span className="ml-auto text-xs text-white/40">
+                                {tr('роль')}
                             </span>
                         </>
                     ) : (

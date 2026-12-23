@@ -16,6 +16,7 @@ use App\Services\Clans\ClanLeague;
 use App\Services\Clans\ClanLeaguePredictions;
 use App\Services\Clans\ClanScrims;
 use App\Services\Clans\GuildRaids;
+use App\Services\Communities\CommunityForum;
 use App\Services\Families\FamilyDaily;
 use App\Services\Families\FamilyNewbies;
 use App\Services\FriendshipService;
@@ -55,6 +56,8 @@ class LobbyNowController extends Controller
             'achievements' => fn () => $modules->enabled('friends') ? $achievements->friendsFeed($friends->friendIds($user)) : [],
             // Живі вікторини в моїх спільнотах (№225).
             'quizzes' => fn () => $modules->enabled('communities') && app(Plugins::class)->on('community_quiz') ? $this->quizzes($user) : [],
+            // Свіжі теми форумів у моїх спільнотах за добу.
+            'forum_topics' => fn () => $modules->enabled('communities') && app(Plugins::class)->on('community_channels') && app(Plugins::class)->on('community_forums') ? app(CommunityForum::class)->nowFor($user) : [],
             // Ліга кланів: незіграні матчі моїх кланів (виклик, звіт, спір).
             'league' => fn () => $modules->enabled('clans') && app(Plugins::class)->on('clan_league') ? app(ClanLeague::class)->nowFor($user) : [],
             // Кіберкоманди, за якими стежу: найближчий матч і свіжий результат.

@@ -28,7 +28,7 @@ type Props = {
     month: string;
     events: CommunityEventItem[];
     upcoming: CommunityEventItem[];
-    can: { manage: boolean; member: boolean };
+    can: { sell_tickets?: boolean; manage: boolean; member: boolean };
 };
 
 const field =
@@ -130,6 +130,7 @@ export default function CommunityCalendar({
         kind: 'online' as 'online' | 'meetup',
         address: '',
         capacity: '',
+        ticket_price: '',
         starts_at: '',
         ends_at: '',
     });
@@ -210,6 +211,13 @@ export default function CommunityCalendar({
                             e.preventDefault();
                             form.transform((d) => ({
                                 ...d,
+                                // У формі — GC, на сервері — соті частки.
+                                ticket_price:
+                                    d.kind === 'meetup' && d.ticket_price
+                                        ? Math.round(
+                                              Number(d.ticket_price) * 100,
+                                          )
+                                        : null,
                                 starts_at: d.starts_at
                                     ? new Date(d.starts_at).toISOString()
                                     : '',
@@ -317,6 +325,31 @@ export default function CommunityCalendar({
                                     )}
                                     className={field}
                                 />
+                                {can.sell_tickets && (
+                                    <label className="text-xs text-white/50 sm:col-span-2">
+                                        <input
+                                            type="number"
+                                            min={10}
+                                            max={5000}
+                                            step={1}
+                                            value={form.data.ticket_price}
+                                            onChange={(e) =>
+                                                form.setData(
+                                                    'ticket_price',
+                                                    e.target.value,
+                                                )
+                                            }
+                                            aria-label={tr('Ціна квитка в GC')}
+                                            placeholder={tr(
+                                                'Ціна квитка в GC (порожньо — вхід вільний)',
+                                            )}
+                                            className={cn(field, 'mb-1')}
+                                        />
+                                        {tr(
+                                            'GC за квитки надійдуть через добу після зустрічі. Скасуєте подію — усі отримають повернення.',
+                                        )}
+                                    </label>
+                                )}
                             </>
                         )}
                         <input

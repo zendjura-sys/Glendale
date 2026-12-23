@@ -10,11 +10,13 @@ use App\Models\CommunityWikiPage;
 use App\Models\Story;
 use App\Models\User;
 use App\Services\Communities\CommunityPoints;
+use App\Services\Communities\EventTickets;
 use App\Services\Communities\Meetups;
 use App\Services\CommunityService;
 use App\Services\Moderation\ContentFilter;
 use App\Services\Stories;
 use App\Support\Plugins\Plugins;
+use App\Support\TeenMode;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -68,7 +70,8 @@ class CommunityHubController extends Controller
                 ->map(fn (CommunityEvent $e) => $this->eventCard($e, $request->user()))->values()->all(),
             'upcoming' => CommunityEvent::query()->where('community_id', $community->id)->where('starts_at', '>=', now())
                 ->orderBy('starts_at')->limit(10)->get()->map(fn (CommunityEvent $e) => $this->eventCard($e, $request->user()))->values()->all(),
-            'can' => ['manage' => $this->manages($request->user(), $community), 'member' => $this->isMember($request->user(), $community)],
+            'can' => [
+                'sell_tickets' => app(Plugins::class)->on('community_tickets'), 'manage' => $this->manages($request->user(), $community), 'member' => $this->isMember($request->user(), $community)],
         ]);
     }
 
@@ -84,9 +87,16 @@ class CommunityHubController extends Controller
             'kind' => ['nullable', Rule::in(['online', CommunityEvent::MEETUP])],
             'address' => ['nullable', 'required_if:kind,meetup', 'string', 'max:255'],
             'capacity' => ['nullable', 'integer', 'min:2', 'max:5000'],
+            // Ціна квитка в сотих частках GC; порожньо — вхід вільний.
+            'ticket_price' => ['nullable', 'integer', 'min:'.EventTickets::MIN_PRICE, 'max:'.EventTickets::MAX_PRICE],
             'starts_at' => ['required', 'date', 'after:now'],
             'ends_at' => ['nullable', 'date', 'after:starts_at'],
-        ]);
+        ], ['ticket_price.min' => 'Мінімальна ціна квитка — 10 GC.', 'ticket_price.max' => 'Максимальна ціна квитка — 5000 GC.']);
+        $paid = ($data['kind'] ?? null) === CommunityEvent::MEETUP && ! empty($data['ticket_price']);
+        if ($paid) {
+            app(Plugins::class)->ensure('community_tickets');
+            TeenMode::denyPayments($request->user());
+        }
         $filter = app(ContentFilter::class);
         $event = CommunityEvent::query()->create([
             'community_id' => $community->id,
@@ -97,6 +107,7 @@ class CommunityHubController extends Controller
             'kind' => $data['kind'] ?? 'online',
             'address' => ($data['kind'] ?? null) === CommunityEvent::MEETUP ? trim((string) ($data['address'] ?? '')) : null,
             'capacity' => ($data['kind'] ?? null) === CommunityEvent::MEETUP ? ($data['capacity'] ?? null) : null,
+            'ticket_price' => $paid ? (int) $data['ticket_price'] : 0,
             'starts_at' => Carbon::parse($data['starts_at']),
             'ends_at' => isset($data['ends_at']) ? Carbon::parse($data['ends_at']) : null,
         ]);
@@ -110,6 +121,11 @@ class CommunityHubController extends Controller
     {
         abort_unless($event->community_id === $community->id, 404);
         abort_unless($this->manages($request->user(), $community), 403);
+        if ($event->ticket_price > 0) {
+            // Після зустрічі гроші чекають на розрахунок — таку подію не прибрати, доки він не минув.
+            abort_if($event->starts_at->isPast() && $event->tickets_settled_at === null, 422, 'Квитки на цю зустріч ще не розраховано — спробуйте через добу після її завершення.');
+            app(EventTickets::class)->refundAll($event);
+        }
         $event->delete();
         CommunityLog::record($community, $request->user(), 'event.delete', null, $event->title);
 
@@ -127,6 +143,7 @@ class CommunityHubController extends Controller
         }
         $data = $request->validate(['status' => ['required', Rule::in(['going', 'maybe', 'none'])]]);
         // Офлайн-зустріч: «Піду» = реєстрація з QR-квитком у межах місткості.
+        abort_if($event->ticket_price > 0, 422, 'Квиток на цю зустріч платний — його купують на сторінці події.');
         if ($event->kind === CommunityEvent::MEETUP && $data['status'] !== 'maybe' && app(Plugins::class)->on('community_meetups')) {
             $data['status'] === 'going' ? app(Meetups::class)->register($event, $user) : app(Meetups::class)->cancel($event, $user);
 
@@ -322,6 +339,7 @@ class CommunityHubController extends Controller
             'kind' => $event->kind,
             'address' => $event->address,
             'capacity' => $event->capacity,
+            'ticket_price' => $event->ticket_price,
             'starts_at' => $event->starts_at->toIso8601String(),
             'ends_at' => $event->ends_at?->toIso8601String(),
             'going' => $event->going_count,

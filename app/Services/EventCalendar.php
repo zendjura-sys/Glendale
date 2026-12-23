@@ -128,7 +128,7 @@ class EventCalendar
                     $items->push([...$this->item('community', $e->id, $e->title, $e->kind === CommunityEvent::MEETUP ? 'Зустріч' : 'Спільнота', $e->description, $e->starts_at, [
                         'name' => $community->name,
                         'url' => '/c/'.$community->slug,
-                    ], ($mine[$e->id] ?? null) === 'going' ? 'going' : null, $e->going_count, '/c/'.$community->slug.'/events/'.$e->id.'/rsvp'), 'ends_at' => $e->ends_at?->toIso8601String(), 'capacity' => $e->capacity]);
+                    ], ($mine[$e->id] ?? null) === 'going' ? 'going' : null, $e->going_count, '/c/'.$community->slug.'/events/'.$e->id.'/rsvp'), 'ends_at' => $e->ends_at?->toIso8601String(), 'capacity' => $e->capacity, 'ticket_price' => $e->ticket_price, 'ticket_url' => $e->ticket_price > 0 ? '/c/'.$community->slug.'/calendar?month='.$e->starts_at->format('Y-m').'&event='.$e->id : null]);
                 });
         }
 

@@ -40,6 +40,7 @@ class NotifyPrefs
         'photo_like' => 'likes',
         'post_comment' => 'comments',
         'photo_comment' => 'comments',
+        'community_topic' => 'comments',
         'mention' => 'mentions',
         'event_reminder' => 'events',
         'listen_room' => 'events',
@@ -88,6 +89,7 @@ class NotifyPrefs
         'livecast_' => 'feature:live',
         'server_up' => 'servers',
         'server_community' => 'servers',
+        'community_topic' => 'communities',
     ];
 
     /**

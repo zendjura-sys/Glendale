@@ -7,6 +7,8 @@ use App\Models\CommunityEvent;
 use App\Models\CommunityLog;
 use App\Models\CommunityMember;
 use App\Models\PhotoAlbum;
+use App\Services\Billing\InsufficientFunds;
+use App\Services\Communities\EventTickets;
 use App\Services\Communities\Meetups;
 use App\Services\PhotoService;
 use App\Support\Plugins\Plugins;
@@ -43,6 +45,12 @@ class CommunityMeetupController extends Controller
                 'starts_at' => $event->starts_at->toIso8601String(),
                 'ends_at' => $event->ends_at?->toIso8601String(),
                 'going' => count($guests),
+                'ticket_price' => $event->ticket_price,
+                // Скільки GC зібрано й чи вже нараховано — лише організаторам.
+                'sold' => $manage && $event->ticket_price > 0 ? (int) DB::table('community_event_rsvps')->where('event_id', $event->id)->sum('paid') : null,
+                'settled' => $event->tickets_settled_at !== null,
+                'refundable' => $event->starts_at->gte(now()->addHours(EventTickets::REFUND_HOURS)),
+                'sale_open' => $event->starts_at->isFuture() && $event->tickets_settled_at === null && app(Plugins::class)->on('community_tickets'),
                 'checked_in' => count(array_filter($guests, fn (array $g) => $g['checked_in'])),
                 'full' => $event->capacity !== null && count($guests) >= $event->capacity,
                 'past' => ($event->ends_at ?? $event->starts_at->copy()->addHours(12))->isPast(),
@@ -51,19 +59,32 @@ class CommunityMeetupController extends Controller
                 'code' => $row->ticket,
                 'qr' => Meetups::qr($event, (string) $row->ticket),
                 'checked_in' => $row->checked_in_at !== null,
+                'paid' => (int) $row->paid,
             ] : null,
             // Список гостей бачать організатори; учасники — лише кількість і аватари перших.
             'guests' => $manage ? $guests : array_slice(array_map(fn (array $g) => ['user' => $g['user'], 'checked_in' => false], $guests), 0, 12),
             'album' => $album ? ['id' => $album->id, 'title' => $album->title, 'photos' => $album->photos_count] : null,
             'can_manage' => $manage,
+            'balance' => (int) $user->balance,
         ]);
     }
 
-    public function register(Request $request, Community $community, CommunityEvent $event): JsonResponse
+    public function register(Request $request, Community $community, CommunityEvent $event, EventTickets $tickets): JsonResponse
     {
         $this->guard($community, $event);
         abort_unless($this->member($request->user(), $community), 403, 'Зареєструватися можуть учасники спільноти.');
-        $result = $this->meetups->register($event, $request->user());
+        if ($event->ticket_price > 0) {
+            // У застосунку квитки за GC не продаються (правила Google Play) — лише показуються.
+            abort_if($request->is('api/*'), 422, 'У застосунку платні квитки не продаються.');
+            $data = $request->validate(['price' => ['required', 'integer']], ['price.required' => 'Підтвердьте ціну квитка.']);
+            try {
+                $result = $tickets->buy($event, $request->user(), (int) $data['price']);
+            } catch (InsufficientFunds) {
+                return response()->json(['message' => 'Недостатньо GC на балансі — поповніть його в розділі «Оплата».'], 422);
+            }
+        } else {
+            $result = $this->meetups->register($event, $request->user());
+        }
 
         return response()->json([
             'ticket' => ['code' => $result['ticket'], 'qr' => Meetups::qr($event, $result['ticket']), 'checked_in' => false],
@@ -71,12 +92,13 @@ class CommunityMeetupController extends Controller
         ]);
     }
 
-    public function cancel(Request $request, Community $community, CommunityEvent $event): JsonResponse
+    public function cancel(Request $request, Community $community, CommunityEvent $event, EventTickets $tickets): JsonResponse
     {
         $this->guard($community, $event);
-        $this->meetups->cancel($event, $request->user());
+        $paid = DB::table('community_event_rsvps')->where('event_id', $event->id)->where('user_id', $request->user()->id)->where('paid', '>', 0)->exists();
+        $paid ? $tickets->giveBack($event, $request->user()) : $this->meetups->cancel($event, $request->user());
 
-        return response()->json(['ok' => true, 'message' => 'Реєстрацію скасовано.']);
+        return response()->json(['ok' => true, 'message' => $paid ? 'Квиток повернено, GC — на балансі.' : 'Реєстрацію скасовано.']);
     }
 
     public function checkIn(Request $request, Community $community, CommunityEvent $event): JsonResponse

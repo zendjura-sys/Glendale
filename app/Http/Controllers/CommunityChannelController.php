@@ -6,10 +6,13 @@ use App\Models\Community;
 use App\Models\CommunityChannel;
 use App\Models\CommunityChannelCategory;
 use App\Models\CommunityLog;
+use App\Models\MessageReaction;
 use App\Services\ChatCatchUp;
 use App\Services\Communities\CommunityChannels;
+use App\Services\Communities\ReactionRoles;
 use App\Services\Messenger;
 use App\Services\MessengerPresenter;
+use App\Services\Moderation\ContentFilter;
 use App\Support\Plugins\Plugins;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -60,7 +63,7 @@ class CommunityChannelController extends Controller
         $this->authorizeManage($request, $community);
         $data = $request->validate([
             'name' => ['required', 'string', 'max:40'],
-            'type' => ['required', Rule::in(CommunityChannel::TYPES)],
+            'type' => ['required', Rule::in(app(Plugins::class)->on('community_forums') ? CommunityChannel::TYPES : array_diff(CommunityChannel::TYPES, [CommunityChannel::FORUM]))],
             'category_id' => ['nullable', 'integer'],
             'topic' => ['nullable', 'string', 'max:200'],
             'is_private' => ['boolean'],
@@ -98,12 +101,36 @@ class CommunityChannelController extends Controller
     {
         $this->authorizeManage($request, $community);
         abort_unless($channel->community_id === $community->id, 404);
-        abort_if($community->channels()->where('type', '!=', CommunityChannel::VOICE)->count() <= 1 && ! $channel->isVoice(), 422, 'У спільноті має лишитися хоча б один текстовий канал.');
+        abort_if($community->channels()->whereIn('type', CommunityChannel::CHATS)->count() <= 1 && in_array($channel->type, CommunityChannel::CHATS, true), 422, 'У спільноті має лишитися хоча б один текстовий канал.');
         $this->channels->deleteChannel($channel);
         CommunityLog::record($community, $request->user(), 'channel.delete', null, '#'.$channel->name);
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Канал видалено.']);
 
         return redirect("/c/{$community->slug}/channels");
+    }
+
+    /** Повідомлення «реакція — роль» у текстовий канал чи «Оголошення» (керівники спільноти). */
+    public function rolePick(Request $request, Community $community, CommunityChannel $channel, ReactionRoles $roles): JsonResponse
+    {
+        $this->ensure();
+        app(Plugins::class)->ensure('community_roles');
+        app(Plugins::class)->ensure('message_reactions');
+        $user = $request->user();
+        abort_unless($channel->community_id === $community->id && $channel->conversation !== null, 404);
+        $channel->setRelation('community', $community);
+        abort_unless(((bool) $community->membershipFor($user)?->isManager() || $user->isStaff()) && $this->channels->canPost($channel, $user), 403);
+        $data = $request->validate([
+            'text' => ['required', 'string', 'min:2', 'max:1000'],
+            'items' => ['required', 'array', 'min:1', 'max:'.count(MessageReaction::EMOJI)],
+            'items.*.emoji' => ['required', 'string', 'distinct', Rule::in(MessageReaction::EMOJI)],
+            'items.*.role_id' => ['required', 'integer', 'distinct'],
+        ], ['items.*.emoji.distinct' => 'Одна реакція — одна роль.', 'items.*.role_id.distinct' => 'Роль уже є в списку.'], ['text' => 'текст', 'items' => 'ролі']);
+        $items = $roles->items($community, array_values(array_map(fn (array $i) => ['emoji' => (string) $i['emoji'], 'role_id' => (int) $i['role_id']], $data['items'])));
+        $this->channels->open($channel, $user);
+        $message = $this->messenger->sendRolePick($channel->conversation, $user, (string) app(ContentFilter::class)->clean(trim($data['text'])), $items);
+        CommunityLog::record($community, $user, 'channel.role_pick', null, '#'.$channel->name);
+
+        return response()->json(['message' => 'Вибір ролей надіслано в канал.', 'id' => $message->id], 201);
     }
 
     public function storeCategory(Request $request, Community $community): RedirectResponse
@@ -176,6 +203,9 @@ class CommunityChannelController extends Controller
             'community' => [...$community->toCard(), 'members_count' => $community->members_count],
             'joined' => $joined,
             'can_manage' => $this->channels->canManage($community, $user),
+            // Надіслати «роль за реакцією» може керівник там, де може писати.
+            'can_pick_roles' => $channel?->conversation_id !== null && ((bool) $membership?->isManager() || $user->isStaff())
+                && app(Plugins::class)->on('community_roles') && app(Plugins::class)->on('message_reactions') && $this->channels->canPost($channel, $user),
             'tree' => $joined ? $this->channels->tree($community, $user) : ['categories' => [], 'uncategorized' => []],
             'channel' => null,
             'active' => null,

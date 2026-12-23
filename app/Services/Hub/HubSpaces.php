@@ -79,7 +79,9 @@ class HubSpaces
             $tree = $this->channels->tree($community, $user);
             $room = fn (array $c) => $c['type'] === 'voice'
                 ? ['type' => 'voice', 'id' => $c['voice_room_id'], 'name' => $c['name'], 'people' => $c['voice'], 'href' => "/c/{$community->slug}/channels/{$c['id']}"]
-                : ['type' => $c['type'] === 'announcement' ? 'announcement' : 'text', 'id' => $c['conversation_id'], 'name' => $c['name'], 'topic' => $c['topic'], 'unread' => $c['unread'], 'private' => $c['is_private']];
+                : ($c['type'] === 'forum'
+                ? ['type' => 'forum', 'id' => $c['id'], 'name' => $c['name'], 'topic' => $c['topic'], 'unread' => 0, 'private' => $c['is_private'], 'href' => "/c/{$community->slug}/channels/{$c['id']}"]
+                : ['type' => $c['type'] === 'announcement' ? 'announcement' : 'text', 'id' => $c['conversation_id'], 'name' => $c['name'], 'topic' => $c['topic'], 'unread' => $c['unread'], 'private' => $c['is_private']]);
             if ($tree['uncategorized'] !== []) {
                 $categories[] = ['name' => 'Канали', 'rooms' => array_values(array_map($room, $tree['uncategorized']))];
             }

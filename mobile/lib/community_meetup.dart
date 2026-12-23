@@ -134,10 +134,22 @@ class _CommunityMeetupScreenState extends State<CommunityMeetupScreen> {
             SelectableText(text(ticket['code']) ?? '', style: body(20, weight: FontWeight.w700).copyWith(letterSpacing: 4, fontFamily: 'monospace')),
             const SizedBox(height: 4),
             Text(tr('Покажіть QR або код організатору на вході.'), style: body(12.5, color: muted), textAlign: TextAlign.center),
-            if (ticket['checked_in'] != true && !past)
-              TextButton(onPressed: busy ? null : () => _act(() => api.delete('$_base/register')), child: Text(tr('Скасувати реєстрацію'), style: body(13, color: muted))),
+            if (ticket['checked_in'] != true && !past && (intOf(ticket['paid']) == 0 || event['refundable'] == true))
+              TextButton(
+                onPressed: busy
+                    ? null
+                    : () async {
+                        final paid = intOf(ticket['paid']) > 0;
+                        if (paid && !await confirm(context, tr('Повернути квиток?'), text: tr('GC повернуться на баланс, а місце звільниться.'), action: tr('Повернути'))) return;
+                        await _act(() => api.delete('$_base/register'));
+                      },
+                child: Text(intOf(ticket['paid']) > 0 ? tr('Повернути квиток') : tr('Скасувати реєстрацію'), style: body(13, color: muted)),
+              ),
           ]),
         )
+      // Платні квитки в застосунку не продаються (правила Google Play): лише нейтральне пояснення.
+      else if (!past && intOf(event['ticket_price']) > 0)
+        QuietEmpty(icon: LucideIcons.ticket, text: tr('Вхід на цю зустріч за квитком. У застосунку квитки не продаються.'))
       else if (!past)
         PrimaryButton(
           label: event['full'] == true ? tr('Місць немає') : tr('Зареєструватися безкоштовно'),
