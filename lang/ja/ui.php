@@ -10,6 +10,7 @@ return [
     'pricing' => '料金',
     'contacts' => 'お問い合わせ',
     'child_safety' => '子どもの安全基準',
+    'account_deletion' => 'アカウントの削除',
     'view_original' => '原文を表示（ウクライナ語）',
     'prevail' => 'ウクライナ語版と翻訳版との間に矛盾、相違または不一致がある場合は、ウクライナ語版が優先されます。',
     'last_updated' => '最終更新日',

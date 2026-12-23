@@ -104,6 +104,8 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property Carbon|null $muted_until Тимчасовий мут на всьому сайті
  * @property string|null $mute_reason
  * @property string|null $locale
+ * @property Carbon|null $delete_at Коли акаунт буде видалено назавжди (вхід скасовує)
+ * @property bool $delete_messages Стерти й повідомлення в чатах
  * @property Carbon|null $frozen_at Заморожено власником: сторінку не видно, вхід розморожує
  * @property array<string, mixed>|null $preferences
  * @property Carbon|null $plus_until GameCon+ активний до (кеш plus_grants)
@@ -207,6 +209,8 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
             'playing_auto' => 'boolean',
             'muted_until' => 'datetime',
             'frozen_at' => 'datetime',
+            'delete_at' => 'datetime',
+            'delete_messages' => 'boolean',
             'banned_at' => 'datetime',
             'is_verified' => 'boolean',
             'account_details' => 'array',

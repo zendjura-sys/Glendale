@@ -2,6 +2,7 @@
 
 use App\Models\AppLoginRequest;
 use App\Models\SpamBlock;
+use App\Services\Account\AccountDeletion;
 use App\Services\Account\DataExporter;
 use App\Services\Analytics\ActivityMetrics;
 use App\Services\Analytics\PageAnalytics;
@@ -101,6 +102,8 @@ Schedule::command('steam:presence')->everyTwoMinutes()->withoutOverlapping(5);
 Schedule::command('i18n:translate')->dailyAt('03:20')->timezone('Europe/Kyiv')->withoutOverlapping(120)->runInBackground();
 // База «IP → країна» для блокування країн — щотижня.
 Schedule::command('geoip:update')->weeklyOn(3, '04:10')->timezone('Europe/Kyiv')->withoutOverlapping(60)->runInBackground();
+// Акаунти, у яких минуло 14 днів на роздуми.
+Schedule::call(fn () => app(AccountDeletion::class)->purgeDue())->name('accounts:purge')->hourlyAt(35)->withoutOverlapping(60);
 Schedule::call(fn () => app(ResumableUploads::class)->prune())->name('uploads:prune')->hourlyAt(50)->withoutOverlapping(30);
 Schedule::command('stories:prune')->hourly()->withoutOverlapping(30);
 // Запити «Увійти через застосунок» старші за 30 днів (до того — для аудиту).

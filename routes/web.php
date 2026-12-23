@@ -279,6 +279,7 @@ Route::get('t/{tournament}/embed', [TournamentController::class, 'embed'])->wher
 Route::get('servers/{server}/card', [ServerStatusController::class, 'embed'])->middleware(['module:servers', 'throttle:120,1'])->name('servers.card');
 Route::get('og/u/{username}.png', [OgImageController::class, 'profile'])->where('username', '[A-Za-z0-9_.]{3,32}')->middleware('throttle:120,1')->name('og.profile');
 Route::get('og/c/{slug}.png', [OgImageController::class, 'community'])->where('slug', '[A-Za-z0-9_-]{2,64}')->middleware('throttle:120,1')->name('og.community');
+Route::get('account-deletion', [LegalController::class, 'accountDeletion'])->name('legal.account-deletion');
 Route::get('child-safety', [LegalController::class, 'childSafety'])->name('legal.child-safety');
 
 // Довідка для новачків — відкрита без входу (тексти: App\Support\Help\HelpCatalog).

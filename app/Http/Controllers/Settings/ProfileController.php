@@ -6,12 +6,14 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\ProfileDeleteRequest;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
 use App\Models\UserStream;
+use App\Services\Account\AccountDeletion;
 use App\Services\Auth\DiscordOAuth;
 use App\Services\Auth\FirebaseAuth;
 use App\Services\Auth\SocialLogin;
 use App\Services\Streams\LiveStreams;
 use App\Support\Countries;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -92,17 +94,29 @@ class ProfileController extends Controller
     /**
      * Delete the user's profile.
      */
-    public function destroy(ProfileDeleteRequest $request): RedirectResponse
+    public function destroy(ProfileDeleteRequest $request, AccountDeletion $deletion): RedirectResponse|JsonResponse
     {
         $user = $request->user();
 
-        Auth::logout();
+        $deletion->confirm($user, $request->input('password'), $request->input('code'));
+        $deletion->request($user, $request->boolean('messages'));
+        if ($request->expectsJson() && ! $request->hasSession()) {
+            return response()->json(['ok' => true, 'delete_at' => $user->delete_at?->toIso8601String()]);
+        }
 
-        $user->delete();
+        Auth::logout();
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect('/');
+        return to_route('login')->with('status', 'Акаунт сховано. Через '.AccountDeletion::DAYS.' днів його буде видалено назавжди. Передумаєте — просто увійдіть.');
+    }
+
+    /** Код на пошту замість пароля (вхід через Google). */
+    public function deleteCode(Request $request, AccountDeletion $deletion): JsonResponse
+    {
+        $deletion->sendCode($request->user());
+
+        return response()->json(['ok' => true]);
     }
 }

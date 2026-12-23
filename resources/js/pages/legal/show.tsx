@@ -30,6 +30,7 @@ const PATHS = {
     refund: '/refund-policy',
     contacts: '/contacts',
     'child-safety': '/child-safety',
+    'account-deletion': '/account-deletion',
 } as const;
 
 /**

@@ -1060,7 +1060,8 @@ Route::prefix('v1')->group(function () {
             Route::post('me/avatar', [ProfileController::class, 'updateAvatar']);
             Route::delete('me/avatar', [ProfileController::class, 'destroyAvatar']);
             Route::post('me/cover', [ProfileController::class, 'updateCover']);
-            Route::delete('settings/profile', [SettingsProfileController::class, 'destroy']);
+            Route::delete('settings/profile', [SettingsProfileController::class, 'destroy'])->middleware('throttle:6,1');
+            Route::post('settings/profile/delete-code', [SettingsProfileController::class, 'deleteCode'])->middleware('throttle:3,10');
             Route::put('settings/navigation', [NavigationController::class, 'update']);
             Route::put('settings/navigation/header', [NavigationController::class, 'header']);
             Route::put('settings/navigation/order', [NavigationController::class, 'order']);

@@ -10,6 +10,7 @@ return [
     'pricing' => 'Pricing',
     'contacts' => 'Contacts',
     'child_safety' => 'Child Safety Standards',
+    'account_deletion' => 'Account deletion',
     'view_original' => 'View Original (Ukrainian)',
     'prevail' => 'These documents are drawn up in Ukrainian. In the event of any conflict, discrepancy, or inconsistency between the Ukrainian version and any translated version, the Ukrainian version shall prevail.',
     'last_updated' => 'Last updated',

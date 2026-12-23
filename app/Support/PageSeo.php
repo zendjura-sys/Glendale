@@ -175,6 +175,7 @@ class PageSeo
             'legal.contacts' => ['seoTitle' => 'Контакти', 'seoDescription' => 'Як зв’язатися з командою GameCon: підтримка, співпраця й скарги.'],
             'legal.terms' => ['seoTitle' => 'Умови використання', 'seoDescription' => 'Умови використання GameCon: правила спільноти, права й обов’язки користувачів.'],
             'legal.privacy' => ['seoTitle' => 'Політика конфіденційності', 'seoDescription' => 'Які дані збирає GameCon, навіщо і як ними керувати.'],
+            'legal.account-deletion' => ['seoTitle' => 'Видалення акаунта', 'seoDescription' => 'Як видалити акаунт GameCon, що зникає назавжди, а що зберігається за законом.'],
             'legal.child-safety' => ['seoTitle' => 'Безпека дітей', 'seoDescription' => 'Як GameCon захищає дітей і підлітків: правила, батьківський контроль і скарги.'],
             'legal.refund' => ['seoTitle' => 'Повернення коштів', 'seoDescription' => 'Як повернути кошти за GameCon+ та інші покупки.'],
             'developers.index' => ['seoTitle' => 'Розробникам', 'seoDescription' => 'API GameCon, OAuth, віджети для сайтів і Overlay SDK для ігор: підключіть свою гру чи сервіс.'],

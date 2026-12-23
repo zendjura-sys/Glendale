@@ -36,6 +36,7 @@ return [
         'privacy' => 'privacy',
         'refund-policy' => 'refund',
         'child-safety' => 'child-safety',
+        'account-deletion' => 'account-deletion',
     ],
 
     // Назви мов у перемикачі (рідною мовою).

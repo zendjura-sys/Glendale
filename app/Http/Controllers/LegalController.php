@@ -42,6 +42,11 @@ class LegalController extends Controller
      * Стандарти безпеки дітей: заборона CSAE, як повідомити, контакт відповідальних (вимога Google Play
      * для соцмереж). Публічна HTML-сторінка без входу.
      */
+    public function accountDeletion(Request $request): Response
+    {
+        return $this->document($request, 'account-deletion');
+    }
+
     public function childSafety(Request $request): Response
     {
         return $this->document($request, 'child-safety');
@@ -157,6 +162,7 @@ class LegalController extends Controller
                 'pricing' => $t('pricing'),
                 'contacts' => $t('contacts'),
                 'child_safety' => $t('child_safety'),
+                'account_deletion' => $t('account_deletion'),
                 'view_original' => $t('view_original'),
                 'prevail' => $t('prevail'),
                 // Застереження мовою майстер-версії (українською) — показується завжди.

@@ -123,9 +123,10 @@ class AccountSecurity
             $user->notify(new NewLoginNotice(self::device($agent), $ip, now('Europe/Kyiv')->format('d.m.Y H:i')));
         }
         if ($success && $user->frozen_at !== null) {
-            $user->forceFill(['frozen_at' => null])->saveQuietly();
+            $kept = $user->delete_at !== null;
+            $user->forceFill(['frozen_at' => null, 'delete_at' => null, 'delete_messages' => false])->saveQuietly();
             if ($request->hasSession()) {
-                Inertia::flash('toast', ['type' => 'success', 'message' => 'З поверненням! Акаунт розморожено.']);
+                Inertia::flash('toast', ['type' => 'success', 'message' => $kept ? 'З поверненням! Видалення акаунта скасовано.' : 'З поверненням! Акаунт розморожено.']);
             }
         }
     }

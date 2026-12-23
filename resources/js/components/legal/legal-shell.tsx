@@ -7,6 +7,7 @@ import {
     CreditCard,
     Mail,
     HeartHandshake,
+    UserX,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { SiteBackground } from '@/components/backgrounds/site-background';
@@ -20,6 +21,7 @@ export type LegalLabels = {
     pricing: string;
     contacts: string;
     child_safety: string;
+    account_deletion: string;
     view_original: string;
     prevail: string;
     prevail_en: string;
@@ -45,6 +47,7 @@ export function LegalShell({
         | 'refund'
         | 'contacts'
         | 'child-safety'
+        | 'account-deletion'
         | 'pricing';
     title: string;
     locale: string;
@@ -58,6 +61,12 @@ export function LegalShell({
         ['refund', 'refund-policy', labels.refund, ReceiptText],
         ['pricing', 'pricing', labels.pricing, CreditCard],
         ['child-safety', 'child-safety', labels.child_safety, HeartHandshake],
+        [
+            'account-deletion',
+            'account-deletion',
+            labels.account_deletion,
+            UserX,
+        ],
         ['contacts', 'contacts', labels.contacts, Mail],
     ] as const;
     return (

@@ -10,6 +10,7 @@ return [
     'pricing' => 'Preise',
     'contacts' => 'Kontakt',
     'child_safety' => 'Kinderschutzstandards',
+    'account_deletion' => 'Kontolöschung',
     'view_original' => 'Original anzeigen (Ukrainisch)',
     'prevail' => 'Im Falle von Widersprüchen, Abweichungen oder Unstimmigkeiten zwischen der ukrainischen Fassung und einer übersetzten Fassung ist die ukrainische Fassung maßgeblich.',
     'last_updated' => 'Zuletzt aktualisiert',
