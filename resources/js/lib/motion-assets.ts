@@ -4,7 +4,7 @@
  * кадру (requestIdleCallback) і лежать у пам'яті як ArrayBuffer. Кольори — з CSS-токенів теми.
  */
 
-export type MotionAsset = {
+type MotionAsset = {
     /** Шлях від кореня сайту, напр. /motion/rive/ready-toggle.riv */
     src: string;
     kind: 'rive' | 'lottie';
@@ -13,12 +13,12 @@ export type MotionAsset = {
 };
 
 /** Реєстр ассетів руху. Нові файли кладемо в public/motion/{rive,lottie}/ і додаємо сюди. */
-export const MOTION_ASSETS: Record<string, MotionAsset> = {};
+const MOTION_ASSETS: Record<string, MotionAsset> = {};
 
 const cache = new Map<string, Promise<ArrayBuffer>>();
 
 /** Буфер ассета: з пам'яті або одне завантаження на всіх (дедуплікація). */
-export function loadMotionAsset(key: string): Promise<ArrayBuffer> | null {
+function loadMotionAsset(key: string): Promise<ArrayBuffer> | null {
     const asset = MOTION_ASSETS[key];
     if (!asset) return null;
     let pending = cache.get(asset.src);

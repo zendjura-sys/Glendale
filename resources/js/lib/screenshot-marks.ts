@@ -33,7 +33,7 @@ export function normalizeRect(r: Rect): Rect {
 }
 
 /** Розмір «пікселя» розмиття: ніки не прочитати, але видно, що там щось було. */
-export function blurCell(rect: Rect): number {
+function blurCell(rect: Rect): number {
     return Math.max(6, Math.round(Math.min(rect.w, rect.h) / 6));
 }
 

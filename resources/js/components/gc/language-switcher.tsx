@@ -15,7 +15,7 @@ import { tr } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
 /** Зміна мови зберігається і сторінка завантажується повністю: словник і переклад приходять разом. */
-export function setLocale(code: string) {
+function setLocale(code: string) {
     void api('POST', '/locale', { locale: code })
         .then(() => window.location.reload())
         .catch((error: unknown) => {

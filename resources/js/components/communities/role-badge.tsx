@@ -8,7 +8,7 @@ import {
 import { tr } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
-export const BADGE_COLORS = [
+const BADGE_COLORS = [
     'indigo',
     'sky',
     'emerald',
@@ -17,9 +17,9 @@ export const BADGE_COLORS = [
     'violet',
 ] as const;
 
-export type BadgeColor = (typeof BADGE_COLORS)[number];
+type BadgeColor = (typeof BADGE_COLORS)[number];
 
-export const badgeTone: Record<BadgeColor, string> = {
+const badgeTone: Record<BadgeColor, string> = {
     indigo: 'bg-gc-indigo/15 text-sky-400',
     sky: 'bg-gc-blue/15 text-gc-sky',
     emerald: 'bg-gc-mint/15 text-gc-mint',

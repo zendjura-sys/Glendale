@@ -39,7 +39,7 @@ export type VoiceVideoTile = {
     el: HTMLVideoElement;
 };
 
-export type VoiceState = {
+type VoiceState = {
     status: 'idle' | 'connecting' | 'connected';
     kind: 'room' | 'call' | 'show' | 'broadcast' | null;
     /** Голосова кімната / шоу / LiveCast. */
@@ -86,7 +86,7 @@ const initial: VoiceState = {
 };
 
 /** Налаштування голосу людини (сервер: /voice/settings). */
-export type VoiceSettings = {
+type VoiceSettings = {
     ptt: boolean;
     ptt_key: string;
     noise: boolean;
@@ -110,7 +110,7 @@ let settings: VoiceSettings = {
 let settingsLoaded = false;
 const settingsListeners = new Set<() => void>();
 
-export async function loadVoiceSettings(): Promise<VoiceSettings> {
+async function loadVoiceSettings(): Promise<VoiceSettings> {
     if (settingsLoaded) return settings;
     try {
         settings = await api<VoiceSettings>('GET', '/voice/settings');
@@ -120,10 +120,6 @@ export async function loadVoiceSettings(): Promise<VoiceSettings> {
         // Гість чи мережа — лишаються типові.
     }
 
-    return settings;
-}
-
-export function voiceSettings(): VoiceSettings {
     return settings;
 }
 
@@ -137,28 +133,6 @@ export function useVoiceSettings(): VoiceSettings {
         () => settings,
         () => settings,
     );
-}
-
-/** Зберегти налаштування (частково). Рація й гучність застосовуються одразу. */
-export async function saveVoiceSettings(patch: Partial<VoiceSettings>) {
-    settings = {
-        ...settings,
-        ...patch,
-        volumes: patch.volumes
-            ? { ...settings.volumes, ...patch.volumes }
-            : settings.volumes,
-    };
-    settingsListeners.forEach((l) => l());
-    applyVolumes();
-    syncPtt();
-    try {
-        settings = await api<VoiceSettings>('PUT', '/voice/settings', patch);
-        settingsListeners.forEach((l) => l());
-    } catch (e) {
-        toast.error(
-            e instanceof ApiError ? e.message : tr('Не вдалося зберегти'),
-        );
-    }
 }
 
 /** Гучність людини в розмові 0–200 % (запам’ятовується для неї в усіх кімнатах). */
@@ -196,12 +170,7 @@ function applyVolumes() {
 /** «Тиха кімната» — говорять лише рацією. */
 let quietRoom = false;
 
-export function setQuietRoom(quiet: boolean) {
-    quietRoom = quiet;
-    syncPtt();
-}
-
-export function pttActive(): boolean {
+function pttActive(): boolean {
     return settings.ptt || quietRoom;
 }
 
@@ -248,7 +217,7 @@ function syncPtt() {
 }
 
 /** Рація: мікрофон увімкнено, поки клавішу (чи кнопку) затиснуто. */
-export function pushToTalk(down: boolean) {
+function pushToTalk(down: boolean) {
     if (!room || state.micBlocked || pttHeld === down) return;
     pttHeld = down;
     void setMic(down);
@@ -729,7 +698,7 @@ function canShareScreen(): boolean {
 }
 
 /** Сильний шумодав (RNNoise / DeepFilterNet) на свій мікрофон; змінюється одразу, без перепідключення. */
-export async function applyNoiseNow(): Promise<NoiseLevel> {
+async function applyNoiseNow(): Promise<NoiseLevel> {
     const track = room?.localParticipant.getTrackPublication(
         'microphone' as Track.Source,
     )?.track as LocalAudioTrack | undefined;
@@ -837,25 +806,4 @@ export function toggleScreenShare() {
         return;
     }
     void setScreenShare(!state.screenShareOn);
-}
-
-/** Ключ розмови для «живих» функцій (субтитри, звуки): room-1, call-2, show-3, livecast-4. */
-export function voiceKey(v: VoiceState = state): string | null {
-    if (v.status !== 'connected') return null;
-    if (v.kind === 'room' && v.roomId) return `room-${v.roomId}`;
-    if (v.kind === 'call' && v.callId) return `call-${v.callId}`;
-    if (v.kind === 'show' && v.roomId) return `show-${v.roomId}`;
-    if (v.kind === 'broadcast' && v.roomId) return `livecast-${v.roomId}`;
-
-    return null;
-}
-
-/** Свій мікрофон (для субтитрів: шматки мовлення йдуть на розпізнавання). */
-export function localMicTrack(): MediaStreamTrack | null {
-    if (!room || !state.micOn) return null;
-    for (const pub of room.localParticipant.audioTrackPublications.values()) {
-        if (pub.track?.mediaStreamTrack) return pub.track.mediaStreamTrack;
-    }
-
-    return null;
 }

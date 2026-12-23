@@ -99,7 +99,7 @@ export function TypeCarousel({
     );
 }
 
-export type CatalogView = 'grid' | 'list';
+type CatalogView = 'grid' | 'list';
 
 const VIEW_KEY = 'gc.cinema.view';
 

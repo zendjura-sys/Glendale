@@ -2,7 +2,7 @@ import { useReducedMotion } from 'motion/react';
 import { cn } from '@/lib/utils';
 
 /** Ті самі ключі, що в App\Support\Stickers. */
-export const STICKERS = [
+const STICKERS = [
     { key: 'gg', emoji: '🏆' },
     { key: 'fire', emoji: '🔥' },
     { key: 'heart', emoji: '💜' },
@@ -47,7 +47,7 @@ export function StickerPicker({
 }
 
 /** Відеостікер WebM (решта — картинки, зокрема анімовані GIF і WebP). */
-export function isVideoSticker(url: string | null | undefined): boolean {
+function isVideoSticker(url: string | null | undefined): boolean {
     return !!url && /\.webm(\?|$)/i.test(url);
 }
 

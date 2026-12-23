@@ -10,7 +10,7 @@ import {
 import { tr } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
-export const CHAT_BACKGROUNDS = [
+const CHAT_BACKGROUNDS = [
     'aurora',
     'midnight',
     'dusk',
@@ -21,7 +21,7 @@ export const CHAT_BACKGROUNDS = [
     'waves',
 ] as const;
 
-export type ChatBackgroundValue = {
+type ChatBackgroundValue = {
     preset: string | null;
     image: string | null;
 } | null;

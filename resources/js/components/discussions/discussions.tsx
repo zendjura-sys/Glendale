@@ -41,7 +41,7 @@ export type DiscussionCard = {
     can_edit: boolean;
     can_moderate: boolean;
 };
-export type Embed = {
+type Embed = {
     type: string;
     id: number;
     label: string;
@@ -711,7 +711,7 @@ const TYPES: Record<string, string> = {
 };
 
 /** Вбудовані картки (фільм, гра, сервер, трек…) у темі чи відповіді. */
-export function EmbedCards({ embeds }: { embeds?: Embed[] }) {
+function EmbedCards({ embeds }: { embeds?: Embed[] }) {
     if (!embeds?.length) return null;
     return (
         <div className="mt-2 grid gap-2 sm:grid-cols-2">

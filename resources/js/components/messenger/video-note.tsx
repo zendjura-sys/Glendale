@@ -7,7 +7,7 @@ import { tr } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type { ChatAttachment } from '@/types';
 
-export const VIDEO_NOTE_MAX_SECONDS = 60;
+const VIDEO_NOTE_MAX_SECONDS = 60;
 
 /** Кружок у чаті: беззвучне прев’ю по колу; дотик — зі звуком від початку, ще дотик — пауза. */
 export function VideoNotePlayer({

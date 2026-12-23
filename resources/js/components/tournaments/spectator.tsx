@@ -37,7 +37,7 @@ export type Mvp = {
     mvp_id: number | null;
 } | null;
 
-export type LiveMatch = {
+type LiveMatch = {
     id: number;
     a: EntryCard | null;
     b: EntryCard | null;

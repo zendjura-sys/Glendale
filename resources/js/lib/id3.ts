@@ -1,7 +1,7 @@
 /**
  * Мінімальний парсер тегів ID3v2.3/2.4: назва, виконавець, альбом, жанр, обкладинка.
  */
-export type AudioTags = {
+type AudioTags = {
     title?: string;
     artist?: string;
     album?: string;

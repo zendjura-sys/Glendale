@@ -5,7 +5,7 @@ import type { HTMLAttributes } from 'react';
 import { forwardRef, useCallback, useImperativeHandle, useRef } from 'react';
 import { cn } from '@/lib/utils';
 
-export interface UsersRoundIconHandle {
+interface UsersRoundIconHandle {
     startAnimation: () => void;
     stopAnimation: () => void;
 }

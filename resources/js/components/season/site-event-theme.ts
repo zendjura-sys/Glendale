@@ -1,7 +1,7 @@
 import { tr } from '@/lib/i18n';
 
 /** Кольори обкладинки події за темою сезонних прикрас. */
-export const EVENT_THEMES: Record<string, string[]> = {
+const EVENT_THEMES: Record<string, string[]> = {
     none: ['#4f46e5', '#0ea5e9'],
     newyear: ['#0c4a6e', '#38bdf8', '#e0f2fe'],
     valentine: ['#9f1239', '#fb7185'],

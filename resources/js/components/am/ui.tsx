@@ -418,30 +418,6 @@ export function EmptyNote({
     );
 }
 
-/** Червона кнопка-«пігулка» (дії на кшталт «Завантажити музику»). */
-export function AccentButton({
-    children,
-    onClick,
-    className,
-}: {
-    children: ReactNode;
-    onClick?: () => void;
-    className?: string;
-}) {
-    return (
-        <button
-            type="button"
-            onClick={onClick}
-            className={cn(
-                'am-headline inline-flex h-11 items-center justify-center gap-2 rounded-full bg-[var(--am-accent)] px-5 text-white transition hover:brightness-110 active:scale-[0.98]',
-                className,
-            )}
-        >
-            {children}
-        </button>
-    );
-}
-
 /** Кругла кнопка в шапці (⋯, + тощо). */
 export function CircleButton({
     children,

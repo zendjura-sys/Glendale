@@ -44,7 +44,7 @@ const palettes = [
 ];
 
 /** Кольори рамок свят — ті самі, що в застосунку (eventFrameColors). */
-export const EVENT_FRAMES: Record<string, string[]> = {
+const EVENT_FRAMES: Record<string, string[]> = {
     newyear: ['#ef4444', '#22c55e', '#facc15'],
     valentine: ['#ef4444', '#f87171'],
     easter: ['#facc15', '#34d399', '#38bdf8'],

@@ -13,7 +13,7 @@ const time = (iso: string) =>
     });
 
 /** Чому зараз саме цей режим (правило, пристрій, ручне перемикання). */
-export function modeSourceLabel(s: ModeSwitch): string | null {
+function modeSourceLabel(s: ModeSwitch): string | null {
     if (s.source === 'manual' && s.until)
         return tr('Перемкнуто вручну до {time}', { time: time(s.until) });
     if (s.source === 'rule') return tr('Діє правило «Режим за обставинами»');

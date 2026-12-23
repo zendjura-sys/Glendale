@@ -85,10 +85,6 @@ async function deepProcessor(
     >;
 }
 
-/** Чи треба браузерний шумодав: для rnnoise/deep — ні, щоб не обробляти голос двічі. */
-export const browserNoise = (on: boolean, level: NoiseLevel): boolean =>
-    on && level === 'standard';
-
 /**
  * Ставить обробник на мікрофон. Повертає рівень, який реально працює.
  * `deepUrl` — адреса файлів DeepFilterNet на нашому сервері (null — модель ще не завантажена).

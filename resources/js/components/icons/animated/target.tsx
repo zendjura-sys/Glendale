@@ -6,7 +6,7 @@ import { forwardRef, useCallback, useImperativeHandle, useRef } from 'react';
 
 import { cn } from '@/lib/utils';
 
-export interface TargetIconHandle {
+interface TargetIconHandle {
     startAnimation: () => void;
     stopAnimation: () => void;
 }

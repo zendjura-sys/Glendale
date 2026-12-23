@@ -111,7 +111,7 @@ export const SKIN_PALETTES: SkinPalette[] = [
     },
 ];
 
-export type HeadShape = {
+type HeadShape = {
     id: string;
     name: string;
     head: string;
@@ -161,7 +161,7 @@ export const EARS_GEOMETRY = {
         'M 235 150 C 243 149, 245 160, 241 172 C 239 178, 235 180, 233 176 Z',
 };
 
-export type NosePreset = {
+type NosePreset = {
     id: string;
     name: string;
     bridgeShadow: string;
@@ -224,7 +224,7 @@ export const NOSE_PRESETS: NosePreset[] = [
     },
 ];
 
-export type MouthPreset = {
+type MouthPreset = {
     id: string;
     name: string;
     upperLip: string;
@@ -307,7 +307,7 @@ export const LIP_TINTS = [
     '#3F1D2B',
 ];
 
-export type HairPreset = {
+type HairPreset = {
     id: string;
     name: string;
     back: string;
@@ -1077,7 +1077,7 @@ export const GENTLEMAN_SETS = [
     },
 ];
 
-export type Accessory = {
+type Accessory = {
     id: string;
     name: string;
     frame?: string;

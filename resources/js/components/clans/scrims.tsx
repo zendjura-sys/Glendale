@@ -92,7 +92,7 @@ function Side({ side, right = false }: { side: ScrimSide; right?: boolean }) {
 }
 
 /** Один скрім: сторони, час чи рахунок і лише ті дії, що доречні зараз. */
-export function ScrimRow({ scrim, base }: { scrim: Scrim; base: string }) {
+function ScrimRow({ scrim, base }: { scrim: Scrim; base: string }) {
     const [form, setForm] = useState<'time' | 'score' | null>(null);
     const [time, setTime] = useState('');
     const [score, setScore] = useState({ home: '', away: '' });

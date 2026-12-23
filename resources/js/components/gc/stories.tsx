@@ -24,7 +24,7 @@ import { cn } from '@/lib/utils';
 import type { UserCard } from '@/types';
 import { tr } from '@/lib/i18n';
 
-export type StoryItem = {
+type StoryItem = {
     id: number;
     media_type: 'image' | 'video';
     url: string;
@@ -37,14 +37,14 @@ export type StoryItem = {
     poll?: StoryPoll | null;
 };
 
-export type StoryPoll = {
+type StoryPoll = {
     question: string;
     options: { text: string; votes: number | null; percent: number | null }[];
     voted: number | null;
     total: number | null;
 };
 
-export type StoryGroup = {
+type StoryGroup = {
     user: UserCard;
     own: boolean;
     all_seen: boolean;

@@ -4,8 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { UserAvatar } from '@/components/gc/user-avatar';
 import { api } from '@/lib/api';
 import { tr } from '@/lib/i18n';
-import { Headphones } from 'lucide-react';
-import { playFrom } from '@/lib/player';
+
 import type { TrackCard, UserCard } from '@/types';
 
 type Contact = UserCard & {
@@ -226,79 +225,6 @@ export function ContactsRow({ data }: { data: RailData }) {
                     </li>
                 ))}
             </ul>
-        </section>
-    );
-}
-
-export function Contacts({ data }: { data: RailData }) {
-    if (data.contacts.length === 0) return null;
-
-    return (
-        <section>
-            <Heading title={tr('Контакти')} count={data.contacts_total} />
-            <div className="gc-solid space-y-0.5 rounded-2xl p-2">
-                {data.contacts.map((contact) => (
-                    <div
-                        key={contact.id}
-                        className="flex items-center gap-1 rounded-xl transition hover:bg-[var(--gc-l3)]"
-                    >
-                        <Link
-                            href={
-                                contact.chat_id
-                                    ? `/messages/${contact.chat_id}`
-                                    : `/${contact.username}`
-                            }
-                            className="flex min-w-0 flex-1 items-center gap-3 px-2 py-2 text-sm font-medium text-white"
-                        >
-                            <UserAvatar user={contact} size="sm" />
-                            <span className="min-w-0 flex-1">
-                                <span className="block truncate">
-                                    {contact.name}
-                                </span>
-                                {contact.listening && (
-                                    <span className="block truncate text-xs font-normal text-primary">
-                                        ♪ {contact.listening.track.title} —{' '}
-                                        {contact.listening.track.artist}
-                                    </span>
-                                )}
-                            </span>
-                            {contact.unread > 0 && (
-                                <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1.5 text-[11px] font-bold text-white tabular-nums">
-                                    {contact.unread}
-                                </span>
-                            )}
-                        </Link>
-                        {contact.listening && (
-                            <button
-                                type="button"
-                                onClick={() =>
-                                    void playFrom(
-                                        [contact.listening!.track],
-                                        0,
-                                        contact.listening!.position,
-                                        true,
-                                        {
-                                            label: tr('Разом з {name}', {
-                                                name:
-                                                    contact.first_name ||
-                                                    contact.name,
-                                            }),
-                                            href: `/${contact.username}`,
-                                        },
-                                    )
-                                }
-                                aria-label={tr('Слухати разом з {name}', {
-                                    name: contact.name,
-                                })}
-                                title={tr('Слухати разом')}
-                                className="mr-1 grid size-8 shrink-0 place-items-center rounded-lg text-primary hover:bg-white/[0.08]"
-                            >
-                                <Headphones className="size-4" />
-                            </button>
-                        )}
-                    </div>
-                ))}
-            </div>
         </section>
     );
 }

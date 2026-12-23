@@ -55,7 +55,7 @@ export type EntryCard = {
     family: boolean;
 };
 
-export const statusLabel: Record<TournamentStatus, string> = {
+const statusLabel: Record<TournamentStatus, string> = {
     open: tr('Реєстрація'),
     running: tr('Триває'),
     finished: tr('Завершено'),

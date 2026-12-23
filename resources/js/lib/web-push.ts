@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 
-export type WebPushState = {
+type WebPushState = {
     /** Браузер уміє Web Push (на iPhone — лише сайт, доданий на головний екран). */
     supported: boolean;
     permission: NotificationPermission | 'unsupported';

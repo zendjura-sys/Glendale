@@ -18,7 +18,7 @@ import { cn } from '@/lib/utils';
 import type { MovieCard, MovieFeatured } from '@/types';
 
 /** Банер-карусель рекомендованих тайтлів: банер — тло, текст і кнопки поверх. */
-export function durationLabel(minutes: number | null) {
+function durationLabel(minutes: number | null) {
     if (!minutes) return null;
     const h = Math.floor(minutes / 60);
     const m = minutes % 60;

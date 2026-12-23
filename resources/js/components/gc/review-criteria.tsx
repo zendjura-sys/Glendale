@@ -1,11 +1,11 @@
 import { tr } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
-export type CriteriaKind = 'game' | 'movie';
+type CriteriaKind = 'game' | 'movie';
 export type Criteria = Record<string, number>;
 
 /** Критерії оцінки (як у App\Support\ReviewCriteria). */
-export const CRITERIA = (kind: CriteriaKind): [string, string][] =>
+const CRITERIA = (kind: CriteriaKind): [string, string][] =>
     kind === 'game'
         ? [
               ['story', tr('Сюжет')],

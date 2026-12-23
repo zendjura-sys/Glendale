@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { voiceBitrate } from '@/lib/data-saver';
 
-export type VoiceRecording = {
+type VoiceRecording = {
     blob: Blob;
     duration: number;
     waveform: number[];
@@ -14,7 +14,7 @@ const MIME_TYPES = [
     'audio/mp4',
 ];
 
-export const MAX_VOICE_SECONDS = 600;
+const MAX_VOICE_SECONDS = 600;
 const WAVEFORM_BARS = 48;
 const LIVE_BARS = 36;
 

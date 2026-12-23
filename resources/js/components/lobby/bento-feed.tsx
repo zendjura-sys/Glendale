@@ -11,7 +11,7 @@ import { MediaCarouselContext } from '@/components/gc/media-grid';
  * Форма клітинки бенто за вмістом запису: горизонтальне фото чи мозаїка — широка (2 колонки),
  * вертикальне фото, опитування, короткий текст — звичайна. Висоту дає сам вміст (без розтягування).
  */
-export function bentoShape(post: PostItem): 'wide' | 'normal' {
+function bentoShape(post: PostItem): 'wide' | 'normal' {
     const media = post.attachments ?? [];
     const first = media[0];
     if (first?.width && first.height) {
@@ -103,7 +103,7 @@ export function BentoCell({
 }
 
 /** Проміжок між картками бенто, px (DESIGN.md, «Лобі»). */
-export const BENTO_GAP = 16;
+const BENTO_GAP = 16;
 
 /**
  * Живий блок лобі: клітинка бенто з міткою в куті — що відбувається зараз

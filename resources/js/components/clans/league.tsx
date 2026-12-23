@@ -899,7 +899,7 @@ const LINEUP_TONE = {
  * Склад на матч: лідер обирає основу й заміни з учасників клану, гравці відповідають
  * «Буду» / «Не зможу» з приміткою (коли вільні). Видно, скільки основних підтвердили.
  */
-export function LineupBlock({
+function LineupBlock({
     base,
     lineup,
     members,

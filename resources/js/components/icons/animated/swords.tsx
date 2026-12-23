@@ -6,7 +6,7 @@ import { forwardRef, useCallback, useImperativeHandle, useRef } from 'react';
 
 import { cn } from '@/lib/utils';
 
-export interface SwordsIconHandle {
+interface SwordsIconHandle {
     startAnimation: () => void;
     stopAnimation: () => void;
 }

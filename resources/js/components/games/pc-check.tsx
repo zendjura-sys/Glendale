@@ -326,7 +326,7 @@ function Mark({ state }: { state: State }) {
 }
 
 /** Збірка ПК: одна на акаунт, використовується на сторінках усіх ігор. */
-export function PcDialog({
+function PcDialog({
     open,
     onOpenChange,
     onSaved,

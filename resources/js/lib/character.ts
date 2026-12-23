@@ -42,7 +42,7 @@ export type CharacterConfig = {
 
 export type CharacterPart = keyof CharacterConfig;
 
-export const PARTS: Record<CharacterPart, number> = {
+const PARTS: Record<CharacterPart, number> = {
     skin: 10,
     freckles: 2,
     blush: 2,
@@ -73,7 +73,7 @@ export const PARTS: Record<CharacterPart, number> = {
     mouthY: 21,
 };
 
-export const DEFAULT_CHARACTER: CharacterConfig = {
+const DEFAULT_CHARACTER: CharacterConfig = {
     skin: 5,
     freckles: 0,
     blush: 0,
@@ -208,16 +208,6 @@ export function shade(hex: string, amount: number): string {
     const b = f(n & 255);
 
     return `#${((r << 16) | (g << 8) | b).toString(16).padStart(6, '0')}`;
-}
-
-/** Змішати два кольори (t — частка другого). */
-export function mix(a: string, b: string, t: number): string {
-    const pa = parseInt(a.slice(1), 16);
-    const pb = parseInt(b.slice(1), 16);
-    const ch = (s: number) =>
-        Math.round(((pa >> s) & 255) * (1 - t) + ((pb >> s) & 255) * t);
-
-    return `#${((ch(16) << 16) | (ch(8) << 8) | ch(0)).toString(16).padStart(6, '0')}`;
 }
 
 export type VoiceReading = { level: number; pitch: number };

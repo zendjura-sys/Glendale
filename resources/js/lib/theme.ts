@@ -6,11 +6,7 @@
 export type ThemePref = 'system' | 'dark' | 'light' | 'schedule';
 
 /** Чи зараз «темний» час за розкладом (місцевий час пристрою; проміжок може переходити через північ). */
-export function isDarkTime(
-    from: string,
-    to: string,
-    now = new Date(),
-): boolean {
+function isDarkTime(from: string, to: string, now = new Date()): boolean {
     const m = now.getHours() * 60 + now.getMinutes();
     const p = (s: string) => {
         const [h, mm] = s.split(':').map(Number);

@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from 'react';
 const PREFIX = 'gc-draft:';
 const EVENT = 'gc-drafts';
 
-export function readDraft(key: string): string {
+function readDraft(key: string): string {
     try {
         return window.localStorage.getItem(PREFIX + key) ?? '';
     } catch {

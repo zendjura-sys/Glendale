@@ -32,7 +32,7 @@ export const WIDGET_SECTIONS: Record<string, string[]> = {
     media: ['music', 'cinema'],
 };
 
-export type DockItem = {
+type DockItem = {
     key: string;
     href: string;
     icon: string;
@@ -52,7 +52,7 @@ type LiveSlot = {
  * Живі кнопки дока: з’являються лише за обставин (друзі в голосі, друзі в грі, догана в сім’ї,
  * нагорода за серію). Немає обставини — немає кнопки. Дані — /me/rail і /ready.
  */
-export function useLiveSlots(): LiveSlot[] {
+function useLiveSlots(): LiveSlot[] {
     const { data } = useRail();
     const readyOn = usePlugin('ready_to_play');
     const [ready, setReady] = useState(0);
@@ -145,7 +145,7 @@ export function LiveChips() {
 }
 
 /** Відкрити вікно нового допису з будь-якого місця (док «+», картка «Поділитися моментом»). */
-export function openComposer() {
+function openComposer() {
     window.dispatchEvent(new Event('gc:compose-open'));
 }
 

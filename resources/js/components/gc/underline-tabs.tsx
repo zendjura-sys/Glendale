@@ -6,7 +6,7 @@ import { navPrefetch } from '@/lib/prefetch';
 import { cn } from '@/lib/utils';
 import { centerInRow } from '@/lib/scroll-row';
 
-export type UnderlineTab = {
+type UnderlineTab = {
     key: string;
     label: ReactNode;
     href?: string;

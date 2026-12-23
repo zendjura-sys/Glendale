@@ -90,7 +90,7 @@ export function useChatRooms(): ChatRoomLink[] {
 }
 
 /** «Загальне обговорення» → «загальне-обговорення»: так кімнату пишуть після #. */
-export function roomSlug(name: string): string {
+function roomSlug(name: string): string {
     return name
         .trim()
         .toLowerCase()

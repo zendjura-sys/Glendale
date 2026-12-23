@@ -60,7 +60,7 @@ export const LANGUAGE_LABELS: Record<string, string> = {
     de: 'Deutsch',
 };
 
-export function reasonLabel(reason: MatchReason): string {
+function reasonLabel(reason: MatchReason): string {
     switch (reason.type) {
         case 'game':
             return tr('Обидва граєте в {game}', { game: reason.name });

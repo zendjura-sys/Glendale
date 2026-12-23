@@ -17,10 +17,10 @@ export const CONTENT_CACHE = '1m';
  * Постійна навігація на ПК: mount + hover.
  * На телефоні див. navPrefetch() → false.
  */
-export const NAV_PREFETCH: LinkPrefetchOption[] = ['mount', 'hover'];
+const NAV_PREFETCH: LinkPrefetchOption[] = ['mount', 'hover'];
 
 /** Картки в контенті на ПК: hover. */
-export const CONTENT_PREFETCH: LinkPrefetchOption = 'hover';
+const CONTENT_PREFETCH: LinkPrefetchOption = 'hover';
 
 const COARSE_MQ = '(hover: none) and (pointer: coarse)';
 
@@ -38,7 +38,7 @@ export function isCoarsePointer(): boolean {
 }
 
 /** Чи можна гріти сторінки зараз (не телефон, не data-saver). */
-export function canPrefetch(): boolean {
+function canPrefetch(): boolean {
     if (typeof window === 'undefined') return false;
     if (isCoarsePointer()) return false;
     if (browserSaveData()) return false;
@@ -73,10 +73,7 @@ function sameOriginPath(href: string): string | null {
 }
 
 /** Підтягнути GET-сторінку в кеш Inertia (без переходу). */
-export function warm(
-    href: string,
-    cacheFor: string | number = CONTENT_CACHE,
-): void {
+function warm(href: string, cacheFor: string | number = CONTENT_CACHE): void {
     if (!canPrefetch()) return;
     const path = sameOriginPath(href);
     if (!path) return;

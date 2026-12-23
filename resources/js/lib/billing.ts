@@ -68,11 +68,6 @@ export function perPeriod(days: number): string {
     return tr('/ {n} дн.', { n: days });
 }
 
-/** Ціна тарифу в гривнях; 0 — тарифу немає. */
-export function usePrice(product: string): number {
-    return useProducts()[product]?.price ?? 0;
-}
-
 /** Порівнюємо рік із 12 місячними платежами. Ціни на вході в ₴, результат у копійках. */
 export function annualSavings(monthly?: number, annual?: number) {
     const fullYear =

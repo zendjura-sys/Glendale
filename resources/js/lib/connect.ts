@@ -523,7 +523,7 @@ function optimistic(
 }
 
 /** Команда пристрою; перемотка й гучність — із затримкою, щоб повзунок не засипав сервер. */
-export function sendCommand(
+function sendCommand(
     target: string,
     action: Exclude<ConnectAction, 'transfer'>,
     value: number | null = null,
@@ -580,7 +580,7 @@ export async function transferTo(target: string) {
 /* ------------------------------------------------------------------ */
 
 /** Позиція зараз: остання відома плюс скільки минуло, поки грає. */
-export function remotePosition(state: ConnectState, now: number): number {
+function remotePosition(state: ConnectState, now: number): number {
     const elapsed = state.playing
         ? Math.max(0, (now - Date.parse(state.updated_at)) / 1000)
         : 0;
@@ -597,7 +597,7 @@ export function useOtherDevices(): ConnectDevice[] {
 }
 
 /** Пристрій, що грає деінде, коли ця вкладка мовчить, — плеєр переходить у віддалений режим. */
-export function useRemote(): ConnectDevice | null {
+function useRemote(): ConnectDevice | null {
     const { devices, activeId } = useConnect();
     const local = usePlayer();
     if (local.playing || !activeId || activeId === deviceId) return null;
@@ -606,7 +606,7 @@ export function useRemote(): ConnectDevice | null {
     return device?.state?.track ? device : null;
 }
 
-export type Playback = Omit<PlayerState, 'current'> & {
+type Playback = Omit<PlayerState, 'current'> & {
     current: TrackCard | null;
     /** Пристрій, яким керуємо (null — грає тут). */
     remote: ConnectDevice | null;

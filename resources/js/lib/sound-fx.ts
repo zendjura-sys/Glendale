@@ -27,7 +27,7 @@ function audio(): AudioContext | null {
 }
 
 /** Чи дозволені звуки: налаштування людини й «менше руху». */
-export function soundsEnabled(): boolean {
+function soundsEnabled(): boolean {
     try {
         if (localStorage.getItem(SETTING) === 'off') return false;
     } catch {

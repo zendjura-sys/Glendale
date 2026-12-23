@@ -14,7 +14,7 @@ import { tr } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
 /** Помилка від /admin/spellcheck: позиції — у символах JavaScript (UTF-16). */
-export type SpellIssue = {
+type SpellIssue = {
     offset: number;
     length: number;
     word: string;

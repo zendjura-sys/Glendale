@@ -1,4 +1,4 @@
-import { Link, usePage } from '@inertiajs/react';
+import { Link } from '@inertiajs/react';
 import {
     History,
     Clapperboard,
@@ -53,7 +53,7 @@ type LiveCastStream = {
     cohosts?: UserCard[];
 };
 
-export type ContinueItem = {
+type ContinueItem = {
     kind: 'movie' | 'track' | 'game' | 'draft';
     title: string;
     hint: string;
@@ -62,7 +62,7 @@ export type ContinueItem = {
     track?: TrackCard | null;
 };
 
-export type SideWidgetsData = {
+type SideWidgetsData = {
     continue?: ContinueItem[];
     music: { mode: 'recent' | 'new'; tracks: TrackCard[] } | null;
     cinema: {
@@ -119,7 +119,7 @@ export function useSideWidgets(enabled = true): SideWidgetsData | null {
 }
 
 /** Чи підходить ширина екрана (для колонок віджетів, що видно лише на певних ширинах). */
-export function useMedia(query: string): boolean {
+function useMedia(query: string): boolean {
     const [match, setMatch] = useState(false);
     useEffect(() => {
         const mq = window.matchMedia(query);
@@ -500,7 +500,7 @@ function LiveCastCard({
 }
 
 /** Порядок віджетів; нові додаються сюди — і самі заповнюють вільні колонки. */
-export const WIDGET_ORDER = [
+const WIDGET_ORDER = [
     'continue',
     'gamecast',
     'livecast',
@@ -508,7 +508,7 @@ export const WIDGET_ORDER = [
     'cinema',
     'giveaways',
 ] as const;
-export type WidgetKey = (typeof WIDGET_ORDER)[number];
+type WidgetKey = (typeof WIDGET_ORDER)[number];
 
 function ContinueCard({
     items,
@@ -690,49 +690,6 @@ export function SideWidgets({
 /** Без «Продовжити» — у стрічці воно вже стоїть угорі окремим блоком. */
 const exceptContinue = (onFeed: boolean): readonly WidgetKey[] =>
     onFeed ? WIDGET_ORDER.filter((k) => k !== 'continue') : WIDGET_ORDER;
-
-/**
- * Дві колонки (планшет і невеликий ПК, 768–1279): віджети в лівій колонці під «Офіційним застосунком».
- * На ширших екранах тут нічого — віджети в третій (і четвертій) колонці.
- */
-export function DockWidgets() {
-    const { url } = usePage();
-    const on = useMedia('(min-width: 768px) and (max-width: 1279px)');
-    const data = useSideWidgets(on);
-    if (!on) return null;
-
-    return (
-        <SideWidgets
-            data={data}
-            only={exceptContinue(url.startsWith('/feed'))}
-            className="mt-1 space-y-3"
-        />
-    );
-}
-
-/**
- * Четверта колонка (2400+): у стрічці — друга половина віджетів (перша — у третій колонці),
- * на інших сторінках третьої колонки немає, тож тут усі віджети.
- */
-export function RailWidgets() {
-    const { url } = usePage();
-    const on = useMedia('(min-width: 2400px)');
-    const data = useSideWidgets(on);
-    if (!on) return null;
-    const onFeed = url.startsWith('/feed');
-
-    return (
-        <SideWidgets
-            data={data}
-            only={
-                onFeed
-                    ? (['music', 'cinema', 'giveaways'] as const)
-                    : WIDGET_ORDER
-            }
-            className="space-y-4"
-        />
-    );
-}
 
 /** Третя колонка стрічки: на 3 колонках — усі віджети, на 4 — LiveCast + GameCast. */
 export function FeedColumnWidgets({

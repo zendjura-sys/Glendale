@@ -5,7 +5,7 @@ import type { ChatMessage, OutgoingMessage } from '@/types/messenger';
  * не зберігаємо — вони завеликі для сховища). Переживає перезавантаження сторінки:
  * щойно мережа повернеться, повідомлення підуть самі.
  */
-export type OutboxItem = {
+type OutboxItem = {
     localId: string;
     message: OutgoingMessage;
     replyTo: number | null;
@@ -14,7 +14,7 @@ export type OutboxItem = {
 
 const key = (conversationId: number) => `gc.outbox.${conversationId}`;
 
-export function storable(message: OutgoingMessage): boolean {
+function storable(message: OutgoingMessage): boolean {
     if (message.kind === 'sticker' || message.kind === 'contact') return true;
 
     return (

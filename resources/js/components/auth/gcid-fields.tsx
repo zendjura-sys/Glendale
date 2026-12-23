@@ -6,7 +6,7 @@ import { tr } from '@/lib/i18n';
 type Errors = Partial<Record<string, string>>;
 
 /** Найпізніша дата народження, з якою можна створити GC ID (з 13 років). */
-export function latestBirthday(minAge = 13): string {
+function latestBirthday(minAge = 13): string {
     const d = new Date();
     d.setFullYear(d.getFullYear() - minAge);
 

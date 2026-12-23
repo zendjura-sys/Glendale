@@ -21,7 +21,7 @@ export type NetworkGoal = {
 export type SectionsChoice = { mode: string; goals: string[]; extra: string[] };
 
 /** Залежності розділів (сім’я → чати й події) — як NetworkModes::DEPENDS. */
-export const SECTION_DEPENDS: Record<string, string[]> = {
+const SECTION_DEPENDS: Record<string, string[]> = {
     families: ['messages', 'events'],
     clans: ['messages'],
     party: ['messages', 'people'],

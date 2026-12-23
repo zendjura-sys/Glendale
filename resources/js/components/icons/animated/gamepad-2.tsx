@@ -6,7 +6,7 @@ import { forwardRef, useCallback, useImperativeHandle, useRef } from 'react';
 
 import { cn } from '@/lib/utils';
 
-export interface Gamepad2IconHandle {
+interface Gamepad2IconHandle {
     startAnimation: () => void;
     stopAnimation: () => void;
 }

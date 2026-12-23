@@ -439,7 +439,7 @@ let embedApi: Promise<EmbedApi> | null = null;
 let embed: EmbedController | null = null;
 let embedHost: HTMLDivElement | null = null;
 
-export const EMBED_HOST_ID = 'gc-spotify-embed';
+const EMBED_HOST_ID = 'gc-spotify-embed';
 
 function loadEmbedApi(): Promise<EmbedApi> {
     embedApi ??= new Promise<EmbedApi>((resolve) => {
@@ -996,10 +996,6 @@ export function closePlayer() {
         engine: null,
     });
     void api('DELETE', '/music/now-playing').catch(() => {});
-}
-
-export function isCurrent(track: { key: string }): boolean {
-    return state.current?.key === track.key;
 }
 
 /** Новий трек з’являється з тиші за половину тривалості переходу (або одразу на повній гучності). */

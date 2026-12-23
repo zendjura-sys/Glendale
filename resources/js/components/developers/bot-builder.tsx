@@ -19,7 +19,7 @@ import { BotEmbeds } from '@/components/messenger/bot-message';
 import { tr } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
-export type BuilderButton = {
+type BuilderButton = {
     label: string;
     style?: number;
     url?: string;

@@ -28,7 +28,7 @@ export type MovieRowItem = MovieCard & {
 };
 
 /** Колір мітки статусу перегляду на постері. */
-export const STATUS_TONE: Record<MovieStatus, string> = {
+const STATUS_TONE: Record<MovieStatus, string> = {
     watching: 'bg-emerald-500/85',
     planned: 'bg-violet-500/85',
     watched: 'bg-sky-500/85',
@@ -36,7 +36,7 @@ export const STATUS_TONE: Record<MovieStatus, string> = {
     dropped: 'bg-rose-500/85',
 };
 
-export function statusLabel(status: MovieStatus): string {
+function statusLabel(status: MovieStatus): string {
     return {
         watching: tr('дивлюсь'),
         planned: tr('в планах'),
@@ -47,7 +47,7 @@ export function statusLabel(status: MovieStatus): string {
 }
 
 /** «6 з 12 еп» / «12 еп» — за прогресом і кількістю серій. */
-export function episodesLabel(movie: MovieRowItem): string | null {
+function episodesLabel(movie: MovieRowItem): string | null {
     if (movie.type === 'movie') return null;
     const total = movie.episodes_count;
     const seen = movie.progress?.episode;
@@ -183,7 +183,7 @@ export function MovieRow({
 }
 
 /** Плитка сітки каталогу (широкий екран): постер з міткою статусу, під ним назва й «еп • рейтинг». */
-export function MovieGridTile({ movie }: { movie: MovieRowItem }) {
+function MovieGridTile({ movie }: { movie: MovieRowItem }) {
     const meta = [
         episodesLabel(movie),
         movie.rating ? `${movie.rating.toFixed(1)}★` : null,

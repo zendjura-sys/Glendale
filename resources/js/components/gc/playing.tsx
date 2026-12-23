@@ -27,7 +27,7 @@ import { tr } from '@/lib/i18n';
 
 /** «Грає в…»: сервер GTA або гра, з іконкою й посиланням. */
 /** «12 хв», «1 год 20 хв» — скільки вже в грі (до хвилини не показуємо). */
-export function playingFor(since?: string | null): string | null {
+function playingFor(since?: string | null): string | null {
     if (!since) return null;
     const minutes = Math.floor((Date.now() - Date.parse(since)) / 60000);
     if (!Number.isFinite(minutes) || minutes < 1) return null;
@@ -196,7 +196,7 @@ type Settings = {
 };
 
 /** Налаштування «Граю в…»: автоматично (Discord, Steam, телефон) або вручну. */
-export function PlayingDialog({
+function PlayingDialog({
     open,
     onOpenChange,
 }: {
@@ -578,7 +578,7 @@ type Buddy = {
  * «Граємо зараз»: друзі в тій самій грі й одна кнопка — голосова з ними (паті з голосовою кімнатою,
  * друзям приходить запрошення).
  */
-export function PlayingTogether() {
+function PlayingTogether() {
     const [friends, setFriends] = useState<Buddy[] | null>(null);
     const [busy, setBusy] = useState(false);
 

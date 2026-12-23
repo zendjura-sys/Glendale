@@ -4,7 +4,7 @@ import { UnderlineTabs } from '@/components/gc/underline-tabs';
 import { tr } from '@/lib/i18n';
 import { usePlugin } from '@/lib/plugins';
 
-export type CinemaSection =
+type CinemaSection =
     | 'home'
     | 'overview'
     | 'my'

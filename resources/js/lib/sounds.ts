@@ -110,8 +110,6 @@ export function unlockSoundOnGesture(): void {
 /** Категорії зі своїм звуком: друг у грі, сім’я, дзвінок (решта — загальний звук). */
 export type NotifyCategory = 'game' | 'family' | 'call';
 
-export const NOTIFY_CATEGORIES: NotifyCategory[] = ['game', 'family', 'call'];
-
 /** Звук категорії: «default» — загальний, «custom» — свій файл людини. */
 export type CategorySound = NotifySound | 'default' | 'custom';
 

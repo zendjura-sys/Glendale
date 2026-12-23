@@ -31,7 +31,7 @@ type Catalog = {
 type MusicKey = 'music' | 'listen' | 'autoplay';
 
 /** Як відкрити закритий скін. */
-export function skinLockHint(skin: Skin): string {
+function skinLockHint(skin: Skin): string {
     return skin.unlock === 'plus'
         ? tr('У GameCon+')
         : tr('З {n} рівня профілю', { n: skin.level ?? 0 });

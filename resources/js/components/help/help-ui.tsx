@@ -66,7 +66,7 @@ const icons: Record<string, LucideIcon> = {
     'pen-line': PenLine,
 };
 
-export function HelpIcon({ name, ...props }: { name: string } & LucideProps) {
+function HelpIcon({ name, ...props }: { name: string } & LucideProps) {
     const Icon = icons[name] ?? LifeBuoy;
 
     return <Icon {...props} />;

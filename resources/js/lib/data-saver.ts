@@ -19,7 +19,7 @@ function browserSaveData(): boolean {
 }
 
 /** Мобільна мережа чи повільне з’єднання (2G/3G) — тоді економія вмикається сама. */
-export function onMobileNetwork(): boolean {
+function onMobileNetwork(): boolean {
     const c = connection();
     if (!c) return false;
 

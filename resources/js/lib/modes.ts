@@ -68,7 +68,7 @@ export function listWords(words: (string | false)[]): string {
 }
 
 /** Ігрові розділи (як NetworkModes::GAMING): без жодного з них ігрових згадок не показуємо. */
-export const GAMING_MODULES = [
+const GAMING_MODULES = [
     'servers',
     'games',
     'clans',

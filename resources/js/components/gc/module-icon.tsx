@@ -89,7 +89,7 @@ const icons: Record<string, LucideIcon> = {
     'shield-check': ShieldCheck,
 };
 
-export type AnimatedIconHandle = {
+type AnimatedIconHandle = {
     startAnimation: () => void;
     stopAnimation: () => void;
 };

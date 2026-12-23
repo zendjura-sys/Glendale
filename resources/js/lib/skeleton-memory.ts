@@ -7,7 +7,7 @@
 
 /** [вид, x ‰, y px, ширина ‰, висота px, радіус px]; вид: 0 картка, 1 слот у картці, 2 вміст. */
 export type Shape = [number, number, number, number, number, number];
-export type Memory = {
+type Memory = {
     /** Адреса чи її шаблон (/clans/*) → компонент сторінки. */
     routes: Record<string, string>;
     /** «компонент|d» і «компонент|m» → форми. */
@@ -51,7 +51,7 @@ function clean(path: string): string {
 }
 
 /** Шаблони адреси від точного до загального: /c/ua/members → /c/ua/members, /c/{*}/members, /c/*. */
-export function patterns(path: string): string[] {
+function patterns(path: string): string[] {
     const parts = clean(path).split('/').slice(1);
     if (parts.length === 1) return [clean(path), '/*'];
     const masked = ['', parts[0], '*', ...parts.slice(2)].join('/');

@@ -1,7 +1,5 @@
 import type { UserCard } from './social';
 
-export type TrackSource = 'local' | 'spotify' | 'radio';
-
 type BaseTrack = {
     key: string;
     title: string;

@@ -4,7 +4,7 @@
  * Після деплою новий SW забирає контроль і один раз перезавантажує
  * вкладку — інакше звичайний браузер лишається на старому JS, а інкогніто вже новий.
  */
-export const OFFLINE_PAGES_CACHE = 'gc-pages-v2';
+const OFFLINE_PAGES_CACHE = 'gc-pages-v2';
 
 export function registerOffline(): void {
     if (

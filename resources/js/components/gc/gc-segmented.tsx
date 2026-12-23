@@ -4,7 +4,7 @@ import { useState, type ReactNode } from 'react';
 import { motionOr, SNAP } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 
-export type GcSegmentOption = {
+type GcSegmentOption = {
     key: string;
     label: ReactNode;
     href?: string;

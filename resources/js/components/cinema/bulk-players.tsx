@@ -32,7 +32,7 @@ export type BulkState = {
 
 type ProviderChange = { added: number; replaced: number; removed: number };
 
-export type BulkReportRow = {
+type BulkReportRow = {
     id: number;
     title: string;
     year: number | null;

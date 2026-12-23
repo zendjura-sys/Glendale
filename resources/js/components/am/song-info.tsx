@@ -26,14 +26,14 @@ const CODECS: Record<string, string> = {
     eac3: 'Dolby Digital Plus',
 };
 
-export function codecName(codec: string): string {
+function codecName(codec: string): string {
     if (codec.startsWith('pcm_')) return tr('PCM (без стиснення)');
 
     return CODECS[codec] ?? codec.toUpperCase();
 }
 
 /** Рядок формату: «FLAC · 96 кГц · 24 біт · 2 канали». */
-export function formatLine(audio: NonNullable<LocalTrack['audio']>): string {
+function formatLine(audio: NonNullable<LocalTrack['audio']>): string {
     return [
         codecName(audio.codec),
         audio.sample_rate &&

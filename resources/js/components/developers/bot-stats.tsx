@@ -15,7 +15,7 @@ type Metric =
     | 'events_failed'
     | 'errors';
 
-export type BotStatsData = {
+type BotStatsData = {
     days: number;
     periods: number[];
     pro: boolean;

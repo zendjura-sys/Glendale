@@ -45,7 +45,7 @@ export type StreamPoll = {
     winner: string | null;
 };
 
-export type StreamGuest = {
+type StreamGuest = {
     user: UserCard;
     camera: boolean;
     note: string | null;
@@ -768,7 +768,7 @@ type Summary = {
     cover: string | null;
 };
 
-export type Highlight = {
+type Highlight = {
     index: number;
     at: number;
     label: string;
@@ -781,7 +781,7 @@ const stamp = (s: number) =>
     `${Math.floor(s / 3600) > 0 ? `${Math.floor(s / 3600)}:` : ''}${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 
 /** ШІ-таймкоди ефіру: сплески чату з назвами; «Нарізати» — у «Моменти» з запису. */
-export function StreamHighlights({
+function StreamHighlights({
     streamId,
     initial,
 }: {
@@ -890,7 +890,7 @@ export function StreamHighlights({
 }
 
 /** ШІ-обкладинка: ефір, допис чи «Момент» у стилі гри з підписом. */
-export function CoverButton({
+function CoverButton({
     target,
     id,
     title,

@@ -6,7 +6,7 @@ import { Widget } from '@/components/gc/widget';
 import { api } from '@/lib/api';
 import { tr } from '@/lib/i18n';
 
-export type GameMatch = {
+type GameMatch = {
     id: string;
     win: boolean;
     map: string | null;
@@ -19,7 +19,7 @@ export type GameMatch = {
     at: string | null;
 };
 
-export type GameStats = {
+type GameStats = {
     game: 'cs2' | 'dota';
     nickname: string;
     level: number | null;
@@ -38,7 +38,7 @@ type MatchesResponse = {
     faceit: boolean;
 };
 
-export type InventoryItem = {
+type InventoryItem = {
     name: string;
     type: string | null;
     rarity: string | null;
@@ -49,7 +49,7 @@ export type InventoryItem = {
     price: number | null;
 };
 
-export type Inventory = {
+type Inventory = {
     items: InventoryItem[];
     count: number;
     total: number | null;
@@ -62,7 +62,7 @@ const GAME_LABEL: Record<GameStats['game'], string> = {
     dota: 'Dota 2',
 };
 
-export function money(value: number): string {
+function money(value: number): string {
     return `${value.toLocaleString('uk-UA', { maximumFractionDigits: 0 })} ₴`;
 }
 
@@ -185,7 +185,7 @@ function MatchRow({
 }
 
 /** Картка однієї гри: рівень/ранг, головні цифри й останні матчі. */
-export function GameStatsCard({
+function GameStatsCard({
     stats,
     canShare,
     limit = 5,
@@ -397,7 +397,7 @@ export function MatchStatsBlock({
     );
 }
 
-export function InventoryGrid({
+function InventoryGrid({
     items,
     limit,
 }: {

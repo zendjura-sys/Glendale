@@ -253,7 +253,7 @@ export function FeedPulse({ quests }: { quests: Quest[] }) {
     );
 }
 
-export type HubData = {
+type HubData = {
     alerts: {
         active_count: number;
         latest?: string | null;
@@ -281,24 +281,6 @@ export function useHub(enabled = true) {
         return () => window.clearInterval(timer);
     }, [enabled]);
     return data;
-}
-
-/** Картки правої колонки стрічки: голосовий штаб, тривога, топ серверів, сезонний пропуск (порожні не показуються). */
-export function FeedSideCards({
-    rail,
-    hub,
-}: {
-    rail: RailData | null;
-    hub: HubData | null;
-}) {
-    return (
-        <>
-            <VoiceCard rail={rail} />
-            <AlertCard hub={hub} />
-            <ServersCard rail={rail} />
-            <SeasonCard rail={rail} />
-        </>
-    );
 }
 
 function CardHead({

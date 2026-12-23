@@ -23,7 +23,7 @@ const BOOST_CAP = 50000;
  * Шанс рангу R і вище з кристалами — та сама формула, що на сервері: 10 кристалів = +0,01%,
  * шанс забирається з нижчих рангів і додається рангам від R.
  */
-export function highChance(
+function highChance(
     ranks: { rank: Rarity; drop: number }[],
     crystals: number,
 ): number {

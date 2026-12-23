@@ -195,29 +195,6 @@ export function QuestList({
     );
 }
 
-/** Картка в стрічці: завдання дня. */
-export function FeedQuests({ quests }: { quests: Quest[] }) {
-    if (quests.every((q) => q.claimed)) return null;
-
-    return (
-        <section className="gc-solid rounded-2xl p-4">
-            <div className="mb-3 flex items-center justify-between gap-2 px-1">
-                <h2 className="flex items-center gap-2 font-display text-[13px] font-semibold text-white/90">
-                    <Target className="size-4 text-sky-400" />
-                    {tr('Завдання дня')}
-                </h2>
-                <Link
-                    href="/quests"
-                    className="text-xs font-medium text-white/45 hover:text-white"
-                >
-                    {tr('Сезон')}
-                </Link>
-            </div>
-            <QuestList quests={quests} />
-        </section>
-    );
-}
-
 /** Живий блок лобі: челенджі тижня (№274). Усе забрано — блоку немає. */
 export function WeeklyChallenges({ quests }: { quests: Quest[] }) {
     if (quests.every((q) => q.claimed)) return null;

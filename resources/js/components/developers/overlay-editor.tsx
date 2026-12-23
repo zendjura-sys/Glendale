@@ -92,7 +92,7 @@ export type SdkInstance = {
 type SdkGlobal = { init: (o: Record<string, unknown>) => Promise<SdkInstance> };
 
 /** Портал → параметри SDK (ті самі, що SDK бере з /sdk/config). */
-export function sdkOptions(cfg: OverlayConfig): Record<string, unknown> {
+function sdkOptions(cfg: OverlayConfig): Record<string, unknown> {
     return {
         accent: cfg.accent,
         logo: cfg.logo_url,
@@ -119,7 +119,7 @@ export function sdkOptions(cfg: OverlayConfig): Record<string, unknown> {
 
 let loading: Promise<SdkGlobal> | null = null;
 /** Справжній SDK (той самий файл, що й в іграх) — у демо-режимі без мережі. */
-export function loadSdk(): Promise<SdkGlobal> {
+function loadSdk(): Promise<SdkGlobal> {
     const w = window as unknown as { GameConSDK?: SdkGlobal };
     if (w.GameConSDK) return Promise.resolve(w.GameConSDK);
     loading ??= new Promise((resolve, reject) => {

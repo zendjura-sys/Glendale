@@ -85,7 +85,7 @@ export function sectionTitle(key: string): string {
 }
 
 /** Рядок підсумку: головне й уточнення (імена, година, XP). */
-export function dayRowText(row: DayRow, tz: string): [string, string | null] {
+function dayRowText(row: DayRow, tz: string): [string, string | null] {
     const n = row.n ?? 0;
     const names = row.names?.length ? row.names.join(', ') : null;
     const time = row.at

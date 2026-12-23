@@ -892,17 +892,3 @@ export function KeyboardShortcuts({ username }: { username: string }) {
         </Dialog>
     );
 }
-
-/** Ненав’язлива підказка внизу бічної панелі (лише на комп’ютері). */
-export function KeyboardHint() {
-    return (
-        <button
-            type="button"
-            onClick={openShortcuts}
-            className="mt-3 hidden items-center gap-2 px-3 text-xs text-white/35 transition hover:text-white/70 lg:flex"
-        >
-            <Keyboard className="size-3.5" />
-            {tr('Натисніть ? — гарячі клавіші')}
-        </button>
-    );
-}

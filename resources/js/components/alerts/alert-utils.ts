@@ -87,26 +87,12 @@ export type AlertPrefsPatch = {
     shelter?: boolean;
 };
 
-/** Вузол дерева місць: район → громада → місто/село → район міста. */
-export type AlertPlaceNode = {
-    id: string;
-    name: string;
-    type: string;
-    children: AlertPlaceNode[];
-};
-
 export type AlertPlaceHit = {
     id: string;
     name: string;
     type: string;
     type_label: string;
     path: string;
-};
-
-export type AlertDistrict = {
-    id: string;
-    name: string;
-    communities: { id: string; name: string }[];
 };
 
 /** Тривалість «1 год 05 хв» від початку тривоги до зараз. */

@@ -34,7 +34,7 @@ function fontStyle(plus: PlusMark | null | undefined): CSSProperties {
 }
 
 /** Колір і шрифт ніку GameCon+: однотонний або градієнт (значення лише з сервера). */
-export function plusNameStyle(
+function plusNameStyle(
     plus: PlusMark | null | undefined,
 ): CSSProperties | undefined {
     const colors = plus?.name;
@@ -112,28 +112,6 @@ export function nameDisplayProps(
     const props = plusNameProps(plus);
 
     return props.style ? props : { ...props, style: fallback };
-}
-
-/** Ім’я з кольором GameCon+ і позначкою. */
-export function PlusName({
-    name,
-    plus,
-    className,
-    badgeClassName,
-}: {
-    name: string;
-    plus: PlusMark | null | undefined;
-    className?: string;
-    badgeClassName?: string;
-}) {
-    return (
-        <>
-            <span className={className} style={plusNameStyle(plus)}>
-                {name}
-            </span>
-            {plus && <PlusBadge className={badgeClassName} />}
-        </>
-    );
 }
 
 /** Рамка аватара: плоске двоколірне кільце. */

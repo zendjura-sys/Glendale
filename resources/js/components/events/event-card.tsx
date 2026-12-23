@@ -67,7 +67,7 @@ const linkLabel = (url: string) =>
           : tr('Детальніше');
 
 /** Подія з календаря: де, коли, хто йде, «піду / не піду». Дії йдуть у розділи сім’ї, клану, спільноти чи сервера. */
-export function EventCard({ event }: { event: CalendarEvent }) {
+function EventCard({ event }: { event: CalendarEvent }) {
     const Icon = KIND_ICON[event.kind];
     const game = event.kind === 'game';
     const rsvp = (going: boolean) =>

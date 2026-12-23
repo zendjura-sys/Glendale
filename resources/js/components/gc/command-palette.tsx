@@ -72,7 +72,7 @@ const ACTION_ICONS: Record<string, LucideIcon> = {
 const LOCAL_ACTIONS = new Set(['post', 'message', 'settings']);
 
 /** Подія, якою інші частини сайту відкривають палітру (напр. кнопка в шапці). */
-export const PALETTE_EVENT = 'gc:palette';
+const PALETTE_EVENT = 'gc:palette';
 
 /**
  * Палітра команд (Ctrl+K / ⌘K): перехід у розділи, дії й пошук людей, ігор, спільнот — з клавіатури.

@@ -2,7 +2,7 @@ import { Link } from '@inertiajs/react';
 import { Clapperboard, Headphones } from 'lucide-react';
 import { tr } from '@/lib/i18n';
 
-export type PartyInviteData = {
+type PartyInviteData = {
     kind: 'listen' | 'watch';
     title: string;
     path: string;

@@ -1,6 +1,6 @@
-import { Link, router, useForm } from '@inertiajs/react';
-import { Radio, Tv } from 'lucide-react';
-import { UserAvatar } from '@/components/gc/user-avatar';
+import { router, useForm } from '@inertiajs/react';
+import { Tv } from 'lucide-react';
+
 import { shortNumber } from '@/lib/format';
 import { tr } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
@@ -97,53 +97,6 @@ export function ProfileStream({ stream }: { stream: StreamInfo }) {
                 >
                     {tr('Відкрити')}
                 </a>
-            </div>
-        </section>
-    );
-}
-
-/** У стрічці: друзі, які зараз в ефірі. */
-export function FriendsLive({ streams }: { streams: StreamInfo[] }) {
-    if (streams.length === 0) return null;
-
-    return (
-        <section className="gc-solid rounded-2xl p-4">
-            <h2 className="mb-3 flex items-center gap-2 px-1 font-display text-[13px] font-semibold text-white/90">
-                <Radio className="size-4 text-red-400" />
-                {tr('Друзі в ефірі')}
-                <Link
-                    href="/streams/live"
-                    className="ml-auto text-xs font-medium text-sky-400 hover:underline"
-                >
-                    {tr('Усі ефіри')}
-                </Link>
-            </h2>
-            <div className="-mx-1 scrollbar-none flex gap-2 overflow-x-auto px-1">
-                {streams.map((s) =>
-                    s.user ? (
-                        <Link
-                            key={s.user.id}
-                            href={`/${s.user.username}`}
-                            className="gc-solid-2 flex w-56 shrink-0 items-center gap-3 rounded-2xl p-2.5 transition hover:bg-[var(--gc-l3)]"
-                        >
-                            <span className="relative">
-                                <UserAvatar
-                                    user={s.user}
-                                    size="md"
-                                    showOnline={false}
-                                />
-                            </span>
-                            <span className="min-w-0">
-                                <span className="block truncate text-sm font-semibold text-white">
-                                    {s.user.name}
-                                </span>
-                                <span className="block truncate text-xs text-white/45">
-                                    {s.game ?? s.title ?? s.platform_label}
-                                </span>
-                            </span>
-                        </Link>
-                    ) : null,
-                )}
             </div>
         </section>
     );

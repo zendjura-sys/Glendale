@@ -82,7 +82,7 @@ export function NightFeedSwitch() {
 type ColorVisionMode = 'none' | 'protanopia' | 'deuteranopia' | 'tritanopia';
 
 /** Режими для дальтоників — ті самі ключі, що App\Support\ColorVision. */
-export const COLOR_VISION: {
+const COLOR_VISION: {
     id: ColorVisionMode;
     label: string;
     hint: string;

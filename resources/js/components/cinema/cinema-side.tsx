@@ -13,7 +13,7 @@ import {
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { MoviePoster } from '@/components/cinema/movie-tile';
-import { PosterBadges } from '@/components/cinema/poster-badges';
+
 import { UserAvatar } from '@/components/gc/user-avatar';
 import { tr } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
@@ -385,7 +385,7 @@ function SideSkeleton() {
     );
 }
 
-export function CinemaSide({ side }: { side: CinemaSideData }) {
+function CinemaSide({ side }: { side: CinemaSideData }) {
     return (
         <div className="space-y-3">
             <Navigation side={side} />
@@ -395,16 +395,6 @@ export function CinemaSide({ side }: { side: CinemaSideData }) {
             <Comments items={side.comments} />
             <Discussed items={side.discussed} />
         </div>
-    );
-}
-
-/** Мініатюра тайтлу з бейджами — для рядів у віджетах і на сторінках. */
-export function SidePoster({ movie }: { movie: MovieCard }) {
-    return (
-        <span className="relative block overflow-hidden rounded-xl">
-            <MoviePoster movie={movie} className="aspect-[2/3] w-full" />
-            <PosterBadges movie={movie} size="sm" />
-        </span>
     );
 }
 

@@ -80,7 +80,7 @@ async function request(
  * Завантажити розділ заздалегідь (наведення, дотик, простій сторінки) — у кеш.
  * Повертає той самий проміс для повторних викликів.
  */
-export function preloadSection(
+function preloadSection(
     href: string,
     version: string | null,
     shared: string[],

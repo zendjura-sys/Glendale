@@ -29,14 +29,14 @@ export type AlertTypeCode =
 
 export type AlertScaleCode = 'oblast' | 'raion' | 'hromada' | 'city';
 
-export type AlertPalette = {
+type AlertPalette = {
     hex: string;
     fill: string;
     border: string;
     text: string;
 };
 
-export type AlertTypeMeta = AlertPalette & {
+type AlertTypeMeta = AlertPalette & {
     priority: number;
     label: () => string;
     short: () => string;
@@ -216,7 +216,7 @@ type MapPalette = {
     types: Record<AlertTypeCode, string>;
     air: Record<AlertScaleCode, string>;
 };
-export const MAP_FILL: Record<'light' | 'dark', MapPalette> = {
+const MAP_FILL: Record<'light' | 'dark', MapPalette> = {
     light: {
         types: {
             NUCLEAR: '#a78bfa',

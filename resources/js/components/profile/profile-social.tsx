@@ -27,7 +27,7 @@ import { usePlugin } from '@/lib/plugins';
 import { cn } from '@/lib/utils';
 import type { UserCard } from '@/types/social';
 
-export type StatusItem = {
+type StatusItem = {
     kind: 'live' | 'playing' | 'watching' | 'listening';
     label: string;
     sub: string;
@@ -36,7 +36,7 @@ export type StatusItem = {
     action?: { label: string; href: string } | null;
 };
 
-export type PlayerCardData = {
+type PlayerCardData = {
     id: number;
     season: string;
     rarity: 'common' | 'rare' | 'epic' | 'legend';
@@ -56,7 +56,7 @@ type TimelineYear = {
     }[];
 };
 
-export type SocialData = {
+type SocialData = {
     status: { primary: StatusItem | null; items: StatusItem[] };
     founder: boolean;
     voice: { url: string; seconds: number } | null;
@@ -73,7 +73,7 @@ export type SocialData = {
 const cache = new Map<string, Promise<SocialData>>();
 
 /** Дані групи 10 для сторінки людини — один запит на дві частини сторінки. */
-export function useProfileSocial(username: string) {
+function useProfileSocial(username: string) {
     const [data, setData] = useState<SocialData | null>(null);
     useEffect(() => {
         let alive = true;
@@ -109,7 +109,7 @@ const KIND_ICON = {
 } as const;
 
 /** Єдиний рядок статусу: головний — повністю, решта поруч дрібніше. «Граю» показує вже сам профіль. */
-export function StatusLine({
+function StatusLine({
     items,
     skipPlaying = false,
 }: {
@@ -169,7 +169,7 @@ export function StatusLine({
     );
 }
 
-export function FounderBadge() {
+function FounderBadge() {
     return (
         <span
             className="inline-flex h-7 items-center gap-1 rounded-lg border border-amber-300/30 bg-amber-400/10 px-2.5 text-[11px] font-medium text-amber-200"
@@ -182,7 +182,7 @@ export function FounderBadge() {
 }
 
 /** Голосовий статус: 10 секунд, одна кнопка «слухати». */
-export function VoiceStatusButton({
+function VoiceStatusButton({
     voice,
 }: {
     voice: { url: string; seconds: number };
@@ -243,14 +243,14 @@ const RARITY: Record<PlayerCardData['rarity'], string> = {
     legend: 'from-amber-400/50 to-orange-900/60 ring-amber-300/60',
 };
 
-export const RARITY_LABEL: Record<PlayerCardData['rarity'], string> = {
+const RARITY_LABEL: Record<PlayerCardData['rarity'], string> = {
     common: 'Звичайна',
     rare: 'Рідкісна',
     epic: 'Епічна',
     legend: 'Легендарна',
 };
 
-export function PlayerCardTile({
+function PlayerCardTile({
     card,
     onClick,
     selected,
@@ -520,7 +520,7 @@ type Album = {
 };
 
 /** Альбом карток: нова картка за активність, сезони й обміни. */
-export function PlayerCardsAlbum({
+function PlayerCardsAlbum({
     open,
     onClose,
 }: {
@@ -660,7 +660,7 @@ export function PlayerCardsAlbum({
 }
 
 /** Вхідні анонімні питання: відповісти (піде карткою в стрічку) чи відхилити. */
-export function QuestionsInbox({
+function QuestionsInbox({
     open,
     onClose,
 }: {

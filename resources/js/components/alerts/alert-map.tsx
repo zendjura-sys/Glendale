@@ -109,7 +109,7 @@ const KIND_TO_TYPE: Record<AlertKind, AlertTypeCode> = {
     nuclear: 'NUCLEAR',
 };
 
-export function unitType(unit: AlertUnit): AlertTypeCode {
+function unitType(unit: AlertUnit): AlertTypeCode {
     return isAlertType(unit.type) ? unit.type : KIND_TO_TYPE[unit.kind];
 }
 
@@ -195,7 +195,7 @@ export const GLYPHS = {
 } as const;
 
 /** Значок цілі: різновид, а якщо невідомий — тип (БпЛА → «Шахед», ракета → крилата). */
-export function glyphFor(threat: Pick<AirThreat, 'type' | 'variant'>): string {
+function glyphFor(threat: Pick<AirThreat, 'type' | 'variant'>): string {
     if (threat.variant === 'gerbera') return GLYPHS.shahed;
     if (threat.variant) return GLYPHS[threat.variant];
     return {
@@ -208,25 +208,15 @@ export function glyphFor(threat: Pick<AirThreat, 'type' | 'variant'>): string {
     }[threat.type];
 }
 
-/** Для легенди за типом. */
-export const THREAT_GLYPH: Record<AirThreat['type'], string> = {
-    uav: GLYPHS.shahed,
-    missile: GLYPHS.cruise,
-    ballistic: GLYPHS.ballistic,
-    kab: GLYPHS.kab,
-    mig: GLYPHS.mig,
-    artillery: GLYPHS.artillery,
-};
-
-export const W = 1000;
-export const H = 680;
+const W = 1000;
+const H = 680;
 const LNG0 = 22.0;
 const LNG1 = 40.4;
 const LAT0 = 44.2;
 const LAT1 = 52.5;
 
 /** Проста проєкція для мапи України (та сама, що в `resources/js/data/ua-units.json`). */
-export function project(lat: number, lng: number): [number, number] {
+function project(lat: number, lng: number): [number, number] {
     const x = ((lng - LNG0) / (LNG1 - LNG0)) * W;
     const y = ((LAT1 - lat) / (LAT1 - LAT0)) * H;
 
@@ -240,7 +230,7 @@ const MAX_DRIFT_KM = 200;
  * Поточне розрахункове місце цілі: точка зі зведення + курс × швидкість типу × час,
  * що минув (до «згасання» мітки). Без курсу чи швидкості — стоїть на місці.
  */
-export function threatPosition(
+function threatPosition(
     threat: AirThreat,
     now: number,
 ): { lat: number; lng: number } {

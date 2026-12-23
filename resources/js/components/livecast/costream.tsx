@@ -36,7 +36,7 @@ export type CoStreamState = {
     mine: 'invited' | 'live' | null;
 };
 
-export type RestreamItem = { key: string; name: string };
+type RestreamItem = { key: string; name: string };
 
 const fail = (e: unknown) =>
     toast.error(e instanceof ApiError ? e.message : tr('Не вдалося'));

@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils';
  * Контур картки з вирізом під капсулу в правому верхньому куті. Зсув 0.5px дає чітку обводку 1px
  * без обрізаних країв і подвійних кутів; усі злами — дуги.
  */
-export function buildCutoutPath(
+function buildCutoutPath(
     w: number,
     h: number,
     nw: number,
