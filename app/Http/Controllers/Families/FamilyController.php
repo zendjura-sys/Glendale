@@ -110,6 +110,7 @@ class FamilyController extends FamilyBaseController
     public function store(Request $request, FamilyService $families, ImageStorage $images): RedirectResponse
     {
         $request->merge(['tag' => Str::upper(trim($request->string('tag')->toString()))]);
+        /** @var array{server_id: int, name: string, tag: string, description?: string|null, rp_nickname: string, static_id: string} $data */
         $data = $request->validate([
             'server_id' => ['required', 'integer', Rule::exists('gta_servers', 'id')->where('status', GtaServer::STATUS_PUBLISHED)->whereNull('deleted_at')],
             'name' => ['required', 'string', 'min:2', 'max:60'],
@@ -266,6 +267,7 @@ class FamilyController extends FamilyBaseController
         foreach ($family->applicationQuestions() as $q) {
             $rules['answers.'.$q['id']] = [$q['required'] ? 'required' : 'nullable', 'string', 'max:500'];
         }
+        /** @var array{rp_nickname: string, static_id: string, note?: string|null} $data */
         $data = $request->validate($rules, [...self::nicknameMessages(), 'answers.*.required' => 'Дайте відповідь на обов’язкове питання анкети.']);
 
         $families->apply($family, $request->user(), $data);

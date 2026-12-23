@@ -283,6 +283,7 @@ class GroupsApiController extends ApiController
 
     public function applyFamily(Request $request, Family $family, FamilyService $families): JsonResponse
     {
+        /** @var array{rp_nickname: string, static_id: string, note?: string|null} $data */
         $data = $request->validate([
             ...FamilyBaseController::nicknameRules(),
             'note' => ['nullable', 'string', 'max:1000'],

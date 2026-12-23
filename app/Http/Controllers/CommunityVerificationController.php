@@ -28,6 +28,7 @@ class CommunityVerificationController extends Controller
     public function store(Request $request, string $type, int $id): JsonResponse
     {
         $subject = $this->subject($type, $id);
+        /** @var array{kind: string, note?: string|null, link?: string|null} $data */
         $data = $request->validate([
             'kind' => ['required', 'string', Rule::in(array_keys(Verification::KINDS))],
             'note' => ['nullable', 'string', 'max:1000'],

@@ -54,6 +54,7 @@ class LiveShowController extends Controller
     public function store(Request $request): RedirectResponse|JsonResponse
     {
         app(Plugins::class)->ensure('live_shows');
+        /** @var array{title: string, topic?: string|null, topics?: list<string>|null, format: string, stage_seats?: int|null, guest_seats?: int|null, question_seconds?: int|null, scheduled_at?: string|null} $data */
         $data = $request->validate([
             'title' => ['required', 'string', 'min:3', 'max:80'],
             'topic' => ['nullable', 'string', 'max:200'],

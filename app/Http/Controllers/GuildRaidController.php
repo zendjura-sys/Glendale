@@ -22,6 +22,7 @@ class GuildRaidController extends Controller
 
     public function store(Request $request, Clan $clan): JsonResponse
     {
+        /** @var array{title: string, note?: string|null, starts_at: string, tanks: int, healers: int, dps: int, dkp: int} $data */
         $data = $request->validate([
             'title' => ['required', 'string', 'max:80'],
             'note' => ['nullable', 'string', 'max:300'],

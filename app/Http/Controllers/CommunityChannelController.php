@@ -61,6 +61,7 @@ class CommunityChannelController extends Controller
     public function store(Request $request, Community $community): RedirectResponse
     {
         $this->authorizeManage($request, $community);
+        /** @var array{name: string, type: string, category_id?: int|null, topic?: string|null, is_private?: bool, members?: list<int>} $data */
         $data = $request->validate([
             'name' => ['required', 'string', 'max:40'],
             'type' => ['required', Rule::in(app(Plugins::class)->on('community_forums') ? CommunityChannel::TYPES : array_diff(CommunityChannel::TYPES, [CommunityChannel::FORUM]))],

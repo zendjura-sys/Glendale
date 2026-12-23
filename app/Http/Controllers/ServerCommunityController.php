@@ -121,6 +121,7 @@ class ServerCommunityController extends Controller
 
     public function seekPost(Request $request): JsonResponse
     {
+        /** @var array{owner_type: string, owner_id: int, kind: string, title: string, body: string, platform?: string|null} $data */
         $data = $request->validate([
             'owner_type' => ['required', Rule::in(['family', 'clan'])],
             'owner_id' => ['required', 'integer'],

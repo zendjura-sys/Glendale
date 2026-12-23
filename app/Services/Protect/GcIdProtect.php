@@ -306,6 +306,7 @@ class GcIdProtect
             } else {
                 $csr = $key;
             }
+            // @phpstan-ignore argument.type (сервер 64-бітний, 1 << 40 завжди менше за PHP_INT_MAX)
             $cert = openssl_csr_sign($csr, $caCert, $caKey, $days, $options + ['x509_extensions' => 'ext'], random_int(1 << 40, PHP_INT_MAX));
             if ($cert === false || ! openssl_x509_export($cert, $pem)) {
                 throw new RuntimeException('Не вдалося підписати сертифікат.');

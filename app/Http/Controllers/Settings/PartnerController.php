@@ -34,6 +34,7 @@ class PartnerController extends Controller
 
     public function store(Request $request): JsonResponse
     {
+        /** @var array{program: string, note?: string|null, link?: string|null} $data */
         $data = $request->validate([
             'program' => ['required', 'string', Rule::in(array_keys(Partners::programs()))],
             'note' => ['nullable', 'string', 'max:1000'],

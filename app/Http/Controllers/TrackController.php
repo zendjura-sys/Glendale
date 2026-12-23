@@ -24,6 +24,7 @@ class TrackController extends Controller
     public function store(Request $request, SiteSettings $settings, AudioProbe $probe): JsonResponse
     {
         $formats = Track::uploadFormats();
+        /** @var array{title: string, artist: string, album?: string|null, genre?: string|null, duration?: int|null, cover_url?: string|null} $data */
         $data = $request->validate([
             'audio' => ['required', 'file', 'max:'.(int) $settings->get('music_max_track_mb') * 1024, function (string $attribute, mixed $file, Closure $fail) use ($probe, $formats) {
                 if (! $this->acceptsAudio($file, $probe)) {

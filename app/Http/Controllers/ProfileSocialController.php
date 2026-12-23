@@ -370,6 +370,7 @@ class ProfileSocialController extends Controller
     public function collectionItem(Request $request, SharedCollection $collection, SharedCollections $collections): JsonResponse
     {
         abort_unless($collections->member($request->user(), $collection->scope, $collection->scope_id), 403);
+        /** @var array{kind: string, title: string, topic?: string|null, url?: string|null, post_id?: int|null} $data */
         $data = $request->validate([
             'kind' => ['required', Rule::in(SharedCollectionItem::KINDS)],
             'title' => ['required', 'string', 'min:2', 'max:160'],

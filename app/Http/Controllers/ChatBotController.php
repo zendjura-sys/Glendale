@@ -31,6 +31,7 @@ class ChatBotController extends Controller
     {
         app(Plugins::class)->ensure('chat_welcome_bot');
         $this->bots->authorize($conversation, $request->user());
+        /** @var array{enabled: bool, body: string, bot_name?: string|null} $data */
         $data = $request->validate([
             'enabled' => ['required', 'boolean'],
             'body' => ['required', 'string', 'max:1000'],
@@ -45,6 +46,7 @@ class ChatBotController extends Controller
     {
         app(Plugins::class)->ensure('ai_chat_bot');
         $this->bots->authorize($conversation, $request->user());
+        /** @var array{enabled: bool, body?: string|null, bot_name?: string|null} $data */
         $data = $request->validate([
             'enabled' => ['required', 'boolean'],
             'body' => ['nullable', 'string', 'max:1000'],
@@ -59,6 +61,7 @@ class ChatBotController extends Controller
     {
         app(Plugins::class)->ensure('chat_autoposter');
         $this->bots->authorize($conversation, $request->user());
+        /** @var array{body: string, bot_name?: string|null, repeat: string, at?: string|null, time?: string|null, weekdays?: list<int>|null} $data */
         $data = $request->validate([
             'body' => ['required', 'string', 'max:1000'],
             'bot_name' => ['nullable', 'string', 'max:40'],

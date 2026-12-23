@@ -36,6 +36,7 @@ class SupportController extends Controller
     public function store(Request $request): RedirectResponse|JsonResponse
     {
         app(Plugins::class)->ensure('support_tickets');
+        /** @var array{category: string, subject: string, body: string, url?: string|null, files?: list<mixed>|null, device?: string|null} $data */
         $data = $request->validate([
             'category' => ['required', Rule::in(array_keys(SupportTicket::CATEGORIES))],
             'subject' => ['required', 'string', 'min:4', 'max:120'],

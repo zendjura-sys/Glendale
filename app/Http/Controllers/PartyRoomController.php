@@ -168,6 +168,7 @@ class PartyRoomController extends Controller
     public function draw(Request $request, TacticBoard $board, Tactics $tactics): JsonResponse
     {
         $this->plugins->ensure('tactic_board');
+        /** @var array{tool: string, color: string, points: list<array{float, float}>} $data */
         $data = $request->validate([
             'tool' => ['required', Rule::in(Tactics::TOOLS)],
             'color' => ['required', 'string', 'regex:/^#[0-9a-fA-F]{6}$/'],

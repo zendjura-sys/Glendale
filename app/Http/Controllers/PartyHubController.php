@@ -191,6 +191,7 @@ class PartyHubController extends Controller
     public function nearby(Request $request, PlayersNearby $nearby): JsonResponse
     {
         $this->plugins->ensure('players_nearby');
+        /** @var array{city: string, district?: string|null, server?: string|null, meetups?: bool} $data */
         $data = $request->validate([
             'city' => ['required', 'string', 'max:60'],
             'district' => ['nullable', 'string', 'max:60'],
