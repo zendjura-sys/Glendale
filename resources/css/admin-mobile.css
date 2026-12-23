@@ -17,8 +17,20 @@
     }
 
     .gc-stack-table th:has(input) {
-        display: block;
+        display: flex;
+        align-items: center;
+        gap: 10px;
         width: auto;
+    }
+
+    .gc-stack-table th:has(input)::after {
+        content: attr(data-label);
+    }
+
+    .gc-stack-table [data-cell='action'] > input[type='checkbox'],
+    .gc-stack-table th > input[type='checkbox'] {
+        width: 24px;
+        height: 24px;
     }
 
     .gc-stack-table tbody tr {

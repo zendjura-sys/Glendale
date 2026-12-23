@@ -455,7 +455,7 @@ export default function AdminDashboard({
                         </h2>
                         <Link
                             href="/admin/users"
-                            className="text-xs text-(--gc-text-2) hover:text-(--gc-text)"
+                            className="-my-2 -mr-2 grid min-h-9 place-items-center px-2 text-xs text-(--gc-text-2) hover:text-(--gc-text)"
                         >
                             {tr('Усі')}
                         </Link>
@@ -495,7 +495,7 @@ export default function AdminDashboard({
                         </h2>
                         <Link
                             href="/admin/posts"
-                            className="text-xs text-(--gc-text-2) hover:text-(--gc-text)"
+                            className="-my-2 -mr-2 grid min-h-9 place-items-center px-2 text-xs text-(--gc-text-2) hover:text-(--gc-text)"
                         >
                             {tr('Усі')}
                         </Link>

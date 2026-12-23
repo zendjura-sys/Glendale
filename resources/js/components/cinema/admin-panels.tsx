@@ -297,7 +297,7 @@ export function TmdbPanel({ data }: { data: TmdbData }) {
                             type="button"
                             onClick={() => toggle('fields', f.key)}
                             className={cn(
-                                'rounded-control border px-3 py-1 text-xs transition',
+                                'min-h-9 rounded-control border px-3 py-1 text-xs transition',
                                 d.fields.includes(f.key)
                                     ? 'border-gc-lilac-400/50 bg-gc-indigo/20 text-white'
                                     : 'border-white/10 text-white/55 hover:text-white',
@@ -390,7 +390,7 @@ export function TmdbPanel({ data }: { data: TmdbData }) {
                                     type="button"
                                     onClick={() => toggle('lists', l.key)}
                                     className={cn(
-                                        'rounded-control border px-3 py-1 text-xs transition',
+                                        'min-h-9 rounded-control border px-3 py-1 text-xs transition',
                                         d.lists.includes(l.key)
                                             ? 'border-gc-lilac-400/50 bg-gc-indigo/20 text-white'
                                             : 'border-white/10 text-white/55 hover:text-white',

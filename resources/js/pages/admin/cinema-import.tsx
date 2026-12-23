@@ -159,7 +159,7 @@ export default function AdminCinemaImport({ providers }: Props) {
             <Head title={tr('Імпорт фільмів — Адмін-панель')} />
             <Link
                 href="/admin/cinema"
-                className="mb-3 inline-flex items-center gap-1.5 text-sm text-white/50 hover:text-white"
+                className="mb-1 inline-flex min-h-9 items-center gap-1.5 text-sm text-white/50 hover:text-white"
             >
                 <ArrowLeft className="size-4" /> {tr('До каталогу')}
             </Link>

@@ -354,7 +354,7 @@ function ExperimentCard({ item, slot }: { item: Item; slot?: Slot }) {
                                                     )
                                                         act('finish', v.key);
                                                 }}
-                                                className="rounded-lg px-2 py-0.5 text-xs text-amber-200 hover:bg-white/[0.06]"
+                                                className="min-h-9 rounded-lg px-2 text-xs text-amber-200 hover:bg-white/[0.06]"
                                             >
                                                 {tr('Переможець')}
                                             </button>

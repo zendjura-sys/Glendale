@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
+import { StackedTable } from '@/components/admin/stacked-table';
 import { PlayersPanel, TmdbPanel } from '@/components/cinema/admin-panels';
 import { BulkPlayersPanel } from '@/components/cinema/bulk-players';
 import type { BulkData } from '@/components/cinema/bulk-players';
@@ -860,7 +861,7 @@ export default function AdminCinema({
             )}
 
             <div className="gc-solid overflow-hidden rounded-2xl">
-                <div className="overflow-x-auto">
+                <StackedTable className="gc-stack-table--inset">
                     <table className="w-full min-w-[900px] text-sm">
                         <thead>
                             <tr className="text-left text-xs text-white/40">
@@ -1102,7 +1103,7 @@ export default function AdminCinema({
                             ))}
                         </tbody>
                     </table>
-                </div>
+                </StackedTable>
                 {movies.data.length === 0 && (
                     <div className="px-6 py-14 text-center text-sm text-white/40">
                         {tr('Тайтлів не знайдено')}

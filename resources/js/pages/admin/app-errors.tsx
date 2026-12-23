@@ -126,7 +126,7 @@ export default function AppErrors({
                 )}
             />
 
-            <div className="mb-3.5 grid grid-cols-3 gap-3">
+            <div className="mb-3.5 grid grid-cols-2 gap-3 sm:grid-cols-3">
                 {(
                     [
                         [TriangleAlert, 'Відкритих груп', summary.open],
@@ -136,7 +136,7 @@ export default function AppErrors({
                 ).map(([Icon, label, value]) => (
                     <div key={label} className="gc-solid rounded-2xl p-4">
                         <p className="flex items-center gap-2 text-sm text-white/55">
-                            <Icon className="size-4" />
+                            <Icon className="size-4 shrink-0" />
                             {tr(label)}
                         </p>
                         <p className="mt-2 font-display text-3xl font-bold text-white tabular-nums">

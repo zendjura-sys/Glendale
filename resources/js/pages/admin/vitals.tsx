@@ -109,14 +109,14 @@ export default function Vitals({ days, device, report }: Props) {
             />
 
             <div className="gc-solid mb-4 flex flex-wrap items-center gap-2 rounded-2xl p-2.5">
-                <div className="gc-solid-2 flex rounded-xl p-1 text-sm">
+                <div className="gc-solid-2 flex max-w-full flex-wrap rounded-xl p-1 text-sm">
                     {([1, 7, 30] as const).map((d) => (
                         <button
                             key={d}
                             type="button"
                             onClick={() => visit({ days: d })}
                             className={cn(
-                                'rounded-lg px-3 py-1.5 font-medium transition',
+                                'min-h-9 rounded-lg px-3 py-1.5 font-medium whitespace-nowrap transition',
                                 days === d
                                     ? 'bg-sky-500 text-white'
                                     : 'text-white/55 hover:text-white',
@@ -126,7 +126,7 @@ export default function Vitals({ days, device, report }: Props) {
                         </button>
                     ))}
                 </div>
-                <div className="gc-solid-2 flex rounded-xl p-1 text-sm">
+                <div className="gc-solid-2 flex max-w-full flex-wrap rounded-xl p-1 text-sm">
                     {(
                         [
                             [null, 'Усі пристрої'],
@@ -140,7 +140,7 @@ export default function Vitals({ days, device, report }: Props) {
                             type="button"
                             onClick={() => visit({ device: key })}
                             className={cn(
-                                'rounded-lg px-3 py-1.5 font-medium transition',
+                                'min-h-9 rounded-lg px-3 py-1.5 font-medium whitespace-nowrap transition',
                                 device === key
                                     ? 'bg-sky-500 text-white'
                                     : 'text-white/55 hover:text-white',
@@ -159,8 +159,8 @@ export default function Vitals({ days, device, report }: Props) {
                     return (
                         <div key={m.key} className="gc-solid rounded-2xl p-4">
                             <p className="flex items-center gap-2 text-sm text-white/55">
-                                <m.icon className="size-4" />
-                                <span className="font-semibold text-white">
+                                <m.icon className="size-4 shrink-0" />
+                                <span className="shrink-0 font-semibold text-white">
                                     {m.label}
                                 </span>
                                 <span className="truncate">{tr(m.hint)}</span>

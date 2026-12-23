@@ -21,6 +21,11 @@ export function StackedTable({
         const labels = [...(table.tHead?.rows[0]?.cells ?? [])].map(
             (th) => th.textContent?.trim() ?? '',
         );
+        for (const th of table.tHead?.rows[0]?.cells ?? []) {
+            // Підпис до «вибрати всіх»: сам заголовок на телефоні сховано.
+            th.dataset.label =
+                th.querySelector('input')?.getAttribute('aria-label') ?? '';
+        }
         const title = labels.findIndex(Boolean);
         for (const body of table.tBodies) {
             for (const row of body.rows) {

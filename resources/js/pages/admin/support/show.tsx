@@ -112,7 +112,7 @@ export default function AdminSupportTicket({
             <Head title={`#${ticket.id} · ${tr('Підтримка')}`} />
             <Link
                 href="/admin/support"
-                className="mb-3 inline-flex items-center gap-1.5 text-sm text-white/55 hover:text-white"
+                className="mb-1 inline-flex min-h-9 items-center gap-1.5 text-sm text-white/55 hover:text-white"
             >
                 <ArrowLeft className="size-4" />
                 {tr('Черга')}

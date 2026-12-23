@@ -178,7 +178,7 @@ export default function AdminGeoRestrictions({
             />
             <Link
                 href="/admin/geo"
-                className="mb-4 inline-flex items-center gap-1.5 text-sm text-white/55 hover:text-white"
+                className="mb-1 inline-flex min-h-9 items-center gap-1.5 text-sm text-white/55 hover:text-white"
             >
                 <ArrowLeft className="size-4" /> {tr('Доступ за країнами')}
             </Link>

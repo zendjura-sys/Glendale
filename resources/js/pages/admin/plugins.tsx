@@ -117,7 +117,7 @@ export default function AdminPlugins({ plugins }: { plugins: PluginItem[] }) {
                                                             )
                                                         }
                                                         className={cn(
-                                                            'rounded-full px-2 py-0.5 text-xs tabular-nums',
+                                                            'min-h-9 min-w-11 rounded-control px-2 text-xs tabular-nums sm:min-h-7',
                                                             plugin.rollout ===
                                                                 step
                                                                 ? 'bg-primary/25 text-white'
