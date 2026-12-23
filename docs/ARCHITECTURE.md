@@ -345,6 +345,8 @@ CI запускает то же самое; сборка приложения и
   клона ветки) делает бэкап БД, переносит код и вызывает `deploy/remote.sh`: composer, npm build,
   `migrate --force`, `optimize`, перезапуск `gamecon-queue`, `gamecon-reverb`, `gamecon-scheduler`.
 - `.env`, `storage/`, загруженные файлы на сервере деплой не трогает.
+- Node.js для сборки ставит `deploy/node.sh` в `/opt/gamecon-node` (версия и контрольные суммы — в самом файле);
+  системный Node не трогает. Не вышло и системный старее 22.18 — деплой останавливается до закрытия сайта.
 - `remote.sh` сам ставит ffmpeg, `fpcalc` и Hunspell (`hunspell hunspell-uk hunspell-en-us`); не вышло — только
   предупреждение.
 - LibreTranslate (запасной переводчик) — **по желанию**: `INSTALL_LIBRETRANSLATE=1 bash deploy/server-deploy.sh`

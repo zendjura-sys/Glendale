@@ -28,6 +28,9 @@ if [ "$(stat -c %s "$BACKUP")" -lt 1000 ]; then
 fi
 echo "✓ Бекап: $BACKUP ($(du -h "$BACKUP" | cut -f1))"
 
+# Node.js для збірки ставимо, поки сайт ще відкритий: не вийде — деплой зупиниться, нічого не змінивши.
+bash "$SRC/deploy/node.sh" >/dev/null
+
 # 2. Режим обслуговування ще на старому коді: новий код може потребувати пакетів, яких у vendor поки немає
 #    (artisan після rsync, але до composer install, падає — і сайт не закривався б на час оновлення).
 (cd "$APP" && php artisan down --retry=15 >/dev/null 2>&1) || true

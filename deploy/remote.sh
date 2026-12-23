@@ -8,6 +8,10 @@ if [ ! -f .env ]; then
     exit 1
 fi
 
+# Node.js для збірки — до режиму обслуговування: без нього нового сайту не зібрати, тож зупиняємось одразу.
+NODE_BIN=$(bash deploy/node.sh)
+export PATH="$NODE_BIN:$PATH"
+
 # ffmpeg/ffprobe — кодек і якість треків (Lossless / Hi-Res), теги, обкладинки й копії AAC для браузера.
 # Ставимо один раз; не вдалося — деплой не зупиняємо: музика працює, лише без розбору кодеків.
 command -v ffprobe >/dev/null 2>&1 \
