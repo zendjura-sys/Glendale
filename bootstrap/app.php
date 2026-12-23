@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\AttachUploads;
 use App\Http\Middleware\AuthenticateApiToken;
 use App\Http\Middleware\AuthenticateAppKey;
 use App\Http\Middleware\AuthenticateOAuthToken;
@@ -97,6 +98,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'admin' => EnsureUserIsAdmin::class,
             // Повтор запиту з тим самим client_key не створює дубля.
             'once' => OncePerClientKey::class,
+            // Великі файли, що прийшли частинами.
+            'uploads' => AttachUploads::class,
             'verified.site' => EnsureEmailVerifiedWhenRequired::class,
         ]);
     })

@@ -1,7 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
-import 'package:flutter/foundation.dart' show ValueNotifier;
+import 'package:flutter/foundation.dart' show ValueChanged, ValueNotifier;
 import 'package:http/http.dart' as http;
 
 import 'i18n.dart';
@@ -126,7 +127,7 @@ class Api {
   static String site(String path) => '/api/v1/site${path.startsWith('/') ? path : '/$path'}';
 
   /// Multipart-запит. Для PATCH/PUT Laravel приймає `_method` у формі.
-  Future<Map<String, dynamic>> upload(String path, Map<String, String> fields, List<http.MultipartFile> files, {String method = 'POST'}) async {
+  Future<Map<String, dynamic>> upload(String path, Map<String, String> fields, List<http.MultipartFile> files, {String method = 'POST', ValueChanged<double>? onProgress}) async {
     final request = http.MultipartRequest('POST', Uri.parse('$root$path'));
     if (method != 'POST') request.fields['_method'] = method;
     request.headers['Accept'] = 'application/json';
@@ -136,7 +137,22 @@ class Api {
     final bearer = token();
     if (bearer != null) request.headers['Authorization'] = 'Bearer $bearer';
     request.fields.addAll(fields);
-    request.files.addAll(files);
+    final places = <String, int>{};
+    for (final file in files) {
+      final list = file.field.endsWith('[]');
+      final name = list ? file.field.substring(0, file.field.length - 2) : file.field;
+      final place = list ? (places[name] = (places[name] ?? -1) + 1) : null;
+      if (file.length <= _partSize || !RegExp(r'^[a-z][a-z0-9_]*$').hasMatch(name)) {
+        request.files.add(file);
+        continue;
+      }
+      // Великий файл — частинами: обрив зв’язку продовжує його з того ж місця.
+      final id = await _parts(file, onProgress);
+      if (id == null) {
+        throw ApiException(tr('Немає зв’язку з GameCon.'));
+      }
+      request.fields[place == null ? '_upload[$name]' : '_upload[$name][$place]'] = id;
+    }
     late http.Response response;
     try {
       final streamed = await request.send().timeout(const Duration(seconds: 180));
@@ -153,6 +169,65 @@ class Api {
     if (decoded is Map<String, dynamic>) return decoded;
     if (decoded is Map) return Map<String, dynamic>.from(decoded);
     return {};
+  }
+
+  static const _partSize = 4 * 1024 * 1024;
+  static const _pauses = [1, 2, 4, 8, 15, 20, 30, 30, 30, 30];
+
+  /// Надсилає файл частинами й повертає його номер; null — зв’язку так і немає.
+  Future<String?> _parts(http.MultipartFile file, ValueChanged<double>? onProgress) async {
+    final started = await post(site('/uploads'), {'name': file.filename ?? 'file', 'size': file.length});
+    final id = '${started['id']}';
+    final uri = Uri.parse('$root${site('/uploads/$id')}');
+    var sent = 0;
+    // Потік файлу читається один раз, тож поточна частина лишається в пам’яті, доки не дійде.
+    await for (final part in _blocks(file.finalize(), _partSize)) {
+      final start = sent;
+      final end = start + part.length;
+      for (var tries = 0; sent < end;) {
+        try {
+          final response = await http.post(uri, headers: {
+            'Accept': 'application/json',
+            'User-Agent': 'GameCon/1.0 (Flutter)',
+            'Content-Type': 'application/octet-stream',
+            'Upload-Offset': '$sent',
+            if (token() != null) 'Authorization': 'Bearer ${token()}',
+          }, body: part.sublist(sent - start)).timeout(const Duration(seconds: 120));
+          online.value = true;
+          final answer = response.statusCode == 200 || response.statusCode == 409 ? jsonDecode(response.body) : null;
+          final received = answer is Map && answer['received'] is int ? answer['received'] as int : -1;
+          if (response.statusCode == 404 || response.statusCode == 401 || response.statusCode == 403) throw ApiException(_explain(response.body), response.statusCode);
+          if (received > sent && received <= end) {
+            sent = received;
+            tries = 0;
+            onProgress?.call(sent / file.length);
+            continue;
+          }
+        } on ApiException {
+          rethrow;
+        } catch (_) {
+          online.value = false;
+        }
+        if (tries >= _pauses.length) return null;
+        await Future<void>.delayed(Duration(seconds: _pauses[tries++]));
+      }
+    }
+    return id;
+  }
+
+  static Stream<Uint8List> _blocks(Stream<List<int>> source, int size) async* {
+    var buffer = BytesBuilder(copy: false);
+    await for (final piece in source) {
+      buffer.add(piece);
+      if (buffer.length < size) continue;
+      final all = buffer.takeBytes();
+      var at = 0;
+      for (; all.length - at >= size; at += size) {
+        yield Uint8List.sublistView(all, at, at + size);
+      }
+      buffer.add(Uint8List.sublistView(all, at));
+    }
+    if (buffer.isNotEmpty) yield buffer.takeBytes();
   }
 
   Future<Map<String, dynamic>> me() async {

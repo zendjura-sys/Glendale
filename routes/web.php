@@ -180,6 +180,7 @@ use App\Http\Controllers\TrackController;
 use App\Http\Controllers\TrackImportController;
 use App\Http\Controllers\TranslateController;
 use App\Http\Controllers\TransparencyController;
+use App\Http\Controllers\UploadController;
 use App\Http\Controllers\VoiceController;
 use App\Http\Controllers\VoiceLiveController;
 use App\Http\Controllers\WaitingController;
@@ -342,7 +343,14 @@ Route::get('moments/{moment}/file/{kind}', [MomentController::class, 'file'])->w
     ->middleware(['module:moments', 'signed:relative', 'throttle:600,1'])->name('moments.file');
 Route::get('f/{family}', [PublicPageController::class, 'family'])->middleware(['parental', 'module:families'])->name('families.show');
 
-Route::middleware(['auth', 'verified.site', 'parental'])->group(function () {
+Route::middleware(['auth', 'verified.site', 'parental', 'uploads'])->group(function () {
+    // Великі файли частинами: зв’язок обірвався — продовжуємо з того ж місця.
+    Route::prefix('uploads')->middleware('throttle:600,1')->group(function () {
+        Route::post('/', [UploadController::class, 'store'])->middleware('throttle:60,1')->name('uploads.store');
+        Route::get('{upload}', [UploadController::class, 'show'])->whereUuid('upload')->name('uploads.show');
+        Route::post('{upload}', [UploadController::class, 'append'])->whereUuid('upload')->name('uploads.append');
+        Route::delete('{upload}', [UploadController::class, 'destroy'])->whereUuid('upload')->name('uploads.destroy');
+    });
     // Обговорення: сторінка розділу й дії (той самий набір шляхів — у застосунку й мосту).
     Route::get('discussions', [DiscussionController::class, 'page'])->middleware('module:discussions')->name('discussions');
     require __DIR__.'/discussions.php';

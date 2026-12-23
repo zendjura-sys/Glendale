@@ -9,7 +9,8 @@ import {
     DialogDescription,
     DialogTitle,
 } from '@/components/ui/dialog';
-import { xsrfToken } from '@/lib/api';
+import { api, ApiError } from '@/lib/api';
+import { uploadInParts } from '@/lib/upload';
 import { formatBytes, formatDuration } from '@/lib/format';
 import { guessFromFilename, readDuration, readTags } from '@/lib/id3';
 import { motionOr, POP, RISE } from '@/lib/motion';
@@ -34,46 +35,31 @@ type Item = {
     error?: string;
 };
 
-function send(item: Item, onProgress: (p: number) => void): Promise<void> {
-    return new Promise((resolve, reject) => {
-        const form = new FormData();
-        form.append('audio', item.file);
-        form.append('title', item.title.trim());
-        form.append('artist', item.artist.trim());
-        if (item.album.trim()) form.append('album', item.album.trim());
-        if (item.genre.trim()) form.append('genre', item.genre.trim());
-        form.append('duration', String(item.duration));
-        if (item.cover) form.append('cover', item.cover, 'cover.jpg');
-
-        const xhr = new XMLHttpRequest();
-        xhr.open('POST', '/music/tracks');
-        xhr.setRequestHeader('Accept', 'application/json');
-        xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
-        xhr.setRequestHeader('X-XSRF-TOKEN', xsrfToken());
-        xhr.upload.onprogress = (event) =>
-            event.lengthComputable &&
-            onProgress(Math.round((event.loaded / event.total) * 100));
-        xhr.onload = () => {
-            if (xhr.status >= 200 && xhr.status < 300) return resolve();
-            try {
-                const payload = JSON.parse(xhr.responseText);
-                const first = payload.errors
-                    ? (Object.values(payload.errors)[0] as string[])[0]
-                    : payload.message;
-                reject(new Error(first ?? tr('Помилка завантаження.')));
-            } catch {
-                reject(
-                    new Error(
-                        xhr.status === 413
-                            ? tr('Файл завеликий для сервера.')
-                            : tr('Помилка завантаження.'),
-                    ),
-                );
-            }
-        };
-        xhr.onerror = () => reject(new Error(tr('Немає з’єднання.')));
-        xhr.send(form);
-    });
+async function send(
+    item: Item,
+    onProgress: (p: number) => void,
+): Promise<void> {
+    const form = new FormData();
+    form.append(
+        '_upload[audio]',
+        await uploadInParts(item.file, item.file.name, onProgress),
+    );
+    form.append('title', item.title.trim());
+    form.append('artist', item.artist.trim());
+    if (item.album.trim()) form.append('album', item.album.trim());
+    if (item.genre.trim()) form.append('genre', item.genre.trim());
+    form.append('duration', String(item.duration));
+    if (item.cover) form.append('cover', item.cover, 'cover.jpg');
+    try {
+        await api('POST', '/music/tracks', form);
+    } catch (error) {
+        // Показуємо причину з перевірки полів, а не загальне «щось не так».
+        const first =
+            error instanceof ApiError
+                ? Object.values(error.errors)[0]?.[0]
+                : undefined;
+        throw first ? new Error(first) : error;
+    }
 }
 
 export function UploadTracksDialog({

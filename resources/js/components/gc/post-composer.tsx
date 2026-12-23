@@ -1,3 +1,4 @@
+import { toast } from 'sonner';
 import { router, useForm, usePage } from '@inertiajs/react';
 import {
     BarChart3,
@@ -49,6 +50,7 @@ import { EmojiPanel } from './emoji-panel';
 import { GifPicker } from './gif-picker';
 import type { GifItem } from './gif-picker';
 import { UserAvatar } from './user-avatar';
+import { withUploads } from '@/lib/upload';
 import { tr } from '@/lib/i18n';
 import { usePlugin } from '@/lib/plugins';
 
@@ -118,6 +120,8 @@ export function PostComposer({
     const { auth, site, modules } = usePage().props;
     const scheduleOn = usePlugin('scheduled_posts');
     const memesOn = usePlugin('meme_maker');
+    // Поступ великих файлів, що йдуть частинами (null — нічого не вантажиться).
+    const [sending, setSending] = useState<number | null>(null);
     const [focused, setFocused] = useState(false);
     const [picking, setPicking] = useState(false);
     const [track, setTrack] = useState<TrackCard | null>(null);
@@ -266,7 +270,8 @@ export function PostComposer({
             gif !== null ||
             pollReady ||
             form.data.sticker !== null) &&
-        !form.processing;
+        !form.processing &&
+        sending === null;
 
     const addFiles = (files: FileList | null) => {
         if (!files) return;
@@ -282,8 +287,25 @@ export function PostComposer({
         );
     };
 
-    const submit = (asDraft = false) => {
+    const submit = async (asDraft = false) => {
         if (!canSubmit) return;
+
+        // Великі фото й відео — частинами: обрив інтернету не починає все спочатку.
+        let media: Record<string, unknown>;
+        setSending(0);
+        try {
+            media = await withUploads({ images: form.data.images }, setSending);
+        } catch (error) {
+            toast.error(
+                error instanceof Error
+                    ? error.message
+                    : tr('Не вдалося завантажити.'),
+            );
+
+            return;
+        } finally {
+            setSending(null);
+        }
 
         form.transform((data) => {
             // Порожні варіанти відкидаємо разом із їхніми картинками — номери мають збігатися.
@@ -302,6 +324,7 @@ export function PostComposer({
 
             return {
                 ...data,
+                ...(media as { images: File[] }),
                 draft: asDraft ? 1 : 0,
                 ...(!asDraft && publishAt ? { publish_at: publishAt } : {}),
                 poll:
@@ -587,7 +610,7 @@ export function PostComposer({
                                     event.key === 'Enter' &&
                                     (event.metaKey || event.ctrlKey)
                                 )
-                                    submit();
+                                    void submit();
                             }}
                             rows={expanded ? 3 : 1}
                             placeholder={placeholder}
@@ -1033,11 +1056,13 @@ export function PostComposer({
                 </div>
             )}
 
-            {form.progress && (
+            {(sending !== null || form.progress) && (
                 <div className="mt-3 h-1 overflow-hidden rounded-full bg-white/5">
                     <div
                         className="h-full bg-sky-500 transition-all"
-                        style={{ width: `${form.progress.percentage}%` }}
+                        style={{
+                            width: `${sending ?? form.progress?.percentage ?? 0}%`,
+                        }}
                     />
                 </div>
             )}
@@ -1217,7 +1242,7 @@ export function PostComposer({
                                 label: tr('Чернетка'),
                                 icon: FilePen,
                                 disabled: !canSubmit,
-                                onSelect: () => submit(true),
+                                onSelect: () => void submit(true),
                             },
                             {
                                 key: 'drafts',
@@ -1301,7 +1326,7 @@ export function PostComposer({
                     )}
                     <button
                         type="button"
-                        onClick={() => submit(false)}
+                        onClick={() => void submit(false)}
                         disabled={!canSubmit}
                         aria-label={
                             scheduling && publishAt

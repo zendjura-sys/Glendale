@@ -78,6 +78,7 @@ import { RestrictDialog } from './restrict-dialog';
 import { NoteDialog, PinnedBar, ThreadPanel } from './chat-extras';
 import type { BubbleActions } from './message-bubble';
 import { tr } from '@/lib/i18n';
+import { formWithUploads } from '@/lib/upload';
 import { usePlugin } from '@/lib/plugins';
 
 const EDIT_WINDOW_MS = 24 * 3600 * 1000;
@@ -578,11 +579,15 @@ export function ChatView({
             ),
         );
 
-        void api<{ message: ChatMessage }>(
-            'POST',
-            `/messages/${active.id}`,
-            form,
-        )
+        // Великі фото й файли — частинами: обрив не починає надсилання спочатку.
+        void formWithUploads(form)
+            .then((ready) =>
+                api<{ message: ChatMessage }>(
+                    'POST',
+                    `/messages/${active.id}`,
+                    ready,
+                ),
+            )
             .then(({ message }) => {
                 pendingRef.current.delete(localId);
                 removeFromOutbox(active.id, localId);
@@ -601,6 +606,7 @@ export function ChatView({
                 const tries = retryRef.current.get(localId) ?? 0;
                 const later =
                     !(error instanceof ApiError) ||
+                    error.status === 0 ||
                     error.status >= 500 ||
                     error.status === 429;
                 if (later && tries < RETRY_DELAYS.length) {

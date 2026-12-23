@@ -20,6 +20,7 @@ use App\Services\Quality\PageVitals;
 use App\Services\Support\SupportDesk;
 use App\Services\System\AdminAlerts;
 use App\Services\System\SiteHealth;
+use App\Services\Uploads\ResumableUploads;
 use App\Support\Plugins\Plugins;
 use App\Support\RecentSearches;
 use Illuminate\Foundation\Inspiring;
@@ -100,6 +101,7 @@ Schedule::command('steam:presence')->everyTwoMinutes()->withoutOverlapping(5);
 Schedule::command('i18n:translate')->dailyAt('03:20')->timezone('Europe/Kyiv')->withoutOverlapping(120)->runInBackground();
 // База «IP → країна» для блокування країн — щотижня.
 Schedule::command('geoip:update')->weeklyOn(3, '04:10')->timezone('Europe/Kyiv')->withoutOverlapping(60)->runInBackground();
+Schedule::call(fn () => app(ResumableUploads::class)->prune())->name('uploads:prune')->hourlyAt(50)->withoutOverlapping(30);
 Schedule::command('stories:prune')->hourly()->withoutOverlapping(30);
 // Запити «Увійти через застосунок» старші за 30 днів (до того — для аудиту).
 Schedule::command('model:prune', ['--model' => [AppLoginRequest::class, SpamBlock::class]])->dailyAt('04:20')->timezone('Europe/Kyiv')->withoutOverlapping(30);

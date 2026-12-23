@@ -25,6 +25,7 @@ import type {
     ScrollData,
 } from '@/types';
 import { tr } from '@/lib/i18n';
+import { withUploads } from '@/lib/upload';
 
 type Props = {
     album: PhotoAlbumDetails;
@@ -63,7 +64,7 @@ export default function PhotoAlbum({
 
     useEffect(() => setPhotoParam(openId), [openId]);
 
-    const upload = (list: FileList | File[]) => {
+    const upload = async (list: FileList | File[]) => {
         const files = Array.from(list).filter((file) =>
             file.type.startsWith('image/'),
         );
@@ -78,9 +79,23 @@ export default function PhotoAlbum({
             return;
         }
 
+        setProgress(0);
+        let ready: Awaited<ReturnType<typeof withUploads>>;
+        try {
+            ready = await withUploads({ photos: files }, setProgress);
+        } catch (error) {
+            setProgress(null);
+            toast.error(
+                error instanceof Error
+                    ? error.message
+                    : tr('Не вдалося завантажити фото.'),
+            );
+
+            return;
+        }
         router.post(
             `/albums/${album.id}/photos`,
-            { photos: files },
+            ready as Record<string, File[]>,
             {
                 forceFormData: true,
                 preserveScroll: true,
@@ -127,7 +142,7 @@ export default function PhotoAlbum({
                     if (!can.upload) return;
                     event.preventDefault();
                     setDragging(false);
-                    upload(event.dataTransfer.files);
+                    void upload(event.dataTransfer.files);
                 }}
             >
                 <section className="gc-solid relative overflow-hidden rounded-2xl">
@@ -236,7 +251,7 @@ export default function PhotoAlbum({
                     multiple
                     hidden
                     onChange={(event) => {
-                        if (event.target.files) upload(event.target.files);
+                        if (event.target.files) void upload(event.target.files);
                         event.target.value = '';
                     }}
                 />

@@ -3,6 +3,7 @@ import { Film, ImageIcon, Pause, Play, Scissors, Upload } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { selectClass } from '@/components/gc/admin';
 import { tr } from '@/lib/i18n';
+import { withUploads } from '@/lib/upload';
 import { cn } from '@/lib/utils';
 
 type Option = { slug: string; name: string };
@@ -137,13 +138,28 @@ export function ClipUploader({
         );
     };
 
-    const submit = () => {
+    const submit = async () => {
         if (!file) return;
         setError(null);
+        setProgress(0);
+        let ready: Awaited<ReturnType<typeof withUploads>>;
+        try {
+            // Відео йде частинами: обрив інтернету не змушує починати спочатку.
+            ready = await withUploads({ video: file }, setProgress);
+        } catch (problem) {
+            setProgress(null);
+            setError(
+                problem instanceof Error
+                    ? problem.message
+                    : tr('Не вдалося завантажити.'),
+            );
+
+            return;
+        }
         router.post(
             '/moments/upload',
             {
-                video: file,
+                ...(ready as Record<string, File>),
                 start: start.toFixed(2),
                 end: end.toFixed(2),
                 title: title.trim(),
@@ -415,7 +431,7 @@ export function ClipUploader({
                         title.trim().length < 2 ||
                         length > MAX_SECONDS + 0.5
                     }
-                    onClick={submit}
+                    onClick={() => void submit()}
                     className="btn-glow inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold disabled:opacity-60"
                 >
                     <Upload className="size-4" />

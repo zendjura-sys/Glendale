@@ -194,6 +194,7 @@ use App\Http\Controllers\TrackImportController;
 use App\Http\Controllers\TranslateController;
 use App\Http\Controllers\TransparencyController;
 use App\Http\Controllers\UkraineAlarmWebhookController;
+use App\Http\Controllers\UploadController;
 use App\Http\Controllers\VitalsController;
 use App\Http\Controllers\VoiceController;
 use App\Http\Controllers\VoiceLiveController;
@@ -381,7 +382,7 @@ Route::prefix('v1')->group(function () {
         Route::post('email/verification-notification', [AuthController::class, 'resendVerification'])->middleware('throttle:6,1');
     });
 
-    Route::middleware(['auth.api', 'verified.site', 'parental'])->group(function () {
+    Route::middleware(['auth.api', 'verified.site', 'parental', 'uploads'])->group(function () {
         // «Увійти через застосунок GameCon»: застосунок підтверджує або відхиляє вхід браузера.
         Route::prefix('auth/app-login/{id}')->whereUuid('id')->middleware('throttle:app-login-app')->group(function () {
             Route::get('/', [AppLoginApiController::class, 'show']);
@@ -665,6 +666,13 @@ Route::prefix('v1')->group(function () {
         // ПК-програма купує пакети карткою через monobank (не застосунок Android — там лише Google Play).
         Route::post('pc/billing/purchase', [BillingController::class, 'purchaseFromPc'])->middleware('throttle:10,1');
         Route::prefix('site')->middleware(BridgeSiteAction::class)->group(function () {
+            // Великі файли частинами (мобільний клієнт і сайт користуються тим самим).
+            Route::prefix('uploads')->middleware('throttle:600,1')->group(function () {
+                Route::post('/', [UploadController::class, 'store'])->middleware('throttle:60,1');
+                Route::get('{upload}', [UploadController::class, 'show'])->whereUuid('upload');
+                Route::post('{upload}', [UploadController::class, 'append'])->whereUuid('upload');
+                Route::delete('{upload}', [UploadController::class, 'destroy'])->whereUuid('upload');
+            });
             Route::get('bots', [BotController::class, 'catalog'])->middleware('throttle:120,1');
             Route::get('bots/installed', [BotController::class, 'installed'])->middleware('throttle:60,1');
             Route::get('bots/{client}/install', [BotController::class, 'show'])->middleware('throttle:60,1');
