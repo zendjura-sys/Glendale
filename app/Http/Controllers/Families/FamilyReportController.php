@@ -6,8 +6,10 @@ use App\Models\Family;
 use App\Models\FamilyCashout;
 use App\Models\FamilyReport;
 use App\Models\FamilyReportProof;
+use App\Services\Families\ReportDrafts;
 use App\Services\Families\ReportService;
 use App\Support\Money;
+use App\Support\Plugins\Plugins;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -64,6 +66,8 @@ class FamilyReportController extends FamilyBaseController
             ],
             'usage' => $usage,
             'roster' => $this->roster($family),
+            // null — чернетки вимкнено.
+            'drafts' => app(Plugins::class)->on('family_report_drafts') ? app(ReportDrafts::class)->forMember($family, $member) : null,
         ]);
     }
 
@@ -129,6 +133,7 @@ class FamilyReportController extends FamilyBaseController
             'description' => ['nullable', 'string', 'max:2000'],
             'proofs' => ['nullable', 'array', 'max:10'],
             'proofs.*' => ['file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
+            'draft_id' => ['nullable', 'integer'],
         ], [
             'beneficiary_id.required_if' => 'Оберіть друга, за якого подаєте звіт.',
             'tier.required_if' => 'Оберіть рівень контракту.',
@@ -137,7 +142,14 @@ class FamilyReportController extends FamilyBaseController
             'proofs.*.max' => 'Скріншот завеликий — до 10 МБ.',
         ]);
 
-        $report = $reports->submit($family, $member, $data, array_values($request->file('proofs', [])));
+        $proofs = array_values($request->file('proofs', []));
+        if (isset($data['draft_id'])) {
+            app(Plugins::class)->ensure('family_report_drafts');
+            $draft = FamilyReportDraftController::own($family, $member, (int) $data['draft_id']);
+            $report = app(ReportDrafts::class)->submit($family, $member, $draft, $data, $proofs);
+        } else {
+            $report = $reports->submit($family, $member, $data, $proofs);
+        }
         $flag = $report->flags['similar_reports'] ?? [];
 
         Inertia::flash('toast', [

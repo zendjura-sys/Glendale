@@ -28,6 +28,7 @@ import { FriendsPage } from './social/FriendsPage';
 import { NotificationsPage } from './social/NotificationsPage';
 import { ProfilePage } from './social/ProfilePage';
 import { PcPage } from './pc/PcPage';
+import { DraftReportPage } from './pc/DraftReport';
 import { CapsulesPage, MyWeekPage } from './recaps/Recaps';
 
 /**
@@ -70,6 +71,7 @@ export function resolvePage(path: string): ReactNode | null {
     if (p === '/cinema') return <CinemaList />;
     if ((m = p.match(/^\/cinema\/([^/]+)$/))) return <MovieView key={m[1]} slug={m[1]} />;
     if (p === '/pc') return <PcPage />;
+    if (p === '/pc/report') return <DraftReportPage family={new URLSearchParams(query).get('family')} />;
     if (p === '/games') return <GamesList />;
     if ((m = p.match(/^\/games\/([^/]+)$/))) return <GamePage key={m[1]} slug={m[1]} />;
     if (p === '/clans') return <ClansList />;

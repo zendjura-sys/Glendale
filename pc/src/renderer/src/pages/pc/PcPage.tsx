@@ -1,10 +1,11 @@
-import { BellOff, Clapperboard, Gamepad2, Gauge, Play, RefreshCw, Search, Trash2 } from 'lucide-react';
+import { BellOff, Camera, Clapperboard, Gamepad2, Gauge, Play, RefreshCw, Search, Trash2 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Button, Card, Cover, Input, Loading, PageHeader, Select, useAction, useSite, useToast, when } from '@/components/kit';
 import { Avatar } from '@/components/ui';
 import type { User } from '@/lib/api';
 import { useSettings } from '@/lib/layout';
 import { useNav } from '@/lib/nav';
+import { ChatOverlayCard } from './ChatOverlayCard';
 import type { GameProfile, HudMetric, LibraryItem } from '../../../../preload';
 
 type ServerGame = {
@@ -22,6 +23,8 @@ type Page = {
     fps: { title: string; gpu: string | null; avg_fps: number; low_fps: number | null; minutes: number; day: string }[];
     replay: boolean;
     hud: boolean;
+    chat_overlay?: boolean;
+    report_shots?: boolean;
 };
 
 const LAUNCHERS: Record<string, string> = { steam: 'Steam', epic: 'Epic Games', battlenet: 'Battle.net', riot: 'Riot' };
@@ -97,9 +100,16 @@ export function PcPage() {
                 title="Мої ігри"
                 subtitle="Steam, Epic, Battle.net і Riot — одним списком. Запуск звідси, друзі в грі, повтор 30 секунд і показники в куті гри."
                 actions={
-                    <Button small onClick={() => void scan()}>
-                        <RefreshCw size={14} /> Оновити список
-                    </Button>
+                    <div className="flex gap-2">
+                        {page.data.report_shots && (
+                            <Button small onClick={() => nav.go('/pc/report')}>
+                                <Camera size={14} /> Чернетка звіту
+                            </Button>
+                        )}
+                        <Button small onClick={() => void scan()}>
+                            <RefreshCw size={14} /> Оновити список
+                        </Button>
+                    </div>
                 }
             />
             <div className="grid gap-4 xl:grid-cols-[1.5fr_1fr]">
@@ -196,6 +206,8 @@ export function PcPage() {
                             {page.data.hud && <p className="mt-2 text-xs text-white/45">Показники в куті гри — Ctrl+Shift+F. FPS показує Intel PresentMon (якщо встановлено), відеокарту — драйвер NVIDIA.</p>}
                         </Card>
                     )}
+
+                    {settings && page.data.chat_overlay && <ChatOverlayCard value={settings.chat} onChange={(chat) => update({ chat })} />}
 
                     {settings && (
                         <Card title="Профілі ігор">

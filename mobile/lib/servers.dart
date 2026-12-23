@@ -11,6 +11,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'api.dart';
 import 'characters.dart';
 import 'server_community.dart';
+import 'server_partner.dart';
 import 'tournaments.dart';
 import 'extras.dart';
 import 'state.dart';
@@ -268,6 +269,7 @@ class ServerCard extends StatelessWidget {
               ]),
               const SizedBox(height: 6),
               Wrap(spacing: 6, runSpacing: 4, children: [
+                if (server['is_partner'] == true) const PartnerBadge(),
                 Pill(label: text(server['platform_label']) ?? '', icon: server['platform'] == 'mobile' ? LucideIcons.smartphone : LucideIcons.monitor),
                 Pill(label: text(server['multiplayer_label']) ?? '', color: const Color(0xFFB79CFF)),
                 Pill(label: (text(server['language']) ?? 'uk') == 'uk' ? '🇺🇦 UA' : (text(server['language']) ?? '').toUpperCase(), color: gold),
@@ -429,6 +431,9 @@ class ServerScreen extends StatelessWidget {
       builder: (data, reload) {
         final server = mapOf(data['server']);
         final families = maps(data['families']);
+        final partner = server['is_partner'] == true;
+        final showFamilies = AppScope.of(context).session.modules?.contains('families') ?? true;
+        final news = maps(mapOf(data['ownership'])['news']);
         return ScreenScroll(
           onRefresh: reload,
           children: [
@@ -442,6 +447,15 @@ class ServerScreen extends StatelessWidget {
             ]),
             const SizedBox(height: 10),
             ServerCard(server: server),
+            if (news.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              ServerNewsPanel(news: news),
+            ],
+            // У партнера набір у сім’ї вище: це частина співпраці, а не оплачене місце.
+            if (partner && showFamilies) ...[
+              const SizedBox(height: 12),
+              ServerFamiliesPanel(families: families),
+            ],
             if (data['votes'] is Map) ...[
               const SizedBox(height: 12),
               VotePanel(slug: slug, votes: mapOf(data['votes'])),
@@ -482,30 +496,9 @@ class ServerScreen extends StatelessWidget {
               const SizedBox(height: 12),
               GhostButton(label: 'Telegram', icon: LucideIcons.send, onPressed: () => launchUrl(Uri.parse(text(server['telegram'])!), mode: LaunchMode.externalApplication)),
             ],
-            if (AppScope.of(context).session.modules?.contains('families') ?? true) ...[
-            SectionLabel(tr('Сім’ї сервера')),
-            if (families.isEmpty)
-              EmptyState(icon: LucideIcons.crown, title: tr('Сімей поки немає'), text: tr('Станьте першими — створіть сім’ю на цьому сервері.'), action: tr('Створити сім’ю'), onAction: () => context.push('/families/create'))
-            else
-              Glass(
-                padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
-                child: Column(children: [
-                  for (var i = 0; i < families.length; i++)
-                    ListTile(
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-                      leading: SizedBox(
-                        width: 64,
-                        child: Row(children: [
-                          SizedBox(width: 20, child: Text('${i + 1}', style: body(13, color: i < 3 ? gold : muted, weight: FontWeight.w700))),
-                          Avatar(url: text(families[i]['logo_url']), name: text(families[i]['tag']) ?? '?', size: 40, square: true),
-                        ]),
-                      ),
-                      title: FitText('[${families[i]['tag']}] ${families[i]['name']}', style: body(14.5, weight: FontWeight.w600)),
-                      subtitle: Text(tr('{v} учасників · {v2} балів', {'v': families[i]['members_count'] ?? 0, 'v2': compact(families[i]['score'])}), style: body(12, color: muted)),
-                      onTap: () => context.push('/families/${families[i]['slug']}'),
-                    ),
-                ]),
-              ),
+            if (!partner && showFamilies) ...[
+              const SizedBox(height: 12),
+              ServerFamiliesPanel(families: families),
             ],
           ],
         );

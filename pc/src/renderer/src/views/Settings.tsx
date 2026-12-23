@@ -92,7 +92,7 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
                         <input type="checkbox" checked={settings.launchAtLogin} onChange={(e) => update({ launchAtLogin: e.target.checked })} className="accent-[#22d3ee]" />
                         Запускати разом із Windows (у трей)
                     </label>
-                    <p className="px-3 text-xs text-white/40">Ctrl+K — пошук і дії · Ctrl+Shift+G — показати GameCon · Ctrl+Shift+O — режим віджетів · Ctrl+Shift+S — скриншот гри в альбом · Ctrl+Shift+M — мікрофон</p>
+                    <p className="px-3 text-xs text-white/40">Ctrl+K — пошук і дії · Ctrl+Shift+G — показати GameCon · Ctrl+Shift+O — режим віджетів · Ctrl+Shift+S — скриншот гри в альбом · Ctrl+Shift+D: кадр у чернетку звіту · Ctrl+Shift+Y: відповісти в чат з гри · Ctrl+Shift+M — мікрофон</p>
                 </Group>
                 <button type="button" onClick={() => void window.gamecon.session.logout()} className="mt-5 flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-rose-300 hover:bg-rose-500/10">
                     <LogOut size={15} /> Вийти з акаунта

@@ -145,6 +145,25 @@ class AppSiteParityTest extends TestCase
         $this->actingAs($user->refresh())->getJson('/settings/privacy-check')->assertOk()->assertJsonPath('groups.0.cards.0.controls.0.value', true);
     }
 
+    public function test_app_bridge_has_report_drafts_server_partnership_and_pc_chat_overlay(): void
+    {
+        $routes = collect(Route::getRoutes()->getRoutes())->map(fn (RoutingRoute $r) => $r->methods()[0].' '.$r->uri());
+        foreach ([
+            'GET api/v1/site/pc/chat-overlay',
+            'POST api/v1/site/f/{family}/reports/drafts',
+            'POST api/v1/site/f/{family}/reports/drafts/{draft}',
+            'DELETE api/v1/site/f/{family}/reports/drafts/{draft}',
+            'GET api/v1/site/f/{family}/reports/drafts/{draft}/shots/{shot}',
+            'DELETE api/v1/site/f/{family}/reports/drafts/{draft}/shots/{shot}',
+            'POST api/v1/site/servers/{server}/partnership',
+            'DELETE api/v1/site/servers/{server}/partnership',
+            'POST api/v1/site/servers/{server}/news',
+            'DELETE api/v1/site/servers/{server}/news/{news}',
+        ] as $route) {
+            $this->assertTrue($routes->contains($route), "Немає в мосту: {$route}");
+        }
+    }
+
     public function test_app_bridge_has_music_jam(): void
     {
         $token = $this->app_token(User::factory()->create());

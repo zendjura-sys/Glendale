@@ -21,6 +21,8 @@ use App\Models\ServerEventRsvp;
 use App\Models\User;
 use App\Notifications\EventReminder;
 use App\Services\Families\FamilyGate;
+use App\Services\Moderation\ContentFilter;
+use App\Services\Servers\ServerPartnerships;
 use App\Support\NetworkModes;
 use App\Support\Plugins\Plugins;
 use App\Support\Settings\SiteSettings;
@@ -49,6 +51,9 @@ class EventCalendar
 
     /** Скільки днів уперед показуємо. */
     public const DAYS = 60;
+
+    /** Організатор «адміністрація сервера» у формі події (доступний власнику сервера-партнера). */
+    public const SERVER_HOST = 0;
 
     public function __construct(private readonly FamilyGate $gate, private readonly SiteSettings $settings) {}
 
@@ -250,6 +255,9 @@ class EventCalendar
     {
         $hosts = $user->isStaff() ? [['id' => null, 'name' => 'GameCon (офіційна подія)']] : [];
         $members = FamilyMember::query()->with('family')->where('user_id', $user->id)->where('status', FamilyMember::STATUS_ACTIVE)->get();
+        if (app(ServerPartnerships::class)->speaksFor($server, $user)) {
+            $hosts[] = ['id' => self::SERVER_HOST, 'name' => "Адміністрація сервера «{$server->name}»"];
+        }
         foreach ($members as $member) {
             $family = $member->family;
             // Членство могло лишитися від видаленої сім’ї — таку пропускаємо.
@@ -269,15 +277,25 @@ class EventCalendar
         $allowed = collect($this->hosts($server, $user))->pluck('id')->all();
         abort_unless(in_array($data['family_id'], $allowed, true), 403, 'Створювати події сервера можуть керівники сімей цього сервера.');
 
+        // Подія партнера показана лише тим, хто стежить за сервером чи грає на ньому: `is_official` розсилає її всьому сайту.
+        $partner = $data['family_id'] === self::SERVER_HOST;
+        if ($partner) {
+            $filter = app(ContentFilter::class);
+            $filter->ensureCanPost($user);
+            $data['title'] = (string) $filter->clean($data['title']);
+            $data['description'] = $filter->clean($data['description']);
+        }
+
         $event = ServerEvent::query()->create([
             'gta_server_id' => $server->id,
             'user_id' => $user->id,
-            'family_id' => $data['family_id'],
+            'family_id' => $partner ? null : $data['family_id'],
             'title' => $data['title'],
             'type' => $data['type'],
             'description' => $data['description'],
             'starts_at' => $data['starts_at'],
             'is_official' => $data['family_id'] === null,
+            'source' => $partner ? ServerEvent::SOURCE_PARTNER : 'manual',
             'repeat' => ($data['repeat'] ?? null) === 'weekly' ? 'weekly' : null,
         ]);
         ServerEventRsvp::query()->create(['server_event_id' => $event->id, 'user_id' => $user->id, 'status' => ServerEventRsvp::GOING]);
@@ -474,12 +492,12 @@ class EventCalendar
 
         return [
             ...$item,
-            'host' => $e->source === 'discord' ? 'Discord сервера' : ($e->is_official ? 'GameCon' : ($e->family ? "[{$e->family->tag}] {$e->family->name}" : null)),
+            'host' => $e->source === ServerEvent::SOURCE_PARTNER ? 'Адміністрація сервера' : ($e->source === 'discord' ? 'Discord сервера' : ($e->is_official ? 'GameCon' : ($e->family ? "[{$e->family->tag}] {$e->family->name}" : null))),
             'is_official' => $e->is_official,
             'source' => $e->source,
             'ends_at' => $e->ends_at?->toIso8601String(),
             'url' => $e->url,
-            'can_delete' => $e->source === 'manual' ? ($e->user_id === $user->id || $user->isStaff()) : false,
+            'can_delete' => in_array($e->source, ['manual', ServerEvent::SOURCE_PARTNER], true) ? ($e->user_id === $user->id || $user->isStaff()) : false,
             'delete_url' => '/events/server/'.$e->id,
         ];
     }

@@ -11,11 +11,9 @@ import { EmbedButton } from '@/components/gc/embed-button';
 import {
     ArrowLeft,
     CalendarDays,
-    Crown,
+    Handshake,
     MessageCircle,
     Plus,
-    Trophy,
-    UsersRound,
     LayoutDashboard,
 } from 'lucide-react';
 import { useState } from 'react';
@@ -26,8 +24,11 @@ import { VoiceRooms } from '@/components/gc/voice-rooms';
 import { FollowButton } from '@/components/gc/follow-button';
 import { PinButton } from '@/components/gc/pin-button';
 import { SaveButton } from '@/components/gc/save-button';
-import { EmptyState } from '@/components/gc/widget';
-import { FamilyLogo } from '@/components/families/family-logo';
+import { ServerFamilies } from '@/components/servers/server-families';
+import { ServerNews } from '@/components/servers/server-news';
+import type { ServerNewsItem } from '@/components/servers/server-news';
+import { ServerPartnerBadge } from '@/components/servers/server-partner';
+import type { PartnershipData } from '@/components/servers/server-partner';
 import { ConnectButton, ServerLinks } from '@/components/servers/server-card';
 import { OnlineMeter, ServerIcon } from '@/components/servers/server-icon';
 import { VotePanel } from '@/components/servers/server-votes';
@@ -47,7 +48,7 @@ import {
 import type { TournamentCard } from '@/components/tournaments/tournament-ui';
 import type { ServerVotesInfo } from '@/components/servers/server-votes';
 import { timeAgo, shortNumber } from '@/lib/format';
-import { cn, formText } from '@/lib/utils';
+import { formText } from '@/lib/utils';
 import type { FamilyCard, GtaServerCard, UserCard } from '@/types';
 import { tr } from '@/lib/i18n';
 import { usePlugin } from '@/lib/plugins';
@@ -95,7 +96,8 @@ type Props = {
         is_owner: boolean;
         can_tag: boolean;
         claim: string | null;
-        news: { id: number; body: string; name: string }[];
+        can_moderate: boolean;
+        news: ServerNewsItem[];
         pending: {
             id: number;
             name: string;
@@ -110,6 +112,7 @@ type Props = {
     apps: ServerApp[] | null;
     analytics?: ServerAnalyticsData | null;
     promotion?: ServerPromotionData | null;
+    partnership?: PartnershipData | null;
     verified: VerifiedInfo;
     tournaments: {
         list: TournamentCard[];
@@ -141,6 +144,7 @@ export default function ServerShow({
     verified,
     analytics,
     promotion,
+    partnership,
     tournaments,
 }: Props) {
     // Сім’ї — окремий розділ: без нього в режимі людини не показуємо рейтинг і «Зареєструвати сім’ю».
@@ -158,6 +162,18 @@ export default function ServerShow({
     const claimOn = usePlugin('server_claim');
     const [inviteTarget, setInviteTarget] = useState(
         invites[0] ? `${invites[0].kind}:${invites[0].id}` : '',
+    );
+    const familiesBlock = familiesOn && (
+        <ServerFamilies slug={server.slug} families={families} />
+    );
+    const newsBlock = (
+        <ServerNews
+            slug={server.slug}
+            items={ownership.news}
+            partner={server.is_partner === true}
+            canPost={ownership.is_owner}
+            canModerate={ownership.can_moderate}
+        />
     );
     return (
         <>
@@ -216,6 +232,9 @@ export default function ServerShow({
                                     <ServerVerifiedBadge className="size-7" />
                                 )}
                             </h1>
+                            {server.is_partner && (
+                                <ServerPartnerBadge className="mt-2 px-2.5 py-1 text-[13px]" />
+                            )}
                             {server.tagline && (
                                 <p className="mt-1.5 text-sm text-white/55">
                                     {server.tagline}
@@ -346,6 +365,13 @@ export default function ServerShow({
                     href={`/servers/${server.slug}`}
                 />
                 <PlayingNow users={playing_now} count={playing_count} />
+                {newsOn &&
+                    server.is_partner &&
+                    (ownership.news.length > 0 || ownership.is_owner) && (
+                        <section className="gc-solid rounded-[20px] p-3.5 sm:p-4">
+                            {newsBlock}
+                        </section>
+                    )}
                 <section className="gc-solid rounded-2xl p-3.5">
                     <h2 className="mb-3 flex items-center gap-2 font-display text-lg font-semibold text-white">
                         <CalendarDays className="size-5 text-sky-400" />{' '}
@@ -377,6 +403,7 @@ export default function ServerShow({
                         </details>
                     )}
                 </section>
+                {server.is_partner && familiesBlock}
                 <VerifiedPlayers verified={verified} />
                 {votes && <VotePanel slug={server.slug} votes={votes} />}
                 {analytics && (
@@ -389,6 +416,17 @@ export default function ServerShow({
                     </Link>
                 )}
                 {analytics && <ServerAnalytics data={analytics} />}
+                {partnership && !partnership.active && (
+                    <Link
+                        href={`/servers/${server.slug}/manage?tab=partnership`}
+                        className="gc-solid flex items-center gap-2 rounded-2xl px-4 py-3 text-sm font-semibold text-white hover:bg-white/5"
+                    >
+                        <Handshake className="size-4 text-sky-400" />
+                        {partnership.application?.status === 'pending'
+                            ? tr('Заявка на партнерство на розгляді')
+                            : tr('Стати партнером GameCon безкоштовно')}
+                    </Link>
+                )}
                 {promotion && (
                     <ServerPromotion serverId={server.id} data={promotion} />
                 )}
@@ -602,90 +640,7 @@ export default function ServerShow({
                     </div>
                 </section>
                 <ServerCommunityPanel slug={server.slug} />
-                {familiesOn && (
-                    <section className="gc-solid rounded-2xl p-3.5">
-                        <header className="mb-4 flex flex-wrap items-center gap-3">
-                            <Trophy className="size-5 text-amber-300" />
-                            <h2 className="font-display text-lg font-semibold text-white">
-                                {tr('Рейтинг сімей сервера')}
-                            </h2>
-                            <span className="text-xs text-white/40">
-                                {tr('бали за поточний місяць')}
-                            </span>
-                            {families.length > 0 && (
-                                <Link
-                                    href={`/servers/${server.slug}/families`}
-                                    className="text-sm font-semibold text-sky-400 hover:underline"
-                                >
-                                    {tr('Увесь рейтинг')}
-                                </Link>
-                            )}
-                            <Link
-                                href={`/families/create?server=${server.slug}`}
-                                className="btn-glow ml-auto inline-flex h-10 items-center gap-2 rounded-xl px-4 text-sm font-semibold"
-                            >
-                                <Plus className="size-4" />{' '}
-                                {tr('Зареєструвати сім’ю')}
-                            </Link>
-                        </header>
-                        {families.length === 0 ? (
-                            <EmptyState
-                                icon={Crown}
-                                title={tr('Тут ще немає сімей')}
-                                text={tr(
-                                    'Станьте першими: створіть сім’ю й ведіть звіти, банк і склад на GameCon.',
-                                )}
-                            />
-                        ) : (
-                            <div className="divide-y divide-white/[0.05]">
-                                {families.slice(0, 10).map((family, i) => (
-                                    <Link
-                                        key={family.id}
-                                        href={`/f/${family.slug}`}
-                                        className="flex items-center gap-4 rounded-2xl px-2 py-3 transition hover:bg-[var(--gc-l3)]"
-                                    >
-                                        <span
-                                            className={cn(
-                                                'w-7 text-center font-display text-lg font-bold',
-                                                i === 0
-                                                    ? 'text-amber-300'
-                                                    : i === 1
-                                                      ? 'text-slate-200'
-                                                      : i === 2
-                                                        ? 'text-orange-300'
-                                                        : 'text-white/30',
-                                            )}
-                                        >
-                                            {i + 1}
-                                        </span>
-                                        <FamilyLogo family={family} />
-                                        <div className="min-w-0 flex-1">
-                                            <div className="font-semibold break-words text-white">
-                                                <span className="text-sky-400">
-                                                    [{family.tag}]
-                                                </span>{' '}
-                                                {family.name}
-                                            </div>
-                                            <div className="flex items-center gap-1 text-xs text-white/45">
-                                                <UsersRound className="size-3" />
-                                                {family.members_count}{' '}
-                                                {tr('учасників')}
-                                                {family.is_recruiting &&
-                                                    tr(' · набір відкрито')}
-                                            </div>
-                                        </div>
-                                        <span className="font-display text-lg font-bold text-white">
-                                            {family.score}
-                                            <span className="ml-1 text-xs font-medium text-white/40">
-                                                {tr('балів')}
-                                            </span>
-                                        </span>
-                                    </Link>
-                                ))}
-                            </div>
-                        )}
-                    </section>
-                )}
+                {!server.is_partner && familiesBlock}
 
                 {(chartOn || tagsOn || similarOn) && (
                     <section className="gc-solid space-y-4 rounded-2xl p-3.5">
@@ -807,35 +762,12 @@ export default function ServerShow({
                 )}
                 {(newsOn || claimOn) && (
                     <section className="gc-solid space-y-4 rounded-2xl p-3.5">
-                        {newsOn && (
-                            <h2 className="font-display text-xl font-bold text-white">
-                                {tr('Новини власника')}
-                            </h2>
-                        )}
                         {ownership.owner && (
                             <p className="text-sm text-white/55">
                                 {tr('Власник:')} {ownership.owner.name}
                             </p>
                         )}
-                        {newsOn && ownership.news.length === 0 ? (
-                            <p className="text-sm text-white/45">
-                                {tr('Новин ще немає.')}
-                            </p>
-                        ) : (
-                            ownership.news.map((item) => (
-                                <article
-                                    key={item.id}
-                                    className="gc-solid-2 rounded-2xl px-4 py-3"
-                                >
-                                    <div className="text-xs text-white/40">
-                                        {item.name}
-                                    </div>
-                                    <p className="mt-1 text-sm whitespace-pre-wrap text-white/85">
-                                        {formatText(item.body)}
-                                    </p>
-                                </article>
-                            ))
-                        )}
+                        {newsOn && !server.is_partner && newsBlock}
                         {ownership.is_owner && (
                             <div className="flex flex-wrap gap-2">
                                 <EmbedButton
@@ -843,41 +775,6 @@ export default function ServerShow({
                                 />
                                 <ServerWidgetBuilder slug={server.slug} />
                             </div>
-                        )}
-                        {newsOn && ownership.is_owner && (
-                            <form
-                                className="flex flex-col gap-2"
-                                onSubmit={(event) => {
-                                    event.preventDefault();
-                                    const data = new FormData(
-                                        event.currentTarget,
-                                    );
-                                    router.post(
-                                        `/servers/${server.slug}/news`,
-                                        {
-                                            body: formText(data, 'body'),
-                                        },
-                                    );
-                                    event.currentTarget.reset();
-                                }}
-                            >
-                                <textarea
-                                    name="body"
-                                    required
-                                    maxLength={1000}
-                                    rows={3}
-                                    placeholder={tr(
-                                        'Новина для сторінки сервера',
-                                    )}
-                                    className="input-glass rounded-xl px-3 py-2 text-sm text-white"
-                                />
-                                <button
-                                    type="submit"
-                                    className="h-10 self-start rounded-xl bg-white px-4 text-sm font-semibold text-black"
-                                >
-                                    {tr('Опублікувати')}
-                                </button>
-                            </form>
                         )}
                         {claimOn &&
                             !ownership.is_owner &&

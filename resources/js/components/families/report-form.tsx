@@ -4,6 +4,7 @@ import {
     BookmarkPlus,
     Briefcase,
     Coins,
+    FilePen,
     ImagePlus,
     Sparkles,
     Swords,
@@ -18,11 +19,12 @@ import { toMinor, uah } from '@/lib/money';
 import { cn } from '@/lib/utils';
 import type {
     ReportConfig,
+    ReportDraft,
     ReportTemplate,
     ReportType,
     RosterEntry,
 } from '@/types';
-import { btnPrimary, kyivDate, textareaClass } from './ui';
+import { btnGhost, btnPrimary, kyivDate, textareaClass } from './ui';
 import { FamilyAiHelper } from './ai-helper';
 import { DictateButton } from './dictate-button';
 import { tr } from '@/lib/i18n';
@@ -42,6 +44,7 @@ type Form = {
     amount: string;
     description: string;
     proofs: File[];
+    draft_id: number | null;
 };
 
 const typeIcons: Record<ReportType, LucideIcon> = {
@@ -71,6 +74,8 @@ export function ReportForm({
     meId,
     allowed,
     onDone,
+    draft,
+    draftsOn = false,
 }: {
     action: string;
     config: ReportConfig;
@@ -79,22 +84,33 @@ export function ReportForm({
     meId: number;
     allowed: ReportType[];
     onDone?: () => void;
+    /** Продовжуємо чернетку: її поля й кадри вже у формі (передавайте key, щоб форма оновилась). */
+    draft?: ReportDraft;
+    draftsOn?: boolean;
 }) {
+    const saved = draft?.data;
     const form = useForm<Form>({
-        type: allowed[0] ?? 'other',
-        for: 'self',
-        beneficiary_id: '',
-        event_date: config.today,
-        wins: 0,
-        losses: 0,
-        hours: [],
-        tier: 'light',
-        count: 1,
-        amount: '',
-        description: '',
+        type:
+            draft && allowed.includes(draft.type)
+                ? draft.type
+                : (allowed[0] ?? 'other'),
+        for: saved?.for ?? 'self',
+        beneficiary_id: saved?.beneficiary_id
+            ? Number(saved.beneficiary_id)
+            : '',
+        event_date: draft && !draft.expired ? draft.event_date : config.today,
+        wins: Number(saved?.wins ?? 0),
+        losses: Number(saved?.losses ?? 0),
+        hours: (saved?.hours ?? []).map(Number),
+        tier: saved?.tier ?? 'light',
+        count: Number(saved?.count ?? 1),
+        amount: saved?.amount != null ? String(saved.amount) : '',
+        description: draft?.description ?? '',
         proofs: [],
+        draft_id: draft?.id ?? null,
     });
     const { data, setData, errors } = form;
+    const shots = draft?.shots ?? [];
     const fileRef = useRef<HTMLInputElement>(null);
     const [previews, setPreviews] = useState<string[]>([]);
 
@@ -144,7 +160,10 @@ export function ReportForm({
         if (!files) return;
         setData(
             'proofs',
-            [...data.proofs, ...Array.from(files)].slice(0, config.max_proofs),
+            [...data.proofs, ...Array.from(files)].slice(
+                0,
+                config.max_proofs - shots.length,
+            ),
         );
     };
 
@@ -162,6 +181,16 @@ export function ReportForm({
                     'description',
                     'proofs',
                 );
+                onDone?.();
+            },
+        });
+
+    const saveDraft = () =>
+        form.post(draft ? `${action}/drafts/${draft.id}` : `${action}/drafts`, {
+            forceFormData: true,
+            preserveScroll: true,
+            onSuccess: () => {
+                form.reset();
                 onDone?.();
             },
         });
@@ -378,7 +407,7 @@ export function ReportForm({
                             className={cn(
                                 'h-10 shrink-0 rounded-xl px-3.5 text-sm font-medium transition',
                                 data.event_date === d
-                                    ? 'bg-[var(--gc-accent-strong)] text-white'
+                                    ? 'bg-[var(--gc-accent-strong)] text-[#fff]'
                                     : 'gc-solid-2 text-white/60 hover:text-white',
                             )}
                         >
@@ -551,10 +580,39 @@ export function ReportForm({
                         )}
                     </span>
                     <span className="text-white/35">
-                        {data.proofs.length}/{config.max_proofs}
+                        {shots.length + data.proofs.length}/{config.max_proofs}
                     </span>
                 </div>
                 <div className="flex flex-wrap gap-2">
+                    {shots.map((shot) => (
+                        <div
+                            key={shot.id}
+                            className="relative size-20 overflow-hidden rounded-xl"
+                        >
+                            <a href={shot.url} target="_blank" rel="noreferrer">
+                                <img
+                                    loading="lazy"
+                                    decoding="async"
+                                    src={shot.url}
+                                    alt={tr('Кадр із чернетки')}
+                                    className="size-full object-cover"
+                                />
+                            </a>
+                            <button
+                                type="button"
+                                onClick={() =>
+                                    router.delete(shot.url, {
+                                        preserveScroll: true,
+                                        preserveState: true,
+                                    })
+                                }
+                                className="absolute top-1 right-1 flex size-6 items-center justify-center rounded-full bg-black/70 text-white"
+                                aria-label={tr('Прибрати')}
+                            >
+                                <X className="size-3.5" />
+                            </button>
+                        </div>
+                    ))}
                     {previews.map((src, i) => (
                         <div
                             key={src}
@@ -582,7 +640,7 @@ export function ReportForm({
                             </button>
                         </div>
                     ))}
-                    {data.proofs.length < config.max_proofs && (
+                    {shots.length + data.proofs.length < config.max_proofs && (
                         <button
                             type="button"
                             onClick={() => fileRef.current?.click()}
@@ -613,6 +671,7 @@ export function ReportForm({
                 />
             </div>
 
+            <FieldError message={(errors as Record<string, string>).draft} />
             <div className="gc-solid-2 flex flex-wrap items-center gap-3 rounded-2xl p-3">
                 <div className="min-w-0 flex-1">
                     <div className="text-xs text-white/40">
@@ -660,6 +719,17 @@ export function ReportForm({
                             {tr('Зберегти')}
                         </button>
                     </form>
+                )}
+                {draftsOn && (
+                    <button
+                        type="button"
+                        onClick={saveDraft}
+                        disabled={form.processing}
+                        className={cn(btnGhost, 'h-12 px-4 sm:h-12')}
+                    >
+                        <FilePen className="size-4" />
+                        {tr('Зберегти чернетку')}
+                    </button>
                 )}
                 <button
                     type="button"
