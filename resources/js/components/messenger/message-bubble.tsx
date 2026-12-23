@@ -123,6 +123,7 @@ function Images({
             <button
                 type="button"
                 onClick={() => onOpen(0)}
+                aria-label={tr('Відкрити фото')}
                 className="block overflow-hidden rounded-[14px]"
                 style={{
                     width: `min(320px, 62vw, ${Math.round(360 * ratio)}px)`,
@@ -155,6 +156,7 @@ function Images({
                     key={image.id}
                     type="button"
                     onClick={() => onOpen(index)}
+                    aria-label={tr('Відкрити фото {n}', { n: index + 1 })}
                     className="aspect-square overflow-hidden"
                 >
                     <img
@@ -241,15 +243,35 @@ export function MessageBubble({
             {clockTime(message.created_at)}
             {own &&
                 (pending === 'sending' ? (
-                    <Clock3 className="size-3" />
+                    <Clock3
+                        role="img"
+                        aria-label={tr('Надсилаємо')}
+                        className="size-3"
+                    />
                 ) : pending === 'queued' ? (
-                    <CloudOff className="size-3.5 text-amber-300" />
+                    <CloudOff
+                        role="img"
+                        aria-label={tr('Чекає на мережу')}
+                        className="size-3.5 text-amber-300"
+                    />
                 ) : pending === 'failed' ? (
-                    <AlertCircle className="size-3.5 text-red-400" />
+                    <AlertCircle
+                        role="img"
+                        aria-label={tr('Не надіслано')}
+                        className="size-3.5 text-red-400"
+                    />
                 ) : read ? (
-                    <CheckCheck className="size-3.5 text-[#8fe3ff] drop-shadow-[0_0_4px_rgb(56_225_255/0.8)]" />
+                    <CheckCheck
+                        role="img"
+                        aria-label={tr('Прочитано')}
+                        className="size-3.5 text-[#8fe3ff]"
+                    />
                 ) : (
-                    <Check className="size-3.5" />
+                    <Check
+                        role="img"
+                        aria-label={tr('Надіслано')}
+                        className="size-3.5"
+                    />
                 ))}
         </span>
     );
@@ -271,6 +293,7 @@ export function MessageBubble({
     return (
         <div
             id={`message-${message.id}`}
+            role="presentation"
             onClick={toggleTools}
             className={cn(
                 'group/msg relative flex items-end gap-2 px-3 sm:px-5',
@@ -356,7 +379,7 @@ export function MessageBubble({
                         >
                             <Link
                                 href={`/${message.user.username}`}
-                                className="truncate text-[13px] font-semibold text-sky-400 hover:underline"
+                                className="min-h-6 truncate text-[13px] leading-6 font-semibold text-sky-400 hover:underline"
                             >
                                 {message.user.first_name}
                             </Link>

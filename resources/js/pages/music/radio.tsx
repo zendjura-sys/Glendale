@@ -43,6 +43,7 @@ function LiveCard({
                 <button
                     type="button"
                     onClick={() => playQueue(list, index)}
+                    aria-label={tr('Увімкнути {name}', { name: station.title })}
                     className="block w-full overflow-hidden rounded-[12px] text-left transition active:scale-[0.99]"
                 >
                     <TrackCover

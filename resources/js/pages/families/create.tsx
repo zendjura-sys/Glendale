@@ -187,6 +187,7 @@ export default function CreateFamily({ servers, server, templates }: Props) {
                                     <button
                                         type="button"
                                         onClick={() => fileRef.current?.click()}
+                                        aria-label={tr('Вибрати логотип')}
                                         className="group relative"
                                     >
                                         <FamilyLogo

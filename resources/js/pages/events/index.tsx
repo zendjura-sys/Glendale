@@ -65,7 +65,7 @@ export default function EventsIndex({
                     {releasesOn && (
                         <Link
                             href="/events/releases"
-                            className="text-sky-400 hover:text-white"
+                            className="text-sky-400 underline underline-offset-2 hover:text-white"
                         >
                             {tr('Релізи і сезони')}
                         </Link>

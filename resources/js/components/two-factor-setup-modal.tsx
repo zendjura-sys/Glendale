@@ -110,6 +110,9 @@ function TwoFactorSetupStep({
                             ) : (
                                 <>
                                     <input
+                                        aria-label={tr(
+                                            'Ключ для ручного введення',
+                                        )}
                                         type="text"
                                         readOnly
                                         value={manualSetupKey}
@@ -117,6 +120,8 @@ function TwoFactorSetupStep({
                                     />
                                     <button
                                         onClick={() => copy(manualSetupKey)}
+                                        type="button"
+                                        aria-label={tr('Скопіювати ключ')}
                                         className="border-l border-border px-3 hover:bg-muted"
                                     >
                                         <IconComponent className="w-4" />

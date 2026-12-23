@@ -493,6 +493,7 @@ function RoleForm({
                 <div className="flex flex-wrap items-center gap-2 text-xs text-white/55">
                     {tr('Діє з')}
                     <Input
+                        aria-label={tr('Діє з')}
                         type="date"
                         value={form.data.active_from}
                         onChange={(e) =>
@@ -502,6 +503,7 @@ function RoleForm({
                     />
                     {tr('до')}
                     <Input
+                        aria-label={tr('Діє до')}
                         type="date"
                         value={form.data.active_until}
                         onChange={(e) =>

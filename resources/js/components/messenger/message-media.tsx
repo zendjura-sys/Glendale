@@ -16,7 +16,7 @@ import {
     UserRound,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import type { PointerEvent } from 'react';
+import type { KeyboardEvent, PointerEvent } from 'react';
 import { UserAvatar } from '@/components/gc/user-avatar';
 import { VerifiedBadge } from '@/components/gc/verified-badge';
 import { formatBytes, formatDuration } from '@/lib/format';
@@ -125,21 +125,37 @@ export function VoicePlayer({
         }
     };
 
-    const seek = (event: PointerEvent<HTMLDivElement>) => {
+    const seekTo = (value: number) => {
         const audio = audioRef.current;
         if (!audio) return;
-        const rect = event.currentTarget.getBoundingClientRect();
-        const ratio = Math.min(
-            1,
-            Math.max(0, (event.clientX - rect.left) / rect.width),
-        );
+        const ratio = Math.min(1, Math.max(0, value));
         const total =
             Number.isFinite(audio.duration) && audio.duration > 0
                 ? audio.duration
                 : duration;
         audio.currentTime = ratio * total;
         setProgress(ratio);
-        if (audio.paused) toggle();
+    };
+
+    const seek = (event: PointerEvent<HTMLDivElement>) => {
+        const rect = event.currentTarget.getBoundingClientRect();
+        seekTo((event.clientX - rect.left) / rect.width);
+        if (audioRef.current?.paused) toggle();
+    };
+
+    /** Стрілки перемотують на 5 %, Home і End — на початок і кінець. */
+    const seekByKey = (event: KeyboardEvent<HTMLDivElement>) => {
+        const to: Record<string, number> = {
+            ArrowLeft: progress - 0.05,
+            ArrowDown: progress - 0.05,
+            ArrowRight: progress + 0.05,
+            ArrowUp: progress + 0.05,
+            Home: 0,
+            End: 1,
+        };
+        if (!(event.key in to)) return;
+        event.preventDefault();
+        seekTo(to[event.key]);
     };
 
     const cycleSpeed = () => {
@@ -174,6 +190,7 @@ export function VoicePlayer({
                     aria-valuemax={100}
                     aria-valuenow={Math.round(progress * 100)}
                     onPointerDown={seek}
+                    onKeyDown={seekByKey}
                     className="flex h-7 cursor-pointer items-center gap-[2px]"
                 >
                     {bars.map((value, index) => {
@@ -213,8 +230,9 @@ export function VoicePlayer({
                     <button
                         type="button"
                         onClick={cycleSpeed}
+                        aria-label={tr('Швидкість: {n}×', { n: speed })}
                         className={cn(
-                            'rounded-md px-1.5 py-px text-xs font-bold transition',
+                            'min-h-6 min-w-7 rounded-md px-1.5 text-xs font-bold transition',
                             own
                                 ? 'bg-white/15 hover:bg-white/25'
                                 : 'bg-white/[0.07] hover:bg-white/15',
@@ -229,7 +247,7 @@ export function VoicePlayer({
                             disabled={transcribing}
                             aria-expanded={showText}
                             className={cn(
-                                'inline-flex items-center gap-1 rounded-md px-1.5 py-px text-xs font-semibold transition disabled:opacity-60',
+                                'inline-flex min-h-6 items-center gap-1 rounded-md px-1.5 text-xs font-semibold transition disabled:opacity-60',
                                 own
                                     ? 'bg-white/15 hover:bg-white/25'
                                     : 'bg-white/[0.07] hover:bg-white/15',
@@ -415,7 +433,7 @@ export function ContactAttachment({
                         'flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-semibold transition',
                         own
                             ? 'bg-white/15 hover:bg-white/25'
-                            : 'bg-gc-indigo/20 text-(--gc-accent) hover:bg-gc-indigo/30',
+                            : 'bg-(--gc-l3) text-(--gc-text) hover:brightness-95',
                     )}
                 >
                     <MessageCircle className="size-3.5" /> {tr('Написати')}

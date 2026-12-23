@@ -55,6 +55,7 @@ export function EmbedButton({
                         </DialogDescription>
                     </div>
                     <textarea
+                        aria-label={tr('Код для вставлення')}
                         data-plain
                         readOnly
                         rows={3}

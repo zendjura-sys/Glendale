@@ -56,7 +56,6 @@ export default function Login({ status, canResetPassword }: Props) {
                                     name="email"
                                     required
                                     autoFocus
-                                    tabIndex={1}
                                     autoComplete="email"
                                 />
                                 <InputError message={errors.email} />
@@ -78,7 +77,6 @@ export default function Login({ status, canResetPassword }: Props) {
                                     id="password"
                                     name="password"
                                     required
-                                    tabIndex={2}
                                     autoComplete="current-password"
                                     placeholder={tr('Пароль')}
                                 />
@@ -86,11 +84,7 @@ export default function Login({ status, canResetPassword }: Props) {
                             </div>
 
                             <div className="flex items-center gap-3">
-                                <Checkbox
-                                    id="remember"
-                                    name="remember"
-                                    tabIndex={3}
-                                />
+                                <Checkbox id="remember" name="remember" />
                                 <Label
                                     htmlFor="remember"
                                     className="text-sm text-white/70"
@@ -101,7 +95,6 @@ export default function Login({ status, canResetPassword }: Props) {
                                     <TextLink
                                         href={request()}
                                         className="ml-auto text-xs text-white/70"
-                                        tabIndex={5}
                                     >
                                         {tr('Забули пароль?')}
                                     </TextLink>
@@ -120,7 +113,6 @@ export default function Login({ status, canResetPassword }: Props) {
 
                             <div className="mt-3 flex flex-col items-center gap-4">
                                 <AuthSubmit
-                                    tabIndex={4}
                                     disabled={processing}
                                     data-test="login-button"
                                 >

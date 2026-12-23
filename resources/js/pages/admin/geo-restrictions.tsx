@@ -383,6 +383,9 @@ export default function AdminGeoRestrictions({
                                 {tr('Нотатка (бачать лише адміністратори)')}
                             </label>
                             <textarea
+                                aria-label={tr(
+                                    'Нотатка (бачать лише адміністратори)',
+                                )}
                                 value={form.data.note}
                                 onChange={(e) =>
                                     form.setData('note', e.target.value)

@@ -199,7 +199,12 @@ export function VideoNoteRecorder({
     };
 
     return createPortal(
-        <div className="fixed inset-0 z-[70] flex flex-col items-center justify-center gap-6 bg-black/85 p-6 backdrop-blur">
+        <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={tr('Запис відеокружка')}
+            className="fixed inset-0 z-[70] flex flex-col items-center justify-center gap-6 bg-black/85 p-6 backdrop-blur"
+        >
             <div
                 className={cn(
                     'relative size-72 overflow-hidden rounded-full ring-4',

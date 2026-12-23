@@ -127,6 +127,7 @@ export default function AdminPosts({ posts, filters }: Props) {
                     />
                 </form>
                 <select
+                    aria-label={tr('Видимість')}
                     value={filters.visibility}
                     onChange={(e) => apply({ visibility: e.target.value })}
                     className={selectClass}

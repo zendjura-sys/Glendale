@@ -120,7 +120,7 @@ export function ReactionBar({
                 aria-haspopup="menu"
                 aria-expanded={open}
                 title={tr('Утримуйте, щоб обрати емоцію')}
-                aria-label={current ? tr(current.label) : tr('Подобається')}
+                aria-label={`${current ? tr(current.label) : tr('Подобається')}${count > 0 ? `: ${compactNumber(count)}` : ''}`}
                 onPointerDown={startHold}
                 onPointerUp={stopHold}
                 onPointerLeave={stopHold}
@@ -143,7 +143,7 @@ export function ReactionBar({
                 )}
             >
                 {current ? (
-                    <span className="text-base leading-none">
+                    <span aria-hidden className="text-base leading-none">
                         {current.glyph}
                     </span>
                 ) : (

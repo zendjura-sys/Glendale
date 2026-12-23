@@ -117,10 +117,9 @@ function ActivityChart({ data }: { data: ChartPoint[] }) {
                             className="size-2.5 rounded-full"
                             style={{
                                 background: SERIES[key].color,
-                                boxShadow: `0 0 12px ${SERIES[key].color}`,
                             }}
                         />
-                        <span className="text-sm text-(--gc-text)/55">
+                        <span className="text-sm text-(--gc-text-2)">
                             {SERIES[key].label}
                         </span>
                         <span className="font-display text-lg font-bold text-(--gc-text)">
@@ -129,10 +128,12 @@ function ActivityChart({ data }: { data: ChartPoint[] }) {
                     </div>
                 ))}
                 {point && (
-                    <div className="ml-auto text-sm text-(--gc-text)/55">
+                    <div className="ml-auto text-sm text-(--gc-text-2)">
                         {formatDate(point.date, false)}:{' '}
                         <span className="text-gc-sky">{point.users}</span> /{' '}
-                        <span className="text-[#d3b0ff]">{point.posts}</span>
+                        <span className="text-(--gc-accent)">
+                            {point.posts}
+                        </span>
                     </div>
                 )}
             </div>

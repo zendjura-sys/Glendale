@@ -71,7 +71,8 @@ function Box({
     );
 }
 
-const link = 'truncate text-[13px] text-white/70 transition hover:text-primary';
+const link =
+    'block truncate py-0.5 text-[13px] leading-5 text-white/70 transition hover:text-primary';
 
 function Group({
     title,
@@ -87,7 +88,7 @@ function Group({
             <h3 className="mb-1.5 text-xs font-semibold tracking-wide text-white/45">
                 {title}
             </h3>
-            <div className={cn('grid gap-x-3 gap-y-1', cols)}>{children}</div>
+            <div className={cn('grid gap-x-3', cols)}>{children}</div>
         </div>
     );
 }
@@ -443,7 +444,10 @@ export function CinemaShell({
                 {open && <div className="xl:hidden">{panel}</div>}
                 {children}
             </div>
-            <aside className="hidden w-[300px] shrink-0 xl:block">
+            <aside
+                aria-label={tr('Розділи кіно')}
+                className="hidden w-[300px] shrink-0 xl:block"
+            >
                 {panel}
             </aside>
         </div>

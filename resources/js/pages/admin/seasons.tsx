@@ -125,6 +125,7 @@ export default function AdminSeasons({
                 )}
                 actions={
                     <select
+                        aria-label={tr('Сезон')}
                         className={selectClass}
                         value={edit.season.key}
                         onChange={(e) =>
@@ -201,6 +202,7 @@ export default function AdminSeasons({
                         </div>
                         <div className="flex items-center gap-2">
                             <Input
+                                aria-label={tr('Очок на рівень')}
                                 type="number"
                                 min={1}
                                 className="w-24"
@@ -256,6 +258,10 @@ export default function AdminSeasons({
                                         </td>
                                         <td className="py-1.5 pr-3">
                                             <Input
+                                                aria-label={tr(
+                                                    'Очок за рівень {n}',
+                                                    { n: level },
+                                                )}
                                                 type="number"
                                                 min={1}
                                                 className="h-9 w-20"
@@ -285,6 +291,21 @@ export default function AdminSeasons({
                                                     className="py-1.5 pr-3"
                                                 >
                                                     <select
+                                                        aria-label={
+                                                            which === 'free'
+                                                                ? tr(
+                                                                      'Безкоштовна нагорода рівня {n}',
+                                                                      {
+                                                                          n: level,
+                                                                      },
+                                                                  )
+                                                                : tr(
+                                                                      'Нагорода GameCon+ рівня {n}',
+                                                                      {
+                                                                          n: level,
+                                                                      },
+                                                                  )
+                                                        }
                                                         className={cn(
                                                             selectClass,
                                                             'h-9 w-full',

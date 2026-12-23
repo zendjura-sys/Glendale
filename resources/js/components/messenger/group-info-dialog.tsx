@@ -147,6 +147,7 @@ export function GroupInfoDialog({
                     {renaming ? (
                         <div className="mt-4 flex w-full gap-2">
                             <input
+                                aria-label={tr('Назва групи')}
                                 value={title}
                                 onChange={(event) =>
                                     setTitle(event.target.value)

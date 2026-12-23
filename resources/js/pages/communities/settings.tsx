@@ -390,6 +390,7 @@ export default function CommunitySettings({
                         {widget && (
                             <div className="flex flex-col gap-2 sm:flex-row">
                                 <input
+                                    aria-label={tr('Код для вставлення')}
                                     readOnly
                                     value={`<script src="${widget}" async></script>`}
                                     className={cn(

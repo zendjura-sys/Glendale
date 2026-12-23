@@ -801,6 +801,7 @@ export default function AdminCinema({
                     />
                 </form>
                 <select
+                    aria-label={tr('Тип')}
                     value={filters.type ?? ''}
                     onChange={(e) =>
                         apply({

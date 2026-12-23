@@ -12,6 +12,7 @@
         "sdk:build": "vite build --config vite.sdk.config.ts",
         "sdk:check": "node scripts/check-sdk.mjs",
         "i18n:extract": "node scripts/i18n/extract.mjs",
+        "a11y:check": "node scripts/a11y-scan.mjs",
         "i18n:check": "node scripts/i18n/extract.mjs --check"
     },
     "dependencies": {

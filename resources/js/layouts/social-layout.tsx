@@ -113,13 +113,17 @@ export function UserMenu() {
             />
             <DropdownMenu>
                 <DropdownMenuTrigger
-                    aria-label={tr('Меню облікового запису')}
+                    aria-label={tr('{name}: меню облікового запису', {
+                        name: user.first_name,
+                    })}
                     className="gc-profile-capsule"
                 >
                     <span className="hidden pl-2 text-[14px] font-semibold lg:block">
                         {user.first_name}
                     </span>
-                    <UserAvatar user={user} size="sm" showOnline={false} />
+                    <span aria-hidden className="contents">
+                        <UserAvatar user={user} size="sm" showOnline={false} />
+                    </span>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent
                     align="end"

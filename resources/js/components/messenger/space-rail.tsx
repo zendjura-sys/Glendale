@@ -39,7 +39,6 @@ function RailButton({
         <Link
             href={href}
             title={label}
-            aria-label={label}
             aria-current={active ? 'page' : undefined}
             className="group relative flex w-full justify-center"
         >
@@ -57,7 +56,10 @@ function RailButton({
                         : 'rounded-[24px] group-hover:rounded-2xl',
                 )}
             >
-                {children}
+                <span aria-hidden className="contents">
+                    {children}
+                </span>
+                <span className="sr-only">{label}</span>
                 {unread > 0 && (
                     <span className="absolute -right-1 -bottom-1 min-w-5 rounded-full border-[3px] border-[var(--gc-l1,#131313)] bg-red-500 px-1 text-center text-[10px] leading-[14px] font-bold text-white">
                         {unread > 99 ? '99+' : unread}

@@ -106,6 +106,8 @@ export default function Trailers({
                     <m.div
                         role="dialog"
                         aria-modal="true"
+                        aria-label={tr('Трейлер')}
+                        data-modal-dismiss
                         initial={reduce ? false : { opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={reduce ? undefined : { opacity: 0 }}

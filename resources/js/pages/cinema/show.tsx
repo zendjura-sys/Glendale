@@ -109,8 +109,8 @@ const ratingSources: {
     label: string;
     tone: string;
 }[] = [
-    { key: 'imdb', label: 'IMDb', tone: 'text-[#f5c518]' },
-    { key: 'tmdb', label: 'TMDB', tone: 'text-[#01d277]' },
+    { key: 'imdb', label: 'IMDb', tone: 'text-(--gc-warning)' },
+    { key: 'tmdb', label: 'TMDB', tone: 'text-(--gc-success)' },
     { key: 'shikimori', label: 'Shikimori', tone: 'text-(--gc-accent)' },
 ];
 
@@ -396,7 +396,10 @@ export default function CinemaShow({
                  * закріплений ліворуч (з кнопками «назад» і «додати»), уміст прокручується праворуч.
                  */}
                 <div className="gc-title">
-                    <aside className="gc-title-aside">
+                    <aside
+                        className="gc-title-aside"
+                        aria-label={tr('Про тайтл')}
+                    >
                         <div className="gc-title-aside-in">
                             <div className="gc-title-rail">
                                 <Link
@@ -676,7 +679,10 @@ export default function CinemaShow({
                                     />
                                 </section>
                             </div>
-                            <aside className="space-y-3.5">
+                            <aside
+                                className="space-y-3.5"
+                                aria-label={tr('Хто дивиться')}
+                            >
                                 {seen.length > 0 && (
                                     <section className="glass rounded-2xl p-3.5">
                                         <h2 className="mb-3 font-display text-sm font-semibold text-white/70">
@@ -769,7 +775,7 @@ export default function CinemaShow({
                                                             </span>
                                                         </span>
                                                         {f.movie_rating && (
-                                                            <span className="inline-flex items-center gap-0.5 text-xs font-semibold text-gc-amber">
+                                                            <span className="inline-flex items-center gap-0.5 text-xs font-semibold text-(--gc-warning)">
                                                                 <Star className="size-3 fill-current" />
                                                                 {f.movie_rating}
                                                             </span>

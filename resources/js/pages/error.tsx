@@ -65,7 +65,10 @@ export default function ErrorPage({
     // VkProvider — ті самі токени vk.com, що й на решті сайту: суцільне тло, картка й кнопки VK.
     return (
         <VkProvider>
-            <main className="flex min-h-dvh items-center justify-center px-4 py-10">
+            <main
+                id="main-content"
+                className="flex min-h-dvh items-center justify-center px-4 py-10"
+            >
                 <Head title={`${status} · ${title}`} />
                 <m.section
                     initial={reduce ? false : { opacity: 0, y: 16 }}

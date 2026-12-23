@@ -232,6 +232,7 @@ export default function AdminCinemaImport({ providers }: Props) {
                         className="flex flex-col gap-2 md:flex-row"
                     >
                         <select
+                            aria-label={tr('Шукати за')}
                             value={by}
                             onChange={(e) => setBy(e.target.value)}
                             className={selectClass}

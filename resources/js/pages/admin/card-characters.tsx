@@ -240,6 +240,7 @@ export default function AdminCardCharacters({
                 className="gc-solid mb-3.5 grid gap-3 rounded-xl p-4 sm:grid-cols-[1.2fr_1fr_1fr_auto_auto]"
             >
                 <select
+                    aria-label={tr('Фільм чи серіал')}
                     className={selectClass}
                     value={form.movie_id}
                     onChange={(e) =>
@@ -266,6 +267,7 @@ export default function AdminCardCharacters({
                     }
                 />
                 <select
+                    aria-label={tr('Роль персонажа')}
                     className={selectClass}
                     value={form.role}
                     onChange={(e) => setForm({ ...form, role: e.target.value })}

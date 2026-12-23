@@ -309,6 +309,7 @@ export default function Alerts(props: {
                                 {tr('Мій регіон')}
                             </p>
                             <select
+                                aria-label={tr('Мій регіон')}
                                 value={prefs.region ?? ''}
                                 onChange={(e) =>
                                     save({ region: e.target.value || null })

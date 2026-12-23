@@ -280,6 +280,7 @@ export default function ServerShow({
                                         }}
                                     >
                                         <select
+                                            aria-label={tr('Сім’я чи клан')}
                                             value={inviteTarget}
                                             onChange={(event) =>
                                                 setInviteTarget(
@@ -565,6 +566,7 @@ export default function ServerShow({
                             }}
                         >
                             <select
+                                aria-label={tr('Оцінка')}
                                 name="stars"
                                 defaultValue="5"
                                 className="h-11 rounded-xl bg-white/10 px-3 text-sm text-white"
@@ -714,6 +716,7 @@ export default function ServerShow({
                                 }}
                             >
                                 <select
+                                    aria-label={tr('Режим гри')}
                                     name="mode"
                                     defaultValue={server.tags?.mode ?? 'rp'}
                                     className="h-10 rounded-xl bg-white/10 px-3 text-sm text-white"

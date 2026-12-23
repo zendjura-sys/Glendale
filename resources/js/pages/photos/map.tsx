@@ -132,6 +132,7 @@ export default function PhotosMap({ places }: { places: Place[] }) {
                                         <Link
                                             key={ph.id}
                                             href={`/photos?photo=${ph.id}`}
+                                            aria-label={tr('Відкрити фото')}
                                         >
                                             <img
                                                 src={ph.url}

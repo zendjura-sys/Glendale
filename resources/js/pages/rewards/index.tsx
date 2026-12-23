@@ -174,6 +174,10 @@ export default function RewardsCalendar({
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
+                        role="dialog"
+                        aria-modal="true"
+                        aria-label={tr('Нагорода')}
+                        data-modal-dismiss
                         className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
                         onClick={() => setShown(null)}
                     >

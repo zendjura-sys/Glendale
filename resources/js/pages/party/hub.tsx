@@ -608,6 +608,7 @@ function Trainings({
                     />
                     <div className="grid grid-cols-3 gap-2">
                         <select
+                            aria-label={tr('День тижня')}
                             className={field}
                             value={form.weekday}
                             onChange={(e) =>
@@ -624,6 +625,7 @@ function Trainings({
                             ))}
                         </select>
                         <input
+                            aria-label={tr('Час')}
                             type="time"
                             className={field}
                             value={form.time}
@@ -632,6 +634,7 @@ function Trainings({
                             }
                         />
                         <select
+                            aria-label={tr('Гра')}
                             className={field}
                             value={form.game}
                             onChange={(e) =>
@@ -789,6 +792,7 @@ function Challenges({
             {open ? (
                 <div className="space-y-2 rounded-xl bg-white/[0.03] p-3 ring-1 ring-white/[0.07]">
                     <input
+                        aria-label={tr('Назва виклику')}
                         className={field}
                         value={form.title}
                         maxLength={100}
@@ -798,6 +802,7 @@ function Challenges({
                     />
                     <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                         <select
+                            aria-label={tr('Гра')}
                             className={field}
                             value={form.game}
                             onChange={(e) =>
@@ -812,6 +817,7 @@ function Challenges({
                             ))}
                         </select>
                         <select
+                            aria-label={tr('Тривалість')}
                             className={field}
                             value={form.days}
                             onChange={(e) =>
@@ -828,6 +834,7 @@ function Challenges({
                             ))}
                         </select>
                         <select
+                            aria-label={tr('Як рахувати')}
                             className={field}
                             value={form.source}
                             onChange={(e) =>
@@ -940,6 +947,7 @@ function Boards({ list, maps }: { list: BoardCard[]; maps: Hub['maps'] }) {
         <div className="space-y-3">
             <div className="flex flex-wrap gap-2">
                 <select
+                    aria-label={tr('Карта')}
                     className={`${field} w-auto`}
                     value={map}
                     onChange={(e) => setMap(e.target.value)}
@@ -1131,6 +1139,7 @@ function Finder({ platforms }: { platforms: Platform[] }) {
                     {tr('Друзі зі Steam')}
                 </button>
                 <select
+                    aria-label={tr('Платформа')}
                     className={`${field} w-auto`}
                     value={platform}
                     onChange={(e) => setPlatform(e.target.value)}
@@ -1291,6 +1300,7 @@ function Accounts({
             )}
             <div className="flex flex-wrap gap-2">
                 <select
+                    aria-label={tr('Платформа')}
                     className={`${field} w-auto`}
                     value={platform}
                     onChange={(e) => setPlatform(e.target.value)}
@@ -1389,6 +1399,7 @@ function Recruit({
                             }
                         />
                         <select
+                            aria-label={tr('Гра для рангу')}
                             className={field}
                             value={form.rankGame}
                             onChange={(e) =>
@@ -1440,6 +1451,7 @@ function Recruit({
                     </p>
                     <div className="flex flex-wrap gap-2">
                         <select
+                            aria-label={tr('Гра')}
                             className={`${field} w-auto`}
                             value={query.game}
                             onChange={(e) =>

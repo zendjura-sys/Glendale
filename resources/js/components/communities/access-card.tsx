@@ -180,6 +180,7 @@ export function AccessCard({
                             )}
                         </p>
                         <select
+                            aria-label={tr('Канал для гостей')}
                             value={form.data.guest_chat_channel_id ?? ''}
                             onChange={(e) =>
                                 form.setData(

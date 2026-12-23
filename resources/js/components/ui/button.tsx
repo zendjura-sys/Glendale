@@ -16,7 +16,7 @@ const buttonVariants = cva(
         outline:
           "rounded-full border border-white/10 bg-white/[0.03] hover:bg-white/[0.07] hover:text-white",
         secondary:
-          "rounded-full bg-[#1f1f1f] text-white hover:bg-[#222]",
+          "rounded-full bg-(--gc-l3) text-(--gc-text) hover:brightness-95",
         ghost: "rounded-full hover:bg-accent hover:text-accent-foreground",
         link: "text-primary underline-offset-4 hover:underline",
       },

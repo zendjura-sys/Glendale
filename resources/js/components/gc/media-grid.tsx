@@ -48,6 +48,9 @@ export function Lightbox({
 
     return createPortal(
         <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={tr('Перегляд фото й відео')}
             className="fixed inset-0 z-[100] flex animate-in items-center justify-center bg-black/90 backdrop-blur-xl fade-in"
             onClick={onClose}
         >
@@ -83,6 +86,7 @@ export function Lightbox({
                 <>
                     <button
                         type="button"
+                        aria-label={tr('Попереднє')}
                         className="absolute left-4 rounded-full bg-white/10 p-3 text-white hover:bg-white/20"
                         onClick={(event) => {
                             event.stopPropagation();
@@ -93,6 +97,7 @@ export function Lightbox({
                     </button>
                     <button
                         type="button"
+                        aria-label={tr('Наступне')}
                         className="absolute right-4 rounded-full bg-white/10 p-3 text-white hover:bg-white/20"
                         onClick={(event) => {
                             event.stopPropagation();

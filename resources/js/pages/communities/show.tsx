@@ -114,10 +114,12 @@ function ImageUpload({
     slug,
     field,
     className,
+    label,
     children,
 }: {
     slug: string;
     field: 'avatar' | 'cover';
+    label?: string;
     className?: string;
     children: React.ReactNode;
 }) {
@@ -146,6 +148,8 @@ function ImageUpload({
                 type="button"
                 onClick={() => input.current?.click()}
                 className={className}
+                aria-label={label}
+                title={label}
             >
                 {children}
             </button>
@@ -357,7 +361,8 @@ export default function CommunityShow({
                                 <ImageUpload
                                     slug={community.slug}
                                     field="avatar"
-                                    className="absolute inset-[3px] flex items-center justify-center rounded-[17px] bg-black/55 text-white opacity-0 backdrop-blur-sm transition group-hover:opacity-100"
+                                    label={tr('Змінити аватар спільноти')}
+                                    className="absolute inset-[3px] flex items-center justify-center rounded-[17px] bg-black/55 text-white opacity-0 transition group-hover:opacity-100 focus-visible:opacity-100"
                                 >
                                     <Camera className="size-7" />
                                 </ImageUpload>

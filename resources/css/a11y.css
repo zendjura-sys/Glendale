@@ -1,0 +1,143 @@
+/*
+ * Доступність (WCAG 2.2 AA): контраст, розмір цілі й видимий фокус там, де не вистачає токенів теми.
+ * Підписи й ролі — у компонентах. Перевірка: tests/e2e/a11y.spec.mjs і scripts/a11y-scan.mjs.
+ */
+
+/* ---------- Бульбашка власного повідомлення: вторинний текст на синьому ---------- */
+html:root:root
+    .gc-bubble-out
+    :is(.text-white\/60, .text-white\/65, .text-white\/70, .text-white\/75) {
+    color: rgb(255 255 255 / 0.92) !important;
+}
+html:root:root .gc-bubble-out .bg-white\/15 {
+    background-color: rgb(0 0 0 / 0.18) !important;
+}
+html:root:root .gc-bubble-out .bg-white\/15:hover {
+    background-color: rgb(0 0 0 / 0.26) !important;
+}
+html:root:root .gc-bubble-out .opacity-75 {
+    opacity: 0.92;
+}
+
+/* ---------- Плаваюча панель (меню скріпки): суцільна, з тінню, як решта меню ---------- */
+html:root:root:root[data-skin='gamecon'][data-theme] .gc-float-panel {
+    background: var(--popover) !important;
+    box-shadow:
+        0 0 0 1px var(--gc-hairline),
+        var(--gc-float-shadow) !important;
+}
+
+/* ---------- Знак на кольорі лінії (меню скріпки) або тихий, якщо це не розділ ---------- */
+.gc-tile-mark {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    background: var(--gc-l3);
+    color: var(--gc-accent);
+}
+.gc-tile-mark[data-line] {
+    background: var(--line);
+    color: var(--line-on);
+}
+
+/*
+ * ---------- Кольоровий текст у світлій темі ----------
+ * Пастельні text-red-400, text-emerald-300 тощо задумані для темного тла: на білому це 2–3,8:1.
+ * Колір бере змінна --tone-*, а темні острівці (фото, відео, чорні підкладки) повертають пастель.
+ */
+:root[data-theme='light'] {
+    --tone-red: #b91c1c;
+    --tone-rose: #be123c;
+    --tone-emerald: #047857;
+    --tone-amber: #7a5000;
+    --tone-orange: #b03a0a;
+    --tone-sky: #0369a1;
+    --tone-cyan: #0e7490;
+    --tone-pink: #be185d;
+}
+:root[data-theme='light']:is(
+        [data-cvd='protanopia'],
+        [data-cvd='deuteranopia']
+    ) {
+    --tone-red: #b03a0a;
+    --tone-rose: #b03a0a;
+    --tone-emerald: #1d4ed8;
+}
+:root[data-theme='light'][data-cvd='tritanopia'] {
+    --tone-amber: #be185d;
+    --tone-sky: #0f766e;
+}
+:root[data-theme='light']
+    :is(
+        [data-on-dark],
+        .bg-video,
+        .bg-image,
+        .scrim-dark,
+        [class~='bg-black'],
+        [class*=' bg-black/5'],
+        [class*=' bg-black/6'],
+        [class*=' bg-black/7'],
+        [class*=' bg-black/8'],
+        [class*=' bg-black/9'],
+        [class*='from-black']
+    ):not([class~='bg-black/5']) {
+    --tone-red: #fca5a5;
+    --tone-rose: #fda4af;
+    --tone-emerald: #6ee7b7;
+    --tone-amber: #fcd34d;
+    --tone-orange: #fdba74;
+    --tone-sky: #7dd3fc;
+    --tone-cyan: #67e8f9;
+    --tone-pink: #f9a8d4;
+}
+@layer utilities {
+    :where(:root[data-theme='light'])
+        :is(.text-red-200, .text-red-300, .text-red-400) {
+        color: var(--tone-red);
+    }
+    :where(:root[data-theme='light'])
+        :is(.text-rose-100, .text-rose-200, .text-rose-300, .text-rose-400) {
+        color: var(--tone-rose);
+    }
+    :where(:root[data-theme='light'])
+        :is(
+            .text-emerald-100,
+            .text-emerald-200,
+            .text-emerald-300,
+            .text-emerald-400,
+            .text-teal-300,
+            .text-teal-400
+        ) {
+        color: var(--tone-emerald);
+    }
+    :where(:root[data-theme='light'])
+        :is(
+            .text-amber-100,
+            .text-amber-200,
+            .text-amber-300,
+            .text-amber-400,
+            .text-yellow-400
+        ) {
+        color: var(--tone-amber);
+    }
+    :where(:root[data-theme='light'])
+        :is(.text-orange-200, .text-orange-300, .text-orange-400) {
+        color: var(--tone-orange);
+    }
+    :where(:root[data-theme='light'])
+        :is(.text-sky-100, .text-sky-200, .text-sky-300) {
+        color: var(--tone-sky);
+    }
+    :where(:root[data-theme='light'])
+        :is(.text-cyan-200, .text-cyan-300, .text-cyan-400) {
+        color: var(--tone-cyan);
+    }
+    :where(:root[data-theme='light'])
+        :is(.text-pink-300, .text-pink-400, .text-fuchsia-300) {
+        color: var(--tone-pink);
+    }
+}

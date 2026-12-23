@@ -134,7 +134,7 @@ export function UserAvatar({
                     )}
                     style={plusFrameStyle(frame)}
                 >
-                    <span className="flex size-full overflow-hidden rounded-full bg-void p-[1.5px]">
+                    <span className="flex size-full overflow-hidden rounded-full bg-(--gc-l1) p-[1.5px]">
                         <span className="flex size-full overflow-hidden rounded-full">
                             {inner}
                         </span>
@@ -142,7 +142,7 @@ export function UserAvatar({
                 </span>
             ) : ring ? (
                 <span className="ring-gradient flex size-full rounded-full p-[3px]">
-                    <span className="flex size-full rounded-full bg-void p-[3px]">
+                    <span className="flex size-full rounded-full bg-(--gc-l1) p-[3px]">
                         {inner}
                     </span>
                 </span>

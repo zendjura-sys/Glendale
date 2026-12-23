@@ -238,6 +238,8 @@ export default function GameBacklog({ owner, mine, board, friends }: Props) {
                                                 <Link
                                                     href={`/games/${item.game.slug}`}
                                                     className="size-12 shrink-0 overflow-hidden rounded-lg"
+                                                    tabIndex={-1}
+                                                    aria-hidden
                                                 >
                                                     <GameCover
                                                         game={item.game}

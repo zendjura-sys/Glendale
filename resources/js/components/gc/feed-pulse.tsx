@@ -123,14 +123,20 @@ export function FeedPulse({ quests }: { quests: Quest[] }) {
                         type="button"
                         onClick={() => toggle('quests')}
                         aria-expanded={panel === 'quests'}
-                        aria-label={tr('Завдання дня')}
+                        title={tr('Завдання дня')}
                         className="gc-solid-2 flex h-11 shrink-0 items-center gap-1.5 rounded-xl px-3 text-sm font-bold text-sky-400"
                     >
                         <Target className="size-4" />
+                        <span className="sr-only">{tr('Завдання дня')}</span>
                         <span className="tabular-nums">
                             {done}/{quests.length}
                         </span>
-                        <span className="text-xs max-[440px]:hidden">XP</span>
+                        <span
+                            aria-hidden
+                            className="text-xs max-[440px]:hidden"
+                        >
+                            XP
+                        </span>
                         <ChevronDown
                             className={cn(
                                 'size-4 transition',

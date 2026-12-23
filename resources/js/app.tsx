@@ -12,6 +12,7 @@ import { ErrorBoundary } from '@/components/gc/error-boundary';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { formatSelection, installKeyboardGuard } from '@/lib/keyboard';
+import { installModalFocus } from '@/lib/modal-focus';
 import { startSmoothScroll } from '@/lib/smooth-scroll';
 import { LazyMotion, MotionConfig } from 'motion/react';
 import { SPRING_SMOOTH } from '@/lib/motion';
@@ -71,6 +72,7 @@ const motionFeatures = () =>
     import('@/lib/motion-features').then((module) => module.default);
 
 installKeyboardGuard();
+installModalFocus();
 if (typeof window !== 'undefined')
     window.addEventListener('keydown', formatSelection);
 installVitals();

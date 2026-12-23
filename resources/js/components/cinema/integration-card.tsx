@@ -373,6 +373,9 @@ export function IntegrationCard({
                                 { preserveScroll: true },
                             )
                         }
+                        aria-label={tr('Видалити налаштування {label}', {
+                            label: integration.label,
+                        })}
                         className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm text-rose-300 transition hover:bg-rose-500/10"
                     >
                         <Trash2 className="size-4" />

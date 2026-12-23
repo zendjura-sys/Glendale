@@ -149,6 +149,7 @@ export function ServerWidgetBuilder({ slug }: { slug: string }) {
                         />
                     </div>
                     <textarea
+                        aria-label={tr('Код для вставлення')}
                         data-plain
                         readOnly
                         rows={3}

@@ -541,6 +541,22 @@ function ThreadView({ id, onBack }: { id: number; onBack: () => void }) {
                         'mt-3 whitespace-pre-wrap text-white/85',
                         d.spoiler && !shown[0] && 'cursor-pointer blur-sm',
                     )}
+                    {...(d.spoiler && !shown[0]
+                        ? {
+                              role: 'button',
+                              tabIndex: 0,
+                              'aria-label': tr('Показати спойлер'),
+                              onKeyDown: (event: React.KeyboardEvent) => {
+                                  if (
+                                      event.key === 'Enter' ||
+                                      event.key === ' '
+                                  ) {
+                                      event.preventDefault();
+                                      setShown({ ...shown, 0: true });
+                                  }
+                              },
+                          }
+                        : {})}
                     onClick={() => setShown({ ...shown, 0: true })}
                 >
                     {formatText(d.body)}
@@ -573,6 +589,27 @@ function ThreadView({ id, onBack }: { id: number; onBack: () => void }) {
                                         !shown[r.id] &&
                                         'cursor-pointer blur-sm',
                                 )}
+                                {...(r.spoiler && !shown[r.id]
+                                    ? {
+                                          role: 'button',
+                                          tabIndex: 0,
+                                          'aria-label': tr('Показати спойлер'),
+                                          onKeyDown: (
+                                              event: React.KeyboardEvent,
+                                          ) => {
+                                              if (
+                                                  event.key === 'Enter' ||
+                                                  event.key === ' '
+                                              ) {
+                                                  event.preventDefault();
+                                                  setShown({
+                                                      ...shown,
+                                                      [r.id]: true,
+                                                  });
+                                              }
+                                          },
+                                      }
+                                    : {})}
                                 onClick={() =>
                                     setShown({ ...shown, [r.id]: true })
                                 }
@@ -812,6 +849,7 @@ function EmbedPicker({
             {value.length < 6 && (
                 <div className="flex gap-2">
                     <select
+                        aria-label={tr('Тип картки')}
                         value={type}
                         onChange={(e) => setType(e.target.value)}
                         className="rounded-lg bg-white/[0.06] px-2 py-1.5 text-sm text-white"
@@ -832,7 +870,7 @@ function EmbedPicker({
                             className="w-full rounded-lg bg-white/[0.06] px-3 py-1.5 text-sm text-white outline-none"
                         />
                         {items.length > 0 && (
-                            <div className="absolute inset-x-0 top-full z-20 mt-1 max-h-64 overflow-y-auto rounded-xl bg-[#141826] p-1 shadow-xl ring-1 ring-white/10">
+                            <div className="gc-float-panel absolute inset-x-0 top-full z-20 mt-1 max-h-64 overflow-y-auto rounded-xl p-1 shadow-xl ring-1 ring-white/10">
                                 {items.map((it) => (
                                     <button
                                         key={it.id}

@@ -227,6 +227,7 @@ export function QuickSearch({ className }: { className?: string }) {
                     <button
                         type="button"
                         onClick={() => setQuery('')}
+                        aria-label={tr('Очистити пошук')}
                         className="text-white/40 hover:text-white"
                     >
                         <X className="size-4" />

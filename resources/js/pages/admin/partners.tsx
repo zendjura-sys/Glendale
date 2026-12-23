@@ -79,6 +79,7 @@ function Decision({
                 />
             )}
             <select
+                aria-label={tr('Програма')}
                 className={field}
                 value={program}
                 onChange={(e) => setProgram(e.target.value)}

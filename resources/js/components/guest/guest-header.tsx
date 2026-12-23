@@ -27,12 +27,11 @@ export function GuestHeader() {
                 <nav className="ml-auto flex shrink-0 items-center gap-0.5 sm:gap-1.5">
                     <Link
                         href="/help"
-                        aria-label={tr('Довідка')}
                         title={tr('Довідка')}
                         className="gc-icon-button flex h-10 items-center justify-center gap-1.5 rounded-full px-2.5 text-[13px] font-medium text-(--gc-text-2) transition hover:bg-white/5 hover:text-white max-[399px]:hidden"
                     >
-                        <CircleHelp className="size-[18px]" />
-                        <span className="max-lg:hidden">{tr('Довідка')}</span>
+                        <CircleHelp className="size-[18px]" aria-hidden />
+                        <span className="max-lg:sr-only">{tr('Довідка')}</span>
                     </Link>
                     <LanguageButton className="flex" />
                     <ThemeButton className="flex" />

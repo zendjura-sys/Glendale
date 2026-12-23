@@ -1269,6 +1269,7 @@ function EventsTab({
                             className={input}
                         />
                         <input
+                            aria-label={tr('Дата й час')}
                             type="datetime-local"
                             value={form.data.starts_at}
                             onChange={(e) =>

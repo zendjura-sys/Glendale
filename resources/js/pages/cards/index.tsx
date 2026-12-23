@@ -553,6 +553,7 @@ export default function CardsAlbum({
                                     key={c.key}
                                     type="button"
                                     onClick={() => setPicked(c)}
+                                    aria-label={c.name}
                                     className="text-left transition-transform hover:-translate-y-0.5"
                                 >
                                     <GameCardArt
@@ -601,6 +602,10 @@ export default function CardsAlbum({
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
+                        role="dialog"
+                        aria-modal="true"
+                        aria-label={current.name}
+                        data-modal-dismiss
                         className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
                         onClick={() => setPicked(null)}
                     >
@@ -718,6 +723,9 @@ export default function CardsAlbum({
                                                         )}
                                                     </select>
                                                     <Button
+                                                        aria-label={tr(
+                                                            'Подарувати картку',
+                                                        )}
                                                         size="sm"
                                                         disabled={
                                                             busy || !giftTo

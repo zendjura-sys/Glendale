@@ -37,6 +37,8 @@ import {
     PenLine,
 } from 'lucide-react';
 import {
+    lazy,
+    Suspense,
     useCallback,
     useEffect,
     useEffectEvent,
@@ -61,7 +63,13 @@ import { VideoNoteRecorder } from './video-note';
 import { useDraft, writeDraft } from '@/lib/drafts';
 import { LOCALE, tr } from '@/lib/i18n';
 import { usePlugin } from '@/lib/plugins';
-import { ScreenshotEditor } from '@/components/gc/screenshot-editor';
+
+/** Вікно правки кадру вантажимо, лише коли його відкрили. */
+const ScreenshotEditor = lazy(() =>
+    import('@/components/gc/screenshot-editor').then((module) => ({
+        default: module.ScreenshotEditor,
+    })),
+);
 
 const MAX_ATTACHMENTS = 10;
 const MAX_LENGTH = 4096;
@@ -465,7 +473,7 @@ export function Composer({
     return (
         <div
             className={cn(
-                'relative border-t border-white/[0.08] bg-[var(--gc-l1)] px-3 pt-2 backdrop-blur-2xl sm:px-3',
+                'relative border-t border-white/[0.08] bg-[var(--gc-l1)] px-3 pt-2 sm:px-3',
                 bottomPad,
             )}
             onDragOver={(event) => event.preventDefault()}
@@ -742,25 +750,27 @@ export function Composer({
                         </div>
                     ))}
                     {marking !== null && images[marking] && (
-                        <ScreenshotEditor
-                            file={images[marking]}
-                            onClose={() => setMarking(null)}
-                            onDone={(edited) => {
-                                setImages((current) =>
-                                    current.map((f, i) =>
-                                        i === marking ? edited : f,
-                                    ),
-                                );
-                                setMarking(null);
-                            }}
-                        />
+                        <Suspense fallback={null}>
+                            <ScreenshotEditor
+                                file={images[marking]}
+                                onClose={() => setMarking(null)}
+                                onDone={(edited) => {
+                                    setImages((current) =>
+                                        current.map((f, i) =>
+                                            i === marking ? edited : f,
+                                        ),
+                                    );
+                                    setMarking(null);
+                                }}
+                            />
+                        </Suspense>
                     )}
                     {docs.map((file, index) => (
                         <div
                             key={`${file.name}-${index}`}
                             className="gc-solid-2 relative flex h-[72px] w-[188px] shrink-0 animate-in items-center gap-2.5 rounded-xl pr-7 pl-2.5 zoom-in-90"
                         >
-                            <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-gc-blue to-gc-indigo text-white">
+                            <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary text-white">
                                 <FileUp className="size-5" />
                             </span>
                             <span className="min-w-0">
@@ -778,7 +788,7 @@ export function Composer({
                                         current.filter((_, i) => i !== index),
                                     )
                                 }
-                                className="absolute top-1 right-1 rounded-full bg-black/40 p-0.5 text-white hover:bg-black/70"
+                                className="absolute top-0.5 right-0.5 rounded-full bg-black/60 p-[5px] text-white hover:bg-black/75"
                                 aria-label={tr('Прибрати')}
                             >
                                 <X className="size-3.5" />
@@ -833,7 +843,7 @@ export function Composer({
                             {voice.live.map((level, index) => (
                                 <span
                                     key={index}
-                                    className="w-[3px] shrink-0 rounded-full bg-gradient-to-t from-gc-indigo to-gc-cyan transition-[height] duration-100"
+                                    className="w-[3px] shrink-0 rounded-full bg-(--gc-accent) transition-[height] duration-100"
                                     style={{ height: `${level}%` }}
                                 />
                             ))}
@@ -860,6 +870,7 @@ export function Composer({
                                     roundBtn,
                                     attachOpen && 'bg-white/[0.12] text-white',
                                 )}
+                                aria-expanded={attachOpen}
                                 aria-label={tr('Прикріпити')}
                                 title={tr('Прикріпити')}
                             >
@@ -871,20 +882,18 @@ export function Composer({
                                 />
                             </button>
                             {attachOpen && (
-                                <div className="glass-strong absolute bottom-12 left-0 z-30 w-56 animate-rise rounded-2xl p-1.5">
+                                <div className="glass-strong gc-float-panel absolute bottom-12 left-0 z-30 w-60 animate-rise rounded-2xl p-1.5">
                                     {[
                                         {
                                             label: tr('Фото'),
                                             hint: 'JPG, PNG, WebP, GIF',
                                             icon: ImagePlus,
-                                            tone: 'from-gc-blue to-gc-cyan',
                                             run: 'image' as const,
                                         },
                                         {
                                             label: tr('Камера'),
                                             hint: tr('Відеокружок'),
                                             icon: Camera,
-                                            tone: 'from-gc-cyan to-gc-indigo',
                                             run: 'camera' as const,
                                             hide: !showMic || !videoNotesOn,
                                         },
@@ -896,7 +905,6 @@ export function Composer({
                                                     50,
                                             }),
                                             icon: FileUp,
-                                            tone: 'from-gc-indigo to-gc-purple',
                                             run: 'file' as const,
                                         },
                                         ...(pollConversationId
@@ -907,7 +915,6 @@ export function Composer({
                                                           'Голосування в групі',
                                                       ),
                                                       icon: BarChart3,
-                                                      tone: 'from-gc-amber to-gc-coral',
                                                       run: 'poll' as const,
                                                   },
                                               ]
@@ -916,7 +923,7 @@ export function Composer({
                                             label: tr('Контакт'),
                                             hint: tr('Пошук на GameCon'),
                                             icon: UserRound,
-                                            tone: 'from-gc-mint to-gc-cyan',
+                                            line: 'home',
                                             run: 'contact' as const,
                                         },
                                         {
@@ -925,7 +932,7 @@ export function Composer({
                                                 'Фільм чи серіал з постером',
                                             ),
                                             icon: Clapperboard,
-                                            tone: 'from-gc-coral to-gc-purple',
+                                            line: 'media',
                                             run: 'movie' as const,
                                             hide: !modules.includes('cinema'),
                                         },
@@ -933,7 +940,7 @@ export function Composer({
                                             label: tr('Музика'),
                                             hint: tr('Пісня з обкладинкою'),
                                             icon: Music2,
-                                            tone: 'from-gc-purple to-gc-coral',
+                                            line: 'media',
                                             run: 'track' as const,
                                             hide: !modules.includes('music'),
                                         },
@@ -941,7 +948,7 @@ export function Composer({
                                             label: tr('Гра'),
                                             hint: tr('Назва, жанри й постер'),
                                             icon: Gamepad2,
-                                            tone: 'from-gc-mint to-gc-blue',
+                                            line: 'play',
                                             run: 'game' as const,
                                             hide: !modules.includes('games'),
                                         },
@@ -949,7 +956,7 @@ export function Composer({
                                             label: tr('Сервер'),
                                             hint: tr('Картка сервера'),
                                             icon: LayoutGrid,
-                                            tone: 'from-gc-amber to-gc-coral',
+                                            line: 'play',
                                             run: 'server' as const,
                                             hide: !modules.includes('servers'),
                                         },
@@ -966,10 +973,12 @@ export function Composer({
                                                 className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left transition hover:bg-[var(--gc-l3)]"
                                             >
                                                 <span
-                                                    className={cn(
-                                                        'flex size-8 items-center justify-center rounded-lg bg-gradient-to-br text-white',
-                                                        item.tone,
-                                                    )}
+                                                    className="gc-tile-mark"
+                                                    data-line={
+                                                        'line' in item
+                                                            ? item.line
+                                                            : undefined
+                                                    }
                                                 >
                                                     <item.icon className="size-4" />
                                                 </span>
@@ -977,7 +986,7 @@ export function Composer({
                                                     <span className="block text-sm font-medium text-white">
                                                         {item.label}
                                                     </span>
-                                                    <span className="block text-xs text-white/40">
+                                                    <span className="block text-xs text-white/60">
                                                         {item.hint}
                                                     </span>
                                                 </span>

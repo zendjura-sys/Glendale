@@ -162,6 +162,7 @@ export default function AdminCommunities({
                     />
                 </form>
                 <select
+                    aria-label={tr('Тип спільноти')}
                     value={filters.type}
                     onChange={(e) => apply({ type: e.target.value })}
                     className={selectClass}

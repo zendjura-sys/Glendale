@@ -243,6 +243,7 @@ export function ChatBotsDialog({
                                     className={cn(field, 'h-11')}
                                 />
                                 <textarea
+                                    aria-label={tr('Текст привітання')}
                                     value={welcome.body}
                                     maxLength={1000}
                                     rows={4}
@@ -472,6 +473,7 @@ export function ChatBotsDialog({
                                     </div>
                                     {post.repeat === 'once' ? (
                                         <input
+                                            aria-label={tr('Дата й час')}
                                             type="datetime-local"
                                             value={post.at}
                                             onChange={(e) =>
@@ -484,6 +486,7 @@ export function ChatBotsDialog({
                                         />
                                     ) : (
                                         <input
+                                            aria-label={tr('Час')}
                                             type="time"
                                             value={post.time}
                                             onChange={(e) =>

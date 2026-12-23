@@ -172,7 +172,7 @@ export function StatusLine({
 export function FounderBadge() {
     return (
         <span
-            className="inline-flex h-7 items-center gap-1 rounded-lg border border-amber-300/30 bg-amber-400/10 px-2.5 text-[11px] font-medium text-amber-200"
+            className="inline-flex h-7 items-center gap-1 rounded-lg border border-(--gc-warning)/30 bg-(--gc-warning)/10 px-2.5 text-[11px] font-medium text-(--gc-warning)"
             title={tr('Один із перших 1000 людей GameCon')}
         >
             <Crown className="size-3.5" />

@@ -178,6 +178,7 @@ export default function AdminGiftPacks({
                 </p>
                 <div className="flex flex-wrap gap-2">
                     <Input
+                        aria-label={tr('Значок набору')}
                         value={packForm.data.emoji}
                         onChange={(e) =>
                             packForm.setData('emoji', e.target.value)
@@ -313,6 +314,7 @@ export default function AdminGiftPacks({
                     {tr('Новий подарунок у каталог')}
                 </h2>
                 <Input
+                    aria-label={tr('Значок подарунка')}
                     value={giftForm.data.emoji}
                     onChange={(e) => giftForm.setData('emoji', e.target.value)}
                     className="h-10 w-16 text-center text-lg"
@@ -324,6 +326,7 @@ export default function AdminGiftPacks({
                     className="h-10 min-w-[160px] flex-1"
                 />
                 <select
+                    aria-label={tr('Рідкість')}
                     value={giftForm.data.rarity}
                     onChange={(e) => giftForm.setData('rarity', e.target.value)}
                     className="h-10 rounded-xl border border-white/10 bg-black/30 px-3 text-sm text-white"
@@ -380,6 +383,9 @@ export default function AdminGiftPacks({
                         </div>
                         <button
                             type="button"
+                            aria-label={tr('Видалити подарунок {name}', {
+                                name: g.name,
+                            })}
                             className="rounded-lg p-2 text-white/40 hover:bg-rose-500/20 hover:text-rose-300"
                             onClick={() => {
                                 if (
@@ -421,6 +427,7 @@ function PackRow({
             <div className="mb-3 flex flex-wrap items-center gap-2">
                 <span className="text-2xl">{pack.emoji}</span>
                 <Input
+                    aria-label={tr('Назва набору')}
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     onBlur={() => {
@@ -450,6 +457,7 @@ function PackRow({
                 />
                 <button
                     type="button"
+                    aria-label={tr('Підняти набір вище')}
                     disabled={first}
                     className="rounded-lg p-2 text-white/40 hover:bg-white/10 disabled:opacity-30"
                     onClick={() =>
@@ -464,6 +472,7 @@ function PackRow({
                 </button>
                 <button
                     type="button"
+                    aria-label={tr('Опустити набір нижче')}
                     disabled={last}
                     className="rounded-lg p-2 text-white/40 hover:bg-white/10 disabled:opacity-30"
                     onClick={() =>
@@ -478,6 +487,7 @@ function PackRow({
                 </button>
                 <button
                     type="button"
+                    aria-label={tr('Видалити набір')}
                     className="rounded-lg p-2 text-white/40 hover:bg-rose-500/20 hover:text-rose-300"
                     onClick={() => {
                         if (confirm(tr('Видалити пак?'))) {

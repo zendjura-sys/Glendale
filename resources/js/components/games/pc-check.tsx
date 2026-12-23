@@ -249,10 +249,10 @@ export function PcCheck({
                                 <p className="mb-2 text-xs font-semibold text-white/50">
                                     {title}
                                 </p>
-                                <dl className="space-y-2">
+                                <ul className="space-y-2">
                                     {ROWS.filter((row) => level[row.key]).map(
                                         (row) => (
-                                            <div
+                                            <li
                                                 key={row.key}
                                                 className="flex gap-2"
                                             >
@@ -266,17 +266,17 @@ export function PcCheck({
                                                     <span className="size-4 shrink-0" />
                                                 )}
                                                 <div className="min-w-0">
-                                                    <dt className="text-[11px] text-white/40">
+                                                    <span className="block text-[11px] text-white/40">
                                                         {row.label}
-                                                    </dt>
-                                                    <dd className="text-sm break-words text-white/80">
+                                                    </span>
+                                                    <span className="block text-sm break-words text-white/80">
                                                         {level[row.key]}
-                                                    </dd>
+                                                    </span>
                                                 </div>
-                                            </div>
+                                            </li>
                                         ),
                                     )}
-                                </dl>
+                                </ul>
                             </div>
                         ),
                     )}

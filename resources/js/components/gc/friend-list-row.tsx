@@ -219,7 +219,12 @@ function FriendRowMenu({ person }: { person: Person }) {
                 </DropdownMenuItem>
             </DropdownMenuContent>
             {markOpen && (
-                <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-3 sm:items-center">
+                <div
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label={tr('Нотатка й список')}
+                    className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-3 sm:items-center"
+                >
                     <form
                         className="gc-solid w-full max-w-sm space-y-2 rounded-2xl p-3.5"
                         onSubmit={(event) => {
@@ -256,6 +261,7 @@ function FriendRowMenu({ person }: { person: Person }) {
                             className="input-glass h-9 w-full rounded-xl px-3 text-xs text-white placeholder:text-white/30 focus:outline-none"
                         />
                         <select
+                            aria-label={tr('Список друзів')}
                             value={list}
                             onChange={(e) =>
                                 setList(e.target.value as FriendList | '')

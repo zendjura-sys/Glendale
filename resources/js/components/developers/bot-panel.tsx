@@ -227,6 +227,7 @@ export function BotPanel({
                             {tr('Посилання-запрошення')}
                             <div className="flex gap-1.5">
                                 <input
+                                    aria-label={tr('Посилання-запрошення')}
                                     readOnly
                                     value={bot.install_url}
                                     className="min-w-0 flex-1 rounded-xl bg-black/30 px-3 py-2 font-mono text-xs text-white/80 ring-1 ring-white/10"

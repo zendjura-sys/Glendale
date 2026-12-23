@@ -85,6 +85,10 @@ export function CrystalPicker({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
+            role="dialog"
+            aria-modal="true"
+            aria-label={title}
+            data-modal-dismiss
             className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
             onClick={onClose}
         >
@@ -318,6 +322,9 @@ export function CardReveal({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             data-on-dark
+            role="dialog"
+            aria-modal="true"
+            aria-label={cards.length > 1 ? tr('Ваш набір') : tr('Ваша картка')}
             className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-6 overflow-y-auto bg-black/85 p-4"
         >
             <h2 className="font-display text-2xl font-bold text-white">
