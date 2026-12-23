@@ -1,4 +1,6 @@
 /* Картка GameCon для чужих сайтів: гравець, сервер, спільнота. Shadow DOM — стилі сайту її не ламають. */
+// Викликають набір embed.js і скрипти card.js, куди цей файл вставляє сервер.
+// eslint-disable-next-line no-unused-vars
 function gameconCard(host, endpoint, theme) {
     var DARK =
         '--bg:#161c29;--text:#f1f4fa;--soft:#a6b0c6;--line:#2b3448;--accent:#7ea2ff';
