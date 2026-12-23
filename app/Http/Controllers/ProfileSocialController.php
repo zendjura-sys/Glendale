@@ -9,6 +9,7 @@ use App\Models\SharedCollection;
 use App\Models\SharedCollectionItem;
 use App\Models\User;
 use App\Services\FriendshipService;
+use App\Services\Profile\ClipShowcase;
 use App\Services\Profile\GameAvatar;
 use App\Services\Profile\PlayerCards;
 use App\Services\Profile\PlayerTimeline;
@@ -318,6 +319,28 @@ class ProfileSocialController extends Controller
         $showcase->save($request->user(), array_values($data['blocks']), $data['privacy'] ?? []);
 
         return response()->json($showcase->settings($request->user()));
+    }
+
+    // ── Вітрина кліпів ──────────────────────────────────────────────
+
+    /** Свої кліпи й обране для вітрини (редактор на сайті й у застосунку). */
+    public function clips(Request $request, ClipShowcase $clips): JsonResponse
+    {
+        $this->need('clip_showcase');
+
+        return response()->json($clips->editor($request->user(), $request->getHost()));
+    }
+
+    public function saveClips(Request $request, ClipShowcase $clips): JsonResponse
+    {
+        $this->need('clip_showcase');
+        $data = $request->validate([
+            'ids' => ['present', 'array', 'max:'.ClipShowcase::MAX],
+            'ids.*' => ['integer', 'min:1', 'distinct'],
+        ], ['ids.max' => 'У вітрині поміщається до '.ClipShowcase::MAX.' кліпів.']);
+        $clips->save($request->user(), array_values($data['ids']));
+
+        return response()->json($clips->editor($request->user(), $request->getHost()));
     }
 
     // ── Спільні добірки ─────────────────────────────────────────────

@@ -915,6 +915,8 @@ Route::prefix('v1')->group(function () {
             Route::get('settings/notify-smart', [RecapController::class, 'settings']);
             Route::patch('settings/notify-smart', [RecapController::class, 'updateSettings'])->middleware('throttle:30,1');
             Route::get('my-week', [RecapController::class, 'week']);
+            Route::get('day-recap', [RecapController::class, 'day'])->middleware('throttle:60,1');
+            Route::post('day-recap/hide', [RecapController::class, 'hideDay'])->middleware('throttle:20,1');
             Route::get('play-balance', [RecapController::class, 'balance']);
             Route::put('play-balance', [RecapController::class, 'saveBalance']);
             Route::get('capsules', [RecapController::class, 'capsules']);
@@ -1664,6 +1666,7 @@ Route::prefix('v1')->group(function () {
                 Route::post('{moment}/vote', [MomentController::class, 'vote'])->middleware('throttle:60,1');
                 Route::delete('votes/{game:id}', [MomentController::class, 'unvote'])->whereNumber('game');
                 Route::post('{moment}/vertical', [MomentController::class, 'vertical'])->middleware('throttle:10,10');
+                Route::patch('{moment}/visibility', [MomentController::class, 'visibility'])->middleware('throttle:60,1');
                 Route::delete('{moment}', [MomentController::class, 'destroy']);
             });
 

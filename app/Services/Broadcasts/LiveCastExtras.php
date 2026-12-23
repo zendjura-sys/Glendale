@@ -168,7 +168,7 @@ class LiveCastExtras
      */
     public function widgetMoment(Livecast $livecast): ?array
     {
-        $base = fn () => Moment::query()->where('user_id', $livecast->host_id)->where('status', 'ready');
+        $base = fn () => Moment::query()->open()->where('user_id', $livecast->host_id)->where('status', 'ready');
         $moment = $base()->where('created_at', '>=', now()->subDay())->orderByDesc('likes_count')->first()
             ?? $base()->where('created_at', '>=', now()->subWeek())->orderByDesc('likes_count')->first()
             ?? $base()->latest('id')->first();

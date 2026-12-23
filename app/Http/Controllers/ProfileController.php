@@ -35,6 +35,7 @@ use App\Services\PostCards;
 use App\Services\PostPresenter;
 use App\Services\Presence\SteamPresence;
 use App\Services\Profile\Affiliations;
+use App\Services\Profile\ClipShowcase;
 use App\Services\Profile\MySetup;
 use App\Services\Profile\StreamSchedule;
 use App\Services\Profile\TieredBadges;
@@ -166,6 +167,9 @@ class ProfileController extends Controller
                 $canSeeContent && app(ModuleManager::class)->enabled('quests'),
                 fn () => app(CardCollection::class)->showcase($user),
             ),
+            // Вітрина улюблених кліпів: одразу, бо міст застосунку не підвантажує відкладене. null: функцію вимкнено.
+            'clipShowcase' => $canSeeContent && app(ClipShowcase::class)->on()
+                ? app(ClipShowcase::class)->visibleFor($user, $viewer, $request->getHost()) : null,
             'setup' => $deferIf(
                 app(Plugins::class)->on('my_setup'),
                 fn () => app(MySetup::class)->visibleFor($user, $viewer),
