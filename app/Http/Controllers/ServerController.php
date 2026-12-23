@@ -44,6 +44,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -207,6 +208,7 @@ class ServerController extends Controller
             'reviews' => $this->reviews($server, $request->user()),
             'ownership' => $this->ownership($server, $request->user()),
             'online' => $this->onlineSeries($server),
+            'online_hours' => $this->onlineHours($server),
             'similar' => $this->similarServers($server),
             'votes' => app(Plugins::class)->on('server_votes') ? app(ServerVotes::class)->forServer($server, $request->user()) : null,
             'characters' => CharacterController::cards(server: $server),
@@ -304,7 +306,7 @@ class ServerController extends Controller
     public function vote(Request $request, GtaServer $server, ServerVotes $votes): RedirectResponse
     {
         app(Plugins::class)->ensure('server_votes');
-        $votes->vote($request->user(), $server);
+        $votes->vote($request->user(), $server, $request->ip());
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Голос зараховано. Наступний — завтра.']);
 
         return back();
@@ -617,7 +619,9 @@ class ServerController extends Controller
     }
 
     /**
-     * @return list<array{day: string, players: int}>
+     * По днях: найбільше за день і в середньому (старі дні мають лише один замір).
+     *
+     * @return list<array{day: string, players: int, average: int}>
      */
     private function onlineSeries(GtaServer $server): array
     {
@@ -629,11 +633,40 @@ class ServerController extends Controller
             ->where('gta_server_id', $server->id)
             ->orderByDesc('sampled_on')
             ->limit(14)
-            ->get(['sampled_on', 'players_online'])
+            ->get(['sampled_on', 'players_online', 'peak', 'total', 'checks'])
             ->reverse()
-            ->map(fn ($row) => ['day' => (string) $row->sampled_on, 'players' => (int) $row->players_online])
+            ->map(fn ($row) => ['day' => (string) $row->sampled_on, 'players' => (int) ($row->peak ?? $row->players_online), 'average' => $row->checks > 0 ? (int) round($row->total / $row->checks) : (int) $row->players_online])
             ->values()
             ->all());
+    }
+
+    /**
+     * Остання доба по годинах (немає заміру — null) і о котрій годині найлюдніше за два тижні.
+     *
+     * @return array{hours: list<array{at: string, players: int|null}>, best: int|null}
+     */
+    private function onlineHours(GtaServer $server): array
+    {
+        if (! app(Plugins::class)->on('server_online')) {
+            return ['hours' => [], 'best' => null];
+        }
+        $rows = DB::table('server_online_hours')->where('gta_server_id', $server->id)->where('hour', '>=', now()->subDays(14))->orderBy('hour')->get();
+        $byHour = [];
+        $clock = [];
+        foreach ($rows as $row) {
+            $at = Carbon::parse($row->hour);
+            $byHour[$at->getTimestamp()] = (int) $row->peak;
+            $clock[(int) $at->copy()->setTimezone('Europe/Kyiv')->format('G')][] = (int) $row->peak;
+        }
+        $hours = [];
+        for ($at = now()->startOfHour()->subHours(23), $i = 0; $i < 24; $at = $at->copy()->addHour(), $i++) {
+            $hours[] = ['at' => $at->toIso8601String(), 'players' => $byHour[$at->getTimestamp()] ?? null];
+        }
+        // «Найлюдніше о…» — лише коли є дані хоча б за три дні.
+        $average = array_map(fn (array $list) => array_sum($list) / count($list), array_filter($clock, fn (array $list) => count($list) >= 3));
+        arsort($average);
+
+        return ['hours' => $byHour === [] ? [] : $hours, 'best' => $average === [] || max($average) <= 0 ? null : array_key_first($average)];
     }
 
     /**

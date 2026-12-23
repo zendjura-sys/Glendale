@@ -53,6 +53,8 @@ export type EntryCard = {
     avatar: string | null;
     url: string;
     family: boolean;
+    /** Підтвердив участь перед стартом. */
+    checked_in?: boolean;
 };
 
 const statusLabel: Record<TournamentStatus, string> = {

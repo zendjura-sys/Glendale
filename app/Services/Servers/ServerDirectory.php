@@ -15,6 +15,9 @@ use Throwable;
  */
 class ServerDirectory
 {
+    /** Після стількох годин без нових даних онлайн вважаємо невідомим. */
+    public const STALE_HOURS = 3;
+
     public const RAGE_MASTER = 'https://cdn.rage.mp/master/';
 
     public function __construct(
@@ -38,24 +41,48 @@ class ServerDirectory
                 $server->multiplayer === 'altv' && $server->connect !== null => $this->fromAltv($server->connect),
                 default => [],
             };
-            $polled = $server->connect !== null && in_array($server->multiplayer, ['ragemp', 'fivem', 'altv'], true) && ! ($server->multiplayer === 'ragemp' && $rage === []);
+            // Сервер сам повідомив онлайн кілька хвилин тому — його слово точніше за майстер-лист.
+            $own = Cache::has('server-sync:'.$server->id);
+            if ($own) {
+                $stats = [];
+            }
+            $polled = ! $own && $server->connect !== null && in_array($server->multiplayer, ['ragemp', 'fivem', 'altv'], true) && ! ($server->multiplayer === 'ragemp' && $rage === []);
             if ($polled) {
                 app(ServerUptime::class)->polled($server, isset($stats['players_online']));
+                // Сервер лежить: раніше тут лишалося останнє число гравців, ніби всі ще в грі.
+                if ($server->is_up === false && ! isset($stats['players_online'])) {
+                    $stats['players_online'] = 0;
+                }
             }
 
             if ($server->discord_invite && ($invite = $this->discord->lookup($server->discord_invite))) {
                 $stats += ['discord_members' => $invite['members'], 'discord_online' => $invite['online']];
             }
 
+            $measured = isset($stats['players_online']);
+            if ($measured) {
+                $stats['players_peak'] = max((int) ($stats['players_peak'] ?? 0), (int) $server->players_peak, (int) $stats['players_online']) ?: null;
+            }
+            if ($own) {
+                $this->rememberOnline($server);
+            }
             if ($stats === []) {
                 $failed++;
 
                 continue;
             }
 
-            $server->forceFill([...$stats, 'stats_updated_at' => now()])->saveQuietly();
-            $this->rememberOnline($server);
+            $server->forceFill([...$stats, ...($measured ? ['stats_updated_at' => now()] : [])])->saveQuietly();
+            if ($measured) {
+                $this->rememberOnline($server);
+            }
             $updated++;
+        }
+
+        // Кілька годин немає звідки взяти онлайн — чесніше показати «—», ніж старе число.
+        if ($only === null) {
+            GtaServer::query()->whereNotNull('players_online')->where('stats_updated_at', '<', now()->subHours(self::STALE_HOURS))->update(['players_online' => null, 'players_queue' => null]);
+            DB::table('server_online_hours')->where('hour', '<', now()->subDays(30))->delete();
         }
 
         return ['updated' => $updated, 'failed' => $failed];
@@ -151,15 +178,20 @@ class ServerDirectory
             return;
         }
 
-        DB::table('server_online_samples')->upsert([
-            [
-                'gta_server_id' => $server->id,
-                'sampled_on' => now()->toDateString(),
-                'players_online' => $server->players_online,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ],
-        ], ['gta_server_id', 'sampled_on'], ['players_online', 'updated_at']);
+        $players = $server->players_online;
+        $day = ['gta_server_id' => $server->id, 'sampled_on' => now('Europe/Kyiv')->toDateString()];
+        $row = DB::table('server_online_samples')->where($day)->first(['peak', 'total', 'checks']);
+        DB::table('server_online_samples')->updateOrInsert($day, [
+            'players_online' => $players,
+            'peak' => max((int) ($row->peak ?? 0), $players),
+            'total' => (int) ($row->total ?? 0) + $players,
+            'checks' => (int) ($row->checks ?? 0) + 1,
+            'updated_at' => now(),
+            ...($row === null ? ['created_at' => now()] : []),
+        ]);
+
+        $hour = ['gta_server_id' => $server->id, 'hour' => now()->startOfHour()->toDateTimeString()];
+        DB::table('server_online_hours')->updateOrInsert($hour, ['peak' => max((int) DB::table('server_online_hours')->where($hour)->value('peak'), $players)]);
     }
 
     /**

@@ -4,7 +4,6 @@ import { Head, Link, router, useForm } from '@inertiajs/react';
 import {
     ArrowLeft,
     Check,
-    Crown,
     Flag,
     Gift,
     Play,
@@ -14,8 +13,7 @@ import {
     UsersRound,
     X,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
-import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { useState } from 'react';
 import {
     StatusPill,
     formatLabel,
@@ -29,7 +27,6 @@ import { api } from '@/lib/api';
 import {
     BroadcastEditor,
     BroadcastPanel,
-    LiveControls,
     MvpVote,
     TournamentMoments,
     useLiveRefresh,
@@ -37,11 +34,11 @@ import {
     type Mvp,
     type TournamentMoment,
 } from '@/components/tournaments/spectator';
-import { FaceitLink } from '@/components/games/faceit-link';
+import { MatchDialog } from '@/components/tournaments/match-dialog';
 import { toast } from 'sonner';
 import type { UserCard } from '@/types';
 
-type Match = {
+export type Match = {
     id: number;
     stage?: 'upper' | 'lower' | 'final' | 'swiss' | 'group';
     group?: number | null;
@@ -56,6 +53,9 @@ type Match = {
     b: EntryCard | null;
     winner_id: number | null;
     score: string | null;
+    /** Хто не з'явився: a, b або both. */
+    absent?: 'a' | 'b' | 'both' | null;
+    dispute?: { reason: string | null; by_entry: number | null } | null;
     /** Прогнози (№260): скільки за кожного й мій вибір; null — вимкнено. */
     prediction?: { a: number; b: number; mine: number | null } | null;
 };
@@ -84,6 +84,9 @@ type Props = {
         description: string | null;
         lower_is_better: boolean;
         organizer: UserCard | null;
+        prize_given?: boolean;
+        check_in?: boolean;
+        disputable?: boolean;
     };
     entries: EntryCard[];
     rounds: Match[][];
@@ -106,6 +109,7 @@ type Props = {
     winner: EntryCard | null;
     me: {
         entry_id: number | null;
+        checked_in?: boolean;
         can_manage: boolean;
         families: { id: number; name: string }[];
         submissions: Submission[];
@@ -118,7 +122,7 @@ const when = (iso: string) => `${formatDate(iso, false)}, ${clockTime(iso)}`;
 const number = (value: number) =>
     value.toLocaleString(undefined, { maximumFractionDigits: 2 });
 
-function EntryAvatar({
+export function EntryAvatar({
     entry,
     className,
 }: {
@@ -167,6 +171,7 @@ function Bracket({
     tournamentId,
     running,
     myEntry,
+    disputable = false,
 }: {
     rounds: Match[][];
     label?: (index: number, total: number) => string;
@@ -175,6 +180,8 @@ function Bracket({
     tournamentId: number;
     running: boolean;
     myEntry: number | null;
+    /** Учасник може оскаржити результат свого матчу. */
+    disputable?: boolean;
 }) {
     return (
         <div className="-mx-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0">
@@ -188,7 +195,14 @@ function Bracket({
                             {matches.map((match) => {
                                 const ready =
                                     match.a !== null && match.b !== null;
-                                const clickable = canManage && ready;
+                                const clickable =
+                                    ready &&
+                                    (canManage ||
+                                        (disputable &&
+                                            match.done === true &&
+                                            myEntry !== null &&
+                                            (match.a?.id === myEntry ||
+                                                match.b?.id === myEntry)));
                                 const side = (entry: EntryCard | null) => (
                                     <div
                                         className={cn(
@@ -263,6 +277,24 @@ function Bracket({
                                             {side(match.a)}
                                             {side(match.b)}
                                         </button>
+                                        {(match.dispute || match.absent) && (
+                                            <span
+                                                className={cn(
+                                                    'block text-[11px]',
+                                                    match.dispute
+                                                        ? 'font-semibold text-amber-300'
+                                                        : 'text-white/55',
+                                                )}
+                                            >
+                                                {match.dispute
+                                                    ? tr('Результат оскаржено')
+                                                    : match.absent === 'both'
+                                                      ? tr('Ніхто не з’явився')
+                                                      : tr(
+                                                            'Суперник не з’явився',
+                                                        )}
+                                            </span>
+                                        )}
                                         {/* Місце під прогноз — у всіх матчах однакове, щоб сітка лишалась рівною. */}
                                         {match.prediction && !ready && (
                                             <div
@@ -512,98 +544,6 @@ function Predictors({ list }: { list: NonNullable<Props['predictors']> }) {
     );
 }
 
-function ReportDialog({
-    tournamentId,
-    match,
-    onClose,
-    spectator = false,
-    faceit = false,
-}: {
-    tournamentId: number;
-    match: Match | null;
-    onClose: () => void;
-    spectator?: boolean;
-    faceit?: boolean;
-}) {
-    const [score, setScore] = useState('');
-    const [busy, setBusy] = useState(false);
-    useEffect(() => setScore(match?.score ?? match?.live_score ?? ''), [match]);
-    const report = (winner: EntryCard) => {
-        if (!match) return;
-        setBusy(true);
-        router.post(
-            `/tournaments/${tournamentId}/matches/${match.id}`,
-            { winner_id: winner.id, score: score.trim() || null },
-            {
-                preserveScroll: true,
-                onSuccess: onClose,
-                onFinish: () => setBusy(false),
-            },
-        );
-    };
-
-    return (
-        <Dialog
-            open={match !== null}
-            onOpenChange={(open) => {
-                if (!open) onClose();
-            }}
-        >
-            <DialogContent className="glass-strong rounded-dialog text-white sm:max-w-sm">
-                <DialogTitle className="font-display text-lg">
-                    {tr('Хто переміг?')}
-                </DialogTitle>
-                <input
-                    value={score}
-                    maxLength={20}
-                    onChange={(e) => setScore(e.target.value)}
-                    placeholder={tr('Рахунок, наприклад 2:1 (необов’язково)')}
-                    className="input-glass h-10 w-full rounded-control px-3 text-sm text-white placeholder:text-white/30 focus:outline-none"
-                />
-                {spectator && match && !match.done && (
-                    <LiveControls
-                        tournamentId={tournamentId}
-                        match={match}
-                        score={score}
-                        live={match.live === true}
-                    />
-                )}
-                {faceit && match && !match.done && (
-                    <FaceitLink
-                        url={`/tournaments/${tournamentId}/matches/${match.id}/faceit`}
-                        linked={match.faceit === true}
-                        onDone={onClose}
-                    />
-                )}
-                <div className="grid gap-2">
-                    {[match?.a, match?.b].map(
-                        (entry) =>
-                            entry && (
-                                <button
-                                    key={entry.id}
-                                    type="button"
-                                    disabled={busy}
-                                    onClick={() => report(entry)}
-                                    className={cn(
-                                        'gc-solid-2 flex h-12 items-center gap-3 rounded-control px-3 text-left text-sm font-medium text-white transition hover:bg-primary/20 disabled:opacity-50',
-                                        match?.winner_id === entry.id &&
-                                            'ring-primary/60',
-                                    )}
-                                >
-                                    <EntryAvatar entry={entry} />
-                                    <span className="min-w-0 flex-1 break-words">
-                                        {entry.name}
-                                    </span>
-                                    <Crown className="size-4 text-white/40" />
-                                </button>
-                            ),
-                    )}
-                </div>
-            </DialogContent>
-        </Dialog>
-    );
-}
-
 function SubmitForm({ tournament }: { tournament: Props['tournament'] }) {
     const form = useForm<{
         value: string;
@@ -834,6 +774,27 @@ export default function TournamentShow({
                                     : tr('Взяти участь')}
                             </button>
                         )}
+                        {me.entry_id !== null &&
+                            tournament.check_in &&
+                            (me.checked_in ? (
+                                <span className="inline-flex h-10 items-center gap-2 text-sm font-semibold text-primary">
+                                    <Check className="size-4" />
+                                    {tr('Участь підтверджено')}
+                                </span>
+                            ) : (
+                                <button
+                                    type="button"
+                                    onClick={() =>
+                                        post(
+                                            `/tournaments/${tournament.id}/check-in`,
+                                        )
+                                    }
+                                    className="btn-glow inline-flex h-10 items-center gap-2 rounded-control px-4 text-sm font-semibold"
+                                >
+                                    <Check className="size-4" />
+                                    {tr('Я буду')}
+                                </button>
+                            ))}
                         {me.entry_id !== null && open && (
                             <button
                                 type="button"
@@ -848,6 +809,32 @@ export default function TournamentShow({
                                 {tr('Вийти з турніру')}
                             </button>
                         )}
+                        {me.can_manage &&
+                            open &&
+                            tournament.check_in &&
+                            entries.some((e) => e.checked_in) &&
+                            entries.some((e) => !e.checked_in) && (
+                                <button
+                                    type="button"
+                                    onClick={() =>
+                                        post(
+                                            `/tournaments/${tournament.id}/start`,
+                                            { confirmed_only: true },
+                                        )
+                                    }
+                                    className="btn-glow inline-flex h-10 items-center gap-2 rounded-control px-4 text-sm font-semibold"
+                                >
+                                    <Play className="size-4" />
+                                    {tr(
+                                        'Запустити з тими, хто підтвердив: {n}',
+                                        {
+                                            n: entries.filter(
+                                                (e) => e.checked_in,
+                                            ).length,
+                                        },
+                                    )}
+                                </button>
+                            )}
                         {me.can_manage && open && (
                             <button
                                 type="button"
@@ -922,8 +909,42 @@ export default function TournamentShow({
                             >
                                 {winner.name}
                             </Link>
+                            {tournament.prize && (
+                                <p className="text-sm text-white/70">
+                                    {tr('Приз: {prize}', {
+                                        prize: tournament.prize,
+                                    })}
+                                    {' · '}
+                                    {tournament.prize_given
+                                        ? tr('передано')
+                                        : tr('ще не передано')}
+                                </p>
+                            )}
                         </div>
+                        {me.can_manage &&
+                            tournament.prize &&
+                            !tournament.prize_given && (
+                                <button
+                                    type="button"
+                                    onClick={() =>
+                                        post(
+                                            `/tournaments/${tournament.id}/prize`,
+                                        )
+                                    }
+                                    className="ml-auto h-10 shrink-0 rounded-control bg-white/[0.08] px-4 text-sm font-semibold text-white hover:bg-white/[0.12]"
+                                >
+                                    {tr('Приз передано')}
+                                </button>
+                            )}
                     </section>
+                )}
+
+                {bracket && !winner && tournament.status === 'finished' && (
+                    <p className="gc-solid rounded-xl px-4 py-3 text-sm text-white/70">
+                        {tr(
+                            'Турнір завершено без переможця: у фінал ніхто не з’явився.',
+                        )}
+                    </p>
                 )}
 
                 {bracket && groups.length > 0 && (
@@ -953,13 +974,12 @@ export default function TournamentShow({
                                         label={(i) =>
                                             tr('Тур {n}', { n: i + 1 })
                                         }
-                                        canManage={
-                                            me.can_manage && rounds.length === 0
-                                        }
+                                        canManage={me.can_manage}
                                         onPick={setPicked}
                                         tournamentId={tournament.id}
                                         running={running}
                                         myEntry={me.entry_id}
+                                        disputable={tournament.disputable}
                                     />
                                 </div>
                             ))}
@@ -985,7 +1005,7 @@ export default function TournamentShow({
                                           'Натисніть на матч, щоб внести переможця. Наступний раунд з’явиться, коли зіграють усі пари.',
                                       )
                                     : tr(
-                                          'Натисніть на матч, щоб внести переможця. Змінити можна, доки наступний матч не зіграно.',
+                                          'Натисніть на матч, щоб внести переможця. Там само — неявка й перегравання.',
                                       )}
                             </p>
                         )}
@@ -1035,6 +1055,7 @@ export default function TournamentShow({
                                     tournamentId={tournament.id}
                                     running={running}
                                     myEntry={me.entry_id}
+                                    disputable={tournament.disputable}
                                 />
                             </>
                         )}
@@ -1055,6 +1076,7 @@ export default function TournamentShow({
                                     tournamentId={tournament.id}
                                     running={running}
                                     myEntry={me.entry_id}
+                                    disputable={tournament.disputable}
                                 />
                             </>
                         )}
@@ -1279,20 +1301,52 @@ export default function TournamentShow({
                         ) : (
                             <ul className="grid gap-1 sm:grid-cols-2">
                                 {entries.map((entry) => (
-                                    <li key={entry.id}>
+                                    <li
+                                        key={entry.id}
+                                        className="flex items-center"
+                                    >
                                         <Link
                                             href={
                                                 spectator && !guest
                                                     ? `/tournaments/${tournament.id}/players/${entry.id}`
                                                     : entry.url
                                             }
-                                            className="flex items-center gap-2.5 rounded-control px-2 py-2 text-sm text-white hover:bg-[var(--gc-l3)]"
+                                            className="flex min-w-0 flex-1 items-center gap-2.5 rounded-control px-2 py-2 text-sm text-white hover:bg-[var(--gc-l3)]"
                                         >
                                             <EntryAvatar entry={entry} />
                                             <span className="truncate">
                                                 {entry.name}
                                             </span>
+                                            {tournament.check_in &&
+                                                entry.checked_in && (
+                                                    <Check
+                                                        className="size-4 shrink-0 text-primary"
+                                                        aria-label={tr(
+                                                            'Участь підтверджено',
+                                                        )}
+                                                    />
+                                                )}
                                         </Link>
+                                        {me.can_manage && open && (
+                                            <button
+                                                type="button"
+                                                aria-label={tr(
+                                                    'Прибрати з турніру: {name}',
+                                                    { name: entry.name },
+                                                )}
+                                                onClick={() =>
+                                                    router.delete(
+                                                        `/tournaments/${tournament.id}/entries/${entry.id}`,
+                                                        {
+                                                            preserveScroll: true,
+                                                        },
+                                                    )
+                                                }
+                                                className="grid size-10 shrink-0 place-items-center rounded-control text-white/45 hover:text-red-400"
+                                            >
+                                                <X className="size-4" />
+                                            </button>
+                                        )}
                                     </li>
                                 ))}
                             </ul>
@@ -1300,9 +1354,10 @@ export default function TournamentShow({
                     </section>
                 )}
             </div>
-            <ReportDialog
+            <MatchDialog
                 tournamentId={tournament.id}
                 match={picked}
+                canManage={me.can_manage}
                 onClose={() => setPicked(null)}
                 spectator={spectator}
                 faceit={faceit}

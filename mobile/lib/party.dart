@@ -188,6 +188,10 @@ class PartyCard extends StatelessWidget {
                 if (text(party['platform']) != null) Pill(label: partyPlatforms()[party['platform']] ?? '${party['platform']}'),
               ],
             ),
+            if (party['fit'] is List) ...[
+              const SizedBox(height: 8),
+              Text([tr('Вам підходить'), for (final r in maps(party['fit'])) if (r['type'] != 'game') teammateReason(r)].join(' · '), style: body(12.5, weight: FontWeight.w600, color: primary)),
+            ],
             if (text(party['note']) != null) ...[const SizedBox(height: 8), FitText(text(party['note'])!, style: body(13, color: soft), maxLines: 2)],
             if (roles.isNotEmpty) ...[
               const SizedBox(height: 8),

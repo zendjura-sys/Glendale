@@ -31,6 +31,8 @@ import { ServerPartnerBadge } from '@/components/servers/server-partner';
 import type { PartnershipData } from '@/components/servers/server-partner';
 import { ConnectButton, ServerLinks } from '@/components/servers/server-card';
 import { OnlineMeter, ServerIcon } from '@/components/servers/server-icon';
+import { OnlineChart } from '@/components/servers/online-chart';
+import type { OnlineDay, OnlineHours } from '@/components/servers/online-chart';
 import { VotePanel } from '@/components/servers/server-votes';
 import { ServerApps, VerifiedPlayers } from '@/components/servers/server-apps';
 import { ServerAnalytics } from '@/components/servers/server-analytics';
@@ -105,7 +107,8 @@ type Props = {
             message: string | null;
         }[];
     };
-    online: { day: string; players: number }[];
+    online: OnlineDay[];
+    online_hours: OnlineHours;
     similar: GtaServerCard[];
     votes: ServerVotesInfo | null;
     characters: CharacterCardData[];
@@ -137,6 +140,7 @@ export default function ServerShow({
     ownership,
     verification,
     online,
+    online_hours: onlineHours,
     similar,
     votes,
     characters,
@@ -647,43 +651,8 @@ export default function ServerShow({
                 {(chartOn || tagsOn || similarOn) && (
                     <section className="gc-solid space-y-4 rounded-2xl p-3.5">
                         {chartOn && (
-                            <h2 className="font-display text-xl font-bold text-white">
-                                {tr('Онлайн за два тижні')}
-                            </h2>
+                            <OnlineChart days={online} hours={onlineHours} />
                         )}
-                        {chartOn &&
-                            (online.length === 0 ? (
-                                <p className="text-sm text-white/45">
-                                    {tr('Ще немає зрізів онлайну.')}
-                                </p>
-                            ) : (
-                                <div className="flex h-24 items-end gap-1">
-                                    {online.map((point) => {
-                                        const peak = Math.max(
-                                            ...online.map((row) => row.players),
-                                            1,
-                                        );
-
-                                        return (
-                                            <div
-                                                key={point.day}
-                                                className="flex flex-1 flex-col items-center gap-1"
-                                            >
-                                                <div
-                                                    className="w-full rounded-t bg-emerald-300/80"
-                                                    style={{
-                                                        height: `${Math.max(8, (point.players / peak) * 72)}px`,
-                                                    }}
-                                                    title={`${point.day}: ${point.players}`}
-                                                />
-                                                <span className="text-[10px] text-white/35">
-                                                    {shortNumber(point.players)}
-                                                </span>
-                                            </div>
-                                        );
-                                    })}
-                                </div>
-                            ))}
                         {tagsOn && (
                             <div className="flex flex-wrap items-center gap-2 text-xs text-white/70">
                                 {server.tags?.mode && (

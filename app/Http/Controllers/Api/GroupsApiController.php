@@ -803,7 +803,7 @@ class GroupsApiController extends ApiController
     public function voteServer(Request $request, GtaServer $server, ServerVotes $votes): JsonResponse
     {
         app(Plugins::class)->ensure('server_votes');
-        $votes->vote($this->user($request), $server);
+        $votes->vote($this->user($request), $server, $request->ip());
 
         return response()->json(['votes' => $votes->forServer($server, $this->user($request))]);
     }

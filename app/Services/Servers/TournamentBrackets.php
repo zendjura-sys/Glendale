@@ -53,37 +53,86 @@ class TournamentBrackets
     }
 
     /**
-     * Внести переможця. Змінити можна, доки матчі, куди пішли учасники, ще не зіграно
-     * (у швейцарці — доки не почався наступний раунд, у групах — доки немає плей-оф).
+     * Внести переможця. Змінити можна, доки учасники не зіграли наступний матч
+     * (у швейцарці — матч наступного раунду, у групах — матч плей-оф).
      */
-    public function report(Tournament $tournament, TournamentMatch $match, int $winnerId, ?string $score): void
+    public function report(Tournament $tournament, TournamentMatch $match, int $winnerId, ?string $score, ?string $absent = null): void
     {
         abort_unless($match->a_entry_id !== null && $match->b_entry_id !== null, 422, 'У матчі ще немає обох суперників.');
         abort_unless($winnerId === $match->a_entry_id || $winnerId === $match->b_entry_id, 422, 'Переможцем може бути лише учасник цього матчу.');
-        abort_unless($this->editable($tournament, $match), 422, 'Наступний матч уже зіграно — результат не змінити.');
+        $score = filled($score) ? trim((string) $score) : null;
+        if ($match->done && $match->winner_entry_id === $winnerId) {
+            // Переможець той самий — виправляємо лише рахунок, сітка не змінюється.
+            $match->update(['score' => $score, 'absent' => $absent, ...self::NO_DISPUTE]);
 
-        $match->update(['winner_entry_id' => $winnerId, 'score' => filled($score) ? trim((string) $score) : null, 'done' => true, 'live_at' => null, 'live_score' => null]);
+            return;
+        }
+        $this->reopen($tournament, $match);
+        $match->update(['winner_entry_id' => $winnerId, 'score' => $score, 'absent' => $absent, 'done' => true, 'live_at' => null, 'live_score' => null]);
         $this->put($match->next_match_id, $match->next_side, $winnerId);
         $this->put($match->loser_match_id, $match->loser_side, $match->loserId());
+        $this->advance($tournament);
+    }
+
+    /** Не з'явився жоден: матч закрито без переможця, наступний суперник проходить сам. */
+    public function bothAbsent(Tournament $tournament, TournamentMatch $match): void
+    {
+        abort_unless($match->a_entry_id !== null && $match->b_entry_id !== null, 422, 'У матчі ще немає обох суперників.');
+        $this->reopen($tournament, $match);
+        $match->update(['done' => true, 'absent' => 'both', 'live_at' => null, 'live_score' => null]);
+        $this->advance($tournament);
+    }
+
+    private const NO_DISPUTE = ['disputed_by' => null, 'dispute_reason' => null, 'disputed_at' => null];
+
+    /** Скасувати результат матчу й забрати його учасників з наступних. Наступні вже зіграно — відмова. */
+    public function reopen(Tournament $tournament, TournamentMatch $match): void
+    {
+        if (! $match->done) {
+            return;
+        }
+        $refuse = 'Наступний матч уже зіграно — спершу скасуйте його результат.';
+        $later = TournamentMatch::query()->where('tournament_id', $tournament->id);
+        if ($match->stage === TournamentMatch::SWISS || $match->stage === TournamentMatch::GROUP) {
+            $later = $match->stage === TournamentMatch::SWISS
+                ? $later->where('stage', TournamentMatch::SWISS)->where('round', '>', $match->round)
+                : $later->where('stage', TournamentMatch::UPPER);
+            abort_if($later->get()->contains(fn (TournamentMatch $m) => $m->played()), 422, $refuse);
+            // Наступний етап ще не грали — його складемо заново за новими результатами.
+            $later->delete();
+        }
+        foreach ([[$match->next_match_id, $match->next_side], [$match->loser_match_id, $match->loser_side]] as [$id, $side]) {
+            $target = $id === null ? null : TournamentMatch::query()->find($id);
+            if ($target === null) {
+                continue;
+            }
+            abort_if($target->played(), 422, $refuse);
+            $this->reopen($tournament, $target);
+            $target->update([$side === 'a' ? 'a_entry_id' : 'b_entry_id' => null, 'live_at' => null, 'live_score' => null, 'faceit_match_id' => null]);
+        }
+        // Кімнату Faceit теж відв'язуємо: інакше старий результат зарахувався б знову.
+        $match->update(['winner_entry_id' => null, 'score' => null, 'done' => false, 'absent' => null, 'faceit_match_id' => null, ...self::NO_DISPUTE]);
+    }
+
+    /** Рухати сітку далі: вільні проходи, наступний раунд, плей-оф. */
+    public function advance(Tournament $tournament): void
+    {
         $this->settle($tournament);
         $this->nextStage($tournament);
     }
 
-    private function editable(Tournament $tournament, TournamentMatch $match): bool
+    /** Чи зіграно все до кінця (переможця може не бути, якщо у фінал ніхто не прийшов). */
+    public function finished(Tournament $tournament): bool
     {
-        if ($match->stage === TournamentMatch::SWISS) {
-            return ! TournamentMatch::query()->where('tournament_id', $tournament->id)->where('stage', TournamentMatch::SWISS)->where('round', '>', $match->round)->exists();
+        $matches = TournamentMatch::query()->where('tournament_id', $tournament->id);
+        if ($tournament->format === Tournament::SWISS) {
+            return (int) (clone $matches)->max('round') >= self::swissRounds($tournament->entries()->count()) && ! $matches->where('done', false)->exists();
         }
-        if ($match->stage === TournamentMatch::GROUP) {
-            return ! TournamentMatch::query()->where('tournament_id', $tournament->id)->where('stage', TournamentMatch::UPPER)->exists();
-        }
-        foreach ([$match->next_match_id, $match->loser_match_id] as $id) {
-            if ($id !== null && TournamentMatch::query()->whereKey($id)->whereNotNull('winner_entry_id')->exists()) {
-                return false;
-            }
-        }
+        $last = $tournament->format === Tournament::DOUBLE
+            ? $matches->where('stage', TournamentMatch::FINAL)->first()
+            : $matches->where('stage', TournamentMatch::UPPER)->orderByDesc('round')->first();
 
-        return true;
+        return $last !== null && $last->done;
     }
 
     /** Чи визначився переможець усього турніру. */
@@ -123,6 +172,11 @@ class TournamentBrackets
                 if ($id !== null) {
                     $wins[$id] ??= 0;
                     $losses[$id] ??= 0;
+                }
+            }
+            if ($m->absent === 'both') {
+                foreach (array_filter([$m->a_entry_id, $m->b_entry_id]) as $id) {
+                    $losses[$id]++;
                 }
             }
             if (! $m->done || $m->winner_entry_id === null) {
@@ -382,6 +436,10 @@ class TournamentBrackets
     /** Закрити матчі, де зіграти нікому: один учасник проходить сам, порожній просто закривається. */
     public function settle(Tournament $tournament): void
     {
+        // У групі чи швейцарці суперник видалив акаунт — той, хто лишився, перемагає без гри.
+        TournamentMatch::query()->where('tournament_id', $tournament->id)->whereIn('stage', [TournamentMatch::GROUP, TournamentMatch::SWISS])->where('done', false)
+            ->where(fn ($q) => $q->whereNull('a_entry_id')->orWhereNull('b_entry_id'))->get()
+            ->each(fn (TournamentMatch $m) => $m->update(['winner_entry_id' => $m->a_entry_id ?? $m->b_entry_id, 'done' => true]));
         do {
             $changed = false;
             $all = TournamentMatch::query()->where('tournament_id', $tournament->id)->whereIn('stage', [TournamentMatch::UPPER, TournamentMatch::LOWER, TournamentMatch::FINAL])->get();

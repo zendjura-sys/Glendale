@@ -123,6 +123,9 @@ Schedule::job(new RefreshCardCatalog)->hourlyAt(43);
 Schedule::command('cards:autopilot')->everyThirtyMinutes()->withoutOverlapping(30)->runInBackground();
 Schedule::command('levels:sync')->hourlyAt(23)->withoutOverlapping(30)->runInBackground();
 Schedule::command('achievements:rarity')->dailyAt('05:10')->timezone('Europe/Kyiv')->withoutOverlapping(60)->runInBackground();
+// Описи, обкладинки й жанри зі Steam (по 100 ігор на годину), дублі — раз на добу після оновлення каталогу.
+Schedule::command('games:tidy --fill-only')->hourlyAt(38)->withoutOverlapping(50)->runInBackground();
+Schedule::command('games:tidy')->dailyAt('06:20')->timezone('Europe/Kyiv')->withoutOverlapping(60)->runInBackground();
 Schedule::command('games:sync')->dailyAt('04:40')->timezone('Europe/Kyiv')->withoutOverlapping(120)->runInBackground();
 
 // «Зараз у стрімі»: Twitch пакетами, YouTube по черзі.

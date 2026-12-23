@@ -1415,6 +1415,13 @@ Route::middleware(['auth', 'verified.site', 'parental', 'uploads'])->group(funct
         Route::delete('{tournament}/join', [TournamentController::class, 'leave'])->name('leave');
         Route::post('{tournament}/start', [TournamentController::class, 'start'])->name('start');
         Route::post('{tournament}/matches/{match}', [TournamentController::class, 'report'])->middleware('throttle:60,1')->name('report');
+        Route::post('{tournament}/check-in', [TournamentController::class, 'checkIn'])->middleware('throttle:20,1')->name('check-in');
+        Route::delete('{tournament}/entries/{entry}', [TournamentController::class, 'removeEntry'])->middleware('throttle:60,1')->name('entries.remove');
+        Route::post('{tournament}/matches/{match}/no-show', [TournamentController::class, 'noShow'])->middleware('throttle:60,1')->name('no-show');
+        Route::post('{tournament}/matches/{match}/replay', [TournamentController::class, 'replay'])->middleware('throttle:30,1')->name('replay');
+        Route::post('{tournament}/matches/{match}/dispute', [TournamentController::class, 'dispute'])->middleware('throttle:10,1')->name('dispute');
+        Route::delete('{tournament}/matches/{match}/dispute', [TournamentController::class, 'keepResult'])->middleware('throttle:30,1')->name('dispute.keep');
+        Route::post('{tournament}/prize', [TournamentController::class, 'prize'])->middleware('throttle:10,1')->name('prize');
         Route::post('{tournament}/matches/{match}/predict', [TournamentController::class, 'predict'])->middleware('throttle:60,1')->name('predict');
         Route::post('{tournament}/submissions', [TournamentController::class, 'submit'])->middleware('throttle:10,1')->name('submit');
         Route::post('{tournament}/submissions/{submission}', [TournamentController::class, 'review'])->middleware('throttle:120,1')->name('review');
@@ -2018,6 +2025,7 @@ Route::middleware(['auth', 'verified.site', 'parental', 'uploads'])->group(funct
             Route::get('/', [Admin\GameController::class, 'index'])->name('index');
             Route::put('features', [Admin\GameController::class, 'features'])->name('features');
             Route::post('sync', [Admin\GameController::class, 'sync'])->middleware('throttle:5,1')->name('sync');
+            Route::post('tidy', [Admin\GameController::class, 'tidy'])->middleware('throttle:5,1')->name('tidy');
             Route::patch('{game:id}', [Admin\GameController::class, 'update'])->whereNumber('game')->name('update');
         });
         Route::prefix('geo')->name('geo.')->group(function () {

@@ -36,6 +36,8 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $links_checked_at
  * @property Carbon|null $news_checked_at
  * @property bool $is_published
+ * @property int|null $merged_into_id дубль: головна картка цієї гри
+ * @property Carbon|null $filled_at коли добирали опис зі Steam
  */
 #[Fillable(['slug', 'name', 'letter', 'category', 'platforms', 'genres', 'modes', 'aliases', 'details', 'links', 'cover', 'logo_path', 'logo_source', 'logo_fetched_at', 'released', 'rating', 'popularity', 'rawg_id', 'igdb_id', 'links_checked_at', 'news_checked_at', 'is_published'])]
 class Game extends Model
@@ -154,6 +156,7 @@ class Game extends Model
             'rating' => 'float',
             'links_checked_at' => 'datetime',
             'news_checked_at' => 'datetime',
+            'filled_at' => 'datetime',
             'is_published' => 'boolean',
         ];
     }

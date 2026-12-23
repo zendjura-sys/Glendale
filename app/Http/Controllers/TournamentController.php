@@ -141,7 +141,7 @@ class TournamentController extends Controller implements HasMiddleware
     public function start(Request $request, Tournament $tournament): RedirectResponse
     {
         abort_unless($tournament->canManage($request->user()), 403);
-        $this->tournaments->start($tournament);
+        $this->tournaments->start($tournament, $request->boolean('confirmed_only'));
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Турнір запущено.']);
 
         return back();
@@ -155,6 +155,68 @@ class TournamentController extends Controller implements HasMiddleware
             'score' => ['nullable', 'string', 'max:20'],
         ]);
         $this->tournaments->report($tournament, $match, (int) $data['winner_id'], $data['score'] ?? null);
+
+        return back();
+    }
+
+    /** «Я буду»: підтвердження участі перед стартом. */
+    public function checkIn(Request $request, Tournament $tournament): RedirectResponse
+    {
+        $this->tournaments->checkIn($tournament, $request->user());
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Участь підтверджено.']);
+
+        return back();
+    }
+
+    public function removeEntry(Request $request, Tournament $tournament, TournamentEntry $entry): RedirectResponse
+    {
+        abort_unless($tournament->canManage($request->user()), 403);
+        $this->tournaments->removeEntry($tournament, $entry);
+
+        return back();
+    }
+
+    public function noShow(Request $request, Tournament $tournament, TournamentMatch $match): RedirectResponse
+    {
+        abort_unless($tournament->canManage($request->user()), 403);
+        $data = $request->validate(['absent' => ['required', Rule::in(['a', 'b', 'both'])]]);
+        $this->tournaments->noShow($tournament, $match, $data['absent']);
+
+        return back();
+    }
+
+    public function replay(Request $request, Tournament $tournament, TournamentMatch $match): RedirectResponse
+    {
+        abort_unless($tournament->canManage($request->user()), 403);
+        abort_unless($match->tournament_id === $tournament->id, 404);
+        $this->tournaments->replay($tournament, $match);
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Матч чекає перегравання.']);
+
+        return back();
+    }
+
+    public function dispute(Request $request, Tournament $tournament, TournamentMatch $match): RedirectResponse
+    {
+        $data = $request->validate(['reason' => ['required', 'string', 'min:5', 'max:500']], ['reason.*' => 'Опишіть коротко, що не так (від 5 символів).']);
+        $this->tournaments->dispute($tournament, $match, $request->user(), $data['reason']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Організатор отримав ваше звернення.']);
+
+        return back();
+    }
+
+    public function keepResult(Request $request, Tournament $tournament, TournamentMatch $match): RedirectResponse
+    {
+        abort_unless($tournament->canManage($request->user()), 403);
+        $this->tournaments->keepResult($tournament, $match);
+
+        return back();
+    }
+
+    public function prize(Request $request, Tournament $tournament): RedirectResponse
+    {
+        abort_unless($tournament->canManage($request->user()), 403);
+        $this->tournaments->prizeGiven($tournament);
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Позначено: приз передано.']);
 
         return back();
     }

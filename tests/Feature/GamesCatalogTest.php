@@ -190,7 +190,7 @@ class GamesCatalogTest extends TestCase
 
         $rawgOnly = Game::query()->where('rawg_id', 999)->sole();
         $this->assertNull($rawgOnly->igdb_id);
-        $this->assertSame(['Action'], $rawgOnly->genres);
+        $this->assertSame(['Екшн'], $rawgOnly->genres);
         $this->assertSame('epic', $rawgOnly->links[0]['store']);
 
         $admin = User::factory()->admin()->create();

@@ -6,11 +6,13 @@ use App\Http\Controllers\Controller;
 use App\Models\Clan;
 use App\Models\Game;
 use App\Services\Games\GameCatalog;
+use App\Services\Games\GameTidy;
 use App\Support\Settings\SiteSettings;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -59,6 +61,7 @@ class GameController extends Controller
             'categories' => Game::CATEGORIES,
             'features' => collect(Game::FEATURES)->map(fn (array $f, string $key) => [...$f, 'key' => $key])->values(),
             'enabled' => Game::features($this->settings->get('games_features')),
+            'gaps' => app(GameTidy::class)->gaps(),
             'stats' => [
                 'total' => Game::query()->count(),
                 'hidden' => Game::query()->where('is_published', false)->count(),
@@ -97,6 +100,20 @@ class GameController extends Controller
         $result = $this->catalog->sync(1, 40);
         Cache::forget('games.genres');
         Inertia::flash('toast', ['type' => 'success', 'message' => "Джерело: {$this->catalog->source()}. Ігор оновлено: {$result['games']}, посилань: {$result['links']}."]);
+
+        return back();
+    }
+
+    /** «Навести лад»: дублі, жанри й перші описи зі Steam; решта — щогодини сама. */
+    public function tidy(Request $request, GameTidy $tidy): RedirectResponse
+    {
+        set_time_limit(120);
+        $merged = $tidy->merge();
+        $genres = $tidy->translateGenres();
+        $filled = $tidy->fill(20, 300)['filled'];
+        Cache::forget('games.genres');
+        Log::info('admin: лад у каталозі ігор', ['admin' => $request->user()?->id, 'merged' => $merged, 'genres' => $genres, 'filled' => $filled]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => "Дублів злито: {$merged}. Доповнено карток: {$filled}. Решту добере розклад."]);
 
         return back();
     }

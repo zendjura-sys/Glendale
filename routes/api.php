@@ -1657,6 +1657,13 @@ Route::prefix('v1')->group(function () {
                 Route::delete('{tournament}/join', [TournamentController::class, 'leave']);
                 Route::post('{tournament}/start', [TournamentController::class, 'start']);
                 Route::post('{tournament}/matches/{match}', [TournamentController::class, 'report'])->middleware('throttle:60,1');
+                Route::post('{tournament}/check-in', [TournamentController::class, 'checkIn'])->middleware('throttle:20,1');
+                Route::delete('{tournament}/entries/{entry}', [TournamentController::class, 'removeEntry'])->middleware('throttle:60,1');
+                Route::post('{tournament}/matches/{match}/no-show', [TournamentController::class, 'noShow'])->middleware('throttle:60,1');
+                Route::post('{tournament}/matches/{match}/replay', [TournamentController::class, 'replay'])->middleware('throttle:30,1');
+                Route::post('{tournament}/matches/{match}/dispute', [TournamentController::class, 'dispute'])->middleware('throttle:10,1');
+                Route::delete('{tournament}/matches/{match}/dispute', [TournamentController::class, 'keepResult'])->middleware('throttle:30,1');
+                Route::post('{tournament}/prize', [TournamentController::class, 'prize'])->middleware('throttle:10,1');
                 Route::post('{tournament}/matches/{match}/predict', [TournamentController::class, 'predict'])->middleware('throttle:60,1');
                 Route::post('{tournament}/submissions', [TournamentController::class, 'submit'])->middleware('throttle:10,1');
                 Route::post('{tournament}/submissions/{submission}', [TournamentController::class, 'review'])->middleware('throttle:120,1');

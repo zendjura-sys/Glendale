@@ -22,6 +22,10 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $live_at
  * @property string|null $live_score
  * @property string|null $faceit_match_id
+ * @property string|null $absent
+ * @property int|null $disputed_by
+ * @property string|null $dispute_reason
+ * @property Carbon|null $disputed_at
  * @property int $round
  * @property int $slot
  * @property int|null $a_entry_id
@@ -29,7 +33,7 @@ use Illuminate\Support\Carbon;
  * @property int|null $winner_entry_id
  * @property string|null $score
  */
-#[Fillable(['tournament_id', 'stage', 'group_no', 'round', 'slot', 'a_entry_id', 'b_entry_id', 'winner_entry_id', 'score', 'next_match_id', 'next_side', 'loser_match_id', 'loser_side', 'done', 'live_at', 'live_score', 'faceit_match_id'])]
+#[Fillable(['tournament_id', 'stage', 'group_no', 'round', 'slot', 'a_entry_id', 'b_entry_id', 'winner_entry_id', 'score', 'next_match_id', 'next_side', 'loser_match_id', 'loser_side', 'done', 'live_at', 'live_score', 'faceit_match_id', 'absent', 'disputed_by', 'dispute_reason', 'disputed_at'])]
 class TournamentMatch extends Model
 {
     public const UPPER = 'upper';
@@ -46,7 +50,13 @@ class TournamentMatch extends Model
 
     protected function casts(): array
     {
-        return ['round' => 'integer', 'slot' => 'integer', 'group_no' => 'integer', 'done' => 'boolean', 'live_at' => 'datetime'];
+        return ['round' => 'integer', 'slot' => 'integer', 'group_no' => 'integer', 'done' => 'boolean', 'live_at' => 'datetime', 'disputed_at' => 'datetime'];
+    }
+
+    /** Матч справді відбувся (або зафіксовано неявку), а не закрився сам через вільний прохід. */
+    public function played(): bool
+    {
+        return $this->done && $this->a_entry_id !== null && $this->b_entry_id !== null;
     }
 
     /** Переможений у зіграному матчі. */

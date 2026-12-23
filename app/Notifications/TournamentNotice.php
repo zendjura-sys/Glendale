@@ -9,7 +9,7 @@ use Illuminate\Notifications\Notification;
 /** Новини турніру для учасника: старт, перемога, результат челенджу перевірено. */
 class TournamentNotice extends Notification
 {
-    public function __construct(public readonly Tournament $tournament, public readonly string $text) {}
+    public function __construct(public readonly Tournament $tournament, public readonly string $text, public readonly ?int $actorId = null) {}
 
     /**
      * @return list<string>
@@ -26,7 +26,7 @@ class TournamentNotice extends Notification
     {
         return [
             'kind' => 'tournament',
-            'actor_id' => $this->tournament->user_id,
+            'actor_id' => $this->actorId ?? $this->tournament->user_id,
             'text' => $this->text,
             'excerpt' => $this->tournament->title,
             'url' => '/tournaments/'.$this->tournament->id,

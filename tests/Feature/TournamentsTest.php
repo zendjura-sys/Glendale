@@ -223,6 +223,88 @@ class TournamentsTest extends TestCase
         $this->get("/t/{$tournament->id}/embed")->assertOk()->assertSee('Нижня сітка')->assertSee('Гранд-фінал');
     }
 
+    public function test_no_shows_disputes_and_replays_do_not_break_the_bracket(): void
+    {
+        [$tournament, $owner] = $this->formatTournament(Tournament::SINGLE, 4);
+        $tournament->forceFill(['prize' => 'Авто'])->save();
+        $url = "/tournaments/{$tournament->id}";
+        $upper = fn (int $round) => TournamentMatch::query()->where('tournament_id', $tournament->id)->where('round', $round)->orderBy('slot')->get();
+        [$one, $two] = $upper(1)->all();
+        $user = fn (?int $entry) => TournamentEntry::query()->findOrFail($entry)->user;
+
+        // Неявка: технічна перемога; учасник не може зробити це сам.
+        $this->actingAs($user($one->a_entry_id))->post("{$url}/matches/{$one->id}/no-show", ['absent' => 'b'])->assertForbidden();
+        $this->actingAs($owner)->post("{$url}/matches/{$one->id}/no-show", ['absent' => 'a'])->assertRedirect();
+        $this->assertSame($one->b_entry_id, $upper(2)[0]->a_entry_id);
+
+        // Суперечка: лише від учасника матчу, причину чужі не бачать.
+        $this->actingAs($user($two->a_entry_id))->post("{$url}/matches/{$one->id}/dispute", ['reason' => 'Мене там не було'])->assertForbidden();
+        $this->actingAs($user($one->a_entry_id))->post("{$url}/matches/{$one->id}/dispute", ['reason' => 'Я був, сервер впав'])->assertRedirect();
+        Notification::assertSentTo($owner, TournamentNotice::class);
+        $this->actingAs($owner)->get($url)->assertInertia(fn (AssertableInertia $page) => $page->where('rounds.0.0.dispute.reason', 'Я був, сервер впав')->where('rounds.0.0.absent', 'a'));
+        $this->actingAs($user($two->a_entry_id))->get($url)->assertInertia(fn (AssertableInertia $page) => $page->where('rounds.0.0.dispute.reason', null));
+
+        // Перегравання: місце у фіналі звільняється, матч знову чекає результату.
+        $this->actingAs($owner)->post("{$url}/matches/{$one->id}/replay")->assertRedirect();
+        $this->assertFalse($one->fresh()->done);
+        $this->assertNull($one->fresh()->disputed_at);
+        $this->assertNull($upper(2)[0]->a_entry_id);
+
+        // Ніхто не прийшов: суперник з іншого півфіналу перемагає без фіналу.
+        $this->actingAs($owner)->post("{$url}/matches/{$two->id}", ['winner_id' => $two->a_entry_id])->assertRedirect();
+        $this->actingAs($owner)->post("{$url}/matches/{$one->id}/no-show", ['absent' => 'both'])->assertRedirect();
+        $this->assertSame(Tournament::FINISHED, $tournament->fresh()->status);
+        $this->assertSame($two->a_entry_id, $upper(2)[0]->winner_entry_id);
+
+        // Помилилися — фінал був закритий сам, тож півфінал можна переграти й тепер.
+        $this->actingAs($owner)->post("{$url}/matches/{$one->id}/replay")->assertRedirect();
+        $this->assertSame(Tournament::RUNNING, $tournament->fresh()->status);
+        $this->assertFalse($upper(2)[0]->done);
+        $this->actingAs($owner)->post("{$url}/prize")->assertStatus(422);
+        $this->playOut($tournament, $owner);
+        $final = $upper(2)[0];
+        $this->assertTrue($final->played());
+        $this->actingAs($owner)->post("{$url}/matches/{$one->id}/replay")->assertStatus(422);
+
+        // Приз: позначка й звістка переможцю.
+        $this->actingAs($owner)->post("{$url}/prize")->assertRedirect();
+        $this->assertNotNull($tournament->fresh()->prize_given_at);
+        Notification::assertSentTo($user($final->winner_entry_id), TournamentNotice::class, fn (TournamentNotice $n) => str_contains($n->text, 'Приз: Авто'));
+    }
+
+    public function test_check_in_keeps_absent_players_out_and_a_deleted_player_does_not_stop_the_game(): void
+    {
+        Notification::fake();
+        $owner = User::factory()->create();
+        $server = $this->server($owner);
+        $this->actingAs($owner)->post("/servers/{$server->slug}/tournaments", ['title' => 'Кубок', 'kind' => 'bracket', 'format' => 'swiss', 'size' => 8, 'starts_at' => now()->addHours(5)->toIso8601String()])->assertRedirect();
+        $tournament = Tournament::query()->sole();
+        $url = "/tournaments/{$tournament->id}";
+        $players = User::factory()->count(5)->create();
+        foreach ($players as $player) {
+            $this->actingAs($player)->post("{$url}/join")->assertRedirect();
+        }
+        $this->actingAs($players[0])->post("{$url}/check-in")->assertStatus(422);
+        $this->travel(260)->minutes();
+        $this->artisan('tournaments:tick');
+        $this->artisan('tournaments:tick');
+        Notification::assertSentToTimes($players[0], TournamentNotice::class, 1);
+        foreach ($players->take(4) as $player) {
+            $this->actingAs($player)->post("{$url}/check-in")->assertRedirect();
+        }
+        $this->actingAs($owner)->post("{$url}/start", ['confirmed_only' => true])->assertRedirect();
+        $this->assertSame(4, $tournament->entries()->count());
+        $this->assertFalse($tournament->entries()->where('user_id', $players[4]->id)->exists());
+
+        $first = TournamentMatch::query()->where('tournament_id', $tournament->id)->orderBy('id')->firstOrFail();
+        TournamentEntry::query()->findOrFail($first->a_entry_id)->user->delete();
+        $this->artisan('tournaments:tick');
+        $this->assertTrue($first->fresh()->done);
+        $this->assertSame($first->b_entry_id, $first->fresh()->winner_entry_id);
+        $this->playOut($tournament, $owner);
+        $this->assertSame(Tournament::FINISHED, $tournament->fresh()->status);
+    }
+
     public function test_swiss_pairs_by_score_without_rematches(): void
     {
         [$tournament, $owner] = $this->formatTournament(Tournament::SWISS, 7);
@@ -260,7 +342,8 @@ class TournamentsTest extends TestCase
             $groupOf = fn (int $id) => $groups->first(fn (TournamentMatch $m) => in_array($id, [$m->a_entry_id, $m->b_entry_id], true))?->group_no;
             $this->assertNotSame($groupOf($semi->a_entry_id), $groupOf($semi->b_entry_id));
         }
-        // Результат групи вже не змінити.
+        // Плей-оф почався — результат групи вже не змінити.
+        $this->playOut($tournament, $owner, 1);
         $group = $groups->first();
         $this->actingAs($owner)->post("/tournaments/{$tournament->id}/matches/{$group->id}", ['winner_id' => $group->b_entry_id])->assertStatus(422);
 

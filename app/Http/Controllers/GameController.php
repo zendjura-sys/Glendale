@@ -148,13 +148,24 @@ class GameController extends Controller
         return Inertia::defer(fn () => $palettes->resolve($poster), 'palette');
     }
 
-    public function show(Request $request, Game $game, PlayingStatus $playing, FriendshipService $friendships, RelatedLinks $related): Response|JsonResponse
+    public function show(Request $request, Game $game, PlayingStatus $playing, FriendshipService $friendships, RelatedLinks $related): Response|JsonResponse|RedirectResponse
     {
+        // Дубль: старі посилання й закладки ведуть на головну картку.
+        if ($game->merged_into_id !== null && ($original = Game::query()->find($game->merged_into_id)) !== null) {
+            if (! $request->expectsJson()) {
+                return redirect()->route('games.show', $original, 301);
+            }
+            $game = $original;
+        }
         abort_unless($game->is_published || $request->user()?->isStaff(), 404);
 
         $on = $this->features();
         $plugins = app(Plugins::class);
         $details = $game->details ?? [];
+        if (filled($details['summary_uk'] ?? null) && app()->getLocale() === 'uk') {
+            $details['summary'] = $details['summary_uk'];
+        }
+        unset($details['summary_uk']);
         foreach (self::DETAIL_FEATURES as $feature => $keys) {
             if (! $on[$feature]) {
                 $details = array_diff_key($details, array_flip($keys));

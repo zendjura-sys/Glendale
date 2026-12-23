@@ -29,7 +29,7 @@ class PageSeo
     public static function game(Game $game, ?array $rating = null, array $sections = []): array
     {
         $details = $game->details ?? [];
-        $summary = is_string($details['summary'] ?? null) ? trim($details['summary']) : '';
+        $summary = trim((string) ($details['summary_uk'] ?? $details['summary'] ?? ''));
         $platforms = implode(', ', array_map(fn (string $p) => Game::PLATFORMS[$p] ?? $p, $game->platforms ?? []));
         $description = $summary !== ''
             ? Str::limit(preg_replace('/\s+/u', ' ', $summary) ?? $summary, 200)

@@ -51,11 +51,12 @@ class PartyController extends Controller
             ->when($lfg && $age !== null, fn (Builder $q) => $q->where(fn (Builder $w) => $w->whereNull('age_min')->orWhere('age_min', '<=', $age)))
             ->orderByRaw('case when bumped_until > ? then 0 else 1 end', [now()])
             ->orderByRaw('coalesce(starts_at, created_at)')
-            ->limit(60)
+            ->limit(200)
             ->get();
+        $board = app(Teammates::class)->board($user, $parties);
 
         return Inertia::render('party/index', [
-            'parties' => array_values($parties->map(fn (PartyPost $party) => $this->board->card($party, $user))->all()),
+            'parties' => array_map(fn (PartyPost $party) => [...$this->board->card($party, $user), 'fit' => $board['fit'][$party->id] ?? null], $board['parties']),
             'filters' => [
                 'game' => $filters['game'] ?? null,
                 'server' => $filters['server'] ?? null,

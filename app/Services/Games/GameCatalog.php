@@ -32,7 +32,7 @@ class GameCatalog
         'xbox-series-x' => 'xbox', 'xbox-one' => 'xbox', 'xbox360' => 'xbox', 'nintendo-switch' => 'switch',
     ];
 
-    public function __construct(private readonly SiteSettings $settings, private readonly Igdb $igdb) {}
+    public function __construct(private readonly SiteSettings $settings, private readonly Igdb $igdb, private readonly GameTidy $tidy) {}
 
     public function key(): ?string
     {
@@ -199,8 +199,17 @@ class GameCatalog
         }
 
         $game = Game::query()->where('igdb_id', $igdbId)->first()
-            ?? Game::query()->where('slug', $slug)->whereNull('igdb_id')->first()
+            ?? $this->unlinked($this->original(Game::query()->where('slug', $slug)->whereNull('igdb_id')->first()), 'igdb_id')
+            ?? $this->unlinked($this->tidy->twin($name, $data['released']), 'igdb_id')
             ?? new Game(['slug' => $slug, 'category' => $category]);
+
+        // Добране зі Steam IGDB не знає — зберігаємо.
+        if (filled($game->details['summary_uk'] ?? null)) {
+            $details['summary_uk'] = $game->details['summary_uk'];
+        }
+        if (blank($details['summary'] ?? null) && filled($game->details['summary'] ?? null)) {
+            $details['summary'] = $game->details['summary'];
+        }
 
         // Посилання зі стартового списку лишаються, знайдені в IGDB — додаються або оновлюються.
         $merged = [];
@@ -281,12 +290,13 @@ class GameCatalog
         $genres = [];
         foreach (is_array($row['genres'] ?? null) ? $row['genres'] : [] as $g) {
             if (is_string($g['name'] ?? null)) {
-                $genres[] = $g['name'];
+                $genres[] = GameTidy::GENRES[$g['name']] ?? $g['name'];
             }
         }
 
         $game = Game::query()->where('rawg_id', $rawgId)->first()
-            ?? Game::query()->where('slug', $slug)->whereNull('rawg_id')->first()
+            ?? $this->unlinked($this->original(Game::query()->where('slug', $slug)->whereNull('rawg_id')->first()), 'rawg_id')
+            ?? $this->unlinked($this->tidy->twin($name, is_string($row['released'] ?? null) ? $row['released'] : null), 'rawg_id')
             ?? new Game(['slug' => $slug, 'category' => $category]);
         $needsLinks = ! $game->exists || $game->rawg_id === null;
         $fromIgdb = $game->igdb_id !== null;
@@ -317,6 +327,18 @@ class GameCatalog
         $game->save();
 
         return ['id' => $game->id, 'links' => $needsLinks];
+    }
+
+    /** Дубль, який уже злито, веде на головну картку. */
+    private function original(?Game $game): ?Game
+    {
+        return $game?->merged_into_id !== null ? Game::query()->find($game->merged_into_id) : $game;
+    }
+
+    /** Картка, яку ця база ще не займає: інакше це інша гра з такою самою назвою. */
+    private function unlinked(?Game $game, string $column): ?Game
+    {
+        return $game?->getAttribute($column) === null ? $game : null;
     }
 
     /**

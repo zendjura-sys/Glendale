@@ -14,6 +14,7 @@ import { clockTime, dayLabel } from '@/lib/format';
 import { tr } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type { UserCard } from '@/types';
+import { reasonLabel, type MatchReason } from './teammates';
 import type { TimePollData } from './time-poll';
 
 export type PartyCardData = {
@@ -44,6 +45,8 @@ export type PartyCardData = {
     game: { slug: string; name: string; cover: string | null } | null;
     server: { slug: string; name: string; icon: string | null } | null;
     members: (UserCard & { role: string | null })[];
+    /** Чому підходить мені (null — не сказати). */
+    fit?: MatchReason[] | null;
     /** Голосування за час гри (null — час задав автор). */
     time_poll?: TimePollData | null;
 };
@@ -161,6 +164,16 @@ export function PartyCard({ party }: { party: PartyCardData }) {
                     </span>
                 )}
             </div>
+
+            {party.fit && (
+                <p className="text-xs text-primary">
+                    <strong>{tr('Вам підходить')}</strong>
+                    {party.fit
+                        .filter((reason) => reason.type !== 'game')
+                        .map((reason) => ` · ${reasonLabel(reason)}`)
+                        .join('')}
+                </p>
+            )}
 
             {party.note && (
                 <p className="line-clamp-2 text-[13px] leading-relaxed text-white/55">

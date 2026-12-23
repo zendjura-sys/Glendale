@@ -36,6 +36,13 @@ type Props = {
     categories: Record<string, string>;
     features: { key: string; label: string; text: string }[];
     enabled: Record<string, boolean>;
+    gaps: {
+        merged: number;
+        summary: number;
+        summary_uk: number;
+        cover: number;
+        genres: number;
+    };
     stats: {
         total: number;
         hidden: number;
@@ -54,10 +61,12 @@ export default function AdminGames({
     categories,
     features,
     enabled,
+    gaps,
     stats,
 }: Props) {
     const [on, setOn] = useState(enabled);
     const [q, setQ] = useState(filters.q);
+    const [tidying, setTidying] = useState(false);
     const [syncing, setSyncing] = useState(false);
     const dirty = features.some((f) => on[f.key] !== enabled[f.key]);
 
@@ -165,6 +174,44 @@ export default function AdminGames({
                     delay={150}
                 />
             </div>
+
+            <section className="gc-solid mb-6 flex flex-wrap items-center gap-4 rounded-2xl p-4">
+                <div className="min-w-0 flex-1 basis-72">
+                    <h2 className="font-display text-lg font-semibold">
+                        {tr('Лад у каталозі')}
+                    </h2>
+                    <p className="text-sm text-[var(--gc-text-2)]">
+                        {tr(
+                            'Без опису: {summary}. Без обкладинки: {cover}. Без жанрів: {genres}. Описів українською: {uk}. Злито дублів: {merged}.',
+                            {
+                                summary: gaps.summary,
+                                cover: gaps.cover,
+                                genres: gaps.genres,
+                                uk: gaps.summary_uk,
+                                merged: gaps.merged,
+                            },
+                        )}
+                    </p>
+                </div>
+                <button
+                    type="button"
+                    disabled={tidying}
+                    onClick={() =>
+                        router.post(
+                            '/admin/games/tidy',
+                            {},
+                            {
+                                preserveScroll: true,
+                                onStart: () => setTidying(true),
+                                onFinish: () => setTidying(false),
+                            },
+                        )
+                    }
+                    className="gc-primary-btn h-10 px-4"
+                >
+                    {tidying ? tr('Наводимо…') : tr('Навести лад')}
+                </button>
+            </section>
 
             <section className="gc-solid mb-6 rounded-2xl p-3.5 sm:p-4">
                 <div className="mb-3 flex flex-wrap items-center gap-3">

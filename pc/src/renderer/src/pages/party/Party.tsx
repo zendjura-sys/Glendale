@@ -25,6 +25,7 @@ type Party = {
     expires_at: string;
     open: boolean;
     bumped: boolean;
+    fit?: { type: string }[] | null;
     mine: boolean;
     joined: boolean;
     host: User;
@@ -76,6 +77,8 @@ const LANGS: Opt = {
     de: 'Deutsch',
 };
 
+/** Чому оголошення підходить (гру видно й так). */
+const FIT: Record<string, string> = { language: 'спільна мова', time: 'ваш час', skill_near: 'ваш рівень', platform: 'та сама платформа' }
 const chip = 'inline-flex items-center gap-1 rounded-md bg-white/[0.06] px-1.5 py-0.5 text-[11px] text-white/65';
 
 /** «Пошук паті»: дошка оголошень із фільтрами, створення паті й підбір тімейтів. */
@@ -261,6 +264,7 @@ function PartyCard({ p, onOpen }: { p: Party; onOpen: () => void }) {
                 </div>
                 {p.bumped && <Rocket size={15} className="text-amber-300" />}
             </div>
+            {p.fit && <p className="px-3 text-xs font-semibold text-gc-accent">{['Вам підходить', ...p.fit.map((r) => FIT[r.type]).filter(Boolean)].join(' · ')}</p>}
             {p.note && <p className="line-clamp-2 px-3 text-sm text-white/65">{p.note}</p>}
             <div className="flex flex-wrap gap-1 px-3 pt-2">
                 {p.platform_label && <span className={chip}>{p.platform_label}</span>}

@@ -5,6 +5,7 @@ namespace App\Services\Party;
 use App\Models\PartyMember;
 use App\Models\PartyPost;
 use App\Models\User;
+use App\Models\UserBlock;
 use App\Notifications\PartyAssembled;
 use App\Notifications\PartyJoined;
 use App\Services\Plus\Plus;
@@ -47,6 +48,7 @@ class PartyBoard
         $party->loadMissing('members');
         abort_unless($party->isOpen(), 422, 'Оголошення вже закрите.');
         abort_if($party->hasMember($user), 422, 'Ви вже в цій паті.');
+        abort_if(UserBlock::either($party->user, $user), 403);
         abort_if($party->members->count() + 1 >= $party->slots, 422, 'Місць більше немає.');
         // Вікове обмеження: якщо дату народження вказано й людина молодша — не пускаємо.
         abort_if($party->age_min !== null && $user->birthday !== null && $user->birthday->age < $party->age_min, 422, "Ця паті — для гравців від {$party->age_min} років.");
@@ -107,6 +109,19 @@ class PartyBoard
     public function leave(PartyPost $party, User $user): void
     {
         PartyMember::query()->where('party_post_id', $party->id)->where('user_id', $user->id)->delete();
+    }
+
+    /**
+     * Закрити оголошення, на які вже ніхто не чекає: година минула, ніхто не приєднався, а автор давно не на сайті.
+     */
+    public function closeAbandoned(): int
+    {
+        return PartyPost::query()->open()->whereDoesntHave('members')
+            ->whereRaw('coalesce(starts_at, created_at) < ?', [now()->subHour()])
+            // Голосування за час іще триває — оголошення живе.
+            ->whereDoesntHave('timeSlots', fn ($q) => $q->where('starts_at', '>', now()))
+            ->whereHas('user', fn ($q) => $q->whereNull('last_seen_at')->orWhere('last_seen_at', '<', now()->subHour()))
+            ->update(['closed_at' => now()]);
     }
 
     public function close(PartyPost $party): void

@@ -207,8 +207,8 @@ class PartyGroupThreeTest extends TestCase
     public function test_reputation_summary_and_matching_prefers_good_teammates(): void
     {
         $host = User::factory()->create();
-        $good = User::factory()->create();
-        $bad = User::factory()->create();
+        $good = User::factory()->create(['last_seen_at' => now()]);
+        $bad = User::factory()->create(['last_seen_at' => now()]);
         $raters = User::factory()->count(3)->create();
         $party = $this->party($host, [$good, $bad, ...$raters]);
         foreach ($raters as $r) {

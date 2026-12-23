@@ -29,6 +29,8 @@ use Illuminate\Support\Carbon;
  * @property int|null $commentator_id
  * @property string|null $stream_url
  * @property Carbon|null $finished_at
+ * @property Carbon|null $reminded_at
+ * @property Carbon|null $prize_given_at
  * @property Carbon $created_at
  * @property-read GtaServer $server
  * @property-read User|null $user
@@ -66,7 +68,7 @@ class Tournament extends Model
 
     protected function casts(): array
     {
-        return ['starts_at' => 'datetime', 'ends_at' => 'datetime', 'finished_at' => 'datetime', 'lower_is_better' => 'boolean', 'size' => 'integer'];
+        return ['starts_at' => 'datetime', 'ends_at' => 'datetime', 'finished_at' => 'datetime', 'reminded_at' => 'datetime', 'prize_given_at' => 'datetime', 'lower_is_better' => 'boolean', 'size' => 'integer'];
     }
 
     /**

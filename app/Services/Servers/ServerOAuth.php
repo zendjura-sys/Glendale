@@ -10,6 +10,7 @@ use App\Models\OAuthToken;
 use App\Models\RpCharacter;
 use App\Models\ServerPlayer;
 use App\Models\User;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -281,6 +282,7 @@ class ServerOAuth
                 'players_queue' => isset($payload['queue']) ? max(0, (int) $payload['queue']) : $server->players_queue,
                 'stats_updated_at' => now(),
             ])->save();
+            Cache::put('server-sync:'.$server->id, true, now()->addMinutes(15));
             app(ServerUptime::class)->mark($server, true, 'sync');
         }
 

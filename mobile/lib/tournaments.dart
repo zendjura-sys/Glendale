@@ -200,12 +200,41 @@ class TournamentView extends StatelessWidget {
   /// Організатор вносить переможця; глядач — дає прогноз.
   Future<void> _pick(BuildContext context, Map<String, dynamic> match, dynamic id, Map<String, dynamic> me, bool manage, bool running) async {
     if (manage) return _report(context, id, match);
+    final own = me['entry_id'];
+    if (own != null && match['done'] == true && mapOf(data['tournament'])['disputable'] == true && [mapOf(match['a'])['id'], mapOf(match['b'])['id']].contains(own)) return _dispute(context, id, match);
     if (match['prediction'] is! Map) return;
     final mine = me['entry_id'];
     final a = mapOf(match['a']), b = mapOf(match['b']);
     final open = running && match['winner_id'] == null && mine != a['id'] && mine != b['id'];
     await showGcSheet<void>(context, title: tr('Прогноз на матч'), builder: (_) => MatchPrediction(tournamentId: id, match: match, open: open));
     await reload();
+  }
+
+  /// Учасник не згоден з результатом: причину побачить організатор.
+  Future<void> _dispute(BuildContext context, dynamic id, Map<String, dynamic> match) async {
+    if (match['dispute'] is Map) {
+      toast(context, tr('Організатор уже розглядає. Відповідь прийде в сповіщення.'));
+      return;
+    }
+    final reason = await askText(context, tr('Не згодні з результатом?'), hint: tr('Що сталося'), action: tr('Надіслати організатору'));
+    if (reason == null || reason.trim().isEmpty || !context.mounted) return;
+    await _act(context, () => api.post(Api.site('/tournaments/$id/matches/${match['id']}/dispute'), {'reason': reason.trim()}), success: tr('Організатор отримав ваше звернення.'));
+  }
+
+  /// Неявка: хто не прийшов на матч.
+  Future<void> _noShow(BuildContext context, String url, Map<String, dynamic> a, Map<String, dynamic> b) async {
+    final absent = await showGcSheet<String>(
+      context,
+      title: tr('Хтось не з’явився'),
+      builder: (sheet) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+        for (final (key, label) in [('a', tr('Немає: {name}', {'name': text(a['name']) ?? ''})), ('b', tr('Немає: {name}', {'name': text(b['name']) ?? ''})), ('both', tr('Немає обох'))]) ...[
+          GhostButton(label: label, onPressed: () => Navigator.pop(sheet, key)),
+          const SizedBox(height: 8),
+        ],
+      ]),
+    );
+    if (absent == null || !context.mounted) return;
+    await _act(context, () => api.post('$url/no-show', {'absent': absent}));
   }
 
   @override
@@ -242,6 +271,7 @@ class TournamentView extends StatelessWidget {
     final full = bracket && entries.length >= intOf(t['size']);
     final canJoin = !joined && (open || (!bracket && running)) && !full && (t['entry'] != 'family' || families.isNotEmpty);
     final server = mapOf(t['server']);
+    final confirmed = entries.where((e) => e['checked_in'] == true).length;
 
     return ScreenScroll(onRefresh: reload, children: [
       if (spectator && running) _LiveTicker(reload: reload),
@@ -287,8 +317,19 @@ class TournamentView extends StatelessWidget {
             await _act(context, () => api.post(Api.site('/tournaments/$id/join'), {'family_id': family}), success: tr('Ви в турнірі.'));
           },
         ),
+      if (joined && t['check_in'] == true) ...[
+        if (me['checked_in'] == true)
+          Row(children: [Icon(LucideIcons.check, size: 18, color: primary), const SizedBox(width: 8), Text(tr('Участь підтверджено'), style: body(14, weight: FontWeight.w600, color: primary))])
+        else
+          PrimaryButton(label: tr('Я буду'), icon: LucideIcons.check, onPressed: () => _act(context, () => api.post(Api.site('/tournaments/$id/check-in')), success: tr('Участь підтверджено'))),
+        const SizedBox(height: 8),
+      ],
       if (joined && open)
         GhostButton(label: tr('Вийти з турніру'), icon: LucideIcons.logOut, onPressed: () => _act(context, () => api.delete(Api.site('/tournaments/$id/join')))),
+      if (manage && open && t['check_in'] == true && confirmed > 0 && confirmed < entries.length) ...[
+        const SizedBox(height: 8),
+        PrimaryButton(label: tr('Запустити з тими, хто підтвердив: {n}', {'n': confirmed}), icon: LucideIcons.play, onPressed: () => _act(context, () => api.post(Api.site('/tournaments/$id/start'), {'confirmed_only': true}), success: tr('Турнір запущено.'))),
+      ],
       if (manage && (open || running)) ...[
         const SizedBox(height: 8),
         Row(children: [
@@ -341,10 +382,19 @@ class TournamentView extends StatelessWidget {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(tr('Переможець'), style: body(12, color: muted)),
                 FitText(text(winner['name']) ?? '', style: display(18)),
+                if (text(t['prize']) != null) Text('${tr('Приз: {prize}', {'prize': text(t['prize'])!})} · ${t['prize_given'] == true ? tr('передано') : tr('ще не передано')}', style: body(12.5, color: soft)),
               ]),
             ),
           ]),
         ),
+      ],
+      if (manage && winner != null && text(t['prize']) != null && t['prize_given'] != true) ...[
+        const SizedBox(height: 8),
+        GhostButton(label: tr('Приз передано'), icon: LucideIcons.gift, onPressed: () => _act(context, () => api.post(Api.site('/tournaments/$id/prize')))),
+      ],
+      if (bracket && winner == null && status == 'finished') ...[
+        const SizedBox(height: 12),
+        Text(tr('Турнір завершено без переможця: у фінал ніхто не з’явився.'), style: body(13, color: muted)),
       ],
       if (bracket && groups.isNotEmpty) ...[
         SectionLabel(tr('Груповий етап')),
@@ -360,7 +410,7 @@ class TournamentView extends StatelessWidget {
               TournamentBracket(
                 rounds: _byRound(maps(g['matches'])),
                 label: (i, _) => tr('Тур {n}', {'n': i + 1}),
-                onPick: manage && rounds.isEmpty ? (match) => _report(context, id, match) : null,
+                onPick: (match) => _pick(context, match, id, me, manage, running),
               ),
             ]),
           ),
@@ -427,7 +477,12 @@ class TournamentView extends StatelessWidget {
               for (final e in entries)
                 GestureDetector(
                   onTap: spectator ? () => context.push('/tournaments/$id/players/${e['id']}') : null,
-                  child: _EntryRow(entry: e),
+                  child: Row(children: [
+                    Expanded(child: _EntryRow(entry: e)),
+                    if (e['checked_in'] == true && t['check_in'] == true) Icon(LucideIcons.check, size: 18, color: primary),
+                    if (manage && open)
+                      RoundIcon(icon: LucideIcons.x, tooltip: tr('Прибрати з турніру: {name}', {'name': text(e['name']) ?? ''}), onTap: () => _act(context, () => api.delete(Api.site('/tournaments/$id/entries/${e['id']}')))),
+                  ]),
                 ),
             ]),
           ),
@@ -541,6 +596,13 @@ class TournamentView extends StatelessWidget {
       context,
       title: tr('Хто переміг?'),
       builder: (sheet) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+        if (match['dispute'] is Map) ...[
+          Text(tr('Результат оскаржено'), style: body(14, weight: FontWeight.w700)),
+          if (text(mapOf(match['dispute'])['reason']) != null) Text(text(mapOf(match['dispute'])['reason'])!, style: body(13, color: soft)),
+          const SizedBox(height: 8),
+          GhostButton(label: tr('Лишити результат'), compact: true, onPressed: () => Navigator.pop(sheet, -6)),
+          const SizedBox(height: 12),
+        ],
         GcField(controller: score, label: tr('Рахунок, наприклад 2:1 (необов’язково)')),
         const SizedBox(height: 12),
         // Результат з Faceit (-3): посилання на кімнату, рахунок зарахується сам.
@@ -560,9 +622,18 @@ class TournamentView extends StatelessWidget {
           GhostButton(label: text(e['name']) ?? '', icon: LucideIcons.crown, onPressed: () => Navigator.pop(sheet, intOf(e['id']))),
           const SizedBox(height: 8),
         ],
+        if (match['done'] == true) ...[
+          GhostButton(label: tr('Переграти матч'), icon: LucideIcons.rotateCcw, onPressed: () => Navigator.pop(sheet, -4)),
+          const SizedBox(height: 8),
+        ],
+        GhostButton(label: tr('Хтось не з’явився'), icon: LucideIcons.userX, onPressed: () => Navigator.pop(sheet, -5)),
       ]),
     );
     if (winner == null || !context.mounted) return;
+    final url = Api.site('/tournaments/$id/matches/${match['id']}');
+    if (winner == -4) return _act(context, () => api.post('$url/replay'), success: tr('Матч чекає перегравання.'));
+    if (winner == -5) return _noShow(context, url, a, b);
+    if (winner == -6) return _act(context, () => api.delete('$url/dispute'));
     if (winner == -3) {
       final url = await askText(context, tr('Матч на Faceit'), hint: tr('Посилання на кімнату Faceit'), action: tr('Прив’язати'));
       if (url == null || url.trim().isEmpty || !context.mounted) return;
@@ -799,6 +870,7 @@ class _MatchBox extends StatelessWidget {
     }
 
     final live = match['live'] == true && winner == null;
+    final disputed = match['dispute'] is Map;
     return GestureDetector(
       onTap: ready ? onTap : null,
       child: Stack(clipBehavior: Clip.none, children: [
@@ -810,6 +882,17 @@ class _MatchBox extends StatelessWidget {
           ),
           child: Column(children: [side(a), Divider(height: 1, color: fg.withValues(alpha: 0.06)), Expanded(child: side(b))]),
         ),
+        // Суперечка чи неявка — видно одразу на сітці.
+        if (disputed || match['absent'] != null)
+          Positioned(
+            top: -8,
+            right: 8,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              decoration: BoxDecoration(color: raised, borderRadius: BorderRadius.circular(6)),
+              child: Text(disputed ? tr('Оскаржено') : tr('Неявка'), style: body(10, weight: FontWeight.w800, color: disputed ? gold : soft)),
+            ),
+          ),
         if (live)
           Positioned(
             top: -8,

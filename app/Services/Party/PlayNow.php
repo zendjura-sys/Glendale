@@ -9,6 +9,7 @@ use App\Models\PlayNowEntry;
 use App\Models\User;
 use App\Notifications\PartyNotice;
 use App\Services\FriendshipService;
+use App\Support\TeenMode;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -61,7 +62,9 @@ class PlayNow
                 ->where('game_id', $mine->game_id)->where('user_id', '!=', $user->id)
                 ->whereNotIn('user_id', $blocked)
                 ->whereNull('party_post_id')->where('expires_at', '>', now())
-                ->oldest()->limit(40)->get();
+                ->oldest()->limit(40)->get()
+                // Підлітка й незнайомого дорослого разом не зводимо, як і в підборі тімейтів.
+                ->reject(fn (PlayNowEntry $e) => $e->user->banned_at !== null || TeenMode::shields($e->user, $user) || TeenMode::shields($user, $e->user));
             if ($others->isEmpty()) {
                 return null;
             }

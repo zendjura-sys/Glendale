@@ -8,7 +8,9 @@ use App\Models\TeammateProfile;
 use App\Models\User;
 use App\Models\UserBlock;
 use App\Notifications\PartyInvite;
+use App\Services\Party\Teammates;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Inertia\Testing\AssertableInertia;
 use Tests\TestCase;
@@ -78,5 +80,49 @@ class TeammatesTest extends TestCase
         $this->actingAs($host)->post("/party/{$party->id}/invite", ['user_id' => $player->id])->assertRedirect();
         Notification::assertSentTo($player, PartyInvite::class);
         $this->actingAs($host)->post("/party/{$party->id}/invite", ['user_id' => $player->id])->assertStatus(422);
+    }
+
+    public function test_board_puts_fitting_posts_first_and_drops_abandoned_ones(): void
+    {
+        $game = Game::query()->create(['slug' => 'cs2', 'name' => 'Counter-Strike 2', 'letter' => 'C', 'category' => 'pc', 'is_published' => true]);
+        [$me, $a, $b, $c, $d] = User::factory()->count(5)->create(['last_seen_at' => now()]);
+        $this->profile($me, ['games' => ['cs2'], 'languages' => ['uk'], 'skill' => 'pro']);
+        $make = fn (User $host, array $data = []) => PartyPost::query()->create(['user_id' => $host->id, 'title' => 'Паті', 'slots' => 4, 'expires_at' => now()->addHours(3), ...$data]);
+        $polish = $make($a, ['game_id' => $game->id, 'language' => 'pl']);
+        $plain = $make($b);
+        $best = $make($c, ['game_id' => $game->id, 'language' => 'uk', 'style' => 'tryhard']);
+        $make($d);
+        UserBlock::query()->create(['user_id' => $d->id, 'blocked_id' => $me->id]);
+
+        $this->actingAs($me)->get('/party')->assertInertia(fn (AssertableInertia $page) => $page
+            ->has('parties', 3)
+            ->where('parties.0.id', $best->id)
+            ->where('parties.0.fit.0.type', 'game')
+            ->where('parties.1.id', $plain->id)
+            ->where('parties.1.fit', null)
+            ->where('parties.2.id', $polish->id));
+        $this->actingAs($me)->post("/party/{$make($d)->id}/join")->assertForbidden();
+
+        // Автор пішов, ніхто не приєднався — оголошення не висить три години.
+        $this->travel(70)->minutes();
+        $c->forceFill(['last_seen_at' => now()])->save();
+        $this->artisan('party:tick')->assertSuccessful();
+        $this->assertTrue($best->fresh()->isOpen());
+        $this->assertFalse($plain->fresh()->isOpen());
+    }
+
+    public function test_free_hours_replace_missing_time_and_long_gone_people_are_not_offered(): void
+    {
+        [$me, $evening, $gone] = User::factory()->count(3)->create(['last_seen_at' => now()]);
+        foreach ([$me, $evening, $gone] as $user) {
+            $this->profile($user, ['languages' => ['uk']]);
+            DB::table('play_hours')->insert(['user_id' => $user->id, 'weekday' => 2, 'hour' => 20]);
+        }
+        $gone->forceFill(['last_seen_at' => now()->subDays(40)])->save();
+
+        $matches = app(Teammates::class)->matches($me);
+        $this->assertSame([$evening->id], array_map(fn (array $m) => $m['user']['id'], $matches));
+        $this->assertContains(['type' => 'time', 'times' => ['evening']], $matches[0]['reasons']);
+        $this->assertSame([], TeammateProfile::query()->where('user_id', $me->id)->sole()->times ?? []);
     }
 }

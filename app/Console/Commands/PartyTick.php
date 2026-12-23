@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Services\Party\Challenges;
+use App\Services\Party\PartyBoard;
 use App\Services\Party\PartyExtras;
 use App\Services\Party\PlayNow;
 use Illuminate\Console\Attributes\Description;
@@ -14,12 +15,13 @@ use Illuminate\Console\Command;
 #[Description('Виклики між друзями, повторювані паті й черга «Хочу грати зараз».')]
 class PartyTick extends Command
 {
-    public function handle(Challenges $challenges, PartyExtras $extras, PlayNow $play): int
+    public function handle(Challenges $challenges, PartyExtras $extras, PlayNow $play, PartyBoard $board): int
     {
         $closed = $challenges->closeDue();
         $repeats = $extras->spawnRepeats();
         $play->purge();
-        $this->info("Виклики: {$closed}, повтори паті: {$repeats}");
+        $abandoned = $board->closeAbandoned();
+        $this->info("Виклики: {$closed}, повтори паті: {$repeats}, закрито покинутих: {$abandoned}");
 
         return self::SUCCESS;
     }
