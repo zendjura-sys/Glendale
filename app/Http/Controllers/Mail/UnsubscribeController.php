@@ -29,7 +29,7 @@ class UnsubscribeController extends Controller
             return response('', 200);
         }
 
-        return response()->view('mail.unsubscribed', ['settingsUrl' => URL::to('/settings/profile')]);
+        return response()->view('mail.unsubscribed', ['settingsUrl' => URL::to('/settings/notifications')]);
     }
 
     public static function url(User $user, ?string $list = null): string

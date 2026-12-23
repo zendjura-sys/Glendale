@@ -153,20 +153,20 @@ class SocialAuthTest extends TestCase
 
         $this->fakeDiscord(['id' => '999', 'username' => 'taken', 'email' => 'a@example.com', 'verified' => true]);
         $this->actingAs($user)->get('/auth/discord');
-        $this->get('/auth/discord/callback?code=c&state='.session('discord_oauth_state'))->assertRedirect('/settings/profile');
+        $this->get('/auth/discord/callback?code=c&state='.session('discord_oauth_state'))->assertRedirect('/settings/account');
         $this->assertNull($user->refresh()->discord_id);
         $this->assertStringContainsString('іншого профілю', session('inertia.flash_data.toast.message'));
 
         $this->fakeDiscord(['id' => '777', 'username' => 'mine', 'email' => 'b@example.com', 'verified' => true]);
         $this->get('/auth/discord');
-        $this->get('/auth/discord/callback?code=c&state='.session('discord_oauth_state'))->assertRedirect('/settings/profile');
+        $this->get('/auth/discord/callback?code=c&state='.session('discord_oauth_state'))->assertRedirect('/settings/account');
         $this->assertSame(['777', 'mine'], [$user->refresh()->discord_id, $user->discord_username]);
 
-        $this->get('/settings/profile')->assertInertia(fn (Assert $page) => $page
-            ->where('connections.0.provider', 'discord')
-            ->where('connections.0.connected', true)
-            ->where('connections.0.account', 'mine')
-            ->where('connections.1.connected', false));
+        $this->get('/settings/account')->assertInertia(fn (Assert $page) => $page
+            ->where('linked.0.provider', 'discord')
+            ->where('linked.0.connected', true)
+            ->where('linked.0.account', 'mine')
+            ->where('linked.1.connected', false));
 
         $this->delete('/auth/social/discord')->assertRedirect();
         $this->assertNull($user->refresh()->discord_id);
@@ -246,7 +246,7 @@ class SocialAuthTest extends TestCase
     {
         $user = User::factory()->create();
 
-        $this->actingAs($user)->post('/auth/firebase', ['id_token' => $this->firebaseToken()])->assertRedirect('/settings/profile');
+        $this->actingAs($user)->post('/auth/firebase', ['id_token' => $this->firebaseToken()])->assertRedirect('/settings/account');
 
         $this->assertSame(['1122334455', 'olena@gmail.com'], [$user->refresh()->google_id, $user->google_email]);
         $this->assertNotSame('olena@gmail.com', $user->email);

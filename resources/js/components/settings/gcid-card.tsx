@@ -109,7 +109,7 @@ export function GcIdCard({ gcid }: { gcid: GcIdSummary }) {
 
             <div className="relative mt-4 flex flex-wrap gap-2 text-xs">
                 <Link
-                    href="/settings/profile"
+                    href="#linked"
                     className="rounded-full bg-foreground/[0.06] px-3 py-1.5 hover:bg-foreground/[0.1]"
                 >
                     {tr('Google і Discord')}

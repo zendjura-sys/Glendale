@@ -103,7 +103,7 @@ class SocialAuthController extends Controller
             $this->social->link($current, $profile);
             Inertia::flash('toast', ['type' => 'success', 'message' => $profile->label().' під’єднано — тепер можна входити в один клік.']);
 
-            return to_route('profile.edit');
+            return to_route('account.edit');
         }
 
         try {
@@ -180,6 +180,6 @@ class SocialAuthController extends Controller
 
         Inertia::flash('toast', ['type' => 'error', 'message' => $message]);
 
-        return $request->user() ? to_route('profile.edit') : to_route('login');
+        return $request->user() ? to_route('account.edit') : to_route('login');
     }
 }

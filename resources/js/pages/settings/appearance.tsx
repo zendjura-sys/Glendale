@@ -1,19 +1,5 @@
-import { FeedLess, type FeedLessItem } from '@/components/settings/feed-less';
-import { ProfileSkinPicker } from '@/components/settings/profile-skin-picker';
-import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
-import {
-    Bell,
-    Check,
-    ChevronDown,
-    ChevronRight,
-    ChevronUp,
-    Eye,
-    Languages,
-    LayoutGrid,
-    Moon,
-    UsersRound,
-    Video,
-} from 'lucide-react';
+import { Head, Link, useForm, usePage } from '@inertiajs/react';
+import { Check, ChevronRight, Video } from 'lucide-react';
 import { m, useReducedMotion } from 'motion/react';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { update as updateAppearance } from '@/routes/appearance';
@@ -22,29 +8,13 @@ import { PlusBadge } from '@/components/gc/plus';
 import {
     ColorVisionPicker,
     DataSaverSwitch,
-    NightFeedSwitch,
 } from '@/components/settings/data-saver-switch';
 import { SimpleModeSwitch } from '@/components/settings/simple-mode-switch';
 import { StreamerModeSwitch } from '@/components/settings/streamer-mode-switch';
-import {
-    DigestSwitch,
-    WeeklyDigestSwitch,
-} from '@/components/settings/digest-switch';
-import { GameThemePicker } from '@/components/settings/game-theme-picker';
-import type { GameThemeValue } from '@/components/settings/game-theme-picker';
-import { NotifyCategorySounds } from '@/components/settings/notify-category-sounds';
-import { NotifySoundPicker } from '@/components/settings/notify-sound-picker';
 import { UserAvatar } from '@/components/gc/user-avatar';
-import { SectionsPicker } from '@/components/modes/sections-picker';
-import { ModeContextSettings } from '@/components/settings/mode-context';
-import type {
-    NetworkGoal,
-    SectionsChoice,
-} from '@/components/modes/sections-picker';
 import { countChanges, PendingBar } from '@/components/settings/pending-bar';
 import {
     SettingsCard,
-    SettingsRow,
     SettingsRows,
     SettingsSwitch,
 } from '@/layouts/settings/layout';
@@ -66,12 +36,11 @@ import {
 import { tr } from '@/lib/i18n';
 import { useSnow } from '@/lib/snow';
 import { EventFrameSwitch } from '@/components/gc/engagement';
-import type { NetworkMode } from '@/lib/modes';
 import { SKINS, THEMES } from '@/lib/skins';
 import { applyTheme } from '@/lib/theme';
 import type { ThemePref } from '@/lib/theme';
 import { motionOr, POP, SNAP } from '@/lib/motion';
-import { useFeature, usePlugin } from '@/lib/plugins';
+import { usePlugin } from '@/lib/plugins';
 import { cn } from '@/lib/utils';
 import { api } from '@/lib/api';
 import { toast } from 'sonner';
@@ -80,81 +49,17 @@ import type {
     SiteBackgroundPreset,
     SiteBackgroundPrefs,
     VideoBackground,
-    UserCard,
 } from '@/types';
 
 type PaletteOption = { id: string; name: string; colors: string[] };
 
-const BLOCK_LABELS: Record<string, string> = {
-    track: 'Пісня профілю',
-    platforms: 'Платформи й ігрові ID',
-    steam: 'Бібліотека Steam',
-    steam_achievements: 'Досягнення Steam',
-    matches: 'Статистика матчів',
-    inventory: 'Інвентар CS2',
-    setup: 'Мій сетап',
-    stream_schedule: 'Розклад стрімів',
-    cards: 'Колекційні картки',
-    games: 'Ігри: граю зараз',
-    cinema_stats: tr('Статистика кіно'),
-    about: 'Про себе',
-    achievements: 'Досягнення',
-    characters: 'Персонажі RP',
-    audio: 'Аудіозаписи',
-    friends: 'Друзі',
-    photos: 'Фото',
-};
-
-type NotifyPrefs = {
-    likes: boolean;
-    comments: boolean;
-    mentions: boolean;
-    events: boolean;
-    playing: boolean;
-    deals: boolean;
-    site: boolean;
-    email: boolean;
-    push: boolean;
-    /** Лише в адміністраторів: щоденне зведення. */
-    admin_digest?: boolean;
-};
-
-const NOTIFY_TYPES: { key: keyof NotifyPrefs; label: string }[] = [
-    { key: 'likes', label: tr('Лайки') },
-    { key: 'comments', label: 'Коментарі' },
-    { key: 'mentions', label: 'Згадки' },
-    { key: 'events', label: 'Події' },
-    { key: 'playing', label: 'Друзі в грі' },
-    { key: 'deals', label: 'Роздачі й знижки' },
-    { key: 'admin_digest', label: 'Щоденне зведення для адміністраторів' },
-];
-
-const NOTIFY_CHANNELS: { key: keyof NotifyPrefs; label: string }[] = [
-    { key: 'site', label: 'На сайті' },
-    { key: 'email', label: 'Пошта' },
-    { key: 'push', label: 'Push' },
-];
-
 type Form = {
     palette: string;
-    quiet_enabled: boolean;
-    quiet_from: string;
-    quiet_to: string;
-    languages: string[];
-    looking_for_group: boolean;
-    close_friends: number[];
-    show_visitors: boolean;
-    profile_blocks: string[];
-    notify: NotifyPrefs;
-    notify_sections: Record<string, boolean>;
-    mute_words: string[];
-    hide_spoilers: boolean;
     background_photo: File | null;
     remove_background_photo: boolean;
     background: SiteBackgroundPreset;
     background_motion: boolean;
     background_video: number | null;
-    network_mode: string;
     skin: string;
     theme: ThemePref;
     seasonal: boolean;
@@ -163,113 +68,39 @@ type Form = {
 export default function Appearance({
     palette,
     palettes,
-    quiet,
-    languages,
-    looking_for_group,
-    show_visitors,
-    profile_blocks,
-    languageOptions,
-    friends,
-    closeFriends,
-    notify,
-    notifySections = [],
-    muteWords,
-    feedLess,
-    hideSpoilers,
     background,
     videos = [],
     isPlus,
-    modes,
-    networkMode,
-    moduleNames,
-    goals = [],
-    sectionsChoice,
     skin,
     theme,
     seasonal,
-    gameTheme,
-    gameThemeOn = true,
     character = null,
 }: {
     palette: string;
     character?: Partial<CharacterConfig> | null;
     palettes: PaletteOption[];
-    quiet: { enabled: boolean; from: string; to: string };
-    languages: string[];
-    looking_for_group: boolean;
-    show_visitors: boolean;
-    profile_blocks: string[];
-    languageOptions: { code: string; native: string }[];
-    friends: UserCard[];
-    closeFriends: number[];
-    notify: NotifyPrefs;
-    notifySections?: { key: string; label: string; on: boolean }[];
-    muteWords: string[];
-    feedLess: FeedLessItem[];
-    hideSpoilers: boolean;
     background: SiteBackgroundPrefs;
     videos?: VideoBackground[];
     isPlus: boolean;
-    modes: NetworkMode[];
-    networkMode: string;
-    moduleNames: Record<string, string>;
-    goals?: NetworkGoal[];
-    sectionsChoice?: SectionsChoice;
     skin: string;
     theme: ThemePref;
     seasonal: boolean;
-    gameTheme?: GameThemeValue;
-    gameThemeOn?: boolean;
 }) {
     const characterOn = usePlugin('characters');
     const palettesOn = usePlugin('palettes');
-    const quietOn = usePlugin('quiet_hours');
-    const notifyOn = usePlugin('notify_switches');
-    const mutedOn = usePlugin('muted_words');
-    const spoilersOn = usePlugin('spoiler_switch');
-    const languagesOn = usePlugin('spoken_languages');
-    const visitorsOn = usePlugin('profile_visitors');
-    const orderOn = usePlugin('profile_order');
-    const groupOn = usePlugin('looking_for_group');
     const form = useForm<Form>({
         palette,
-        quiet_enabled: quiet.enabled,
-        quiet_from: quiet.from,
-        quiet_to: quiet.to,
-        languages,
-        looking_for_group,
-        close_friends: closeFriends,
-        show_visitors,
-        profile_blocks,
-        notify,
-        notify_sections: Object.fromEntries(
-            notifySections.map((s) => [s.key, s.on]),
-        ),
-        mute_words: muteWords,
-        hide_spoilers: hideSpoilers,
         background_photo: null,
         remove_background_photo: false,
         background: background.preset,
         background_motion: background.motion,
         background_video: background.video?.id ?? null,
-        network_mode: networkMode,
         skin,
         theme,
         seasonal,
     });
-    const [phrase, setPhrase] = useState('');
     const reduce = useReducedMotion();
     const user = usePage().props.auth.user;
-    const activeModules = usePage().props.modules ?? [];
-    const playingOn = useFeature('playing');
-    // Перемикачі лише для розділів, що є в режимі.
-    const notifyTypes = NOTIFY_TYPES.filter(
-        (item) =>
-            (item.key !== 'events' || activeModules.includes('events')) &&
-            (item.key !== 'playing' || playingOn) &&
-            (item.key !== 'deals' || activeModules.includes('games')) &&
-            (item.key !== 'admin_digest' || notify.admin_digest !== undefined),
-    );
     const siteBackground = usePage().props.siteBackground ?? null;
     const savedSkin = useRef(skin);
     const savedTheme = useRef<ThemePref>(theme);
@@ -390,13 +221,6 @@ export default function Appearance({
     const pick = (id: string) => {
         form.setData('palette', id);
         document.documentElement.dataset.palette = id;
-    };
-
-    const toggleLanguage = (code: string) => {
-        const next = form.data.languages.includes(code)
-            ? form.data.languages.filter((item) => item !== code)
-            : [...form.data.languages, code];
-        form.setData('languages', next);
     };
 
     return (
@@ -595,36 +419,6 @@ export default function Appearance({
                             );
                         })}
                     </div>
-                </SettingsCard>
-
-                <SettingsCard
-                    title={tr('Мій GameCon')}
-                    description={tr(
-                        'Готовий режим або свій набір розділів, плюс додаткові функції поверх. Нічого не видаляється — змініть будь-коли.',
-                    )}
-                >
-                    <SectionsSettings
-                        modes={modes}
-                        goals={goals}
-                        moduleNames={moduleNames}
-                        initial={
-                            sectionsChoice ?? {
-                                mode: networkMode,
-                                goals: [],
-                                extra: [],
-                            }
-                        }
-                        onSaved={(mode) => form.setData('network_mode', mode)}
-                    />
-                </SettingsCard>
-
-                <SettingsCard
-                    title={tr('Розумний режим')}
-                    description={tr(
-                        'Режим сам підлаштовується: у грі, в години, на годиннику чи ПК. Поділіться своїм набором посиланням.',
-                    )}
-                >
-                    <ModeContextSettings />
                 </SettingsCard>
 
                 <SettingsCard
@@ -944,438 +738,12 @@ export default function Appearance({
                     </SettingsCard>
                 )}
 
-                {quietOn && (
-                    <SettingsCard
-                        list
-                        title={tr('Тихі години')}
-                        description={tr(
-                            'Лайки, коментарі й заявки в друзі не приходять у цей час. Нагадування про події лишаються.',
-                        )}
-                    >
-                        <SettingsSwitch
-                            icon={<Moon />}
-                            label={tr('Не турбувати вночі')}
-                            checked={form.data.quiet_enabled}
-                            onChange={(on) => form.setData('quiet_enabled', on)}
-                        />
-                        <SettingsRow label={tr('Від')} htmlFor="quiet-from">
-                            <input
-                                id="quiet-from"
-                                type="time"
-                                value={form.data.quiet_from}
-                                onChange={(e) =>
-                                    form.setData('quiet_from', e.target.value)
-                                }
-                                className="input-glass block h-10 rounded-lg px-3 text-sm text-white"
-                            />
-                        </SettingsRow>
-                        <SettingsRow label={tr('До')} htmlFor="quiet-to">
-                            <input
-                                id="quiet-to"
-                                type="time"
-                                value={form.data.quiet_to}
-                                onChange={(e) =>
-                                    form.setData('quiet_to', e.target.value)
-                                }
-                                className="input-glass block h-10 rounded-lg px-3 text-sm text-white"
-                            />
-                        </SettingsRow>
-                    </SettingsCard>
-                )}
-
-                <SettingsCard list title={tr('Дайджест і трафік')}>
-                    <DigestSwitch />
-                    <WeeklyDigestSwitch />
+                <SettingsCard list title={tr('Зручність')}>
                     <DataSaverSwitch />
-                    <NightFeedSwitch />
                     <ColorVisionPicker />
-                    <ProfileSkinPicker />
                     <SimpleModeSwitch />
                     <StreamerModeSwitch />
                 </SettingsCard>
-
-                <SettingsCard
-                    list
-                    title={tr('Звук сповіщень')}
-                    description={tr(
-                        'Нові повідомлення й сповіщення, поки сайт відкритий.',
-                    )}
-                >
-                    <NotifySoundPicker />
-                    <NotifyCategorySounds />
-                </SettingsCard>
-
-                {notifyOn && (
-                    <SettingsCard
-                        list
-                        title={tr('Сповіщення')}
-                        description={tr(
-                            'Про що повідомляти. Сайт, пошта і push вмикаються окремо.',
-                        )}
-                    >
-                        {notifyTypes.map((item) => (
-                            <SettingsSwitch
-                                key={item.key}
-                                label={tr(item.label)}
-                                checked={form.data.notify[item.key] ?? true}
-                                onChange={(on) =>
-                                    form.setData('notify', {
-                                        ...form.data.notify,
-                                        [item.key]: on,
-                                    })
-                                }
-                            />
-                        ))}
-                        {notifySections.length > 0 && (
-                            <>
-                                <p className="-mx-4 flex items-center gap-2 border-[var(--gc-hairline)] px-4 pt-4 pb-1 text-[13px] text-white/50 sm:-mx-5 sm:px-5">
-                                    <LayoutGrid className="size-3.5" />
-                                    {tr('Розділи')}
-                                </p>
-                                {notifySections.map((item) => (
-                                    <SettingsSwitch
-                                        key={item.key}
-                                        label={tr(item.label)}
-                                        checked={
-                                            form.data.notify_sections[
-                                                item.key
-                                            ] ?? true
-                                        }
-                                        onChange={(on) =>
-                                            form.setData('notify_sections', {
-                                                ...form.data.notify_sections,
-                                                [item.key]: on,
-                                            })
-                                        }
-                                    />
-                                ))}
-                            </>
-                        )}
-                        <p className="-mx-4 flex items-center gap-2 border-[var(--gc-hairline)] px-4 pt-4 pb-1 text-[13px] text-white/50 sm:-mx-5 sm:px-5">
-                            <Bell className="size-3.5" />
-                            {tr('Куди надсилати')}
-                        </p>
-                        {NOTIFY_CHANNELS.map((item) => (
-                            <SettingsSwitch
-                                key={item.key}
-                                label={tr(item.label)}
-                                checked={form.data.notify[item.key] ?? true}
-                                onChange={(on) =>
-                                    form.setData('notify', {
-                                        ...form.data.notify,
-                                        [item.key]: on,
-                                    })
-                                }
-                            />
-                        ))}
-                    </SettingsCard>
-                )}
-
-                {(mutedOn || spoilersOn) && (
-                    <SettingsCard
-                        title={tr('Заглушені слова')}
-                        description={tr(
-                            'Записи з цими словами зникають зі стрічки, а сповіщення про них не приходять.',
-                        )}
-                    >
-                        {spoilersOn && (
-                            <div className="-mx-4 -mt-4 mb-4 border-[var(--gc-hairline)] px-4 sm:-mx-5 sm:-mt-3.5 sm:px-5">
-                                <SettingsSwitch
-                                    label={tr(
-                                        'Ховати спойлери на всьому сайті',
-                                    )}
-                                    checked={form.data.hide_spoilers}
-                                    onChange={(on) =>
-                                        form.setData('hide_spoilers', on)
-                                    }
-                                />
-                            </div>
-                        )}
-                        {mutedOn && (
-                            <>
-                                <div className="flex gap-2">
-                                    <input
-                                        value={phrase}
-                                        onChange={(event) =>
-                                            setPhrase(event.target.value)
-                                        }
-                                        onKeyDown={(event) => {
-                                            if (event.key !== 'Enter') {
-                                                return;
-                                            }
-                                            event.preventDefault();
-                                            const next = phrase.trim();
-                                            if (
-                                                !next ||
-                                                form.data.mute_words.includes(
-                                                    next,
-                                                ) ||
-                                                form.data.mute_words.length >=
-                                                    20
-                                            ) {
-                                                return;
-                                            }
-                                            form.setData('mute_words', [
-                                                ...form.data.mute_words,
-                                                next,
-                                            ]);
-                                            setPhrase('');
-                                        }}
-                                        maxLength={40}
-                                        placeholder={tr('Слово або фраза')}
-                                        className="input-glass h-11 min-w-0 flex-1 rounded-xl px-3 text-sm text-white"
-                                    />
-                                    <button
-                                        type="button"
-                                        onClick={() => {
-                                            const next = phrase.trim();
-                                            if (
-                                                !next ||
-                                                form.data.mute_words.includes(
-                                                    next,
-                                                ) ||
-                                                form.data.mute_words.length >=
-                                                    20
-                                            ) {
-                                                return;
-                                            }
-                                            form.setData('mute_words', [
-                                                ...form.data.mute_words,
-                                                next,
-                                            ]);
-                                            setPhrase('');
-                                        }}
-                                        className="rounded-xl bg-white/10 px-4 text-sm font-medium text-white"
-                                    >
-                                        {tr('Додати')}
-                                    </button>
-                                </div>
-                                <div className="mt-3 flex flex-wrap gap-2">
-                                    {form.data.mute_words.map((item) => (
-                                        <button
-                                            key={item}
-                                            type="button"
-                                            onClick={() =>
-                                                form.setData(
-                                                    'mute_words',
-                                                    form.data.mute_words.filter(
-                                                        (word) => word !== item,
-                                                    ),
-                                                )
-                                            }
-                                            className="gc-solid-2 min-h-11 rounded-control px-3 text-sm text-white/80"
-                                        >
-                                            {item} ×
-                                        </button>
-                                    ))}
-                                </div>
-                            </>
-                        )}
-                    </SettingsCard>
-                )}
-
-                <FeedLess initial={feedLess} />
-
-                {(groupOn || visitorsOn || languagesOn) && (
-                    <SettingsCard
-                        list
-                        title={tr('Як тебе бачать')}
-                        description={tr(
-                            'Мови спілкування і прапорець для тих, хто шукає групу.',
-                        )}
-                    >
-                        {groupOn && (
-                            <SettingsSwitch
-                                icon={<UsersRound />}
-                                label={tr('Шукаю групу')}
-                                checked={form.data.looking_for_group}
-                                onChange={(on) =>
-                                    form.setData('looking_for_group', on)
-                                }
-                            />
-                        )}
-                        {visitorsOn && (
-                            <SettingsSwitch
-                                icon={<Eye />}
-                                label={tr('Хто заходив')}
-                                checked={form.data.show_visitors}
-                                onChange={(on) =>
-                                    form.setData('show_visitors', on)
-                                }
-                            />
-                        )}
-                        {languagesOn && (
-                            <div
-                                className={cn(
-                                    'pb-4',
-                                    (groupOn || visitorsOn) &&
-                                        '-mx-4 border-[var(--gc-hairline)] px-4 sm:-mx-5 sm:px-5',
-                                )}
-                            >
-                                <p className="mt-4 mb-2 flex items-center gap-2 text-[13px] text-white/50">
-                                    <Languages className="size-3.5" />
-                                    {tr('Мови, якими говорю')}
-                                </p>
-                                <div className="flex flex-wrap gap-2">
-                                    {languageOptions.map((language) => {
-                                        const on = form.data.languages.includes(
-                                            language.code,
-                                        );
-
-                                        return (
-                                            <button
-                                                key={language.code}
-                                                type="button"
-                                                onClick={() =>
-                                                    toggleLanguage(
-                                                        language.code,
-                                                    )
-                                                }
-                                                aria-pressed={on}
-                                                className={cn(
-                                                    'min-h-11 rounded-control px-3 text-sm',
-                                                    on
-                                                        ? 'bg-white text-gc-ink'
-                                                        : 'gc-solid-2 text-white/75',
-                                                )}
-                                            >
-                                                {language.native}
-                                            </button>
-                                        );
-                                    })}
-                                </div>
-                            </div>
-                        )}
-                    </SettingsCard>
-                )}
-
-                <SettingsCard
-                    title={tr('Близькі')}
-                    description={tr(
-                        'Лише вони бачать історії з позначкою «Близьким».',
-                    )}
-                >
-                    <div className="flex flex-wrap gap-2">
-                        {friends.length === 0 && (
-                            <p className="text-sm text-white/45">
-                                {tr('Спершу додайте друзів.')}
-                            </p>
-                        )}
-                        {friends.map((friend) => {
-                            const on = form.data.close_friends.includes(
-                                friend.id,
-                            );
-
-                            return (
-                                <button
-                                    key={friend.id}
-                                    type="button"
-                                    aria-pressed={on}
-                                    onClick={() =>
-                                        form.setData(
-                                            'close_friends',
-                                            on
-                                                ? form.data.close_friends.filter(
-                                                      (id) => id !== friend.id,
-                                                  )
-                                                : [
-                                                      ...form.data
-                                                          .close_friends,
-                                                      friend.id,
-                                                  ].slice(0, 30),
-                                        )
-                                    }
-                                    className={cn(
-                                        'min-h-11 rounded-control px-3 text-sm',
-                                        on
-                                            ? 'bg-white text-gc-ink'
-                                            : 'gc-solid-2 text-white/75',
-                                    )}
-                                >
-                                    {friend.first_name}
-                                </button>
-                            );
-                        })}
-                    </div>
-                </SettingsCard>
-
-                {gameThemeOn && (
-                    <SettingsCard
-                        list
-                        title={tr('Тема профілю за грою')}
-                        description={tr(
-                            'Шапка й акценти вашої сторінки — кольорами обкладинки улюбленої гри. Власні кольори GameCon+ мають перевагу.',
-                        )}
-                    >
-                        <GameThemePicker value={gameTheme ?? null} />
-                    </SettingsCard>
-                )}
-
-                {orderOn && (
-                    <SettingsCard
-                        list
-                        title={tr('Порядок блоків')}
-                        description={tr('Як блоки стоять на вашій сторінці.')}
-                    >
-                        <div>
-                            {form.data.profile_blocks.map((key, index) => (
-                                <div
-                                    key={key}
-                                    className="gc-row flex min-h-12 items-center gap-2"
-                                >
-                                    <span className="min-w-0 flex-1 truncate text-[15px] text-white">
-                                        {tr(BLOCK_LABELS[key] ?? key)}
-                                    </span>
-                                    <button
-                                        type="button"
-                                        aria-label={tr('Вище')}
-                                        disabled={index === 0}
-                                        onClick={() => {
-                                            const next = [
-                                                ...form.data.profile_blocks,
-                                            ];
-                                            [next[index - 1], next[index]] = [
-                                                next[index],
-                                                next[index - 1],
-                                            ];
-                                            form.setData(
-                                                'profile_blocks',
-                                                next,
-                                            );
-                                        }}
-                                        className="inline-flex size-9 items-center justify-center rounded-xl text-white/70 disabled:opacity-30"
-                                    >
-                                        <ChevronUp className="size-4" />
-                                    </button>
-                                    <button
-                                        type="button"
-                                        aria-label={tr('Нижче')}
-                                        disabled={
-                                            index ===
-                                            form.data.profile_blocks.length - 1
-                                        }
-                                        onClick={() => {
-                                            const next = [
-                                                ...form.data.profile_blocks,
-                                            ];
-                                            [next[index + 1], next[index]] = [
-                                                next[index],
-                                                next[index + 1],
-                                            ];
-                                            form.setData(
-                                                'profile_blocks',
-                                                next,
-                                            );
-                                        }}
-                                        className="inline-flex size-9 items-center justify-center rounded-xl text-white/70 disabled:opacity-30"
-                                    >
-                                        <ChevronDown className="size-4" />
-                                    </button>
-                                </div>
-                            ))}
-                        </div>
-                    </SettingsCard>
-                )}
             </form>
             <PendingBar
                 count={changes}
@@ -1623,57 +991,6 @@ function DarkSchedule() {
                     className="gc-field h-10"
                 />
             </label>
-        </div>
-    );
-}
-
-/** «Мій GameCon» у налаштуваннях: вибір і «Застосувати» (зберігається окремо від решти вигляду). */
-function SectionsSettings({
-    modes,
-    goals,
-    moduleNames,
-    initial,
-    onSaved,
-}: {
-    modes: NetworkMode[];
-    goals: NetworkGoal[];
-    moduleNames: Record<string, string>;
-    initial: SectionsChoice;
-    onSaved: (mode: string) => void;
-}) {
-    const [value, setValue] = useState<SectionsChoice>(initial);
-    const [saving, setSaving] = useState(false);
-    const dirty = JSON.stringify(value) !== JSON.stringify(initial);
-    const canSave = value.mode !== 'custom' || value.goals.length > 0;
-
-    return (
-        <div className="grid gap-4">
-            <SectionsPicker
-                modes={modes}
-                goals={goals}
-                value={value}
-                onChange={setValue}
-                moduleNames={moduleNames}
-                compact
-                layoutId="settings-mode"
-            />
-            <div className="flex justify-end">
-                <button
-                    type="button"
-                    disabled={!dirty || !canSave || saving}
-                    onClick={() => {
-                        setSaving(true);
-                        router.put('/settings/sections', value, {
-                            preserveScroll: true,
-                            onSuccess: () => onSaved(value.mode),
-                            onFinish: () => setSaving(false),
-                        });
-                    }}
-                    className="gc-primary-btn disabled:opacity-50"
-                >
-                    {tr('Застосувати')}
-                </button>
-            </div>
         </div>
     );
 }

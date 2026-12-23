@@ -417,7 +417,7 @@ export default function Hub({
                                     onClick={() => setComposeOpen(true)}
                                     title={tr('Нове повідомлення')}
                                     aria-label={tr('Нове повідомлення')}
-                                    className="flex size-9 items-center justify-center rounded-xl bg-[var(--gc-accent)] text-white hover:brightness-110"
+                                    className="flex size-9 items-center justify-center rounded-xl bg-primary text-primary-foreground hover:brightness-110"
                                 >
                                     <PenSquare className="size-4" />
                                 </button>

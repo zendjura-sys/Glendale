@@ -1,9 +1,11 @@
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
+import { useEffect, useRef } from 'react';
 import {
     Flag,
     AppWindow,
     Eye,
     LifeBuoy,
+    Rss,
     MonitorSmartphone,
     Palette,
     PanelBottom,
@@ -18,6 +20,8 @@ import {
 } from 'lucide-react';
 import { m, useReducedMotion } from 'motion/react';
 import type { PropsWithChildren, ReactNode } from 'react';
+import { SettingsSearch } from '@/components/settings/settings-search';
+import { useFound } from '@/lib/use-found';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { cn, toUrl } from '@/lib/utils';
 import { edit as editAppearance } from '@/routes/appearance';
@@ -44,14 +48,14 @@ const items: NavItem[] = [
         icon: UserRound,
     },
     {
-        title: tr('Статус і вітрина'),
-        description: tr('Голосовий статус, питання, вітрина, аватар, значок'),
+        title: tr('Моя сторінка'),
+        description: tr('Вітрина, блоки, стиль, статус'),
         href: '/settings/social',
         icon: Sparkles,
     },
     {
         title: tr('Вигляд'),
-        description: tr('Палітра, тиша і сповіщення'),
+        description: tr('Тема, фон, кольори, розмір тексту'),
         href: editAppearance(),
         icon: Palette,
     },
@@ -98,10 +102,16 @@ const items: NavItem[] = [
         icon: Flag,
     },
     {
-        title: tr('Слова'),
-        description: tr('Сповіщення за словами'),
-        href: '/settings/keyword-alerts',
+        title: tr('Сповіщення'),
+        description: tr('Про що, коли й куди писати'),
+        href: '/settings/notifications',
         icon: BellRing,
+    },
+    {
+        title: tr('Стрічка'),
+        description: tr('Чого не показувати'),
+        href: '/settings/feed',
+        icon: Rss,
     },
     {
         title: tr('Тип акаунта'),
@@ -110,8 +120,8 @@ const items: NavItem[] = [
         icon: BadgeCheck,
     },
     {
-        title: tr('Панель'),
-        description: tr('Розділи панелі на телефоні'),
+        title: tr('Меню й розділи'),
+        description: tr('Що є в меню і в якому порядку'),
         href: editNavigation(),
         icon: PanelBottom,
     },
@@ -129,35 +139,41 @@ const items: NavItem[] = [
     },
 ];
 
-/** Розділи меню, згруповані за змістом: сторінка, приватність, зв’язки. */
+/** Розділи меню за змістом: ви, вигляд сайту, хто що бачить, безпека, сервіси. */
 const GROUPS: { title: string; hrefs: string[] }[] = [
     {
-        title: tr('Моя сторінка'),
+        title: tr('Про вас'),
         hrefs: [
             '/settings/profile',
             '/settings/social',
-            '/settings/appearance',
-            '/settings/navigation',
+            '/settings/links',
+            '/settings/account-type',
         ],
     },
     {
-        title: tr('Безпека й акаунт'),
+        title: tr('Під вас'),
         hrefs: [
-            '/settings/security',
+            '/settings/appearance',
+            '/settings/navigation',
+            '/settings/notifications',
+            '/settings/feed',
+        ],
+    },
+    {
+        title: tr('Приватність і безпека'),
+        hrefs: [
             '/settings/privacy-check',
+            '/settings/security',
             '/settings/account',
             '/settings/parental',
             '/settings/reports',
         ],
     },
     {
-        title: tr('Зв’язки й сервіси'),
+        title: tr('Підписки й сервіси'),
         hrefs: [
-            '/settings/links',
             '/settings/subscriptions',
             '/settings/connected-apps',
-            '/settings/keyword-alerts',
-            '/settings/account-type',
             '/settings/partner',
         ],
     },
@@ -170,8 +186,22 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
     const verifyPlugin = usePlugin('verification_v2');
     const accountTypesOn = typesPlugin || verifyPlugin;
     const linksOn = usePlugin('bio_links');
-    const alertsOn = usePlugin('keyword_alerts');
     const authorSubsOn = usePlugin('author_subscriptions');
+    const shown = (href: string) =>
+        (href !== '/settings/account-type' || accountTypesOn) &&
+        (href !== '/settings/links' || linksOn) &&
+        (href !== '/settings/subscriptions' || authorSubsOn);
+    const region = useRef<HTMLDivElement>(null);
+    const { url } = usePage();
+    const menu = useRef<HTMLElement>(null);
+    useFound(region, url);
+    // На телефоні меню — стрічка: відкритий розділ має бути видно.
+    useEffect(() => {
+        const box = menu.current;
+        const active = box?.querySelector<HTMLElement>('[aria-current]');
+        if (box && active && box.scrollWidth > box.clientWidth)
+            box.scrollLeft = active.offsetLeft - box.offsetLeft - 12;
+    }, [url]);
 
     return (
         <div className="mx-auto max-w-[980px]">
@@ -192,9 +222,20 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
                 </p>
             </div>
 
+            <SettingsSearch
+                pages={items
+                    .filter((item) => shown(toUrl(item.href)))
+                    .map((item) => ({
+                        title: item.title,
+                        description: item.description ?? '',
+                        href: toUrl(item.href),
+                    }))}
+            />
+
             <div className="flex flex-col gap-5 md:flex-row">
                 <aside className="md:w-[250px] md:shrink-0">
                     <nav
+                        ref={menu}
                         className="gc-group scrollbar-none flex gap-1 overflow-x-auto p-1.5 md:sticky md:top-[var(--gc-stick)] md:flex-col md:overflow-visible"
                         aria-label={tr('Налаштування')}
                     >
@@ -202,14 +243,7 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
                             const visible = items.filter(
                                 (item) =>
                                     group.hrefs.includes(toUrl(item.href)) &&
-                                    (item.href !== '/settings/account-type' ||
-                                        accountTypesOn) &&
-                                    (item.href !== '/settings/links' ||
-                                        linksOn) &&
-                                    (item.href !== '/settings/keyword-alerts' ||
-                                        alertsOn) &&
-                                    (item.href !== '/settings/subscriptions' ||
-                                        authorSubsOn),
+                                    shown(toUrl(item.href)),
                             );
                             if (visible.length === 0) return null;
 
@@ -293,9 +327,11 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
                     </nav>
                 </aside>
 
-                <PageTransition nested className="min-w-0 flex-1 space-y-7">
-                    {children}
-                </PageTransition>
+                <div ref={region} className="min-w-0 flex-1">
+                    <PageTransition nested className="space-y-7">
+                        {children}
+                    </PageTransition>
+                </div>
             </div>
         </div>
     );

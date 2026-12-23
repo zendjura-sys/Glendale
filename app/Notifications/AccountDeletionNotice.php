@@ -24,7 +24,7 @@ class AccountDeletionNotice extends Notification
     public function toMail(object $notifiable): MailMessage
     {
         return $this->step === 'code'
-            ? AccountMail::message('Код для видалення акаунта', 'Код: '.$this->value.'. Він діє 15 хвилин.', 'Налаштування акаунта', url('/settings/profile'), 'Це не ви? Нікому не кажіть код і змініть пароль.')
+            ? AccountMail::message('Код для видалення акаунта', 'Код: '.$this->value.'. Він діє 15 хвилин.', 'Налаштування акаунта', url('/settings/account'), 'Це не ви? Нікому не кажіть код і змініть пароль.')
             : AccountMail::message('Акаунт буде видалено '.$this->value, 'Сторінку вже сховано. '.$this->value.' ми назавжди видалимо ваші записи, фото й коментарі.', 'Передумав — повернути акаунт', url('/login'), 'Щоб скасувати видалення, просто увійдіть до цієї дати.');
     }
 }

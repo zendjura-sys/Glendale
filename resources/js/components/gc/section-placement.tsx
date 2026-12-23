@@ -220,7 +220,7 @@ export function PocketMenu({ close }: { close: () => void }) {
                 </div>
             </nav>
             <div className="gc-sections__foot">
-                <Link href="/settings/appearance" onClick={close}>
+                <Link href="/settings/navigation" onClick={close}>
                     <Settings size={17} aria-hidden />
                     {tr('Вигляд')}
                 </Link>

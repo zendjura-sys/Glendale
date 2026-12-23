@@ -1,4 +1,5 @@
-// Покажчик адмінки для пошуку: які поля, блоки й перемикачі є на кожній сторінці (resources/js/data/admin-search.json).
+// Покажчики для пошуку по адмінці й налаштуваннях: які поля, блоки й перемикачі є на кожній сторінці
+// (resources/js/data/admin-search.json, settings-search.json).
 // node scripts/admin-index.mjs — оновити; --check — перевірка, що покажчик актуальний.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -75,24 +76,56 @@ function labels(file) {
     return [...found].sort((a, b) => a.localeCompare(b, 'uk'));
 }
 
-const index = {};
-for (const file of fs.readdirSync(DIR).sort()) {
-    if (!file.endsWith('.tsx')) continue;
-    const name = path.basename(file, '.tsx');
-    const href = name in HREF ? HREF[name] : `/admin/${name}`;
-    if (!href) continue;
-    const list = labels(path.join(DIR, file));
-    if (list.length) index[href] = list;
+/** Сторінка налаштувань разом із блоками, з яких вона складена. */
+function withBlocks(file, seen = new Set()) {
+    if (seen.has(file)) return [];
+    seen.add(file);
+    const text = fs.readFileSync(file, 'utf8');
+    const blocks = [
+        ...text.matchAll(
+            /from '@\/(components\/(?:settings\/|gc\/playing|gc\/section-placement|auth\/connected|delete-user)[\w-]*)'/g,
+        ),
+    ].map((found) => `resources/js/${found[1]}.tsx`);
+
+    return [
+        ...labels(file),
+        ...blocks
+            .filter((block) => fs.existsSync(block))
+            .flatMap((block) => withBlocks(block, seen)),
+    ];
 }
-const text = JSON.stringify(index, null, 4) + '\n';
-if (process.argv.includes('--check')) {
-    if (fs.readFileSync(OUT, 'utf8') !== text) {
-        console.error('Покажчик адмінки застарів: npm run i18n:extract');
-        process.exit(1);
+
+function build(dir, prefix, hrefs, read) {
+    const index = {};
+    for (const file of fs.readdirSync(dir).sort()) {
+        if (!file.endsWith('.tsx')) continue;
+        const name = path.basename(file, '.tsx');
+        const href = name in hrefs ? hrefs[name] : `${prefix}/${name}`;
+        if (!href) continue;
+        const list = [...new Set(read(path.join(dir, file)))].sort((a, b) =>
+            a.localeCompare(b, 'uk'),
+        );
+        if (list.length) index[href] = list;
     }
-} else {
-    fs.writeFileSync(OUT, text);
-    console.log(
-        `адмінка: ${Object.keys(index).length} сторінок, ${Object.values(index).flat().length} назв`,
-    );
+
+    return index;
+}
+
+for (const [out, index] of [
+    [OUT, build(DIR, '/admin', HREF, labels)],
+    [
+        'resources/js/data/settings-search.json',
+        build('resources/js/pages/settings', '/settings', {}, withBlocks),
+    ],
+]) {
+    const text = JSON.stringify(index, null, 4) + '\n';
+    if (process.argv.includes('--check')) {
+        if (!fs.existsSync(out) || fs.readFileSync(out, 'utf8') !== text) {
+            console.error('Покажчик пошуку застарів: npm run i18n:extract');
+            process.exit(1);
+        }
+    } else {
+        fs.writeFileSync(out, text);
+        console.log(out, Object.keys(index).length, 'сторінок');
+    }
 }

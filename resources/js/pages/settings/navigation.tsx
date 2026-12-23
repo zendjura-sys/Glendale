@@ -19,17 +19,18 @@ import {
 } from '@/routes/navigation';
 import { ModuleIcon } from '@/components/gc/module-icon';
 import { MAX_QUICK, useQuickLinks } from '@/components/shell/nav-items';
+import { MyGameCon, type ModeProps } from '@/components/settings/my-gamecon';
 import { SettingsCard } from '@/layouts/settings/layout';
 import { MOBILE_LABEL } from '@/lib/nav';
 import { cn } from '@/lib/utils';
 import { tr } from '@/lib/i18n';
 
-type Props = {
+type Props = ModeProps & {
     defaults: string[];
     max: number;
 };
 
-export default function Navigation({ max }: Props) {
+export default function Navigation({ max, ...mode }: Props) {
     const { nav: all, auth } = usePage().props;
     const nav = all.filter((i) => i.key !== 'profile' && i.key !== 'cards');
     const defaults = defaultDock;
@@ -68,7 +69,9 @@ export default function Navigation({ max }: Props) {
 
     return (
         <>
-            <Head title={tr('Навігація')} />
+            <Head title={tr('Меню й розділи')} />
+
+            <MyGameCon {...mode} />
 
             <SettingsCard
                 title={tr('Нижня панель (навбар)')}

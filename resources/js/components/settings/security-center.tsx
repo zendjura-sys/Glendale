@@ -142,7 +142,7 @@ export function TrustedFriendsCard() {
                                     className={cn(
                                         'flex items-center gap-2 rounded-full py-1 pr-3 pl-1 text-sm transition disabled:opacity-40',
                                         on
-                                            ? 'bg-[var(--gc-accent)] text-white'
+                                            ? 'bg-primary text-primary-foreground'
                                             : 'gc-solid-2 text-white/75 hover:text-white',
                                     )}
                                 >

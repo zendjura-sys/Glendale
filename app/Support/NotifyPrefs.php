@@ -118,7 +118,7 @@ class NotifyPrefs
         }
         $notify = $user->pref('notify');
         if (is_array($notify) && array_key_exists($key, $notify)) {
-            return (bool) $notify[$key];
+            return (bool) $notify[$key] && ($key !== 'email' || $user->email_social !== false);
         }
 
         if ($key === 'email') {

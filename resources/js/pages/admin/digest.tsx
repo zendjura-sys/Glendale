@@ -487,7 +487,7 @@ export default function AdminDigest({
                     ? tr('Щодня о 08:41 зведення приходить сповіщенням.')
                     : tr('Щоденне сповіщення вимкнено.')}
                 <Link
-                    href="/settings/appearance"
+                    href="/settings/notifications"
                     className="inline-flex min-h-10 items-center text-sky-400 hover:underline"
                 >
                     {tr('Налаштування сповіщень')}

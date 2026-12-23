@@ -101,7 +101,7 @@ export function NotificationActions({
                             type="submit"
                             disabled={busy || !text.trim()}
                             aria-label={tr('Надіслати')}
-                            className="inline-flex size-9 items-center justify-center rounded-full bg-[var(--gc-accent)] text-white disabled:opacity-40"
+                            className="inline-flex size-9 items-center justify-center rounded-full bg-primary text-primary-foreground disabled:opacity-40"
                         >
                             <Send className="size-4" />
                         </button>

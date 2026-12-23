@@ -195,9 +195,9 @@ void main() {
               }
             }
             if (screen == 'security') {
-              await tester.ensureVisible(find.text('Під’єднані акаунти'));
+              await tester.ensureVisible(find.text('Захист входу'));
               await tester.pump(const Duration(milliseconds: 500));
-              expect(find.byType(ProviderMark), findsNWidgets(2));
+              expect(find.text('Приватність'), findsWidgets);
               checkHeader();
             }
             if (screen == 'save') {

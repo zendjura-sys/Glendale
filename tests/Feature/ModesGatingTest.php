@@ -107,7 +107,7 @@ class ModesGatingTest extends TestCase
         // Приховані режимом блоки — на старих місцях, видимі — у новому порядку.
         $this->assertSame(array_search('steam', ProfileBlocks::ORDER, true), array_search('steam', $merged, true));
         $this->assertSame(array_search('characters', ProfileBlocks::ORDER, true), array_search('characters', $merged, true));
-        $this->assertSame('photos', array_values(array_filter($merged, fn ($key) => in_array($key, $visible, true)))[0]);
+        $this->assertSame(end($visible), array_values(array_filter($merged, fn ($key) => in_array($key, $visible, true)))[0]);
     }
 
     public function test_background_notices_respect_the_recipient_mode(): void

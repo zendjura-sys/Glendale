@@ -101,7 +101,7 @@ class SectionsController extends Controller
     {
         $code = ModeRules::shareCode($this->modes->choice($request->user()));
 
-        return response()->json(['code' => $code, 'url' => url('/settings/appearance?import='.$code)]);
+        return response()->json(['code' => $code, 'url' => url('/settings/navigation?import='.$code)]);
     }
 
     /** Що в наборі за посиланням — перед тим, як застосувати. */

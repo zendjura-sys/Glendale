@@ -71,7 +71,7 @@ import {
 } from 'lucide-react';
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
-import type { PropsWithChildren, RefObject } from 'react';
+import type { PropsWithChildren } from 'react';
 import { LogoMark } from '@/components/gc/logo';
 import { UserAvatar } from '@/components/gc/user-avatar';
 import { ConnectListener } from '@/components/music/connect-ui';
@@ -83,6 +83,7 @@ import { navPrefetch } from '@/lib/prefetch';
 import { cn } from '@/lib/utils';
 import { VkProvider } from '@/components/vk/vk-provider';
 import { PageTransition } from '@/components/gc/page-transition';
+import { useFound } from '@/lib/use-found';
 import { tr } from '@/lib/i18n';
 import { PaletteSync } from '@/components/gc/palette-sync';
 
@@ -746,43 +747,6 @@ const showTab = (el: HTMLElement | null) => {
     if (el && row && row.scrollWidth > row.clientWidth)
         row.scrollLeft = el.offsetLeft - 16;
 };
-
-/** Перехід із пошуку (?find=назва): прокручує до потрібного поля чи блока й на мить підсвічує. */
-function useFound(region: RefObject<HTMLDivElement | null>, url: string) {
-    useEffect(() => {
-        const name = new URLSearchParams(window.location.search)
-            .get('find')
-            ?.trim()
-            .toLocaleLowerCase();
-        if (!name) return;
-        let tries = 0;
-        const timer = window.setInterval(() => {
-            const hit = Array.from(
-                region.current?.querySelectorAll<HTMLElement>(
-                    'h1,h2,h3,h4,label,legend,span,p,div,button',
-                ) ?? [],
-            ).find(
-                (el) =>
-                    el.childElementCount < 3 &&
-                    el.offsetParent !== null &&
-                    el.textContent
-                        ?.replace(/\s+/g, ' ')
-                        .trim()
-                        .toLocaleLowerCase() === name,
-            );
-            if (!hit && ++tries < 20) return;
-            window.clearInterval(timer);
-            if (!hit) return;
-            hit.scrollIntoView({ block: 'center' });
-            hit.classList.add('gc-admin-found');
-            window.setTimeout(
-                () => hit.classList.remove('gc-admin-found'),
-                2600,
-            );
-        }, 120);
-        return () => window.clearInterval(timer);
-    }, [region, url]);
-}
 
 function AdminContent({ children }: PropsWithChildren) {
     const { auth, staffSections } = usePage().props;

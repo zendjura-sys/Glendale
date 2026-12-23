@@ -131,6 +131,7 @@ export default defineConfig({
             'resources/js/data/skeletons.json',
             // Покажчик пошуку адмінки пише scripts/admin-index.mjs.
             'resources/js/data/admin-search.json',
+            'resources/js/data/settings-search.json',
             '.impeccable/**',
             'DESIGN.md',
             'PRODUCT.md',

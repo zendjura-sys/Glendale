@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { formatText } from '@/components/gc/inline-format';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import {
@@ -10,12 +11,14 @@ import {
     Smartphone,
     Snowflake,
 } from 'lucide-react';
+import { ConnectedAccounts } from '@/components/auth/connected-accounts';
+import DeleteUser from '@/components/delete-user';
+import type { SocialConnection } from '@/types/auth';
 import { SettingsCard, SettingsSwitch } from '@/layouts/settings/layout';
 import { GcIdCard } from '@/components/settings/gcid-card';
 import type { GcIdSummary } from '@/components/settings/gcid-card';
 import { formatDate, timeAgo } from '@/lib/format';
 import { tr } from '@/lib/i18n';
-import { WebPushSettings } from '@/components/gc/web-push-toggle';
 import { SCOPE_LABELS } from '@/components/servers/server-apps';
 import { cn } from '@/lib/utils';
 
@@ -71,7 +74,6 @@ type Props = {
     }[];
     appealKinds: Record<string, string>;
     mute: { until: string | null; reason: string | null } | null;
-    hideProfanity: boolean;
     exports?: {
         id: number;
         status: 'pending' | 'ready' | 'expired' | 'failed';
@@ -81,8 +83,12 @@ type Props = {
         url: string | null;
     }[];
     loginAlerts?: boolean;
+    linked: SocialConnection[];
     teenMode: { on: boolean; locked: boolean };
 };
+
+/** Скільки входів видно одразу: решта — за кнопкою. */
+const SHOWN = 5;
 
 const field =
     'input-glass w-full rounded-xl px-3.5 text-sm text-white placeholder:text-white/30 focus:outline-none';
@@ -112,6 +118,7 @@ function statusLabel(status: Props['appeals'][number]['status']): string {
 
 export default function Account({
     gcid,
+    linked,
     connections,
     sessions,
     tokens,
@@ -119,13 +126,14 @@ export default function Account({
     appeals,
     appealKinds,
     mute,
-    hideProfanity,
     exports = [],
     loginAlerts = true,
     teenMode,
     strikes = [],
     trust,
 }: Props) {
+    const [allSessions, setAllSessions] = useState(false);
+    const [allLogins, setAllLogins] = useState(false);
     const appeal = useForm({
         kind: mute ? 'mute' : 'content',
         body: '',
@@ -139,12 +147,9 @@ export default function Account({
             <Head title={tr('Акаунт')} />
             <div className="space-y-7">
                 {gcid && <GcIdCard gcid={gcid} />}
-                <SettingsCard
-                    title={tr('Сповіщення в браузері')}
-                    description={tr('Push-сповіщення сайту на цьому пристрої.')}
-                >
-                    <WebPushSettings />
-                </SettingsCard>
+                <div id="linked">
+                    <ConnectedAccounts connections={linked} />
+                </div>
                 {connections.length > 0 && (
                     <SettingsCard
                         list
@@ -202,7 +207,10 @@ export default function Account({
                     )}
                 >
                     <ul>
-                        {sessions.map((session) => (
+                        {(allSessions
+                            ? sessions
+                            : sessions.slice(0, SHOWN)
+                        ).map((session) => (
                             <li key={session.id} className={row}>
                                 <Monitor className="size-5 shrink-0 text-white/50" />
                                 <span className="min-w-0 flex-1">
@@ -267,6 +275,15 @@ export default function Account({
                             </li>
                         ))}
                     </ul>
+                    {!allSessions && sessions.length > SHOWN && (
+                        <button
+                            type="button"
+                            onClick={() => setAllSessions(true)}
+                            className="min-h-11 w-full text-left text-sm font-medium text-(--gc-accent)"
+                        >
+                            {tr('Показати всі ({n})', { n: sessions.length })}
+                        </button>
+                    )}
                     {others > 0 && (
                         <button
                             type="button"
@@ -305,50 +322,46 @@ export default function Account({
                             {tr('Поки що порожньо.')}
                         </p>
                     ) : (
-                        <ul>
-                            {logins.map((login) => (
-                                <li key={login.id} className={row}>
-                                    {login.success ? (
-                                        <CircleCheck className="size-5 shrink-0 text-gc-mint" />
-                                    ) : (
-                                        <CircleX className="size-5 shrink-0 text-gc-coral" />
-                                    )}
-                                    <span className="min-w-0 flex-1">
-                                        <span className="block truncate font-medium text-white">
-                                            {methodLabel(login.method)} ·{' '}
-                                            {login.device}
+                        <>
+                            <ul>
+                                {(allLogins
+                                    ? logins
+                                    : logins.slice(0, SHOWN)
+                                ).map((login) => (
+                                    <li key={login.id} className={row}>
+                                        {login.success ? (
+                                            <CircleCheck className="size-5 shrink-0 text-gc-mint" />
+                                        ) : (
+                                            <CircleX className="size-5 shrink-0 text-gc-coral" />
+                                        )}
+                                        <span className="min-w-0 flex-1">
+                                            <span className="block truncate font-medium text-white">
+                                                {methodLabel(login.method)} ·{' '}
+                                                {login.device}
+                                            </span>
+                                            <span className="block truncate text-xs text-white/45">
+                                                {login.ip ?? '—'} ·{' '}
+                                                {timeAgo(login.at)}
+                                                {!login.success &&
+                                                    ` · ${tr('невдала спроба')}`}
+                                            </span>
                                         </span>
-                                        <span className="block truncate text-xs text-white/45">
-                                            {login.ip ?? '—'} ·{' '}
-                                            {timeAgo(login.at)}
-                                            {!login.success &&
-                                                ` · ${tr('невдала спроба')}`}
-                                        </span>
-                                    </span>
-                                </li>
-                            ))}
-                        </ul>
+                                    </li>
+                                ))}
+                            </ul>
+                            {!allLogins && logins.length > SHOWN && (
+                                <button
+                                    type="button"
+                                    onClick={() => setAllLogins(true)}
+                                    className="min-h-11 w-full text-left text-sm font-medium text-(--gc-accent)"
+                                >
+                                    {tr('Показати всі ({n})', {
+                                        n: logins.length,
+                                    })}
+                                </button>
+                            )}
+                        </>
                     )}
-                </SettingsCard>
-
-                <SettingsCard
-                    list
-                    title={tr('Образливі слова')}
-                    description={tr(
-                        'Ховати мат зірочками в записах, коментарях і чатах — лише для вас',
-                    )}
-                >
-                    <SettingsSwitch
-                        label={tr('Приховувати образливі слова')}
-                        checked={hideProfanity}
-                        onChange={(hide) =>
-                            router.put(
-                                '/settings/account/profanity',
-                                { hide },
-                                options,
-                            )
-                        }
-                    />
                 </SettingsCard>
 
                 <SettingsCard
@@ -729,6 +742,7 @@ export default function Account({
                         </p>
                     )}
                 </SettingsCard>
+                <DeleteUser />
             </div>
         </>
     );

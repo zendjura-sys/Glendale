@@ -18,6 +18,17 @@ import {
     SettingsRows,
     SettingsSwitch,
 } from '@/layouts/settings/layout';
+import { BadgeOrderSettings } from '@/components/settings/badge-order';
+import {
+    GameThemePicker,
+    type GameThemeValue,
+} from '@/components/settings/game-theme-picker';
+import {
+    HowSeen,
+    ProfileOrder,
+    type SeenProps,
+} from '@/components/settings/profile-look';
+import { ProfileSkinPicker } from '@/components/settings/profile-skin-picker';
 import { api } from '@/lib/api';
 import { tr } from '@/lib/i18n';
 import { usePlugin } from '@/lib/plugins';
@@ -48,6 +59,11 @@ type Props = {
         url: string;
     } | null;
     maxVoice: number;
+    seen: SeenProps;
+    gameThemeOn: boolean;
+    gameTheme: GameThemeValue | null;
+    profileBlocks: string[];
+    profileHidden: string[];
 };
 
 const BLOCK_LABEL: Record<string, string> = {
@@ -75,13 +91,14 @@ const STYLE_LABEL: Record<string, string> = {
     anime: 'Аніме',
 };
 
-/** Налаштування → «Статус і вітрина»: усе, що бачать інші на сторінці людини, в одному місці. */
+/** Налаштування → «Моя сторінка»: усе, що бачать інші на сторінці людини, в одному місці. */
 export default function SocialSettings(props: Props) {
     const voiceOn = usePlugin('voice_status');
     const questionsOn = usePlugin('profile_questions');
     const watchingOn = usePlugin('watching_status');
     const showcaseOn = usePlugin('profile_showcase');
     const avatarOn = usePlugin('game_avatar');
+    const orderOn = usePlugin('profile_order');
     const { modules } = usePage().props;
     const cinemaOn = modules.includes('cinema');
     const musicOn = modules.includes('music');
@@ -103,7 +120,7 @@ export default function SocialSettings(props: Props) {
 
     return (
         <>
-            <Head title={tr('Статус і вітрина')} />
+            <Head title={tr('Моя сторінка')} />
 
             <SettingsCard
                 title={tr('Статус')}
@@ -165,6 +182,40 @@ export default function SocialSettings(props: Props) {
                     offer={props.avatarOffer}
                 />
             )}
+
+            <HowSeen {...props.seen} />
+
+            {props.gameThemeOn && (
+                <SettingsCard
+                    list
+                    title={tr('Тема профілю за грою')}
+                    description={tr(
+                        'Шапка й акценти вашої сторінки — кольорами обкладинки улюбленої гри. Власні кольори GameCon+ мають перевагу.',
+                    )}
+                >
+                    <GameThemePicker value={props.gameTheme} />
+                </SettingsCard>
+            )}
+
+            <SettingsCard list title={tr('Стиль сторінки')}>
+                <ProfileSkinPicker />
+            </SettingsCard>
+
+            {orderOn && (
+                <ProfileOrder
+                    initial={props.profileBlocks}
+                    initialHidden={props.profileHidden}
+                />
+            )}
+
+            <SettingsCard
+                title={tr('Значки біля ніка')}
+                description={tr(
+                    'Логотипи сім’ї, кланів і гільдій біля вашого імені. Перший показується завжди, решта на телефоні — за кнопкою «+N».',
+                )}
+            >
+                <BadgeOrderSettings />
+            </SettingsCard>
 
             {props.badge && <BadgeCard badge={props.badge} />}
         </>
@@ -275,8 +326,10 @@ function VoiceStatusRow({
                 type="button"
                 onClick={() => (recording ? rec.current?.stop() : void start())}
                 className={cn(
-                    'flex h-8 items-center gap-1.5 rounded-lg px-3 text-sm font-medium text-white',
-                    recording ? 'bg-rose-500' : 'bg-[var(--gc-accent)]',
+                    'flex h-8 items-center gap-1.5 rounded-lg px-3 text-sm font-medium',
+                    recording
+                        ? 'bg-rose-600 text-white'
+                        : 'bg-primary text-primary-foreground',
                 )}
             >
                 {recording ? (
@@ -380,7 +433,7 @@ function ShowcaseCard({ initial }: { initial: Props['showcase'] }) {
                                                 className={cn(
                                                     'rounded-md px-2.5 py-1 text-xs transition-colors',
                                                     active
-                                                        ? 'bg-[var(--gc-accent)] text-white'
+                                                        ? 'bg-primary text-primary-foreground'
                                                         : 'text-white/60 hover:text-white',
                                                 )}
                                             >
@@ -402,7 +455,7 @@ function ShowcaseCard({ initial }: { initial: Props['showcase'] }) {
                     type="button"
                     onClick={() => void save()}
                     disabled={!valid || saving}
-                    className="h-9 rounded-lg bg-[var(--gc-accent)] px-4 text-sm font-medium text-white disabled:opacity-40"
+                    className="h-9 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground disabled:opacity-40"
                 >
                     {tr('Зберегти')}
                 </button>
@@ -493,7 +546,7 @@ function GameAvatarCard({
                                 className={cn(
                                     'rounded-lg px-3 py-1.5 text-xs transition-colors',
                                     style === s
-                                        ? 'bg-[var(--gc-accent)] text-white'
+                                        ? 'bg-primary text-primary-foreground'
                                         : 'bg-white/[0.05] text-white/70 hover:text-white',
                                 )}
                             >
@@ -525,7 +578,7 @@ function GameAvatarCard({
                             type="button"
                             onClick={() => void make()}
                             disabled={busy || (!photo && !description.trim())}
-                            className="rounded-lg bg-[var(--gc-accent)] px-3 py-1.5 text-xs font-medium text-white disabled:opacity-40"
+                            className="rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground disabled:opacity-40"
                         >
                             {busy ? tr('Створюємо…') : tr('Створити')}
                         </button>

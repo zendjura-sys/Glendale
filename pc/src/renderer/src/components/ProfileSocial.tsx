@@ -196,7 +196,7 @@ const BLOCKS: Record<string, string> = {
 };
 const WHO: Record<string, string> = { everyone: 'Усі', friends: 'Друзі', close: 'Близькі' };
 
-/** Налаштування «Статус і вітрина» — той самий набір, що на сайті й у застосунку. */
+/** Налаштування «Моя сторінка» — той самий набір, що на сайті й у застосунку. */
 export function SocialSettings() {
     const [data, setData] = useState<SettingsData | null>(null);
     const [recording, setRecording] = useState(false);

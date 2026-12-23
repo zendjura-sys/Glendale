@@ -41,3 +41,22 @@
 
 @source '../views';
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+
+/* Профіль: видно перші блоки (3 на телефоні, 5 у бічній колонці), решта — за кнопкою. */
+.gc-more__toggle {
+    display: none;
+}
+.gc-more:has(> :nth-child(4 of :not([hidden]))) + .gc-more__toggle {
+    display: flex;
+}
+.gc-more:not([data-open]) > :nth-child(n + 4 of :not([hidden])) {
+    display: none;
+}
+@media (min-width: 1280px) {
+    .gc-more:not([data-open]) > :nth-child(-n + 5 of :not([hidden])) {
+        display: revert-layer;
+    }
+    .gc-more:not(:has(> :nth-child(6 of :not([hidden])))) + .gc-more__toggle {
+        display: none;
+    }
+}

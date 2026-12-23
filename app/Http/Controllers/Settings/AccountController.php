@@ -16,7 +16,10 @@ use App\Models\Post;
 use App\Models\User;
 use App\Models\UserSession;
 use App\Services\Auth\AccountSecurity;
+use App\Services\Auth\DiscordOAuth;
+use App\Services\Auth\FirebaseAuth;
 use App\Services\Auth\GcId;
+use App\Services\Auth\SocialLogin;
 use App\Services\FriendshipService;
 use App\Services\Moderation\Strikes;
 use App\Services\Servers\ServerOAuth;
@@ -42,7 +45,7 @@ class AccountController extends Controller
 {
     public function __construct(private readonly AccountSecurity $security) {}
 
-    public function edit(Request $request): Response
+    public function edit(Request $request, SocialLogin $social, DiscordOAuth $discord, FirebaseAuth $firebase): Response
     {
         $user = $this->user($request);
         $current = AccountSecurity::hash($request->session()->getId());
@@ -50,6 +53,8 @@ class AccountController extends Controller
 
         return Inertia::render('settings/account', [
             'gcid' => app(GcId::class)->summary($user),
+            // Вхід через Google і Discord.
+            'linked' => $social->connections($user, ['discord' => $discord->configured(), 'google' => $firebase->configured()]),
             'connections' => app(ServerOAuth::class)->connections($user),
             'sessions' => array_values(UserSession::query()->where('user_id', $user->id)->latest('last_active_at')->limit(30)->get()
                 ->map(fn (UserSession $s) => [
@@ -87,7 +92,6 @@ class AccountController extends Controller
             'strikes' => app(Plugins::class)->on('strikes') ? app(Strikes::class)->history($user) : [],
             'appealKinds' => Appeal::KINDS,
             'mute' => $user->isMuted() ? ['until' => $user->muted_until?->toIso8601String(), 'reason' => $user->mute_reason] : null,
-            'hideProfanity' => (bool) $user->pref('hide_profanity', false),
             'exports' => DataExport::query()->where('user_id', $user->id)->latest('id')->limit(3)->get()->map(fn (DataExport $e) => $e->toCard())->values(),
             'loginAlerts' => $user->pref('notify_new_login') !== false,
             'teenMode' => TeenMode::state($user),

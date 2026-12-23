@@ -7,9 +7,6 @@ use App\Http\Requests\Settings\ProfileDeleteRequest;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
 use App\Models\UserStream;
 use App\Services\Account\AccountDeletion;
-use App\Services\Auth\DiscordOAuth;
-use App\Services\Auth\FirebaseAuth;
-use App\Services\Auth\SocialLogin;
 use App\Services\Streams\LiveStreams;
 use App\Support\Countries;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
@@ -25,7 +22,7 @@ class ProfileController extends Controller
     /**
      * Show the user's profile settings page.
      */
-    public function edit(Request $request, SocialLogin $social, DiscordOAuth $discord, FirebaseAuth $firebase): Response
+    public function edit(Request $request): Response
     {
         $user = $request->user();
 
@@ -47,18 +44,8 @@ class ProfileController extends Controller
                 'birthday' => $user->birthday?->toDateString(),
                 'gender' => $user->gender,
                 'website' => $user->website,
-                'is_private' => $user->is_private,
-                'message_privacy' => $user->message_privacy,
-                'call_privacy' => $user->pref('call_privacy', 'everyone'),
-                'group_add' => $user->pref('group_add', 'friends'),
-                'email_social' => $user->email_social,
-                'news_email' => $user->pref('news_email', false) === true,
             ],
             'countries' => Countries::options(),
-            'connections' => $social->connections($user, [
-                'discord' => $discord->configured(),
-                'google' => $firebase->configured(),
-            ]),
         ]);
     }
 

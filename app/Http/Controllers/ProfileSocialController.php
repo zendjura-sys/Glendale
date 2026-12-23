@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Settings\AppearanceController;
 use App\Models\Clan;
 use App\Models\PlayerCardTrade;
 use App\Models\ProfileQuestion;
@@ -20,6 +21,7 @@ use App\Services\Profile\StatusBadge;
 use App\Services\Profile\StatusLine;
 use App\Support\Modules\ModuleManager;
 use App\Support\Plugins\Plugins;
+use App\Support\ProfileBlocks;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -68,7 +70,7 @@ class ProfileSocialController extends Controller
         ]);
     }
 
-    /** Налаштування → «Статус і вітрина» (сайт); застосунок і ПК беруть те саме з /settings/social. */
+    /** Налаштування → «Моя сторінка» (сайт); застосунок і ПК беруть те саме з /settings/social. */
     public function settings(Request $request, ProfileShowcase $showcase, StatusBadge $badge): InertiaResponse|JsonResponse
     {
         $user = $request->user();
@@ -84,7 +86,13 @@ class ProfileSocialController extends Controller
             'maxVoice' => self::VOICE_MAX_SECONDS,
         ];
 
-        return $request->expectsJson() ? response()->json($props) : Inertia::render('settings/social', $props);
+        return $request->expectsJson() ? response()->json($props) : Inertia::render('settings/social', [
+            ...$props,
+            'seen' => AppearanceController::seen($user),
+            ...AppearanceController::gameTheme($user),
+            'profileBlocks' => ProfileBlocks::visible($user->pref('profile_blocks')),
+            'profileHidden' => ProfileBlocks::hidden($user),
+        ]);
     }
 
     public function settingsUpdate(Request $request): JsonResponse

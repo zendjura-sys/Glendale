@@ -21,7 +21,7 @@ class PrivacyCheckController extends Controller
 
         return $request->wantsJson() && ! $request->header('X-Inertia')
             ? response()->json($state)
-            : Inertia::render('settings/privacy-check', $state);
+            : Inertia::render('settings/privacy-check', [...$state, ...AppearanceController::close($this->user($request))]);
     }
 
     public function show(Request $request): JsonResponse

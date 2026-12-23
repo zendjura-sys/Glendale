@@ -2,12 +2,17 @@
 
 namespace App\Support;
 
+use App\Models\User;
 use App\Support\Modules\ModuleManager;
 
 class ProfileBlocks
 {
-    /** @var list<string> */
-    public const ORDER = ['track', 'platforms', 'steam', 'steam_achievements', 'matches', 'inventory', 'setup', 'stream_schedule', 'cards', 'games', 'cinema_stats', 'about', 'achievements', 'audio', 'friends', 'photos', 'characters'];
+    /**
+     * Звичний порядок: спершу про людину, далі ігри й решта.
+     *
+     * @var list<string>
+     */
+    public const ORDER = ['about', 'friends', 'photos', 'achievements', 'games', 'track', 'platforms', 'audio', 'cards', 'steam', 'steam_achievements', 'matches', 'inventory', 'setup', 'stream_schedule', 'cinema_stats', 'characters'];
 
     /** Блоки, що належать розділу: без розділу в режимі глядача їх не видно (порядок зберігається). */
     public const MODULES = ['track' => 'music', 'platforms' => 'games', 'steam' => 'games', 'steam_achievements' => 'games', 'matches' => 'games', 'inventory' => 'games', 'games' => 'games', 'audio' => 'music', 'photos' => 'photos', 'characters' => 'servers', 'cards' => 'quests', 'cinema_stats' => 'cinema'];
@@ -22,6 +27,22 @@ class ProfileBlocks
         $modules = app(ModuleManager::class);
 
         return array_values(array_filter(self::normalize($stored), fn (string $key) => ! isset(self::MODULES[$key]) || $modules->enabled(self::MODULES[$key])));
+    }
+
+    /**
+     * Блоки, які справді стоять на сторінці: без прибраних власником.
+     *
+     * @return list<string>
+     */
+    public static function shown(User $user): array
+    {
+        return array_values(array_diff(self::visible($user->pref('profile_blocks')), self::hidden($user)));
+    }
+
+    /** @return list<string> */
+    public static function hidden(User $user): array
+    {
+        return array_values(array_intersect(self::ORDER, (array) $user->pref('profile_hidden', [])));
     }
 
     /**

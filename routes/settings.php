@@ -29,6 +29,8 @@ Route::middleware(['auth'])->group(function () {
 
     Route::get('settings/appearance', [AppearanceController::class, 'edit'])->name('appearance.edit');
     Route::get('settings/appearance/photo/{filename}', [AppearanceController::class, 'photo'])->where('filename', '[a-zA-Z0-9]+[.](jpg|jpeg|png|webp)')->name('appearance.photo');
+    Route::get('settings/notifications', [AppearanceController::class, 'notifications'])->name('notifications.settings');
+    Route::get('settings/feed', [AppearanceController::class, 'feed'])->name('feed.settings');
     Route::put('settings/appearance', [AppearanceController::class, 'update'])->name('appearance.update');
     Route::put('settings/theme', [AppearanceController::class, 'theme'])->name('appearance.theme');
     Route::put('settings/snow', [AppearanceController::class, 'snow'])->middleware('throttle:30,1')->name('appearance.snow');

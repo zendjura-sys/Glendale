@@ -111,10 +111,10 @@ class OwnerDigestTest extends TestCase
         $this->assertSame('41 8 * * *', $event->expression);
         $this->assertSame('Europe/Kyiv', (string) $event->timezone);
 
-        $this->actingAs($this->admin)->get('/settings/appearance')->assertInertia(fn (Assert $page) => $page->where('notify.admin_digest', true));
+        $this->actingAs($this->admin)->get('/settings/notifications')->assertInertia(fn (Assert $page) => $page->where('notify.admin_digest', true));
         $this->actingAs($this->admin)->put('/settings/appearance', ['palette' => 'ocean', 'quiet_enabled' => false, 'quiet_from' => '23:00', 'quiet_to' => '08:00', 'looking_for_group' => false, 'notify' => ['admin_digest' => false, 'deals' => false]])->assertSessionHasNoErrors();
         $this->assertFalse($this->admin->fresh()?->pref('notify')['deals']);
         $this->assertSame(0, app(OwnerDigest::class)->send());
-        $this->actingAs(User::factory()->create())->get('/settings/appearance')->assertInertia(fn (Assert $page) => $page->missing('notify.admin_digest'));
+        $this->actingAs(User::factory()->create())->get('/settings/notifications')->assertInertia(fn (Assert $page) => $page->missing('notify.admin_digest'));
     }
 }

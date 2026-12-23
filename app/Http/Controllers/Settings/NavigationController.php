@@ -19,11 +19,12 @@ class NavigationController extends Controller
 {
     public function __construct(private readonly ModuleManager $modules) {}
 
-    public function edit(): Response
+    public function edit(Request $request): Response
     {
         return Inertia::render('settings/navigation', [
             'defaults' => User::DEFAULT_NAV,
             'max' => User::MAX_NAV,
+            ...AppearanceController::modes($request->user()),
         ]);
     }
 

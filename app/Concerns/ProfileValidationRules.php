@@ -40,7 +40,7 @@ trait ProfileValidationRules
             'birthday' => ['nullable', 'date', 'before:today', 'after:1900-01-01'],
             'gender' => ['nullable', Rule::in(['male', 'female'])],
             'website' => ['nullable', 'url:http,https', 'max:255'],
-            'is_private' => ['boolean'],
+            'is_private' => ['sometimes', 'boolean'],
             'message_privacy' => ['sometimes', Rule::in(User::MESSAGE_PRIVACY)],
             'call_privacy' => ['sometimes', Rule::in(User::CALL_PRIVACY)],
             'group_add' => ['sometimes', Rule::in(User::GROUP_ADD_PRIVACY)],

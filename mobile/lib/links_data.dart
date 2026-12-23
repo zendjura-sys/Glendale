@@ -101,6 +101,7 @@ class ProfileLookScreen extends StatefulWidget {
 class _ProfileLookScreenState extends State<ProfileLookScreen> {
   Map<String, dynamic>? base;
   List<String> blocks = [];
+  Set<String> hidden = {};
   bool saving = false;
 
   static Map<String, String> get _labels => {
@@ -112,6 +113,8 @@ class _ProfileLookScreenState extends State<ProfileLookScreen> {
     'inventory': tr('Інвентар CS2'),
     'setup': tr('Мій сетап'),
     'stream_schedule': tr('Розклад стрімів'),
+    'cards': tr('Найдорожчі картки'),
+    'cinema_stats': tr('Статистика кіно'),
     'games': tr('Ігри: граю зараз'),
     'about': tr('Про себе'),
     'achievements': tr('Досягнення'),
@@ -136,6 +139,7 @@ class _ProfileLookScreenState extends State<ProfileLookScreen> {
       setState(() {
         base = d;
         blocks = [for (final b in (d['profile_blocks'] as List? ?? const [])) '$b'];
+        hidden = {for (final b in (d['profile_hidden'] as List? ?? const [])) '$b'};
       });
     } catch (e) {
       if (mounted) toast(context, e);
@@ -143,21 +147,14 @@ class _ProfileLookScreenState extends State<ProfileLookScreen> {
   }
 
   Future<void> _saveBlocks() async {
-    final d = base!;
-    final quiet = mapOf(d['quiet']);
     setState(() => saving = true);
     await attempt(
       context,
       () => api.put(Api.site('/settings/appearance'), {
-        'palette': text(d['palette']) ?? 'default',
-        'languages': d['languages'] ?? const [],
-        'looking_for_group': d['looking_for_group'] == true,
-        'quiet_enabled': quiet['enabled'] == true,
-        'quiet_from': text(quiet['from']) ?? '23:00',
-        'quiet_to': text(quiet['to']) ?? '08:00',
         'profile_blocks': blocks,
+        'profile_hidden': [...hidden],
       }),
-      success: tr('Порядок збережено.'),
+      success: tr('Збережено.'),
     );
     if (mounted) setState(() => saving = false);
   }
@@ -176,7 +173,7 @@ class _ProfileLookScreenState extends State<ProfileLookScreen> {
     final theme = mapOf(d['gameTheme']);
     final game = mapOf(theme['game']);
     return ScreenScroll(children: [
-      PageTitle(tr('Вигляд профілю'), subtitle: tr('Тема сторінки за улюбленою грою й порядок блоків.')),
+      PageTitle(tr('Вигляд профілю'), subtitle: tr('Тема сторінки за улюбленою грою й блоки.')),
       if (d['gameThemeOn'] == true)
         Glass(
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -208,8 +205,8 @@ class _ProfileLookScreenState extends State<ProfileLookScreen> {
       const SizedBox(height: 12),
       Glass(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          CardTitle(tr('Порядок блоків'), icon: LucideIcons.arrowUpDown),
-          Text(tr('Перетягніть, щоб змінити порядок на сторінці профілю.'), style: body(12.5, color: muted)),
+          CardTitle(tr('Блоки сторінки'), icon: LucideIcons.arrowUpDown),
+          Text(tr('Перші блоки видно одразу, решта — за кнопкою «Показати більше». Перетягніть, щоб змінити порядок, або сховайте зайве.'), style: body(12.5, color: muted)),
           ReorderableListView(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
@@ -220,13 +217,20 @@ class _ProfileLookScreenState extends State<ProfileLookScreen> {
                 ListTile(
                   key: ValueKey(b),
                   contentPadding: EdgeInsets.zero,
-                  title: Text(_labels[b] ?? b, style: body(14.5)),
-                  trailing: ReorderableDragStartListener(index: i, child: Icon(LucideIcons.gripVertical, color: muted)),
+                  title: Text(_labels[b] ?? b, style: body(14.5, color: hidden.contains(b) ? faint : null)),
+                  trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                    IconButton(
+                      tooltip: hidden.contains(b) ? tr('Показати') : tr('Сховати'),
+                      onPressed: () => setState(() => hidden.contains(b) ? hidden.remove(b) : hidden.add(b)),
+                      icon: Icon(hidden.contains(b) ? LucideIcons.eyeOff : LucideIcons.eye, size: 19, color: hidden.contains(b) ? faint : muted),
+                    ),
+                    ReorderableDragStartListener(index: i, child: Icon(LucideIcons.gripVertical, color: muted)),
+                  ]),
                 ),
             ],
           ),
           const SizedBox(height: 8),
-          PrimaryButton(label: tr('Зберегти порядок'), icon: LucideIcons.check, busy: saving, onPressed: _saveBlocks),
+          PrimaryButton(label: tr('Зберегти'), icon: LucideIcons.check, busy: saving, onPressed: _saveBlocks),
         ]),
       ),
     ]);

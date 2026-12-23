@@ -247,7 +247,7 @@ export function CommunityRoles({ slug }: { slug: string }) {
                             <button
                                 type="button"
                                 onClick={() => save(pick)}
-                                className="rounded-xl bg-[var(--gc-accent)] px-3 py-1.5 text-sm font-semibold text-white"
+                                className="rounded-xl bg-primary px-3 py-1.5 text-sm font-semibold text-primary-foreground"
                             >
                                 {tr('Зберегти')}
                             </button>
@@ -409,7 +409,7 @@ export function CommunityRoles({ slug }: { slug: string }) {
                                 disabled={name.trim().length < 2}
                                 onClick={addRole}
                                 aria-label={tr('Додати роль')}
-                                className="rounded-xl bg-[var(--gc-accent)] px-3 text-white disabled:opacity-40"
+                                className="rounded-xl bg-primary px-3 text-primary-foreground disabled:opacity-40"
                             >
                                 <Plus className="size-4" />
                             </button>
@@ -465,7 +465,7 @@ export function CommunityPartners({ slug }: { slug: string }) {
                                     `/c/${slug}/partners/${p.id}/accept`,
                                 )
                             }
-                            className="rounded-lg bg-[var(--gc-accent)] px-2 py-1 text-white"
+                            className="rounded-lg bg-primary px-2 py-1 text-primary-foreground"
                         >
                             {tr('Прийняти')}
                         </button>
@@ -553,7 +553,7 @@ export function CommunityPartners({ slug }: { slug: string }) {
                                     slug: target,
                                 }).then(() => setTarget(''));
                             }}
-                            className="rounded-xl bg-[var(--gc-accent)] px-3 text-sm font-semibold text-white disabled:opacity-40"
+                            className="rounded-xl bg-primary px-3 text-sm font-semibold text-primary-foreground disabled:opacity-40"
                         >
                             {tr('Запросити')}
                         </button>

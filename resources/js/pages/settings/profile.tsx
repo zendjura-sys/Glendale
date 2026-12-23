@@ -1,40 +1,19 @@
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
-import {
-    AtSign,
-    Globe,
-    Lock,
-    Mail,
-    Newspaper,
-    MapPin,
-    MessageCircle,
-    Phone,
-    UsersRound,
-} from 'lucide-react';
+import { AtSign, Globe, MapPin } from 'lucide-react';
 import type { FormEvent } from 'react';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
-import { ConnectedAccounts } from '@/components/auth/connected-accounts';
-import { PlayingSettingsCard } from '@/components/gc/playing';
-import DeleteUser from '@/components/delete-user';
-import { ListeningSwitch } from '@/components/music/listening-switch';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
-import {
-    SettingsCard,
-    SettingsRow,
-    SettingsSwitch,
-} from '@/layouts/settings/layout';
+import { SettingsCard, SettingsRow } from '@/layouts/settings/layout';
 import { usePlayer } from '@/lib/player';
 import { cn, floatingAboveNav } from '@/lib/utils';
 import { send } from '@/routes/verification';
-import type { SocialConnection } from '@/types/auth';
 import { StreamSettings } from '@/components/streams/stream';
 import type { StreamInfo } from '@/components/streams/stream';
-import { BadgeOrderSettings } from '@/components/settings/badge-order';
 import { tr } from '@/lib/i18n';
 import { listWords } from '@/lib/modes';
-import { useFeature } from '@/lib/plugins';
 
 type ProfileForm = {
     first_name: string;
@@ -48,19 +27,12 @@ type ProfileForm = {
     birthday: string;
     gender: string;
     website: string;
-    is_private: boolean;
-    message_privacy: string;
-    call_privacy?: string;
-    group_add?: string;
-    email_social: boolean;
-    news_email?: boolean;
 };
 
 type Props = {
     mustVerifyEmail: boolean;
     status?: string;
     profile: { [K in keyof ProfileForm]: ProfileForm[K] | null };
-    connections: SocialConnection[];
     countries: { code: string; name: string }[];
     stream: StreamInfo | null;
 };
@@ -72,13 +44,11 @@ export default function Profile({
     mustVerifyEmail,
     status,
     profile,
-    connections,
     countries,
     stream,
 }: Props) {
     const { auth, modules } = usePage().props;
     const playing = usePlayer().current !== null;
-    const playingOn = useFeature('playing');
     const form = useForm<ProfileForm>({
         first_name: profile.first_name ?? '',
         last_name: profile.last_name ?? '',
@@ -91,12 +61,6 @@ export default function Profile({
         birthday: profile.birthday ?? '',
         gender: profile.gender ?? '',
         website: profile.website ?? '',
-        is_private: !!profile.is_private,
-        message_privacy: profile.message_privacy ?? 'everyone',
-        call_privacy: profile.call_privacy ?? 'everyone',
-        group_add: profile.group_add ?? 'friends',
-        email_social: profile.email_social !== false,
-        news_email: profile.news_email === true,
     });
     const { data, setData, errors, processing } = form;
 
@@ -335,7 +299,7 @@ export default function Profile({
                     </SettingsRow>
                 </SettingsCard>
 
-                <SettingsCard list title={tr('Акаунт і приватність')}>
+                <SettingsCard list title={tr('Пошта')}>
                     <SettingsRow
                         label={tr('Електронна пошта')}
                         htmlFor="email"
@@ -376,98 +340,6 @@ export default function Profile({
                             <InputError message={errors.email} />
                         </div>
                     </SettingsRow>
-                    <SettingsSwitch
-                        icon={<Lock />}
-                        label={tr('Закритий профіль')}
-                        hint={tr(
-                            'Записи, друзів і фото бачитимуть лише ваші друзі.',
-                        )}
-                        checked={data.is_private}
-                        onChange={(on) => setData('is_private', on)}
-                    />
-                    <SettingsSwitch
-                        icon={<Mail />}
-                        label={tr('Листи про активність')}
-                        hint={tr(
-                            'Друзі, коментарі, спільноти й сім’ї — на пошту. Службові листи (підтвердження, пароль) приходять завжди.',
-                        )}
-                        checked={data.email_social}
-                        onChange={(on) => setData('email_social', on)}
-                    />
-                    <SettingsSwitch
-                        icon={<Newspaper />}
-                        label={tr('Новини GameCon на пошту')}
-                        hint={tr(
-                            'Великі оновлення й події — кілька листів на місяць. Відписатися можна в кожному листі.',
-                        )}
-                        checked={data.news_email === true}
-                        onChange={(on) => setData('news_email', on)}
-                    />
-                    <SettingsRow
-                        icon={<MessageCircle />}
-                        label={tr('Хто може писати мені')}
-                        hint={tr('Особисті повідомлення від інших учасників')}
-                    >
-                        <div className="gc-solid-2 flex rounded-lg p-0.5 text-sm">
-                            {[
-                                { value: 'everyone', label: tr('Усі') },
-                                {
-                                    value: 'friends',
-                                    label: tr('Лише друзі'),
-                                },
-                            ].map((option) => (
-                                <button
-                                    key={option.value}
-                                    type="button"
-                                    onClick={() =>
-                                        setData('message_privacy', option.value)
-                                    }
-                                    aria-pressed={
-                                        data.message_privacy === option.value
-                                    }
-                                    className={cn(
-                                        'rounded-md px-3 py-1.5 font-medium transition',
-                                        data.message_privacy === option.value
-                                            ? 'bg-primary text-primary-foreground'
-                                            : 'text-white/55 hover:text-white',
-                                    )}
-                                >
-                                    {option.label}
-                                </button>
-                            ))}
-                        </div>
-                    </SettingsRow>
-                    <SettingsRow
-                        icon={<Phone />}
-                        label={tr('Хто може дзвонити мені')}
-                        hint={tr(
-                            'Особисті дзвінки; у групових бесідах — усі учасники',
-                        )}
-                    >
-                        <PrivacySeg
-                            value={data.call_privacy ?? 'everyone'}
-                            onChange={(v) => setData('call_privacy', v)}
-                            options={[
-                                { value: 'everyone', label: tr('Усі') },
-                                { value: 'friends', label: tr('Лише друзі') },
-                                { value: 'nobody', label: tr('Ніхто') },
-                            ]}
-                        />
-                    </SettingsRow>
-                    <SettingsRow
-                        icon={<UsersRound />}
-                        label={tr('Хто може додавати мене в бесіди')}
-                        hint={tr('«Ніхто» — лише за посиланням-запрошенням')}
-                    >
-                        <PrivacySeg
-                            value={data.group_add ?? 'friends'}
-                            onChange={(v) => setData('group_add', v)}
-                            options={[
-                                { value: 'friends', label: tr('Друзі') },
-                                { value: 'nobody', label: tr('Ніхто') },
-                            ]}
-                        />
-                    </SettingsRow>
                 </SettingsCard>
 
                 <div
@@ -490,63 +362,6 @@ export default function Profile({
                     </Button>
                 </div>
             </form>
-
-            <div className="mt-7">
-                <SettingsCard
-                    title={tr('Значки біля ніка')}
-                    description={tr(
-                        'Логотипи сім’ї, кланів і гільдій біля вашого імені. Перший показується завжди, решта на телефоні — за кнопкою «+N».',
-                    )}
-                >
-                    <BadgeOrderSettings />
-                </SettingsCard>
-            </div>
-
-            <div className="mt-7">
-                <SettingsCard list title={tr('Приватність')}>
-                    <ListeningSwitch />
-                </SettingsCard>
-            </div>
-
-            {playingOn && <PlayingSettingsCard />}
-
-            <div className="mt-3.5">
-                <ConnectedAccounts connections={connections} />
-            </div>
-
-            <DeleteUser />
         </>
-    );
-}
-
-/** Перемикач приватності: «Усі / Лише друзі / Ніхто». */
-function PrivacySeg({
-    value,
-    options,
-    onChange,
-}: {
-    value: string;
-    options: { value: string; label: string }[];
-    onChange: (value: string) => void;
-}) {
-    return (
-        <div className="gc-solid-2 flex rounded-lg p-0.5 text-sm">
-            {options.map((option) => (
-                <button
-                    key={option.value}
-                    type="button"
-                    onClick={() => onChange(option.value)}
-                    aria-pressed={value === option.value}
-                    className={cn(
-                        'rounded-md px-3 py-1.5 font-medium transition',
-                        value === option.value
-                            ? 'bg-primary text-primary-foreground'
-                            : 'text-white/55 hover:text-white',
-                    )}
-                >
-                    {option.label}
-                </button>
-            ))}
-        </div>
     );
 }

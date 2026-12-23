@@ -21,6 +21,10 @@ import type { LucideIcon } from 'lucide-react';
 import { useId, useState } from 'react';
 import { toast } from 'sonner';
 import { SettingsCard } from '@/layouts/settings/layout';
+import { CloseFriends } from '@/components/settings/profile-look';
+import { PlayingSettingsCard } from '@/components/gc/playing';
+import { useFeature } from '@/lib/plugins';
+import type { UserCard } from '@/types';
 import { api } from '@/lib/api';
 import { tr } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
@@ -108,7 +112,12 @@ function Choice({
  * Налаштування → Приватність: що про людину бачать інші, одним списком. Перемикачі пишуть у ті самі
  * налаштування, що й інші сторінки; порада є лише там, де справді варто щось змінити.
  */
-export default function PrivacyCheck(initial: State) {
+export default function PrivacyCheck({
+    friends,
+    closeFriends,
+    ...initial
+}: State & { friends: UserCard[]; closeFriends: number[] }) {
+    const playingOn = useFeature('playing');
     const [state, setState] = useState<State>(initial);
     const [saving, setSaving] = useState<string | null>(null);
     const save = (field: string, value: boolean | string) => {
@@ -239,6 +248,8 @@ export default function PrivacyCheck(initial: State) {
                         })}
                     </SettingsCard>
                 ))}
+                <CloseFriends friends={friends} closeFriends={closeFriends} />
+                {playingOn && <PlayingSettingsCard />}
             </div>
         </>
     );

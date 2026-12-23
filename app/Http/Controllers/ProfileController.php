@@ -281,7 +281,7 @@ class ProfileController extends Controller
                     ->values()
                     ->all()
                 : [],
-            'blockOrder' => ProfileBlocks::visible($user->pref('profile_blocks')),
+            'blockOrder' => ProfileBlocks::shown($user),
             'canMessage' => $viewer !== null && $messenger->canMessage($viewer, $user),
             'canPost' => $viewer !== null && in_array($relation, [FriendshipService::SELF, FriendshipService::FRIENDS], true),
             // Лічильники — з кешу 2 хв, щоб не ганяти COUNT на кожен відкритий профіль.

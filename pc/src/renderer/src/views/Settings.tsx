@@ -1,5 +1,5 @@
 import { PartnerCard } from '@/components/CommunityTabs';
-import { ArrowDown, ArrowUp, LogOut, RotateCcw, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, ExternalLink, LogOut, RotateCcw, X } from 'lucide-react';
 import { GcIdCard } from '@/components/GcId';
 import { ColorVisionPicker } from '@/components/ColorVision';
 import { ProfileSkinPicker } from '@/components/ProfileSkins';
@@ -12,6 +12,18 @@ import { useSettings } from '@/lib/layout';
 import { useMe } from '@/lib/me';
 import { SocialSettings } from '@/components/ProfileSocial';
 import type { ReactNode } from 'react';
+
+/** Те, що змінюють на сайті: назви — як у меню налаштувань там. */
+const ON_SITE = [
+    ['Приватність', '/settings/privacy-check'],
+    ['Безпека', '/settings/security'],
+    ['Акаунт', '/settings/account'],
+    ['Сповіщення', '/settings/notifications'],
+    ['Стрічка', '/settings/feed'],
+    ['Профіль', '/settings/profile'],
+] as const;
+
+const SITE = 'https://gamecon.online';
 
 /** Налаштування програми: які модулі показувати (лише з увімкнених розділів), оверлей у грі, автозапуск. */
 export function SettingsPanel({ onClose }: { onClose: () => void }) {
@@ -35,13 +47,11 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
                         <X size={16} />
                     </button>
                 </div>
-                <Group title="Акаунт" first>
+                <Group title="Про вас" first>
                     <GcIdCard />
                     <Row title="Мережевий статус">
                         <PresencePicker />
                     </Row>
-                </Group>
-                <Group title="Моя сторінка">
                     <Row title="Скін профілю">
                         <ProfileSkinPicker />
                     </Row>
@@ -51,17 +61,14 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
                         </Row>
                     )}
                 </Group>
-                <Group title="Вигляд">
+                <Group title="Під вас">
                     <Row title="Режим для дальтоників">
                         <ColorVisionPicker />
                     </Row>
-                </Group>
-                <Group title="Мій GameCon">
                     <p className="text-xs text-white/65">Готовий режим або свій набір розділів, плюс додаткові функції поверх. Той самий вибір, що на сайті й у телефоні.</p>
                     <MyGameCon />
                     <MoreInGameCon />
                     <ModeContext />
-                    <PartnerCard />
                     <Row title="Порядок розділів" hint="Як вам зручно — цей порядок однаковий у програмі, на сайті й у телефоні.">
                         <MenuOrder />
                     </Row>
@@ -76,6 +83,20 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
                             ))}
                         </div>
                     </Row>
+                </Group>
+                <Group title="Приватність і безпека">
+                    <p className="text-xs text-white/65">Ці налаштування спільні для сайту, телефона й програми. Відкриються в браузері.</p>
+                    <div className="grid grid-cols-2 gap-1.5">
+                        {ON_SITE.map(([label, path]) => (
+                            <button key={path} type="button" onClick={() => window.open(SITE + path)} className="flex min-h-10 items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-sm ring-1 ring-white/5 hover:bg-white/5">
+                                {label}
+                                <ExternalLink size={13} className="shrink-0 text-white/65" />
+                            </button>
+                        ))}
+                    </div>
+                </Group>
+                <Group title="Підписки й сервіси">
+                    <PartnerCard />
                 </Group>
                 <Group title="Програма">
                     <Row title="Оверлей у грі">

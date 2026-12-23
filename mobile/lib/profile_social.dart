@@ -402,7 +402,7 @@ class _ProfileSocialBlocksState extends State<ProfileSocialBlocks> {
                     ],
                     const SizedBox(height: 8),
                     if (answered.isEmpty)
-                      Text(widget.isSelf && questions['open'] != true ? tr('Увімкни питання в налаштуваннях «Статус і вітрина».') : tr('Ще немає відповідей.'), style: body(12.5, color: muted))
+                      Text(widget.isSelf && questions['open'] != true ? tr('Увімкни питання в налаштуваннях «Моя сторінка».') : tr('Ще немає відповідей.'), style: body(12.5, color: muted))
                     else
                       for (final q in answered.take(4))
                         Padding(
@@ -684,7 +684,7 @@ const _privacyLabels = {'everyone': 'Усі', 'friends': 'Друзі', 'close': 
 
 const _styleLabels = {'pixel': 'Піксель-арт', 'neon': 'Неон', 'noir': 'Нуар', 'fantasy': 'Фентезі', 'anime': 'Аніме'};
 
-/// Налаштування → «Статус і вітрина»: те саме, що на сайті, згруповано картками.
+/// Налаштування → «Моя сторінка»: те саме, що на сайті, згруповано картками.
 class SocialSettingsScreen extends StatefulWidget {
   const SocialSettingsScreen({super.key});
 
@@ -836,7 +836,7 @@ class _SocialSettingsScreenState extends State<SocialSettingsScreen> {
 
     return ScreenScroll(
       children: [
-        PageTitle(tr('Статус і вітрина'), subtitle: tr('Що бачать інші на вашій сторінці')),
+        PageTitle(tr('Моя сторінка'), subtitle: tr('Що бачать інші на вашій сторінці')),
         const SizedBox(height: 12),
         _label(tr('Статус'), first: true),
         Glass(

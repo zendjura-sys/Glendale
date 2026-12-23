@@ -157,7 +157,7 @@ function StatusLine({
                         {item.action && (
                             <a
                                 href={item.action.href}
-                                className="ml-1 shrink-0 rounded-md bg-[var(--gc-accent)] px-1.5 py-0.5 font-medium text-white"
+                                className="ml-1 shrink-0 rounded-md bg-primary px-1.5 py-0.5 font-medium text-primary-foreground"
                             >
                                 {tr(item.action.label)}
                             </a>
@@ -208,7 +208,7 @@ function VoiceStatusButton({
             type="button"
             onClick={toggle}
             aria-pressed={playing}
-            className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-[var(--gc-accent)]/40 bg-[var(--gc-accent)]/15 px-2.5 text-[11px] text-white"
+            className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-[var(--gc-accent)]/40 bg-primary/15 px-2.5 text-[11px] text-primary-foreground"
         >
             {playing ? (
                 <Pause className="size-3.5" />
@@ -298,9 +298,12 @@ function PlayerCardTile({
 export function ProfileSocialBlocks({
     username,
     isSelf,
+    part,
 }: {
     username: string;
     isSelf: boolean;
+    /** Заповнені блоки стоять угорі, порожні (їх бачить лише власник) — внизу. */
+    part: 'filled' | 'empty';
 }) {
     const data = useProfileSocial(username);
     const [ask, setAsk] = useState('');
@@ -327,13 +330,17 @@ export function ProfileSocialBlocks({
     };
 
     const questions = data.questions;
+    const filled = part === 'filled';
     const showQuestions =
         questions &&
-        (questions.open || questions.answered.length > 0 || isSelf);
+        (questions.open || questions.answered.length > 0
+            ? filled
+            : isSelf && !filled);
 
     return (
         <>
-            {(data.cards?.length || isSelf) && data.cards !== null ? (
+            {data.cards !== null &&
+            (data.cards.length > 0 ? filled : isSelf && !filled) ? (
                 <section className="gc-solid rounded-2xl p-4 ring-1 ring-white/[0.05]">
                     <header className="mb-3 flex items-center justify-between">
                         <h2 className="text-sm font-semibold text-white">
@@ -404,7 +411,7 @@ export function ProfileSocialBlocks({
                             <button
                                 type="submit"
                                 disabled={sending || ask.trim().length < 3}
-                                className="h-9 shrink-0 rounded-lg bg-[var(--gc-accent)] px-3 text-sm font-medium text-white disabled:opacity-40"
+                                className="h-9 shrink-0 rounded-lg bg-primary px-3 text-sm font-medium text-primary-foreground disabled:opacity-40"
                             >
                                 {tr('Спитати')}
                             </button>
@@ -414,7 +421,7 @@ export function ProfileSocialBlocks({
                         <p className="text-xs text-white/50">
                             {isSelf && !questions.open
                                 ? tr(
-                                      'Увімкни питання в налаштуваннях «Статус і вітрина».',
+                                      'Увімкни питання в налаштуваннях «Моя сторінка».',
                                   )
                                 : tr('Ще немає відповідей.')}
                         </p>
@@ -579,7 +586,7 @@ function PlayerCardsAlbum({
                             type="button"
                             onClick={() => void pull()}
                             disabled={busy || album.quota.available < 1}
-                            className="flex h-11 items-center justify-center gap-2 rounded-xl bg-[var(--gc-accent)] text-sm font-medium text-white disabled:opacity-40"
+                            className="flex h-11 items-center justify-center gap-2 rounded-xl bg-primary text-sm font-medium text-primary-foreground disabled:opacity-40"
                         >
                             <Sparkles className="size-4" />
                             {album.quota.available > 0
@@ -615,7 +622,7 @@ function PlayerCardsAlbum({
                                             onClick={() =>
                                                 void settle(t.id, true)
                                             }
-                                            className="rounded-lg bg-[var(--gc-accent)] px-2.5 py-1.5 text-xs text-white"
+                                            className="rounded-lg bg-primary px-2.5 py-1.5 text-xs text-primary-foreground"
                                         >
                                             {tr('Обміняти')}
                                         </button>
@@ -752,7 +759,7 @@ function QuestionsInbox({
                                     type="button"
                                     onClick={() => void answer(q.id)}
                                     disabled={!(answers[q.id] ?? '').trim()}
-                                    className="rounded-lg bg-[var(--gc-accent)] px-3 py-1.5 text-xs font-medium text-white disabled:opacity-40"
+                                    className="rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground disabled:opacity-40"
                                 >
                                     {tr('Відповісти')}
                                 </button>

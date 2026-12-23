@@ -357,7 +357,7 @@ export default function PcPage({
                                     )}
                                 />
                                 <Link
-                                    href="/settings/appearance"
+                                    href="/settings/privacy-check"
                                     className="mt-1 inline-block text-xs text-white/50 underline"
                                 >
                                     {tr('Хто в близьких друзях')}

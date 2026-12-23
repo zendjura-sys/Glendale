@@ -1,5 +1,5 @@
 import { router, usePage } from '@inertiajs/react';
-import { CalendarRange, Sunrise } from 'lucide-react';
+import { CalendarRange, Newspaper, Sunrise } from 'lucide-react';
 import { useState } from 'react';
 import { SettingsSwitch } from '@/layouts/settings/layout';
 import { tr } from '@/lib/i18n';
@@ -58,6 +58,34 @@ export function WeeklyDigestSwitch() {
                         preserveScroll: true,
                         preserveState: true,
                         onFinish: () => setPending(null),
+                    },
+                );
+            }}
+        />
+    );
+}
+
+/** Новини GameCon на пошту — лише за згодою. */
+export function NewsSwitch({ initial }: { initial: boolean }) {
+    const [on, setOn] = useState(initial);
+
+    return (
+        <SettingsSwitch
+            icon={<Newspaper />}
+            label={tr('Новини GameCon на пошту')}
+            hint={tr(
+                'Великі оновлення й події — кілька листів на місяць. Відписатися можна в кожному листі.',
+            )}
+            checked={on}
+            onChange={(next) => {
+                setOn(next);
+                router.patch(
+                    '/settings/digest',
+                    { news_email: next },
+                    {
+                        preserveScroll: true,
+                        preserveState: true,
+                        onError: () => setOn(!next),
                     },
                 );
             }}

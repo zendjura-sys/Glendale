@@ -28,8 +28,10 @@ class ProfileUpdateRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        $this->merge(['is_private' => $this->boolean('is_private')]);
-        // Застосунок і старі форми поля не надсилають — тоді налаштування лишається як було.
+        // Поля не надіслали — налаштування лишається як було.
+        if ($this->has('is_private')) {
+            $this->merge(['is_private' => $this->boolean('is_private')]);
+        }
         if ($this->has('news_email')) {
             $this->merge(['news_email' => $this->boolean('news_email')]);
         }

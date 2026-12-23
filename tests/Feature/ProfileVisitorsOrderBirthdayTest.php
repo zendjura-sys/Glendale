@@ -6,6 +6,7 @@ use App\Models\Conversation;
 use App\Models\ProfileVisit;
 use App\Models\User;
 use App\Services\FriendshipService;
+use App\Support\ProfileBlocks;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -35,7 +36,7 @@ class ProfileVisitorsOrderBirthdayTest extends TestCase
                 ->where('showVisitors', false)
                 ->where('visitors', [])
                 ->where('birthdayToday', true)
-                ->where('blockOrder.0', 'track'));
+                ->where('blockOrder.0', 'about'));
 
         $this->actingAs($owner)->put(route('appearance.update'), $this->appearance([
             'show_visitors' => true,
@@ -45,7 +46,7 @@ class ProfileVisitorsOrderBirthdayTest extends TestCase
         $owner->refresh();
         $this->assertTrue($owner->pref('show_visitors'));
         $this->assertSame(
-            ['photos', 'friends', 'track', 'platforms', 'steam', 'steam_achievements', 'matches', 'inventory', 'setup', 'stream_schedule', 'cards', 'games', 'cinema_stats', 'about', 'achievements', 'audio', 'characters'],
+            ['photos', 'friends', ...array_values(array_diff(ProfileBlocks::ORDER, ['photos', 'friends']))],
             $owner->pref('profile_blocks'),
         );
 

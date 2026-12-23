@@ -34,7 +34,7 @@ export function FamilyWelcomeCard({ data }: { data: FamilyWelcome }) {
                     onClick={() =>
                         copy(data.invite, tr('Посилання скопійовано'))
                     }
-                    className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[var(--gc-accent)] px-4 text-sm font-semibold text-white"
+                    className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground"
                 >
                     <Link2 className="size-4" /> {tr('Копіювати')}
                 </button>

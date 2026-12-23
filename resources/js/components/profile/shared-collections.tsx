@@ -141,7 +141,7 @@ export function SharedCollectionsPanel({
                     <button
                         type="submit"
                         aria-label={tr('Створити добірку')}
-                        className="flex size-8 items-center justify-center rounded-lg bg-[var(--gc-accent)] text-white"
+                        className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground"
                     >
                         <Plus className="size-4" />
                     </button>
@@ -185,7 +185,7 @@ export function SharedCollectionsPanel({
                                     className={cn(
                                         'rounded-full px-2.5 py-0.5 text-[11px]',
                                         topic === t
-                                            ? 'bg-[var(--gc-accent)] text-white'
+                                            ? 'bg-primary text-primary-foreground'
                                             : 'bg-white/[0.05] text-white/60',
                                     )}
                                 >
@@ -304,7 +304,7 @@ export function SharedCollectionsPanel({
                                 disabled={
                                     form.title.trim().length < 2 || !form.url
                                 }
-                                className="h-8 rounded-lg bg-[var(--gc-accent)] px-3 text-xs font-medium text-white disabled:opacity-40"
+                                className="h-8 rounded-lg bg-primary px-3 text-xs font-medium text-primary-foreground disabled:opacity-40"
                             >
                                 {tr('Додати')}
                             </button>

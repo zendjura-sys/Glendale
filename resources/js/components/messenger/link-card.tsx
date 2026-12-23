@@ -86,7 +86,7 @@ export function LinkCard({ card, own }: { card: Card; own: boolean }) {
                 )}
                 <Link
                     href={card.href}
-                    className="mt-auto inline-flex w-fit items-center gap-1 self-start rounded-full bg-[var(--gc-accent)] px-3 py-1 text-[12px] font-semibold text-white transition hover:brightness-110"
+                    className="mt-auto inline-flex w-fit items-center gap-1 self-start rounded-full bg-primary px-3 py-1 text-[12px] font-semibold text-primary-foreground transition hover:brightness-110"
                 >
                     {tr('Відкрити')}
                     <ArrowUpRight className="size-3.5" />

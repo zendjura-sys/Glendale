@@ -81,7 +81,7 @@ export default function SectionHidden({ section }: { section: Section }) {
                                   })}
                         </button>
                         <Link
-                            href="/settings/appearance"
+                            href="/settings/navigation"
                             className="inline-flex h-10 items-center justify-center gap-2 rounded-full text-sm text-white/70 hover:text-white"
                         >
                             <Settings2 className="size-4" />

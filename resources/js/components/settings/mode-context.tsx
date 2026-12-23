@@ -94,7 +94,7 @@ export function ModeContextSettings() {
                             void send('POST', '/settings/sections/import', {
                                 code: importCode,
                             }).then(() =>
-                                router.visit('/settings/appearance', {
+                                router.visit('/settings/navigation', {
                                     preserveScroll: true,
                                 }),
                             )

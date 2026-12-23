@@ -103,7 +103,7 @@ function SpaceIcon({ item, active }: { item: RailItem; active: boolean }) {
                 'flex size-12 items-center justify-center text-sm font-bold transition-all',
                 active
                     ? 'rounded-2xl bg-[var(--gc-accent-strong)] text-[#fff]'
-                    : 'rounded-[24px] bg-white/[0.06] text-[var(--gc-text)] group-hover:rounded-2xl group-hover:bg-[var(--gc-accent)] group-hover:text-white',
+                    : 'rounded-[24px] bg-white/[0.06] text-[var(--gc-text)] group-hover:rounded-2xl group-hover:bg-primary group-hover:text-white',
             )}
         >
             {initials}
@@ -142,7 +142,7 @@ export function SpaceRail({
                         'flex size-12 items-center justify-center transition-all',
                         !space
                             ? 'rounded-2xl bg-[var(--gc-accent-strong)] text-[#fff]'
-                            : 'rounded-[24px] bg-white/[0.06] text-[var(--gc-text)] group-hover:rounded-2xl group-hover:bg-[var(--gc-accent)] group-hover:text-white',
+                            : 'rounded-[24px] bg-white/[0.06] text-[var(--gc-text)] group-hover:rounded-2xl group-hover:bg-primary group-hover:text-white',
                     )}
                 >
                     <MessageCircle className="size-6" />

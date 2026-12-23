@@ -355,7 +355,7 @@ export function SpotifyPanel({
                                             'Вимкнено в налаштуваннях «Показувати, що я слухаю» — для всієї музики.',
                                         )}{' '}
                                         <Link
-                                            href="/settings/profile"
+                                            href="/settings/privacy-check"
                                             className="text-white/75 underline-offset-2 hover:underline"
                                         >
                                             {tr('Змінити')}

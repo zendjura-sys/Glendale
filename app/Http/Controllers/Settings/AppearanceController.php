@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Settings;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\Feed\FeedTaste;
+use App\Services\Feed\KeywordAlerts;
 use App\Services\FriendshipService;
 use App\Support\Backgrounds;
 use App\Support\GameTheme;
@@ -21,6 +22,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -28,54 +30,126 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AppearanceController extends Controller
 {
-    public function edit(Request $request): Response
+    public function edit(Request $request): Response|RedirectResponse
     {
         $user = $request->user();
+        $app = $request->is('api/*');
+        // Режим з посилання («поділитися набором») живе в «Меню й розділи».
+        if (! $app && $request->filled('import')) {
+            return to_route('navigation.edit', ['import' => (string) $request->query('import')]);
+        }
 
         return Inertia::render('settings/appearance', [
             // Персонаж-аватар: мініатюра на кнопці конструктора.
-            'character' => $request->user()->character,
+            'character' => $user->character,
             'palette' => $user->palette(),
             'palettes' => Palette::all(),
             'background' => [
-                ...Backgrounds::for($user, $request->is('api/*')),
+                ...Backgrounds::for($user, $app),
                 // Вибір показує збережений відеофон навіть після закінчення GameCon+.
-                'video' => Backgrounds::video(Backgrounds::videoId($user, $request->is('api/*'))),
+                'video' => Backgrounds::video(Backgrounds::videoId($user, $app)),
             ],
             'backgrounds' => Backgrounds::presets(),
             'videos' => Backgrounds::videos(),
             'skin' => Skins::for($user),
             'theme' => Skins::theme($user),
             'seasonal' => $user->pref('seasonal') !== false,
-            'modes' => app(NetworkModes::class)->available(),
-            'networkMode' => app(NetworkModes::class)->for($user)['id'],
-            'moduleNames' => app(NetworkModes::class)->moduleNames(),
-            'goals' => app(NetworkModes::class)->goals(),
-            'sectionsChoice' => app(NetworkModes::class)->choice($user),
             'isPlus' => $user->isPlus(),
+            // Застосунок бере все одним запитом; на сайті це окремі сторінки.
+            ...($app ? [...self::modes($user), ...$this->notifyProps($user), ...self::seen($user), ...self::close($user), ...$this->feedProps($user), 'profile_blocks' => ProfileBlocks::visible($user->pref('profile_blocks')), 'profile_hidden' => ProfileBlocks::hidden($user)] : []),
+            ...self::gameTheme($user),
+        ]);
+    }
+
+    /** Налаштування → Сповіщення: про що, куди, коли й з яким звуком. */
+    public function notifications(Request $request, KeywordAlerts $alerts): Response
+    {
+        $user = $request->user();
+
+        return Inertia::render('settings/notifications', [
+            ...$this->notifyProps($user),
+            'news' => $user->pref('news_email', false) === true,
+            'keywords' => app(Plugins::class)->on('keyword_alerts') ? ['list' => $alerts->for($user), 'max' => KeywordAlerts::MAX] : null,
+        ]);
+    }
+
+    /** Налаштування → Стрічка: чого не показувати. */
+    public function feed(Request $request): Response
+    {
+        return Inertia::render('settings/feed', [
+            ...$this->feedProps($request->user()),
+            'hideProfanity' => (bool) $request->user()->pref('hide_profanity', false),
+        ]);
+    }
+
+    /** @return array<string, mixed> */
+    public static function modes(User $user): array
+    {
+        $modes = app(NetworkModes::class);
+
+        return [
+            'modes' => $modes->available(),
+            'networkMode' => $modes->for($user)['id'],
+            'moduleNames' => $modes->moduleNames(),
+            'goals' => $modes->goals(),
+            'sectionsChoice' => $modes->choice($user),
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    public static function seen(User $user): array
+    {
+        return [
+            'languages' => array_values(array_filter((array) $user->pref('languages', []), 'is_string')),
+            'looking_for_group' => (bool) $user->pref('looking_for_group'),
+            'show_visitors' => (bool) $user->pref('show_visitors'),
+            'languageOptions' => app(Locales::class)->options(),
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    public static function close(User $user): array
+    {
+        return [
+            'friends' => app(FriendshipService::class)->friendsQuery($user)->limit(40)->get()->map->toCard()->values(),
+            'closeFriends' => array_map('intval', (array) $user->pref('close_friends', [])),
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    public static function gameTheme(User $user): array
+    {
+        return [
+            'gameThemeOn' => app(ModuleManager::class)->enabled('games'),
+            'gameTheme' => ($game = GameTheme::game($user)) !== null ? ['game' => $game->toCard(), 'colors' => GameTheme::colors($user)] : null,
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function notifyProps(User $user): array
+    {
+        return [
             'quiet' => [
                 'enabled' => (bool) $user->pref('quiet_enabled'),
                 'from' => (string) $user->pref('quiet_from', '23:00'),
                 'to' => (string) $user->pref('quiet_to', '08:00'),
             ],
-            'languages' => array_values(array_filter((array) $user->pref('languages', []), 'is_string')),
-            'looking_for_group' => (bool) $user->pref('looking_for_group'),
-            'show_visitors' => (bool) $user->pref('show_visitors'),
-            'profile_blocks' => ProfileBlocks::visible($user->pref('profile_blocks')),
-            'languageOptions' => app(Locales::class)->options(),
-            'friends' => app(FriendshipService::class)->friendsQuery($user)->limit(40)->get()->map->toCard()->values(),
-            'closeFriends' => array_map('intval', (array) $user->pref('close_friends', [])),
             'notify' => NotifyPrefs::for($user),
             // Розділи, сповіщення яких можна вимкнути цілком (лише ті, що є в режимі людини).
             'notifySections' => collect(NotifyPrefs::sections($user))
                 ->filter(fn (bool $on, string $key) => in_array($key, app(NetworkModes::class)->modulesFor($user), true))
                 ->map(fn (bool $on, string $key) => ['key' => $key, 'label' => NotifyPrefs::SECTIONS[$key], 'on' => $on])->values(),
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function feedProps(User $user): array
+    {
+        return [
             'feedLess' => app(FeedTaste::class)->all($user),
             'muteWords' => MutedWords::phrases($user),
             'hideSpoilers' => (bool) $user->pref('hide_spoilers'),
-            'gameThemeOn' => app(ModuleManager::class)->enabled('games'),
-            'gameTheme' => ($game = GameTheme::game($user)) !== null ? ['game' => $game->toCard(), 'colors' => GameTheme::colors($user)] : null,
-        ]);
+        ];
     }
 
     public function photo(Request $request, string $filename): StreamedResponse
@@ -94,18 +168,20 @@ class AppearanceController extends Controller
         $data = $request->validate([
             'background_photo' => ['nullable', 'image', 'mimes:jpeg,png,webp', 'max:8192', 'dimensions:max_width=8192,max_height=8192'],
             'remove_background_photo' => ['sometimes', 'boolean'],
-            'palette' => ['required', 'string', 'in:'.implode(',', array_column(Palette::all(), 'id'))],
-            'quiet_enabled' => ['required', 'boolean'],
-            'quiet_from' => ['required', 'date_format:H:i'],
-            'quiet_to' => ['required', 'date_format:H:i'],
-            'languages' => ['array', 'max:8'],
+            'palette' => ['sometimes', 'required', 'string', 'in:'.implode(',', array_column(Palette::all(), 'id'))],
+            'quiet_enabled' => ['sometimes', 'required', 'boolean'],
+            'quiet_from' => ['sometimes', 'required', 'date_format:H:i'],
+            'quiet_to' => ['sometimes', 'required', 'date_format:H:i'],
+            'languages' => ['sometimes', 'array', 'max:8'],
             'languages.*' => ['string', 'max:16'],
-            'looking_for_group' => ['required', 'boolean'],
+            'looking_for_group' => ['sometimes', 'required', 'boolean'],
             'close_friends' => ['sometimes', 'array', 'max:30'],
             'close_friends.*' => ['integer'],
             'show_visitors' => ['sometimes', 'boolean'],
             'profile_blocks' => ['sometimes', 'array', 'max:'.count(ProfileBlocks::ORDER)],
             'profile_blocks.*' => ['string'],
+            'profile_hidden' => ['sometimes', 'array', 'max:'.count(ProfileBlocks::ORDER)],
+            'profile_hidden.*' => ['string', Rule::in(ProfileBlocks::ORDER)],
             'notify' => ['sometimes', 'array'],
             'notify_sections' => ['sometimes', 'array'],
             'notify_sections.*' => ['boolean'],
@@ -139,18 +215,16 @@ class AppearanceController extends Controller
 
         $plugins = app(Plugins::class);
         $patch = [];
-        if ($plugins->on('palettes')) {
+        if ($plugins->on('palettes') && array_key_exists('palette', $data)) {
             $patch['palette'] = $data['palette'];
         }
         if ($plugins->on('quiet_hours')) {
-            $patch['quiet_enabled'] = $data['quiet_enabled'];
-            $patch['quiet_from'] = $data['quiet_from'];
-            $patch['quiet_to'] = $data['quiet_to'];
+            $patch += array_intersect_key($data, array_flip(['quiet_enabled', 'quiet_from', 'quiet_to']));
         }
-        if ($plugins->on('spoken_languages')) {
+        if ($plugins->on('spoken_languages') && array_key_exists('languages', $data)) {
             $patch['languages'] = $languages;
         }
-        if ($plugins->on('looking_for_group')) {
+        if ($plugins->on('looking_for_group') && array_key_exists('looking_for_group', $data)) {
             $patch['looking_for_group'] = $data['looking_for_group'];
         }
         if (array_key_exists('close_friends', $data)) {
@@ -162,6 +236,9 @@ class AppearanceController extends Controller
         }
         if ($plugins->on('profile_order') && array_key_exists('profile_blocks', $data)) {
             $patch['profile_blocks'] = ProfileBlocks::merge($request->user()->pref('profile_blocks'), $data['profile_blocks']);
+        }
+        if ($plugins->on('profile_order') && array_key_exists('profile_hidden', $data)) {
+            $patch['profile_hidden'] = array_values(array_unique($data['profile_hidden']));
         }
         if ($plugins->on('muted_words') && array_key_exists('mute_words', $data)) {
             $patch['mute_words'] = MutedWords::normalize($data['mute_words']);
@@ -178,6 +255,10 @@ class AppearanceController extends Controller
                     : NotifyPrefs::enabled($request->user(), $key);
             }
             $patch['notify'] = $notify;
+            // «Пошта» — один перемикач: він же й листи про активність.
+            if (array_key_exists('email', $incoming)) {
+                $request->user()->forceFill(['email_social' => (bool) $incoming['email']])->save();
+            }
         }
         if ($plugins->on('notify_switches') && array_key_exists('notify_sections', $data)) {
             $patch['notify_sections'] = collect((array) $data['notify_sections'])->only(array_keys(NotifyPrefs::SECTIONS))->map(fn ($on) => (bool) $on)->all();
@@ -219,9 +300,9 @@ class AppearanceController extends Controller
             Storage::disk('local')->delete($old);
         }
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Вигляд збережено.']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Збережено.']);
 
-        return to_route('appearance.edit');
+        return back(fallback: route('appearance.edit'));
     }
 
     /**

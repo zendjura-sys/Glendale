@@ -10,6 +10,7 @@ use App\Services\FriendshipService;
 use App\Services\PostPresenter;
 use App\Support\Plugins\Plugins;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
@@ -53,12 +54,14 @@ class ReadingController extends Controller
         return response()->json(['later' => $on, 'count' => DB::table('read_later')->where('user_id', $user->id)->count()]);
     }
 
-    public function alerts(Request $request, KeywordAlerts $alerts): Response|JsonResponse
+    public function alerts(Request $request, KeywordAlerts $alerts): RedirectResponse|JsonResponse
     {
         app(Plugins::class)->ensure('keyword_alerts');
-        $data = ['keywords' => $alerts->for($request->user()), 'max' => KeywordAlerts::MAX];
 
-        return $request->wantsJson() ? response()->json($data) : Inertia::render('settings/keyword-alerts', $data);
+        // На сайті «Слова» — частина сторінки сповіщень.
+        return $request->wantsJson()
+            ? response()->json(['keywords' => $alerts->for($request->user()), 'max' => KeywordAlerts::MAX])
+            : to_route('notifications.settings');
     }
 
     public function addAlert(Request $request, KeywordAlerts $alerts): JsonResponse
