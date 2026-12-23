@@ -293,7 +293,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 Glass(
                   padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
                   child: Column(children: [
-                    _link(LucideIcons.link2, tr('Зв’язки й дані'), '/settings/connections', hint: tr('Telegram, Discord, сервери, мої дані')),
+                    _link(LucideIcons.link2, tr('Зв’язки й дані'), '/settings/connections', hint: tr('Google, Discord, Steam, мої дані')),
                     _link(LucideIcons.appWindow, tr('Підключені застосунки'), '/settings/connected-apps'),
                     _link(LucideIcons.usersRound, tr('Сімейний план GameCon+'), '/settings/household'),
                     _link(LucideIcons.shieldCheck, tr('Батьківський контроль'), '/settings/parental'),
