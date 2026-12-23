@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Models\User;
 use App\Services\EventCalendar;
 use App\Services\FriendshipService;
+use App\Services\Leadership\LeaderDesk;
 use App\Services\Messenger;
 use App\Services\Moments\ClipOfWeek;
 use App\Services\Quests\DailyQuests;
@@ -59,6 +60,7 @@ class WidgetApiController extends ApiController
             'playing' => $playing,
             'quests' => $quests,
             'season' => $season,
+            'leader' => app(LeaderDesk::class)->waiting($user),
             // «Кліп тижня в іграх» — блок у лобі застосунку.
             'clip_games' => $modules->enabled('moments') && app(Plugins::class)->on('clip_of_week_games')
                 ? Cache::remember('widgets:clip-games', 600, fn () => app(ClipOfWeek::class)->lobby()) : [],

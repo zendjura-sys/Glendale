@@ -14,7 +14,7 @@ class RequireLeader2fa
     {
         $user = $request->user();
         if ($user !== null && SecurityCheck::leaderNeeds2fa($user)) {
-            $message = 'Увімкніть двофакторний захист або ключ доступу в налаштуваннях безпеки — без нього лідер не може видалити чи передати сім’ю або сервер.';
+            $message = 'Увімкніть двофакторний захист або ключ доступу в налаштуваннях безпеки — без нього лідер не може видалити чи передати сім’ю, клан, спільноту або сервер.';
             if ($request->expectsJson()) {
                 return response()->json(['message' => $message, 'errors' => ['two_factor' => [$message]]], 403);
             }

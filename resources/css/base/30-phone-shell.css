@@ -56,9 +56,12 @@
         color: var(--gc-text-primary, var(--foreground)) !important;
         box-shadow: none !important;
     }
-    :is(.ios-header-search input, .ios-header-search svg),
-    :is(.input-glass, .gc-glass-input, .ios-header-search input)::placeholder {
+    .ios-header-search :is(input, svg) {
         color: inherit !important;
+    }
+    /* Підказка тихіша за введений текст, але читна (≥4,5:1), інакше поле здається заповненим. */
+    :is(.input-glass, .gc-glass-input, .ios-header-search input)::placeholder {
+        color: color-mix(in srgb, currentColor 66%, transparent) !important;
     }
     :is(.input-glass, .ios-header-search, .gc-glass-input):focus-within {
         outline: 2px solid var(--gc-accent, #4884ef) !important;

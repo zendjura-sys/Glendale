@@ -9,6 +9,7 @@ use App\Notifications\CommunityActivity;
 use App\Services\Chat\ChatBots;
 use App\Services\Communities\CommunityChannels;
 use App\Services\Communities\RaidGuard;
+use App\Services\Leadership\Groups;
 use App\Support\Plugins\Plugins;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
@@ -81,6 +82,9 @@ class CommunityService
     public function join(Community $community, User $user, bool $invited = false, ?string $password = null, array $answers = []): string
     {
         $existing = $community->membershipFor($user);
+        if (! $existing?->isActive() && ! $user->isStaff() && app(Groups::class)->blocked($community, $user)) {
+            throw ValidationException::withMessages(['community' => 'Вас внесено до чорного списку спільноти.']);
+        }
         // Під час нальоту вступають лише за заявкою — навіть із посиланням чи паролем.
         $raid = ! $community->auto_join && ! $user->isStaff() && app(RaidGuard::class)->active($community);
         // Правила при вступі: спершу «Погоджуюся з правилами» (позначка живе 2 години).
@@ -204,7 +208,7 @@ class CommunityService
     }
 
     /**
-     * Призначення ролі. Власника передає лише власник — сам стає адміністратором.
+     * Призначення ролі. Права власника передаються окремо й лише за згодою (Leadership).
      */
     public function setRole(Community $community, User $actor, User $target, string $role): void
     {
@@ -217,17 +221,11 @@ class CommunityService
 
         $isOwner = $actorRow->role === CommunityMember::ROLE_OWNER;
         abort_if($targetRow->role === CommunityMember::ROLE_OWNER, 403);
-        abort_if(in_array($role, [CommunityMember::ROLE_OWNER, CommunityMember::ROLE_ADMIN], true) && ! $isOwner, 403, 'Призначати адміністраторів може лише власник.');
+        abort_if($role === CommunityMember::ROLE_OWNER, 422);
+        abort_if($role === CommunityMember::ROLE_ADMIN && ! $isOwner, 403, 'Призначати адміністраторів може лише власник.');
         abort_if($targetRow->role === CommunityMember::ROLE_ADMIN && ! $isOwner, 403);
 
-        DB::transaction(function () use ($community, $actorRow, $targetRow, $role) {
-            if ($role === CommunityMember::ROLE_OWNER) {
-                $actorRow->update(['role' => CommunityMember::ROLE_ADMIN]);
-                $community->update(['owner_id' => $targetRow->user_id]);
-            }
-
-            $targetRow->update(['role' => $role]);
-        });
+        $targetRow->update(['role' => $role]);
     }
 
     public function canView(Community $community, ?User $user, ?CommunityMember $membership = null): bool

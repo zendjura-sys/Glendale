@@ -90,6 +90,7 @@ use App\Http\Controllers\HubController;
 use App\Http\Controllers\HumanCheckController;
 use App\Http\Controllers\IdeaController;
 use App\Http\Controllers\InviteLinkController;
+use App\Http\Controllers\LeaderController;
 use App\Http\Controllers\LegalController;
 use App\Http\Controllers\LevelController;
 use App\Http\Controllers\ListenPartyController;
@@ -1269,6 +1270,7 @@ Route::middleware(['auth', 'verified.site', 'parental', 'uploads'])->group(funct
             Route::post('members/{member}', [ClanController::class, 'member'])->whereNumber('member')->name('members.update');
             Route::post('members/{member}/nudge', [ClanController::class, 'nudge'])->whereNumber('member')->middleware('throttle:20,1')->name('members.nudge');
             Route::post('settings', [ClanController::class, 'update'])->name('update');
+            Route::put('settings/jar', [ClanController::class, 'jar'])->name('jar');
             Route::post('ai/rules', [ClanController::class, 'aiRules'])->middleware('throttle:10,1')->name('ai.rules');
             Route::post('ai/ranks', [ClanController::class, 'aiRanks'])->middleware('throttle:10,1')->name('ai.ranks');
             Route::delete('/', [ClanController::class, 'destroy'])->name('destroy');
@@ -1308,6 +1310,17 @@ Route::middleware(['auth', 'verified.site', 'parental', 'uploads'])->group(funct
 
     // «Перекласти» під записами, коментарями й повідомленнями (DeepL).
     Route::post('translate', TranslateController::class)->middleware('throttle:60,1')->name('translate');
+
+    // Панель лідера: сім’ї, клани й спільноти разом; зміна лідера за згодою.
+    Route::prefix('leader')->name('leader.')->group(function () {
+        Route::get('/', [LeaderController::class, 'index'])->name('index');
+        Route::post('requests/{leadership}/{action}', [LeaderController::class, 'decide'])->whereNumber('leadership')->whereIn('action', ['accept', 'decline', 'cancel'])->middleware('throttle:20,1')->name('decide');
+        Route::post('{kind}/{id}/claim', [LeaderController::class, 'claim'])->whereIn('kind', ['family', 'clan', 'community'])->whereNumber('id')->middleware('throttle:10,1')->name('claim');
+        Route::post('{kind}/{id}/people/{user:id}', [LeaderController::class, 'answer'])->whereIn('kind', ['family', 'clan', 'community'])->whereNumber(['id', 'user'])->middleware('throttle:60,1')->name('answer');
+        Route::post('{kind}/{id}/people/{user:id}/nudge', [LeaderController::class, 'nudge'])->whereIn('kind', ['family', 'clan', 'community'])->whereNumber(['id', 'user'])->middleware('throttle:20,1')->name('nudge');
+        Route::post('{kind}/{id}/blocks', [LeaderController::class, 'block'])->whereIn('kind', ['family', 'clan', 'community'])->whereNumber('id')->middleware('throttle:20,1')->name('block');
+        Route::delete('{kind}/{id}/blocks/{user:id}', [LeaderController::class, 'unblock'])->whereIn('kind', ['family', 'clan', 'community'])->whereNumber(['id', 'user'])->name('unblock');
+    });
 
     // Календар подій: сім’ї, клани, сервери, ігри.
     Route::prefix('events')->name('events.')->middleware('module:events')->group(function () {

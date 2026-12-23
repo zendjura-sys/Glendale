@@ -1,3 +1,4 @@
+import { DonationJarCard, DonationJarForm } from '@/components/gc/donation-jar';
 import { SubscriptionMark } from '@/components/gc/subscription-mark';
 import { formatText } from '@/components/gc/inline-format';
 import { useChatHub } from '@/components/gc/space-navigation';
@@ -61,6 +62,8 @@ import { GroupBots } from '@/components/bots/group-bots';
 
 import { SectionTiles } from '@/components/families/section-tiles';
 import type { Live, SectionTab } from '@/components/families/section-tiles';
+import { JoinGuide } from '@/components/leader/join-guide';
+import { LeadershipCard } from '@/components/leader/leadership-card';
 import { JoinForm } from '@/components/clans/page/join-form';
 import { MvpCard } from '@/components/clans/page/mvp-card';
 import { NewsTab } from '@/components/clans/page/news-tab';
@@ -368,6 +371,10 @@ export default function ClanShow(props: Props) {
                             </LiveBlock>
                         )}
                     </div>
+                    <DonationJarCard
+                        jar={props.donation}
+                        title={tr('Підтримати клан')}
+                    />
                     {!me && (
                         <p className="text-center text-sm text-white/45">
                             {tr(
@@ -491,6 +498,17 @@ export default function ClanShow(props: Props) {
                     }
                     input={{ clan_id: clan.id }}
                 />
+            )}
+            {tab === 'settings' && props.jar && (
+                <Card title={tr('Банка')} icon={Coins}>
+                    <DonationJarForm
+                        action={`${base}/settings/jar`}
+                        initial={props.jar}
+                        hint={tr(
+                            'Картка «Підтримати» зі збором з’явиться на сторінці клану.',
+                        )}
+                    />
+                </Card>
             )}
             {tab === 'settings' && props.settings && me?.is_owner && (
                 <CommunityVerification
@@ -787,6 +805,15 @@ export default function ClanShow(props: Props) {
                     )}
                 </div>
             </div>
+
+            <LeadershipCard state={props.leadership} />
+            {!me && !application && (
+                <JoinGuide
+                    kind="clan"
+                    mode={clan.is_recruiting ? clan.join_mode : 'closed'}
+                    className="mb-4"
+                />
+            )}
 
             {/* Розділи — ті самі картки-картинки, що й у сім’ї: розкриваються просто тут. */}
             {cards.length > 0 && (

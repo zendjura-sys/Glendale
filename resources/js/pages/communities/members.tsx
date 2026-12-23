@@ -119,7 +119,7 @@ export default function CommunityMembers({
             role === 'owner' &&
             !window.confirm(
                 tr(
-                    'Передати права власника {name}? Ви станете адміністратором.',
+                    'Запропонувати лідерство {name}? Лідер зміниться, лише коли людина погодиться.',
                     { name: member.name },
                 ),
             )

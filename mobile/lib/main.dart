@@ -40,6 +40,7 @@ import 'developer.dart';
 import 'downloads.dart';
 import 'families.dart';
 import 'discussions.dart';
+import 'leader.dart';
 import 'i18n.dart';
 import 'extras.dart';
 import 'security_center.dart';
@@ -853,6 +854,7 @@ GoRouter buildRouter({required Session session, required TrackPlayer player, req
               ),
             ],
           ),
+          GoRoute(path: '/leader', builder: (_, _) => const LeaderScreen()),
           GoRoute(path: '/hall-of-fame', builder: (_, _) => const HallOfFameScreen()),
           GoRoute(path: '/my-center', builder: (_, _) => MyCenterScreen(session: session)),
           GoRoute(path: '/notifications', builder: (_, _) => const NotificationsScreen()),

@@ -1,3 +1,5 @@
+import { LeadershipCard } from '@/components/leader/leadership-card';
+import type { LeadershipState } from '@/components/leader/leadership-card';
 import { thumb } from '@/lib/thumb';
 import { Discussions } from '@/components/discussions/discussions';
 import { OnboardingCard } from '@/components/families/onboarding-card';
@@ -57,6 +59,7 @@ import { SharedCollectionsPanel } from '@/components/profile/shared-collections'
 import type { WeeklyGoal } from '@/components/families/weekly-goals';
 
 type Props = FamilyShellProps & {
+    leadership?: LeadershipState | null;
     onboarding?: OnboardingCardData | null;
     welcome?: FamilyWelcome | null;
     newbie?: NewbieProgress | null;
@@ -308,6 +311,7 @@ export default function FamilyOverview(props: Props) {
                     </LiveBlock>
                 )}
 
+                <LeadershipCard state={props.leadership} className="" />
                 {props.onboarding && (
                     <LiveBlock wide badge={tr('Перші кроки')} tone="accent">
                         <OnboardingCard base={base} data={props.onboarding} />

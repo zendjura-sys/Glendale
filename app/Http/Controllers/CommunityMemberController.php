@@ -10,6 +10,7 @@ use App\Services\Communities\CommunityPermissions;
 use App\Services\Communities\RaidGuard;
 use App\Services\CommunityService;
 use App\Services\FriendshipService;
+use App\Services\Leadership\Leadership;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -104,12 +105,17 @@ class CommunityMemberController extends Controller
             'role' => ['required', Rule::in([CommunityMember::ROLE_OWNER, CommunityMember::ROLE_ADMIN, CommunityMember::ROLE_EDITOR, CommunityMember::ROLE_MEMBER])],
         ]);
 
-        $this->communities->setRole($community, $request->user(), $user, $data['role']);
-        CommunityLog::record($community, $request->user(), 'member.role', $user, ['owner' => 'Власник', 'admin' => 'Адміністратор', 'editor' => 'Редактор', 'member' => 'Учасник'][$data['role']] ?? $data['role']);
+        if ($data['role'] === CommunityMember::ROLE_OWNER) {
+            app(Leadership::class)->offer($community, $request->user(), $user);
+            Inertia::flash('toast', ['type' => 'success', 'message' => "Пропозицію надіслано {$user->name}. Власник зміниться, щойно людина погодиться."]);
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => $data['role'] === CommunityMember::ROLE_OWNER
-            ? "Права власника передано {$user->name}."
-            : 'Роль оновлено.']);
+            return back();
+        }
+
+        $this->communities->setRole($community, $request->user(), $user, $data['role']);
+        CommunityLog::record($community, $request->user(), 'member.role', $user, ['admin' => 'Адміністратор', 'editor' => 'Редактор', 'member' => 'Учасник'][$data['role']] ?? $data['role']);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Роль оновлено.']);
 
         return back();
     }

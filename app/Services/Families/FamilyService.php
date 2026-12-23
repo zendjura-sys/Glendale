@@ -262,24 +262,6 @@ class FamilyService
         $this->audit->log($family, 'MEMBER_UPDATE', $actor, $target, ['from' => $before, 'to' => ['nickname' => $nickname, 'static_id' => $staticId]]);
     }
 
-    public function transfer(Family $family, FamilyMember $owner, FamilyMember $target): void
-    {
-        if ($owner->user_id !== $family->owner_id || ! $target->isActive() || $target->id === $owner->id) {
-            throw ValidationException::withMessages(['member_id' => 'Лідерство можна передати лише активному учаснику.']);
-        }
-
-        DB::transaction(function () use ($family, $owner, $target) {
-            $owner->update(['rank' => Family::DEPUTY_RANK]);
-            $target->update(['rank' => Family::LEADER_RANK, 'duties' => null]);
-            $family->update(['owner_id' => $target->user_id]);
-            $this->audit->log($family, 'RANK_UPDATE', $owner, $target, ['transfer' => true, 'from' => $owner->displayName(), 'to' => $target->displayName()]);
-        });
-
-        $this->gate->forget();
-        $this->chat->ensure($family);
-        $this->chat->announce($family, "👑 Лідерство передано: {$target->displayName()}.");
-    }
-
     /**
      * Рішення платформи (суперадмін) щодо статусу сім’ї.
      */

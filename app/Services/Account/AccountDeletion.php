@@ -4,16 +4,14 @@ namespace App\Services\Account;
 
 use App\Models\BroadcastRecording;
 use App\Models\Clan;
-use App\Models\ClanMember;
 use App\Models\Community;
-use App\Models\CommunityMember;
 use App\Models\Family;
-use App\Models\FamilyMember;
 use App\Models\PlusRenewal;
 use App\Models\User;
 use App\Notifications\AccountDeletionNotice;
 use App\Services\Auth\AccountSecurity;
 use App\Services\Broadcasts\Recordings;
+use App\Services\Leadership\Leadership;
 use App\Services\Media\ImageThumbs;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\Cache;
@@ -167,36 +165,19 @@ class AccountDeletion
         Log::info('account: deleted', ['user' => $id, 'files' => count($files['public']) + count($files['local'])]);
     }
 
-    /** Спільнота, клан і сім’я живуть далі: власником стає найстарший за посадою, потім за часом. */
+    /** Спільнота, клан і сім’я живуть далі: лідером стає той, кому пропонували, або старший з активних. */
     private function handOver(User $user): void
     {
-        foreach (Community::query()->where('owner_id', $user->id)->get() as $community) {
-            $next = CommunityMember::query()->where('community_id', $community->id)->where('user_id', '!=', $user->id)
-                ->where('status', CommunityMember::STATUS_ACTIVE)
-                ->orderByRaw("case role when 'admin' then 0 when 'editor' then 1 else 2 end")->orderBy('id')->first();
-            if ($next === null) {
-                $community->delete();
-
-                continue;
-            }
-            $next->update(['role' => CommunityMember::ROLE_OWNER]);
-            $community->update(['owner_id' => $next->user_id]);
-        }
-        foreach (Clan::query()->where('owner_id', $user->id)->get() as $clan) {
-            $next = ClanMember::query()->where('clan_id', $clan->id)->where('user_id', '!=', $user->id)
-                ->where('status', ClanMember::STATUS_ACTIVE)->orderByDesc('rank')->orderBy('id')->first();
-            // Без учасників клан зникає разом із власником (каскад у базі).
-            if ($next !== null) {
-                $next->update(['rank' => Clan::LEADER_RANK]);
-                $clan->update(['owner_id' => $next->user_id]);
-            }
-        }
-        foreach (Family::query()->where('owner_id', $user->id)->get() as $family) {
-            $next = FamilyMember::query()->where('family_id', $family->id)->whereNotNull('user_id')->where('user_id', '!=', $user->id)
-                ->where('status', FamilyMember::STATUS_ACTIVE)->orderByDesc('rank')->orderBy('id')->first();
-            if ($next !== null) {
-                $next->update(['rank' => Family::LEADER_RANK, 'duties' => null]);
-                $family->update(['owner_id' => $next->user_id]);
+        $leadership = app(Leadership::class);
+        foreach ([Community::class, Clan::class, Family::class] as $model) {
+            foreach ($model::query()->where('owner_id', $user->id)->get() as $group) {
+                $next = $leadership->successor($group, $user->id);
+                if ($next !== null) {
+                    $leadership->inherit($group, $next);
+                } elseif ($group instanceof Community) {
+                    $group->delete();
+                }
+                // Без учасників клан зникає разом із власником (каскад у базі), сім’я лишається без лідера.
             }
         }
     }

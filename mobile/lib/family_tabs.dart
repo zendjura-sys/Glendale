@@ -994,7 +994,7 @@ class _MembersTabState extends State<MembersTab> {
         final decision = await askProbation(context, member['probation'] is Map ? mapOf(member['probation']) : null);
         if (decision != null && mounted) await ctx.act(context, () => ctx.api.post('$path/probation', decision), keep: const {'tab': 'members'});
       case 'transfer':
-        if (await confirm(context, tr('Передати лідерство {v}?', {'v': member['display']}), text: tr('Ви залишитеся в сім’ї з рангом заступника.'), action: tr('Передати'), danger: true) && mounted) {
+        if (await confirm(context, tr('Запропонувати лідерство {name}?', {'name': member['display']}), text: tr('Лідер зміниться, лише коли людина погодиться.'), action: tr('Запропонувати'), danger: true) && mounted) {
           await ctx.act(context, () => ctx.api.post('$path/transfer'));
         }
       case 'kick':

@@ -1,7 +1,14 @@
 import { thumb } from '@/lib/thumb';
 import { formatText } from '@/components/gc/inline-format';
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { ArrowLeft, Clock3, ShieldCheck, UserPlus, Users } from 'lucide-react';
+import {
+    ArrowLeft,
+    Clock3,
+    Lock,
+    ShieldCheck,
+    UserPlus,
+    Users,
+} from 'lucide-react';
 import { DonationJarCard } from '@/components/gc/donation-jar';
 import type { DonationJar } from '@/components/gc/donation-jar';
 import { FamilyLogo } from '@/components/families/family-logo';
@@ -11,24 +18,30 @@ import {
     RankBadge,
     textareaClass,
 } from '@/components/families/ui';
+import { JoinGuide } from '@/components/leader/join-guide';
+import { EmptyState } from '@/components/gc/widget';
 import { UserAvatar } from '@/components/gc/user-avatar';
 import { ServerIcon } from '@/components/servers/server-icon';
 import { Field, inputClass } from '@/components/servers/server-form';
 import { formatDate } from '@/lib/format';
-import { cn, formText } from '@/lib/utils';
+import { cn } from '@/lib/utils';
 import type { FamilyCard, MemberCard } from '@/types';
 import { tr } from '@/lib/i18n';
 
 type Props = {
-    family: FamilyCard & { description: string | null; created_at: string };
+    family: Omit<FamilyCard, 'members_count'> & {
+        members_count: number | null;
+        description: string | null;
+        created_at: string;
+    };
     leaders: MemberCard[];
     application: {
         status: 'pending' | 'active' | 'left' | 'kicked' | 'declined';
         display: string;
         left_at: string | null;
     } | null;
-    blocked: { username: string; name: string }[];
-    can_block: boolean;
+    /** Закрита сім’я: лише назва, сервер і стан набору. */
+    minimal: boolean;
     /** Анкета сім’ї: питання, на які відповідає кандидат. */
     questions?: { id: string; text: string; required: boolean }[];
     /** Статут і тест за ним (без правильних відповідей). */
@@ -45,8 +58,7 @@ export default function FamilyPublic({
     family,
     leaders,
     application,
-    blocked,
-    can_block,
+    minimal,
     donation,
     questions = [],
     charter,
@@ -96,14 +108,14 @@ export default function FamilyPublic({
                             <div className="size-full bg-[radial-gradient(120%_120%_at_0%_0%,#38bdf855,transparent_55%),radial-gradient(120%_120%_at_100%_0%,#2f7bff66,transparent_60%),linear-gradient(135deg,#0b0f1d,#141a33)]" />
                         )}
                     </div>
-                    <div className="relative -mt-14 flex flex-wrap items-end gap-4 px-5 pb-5 sm:px-7">
+                    <div className="relative flex flex-wrap items-start gap-4 px-5 pb-5 sm:px-7">
                         <FamilyLogo
                             family={family}
                             size="xl"
-                            className="ring-4 ring-(--gc-l1)"
+                            className="-mt-12 ring-4 ring-(--gc-l1)"
                         />
-                        <div className="min-w-0 flex-1">
-                            <h1 className="flex flex-wrap items-center gap-2 font-display text-3xl font-bold text-white">
+                        <div className="min-w-[14rem] flex-1 pt-3">
+                            <h1 className="flex flex-wrap items-center gap-2 font-display text-2xl font-bold text-white sm:text-3xl">
                                 <span className="text-amber-400">
                                     [{family.tag}]
                                 </span>
@@ -126,12 +138,14 @@ export default function FamilyPublic({
                                         {family.server.name}
                                     </Link>
                                 )}
-                                <span className="flex items-center gap-1">
-                                    <Users className="size-4" />
-                                    {tr('{n} учасників', {
-                                        n: family.members_count,
-                                    })}
-                                </span>
+                                {family.members_count !== null && (
+                                    <span className="flex items-center gap-1">
+                                        <Users className="size-4" />
+                                        {tr('{n} учасників', {
+                                            n: family.members_count,
+                                        })}
+                                    </span>
+                                )}
                                 <span>
                                     {tr('з')} {formatDate(family.created_at)}
                                 </span>
@@ -142,6 +156,24 @@ export default function FamilyPublic({
 
                 <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_360px]">
                     <div className="space-y-4">
+                        {minimal ? (
+                            <EmptyState
+                                icon={Lock}
+                                title={tr('Це закрита сім’я')}
+                                text={tr(
+                                    'Склад, опис і справи бачать лише свої. Вступити можна за запрошенням від керівництва.',
+                                )}
+                            />
+                        ) : (
+                            <JoinGuide
+                                kind="family"
+                                mode={
+                                    working && family.is_recruiting
+                                        ? 'request'
+                                        : 'closed'
+                                }
+                            />
+                        )}
                         {family.description && (
                             <section className="gc-solid rounded-2xl p-3.5">
                                 <h2 className="mb-2 font-display font-semibold text-white">
@@ -156,36 +188,38 @@ export default function FamilyPublic({
                             jar={donation}
                             title={tr('Підтримати сім’ю')}
                         />
-                        <section className="gc-solid rounded-2xl p-3.5">
-                            <h2 className="mb-3 font-display font-semibold text-white">
-                                {tr('Керівництво')}
-                            </h2>
-                            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                                {leaders.map((m) => (
-                                    <div
-                                        key={m.id}
-                                        className="gc-solid-2 flex items-center gap-3 rounded-2xl p-2.5"
-                                    >
-                                        <UserAvatar
-                                            user={{
-                                                name: m.nickname,
-                                                avatar_url: m.avatar_url,
-                                            }}
-                                            size="sm"
-                                        />
-                                        <div className="min-w-0">
-                                            <div className="font-mono text-sm break-words text-white">
-                                                {m.display}
-                                            </div>
-                                            <RankBadge
-                                                rank={m.rank}
-                                                title={m.rank_title}
+                        {leaders.length > 0 && (
+                            <section className="gc-solid rounded-2xl p-3.5">
+                                <h2 className="mb-3 font-display font-semibold text-white">
+                                    {tr('Керівництво')}
+                                </h2>
+                                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                                    {leaders.map((m) => (
+                                        <div
+                                            key={m.id}
+                                            className="gc-solid-2 flex items-center gap-3 rounded-2xl p-2.5"
+                                        >
+                                            <UserAvatar
+                                                user={{
+                                                    name: m.nickname,
+                                                    avatar_url: m.avatar_url,
+                                                }}
+                                                size="sm"
                                             />
+                                            <div className="min-w-0">
+                                                <div className="font-mono text-sm break-words text-white">
+                                                    {m.display}
+                                                </div>
+                                                <RankBadge
+                                                    rank={m.rank}
+                                                    title={m.rank_title}
+                                                />
+                                            </div>
                                         </div>
-                                    </div>
-                                ))}
-                            </div>
-                        </section>
+                                    ))}
+                                </div>
+                            </section>
+                        )}
                     </div>
 
                     <section className="gc-solid h-fit rounded-2xl p-3.5">
@@ -414,57 +448,6 @@ export default function FamilyPublic({
                             </p>
                         )}
                     </section>
-                    {can_block && (
-                        <section className="gc-solid space-y-3 rounded-2xl p-4">
-                            <h2 className="font-display text-base font-semibold text-white">
-                                {tr('Чорний список')}
-                            </h2>
-                            <form
-                                className="flex gap-2"
-                                onSubmit={(event) => {
-                                    event.preventDefault();
-                                    const data = new FormData(
-                                        event.currentTarget,
-                                    );
-                                    router.post(`/f/${family.slug}/block`, {
-                                        username: formText(data, 'username'),
-                                    });
-                                    event.currentTarget.reset();
-                                }}
-                            >
-                                <input
-                                    name="username"
-                                    placeholder={tr('Нік')}
-                                    className="input-glass h-10 flex-1 rounded-xl px-3 text-sm text-white"
-                                />
-                                <button
-                                    type="submit"
-                                    className="h-10 rounded-xl bg-white px-3 text-sm font-semibold text-black"
-                                >
-                                    {tr('Заблокувати')}
-                                </button>
-                            </form>
-                            {blocked.map((person) => (
-                                <div
-                                    key={person.username}
-                                    className="flex items-center justify-between text-sm text-white/75"
-                                >
-                                    <span>{person.name}</span>
-                                    <button
-                                        type="button"
-                                        className="text-xs text-red-400"
-                                        onClick={() =>
-                                            router.delete(
-                                                `/f/${family.slug}/block/${person.username}`,
-                                            )
-                                        }
-                                    >
-                                        {tr('Прибрати')}
-                                    </button>
-                                </div>
-                            ))}
-                        </section>
-                    )}
                 </div>
             </div>
         </>

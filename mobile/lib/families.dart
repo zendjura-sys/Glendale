@@ -29,6 +29,7 @@ import 'voice_room.dart';
 import 'listen_rooms.dart';
 import 'widgets.dart';
 import 'group_features.dart';
+import 'leader.dart';
 import 'i18n.dart';
 import 'skeletons.dart';
 import 'media_pick.dart';
@@ -1086,7 +1087,8 @@ class FamilyIdentityBanner extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
           child: Row(children: [
-            StatColumn(compact(count), plural(count, 'учасник', 'учасники', 'учасників'), icon: LucideIcons.usersRound),
+            // Закрита сім’я не каже, скільки людей у складі.
+            if (family['members_count'] != null) StatColumn(compact(count), plural(count, 'учасник', 'учасники', 'учасників'), icon: LucideIcons.usersRound),
             if (member && family['treasury'] != null)
               StatColumn(hryvniaShort(family['treasury']), tr('Скарбниця'), icon: LucideIcons.wallet)
             else if (family['is_recruiting'] == true && family['status'] != 'suspended')
@@ -1174,6 +1176,13 @@ class FamilyPublic extends StatelessWidget {
       children: [
         FamilyIdentityBanner(family: family, slug: slug),
         const SizedBox(height: 12),
+        if (data['minimal'] == true)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: EmptyState(icon: LucideIcons.lock, title: tr('Це закрита сім’я'), text: tr('Склад, опис і справи бачать лише свої. Вступити можна за запрошенням від керівництва.')),
+          )
+        else if (status != 'pending')
+          JoinGuide(kind: 'family', mode: family['is_recruiting'] == true && family['status'] != 'suspended' ? 'request' : 'closed'),
         Glass(
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             CardTitle(tr('Про сім’ю'), icon: LucideIcons.bookOpen),
@@ -1270,6 +1279,7 @@ List<Widget> overviewTab(FamilyContext ctx, {required VoidCallback onReport, req
   final lowStock = maps(data['low_stock']);
   final activity = maps(data['activity']);
   return [
+    LeadershipCard(state: data['leadership'], onChanged: ctx.reload),
     Row(children: [
       Expanded(child: MetricTile(caps: true, label: tr('Заробив за тиждень'), value: hryvniaShort(stats['week_earned']), icon: LucideIcons.trendingUp, color: green)),
       const SizedBox(width: 8),

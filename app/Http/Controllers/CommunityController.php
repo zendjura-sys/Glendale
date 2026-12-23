@@ -21,6 +21,7 @@ use App\Services\CommunityWall;
 use App\Services\Donations\MonobankJar;
 use App\Services\FriendshipService;
 use App\Services\ImageStorage;
+use App\Services\Leadership\Leadership;
 use App\Services\PhotoService;
 use App\Services\PostPresenter;
 use App\Support\Modules\ModuleManager;
@@ -263,6 +264,7 @@ class CommunityController extends Controller
                 'slow_mode' => $community->slow_mode,
             ],
             'membership' => $membership ? ['status' => $membership->status, 'role' => $membership->role] : null,
+            'leadership' => app(Leadership::class)->state($community, $viewer),
             'welcome_card' => $this->welcomeCard($community, $membership),
             'promotion' => app(Plugins::class)->on('community_promotion') && ((bool) $membership?->isAdmin() || $viewer->isStaff())
                 ? ['until' => $community->promoted_until?->isFuture() ? $community->promoted_until->toIso8601String() : null, 'price' => intdiv(app(CommunityPromotion::class)->price(), 100).' ₴', 'days' => CommunityPromotion::DAYS, 'listed' => $community->is_listed]

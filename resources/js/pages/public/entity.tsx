@@ -13,6 +13,8 @@ import { m as motion, useReducedMotion } from 'motion/react';
 import { useState } from 'react';
 import { Crumbs, LinkGroups } from '@/components/public/catalog-links';
 import type { LinkGroup } from '@/components/public/catalog-links';
+import { JoinGuide } from '@/components/leader/join-guide';
+import type { JoinMode } from '@/components/leader/join-guide';
 import { tr } from '@/lib/i18n';
 
 type Entity = {
@@ -24,6 +26,7 @@ type Entity = {
     description: string | null;
     facts: { label: string; value: string }[];
     cta: string;
+    join?: JoinMode;
     page_title?: string;
     crumbs?: { title: string; href: string }[];
     links?: LinkGroup[];
@@ -122,6 +125,14 @@ export default function PublicEntity({ entity }: { entity: Entity }) {
                             {formatText(entity.description)}
                         </p>
                     </section>
+                )}
+
+                {(entity.kind === 'family' || entity.kind === 'clan') && (
+                    <JoinGuide
+                        kind={entity.kind}
+                        mode={entity.join ?? 'request'}
+                        guest
+                    />
                 )}
 
                 <section className="gc-solid flex flex-col gap-4 rounded-3xl p-5 sm:flex-row sm:items-center sm:p-6">

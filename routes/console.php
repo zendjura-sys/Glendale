@@ -16,6 +16,7 @@ use App\Services\Communities\EventTickets;
 use App\Services\Edge\EdgeNode;
 use App\Services\Feed\PostArchive;
 use App\Services\HallOfFame;
+use App\Services\Leadership\Leadership;
 use App\Services\ParentalControl;
 use App\Services\Profile\UserRoles;
 use App\Services\Quality\AppErrors;
@@ -126,6 +127,8 @@ Schedule::command('streams:check')->everyThreeMinutes()->withoutOverlapping(10)-
 Schedule::call(fn () => app(EventTickets::class)->settleDue())->name('community-tickets:settle')->hourlyAt(25)->withoutOverlapping();
 Schedule::call(fn () => app(AuthorSubscriptions::class)->renewDue())->name('author-subscriptions:renew')->dailyAt('06:10')->withoutOverlapping();
 // Підтримка: звернення без відповіді людини тиждень після нашої — закриваються.
+// Зміна лідера: строки пропозицій і заміна зниклого лідера.
+Schedule::call(fn () => app(Leadership::class)->tick())->name('leadership:tick')->hourlyAt(37)->withoutOverlapping();
 Schedule::call(fn () => app(SupportDesk::class)->autoClose())->name('support:auto-close')->dailyAt('05:20')->withoutOverlapping();
 
 // Щоденна резервна копія бази (зберігаються останні 14; стан — Адмінка → Система).

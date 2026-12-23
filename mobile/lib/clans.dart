@@ -24,6 +24,7 @@ import 'theme.dart';
 import 'voice_room.dart';
 import 'listen_rooms.dart';
 import 'widgets.dart';
+import 'leader.dart';
 import 'i18n.dart';
 import 'skeletons.dart';
 import 'pack_plus.dart';
@@ -635,6 +636,8 @@ class _ClanScreenState extends State<ClanScreen> {
         ],
         const SizedBox(height: 12),
         if (current == 'overview' || liveTab != null) ...[
+          LeadershipCard(state: d['leadership'], onChanged: _load),
+          if (me == null && d['application'] == null) JoinGuide(kind: 'clan', mode: clan['is_recruiting'] == true ? '${clan['join_mode']}' : 'closed'),
           ..._overview(d, clan, me, has),
           const SizedBox(height: 10),
           DiscussionsButton(type: 'clan', id: intOf(clan['id']), title: text(clan['display_name'])),
@@ -1023,7 +1026,7 @@ class _ClanScreenState extends State<ClanScreen> {
                     final name = text(mapOf(m['user'])['name']) ?? '';
                     if (value.startsWith('rank:')) return act(m, 'rank', int.parse(value.substring(5)));
                     if (value == 'kick' && await confirm(context, tr('Виключити {name}?', {'name': name}), danger: true, action: tr('Виключити'))) return act(m, 'kick');
-                    if (value == 'transfer' && mounted && await confirm(context, tr('Передати лідерство {name}?', {'name': name}), text: tr('Ви станете офіцером, а {name} — лідером.', {'name': name}), action: tr('Передати'))) return act(m, 'transfer');
+                    if (value == 'transfer' && mounted && await confirm(context, tr('Запропонувати лідерство {name}?', {'name': name}), text: tr('Лідер зміниться, лише коли людина погодиться.'), action: tr('Запропонувати'))) return act(m, 'transfer');
                   },
                   itemBuilder: (_) => glassMenu<String>([
                     if (manage && (iAmOwner || myRank > intOf(m['rank'])))

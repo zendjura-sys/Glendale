@@ -46,6 +46,7 @@ import {
     NearbyFriends,
     nearbyFriends,
 } from '@/components/lobby/nearby-friends';
+import { LobbyLeader } from '@/components/leader/lobby-leader';
 import { LobbyClipGames } from '@/components/moments/game-vote';
 import { LobbyRecordings } from '@/components/recordings/recordings-list';
 import { LiveChips } from '@/components/gc/live-dock';
@@ -447,6 +448,17 @@ export default function Feed({
             node: () =>
                 widgets?.recordings && widgets.recordings.length > 0 ? (
                     <LobbyRecordings items={widgets.recordings} />
+                ) : null,
+        },
+        {
+            key: 'leader',
+            category: 'families',
+            sub: 'leader',
+            badge: tr('Чекають вас'),
+            tone: 'accent',
+            node: () =>
+                widgets?.leader && widgets.leader.length > 0 ? (
+                    <LobbyLeader items={widgets.leader} />
                 ) : null,
         },
         {

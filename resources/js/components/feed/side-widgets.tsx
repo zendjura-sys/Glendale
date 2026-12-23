@@ -63,6 +63,12 @@ type ContinueItem = {
     track?: TrackCard | null;
 };
 
+export type LeaderWaiting = {
+    name: string;
+    image: string | null;
+    waiting: number;
+};
+
 type SideWidgetsData = {
     continue?: ContinueItem[];
     music: { mode: 'recent' | 'new'; tracks: TrackCard[] } | null;
@@ -81,6 +87,8 @@ type SideWidgetsData = {
     recordings?: RecordingCard[] | null;
     /** Переможці «Кліпу тижня» в іграх — блок лобі для всіх. */
     clip_games?: LobbyClip[] | null;
+    /** Лідеру: де на нього чекають. */
+    leader?: LeaderWaiting[] | null;
     /** Група 10: нова картка гравця за активність і нові анонімні питання. */
     profile_social?: { cards: number; questions: number } | null;
 };

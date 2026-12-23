@@ -21,6 +21,7 @@ import 'theme.dart';
 import 'voice_room.dart';
 import 'listen_rooms.dart';
 import 'widgets.dart';
+import 'leader.dart';
 import 'i18n.dart';
 import 'skeletons.dart';
 import 'media_pick.dart';
@@ -904,6 +905,8 @@ class _CommunityScreenState extends State<CommunityScreen> {
           ),
         ),
         const SizedBox(height: 10),
+        LeadershipCard(state: data['leadership'], onChanged: _load),
+        if (membership == null) JoinGuide(kind: 'community', mode: c['privacy'] == 'closed' ? 'request' : 'open'),
         if (can['view'] == false) ...[
           DiscussionsButton(type: 'community', id: intOf(c['id']), title: text(c['name'])),
           const SizedBox(height: 12),
@@ -1257,7 +1260,7 @@ class _CommunityMembersScreenState extends State<CommunityMembersScreen> {
       if (await confirm(context, tr('Видалити {v}?', {'v': member['name']}), action: tr('Видалити'), danger: true)) await _act(() => api.delete(Api.site('/c/${widget.slug}/members/$username')));
     } else if (choice.startsWith('role:')) {
       final role = choice.substring(5);
-      if (role == 'owner' && !await confirm(context, tr('Передати спільноту {v}?', {'v': member['name']}), text: tr('Ви станете адміністратором, а власником — цей учасник.'), action: tr('Передати'), danger: true)) return;
+      if (role == 'owner' && !await confirm(context, tr('Запропонувати лідерство {name}?', {'name': member['name']}), text: tr('Лідер зміниться, лише коли людина погодиться.'), action: tr('Запропонувати'), danger: true)) return;
       await _act(() => api.patch(Api.site('/c/${widget.slug}/members/$username'), {'role': role}));
     }
   }

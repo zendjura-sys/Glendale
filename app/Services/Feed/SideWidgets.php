@@ -16,6 +16,7 @@ use App\Services\Broadcasts\LiveCastService;
 use App\Services\Broadcasts\Recordings;
 use App\Services\Cinema\AiPicks;
 use App\Services\Games\Giveaways;
+use App\Services\Leadership\LeaderDesk;
 use App\Services\Moments\ClipOfWeek;
 use App\Services\Music\MusicCatalog;
 use App\Services\Profile\PlayerCards;
@@ -52,6 +53,8 @@ class SideWidgets
                 ? Cache::remember('widgets:clip-games', 600, fn () => app(ClipOfWeek::class)->lobby()) : null,
             'recordings' => $plugins->on('broadcast_recordings') && ($plugins->on('livecast') || $plugins->on('live_shows'))
                 ? $this->recordings($plugins) : null,
+            // Лідеру: де чекають заявки, звіти чи записи на перевірку.
+            'leader' => app(LeaderDesk::class)->waiting($user),
             // Група 10: нова картка гравця чекає (за активність) і непрочитані анонімні питання.
             'profile_social' => $modules->enabled('profile') ? [
                 'cards' => $plugins->on('player_cards') ? app(PlayerCards::class)->quota($user)['available'] : 0,

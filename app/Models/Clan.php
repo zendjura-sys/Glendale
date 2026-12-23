@@ -40,6 +40,8 @@ use Illuminate\Support\Str;
  * @property int $treasury
  * @property int $members_count
  * @property int|null $conversation_id
+ * @property string|null $donation_jar
+ * @property string|null $donation_note
  * @property-read string|null $logo_url
  * @property-read string $display_name
  */

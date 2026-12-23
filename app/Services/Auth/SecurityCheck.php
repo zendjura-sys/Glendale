@@ -3,6 +3,8 @@
 namespace App\Services\Auth;
 
 use App\Models\ApiToken;
+use App\Models\Clan;
+use App\Models\Community;
 use App\Models\DeveloperApp;
 use App\Models\DeveloperToken;
 use App\Models\Family;
@@ -26,10 +28,15 @@ class SecurityCheck
         return $user->two_factor_confirmed_at !== null || $user->passkeys()->exists();
     }
 
-    /** Лідер сім’ї чи власник сервера — для них 2FA обов’язковий на небезпечних діях. */
+    /** Від скількох учасників клан чи спільнота вважається великою. */
+    public const BIG_GROUP = 10;
+
+    /** Лідер сім’ї, великого клану чи спільноти або власник сервера — для них 2FA обов’язковий на небезпечних діях. */
     public static function isLeader(User $user): bool
     {
         return Family::query()->where('owner_id', $user->id)->exists()
+            || Clan::query()->where('owner_id', $user->id)->where('members_count', '>=', self::BIG_GROUP)->exists()
+            || Community::query()->where('owner_id', $user->id)->where('members_count', '>=', self::BIG_GROUP)->exists()
             || GtaServer::query()->where('owner_id', $user->id)->exists();
     }
 

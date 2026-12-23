@@ -733,8 +733,8 @@ function MemberDialog({
                     onClick={() =>
                         confirm(
                             tr(
-                                'Передати лідерство {display}? Ви станете заступником (ранг 9).',
-                                { display: member.display },
+                                'Запропонувати лідерство {name}? Лідер зміниться, лише коли людина погодиться.',
+                                { name: member.display },
                             ),
                         ) &&
                         router.post(

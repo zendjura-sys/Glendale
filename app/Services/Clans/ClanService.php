@@ -13,6 +13,7 @@ use App\Models\ConversationParticipant;
 use App\Models\Game;
 use App\Models\User;
 use App\Services\ImageStorage;
+use App\Services\Leadership\Groups;
 use App\Services\Messenger;
 use App\Services\Partners\Packs;
 use Illuminate\Http\UploadedFile;
@@ -122,6 +123,9 @@ class ClanService
      */
     public function join(Clan $clan, User $user, ?string $note, ?string $nickname, ?array $answers = null, bool $invited = false): ClanMember
     {
+        if (app(Groups::class)->blocked($clan, $user)) {
+            throw ValidationException::withMessages(['clan' => 'Вас внесено до чорного списку клану.']);
+        }
         $existing = ClanMember::query()->where('clan_id', $clan->id)->where('user_id', $user->id)->first();
         if ($existing && in_array($existing->status, [ClanMember::STATUS_ACTIVE, ClanMember::STATUS_PENDING], true)) {
             throw ValidationException::withMessages(['clan' => $existing->status === ClanMember::STATUS_ACTIVE ? 'Ви вже в цьому клані.' : 'Заявку вже надіслано.']);
@@ -213,19 +217,6 @@ class ClanService
         }
         $member->update(['rank' => $rank]);
         $this->log($clan, $actor->user, 'rank', ($member->user->name ?? '').' → '.$clan->rankTitle($rank));
-        $this->syncChat($clan);
-    }
-
-    public function transfer(Clan $clan, ClanMember $actor, ClanMember $member): void
-    {
-        abort_unless($actor->user_id === $clan->owner_id, 403, 'Передати лідерство може лише засновник.');
-        abort_unless($member->clan_id === $clan->id && $member->status === ClanMember::STATUS_ACTIVE && $member->id !== $actor->id, 404);
-        DB::transaction(function () use ($clan, $actor, $member) {
-            $clan->update(['owner_id' => $member->user_id]);
-            $member->update(['rank' => Clan::LEADER_RANK]);
-            $actor->update(['rank' => Clan::LEADER_RANK - 1]);
-        });
-        $this->log($clan, $actor->user, 'transfer', 'Лідерство передано '.($member->user->name ?? ''));
         $this->syncChat($clan);
     }
 

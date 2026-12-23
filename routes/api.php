@@ -96,6 +96,7 @@ use App\Http\Controllers\HelpController;
 use App\Http\Controllers\HubController;
 use App\Http\Controllers\IdeaController;
 use App\Http\Controllers\InviteLinkController;
+use App\Http\Controllers\LeaderController;
 use App\Http\Controllers\LevelController;
 use App\Http\Controllers\ListenPartyController;
 use App\Http\Controllers\ListenRoomController;
@@ -1339,6 +1340,17 @@ Route::prefix('v1')->group(function () {
                 Route::put('consoles', [PlayingController::class, 'consoles'])->middleware('throttle:20,1');
                 Route::get('friends', [PlayingController::class, 'friends'])->middleware('throttle:60,1');
                 Route::post('voice', [PlayingController::class, 'voice'])->middleware(['throttle:6,1', 'module:party']);
+            });
+
+            // Панель лідера: сім’ї, клани й спільноти разом; зміна лідера за згодою.
+            Route::prefix('leader')->group(function () {
+                Route::get('/', [LeaderController::class, 'index']);
+                Route::post('requests/{leadership}/{action}', [LeaderController::class, 'decide'])->whereNumber('leadership')->whereIn('action', ['accept', 'decline', 'cancel'])->middleware('throttle:20,1');
+                Route::post('{kind}/{id}/claim', [LeaderController::class, 'claim'])->whereIn('kind', ['family', 'clan', 'community'])->whereNumber('id')->middleware('throttle:10,1');
+                Route::post('{kind}/{id}/people/{user:id}', [LeaderController::class, 'answer'])->whereIn('kind', ['family', 'clan', 'community'])->whereNumber(['id', 'user'])->middleware('throttle:60,1');
+                Route::post('{kind}/{id}/people/{user:id}/nudge', [LeaderController::class, 'nudge'])->whereIn('kind', ['family', 'clan', 'community'])->whereNumber(['id', 'user'])->middleware('throttle:20,1');
+                Route::post('{kind}/{id}/blocks', [LeaderController::class, 'block'])->whereIn('kind', ['family', 'clan', 'community'])->whereNumber('id')->middleware('throttle:20,1');
+                Route::delete('{kind}/{id}/blocks/{user:id}', [LeaderController::class, 'unblock'])->whereIn('kind', ['family', 'clan', 'community'])->whereNumber(['id', 'user']);
             });
 
             // Календар подій.

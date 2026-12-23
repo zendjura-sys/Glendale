@@ -13,6 +13,7 @@ use App\Models\FamilyReport;
 use App\Models\FamilySeason;
 use App\Models\Game;
 use App\Models\GtaServer;
+use App\Models\LeadershipRequest;
 use App\Models\PhotoAlbum;
 use App\Models\User;
 use App\Notifications\ComeBackNudge;
@@ -69,6 +70,12 @@ class EventExtrasTest extends TestCase
             'starts_at' => now()->addMinutes($minutes), 'status' => FamilyEvent::STATUS_PLANNED,
             'capacity' => $capacity, 'checkin_code' => '4821',
         ]);
+    }
+
+    private function acceptLeadership(User $user): void
+    {
+        $offer = LeadershipRequest::query()->where('user_id', $user->id)->latest('id')->firstOrFail();
+        $this->actingAs($user)->post('/leader/requests/'.$offer->id.'/accept')->assertSessionHasNoErrors();
     }
 
     private function userOf(FamilyMember $member): User
@@ -218,7 +225,10 @@ class EventExtrasTest extends TestCase
         $this->actingAs($this->leader)->post($base.$here->id.'/transfer')->assertSessionHasErrors('two_factor');
         $this->assertSame($this->leader->id, $this->family->fresh()?->owner_id);
         $this->leader->forceFill(['two_factor_confirmed_at' => now()])->save();
-        $this->actingAs($this->leader)->post($base.$here->id.'/transfer')->assertRedirect();
+        $this->actingAs($this->leader)->post($base.$here->id.'/transfer')->assertSessionHasNoErrors();
+        // Лідер лишається лідером, доки людина не погодиться.
+        $this->assertSame($this->leader->id, $this->family->fresh()?->owner_id);
+        $this->acceptLeadership($this->userOf($here));
         $this->assertSame($here->user_id, $this->family->fresh()?->owner_id);
 
         // І в клані: новий власник отримує найвищий ранг.
@@ -228,7 +238,8 @@ class EventExtrasTest extends TestCase
         $clan = Clan::query()->create(['game_id' => Game::query()->where('slug', 'counter-strike-2')->value('id'), 'slug' => 'navi', 'type' => 'clan', 'name' => 'NaVi', 'tag' => 'NAVI', 'owner_id' => $owner->id, 'features' => ['events'], 'join_mode' => 'open']);
         ClanMember::query()->create(['clan_id' => $clan->id, 'user_id' => $owner->id, 'rank' => Clan::LEADER_RANK, 'status' => ClanMember::STATUS_ACTIVE, 'joined_at' => now()]);
         $heirMember = ClanMember::query()->create(['clan_id' => $clan->id, 'user_id' => $heir->id, 'rank' => 1, 'status' => ClanMember::STATUS_ACTIVE, 'joined_at' => now()]);
-        $this->actingAs($owner)->post('/clans/navi/members/'.$heirMember->id, ['action' => 'transfer'])->assertRedirect();
+        $this->actingAs($owner)->post('/clans/navi/members/'.$heirMember->id, ['action' => 'transfer'])->assertSessionHasNoErrors();
+        $this->acceptLeadership($heir);
         $this->assertSame($heir->id, $clan->fresh()?->owner_id);
 
         $event = ClanEvent::query()->create(['clan_id' => $clan->id, 'title' => 'Рейд', 'starts_at' => now()->addHour()]);

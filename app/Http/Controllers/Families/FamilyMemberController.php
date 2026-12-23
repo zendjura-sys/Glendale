@@ -11,6 +11,7 @@ use App\Notifications\ComeBackNudge;
 use App\Services\Families\FamilyAudit;
 use App\Services\Families\FamilyNewbies;
 use App\Services\Families\FamilyService;
+use App\Services\Leadership\Leadership;
 use App\Services\Voice\VoiceRooms;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -171,11 +172,12 @@ class FamilyMemberController extends FamilyBaseController
         return back();
     }
 
-    public function transfer(Request $request, Family $family, FamilyMember $member, FamilyService $families): RedirectResponse
+    public function transfer(Request $request, Family $family, FamilyMember $member, Leadership $leadership): RedirectResponse
     {
-        $actor = $this->member($request, $family, write: true);
-        $families->transfer($family, $actor, $member);
-        Inertia::flash('toast', ['type' => 'success', 'message' => "Лідерство передано {$member->displayName()}."]);
+        $this->member($request, $family, write: true);
+        abort_unless($member->family_id === $family->id && $member->user_id !== null, 404);
+        $leadership->offer($family, $request->user(), User::query()->findOrFail($member->user_id));
+        Inertia::flash('toast', ['type' => 'success', 'message' => "Пропозицію надіслано {$member->displayName()}. Лідер зміниться, щойно людина погодиться."]);
 
         return back();
     }

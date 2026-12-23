@@ -24,6 +24,7 @@ use App\Services\Families\MemberStats;
 use App\Services\Families\WeeklyGoals;
 use App\Services\ImageStorage;
 use App\Services\InviteLinks;
+use App\Services\Leadership\Leadership;
 use App\Services\Search\SmartSearch;
 use App\Support\Modules\ModuleManager;
 use App\Support\Plugins\Plugins;
@@ -158,6 +159,7 @@ class FamilyController extends FamilyBaseController
         $can = $this->gate->abilities($member, $family);
 
         return $this->page($family, $member, 'families/overview', 'overview', [
+            'leadership' => app(Leadership::class)->state($family, $request->user()),
             'onboarding' => FamilyOnboardingController::card($family, $member),
             // Вітальний шлях лідера (одразу після створення): запрошення й текст оголошення.
             'welcome' => $request->boolean('welcome') && $can['members.manage']
@@ -343,17 +345,14 @@ class FamilyController extends FamilyBaseController
             ->map(fn (FamilyMember $m) => $m->toCard($family));
 
         $viewer = $request->user();
-        $isLeader = FamilyMember::query()->where('family_id', $family->id)->where('user_id', $viewer->id)
-            ->where('status', FamilyMember::STATUS_ACTIVE)->where('rank', '>=', Family::LEADER_RANK)->exists();
+        // Закрита сім’я (сторінку не відкрито й набору немає) показує лише назву, сервер і чи можна вступити.
+        $minimal = ! $family->setting('public.page', false) && ! $family->is_recruiting && $application?->status !== FamilyMember::STATUS_PENDING && ! $viewer->isStaff();
 
         return Inertia::render('families/public', [
-            'family' => [...$family->toCard(), 'description' => $family->description, 'created_at' => $family->created_at->toIso8601String()],
-            'leaders' => $leaders,
-            'donation' => $family->isVerified() ? Inertia::defer(fn () => app(MonobankJar::class)->card($family->donation_jar, $family->donation_note)) : null,
-            'can_block' => $isLeader && app(Plugins::class)->on('family_blacklist'),
-            'blocked' => $isLeader && app(Plugins::class)->on('family_blacklist')
-                ? User::query()->whereIn('id', DB::table('family_blocks')->where('family_id', $family->id)->pluck('user_id'))->get()->map(fn (User $user) => $user->toCard())->values()
-                : [],
+            'minimal' => $minimal,
+            'family' => [...$family->toCard(), 'members_count' => $minimal ? null : $family->members_count, 'description' => $minimal ? null : $family->description, 'created_at' => $family->created_at->toIso8601String()],
+            'leaders' => $minimal ? [] : $leaders,
+            'donation' => ! $minimal && $family->isVerified() ? Inertia::defer(fn () => app(MonobankJar::class)->card($family->donation_jar, $family->donation_note)) : null,
             'questions' => $family->applicationQuestions(),
             'charter' => [
                 'has_text' => app(FamilyCharter::class)->text($family) !== null,

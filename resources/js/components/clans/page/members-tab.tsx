@@ -166,9 +166,12 @@ export function MembersTab({
                                     type="button"
                                     onClick={() =>
                                         confirm(
-                                            tr('Передати лідерство {name}?', {
-                                                name: m.user?.name,
-                                            }),
+                                            tr(
+                                                'Запропонувати лідерство {name}? Лідер зміниться, лише коли людина погодиться.',
+                                                {
+                                                    name: m.user?.name,
+                                                },
+                                            ),
                                         ) && act(m, 'transfer')
                                     }
                                     className="text-xs text-amber-200 hover:underline"

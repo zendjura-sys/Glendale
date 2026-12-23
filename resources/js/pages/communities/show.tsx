@@ -1,3 +1,6 @@
+import { JoinGuide } from '@/components/leader/join-guide';
+import { LeadershipCard } from '@/components/leader/leadership-card';
+import type { LeadershipState } from '@/components/leader/leadership-card';
 import { thumb } from '@/lib/thumb';
 import { formatText } from '@/components/gc/inline-format';
 import { useChatHub } from '@/components/gc/space-navigation';
@@ -73,6 +76,7 @@ type Props = {
     donation?: DonationJar | null;
     membership: { status: MembershipStatus; role: CommunityRole } | null;
     welcome_card?: WelcomeCard | null;
+    leadership?: LeadershipState | null;
     promotion?: Promotion | null;
     can: {
         view: boolean;
@@ -164,6 +168,7 @@ export default function CommunityShow({
     community,
     membership,
     welcome_card,
+    leadership,
     promotion,
     can,
     stats,
@@ -528,6 +533,14 @@ export default function CommunityShow({
                 </div>
             </section>
 
+            <LeadershipCard state={leadership} className="mt-3.5" />
+            {!membership && (
+                <JoinGuide
+                    kind="community"
+                    mode={community.privacy === 'closed' ? 'request' : 'open'}
+                    className="mt-3.5"
+                />
+            )}
             {!can.view ? (
                 <div className="mt-3.5">
                     <EmptyState

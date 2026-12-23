@@ -1,3 +1,5 @@
+import type { DonationJar } from '@/components/gc/donation-jar';
+import type { LeadershipState } from '@/components/leader/leadership-card';
 import type { ClanLeagueState } from '@/components/clans/league';
 import type { ClanShift } from '@/components/clans/shifts-tab';
 
@@ -61,6 +63,10 @@ export type Props = {
         questions: string[];
     };
     me: (Member & { can: Record<string, boolean> }) | null;
+    leadership?: LeadershipState | null;
+    /** Банка Monobank клану (відкладений проп). */
+    donation?: DonationJar | null;
+    jar?: { url: string | null; note: string | null } | null;
     application: { applied_at: string } | null;
     features: Record<string, { label: string; text: string }>;
     can_staff_delete?: boolean;

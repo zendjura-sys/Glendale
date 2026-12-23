@@ -57,6 +57,8 @@ class CommunityLog extends Model
         'bot.install' => 'Додав бота',
         'bot.remove' => 'Прибрав бота',
         'message.delete' => 'Видалив повідомлення',
+        'member.block' => 'Додав до чорного списку',
+        'member.unblock' => 'Прибрав із чорного списку',
         'channel.create' => 'Створив канал',
         'channel.update' => 'Змінив канал',
         'channel.delete' => 'Видалив канал',

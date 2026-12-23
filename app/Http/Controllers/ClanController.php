@@ -22,7 +22,9 @@ use App\Services\Clans\ClanScrims;
 use App\Services\Clans\ClanService;
 use App\Services\Clans\ClanTeamStats;
 use App\Services\Clans\GuildRaids;
+use App\Services\Donations\MonobankJar;
 use App\Services\Families\FamilyAi;
+use App\Services\Leadership\Leadership;
 use App\Services\Partners\Packs;
 use App\Services\Search\SmartSearch;
 use App\Support\Plugins\Plugins;
@@ -181,6 +183,10 @@ class ClanController extends Controller
                 ))),
             ],
             'me' => $me ? [...$me->toCard($clan), 'can' => $can] : null,
+            'donation' => Inertia::defer(fn () => app(MonobankJar::class)->card($clan->donation_jar, $clan->donation_note)),
+            'jar' => $can['settings.manage'] ? ['url' => $clan->donation_jar, 'note' => $clan->donation_note] : null,
+            // Зміна лідера: пропозиція, прохання про заміну зниклого.
+            'leadership' => app(Leadership::class)->state($clan, $user),
             // «Гравець місяця»: переможець минулого місяця й голосування за поточний.
             'mvp' => $member && $clan->setting('mvp') && app(Plugins::class)->on('clan_mvp') ? app(ClanMvp::class)->state($clan, $user) : null,
             // Ліга кланів: сезон, місце й матчі клану; лідер і офіцери ведуть справи у вкладці «Ліга».
@@ -286,10 +292,10 @@ class ClanController extends Controller
             'decline' => $this->clans->decline($clan, $actor, $member),
             'kick' => $this->clans->kick($clan, $actor, $member),
             'rank' => $this->clans->setRank($clan, $actor, $member, (int) $data['rank']),
-            default => $this->clans->transfer($clan, $actor, $member),
+            default => app(Leadership::class)->offer($clan, $request->user(), User::query()->findOrFail($member->user_id)),
         };
 
-        return $this->done('Збережено.');
+        return $this->done($data['action'] === 'transfer' ? 'Пропозицію надіслано. Лідер зміниться, щойно людина погодиться.' : 'Збережено.');
     }
 
     /** Видалити клан чи гільдію: засновник або персонал сайту, з підтвердженням адресою. */
@@ -349,6 +355,24 @@ class ClanController extends Controller
         $this->clans->update($clan, $actor, $data, $request->file('logo'));
 
         return $this->done('Налаштування збережено.');
+    }
+
+    /** Банка Monobank для донатів клану (картка «Підтримати» на сторінці; лише сайт). */
+    public function jar(Request $request, Clan $clan, MonobankJar $jars): RedirectResponse
+    {
+        $actor = $this->clans->authorize($this->me($request, $clan), $clan, 'settings.manage');
+        $data = $request->validate(['url' => ['nullable', 'string', 'max:200'], 'note' => ['nullable', 'string', 'max:200']]);
+        $id = MonobankJar::clientId($data['url'] ?? null);
+        abort_if(filled($data['url'] ?? null) && $id === null, 422, 'Вставте посилання на банку Monobank: https://send.monobank.ua/jar/…');
+
+        $jars->forget($clan->donation_jar);
+        $clan->forceFill([
+            'donation_jar' => $id !== null ? MonobankJar::url($id) : null,
+            'donation_note' => filled($data['note'] ?? null) ? trim((string) $data['note']) : null,
+        ])->save();
+        $this->clans->log($clan, $actor->user, 'settings', $clan->donation_jar ? 'Додано збір коштів' : 'Збір коштів прибрано');
+
+        return $this->done($clan->donation_jar ? 'Банку збережено — картка «Підтримати» з’явилася на сторінці клану.' : 'Банку прибрано.');
     }
 
     /** ШІ-помічник: чернетка статуту клану чи гільдії (зберігає лідер звичайною формою). */
