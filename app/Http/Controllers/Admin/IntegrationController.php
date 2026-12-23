@@ -87,6 +87,22 @@ class IntegrationController extends Controller
         private readonly DeepL $deepl,
     ) {}
 
+    /**
+     * Назви підключень і їхніх полів — для пошуку по адмінці (без значень).
+     *
+     * @return list<array{label: string, words: string, android: bool}>
+     */
+    public function searchIndex(): array
+    {
+        $providers = $this->cinemaProviders();
+
+        return array_values(array_map(fn (array $p, string $key) => [
+            'label' => (string) $p['label'],
+            'words' => implode(' ', [$key, $p['description'] ?? '', ...array_column($p['fields'] ?? [], 'label')]),
+            'android' => ($p['group'] ?? null) === 'android',
+        ], $providers, array_keys($providers)));
+    }
+
     /** @return list<array<string,mixed>> */
     public function androidCards(): array
     {

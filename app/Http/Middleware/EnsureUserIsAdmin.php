@@ -23,6 +23,10 @@ class EnsureUserIsAdmin
         if ($section === null && $allowed !== [] && $request->isMethod('GET')) {
             return redirect('/admin/'.$allowed[0]);
         }
+        // Пошук сам показує лише доручені розділи.
+        if ($section === 'search' && $allowed !== []) {
+            return $next($request);
+        }
         abort_unless(StaffRoles::allows($user, $section), 403);
 
         return $next($request);

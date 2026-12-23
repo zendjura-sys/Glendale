@@ -238,4 +238,7 @@ return [
         'webhook_key' => env('UKRAINE_ALARM_WEBHOOK_KEY'),
     ],
 
+    // Кнопка «Оновити сайт» (deploy/update): тека, куди пише служба оновлення; сайт її лише читає.
+    'site_update' => ['dir' => env('SITE_UPDATE_DIR', '/var/lib/gamecon-deploy')],
+
 ];

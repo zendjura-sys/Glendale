@@ -1,6 +1,7 @@
 import * as DialogPrimitive from '@radix-ui/react-dialog';
+import { AdminSearch } from '@/components/admin/admin-search';
 import { NavigationSkeleton } from '@/components/gc/navigation-skeleton';
-import { Link, router, usePage } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import {
     ClipboardList,
     FlaskConical,
@@ -13,6 +14,7 @@ import {
     Activity,
     Filter,
     DatabaseBackup,
+    CloudDownload,
     ArrowLeft,
     Send,
     ChevronLeft,
@@ -69,7 +71,7 @@ import {
 } from 'lucide-react';
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
-import type { PropsWithChildren } from 'react';
+import type { PropsWithChildren, RefObject } from 'react';
 import { LogoMark } from '@/components/gc/logo';
 import { UserAvatar } from '@/components/gc/user-avatar';
 import { ConnectListener } from '@/components/music/connect-ui';
@@ -362,6 +364,11 @@ function groups(): { title: string; description: string; items: Item[] }[] {
                     href: '/admin/system',
                     icon: DatabaseBackup,
                 },
+                {
+                    label: tr('Оновлення сайту'),
+                    href: '/admin/update',
+                    icon: CloudDownload,
+                },
             ],
         },
         {
@@ -491,9 +498,11 @@ function NavPanel({
     rail,
     onToggle,
     onNavigate,
+    onSearch,
     layoutKey,
 }: {
     rail: boolean;
+    onSearch: () => void;
     onToggle?: () => void;
     onNavigate?: () => void;
     layoutKey: string;
@@ -501,11 +510,8 @@ function NavPanel({
     const { auth, staffSections } = usePage().props;
     const isActive = useActive();
     const reduce = useReducedMotion();
-    const [query, setQuery] = useState('');
-    const q = query.trim().toLowerCase();
     const [expanded, setExpanded] = useState<Record<string, boolean>>({});
-    const list = visibleGroups(auth.user?.is_admin, staffSections, q);
-    const first = list[0]?.items[0];
+    const list = visibleGroups(auth.user?.is_admin, staffSections);
 
     return (
         <div className="flex h-full min-h-0 flex-col">
@@ -553,42 +559,28 @@ function NavPanel({
                 </button>
             )}
 
-            {/* Пошук розділу: Enter — перейти до першого знайденого. */}
-            {rail ? (
-                <button
-                    type="button"
-                    onClick={onToggle}
-                    aria-label={tr('Пошук розділу')}
-                    title={tr('Пошук розділу')}
-                    className="mx-auto mt-5 flex size-10 items-center justify-center rounded-xl bg-[var(--vkui--color_field_background)] text-(--gc-text-2) hover:text-(--gc-text)"
-                >
-                    <Search className="size-4" />
-                </button>
-            ) : (
-                <label className="mt-5 flex h-10 items-center gap-2 rounded-xl bg-[var(--vkui--color_field_background)] px-3 ring-1 ring-[var(--vkui--color_field_border_alpha)] focus-within:ring-[var(--vkui--color_stroke_accent)]">
-                    <Search className="size-4 shrink-0 text-(--gc-text-2)" />
-                    <input
-                        type="search"
-                        data-admin-search
-                        value={query}
-                        onChange={(e) => setQuery(e.target.value)}
-                        onKeyDown={(e) => {
-                            if (e.key === 'Escape' && query) {
-                                e.stopPropagation();
-                                setQuery('');
-                            }
-                            if (e.key === 'Enter' && first) {
-                                router.visit(first.href);
-                                setQuery('');
-                                onNavigate?.();
-                            }
-                        }}
-                        placeholder={tr('Пошук розділу · Ctrl+K')}
-                        aria-label={tr('Пошук розділу')}
-                        className="min-w-0 flex-1 !border-0 !bg-transparent text-sm text-(--gc-text) placeholder:text-[var(--vkui--color_text_secondary)] focus:outline-none"
-                    />
-                </label>
-            )}
+            <button
+                type="button"
+                onClick={onSearch}
+                aria-label={tr('Пошук по адмінці')}
+                title={rail ? tr('Пошук по адмінці') : undefined}
+                className={cn(
+                    'gc-admin-field mt-5 flex h-10 shrink-0 items-center gap-2 rounded-xl text-sm text-(--gc-text-2) hover:text-(--gc-text)',
+                    rail ? 'mx-auto w-10 justify-center' : 'px-3',
+                )}
+            >
+                <Search className="size-4 shrink-0" />
+                {!rail && (
+                    <>
+                        <span className="flex-1 truncate text-left">
+                            {tr('Пошук')}
+                        </span>
+                        <kbd className="hidden rounded-md px-1.5 text-xs ring-1 ring-(--gc-hairline-strong) lg:block">
+                            Ctrl K
+                        </kbd>
+                    </>
+                )}
+            </button>
 
             <nav
                 data-lenis-prevent
@@ -600,7 +592,6 @@ function NavPanel({
                     );
                     const open =
                         rail ||
-                        !!q ||
                         (expanded[group.title] ??
                             (activeGroup || group.items[0]?.href === '/admin'));
                     return (
@@ -611,7 +602,6 @@ function NavPanel({
                                 <button
                                     type="button"
                                     aria-expanded={open}
-                                    disabled={!!q}
                                     onClick={() =>
                                         setExpanded((prev) => ({
                                             ...prev,
@@ -711,11 +701,6 @@ function NavPanel({
                         </div>
                     );
                 })}
-                {list.length === 0 && (
-                    <p className="px-3 py-4 text-sm text-(--gc-text-2)">
-                        {tr('Нічого не знайдено')}
-                    </p>
-                )}
             </nav>
 
             <div className="mt-3 space-y-2 border-t border-white/[0.06] pt-3">
@@ -755,6 +740,50 @@ function NavPanel({
     );
 }
 
+/** Вибрана вкладка видна одразу, навіть коли рядок довший за екран. */
+const showTab = (el: HTMLElement | null) => {
+    const row = el?.closest('nav');
+    if (el && row && row.scrollWidth > row.clientWidth)
+        row.scrollLeft = el.offsetLeft - 16;
+};
+
+/** Перехід із пошуку (?find=назва): прокручує до потрібного поля чи блока й на мить підсвічує. */
+function useFound(region: RefObject<HTMLDivElement | null>, url: string) {
+    useEffect(() => {
+        const name = new URLSearchParams(window.location.search)
+            .get('find')
+            ?.trim()
+            .toLocaleLowerCase();
+        if (!name) return;
+        let tries = 0;
+        const timer = window.setInterval(() => {
+            const hit = Array.from(
+                region.current?.querySelectorAll<HTMLElement>(
+                    'h1,h2,h3,h4,label,legend,span,p,div,button',
+                ) ?? [],
+            ).find(
+                (el) =>
+                    el.childElementCount < 3 &&
+                    el.offsetParent !== null &&
+                    el.textContent
+                        ?.replace(/\s+/g, ' ')
+                        .trim()
+                        .toLocaleLowerCase() === name,
+            );
+            if (!hit && ++tries < 20) return;
+            window.clearInterval(timer);
+            if (!hit) return;
+            hit.scrollIntoView({ block: 'center' });
+            hit.classList.add('gc-admin-found');
+            window.setTimeout(
+                () => hit.classList.remove('gc-admin-found'),
+                2600,
+            );
+        }, 120);
+        return () => window.clearInterval(timer);
+    }, [region, url]);
+}
+
 function AdminContent({ children }: PropsWithChildren) {
     const { auth, staffSections } = usePage().props;
     const active = useActive();
@@ -764,6 +793,7 @@ function AdminContent({ children }: PropsWithChildren) {
     const region = useRef<HTMLDivElement>(null);
     const [headings, setHeadings] = useState<HTMLElement[]>([]);
     const reduce = useReducedMotion();
+    useFound(region, usePage().url);
     useEffect(() => {
         const node = region.current;
         if (!node) return;
@@ -796,17 +826,15 @@ function AdminContent({ children }: PropsWithChildren) {
     }, []);
     return (
         <>
-            {((group && !active('/admin', true)) || headings.length > 1) && (
-                <div className="gc-solid mb-5 grid min-w-0 items-end gap-4 rounded-2xl p-3 text-(--gc-text) xl:grid-cols-[minmax(0,1fr)_auto]">
-                    {group && !active('/admin', true) && (
+            {group && !active('/admin', true) && (
+                <div className="mb-5 flex min-w-0 flex-col gap-3 text-(--gc-text) sm:flex-row sm:items-start">
+                    {
                         <nav
                             aria-label={tr('Розділи групи')}
-                            className="min-w-0"
+                            className="-mx-4 min-w-0 flex-1 [scrollbar-width:none] overflow-x-auto px-4 sm:mx-0 sm:px-0"
                         >
-                            <div className="mb-2 text-xs font-semibold text-(--gc-text-2)">
-                                {group.title}
-                            </div>
-                            <div className="grid grid-cols-2 gap-1.5 sm:flex sm:flex-wrap">
+                            {/* На телефоні — один рядок, що гортається: дві колонки кнопок займали пів екрана. */}
+                            <div className="flex w-max gap-1.5 sm:w-auto sm:flex-wrap">
                                 {group.items.map(
                                     ({ href, icon: Icon, label, exact }) => {
                                         const selected = active(href, exact);
@@ -814,13 +842,18 @@ function AdminContent({ children }: PropsWithChildren) {
                                             <Link
                                                 key={href}
                                                 href={href}
+                                                ref={
+                                                    selected
+                                                        ? showTab
+                                                        : undefined
+                                                }
                                                 aria-current={
                                                     selected
                                                         ? 'page'
                                                         : undefined
                                                 }
                                                 className={cn(
-                                                    'inline-flex min-h-11 min-w-0 items-center gap-2 rounded-xl px-2.5 py-2 text-sm wrap-anywhere',
+                                                    'inline-flex h-10 items-center gap-2 rounded-xl px-3 text-sm whitespace-nowrap',
                                                     selected
                                                         ? 'bg-primary font-semibold text-primary-foreground'
                                                         : 'gc-solid-2 hover:underline',
@@ -834,11 +867,11 @@ function AdminContent({ children }: PropsWithChildren) {
                                 )}
                             </div>
                         </nav>
-                    )}
+                    }
                     {headings.length > 1 && (
                         <select
                             aria-label={tr('Перейти до підрозділу')}
-                            className="gc-solid-2 h-11 w-full max-w-full min-w-0 rounded-xl px-3 text-sm font-medium xl:w-56"
+                            className="gc-solid-2 h-10 w-full max-w-full min-w-0 rounded-xl px-3 text-sm font-medium sm:w-52"
                             value=""
                             onChange={(event) => {
                                 const heading =
@@ -866,7 +899,7 @@ function AdminContent({ children }: PropsWithChildren) {
             )}
             <div
                 ref={region}
-                className="min-w-0 [overflow-wrap:anywhere] [&_fieldset]:min-w-0 [&_h2]:scroll-mt-24 [&_h2]:focus-visible:outline-sky-400 [&_section]:min-w-0 [&_select]:max-w-full [&_textarea]:max-w-full"
+                className="min-w-0 [overflow-wrap:anywhere] [&_code]:[overflow-wrap:normal] [&_fieldset]:min-w-0 [&_h2]:scroll-mt-24 [&_h2]:focus-visible:outline-sky-400 [&_section]:min-w-0 [&_select]:max-w-full [&_textarea]:max-w-full [&_th]:whitespace-nowrap"
             >
                 {children}
             </div>
@@ -875,12 +908,14 @@ function AdminContent({ children }: PropsWithChildren) {
 }
 
 export default function AdminLayout({ children }: PropsWithChildren) {
-    const { modules } = usePage().props;
+    const { modules, auth, staffSections } = usePage().props;
     const { current } = usePlayer();
     const { currentUrl } = useCurrentUrl();
     const reduce = useReducedMotion();
     const [rail, setRail] = useState(readRail);
     const [drawer, setDrawer] = useState(false);
+    const [search, setSearch] = useState(false);
+    const groupsForMe = visibleGroups(auth.user?.is_admin, staffSections);
 
     const toggleRail = () =>
         setRail((value) => {
@@ -896,7 +931,7 @@ export default function AdminLayout({ children }: PropsWithChildren) {
     // Перейшли в інший розділ — висувне меню закривається.
     useEffect(() => setDrawer(false), [currentUrl]);
 
-    // Ctrl+K / ⌘K — пошук розділу адмінки (№267): розгортає смугу чи меню й ставить курсор у поле.
+    // Ctrl+K / ⌘K — пошук по всій адмінці.
     useEffect(() => {
         const onKey = (event: KeyboardEvent) => {
             if (
@@ -905,26 +940,22 @@ export default function AdminLayout({ children }: PropsWithChildren) {
             )
                 return;
             event.preventDefault();
-            const desktop = window.matchMedia('(min-width: 1024px)').matches;
-            if (desktop && rail) toggleRail();
-            if (!desktop) setDrawer(true);
-            window.setTimeout(() => {
-                const input = [
-                    ...document.querySelectorAll<HTMLInputElement>(
-                        'input[data-admin-search]',
-                    ),
-                ].find((el) => el.offsetParent !== null);
-                input?.focus();
-            }, 250);
+            setDrawer(false);
+            setSearch((value) => !value);
         };
         window.addEventListener('keydown', onKey);
         return () => window.removeEventListener('keydown', onKey);
-    });
+    }, []);
+    const openSearch = () => {
+        setDrawer(false);
+        setSearch(true);
+    };
 
     return (
         <VkProvider>
             <div className="gc-admin relative min-h-dvh bg-(--gc-page) text-(--gc-text)">
                 <PaletteSync />
+                <div aria-hidden className="gc-admin__mesh" />
 
                 {/* ПК: бічний острів; згортається в смугу з іконками й назад. */}
                 <m.aside
@@ -936,6 +967,7 @@ export default function AdminLayout({ children }: PropsWithChildren) {
                     <NavPanel
                         rail={rail}
                         onToggle={toggleRail}
+                        onSearch={openSearch}
                         layoutKey="side"
                     />
                 </m.aside>
@@ -968,15 +1000,37 @@ export default function AdminLayout({ children }: PropsWithChildren) {
                                 </span>
                             </span>
                         </Link>
+                        <button
+                            type="button"
+                            onClick={openSearch}
+                            aria-label={tr('Пошук по адмінці')}
+                            className="mr-2 ml-auto flex size-10 items-center justify-center rounded-full bg-(--gc-l2) text-(--gc-text)"
+                        >
+                            <Search className="size-4" />
+                        </button>
                         <Link
                             href="/feed"
                             aria-label={tr('Повернутися на сайт')}
-                            className="ml-auto flex size-10 items-center justify-center rounded-full bg-(--gc-l2) text-(--gc-text)"
+                            className="flex size-10 items-center justify-center rounded-full bg-(--gc-l2) text-(--gc-text)"
                         >
                             <ArrowLeft className="size-4" />
                         </Link>
                     </div>
                 </header>
+
+                <AdminSearch
+                    open={search}
+                    onOpenChange={setSearch}
+                    sections={groupsForMe.flatMap((g) =>
+                        g.items.map((item) => ({
+                            label: item.label,
+                            href: item.href,
+                            icon: item.icon,
+                            group: g.title,
+                            words: [g.title, item.label, item.href].join(' '),
+                        })),
+                    )}
+                />
 
                 <DialogPrimitive.Root open={drawer} onOpenChange={setDrawer}>
                     <AnimatePresence>
@@ -1024,6 +1078,7 @@ export default function AdminLayout({ children }: PropsWithChildren) {
                                         <NavPanel
                                             rail={false}
                                             onNavigate={() => setDrawer(false)}
+                                            onSearch={openSearch}
                                             layoutKey="drawer"
                                         />
                                     </m.div>
@@ -1036,7 +1091,7 @@ export default function AdminLayout({ children }: PropsWithChildren) {
                 <main
                     id="main-content"
                     className={cn(
-                        'px-4 py-6 transition-[margin] duration-300 sm:px-6 lg:px-8 lg:py-8',
+                        'relative px-4 py-6 transition-[margin] duration-300 sm:px-6 lg:px-8 lg:py-8',
                         rail ? 'lg:ml-[92px]' : 'lg:ml-[276px]',
                         current && 'pb-28 lg:pb-28',
                     )}

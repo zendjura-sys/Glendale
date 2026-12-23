@@ -86,3 +86,29 @@
         display: none;
     }
 }
+
+/* Адмінка в тому самому вигляді, що й сайт: м'яке кольорове тло, панелі зі скла. Змінні — у glass-shell.css. */
+.gc-admin__mesh {
+    position: fixed;
+    inset: 0;
+    background: var(--gc-page);
+    pointer-events: none;
+}
+.gc-admin-field {
+    background: var(--gc-input, var(--gc-l2));
+    box-shadow: inset 0 0 0 1px var(--gc-hairline);
+}
+.gc-admin-pop {
+    background: var(--shell-dense, var(--gc-l1));
+    box-shadow:
+        inset 0 0 0 1px var(--gc-hairline-strong, var(--gc-hairline)),
+        0 28px 70px -24px rgb(6 9 24 / 0.6);
+}
+.gc-admin aside.gc-solid {
+    border-radius: 22px;
+}
+.gc-admin-found {
+    border-radius: 6px;
+    outline: 2px solid var(--gc-accent);
+    outline-offset: 3px;
+}

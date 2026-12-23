@@ -1,0 +1,61 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\User;
+use App\Services\Auth\SecurityCheck;
+use App\Services\Auth\TwoFactorCode;
+use App\Services\System\SiteUpdate;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/** Адмінка → Оновлення сайту: журнал бачать адміністратори, запускає лише власник сервера з кодом двоетапного входу. */
+class SiteUpdateController extends Controller
+{
+    public function index(Request $request, SiteUpdate $update): Response
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        return Inertia::render('admin/update', [
+            'ready' => $update->ready(),
+            'owner' => $update->isOwner($user),
+            'two_factor' => SecurityCheck::hasSecondFactor($user),
+            'current' => $update->current(),
+            'status' => $update->status(),
+            'news' => Inertia::defer(fn () => $update->news()),
+        ]);
+    }
+
+    public function status(SiteUpdate $update): JsonResponse
+    {
+        return response()->json([...$update->status(), 'current' => $update->current()]);
+    }
+
+    public function store(Request $request, SiteUpdate $update, TwoFactorCode $codes): RedirectResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+        abort_unless($update->isOwner($user), 403, 'Оновлювати сайт може лише власник.');
+        $data = $request->validate(['action' => ['required', Rule::in(SiteUpdate::ACTIONS)], 'code' => ['required', 'string', 'max:20']]);
+        if (! $codes->valid($user, trim($data['code']))) {
+            Log::warning('admin: site update refused, wrong code', ['action' => $data['action'], 'by' => $user->id]);
+            throw ValidationException::withMessages(['code' => 'Код не підійшов. Візьміть новий у застосунку двоетапного входу.']);
+        }
+        if ($update->busy()) {
+            throw ValidationException::withMessages(['code' => 'Оновлення вже йде.']);
+        }
+        $update->request($data['action']);
+        Log::info('admin: site update requested', ['action' => $data['action'], 'by' => $user->id, 'from' => $update->current()]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => $data['action'] === 'update' ? 'Оновлення почнеться за кілька секунд.' : 'Повертаю попередню версію.']);
+
+        return back();
+    }
+}

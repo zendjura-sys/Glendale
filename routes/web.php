@@ -1812,6 +1812,10 @@ Route::middleware(['auth', 'verified.site', 'parental', 'uploads'])->group(funct
         Route::delete('status/{incident}', [Admin\StatusController::class, 'destroy'])->whereNumber('incident')->name('status.destroy');
         Route::get('broadcasts', [Admin\BroadcastController::class, 'index'])->name('broadcasts.index');
         Route::get('system', [Admin\SystemController::class, 'index'])->name('system.index');
+        Route::get('search', Admin\SearchController::class)->middleware('throttle:120,1')->name('search');
+        Route::get('update', [Admin\SiteUpdateController::class, 'index'])->name('update.index');
+        Route::get('update/status', [Admin\SiteUpdateController::class, 'status'])->middleware('throttle:60,1')->name('update.status');
+        Route::post('update', [Admin\SiteUpdateController::class, 'store'])->middleware('throttle:5,10')->name('update.store');
         Route::prefix('roles')->name('roles.')->controller(Admin\UserRoleController::class)->group(function () {
             Route::get('/', 'index')->name('index');
             Route::post('/', 'store')->name('store');

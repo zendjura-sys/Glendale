@@ -1,12 +1,12 @@
 import { formatText } from '@/components/gc/inline-format';
-import { visibleGroups } from '@/layouts/admin-layout';
-import { Deferred, Head, Link, usePage } from '@inertiajs/react';
+import { Deferred, Head, Link } from '@inertiajs/react';
 import { ActivityHeatmap } from '@/components/admin/activity-heatmap';
 import type { HeatmapData } from '@/components/admin/activity-heatmap';
 import {
     Activity,
     Ban,
     Blocks,
+    CircleCheck,
     CalendarClock,
     FileText,
     Heart,
@@ -19,6 +19,7 @@ import {
 import { useState } from 'react';
 import { PageHeader, Pill, StatCard } from '@/components/gc/admin';
 import { UserAvatar } from '@/components/gc/user-avatar';
+import { cn } from '@/lib/utils';
 import { compactNumber, formatDate, timeAgo } from '@/lib/format';
 import type { UserCard } from '@/types';
 import { tr } from '@/lib/i18n';
@@ -40,7 +41,10 @@ type Stats = {
 
 type ChartPoint = { date: string; users: number; posts: number };
 
+type WaitingItem = { key: string; count: number; href: string };
+
 type Props = {
+    waiting: WaitingItem[];
     stats: Stats;
     chart?: ChartPoint[];
     heatmap?: HeatmapData;
@@ -250,6 +254,7 @@ function ActivityChart({ data }: { data: ChartPoint[] }) {
 }
 
 export default function AdminDashboard({
+    waiting,
     stats,
     chart,
     heatmap,
@@ -263,24 +268,10 @@ export default function AdminDashboard({
             <PageHeader
                 title={tr('Центр керування GameCon')}
                 description={tr(
-                    'Тут команда керує сайтом і застосунком Android. Виберіть категорію, щоб перейти до її розділів. Доступ залежить від вашої ролі.',
+                    'Спершу те, що чекає на вас, далі — показники. Будь-яке налаштування, людину чи розділ швидко знайде пошук (Ctrl K).',
                 )}
-                actions={
-                    <a
-                        className="rounded-xl bg-sky-500/15 px-4 py-3 text-sm font-medium text-sky-400"
-                        href="#overview"
-                    >
-                        {tr('До показників')} ↓
-                    </a>
-                }
             />
-            <AdminDirectory />
-            <h2
-                id="overview"
-                className="mb-4 scroll-mt-24 font-display text-xl font-bold"
-            >
-                {tr('Показники системи')}
-            </h2>
+            <Waiting items={waiting} />
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 <StatCard
                     label={tr('Користувачі')}
@@ -367,7 +358,7 @@ export default function AdminDashboard({
                     </Deferred>
                 </section>
 
-                <div className="grid gap-4">
+                <div className="grid content-start gap-4">
                     <div className="grid grid-cols-2 gap-4">
                         <div className="gc-solid rounded-2xl p-4">
                             <UserPlus className="size-4 text-gc-sky" />
@@ -542,100 +533,49 @@ export default function AdminDashboard({
     );
 }
 
-function AdminDirectory() {
-    const { auth, staffSections } = usePage().props;
-    const [query, setQuery] = useState('');
-    const [selected, setSelected] = useState('');
-    const groups = visibleGroups(
-        auth.user?.is_admin,
-        staffSections,
-        query.trim(),
-    );
-    const current =
-        groups.find((group) => group.title === selected) ?? groups[0];
+const waitingText = (key: string) =>
+    ({
+        child_safety: tr('Скарги про безпеку дітей'),
+        reports: tr('Скарги'),
+        appeals: tr('Оскарження'),
+        support: tr('Звернення в підтримку'),
+        verification: tr('Заявки на верифікацію'),
+        errors: tr('Відкриті помилки сайту'),
+        app_errors: tr('Помилки застосунку'),
+    })[key] ?? key;
+
+/** Що чекає рішення просто зараз: натиснув — і вже в потрібній черзі. */
+function Waiting({ items }: { items: WaitingItem[] }) {
+    if (items.length === 0)
+        return (
+            <p className="gc-solid mb-4 flex items-center gap-2 rounded-2xl p-4 text-sm text-(--gc-text)">
+                <CircleCheck className="size-5 text-emerald-400" />
+                {tr('Усе розглянуто: нічого не чекає.')}
+            </p>
+        );
     return (
-        <section className="mb-8 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2 className="font-display text-xl font-bold">
-                    {tr('Категорії')}
-                </h2>
-                <input
-                    type="search"
-                    value={query}
-                    onChange={(e) => {
-                        setQuery(e.target.value);
-                        setSelected('');
-                    }}
-                    aria-label={tr('Знайти розділ або категорію')}
-                    placeholder={tr('Знайти розділ або категорію')}
-                    className="h-11 w-full rounded-xl bg-[var(--vkui--color_field_background)] px-4 text-sm sm:w-80"
-                />
-            </div>
-            <div className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-5">
-                {groups.map((group) => {
-                    const Icon = group.items[0].icon;
-                    const chosen = group === current;
-                    return (
-                        <button
-                            key={group.title}
-                            type="button"
-                            aria-pressed={chosen}
-                            aria-controls="admin-sections"
-                            onClick={() => setSelected(group.title)}
-                            className={
-                                'grid min-h-24 grid-cols-[1fr_auto] items-center gap-2 rounded-2xl p-4 text-left text-sm font-semibold transition-colors ' +
-                                (chosen
-                                    ? 'bg-primary text-primary-foreground'
-                                    : 'bg-(--gc-l2) text-(--gc-text) hover:bg-primary/15')
-                            }
-                        >
-                            <Icon className="size-5" />
-                            <span className="col-span-2 row-start-2 wrap-anywhere">
-                                {group.title}
-                            </span>
-                            <span className="col-start-2 row-start-1 text-xs tabular-nums">
-                                {group.items.length}
-                            </span>
-                        </button>
-                    );
-                })}
-            </div>
-            <div
-                id="admin-sections"
-                aria-live="polite"
-                className="gc-solid rounded-2xl p-5"
-            >
-                {current ? (
-                    <>
-                        <h3 className="font-display text-lg font-bold">
-                            {current.title}
-                        </h3>
-                        <p className="my-2 max-w-prose text-sm leading-relaxed text-(--gc-text-2)">
-                            {current.description}
-                        </p>
-                        <div className="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
-                            {current.items.map(
-                                ({ href, label, icon: Icon }) => (
-                                    <a
-                                        key={href}
-                                        href={
-                                            href === '/admin'
-                                                ? '#overview'
-                                                : href
-                                        }
-                                        className="flex min-h-12 items-center gap-3 rounded-xl bg-[var(--vkui--color_field_background)] px-4 text-sm font-semibold hover:bg-primary/15"
-                                    >
-                                        <Icon className="size-4 shrink-0" />
-                                        <span className="flex-1">{label}</span>→
-                                    </a>
-                                ),
+        <section className="mb-4">
+            <h2 className="mb-2 font-display text-base font-semibold">
+                {tr('Чекає на вас')}
+            </h2>
+            <ul className="flex flex-wrap gap-2">
+                {items.map((item) => (
+                    <li key={item.key}>
+                        <Link
+                            href={item.href}
+                            className={cn(
+                                'gc-solid flex min-h-11 items-center gap-2.5 rounded-2xl px-4 text-sm font-medium text-(--gc-text) hover:underline',
+                                item.key === 'child_safety' && 'text-red-300',
                             )}
-                        </div>
-                    </>
-                ) : (
-                    <p>{tr('Нічого не знайдено')}</p>
-                )}
-            </div>
+                        >
+                            <span className="font-display text-lg font-bold tabular-nums">
+                                {item.count}
+                            </span>
+                            {waitingText(item.key)}
+                        </Link>
+                    </li>
+                ))}
+            </ul>
         </section>
     );
 }

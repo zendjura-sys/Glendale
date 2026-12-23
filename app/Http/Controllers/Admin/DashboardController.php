@@ -3,12 +3,17 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Appeal;
 use App\Models\Comment;
 use App\Models\Friendship;
 use App\Models\Like;
 use App\Models\Message;
+use App\Models\MessageReport;
 use App\Models\Post;
+use App\Models\SupportTicket;
 use App\Models\User;
+use App\Models\UserReport;
+use App\Models\VerificationRequest;
 use App\Support\Modules\ModuleManager;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Cache;
@@ -24,6 +29,7 @@ class DashboardController extends Controller
         $from = CarbonImmutable::today()->subDays($days - 1);
 
         return Inertia::render('admin/dashboard', [
+            'waiting' => $this->waiting(),
             'stats' => [
                 'users' => User::query()->count(),
                 'users_today' => User::query()->where('created_at', '>=', today())->count(),
@@ -61,6 +67,34 @@ class DashboardController extends Controller
                 'queue' => config('queue.default'),
             ],
         ]);
+    }
+
+    /**
+     * Черги, що чекають рішення зараз.
+     *
+     * @return list<array{key: string, count: int, href: string}>
+     */
+    private function waiting(): array
+    {
+        $reports = fn (bool $child): int => MessageReport::query()->where('status', MessageReport::PENDING)->where('reason', $child ? '=' : '!=', 'child_safety')->distinct()->count('message_id')
+            + UserReport::query()->where('status', UserReport::PENDING)->where('reason', $child ? '=' : '!=', 'child_safety')->distinct()->count('user_id');
+        $items = [
+            ['child_safety', fn () => $reports(true), '/admin/moderation'],
+            ['reports', fn () => $reports(false), '/admin/moderation'],
+            ['appeals', fn () => Appeal::query()->where('status', Appeal::PENDING)->count(), '/admin/moderation#appeals'],
+            ['support', fn () => SupportTicket::query()->where('status', 'open')->count(), '/admin/support'],
+            ['verification', fn () => VerificationRequest::query()->where('status', 'pending')->count(), '/admin/verification'],
+            ['errors', fn () => DB::table('error_logs')->whereNull('resolved_at')->count(), '/admin/system'],
+            ['app_errors', fn () => (int) DB::table('app_errors')->whereNull('resolved_at')->where('last_seen_at', '>=', now()->subDays(30))->distinct()->count('fingerprint'), '/admin/app-errors'],
+        ];
+        $out = [];
+        foreach ($items as [$key, $count, $href]) {
+            if (($n = $count()) > 0) {
+                $out[] = ['key' => $key, 'count' => $n, 'href' => $href];
+            }
+        }
+
+        return $out;
     }
 
     /**
