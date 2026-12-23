@@ -145,11 +145,13 @@ export function Seasonal() {
                     <img
                         src="/images/seasons/newyear/corner-bottom.webp"
                         alt=""
+                        loading="lazy"
                         className="season-ny-corner season-ny-corner--bottom"
                     />
                     <img
                         src="/images/seasons/newyear/corner-top.webp"
                         alt=""
+                        loading="lazy"
                         className="season-ny-corner season-ny-corner--top"
                     />
                 </div>

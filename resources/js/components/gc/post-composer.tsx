@@ -29,7 +29,7 @@ import {
     PenLine,
     Wand2,
 } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -47,12 +47,22 @@ import { CommunityAvatar } from './community-avatar';
 import { StickerPicker, stickerEmoji } from './stickers';
 import { EmojiPanel } from './emoji-panel';
 import { GifPicker } from './gif-picker';
-import { PhotoEditor } from './photo-editor';
-import { ScreenshotEditor } from './screenshot-editor';
 import type { GifItem } from './gif-picker';
 import { UserAvatar } from './user-avatar';
 import { tr } from '@/lib/i18n';
 import { usePlugin } from '@/lib/plugins';
+
+/** Вікна правки знімків вантажимо, лише коли його відкрили. */
+const ScreenshotEditor = lazy(() =>
+    import('@/components/gc/screenshot-editor').then((module) => ({
+        default: module.ScreenshotEditor,
+    })),
+);
+const PhotoEditor = lazy(() =>
+    import('./photo-editor').then((module) => ({
+        default: module.PhotoEditor,
+    })),
+);
 
 type FriendList = 'raid' | 'cinema' | 'work';
 
@@ -949,34 +959,38 @@ export function PostComposer({
             )}
 
             {marking !== null && form.data.images[marking] && (
-                <ScreenshotEditor
-                    file={form.data.images[marking]}
-                    onClose={() => setMarking(null)}
-                    onDone={(edited) => {
-                        form.setData(
-                            'images',
-                            form.data.images.map((f, i) =>
-                                i === marking ? edited : f,
-                            ),
-                        );
-                        setMarking(null);
-                    }}
-                />
+                <Suspense fallback={null}>
+                    <ScreenshotEditor
+                        file={form.data.images[marking]}
+                        onClose={() => setMarking(null)}
+                        onDone={(edited) => {
+                            form.setData(
+                                'images',
+                                form.data.images.map((f, i) =>
+                                    i === marking ? edited : f,
+                                ),
+                            );
+                            setMarking(null);
+                        }}
+                    />
+                </Suspense>
             )}
             {editing !== null && form.data.images[editing] && (
-                <PhotoEditor
-                    file={form.data.images[editing]}
-                    onClose={() => setEditing(null)}
-                    onDone={(edited) => {
-                        form.setData(
-                            'images',
-                            form.data.images.map((f, i) =>
-                                i === editing ? edited : f,
-                            ),
-                        );
-                        setEditing(null);
-                    }}
-                />
+                <Suspense fallback={null}>
+                    <PhotoEditor
+                        file={form.data.images[editing]}
+                        onClose={() => setEditing(null)}
+                        onDone={(edited) => {
+                            form.setData(
+                                'images',
+                                form.data.images.map((f, i) =>
+                                    i === editing ? edited : f,
+                                ),
+                            );
+                            setEditing(null);
+                        }}
+                    />
+                </Suspense>
             )}
             {pickingGif && (
                 <GifPicker

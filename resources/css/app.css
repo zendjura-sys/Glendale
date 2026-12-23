@@ -1,4 +1,4 @@
-@import 'tailwindcss';
+@import 'tailwindcss' source('../js');
 @import 'tw-animate-css';
 /* Уся історія компонентів і сторінок. */
 @import './base.css';

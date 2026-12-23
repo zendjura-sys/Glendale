@@ -20,13 +20,13 @@ export function GcIdLogo({
             className={cn('inline-flex max-w-full select-none', className)}
         >
             <img
-                src="/images/gcid/gcid-logo.png"
+                src="/images/gcid/gcid-logo.svg"
                 alt=""
                 draggable={false}
                 className={cn('gcid-for-light w-auto object-contain', height)}
             />
             <img
-                src="/images/gcid/gcid-logo-dark.png"
+                src="/images/gcid/gcid-logo-dark.svg"
                 alt=""
                 draggable={false}
                 className={cn('gcid-for-dark w-auto object-contain', height)}
@@ -39,7 +39,7 @@ export function GcIdLogo({
 export function GcIdShield({ className }: { className?: string }) {
     return (
         <img
-            src="/images/gcid/gcid-shield.png"
+            src="/images/gcid/gcid-shield.svg"
             alt="GC ID"
             draggable={false}
             className={cn('h-9 w-auto shrink-0 select-none', className)}

@@ -33,6 +33,23 @@ export default defineConfig({
             },
         ],
     },
+    build: {
+        rolldownOptions: {
+            output: {
+                codeSplitting: {
+                    groups: [
+                        {
+                            // Значки, що є на багатьох сторінках, — одним файлом: без цього лобі робить
+                            // понад 200 дрібних запитів, а кожен файл стискається окремо й гірше.
+                            name: 'icons',
+                            test: /[\\/]lucide-react[\\/]dist[\\/]esm[\\/]icons[\\/]/,
+                            minShareCount: 12,
+                        },
+                    ],
+                },
+            },
+        },
+    },
     css: {
         modules: {
             // Ті самі імена класів, що й у vkui.css (vkuiGroup__modeCard): на них спираються
