@@ -10,7 +10,29 @@ export type NavItem = {
     icon: string;
     label: string;
     badge: number;
+    group?: NavGroup | null;
 };
+
+export type NavGroup = 'people' | 'play' | 'media';
+
+/** Блоки меню: за ними потрібний розділ видно, не читаючи весь список. */
+export const NAV_GROUPS: Record<NavGroup, string> = {
+    people: tr('Спілкування'),
+    play: tr('Ігровий світ'),
+    media: tr('Медіа'),
+};
+
+/** Підпис блоку, якщо з цього пункту він починається. */
+export function groupStart(
+    items: { group?: NavGroup | null }[],
+    index: number,
+): string | null {
+    const group = items[index]?.group;
+
+    return group && items[index - 1]?.group !== group
+        ? NAV_GROUPS[group]
+        : null;
+}
 
 /** Чи відкрито розділ зараз (для підсвітки в рейці, шапці й нижній панелі). */
 export function useIsActive() {

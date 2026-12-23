@@ -6,7 +6,7 @@
 | core      — модуль ядра, не вимикається.
 | available — модуль реалізований; недоступні показуються в адмінці як «у розробці».
 | default   — стан після першого запуску.
-| nav       — пункт лівого меню (route — ім'я маршруту Laravel).
+| nav       — пункт лівого меню (route — ім'я маршруту Laravel; group — people, play чи media: блок у меню).
 */
 
 return [
@@ -24,7 +24,7 @@ return [
         'icon' => 'newspaper',
         'core' => true,
         'available' => true,
-        'nav' => ['label' => 'Новини', 'route' => 'feed', 'position' => 20],
+        'nav' => ['label' => 'Головна', 'route' => 'feed', 'position' => 20],
     ],
     'friends' => [
         'name' => 'Друзі',
@@ -32,7 +32,7 @@ return [
         'icon' => 'users-round',
         'core' => true,
         'available' => true,
-        'nav' => ['label' => 'Друзі', 'route' => 'friends.index', 'position' => 40],
+        'nav' => ['label' => 'Друзі', 'route' => 'friends.index', 'position' => 30, 'group' => 'people'],
     ],
     'people' => [
         'name' => 'Пошук людей',
@@ -41,7 +41,7 @@ return [
         'core' => false,
         'available' => true,
         'default' => true,
-        'nav' => ['label' => 'Пошук людей', 'route' => 'people.index', 'position' => 45],
+        'nav' => ['label' => 'Пошук людей', 'route' => 'people.index', 'position' => 35, 'group' => 'people'],
     ],
     'messages' => [
         'name' => 'Повідомлення',
@@ -50,7 +50,7 @@ return [
         'core' => false,
         'available' => true,
         'default' => true,
-        'nav' => ['label' => 'Повідомлення', 'route' => 'messages.index', 'position' => 30],
+        'nav' => ['label' => 'Чати', 'route' => 'messages.index', 'position' => 25, 'group' => 'people'],
     ],
     'phone' => [
         'name' => 'Телефон',
@@ -59,7 +59,7 @@ return [
         'core' => false,
         'available' => true,
         'default' => true,
-        'nav' => ['label' => 'Телефон', 'route' => 'phone.index', 'position' => 32],
+        'nav' => ['label' => 'Телефон', 'route' => 'phone.index', 'position' => 40, 'group' => 'people'],
     ],
     'communities' => [
         'name' => 'Спільноти',
@@ -68,7 +68,7 @@ return [
         'core' => false,
         'available' => true,
         'default' => true,
-        'nav' => ['label' => 'Спільноти', 'route' => 'communities.index', 'position' => 90],
+        'nav' => ['label' => 'Спільноти', 'route' => 'communities.index', 'position' => 45, 'group' => 'people'],
     ],
     'photos' => [
         'name' => 'Фото',
@@ -77,7 +77,7 @@ return [
         'core' => false,
         'available' => true,
         'default' => true,
-        'nav' => ['label' => 'Фотографії', 'route' => 'photos.index', 'position' => 105],
+        'nav' => ['label' => 'Фото', 'route' => 'photos.index', 'position' => 105, 'group' => 'media'],
     ],
     'servers' => [
         'name' => 'Сервери GTA',
@@ -86,7 +86,7 @@ return [
         'core' => false,
         'available' => true,
         'default' => true,
-        'nav' => ['label' => 'Сервери GTA', 'route' => 'servers.index', 'position' => 70],
+        'nav' => ['label' => 'Сервери GTA', 'route' => 'servers.index', 'position' => 65, 'group' => 'play'],
     ],
     'music' => [
         'name' => 'Музика',
@@ -95,7 +95,7 @@ return [
         'core' => false,
         'available' => true,
         'default' => true,
-        'nav' => ['label' => 'Музика', 'route' => 'music.index', 'position' => 110],
+        'nav' => ['label' => 'Музика', 'route' => 'music.index', 'position' => 90, 'group' => 'media'],
     ],
     'cinema' => [
         'name' => 'Кінопортал',
@@ -104,7 +104,7 @@ return [
         'core' => false,
         'available' => true,
         'default' => true,
-        'nav' => ['label' => 'Кіно', 'route' => 'cinema.index', 'position' => 115],
+        'nav' => ['label' => 'Кіно', 'route' => 'cinema.index', 'position' => 95, 'group' => 'media'],
     ],
     'families' => [
         'name' => 'Сім’ї (GTA RP)',
@@ -113,7 +113,7 @@ return [
         'core' => false,
         'available' => true,
         'default' => true,
-        'nav' => ['label' => 'Сім’ї', 'route' => 'families.index', 'position' => 65],
+        'nav' => ['label' => 'Сім’ї', 'route' => 'families.index', 'position' => 70, 'group' => 'play'],
     ],
     'games' => [
         'name' => 'Каталог ігор',
@@ -122,7 +122,7 @@ return [
         'core' => false,
         'available' => true,
         'default' => true,
-        'nav' => ['label' => 'Ігри', 'route' => 'games.index', 'position' => 55],
+        'nav' => ['label' => 'Ігри', 'route' => 'games.index', 'position' => 60, 'group' => 'play'],
     ],
     'clans' => [
         'name' => 'Клани й гільдії',
@@ -131,7 +131,7 @@ return [
         'core' => false,
         'available' => true,
         'default' => true,
-        'nav' => ['label' => 'Клани', 'route' => 'clans.index', 'position' => 60],
+        'nav' => ['label' => 'Клани', 'route' => 'clans.index', 'position' => 75, 'group' => 'play'],
     ],
     'events' => [
         'name' => 'Календар подій',
@@ -140,7 +140,7 @@ return [
         'core' => false,
         'available' => true,
         'default' => true,
-        'nav' => ['label' => 'Події', 'route' => 'events.index', 'position' => 75],
+        'nav' => ['label' => 'Події', 'route' => 'events.index', 'position' => 80, 'group' => 'play'],
     ],
     'discussions' => [
         'name' => 'Обговорення',
@@ -149,7 +149,7 @@ return [
         'core' => false,
         'available' => true,
         'default' => true,
-        'nav' => ['label' => 'Обговорення', 'route' => 'discussions', 'position' => 95],
+        'nav' => ['label' => 'Обговорення', 'route' => 'discussions', 'position' => 50, 'group' => 'people'],
     ],
     'quests' => [
         'name' => 'Завдання й сезони',
@@ -158,7 +158,7 @@ return [
         'core' => false,
         'available' => true,
         'default' => true,
-        'nav' => ['label' => 'Завдання', 'route' => 'quests.index', 'position' => 80],
+        'nav' => ['label' => 'Завдання', 'route' => 'quests.index', 'position' => 85, 'group' => 'play'],
     ],
     'moments' => [
         'name' => 'Моменти',
@@ -167,7 +167,7 @@ return [
         'core' => false,
         'available' => true,
         'default' => true,
-        'nav' => ['label' => 'Моменти', 'route' => 'moments.index', 'position' => 100],
+        'nav' => ['label' => 'Моменти', 'route' => 'moments.index', 'position' => 100, 'group' => 'media'],
     ],
     'articles' => [
         'name' => 'Статті',
@@ -176,7 +176,7 @@ return [
         'core' => false,
         'available' => true,
         'default' => true,
-        'nav' => ['label' => 'Статті', 'route' => 'articles.index', 'position' => 120],
+        'nav' => ['label' => 'Статті', 'route' => 'articles.index', 'position' => 110, 'group' => 'media'],
     ],
     'party' => [
         'name' => 'Пошук паті',
@@ -185,6 +185,6 @@ return [
         'core' => false,
         'available' => true,
         'default' => true,
-        'nav' => ['label' => 'Пошук паті', 'route' => 'party.index', 'position' => 50],
+        'nav' => ['label' => 'Пошук паті', 'route' => 'party.index', 'position' => 55, 'group' => 'play'],
     ],
 ];

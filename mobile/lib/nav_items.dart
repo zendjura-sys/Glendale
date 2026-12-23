@@ -21,24 +21,32 @@ class NavItem {
 final navCatalog = [
   NavItem('/profile', tr('Сторінка'), tr('Моя сторінка'), LucideIcons.userRound, LucideIcons500.userRound),
   NavItem('/feed', tr('Головна'), tr('Головна'), LucideIcons.house, LucideIcons500.house),
-  NavItem('/messages', tr('Чати'), tr('Повідомлення'), LucideIcons.messageCircle, LucideIcons500.messageCircle),
-  NavItem('/phone', tr('Телефон'), tr('Телефон'), LucideIcons.phone, LucideIcons500.phone),
+  NavItem('/messages', tr('Чати'), tr('Чати'), LucideIcons.messageCircle, LucideIcons500.messageCircle),
   NavItem('/friends', tr('Друзі'), tr('Друзі'), LucideIcons.usersRound, LucideIcons500.usersRound),
+  NavItem('/phone', tr('Телефон'), tr('Телефон'), LucideIcons.phone, LucideIcons500.phone),
   NavItem('/communities', tr('Спільноти'), tr('Спільноти'), LucideIcons.shield, LucideIcons500.shield),
-  NavItem('/photos', tr('Фото'), tr('Фотографії'), LucideIcons.image, LucideIcons500.image),
-  NavItem('/servers', tr('Сервери'), tr('Сервери GTA'), LucideIcons.server, LucideIcons500.server),
-  NavItem('/music', tr('Музика'), tr('Музика'), LucideIcons.music, LucideIcons500.music),
-  NavItem('/families', tr('Сім’ї'), tr('Сім’ї'), LucideIcons.crown, LucideIcons500.crown),
-  NavItem('/games', tr('Ігри'), tr('Каталог ігор'), LucideIcons.gamepad2, LucideIcons500.gamepad2),
-  NavItem('/clans', tr('Клани'), tr('Клани й гільдії'), LucideIcons.swords, LucideIcons500.swords),
-  NavItem('/events', tr('Події'), tr('Календар подій'), LucideIcons.calendarDays, LucideIcons500.calendarDays),
-  NavItem('/party', tr('Паті'), tr('Пошук паті'), LucideIcons.userRoundSearch, LucideIcons500.userRoundSearch),
-  NavItem('/moments', tr('Моменти'), tr('Моменти'), LucideIcons.clapperboard, LucideIcons500.clapperboard),
   NavItem('/discussions', tr('Обговорення'), tr('Обговорення'), LucideIcons.messagesSquare, LucideIcons500.messagesSquare),
-  NavItem('/quests', tr('Завдання'), tr('Завдання й сезон'), LucideIcons.target, LucideIcons500.target),
-  NavItem('/cards', tr('Картки'), tr('Колекційні картки'), LucideIcons.layers, LucideIcons500.layers),
+  NavItem('/party', tr('Паті'), tr('Пошук паті'), LucideIcons.userRoundSearch, LucideIcons500.userRoundSearch),
+  NavItem('/games', tr('Ігри'), tr('Ігри'), LucideIcons.gamepad2, LucideIcons500.gamepad2),
+  NavItem('/servers', tr('Сервери'), tr('Сервери GTA'), LucideIcons.server, LucideIcons500.server),
+  NavItem('/families', tr('Сім’ї'), tr('Сім’ї'), LucideIcons.crown, LucideIcons500.crown),
+  NavItem('/clans', tr('Клани'), tr('Клани'), LucideIcons.swords, LucideIcons500.swords),
+  NavItem('/events', tr('Події'), tr('Події'), LucideIcons.calendarDays, LucideIcons500.calendarDays),
+  NavItem('/quests', tr('Завдання'), tr('Завдання'), LucideIcons.target, LucideIcons500.target),
+  NavItem('/cards', tr('Картки'), tr('Картки'), LucideIcons.layers, LucideIcons500.layers),
+  NavItem('/music', tr('Музика'), tr('Музика'), LucideIcons.music, LucideIcons500.music),
+  NavItem('/moments', tr('Моменти'), tr('Моменти'), LucideIcons.clapperboard, LucideIcons500.clapperboard),
+  NavItem('/photos', tr('Фото'), tr('Фото'), LucideIcons.image, LucideIcons500.image),
   NavItem('/saved', tr('Збережене'), tr('Збережене'), LucideIcons.bookmark, LucideIcons500.bookmark),
 ];
+
+/// Блоки меню — ті самі, що на сайті (config/modules.php → group).
+String? navGroup(String path) => switch (path) {
+  '/messages' || '/friends' || '/phone' || '/communities' || '/discussions' => tr('Спілкування'),
+  '/party' || '/games' || '/servers' || '/families' || '/clans' || '/events' || '/quests' || '/cards' => tr('Ігровий світ'),
+  '/music' || '/moments' || '/photos' || '/saved' => tr('Медіа'),
+  _ => null,
+};
 
 /// Розділи, які є модулями сайту: їх ховає режим соцмережі («Геймер», «Мінімал»…) чи адміністратор.
 const _moduleKeys = {

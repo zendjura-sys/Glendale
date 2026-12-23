@@ -29,7 +29,7 @@ class ModuleManager
     private array $modeModules = [];
 
     /**
-     * @return Collection<string, array{key: string, name: string, description: string, icon: string, core: bool, available: bool, enabled: bool, nav: array{label: string, route: string, position: int}|null}>
+     * @return Collection<string, array{key: string, name: string, description: string, icon: string, core: bool, available: bool, enabled: bool, nav: array{label: string, route: string, position: int, group: string|null}|null}>
      */
     public function all(): Collection
     {
@@ -122,7 +122,7 @@ class ModuleManager
     /**
      * Пункти лівого меню для увімкнених модулів, відсортовані за позицією.
      *
-     * @return list<array{key: string, label: string, icon: string, href: string}>
+     * @return list<array{key: string, label: string, icon: string, href: string, group: string|null}>
      */
     public function navigation(): array
     {
@@ -137,6 +137,7 @@ class ModuleManager
                 'label' => $nav['label'],
                 'icon' => $module['icon'],
                 'href' => route($nav['route'], absolute: false),
+                'group' => $nav['group'],
             ];
         }
 
@@ -185,7 +186,7 @@ class ModuleManager
     }
 
     /**
-     * @return array{label: string, route: string, position: int}|null
+     * @return array{label: string, route: string, position: int, group: string|null}|null
      */
     private function navigationItem(mixed $nav): ?array
     {
@@ -198,6 +199,7 @@ class ModuleManager
         return [
             'label' => $nav['label'],
             'route' => $nav['route'],
+            'group' => in_array($nav['group'] ?? null, ['people', 'play', 'media'], true) ? $nav['group'] : null,
             'position' => is_int($position) ? $position : (is_numeric($position) ? (int) $position : 0),
         ];
     }

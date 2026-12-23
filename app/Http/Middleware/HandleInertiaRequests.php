@@ -284,10 +284,16 @@ class HandleInertiaRequests extends Middleware
             $items[] = $item;
             // Колекційні картки — окремий пункт поруч із завданнями (частина розділу «Завдання й сезони»).
             if ($item['key'] === 'quests') {
-                $items[] = ['key' => 'cards', 'label' => 'Картки', 'icon' => 'layers', 'href' => '/cards'];
+                $items[] = ['key' => 'cards', 'label' => 'Картки', 'icon' => 'layers', 'href' => '/cards', 'group' => $item['group']];
             }
         }
 
-        return NavigationController::applyOrder($items, NavigationController::menuOrder($user));
+        $order = NavigationController::menuOrder($user);
+        if ($order === []) {
+            return $items;
+        }
+
+        // Свій порядок людини важливіший за групи: меню стає простим списком.
+        return NavigationController::applyOrder(array_map(fn (array $item) => [...$item, 'group' => null], $items), $order);
     }
 }

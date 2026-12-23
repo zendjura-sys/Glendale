@@ -582,6 +582,50 @@
     .gc-rail__item--me {
         height: 52px;
     }
+    /* Підпис блоку: у стиснутій рейці — лінія, у розкритій — слово. */
+    .gc-rail__group {
+        position: relative;
+        flex: none;
+        height: 25px;
+        padding: 6px 14px 0;
+        overflow: hidden;
+        font-size: 12px;
+        font-weight: 600;
+        line-height: 18px;
+        white-space: nowrap;
+        color: var(--gc-text-2);
+    }
+    .gc-rail__group::before {
+        position: absolute;
+        top: 12px;
+        left: 22px;
+        width: 20px;
+        height: 1px;
+        content: '';
+        background: var(--gc-hairline-strong, var(--gc-hairline));
+        transition: opacity 0.16s var(--shell-ease);
+    }
+    .gc-rail__group span {
+        opacity: 0;
+        transition: opacity 0.16s var(--shell-ease);
+    }
+    .gc-rail:is([data-open], :has(:focus-visible), :has([data-state='open']))
+        .gc-rail__group
+        span {
+        opacity: 1;
+    }
+    .gc-rail:is([data-open], :has(:focus-visible), :has([data-state='open']))
+        .gc-rail__group::before {
+        opacity: 0;
+    }
+    @media (hover: hover) and (pointer: fine) {
+        .gc-rail:hover .gc-rail__group span {
+            opacity: 1;
+        }
+        .gc-rail:hover .gc-rail__group::before {
+            opacity: 0;
+        }
+    }
     .gc-rail__label {
         position: relative;
         min-width: 0;

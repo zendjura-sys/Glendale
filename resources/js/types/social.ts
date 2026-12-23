@@ -243,6 +243,8 @@ export type PostItem = {
 };
 
 export type NavEntry = {
+    /** Блок меню; null — людина розставила розділи сама. */
+    group?: 'people' | 'play' | 'media' | null;
     key: string;
     label: string;
     icon: string;

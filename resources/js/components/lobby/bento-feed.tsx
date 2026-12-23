@@ -121,9 +121,15 @@ export function LiveBlock({
     phoneOnly = false,
     category,
     isNew = false,
+    onOpen,
+    onSeen,
     children,
 }: {
     badge?: string;
+    /** Людина натиснула щось у блоці. */
+    onOpen?: () => void;
+    /** Блок справді з’явився на екрані. */
+    onSeen?: () => void;
     /** Додано за останні 7 днів — червона бірка «New!». */
     isNew?: boolean;
     tone?: 'live' | 'alert' | 'accent';
@@ -137,9 +143,27 @@ export function LiveBlock({
     children: ReactNode;
 }) {
     const { ref, style, rows } = useRowSpan();
+    const filled = rows !== null && rows > 40;
+    const seen = useRef(onSeen);
+    useEffect(() => {
+        const el = ref.current;
+        if (!el || !filled || !seen.current) return;
+        const observer = new IntersectionObserver(
+            (entries) => {
+                if (!entries.some((e) => e.isIntersecting)) return;
+                seen.current?.();
+                observer.disconnect();
+            },
+            { threshold: 0.5 },
+        );
+        observer.observe(el);
+
+        return () => observer.disconnect();
+    }, [ref, filled]);
 
     return (
         <div
+            onClickCapture={onOpen}
             data-line={category && lineOf(category)}
             className={cn(
                 'gc-bento-cell',

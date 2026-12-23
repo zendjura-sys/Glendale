@@ -51,6 +51,14 @@ import { LobbyClipGames } from '@/components/moments/game-vote';
 import { LobbyRecordings } from '@/components/recordings/recordings-list';
 import { LiveChips } from '@/components/gc/live-dock';
 import { isMediaPost, MediaPostBlock } from '@/components/lobby/media-blocks';
+import { QuietBlocks } from '@/components/lobby/quiet-blocks';
+import {
+    idleBlocks,
+    readUse,
+    saveOpen,
+    saveSeen,
+    scoreOf,
+} from '@/lib/lobby-use';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { FriendActivity } from '@/components/feed/friend-activity';
@@ -396,6 +404,9 @@ export default function Feed({
         events: tomorrow ?? [],
         resume: continueItems[0] ?? null,
     });
+    const userId = usePage().props.auth.user?.id;
+    // Звички людини читаємо раз на відкриття: порядок не має стрибати під рукою.
+    const [use] = useState(() => (userId ? readUse(userId) : null));
     const media = (only: Parameters<typeof SideWidgets>[0]['only']) => (
         <SideWidgets data={widgets} only={only} />
     );
@@ -668,7 +679,15 @@ export default function Feed({
     ];
     const blocks: LiveBlockData[] = [
         ...nowBlocks,
-        ...WIDGETS.map((w) => ({ ...w, node: w.node() })),
+        ...(use
+            ? [...WIDGETS].sort(
+                  (a, b) =>
+                      Number(b.tone === 'alert') - Number(a.tone === 'alert') ||
+                      scoreOf(use, `${b.category}.${b.sub}`) -
+                          scoreOf(use, `${a.category}.${a.sub}`),
+              )
+            : WIDGETS
+        ).map((w) => ({ ...w, node: w.node() })),
     ].filter(
         (b) =>
             b.node !== null &&
@@ -676,6 +695,14 @@ export default function Feed({
             shownIn(selected, b.category, b.sub),
     );
     const catalog = engagement?.catalog ?? [];
+    const quiet = use
+        ? idleBlocks(
+              use,
+              blocks
+                  .filter((b) => b.sub && b.category !== 'alerts')
+                  .map((b) => `${b.category}.${b.sub}`),
+          )
+        : [];
     const postsOn = shownIn(selected, 'feed', 'posts');
 
     // Поки дані їдуть, смуга вже тримає своє місце, щоб стрічка не стрибала.
@@ -695,6 +722,30 @@ export default function Feed({
                         />
                     )}
                     <MobileSections />
+                    {userId && quiet.length > 0 && (
+                        <QuietBlocks
+                            userId={userId}
+                            selected={selectedState}
+                            onChange={setSelected}
+                            items={quiet.map((key) => {
+                                const [category, sub] = key.split('.');
+                                const c = catalog.find(
+                                    (x) => x.key === category,
+                                );
+                                const label = c?.subs.find(
+                                    (x) => x.key === sub,
+                                )?.label;
+
+                                return {
+                                    key,
+                                    label: [c?.label, label]
+                                        .filter((x) => x !== undefined)
+                                        .map((x) => tr(x))
+                                        .join(': '),
+                                };
+                            })}
+                        />
+                    )}
                     <div className="flex flex-wrap items-center gap-2">
                         <LiveChips />
                         <CategoryPicker
@@ -736,6 +787,16 @@ export default function Feed({
                     wide={b.wide}
                     phoneOnly={near && NEARBY_BLOCKS.includes(b.key)}
                     isNew={isNewIn(catalog, b.category, b.sub)}
+                    onOpen={
+                        userId && b.sub
+                            ? () => saveOpen(userId, `${b.category}.${b.sub}`)
+                            : undefined
+                    }
+                    onSeen={
+                        userId && b.sub
+                            ? () => saveSeen(userId, [`${b.category}.${b.sub}`])
+                            : undefined
+                    }
                 >
                     {b.node}
                 </LiveBlock>

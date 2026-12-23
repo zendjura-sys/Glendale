@@ -40,6 +40,8 @@ type Profile = {
     matchStats?: boolean;
     cs2Inventory?: boolean;
     friendsSince: string | null;
+    /** Блоки сторінки без схованих людиною (немає — старий сервер, показуємо все). */
+    blockOrder?: string[];
     account?: { about?: string | null; city?: string | null; website?: string | null } | null;
 };
 
@@ -67,6 +69,7 @@ export function ProfilePage({ username }: { username: string }) {
         if (r) nav.go(`/messages/${r.id}`);
     };
     const lvl = d.achievements;
+    const shown = (block: string) => d.blockOrder?.includes(block) ?? true;
     return (
         <div className="h-full overflow-y-auto">
             {/* Обкладинка з кнопками навігації поверх. */}
@@ -147,7 +150,7 @@ export function ProfilePage({ username }: { username: string }) {
                 ) : (
                     <div className="mt-5 grid grid-cols-[300px_minmax(0,1fr)] gap-5 max-[1000px]:grid-cols-1">
                         <aside className="space-y-4">
-                            {d.friends.length > 0 && (
+                            {shown('friends') && d.friends.length > 0 && (
                                 <Card title={`Друзі · ${d.stats.friends}`}>
                                     <div className="grid grid-cols-4 gap-2">
                                         {d.friends.slice(0, 12).map((f) => (
@@ -165,7 +168,7 @@ export function ProfilePage({ username }: { username: string }) {
                                     </div>
                                 </Card>
                             )}
-                            {d.photos.length > 0 && (
+                            {shown('photos') && d.photos.length > 0 && (
                                 <Card title={`Фото · ${d.stats.photos}`}>
                                     <div className="grid grid-cols-3 gap-1.5">
                                         {d.photos.slice(0, 9).map((p) => (
@@ -176,7 +179,7 @@ export function ProfilePage({ username }: { username: string }) {
                             )}
                             {d.matchStats && <MatchStatsCard username={u.username ?? username} mine={mine} />}
                             {d.cs2Inventory && <Cs2InventoryCard username={u.username ?? username} />}
-                            {lvl && lvl.badges.some((b) => b.earned) && (
+                            {shown('achievements') && lvl && lvl.badges.some((b) => b.earned) && (
                                 <Card title="Досягнення">
                                     <div className="flex flex-wrap gap-1.5">
                                         {lvl.badges

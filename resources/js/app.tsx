@@ -1,5 +1,6 @@
 import type { VisitOptions } from '@inertiajs/core';
 import { createInertiaApp, router } from '@inertiajs/react';
+import { countVisit } from '@/lib/lobby-use';
 import { toast } from 'sonner';
 import { shapesOf, variant } from '@/lib/skeleton-memory';
 import { tr } from '@/lib/i18n';
@@ -185,6 +186,12 @@ registerOffline();
 if (typeof window !== 'undefined') {
     // Підтягування наперед (наведення, прогрів) людина не просила — його збій мовчазний.
     let visiting = false;
+    router.on('navigate', (event) =>
+        countVisit(
+            event.detail.page.props.auth?.user?.id,
+            event.detail.page.url,
+        ),
+    );
     router.on('start', (event) => {
         if (!event.detail.visit.prefetch) visiting = true;
     });

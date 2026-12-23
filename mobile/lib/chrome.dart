@@ -454,6 +454,7 @@ class SideList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final me = session.me ?? const {};
+    final menu = visibleNav(session.modules, session.menuOrder).where((item) => item.path != '/profile').toList();
     Widget link(IconData icon, String title, bool active, VoidCallback onTap, {int badge = 0, Color? iconColor}) {
       return Padding(
         padding: EdgeInsets.only(bottom: 1),
@@ -511,7 +512,10 @@ class SideList extends StatelessWidget {
           ),
         ),
         SizedBox(height: 4),
-        for (final nav in visibleNav(session.modules, session.menuOrder).where((item) => item.path != '/profile'))
+        for (final (i, nav) in menu.indexed) ...[
+          // Свій порядок людини — простий список, інакше розділи стоять блоками.
+          if (session.menuOrder.isEmpty && navGroup(nav.path) != null && (i == 0 || navGroup(menu[i - 1].path) != navGroup(nav.path)))
+            Padding(padding: const EdgeInsets.fromLTRB(10, 12, 10, 4), child: Text(navGroup(nav.path)!, style: body(12, color: muted, weight: FontWeight.w600))),
           link(
             _isActive(nav.path, path, session.username) ? nav.activeIcon : nav.icon,
             nav.title,
@@ -519,6 +523,7 @@ class SideList extends StatelessWidget {
             () => context.go(nav.path),
             badge: nav.path == '/messages' ? session.unreadChats : 0,
           ),
+        ],
         Padding(padding: EdgeInsets.symmetric(horizontal: 10, vertical: 8), child: Divider(height: 1, color: line)),
         if (session.isAdmin)
           link(LucideIcons.shieldCheck, tr('Адмін-панель'), false, () => launchUrl(Uri.parse('${Api.root}/admin'), mode: LaunchMode.externalApplication), iconColor: gold),

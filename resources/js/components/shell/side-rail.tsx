@@ -1,10 +1,14 @@
 import { Link, usePage } from '@inertiajs/react';
 import { PanelLeftClose, PanelLeftOpen, Settings } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { ModuleIcon } from '@/components/gc/module-icon';
 import { WhatsNewButton } from '@/components/gc/site-extras';
-import { useIsActive, useNavItems } from '@/components/shell/nav-items';
+import {
+    groupStart,
+    useIsActive,
+    useNavItems,
+} from '@/components/shell/nav-items';
 import { tr } from '@/lib/i18n';
 import { lineOf } from '@/lib/lines';
 import { NAV_CACHE, navPrefetch } from '@/lib/prefetch';
@@ -102,51 +106,58 @@ export function SideRail({ account }: { account: ReactNode }) {
                     aria-label={tr('Розділи')}
                     className="gc-rail__list"
                 >
-                    {items.map((item) => {
+                    {items.map((item, index) => {
                         const active = isActive(item.href, item.key);
+                        const group = groupStart(items, index);
 
                         return (
-                            <Link
-                                key={item.key}
-                                href={item.href}
-                                {...({
-                                    prefetch: navPrefetch(),
-                                    cacheFor: NAV_CACHE,
-                                } as object)}
-                                onClick={() => playNavTick()}
-                                aria-current={active ? 'page' : undefined}
-                                data-line={lineOf(item.key)}
-                                className="gc-rail__item"
-                            >
-                                <span className="gc-rail__icon">
-                                    <ModuleIcon
-                                        name={item.icon}
-                                        active={active}
-                                        animated
-                                        size={21}
-                                    />
+                            <Fragment key={item.key}>
+                                {group && (
+                                    <p className="gc-rail__group">
+                                        <span>{group}</span>
+                                    </p>
+                                )}
+                                <Link
+                                    href={item.href}
+                                    {...({
+                                        prefetch: navPrefetch(),
+                                        cacheFor: NAV_CACHE,
+                                    } as object)}
+                                    onClick={() => playNavTick()}
+                                    aria-current={active ? 'page' : undefined}
+                                    data-line={lineOf(item.key)}
+                                    className="gc-rail__item"
+                                >
+                                    <span className="gc-rail__icon">
+                                        <ModuleIcon
+                                            name={item.icon}
+                                            active={active}
+                                            animated
+                                            size={21}
+                                        />
+                                        {item.badge > 0 && (
+                                            <span
+                                                className="gc-rail__badge"
+                                                aria-hidden
+                                            >
+                                                {item.badge > 99
+                                                    ? '99+'
+                                                    : item.badge}
+                                            </span>
+                                        )}
+                                    </span>
+                                    <span className="gc-rail__label">
+                                        {item.label}
+                                    </span>
                                     {item.badge > 0 && (
-                                        <span
-                                            className="gc-rail__badge"
-                                            aria-hidden
-                                        >
-                                            {item.badge > 99
-                                                ? '99+'
-                                                : item.badge}
+                                        <span className="sr-only">
+                                            {tr('непрочитано: {n}', {
+                                                n: item.badge,
+                                            })}
                                         </span>
                                     )}
-                                </span>
-                                <span className="gc-rail__label">
-                                    {item.label}
-                                </span>
-                                {item.badge > 0 && (
-                                    <span className="sr-only">
-                                        {tr('непрочитано: {n}', {
-                                            n: item.badge,
-                                        })}
-                                    </span>
-                                )}
-                            </Link>
+                                </Link>
+                            </Fragment>
                         );
                     })}
                 </nav>
