@@ -21,6 +21,7 @@ on:
   push:
     paths:
       - mobile/pubspec.yaml
+      - mobile/android/**
       - .github/workflows/app-build.yml
   workflow_dispatch:
 
